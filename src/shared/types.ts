@@ -398,3 +398,11 @@ export type DIUnavailableReason = 'build' | 'v1';
 
 // aurelia-panel-shell
 export type ThemeSetting = 'auto' | 'light' | 'dark';
+
+export interface HookCallError {
+  error: string;
+}
+
+export function isHookCallError(value: unknown): value is HookCallError {
+  return typeof value === 'object' && value !== null && typeof (value as HookCallError).error === 'string';
+}

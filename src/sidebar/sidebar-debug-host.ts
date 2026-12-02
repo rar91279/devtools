@@ -4,6 +4,7 @@ import {
   ComputedPropertyInfo,
   DISnapshot,
   EnhancedDISnapshot,
+  HookCallError,
   IControllerInfo,
   LifecycleHooksSnapshot,
   Property,
@@ -12,6 +13,7 @@ import {
   SlotSnapshot,
   TemplateSnapshot,
   WatchOptions,
+  isHookCallError,
 } from '../shared/types';
 import { SidebarApp } from './sidebar-app';
 
@@ -849,31 +851,31 @@ export class SidebarDebugHost {
   }
 
   // Enhanced info methods
-  getLifecycleHooks(componentKey: string): Promise<LifecycleHooksSnapshot | null> {
+  getLifecycleHooks(componentKey: string): Promise<LifecycleHooksSnapshot | HookCallError | null> {
     return this.evalHook('getLifecycleHooks', componentKey);
   }
 
-  getComputedProperties(componentKey: string): Promise<ComputedPropertyInfo[]> {
-    return this.evalHook<ComputedPropertyInfo[]>('getComputedProperties', componentKey).then(r => r || []);
+  getComputedProperties(componentKey: string): Promise<ComputedPropertyInfo[] | HookCallError> {
+    return this.evalHook<ComputedPropertyInfo[]>('getComputedProperties', componentKey).then(r => isHookCallError(r) ? r : r || []);
   }
 
-  getDependencies(componentKey: string): Promise<DISnapshot | null> {
+  getDependencies(componentKey: string): Promise<DISnapshot | HookCallError | null> {
     return this.evalHook('getDependencies', componentKey);
   }
 
-  getEnhancedDISnapshot(componentKey: string): Promise<EnhancedDISnapshot | DISnapshot | { error: string } | null> {
+  getEnhancedDISnapshot(componentKey: string): Promise<EnhancedDISnapshot | DISnapshot | HookCallError | null> {
     return this.evalHook('getEnhancedDISnapshot', componentKey);
   }
 
-  getRouteInfo(componentKey: string): Promise<RouteSnapshot | null> {
+  getRouteInfo(componentKey: string): Promise<RouteSnapshot | HookCallError | null> {
     return this.evalHook('getRouteInfo', componentKey);
   }
 
-  getSlotInfo(componentKey: string): Promise<SlotSnapshot | null> {
+  getSlotInfo(componentKey: string): Promise<SlotSnapshot | HookCallError | null> {
     return this.evalHook('getSlotInfo', componentKey);
   }
 
-  getTemplateSnapshot(componentKey: string): Promise<TemplateSnapshot | null> {
+  getTemplateSnapshot(componentKey: string): Promise<TemplateSnapshot | HookCallError | null> {
     return this.evalHook('getTemplateSnapshot', componentKey);
   }
 
@@ -962,7 +964,7 @@ export class SidebarDebugHost {
     `);
   }
 
-  private evalHook<T>(method: string, componentKey: string): Promise<T | null> {
+  private evalHook<T>(method: string, componentKey: string): Promise<T | HookCallError | null> {
     return new Promise(resolve => {
       if (!chrome?.devtools) {
         resolve(null);
@@ -975,12 +977,16 @@ export class SidebarDebugHost {
             const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (!hook || typeof hook.${method} !== 'function') return null;
             return hook.${method}(${JSON.stringify(componentKey)});
-          } catch { return null; }
+          } catch (e) { return { error: String(e) }; }
         })();
       `;
 
-      chrome.devtools.inspectedWindow.eval(expr, (result: T | null) => {
-        resolve(result);
+      chrome.devtools.inspectedWindow.eval<T | HookCallError | null>(expr, (result, exception) => {
+        if (exception && (exception.isException || exception.isError)) {
+          resolve({ error: String(exception.value || exception.description || 'Evaluation failed') });
+          return;
+        }
+        resolve(result ?? null);
       });
     });
   }

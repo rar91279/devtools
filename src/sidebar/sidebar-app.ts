@@ -25,6 +25,7 @@ import {
   TemplateBinding,
   TemplateControllerInfo,
   TemplateSnapshot,
+  isHookCallError,
 } from '../shared/types';
 
 export type { DetectionState } from './detection-status';
@@ -735,11 +736,11 @@ export class SidebarApp implements ICustomElementViewModel {
 
       if (componentKey !== this.selectedComponentKey) return;
 
-      this.lifecycleHooks = hooks;
-      this.computedProperties = computed ?? [];
-      this.routeInfo = route;
-      this.slotInfo = slots;
-      this.templateSnapshot = template;
+      this.lifecycleHooks = isHookCallError(hooks) ? null : hooks;
+      this.computedProperties = isHookCallError(computed) ? [] : (computed ?? []);
+      this.routeInfo = isHookCallError(route) ? null : route;
+      this.slotInfo = isHookCallError(slots) ? null : slots;
+      this.templateSnapshot = isHookCallError(template) ? null : template;
       this.expandedBindingIds = {};
       this.expandedControllerIds = {};
       this.applyDI(di);
