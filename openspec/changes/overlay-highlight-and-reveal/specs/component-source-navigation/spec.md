@@ -8,21 +8,21 @@ The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal in 
 - **THEN** the same expression is used (the hook resolves the first rendered element)
 
 #### Scenario: Follow selection reuses Reveal
-- **WHEN** a Jest test with `au-devtools.followChromeSelection` on selects a component in the panel tree
+- **WHEN** a unit test with `au-devtools.followChromeSelection` on selects a component in the panel tree
 - **THEN** `debugHost.revealInElements(id)` is called once with that id, with no `highlight(null)` and no error notice; with the setting off, or when the selection came from Elements `onSelectionChanged`, it is not called
 
 ### Requirement: Id-based eval contract
 Reveal and Open evals SHALL embed the component id with `JSON.stringify`, be wrapped in `try`, and return a `SourceNavResult = boolean | HookCallError`: `true` when inspected, `false` when the hook has no host or type, and a `HookCallError` (`{ error: string }`, the `aurelia-panel-shell` type) on exception. The UI SHALL detect errors only with `isHookCallError`. The `findElementByComponentInfo`-based reveal path SHALL be removed.
 
 #### Scenario: Reveal eval string is id-based
-- **WHEN** a Jest test calls reveal for id `aui-4` on `SidebarDebugHost` with a mocked `chrome.devtools.inspectedWindow.eval`
+- **WHEN** a unit test calls reveal for id `aui-4` on `SidebarDebugHost` with a mocked `chrome.devtools.inspectedWindow.eval`
 - **THEN** the evaluated string contains `getComponentHost("aui-4")` and `inspect(`, and does not contain `findElementByComponentInfo`
 
 ### Requirement: Open in Sources
-The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open in Sources (Alt+S)", aria-label "Open component class in Sources panel"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
+The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open in Sources (Alt+O)", aria-label "Open component class in Sources panel"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
 
 #### Scenario: Open eval string uses getComponentType
-- **WHEN** a Jest test calls open-in-sources for id `aui-4`
+- **WHEN** a unit test calls open-in-sources for id `aui-4`
 - **THEN** the evaluated string contains `getComponentType("aui-4")` and `inspect(`
 
 #### Scenario: Hook exposes getComponentType
@@ -51,7 +51,7 @@ While a Reveal or Open eval is in flight the button SHALL have `aria-disabled="t
 Unavailable actions SHALL use `aria-disabled="true"` (not `disabled`) so they stay focusable with a reason in the title, and activating them (click or shortcut) SHALL send no eval. For a stale (detached) component both buttons are unavailable.
 
 #### Scenario: Keyboard shortcut respects availability
-- **WHEN** Alt+S is pressed while `[{}]` is `aria-disabled`
+- **WHEN** Alt+O is pressed while `[{}]` is `aria-disabled`
 - **THEN** no eval is sent
 
 ### Requirement: Aurelia 1 availability

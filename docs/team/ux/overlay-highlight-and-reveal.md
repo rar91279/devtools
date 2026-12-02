@@ -19,7 +19,7 @@ Out of scope (skipped on purpose): a "scroll page to component" action, multi-re
 | Picker `[pick]` | tab bar | toolbar (exists) | click, `Alt+P` |
 | Highlight toggle `[hl]` | tab bar, next to `[pick]` | settings only | click, `Alt+H` |
 | Reveal in Elements `[<>]` | inspector header | inspector header (exists) | click, `Alt+E` |
-| Open in Sources `[{}]` | inspector header | inspector header (new) | click, `Alt+S` |
+| Open in Sources `[{}]` | inspector header | inspector header (new) | click, `Alt+O` |
 
 Both surfaces render the same `<inspector-view>` header (DC §2), so the two action buttons are built once.
 
@@ -79,7 +79,7 @@ DevTools                                         Inspected page (full-viewport c
 | user-card  custom element                   [<>] [{}] [copy]  |
 +---------------------------------------------------------------+
   [<>] title "Reveal in Elements (Alt+E)", aria-label "Reveal in Elements panel"
-  [{}] title "Open in Sources (Alt+S)",    aria-label "Open component class in Sources panel"
+  [{}] title "Open in Sources (Alt+O)",    aria-label "Open component class in Sources panel"
 ```
 
 The icons are inline SVG, 12px, `currentColor`, in the same stroke style as the existing `[<>]`. `[{}]` is a brace pair.
@@ -140,7 +140,7 @@ Panel < 400px                                   Elements sidebar 200px
 +-----------------------------------+           +---------------------------+
 | user-card                     [⋯] |           | user-card             [⋯] |  <- header actions collapse to a menu
 |   Reveal in Elements      Alt+E   |           |   Reveal in Elements      |
-|   Open in Sources         Alt+S   |           |   Open in Sources         |
+|   Open in Sources         Alt+O   |           |   Open in Sources         |
 |   Copy as JSON                    |           |   Copy as JSON            |
 +-----------------------------------+           +---------------------------+
 ```
@@ -205,7 +205,7 @@ These work only while focus is inside the panel or sidebar document. Matching us
 | `Alt+P` | toggle picker | panel, sidebar |
 | `Escape` | cancel the picker first; otherwise the DC rules (clear search, close menu) | panel, sidebar, page while picking |
 | `Alt+E` | Reveal the selected component in Elements | panel, sidebar |
-| `Alt+S` | Open the selected component in Sources | panel, sidebar |
+| `Alt+O` | Open the selected component in Sources | panel, sidebar |
 | `Alt+H` | toggle hover highlight (same as `[hl]`) | panel |
 
 Do not use these: `Ctrl/Cmd+Shift+C` belongs to DevTools' own element picker, and `Ctrl/Cmd+Shift+P` opens the command menu. Every shortcut appears in the button `title` (for example "Pick a component on the page (Alt+P)") and in `aria-keyshortcuts`.
@@ -256,14 +256,14 @@ Do not use these: `Ctrl/Cmd+Shift+C` belongs to DevTools' own element picker, an
   - Highlight the containerless CE: the box is non-zero.
   - Sending `null` or calling `stopPicker` hides the box.
   - Escape during picking emits no `picked`. A click emits `picked` with the expected id.
-- Jest:
+- Unit (`bun test`):
   - The Reveal and Open eval strings and their result mapping (§3.4).
   - Highlight source helper with a fake rAF: hover, focus, mouseleave, blur order; last-wins; the setting off means no eval.
   - `onHidden` sends `highlight(null)` and `stopPicker()`.
-  - `overlay.ts` in jsdom: closed shadow root, `all:initial` on the host, and the rect from a `Range` for a fake containerless controller (stubbed `getBoundingClientRect`).
+  - `overlay.ts` in happy-dom: closed shadow root, `all:initial` on the host, and the rect from a `Range` for a fake containerless controller (stubbed `getBoundingClientRect`).
 - Manual checklist (ARCH §7 gap): `inspect()` really jumps in Elements and Sources, in light and dark DevTools, on the fixture and on a shadow-DOM CE.
 
 ## 7. Open questions
 
-1. Should `Alt+E` / `Alt+S` also act on the **focused** tree row when nothing is selected? Proposal: act on focus if the tree has focus, otherwise on the selection.
+1. Should `Alt+E` / `Alt+O` also act on the **focused** tree row when nothing is selected? Proposal: act on focus if the tree has focus, otherwise on the selection.
 2. Should Reveal also scroll the page element into view (`scrollIntoView({ block: 'nearest' })`)? It is Vue's "scroll to component". Proposal: not in this change. Add it as a separate action if users ask, because silently scrolling the app is surprising.

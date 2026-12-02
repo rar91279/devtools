@@ -4,7 +4,7 @@
 The hook SHALL draw highlights with exactly one page element, `<au-devtools-overlay>`, appended to `document.documentElement` on first use. It SHALL have a closed shadow root that holds all overlay CSS and the label. Nothing SHALL be inserted into the page `<head>`.
 
 #### Scenario: Single host with closed shadow root
-- **WHEN** a Jest test calls `highlight` twice for different ids in jsdom
+- **WHEN** a unit test calls `highlight` twice for different ids in happy-dom
 - **THEN** `document.querySelectorAll('au-devtools-overlay').length` is 1, its `shadowRoot` property is `null` (closed), and no `<style>` element was added to `document.head`
 
 ### Requirement: Overlay host is the highlight box
@@ -40,7 +40,7 @@ For containerless custom elements, template controllers and synthetic views the 
 - **THEN** `page.locator('au-devtools-overlay').boundingBox()` returns width > 0 and height > 0
 
 #### Scenario: Range is used for a containerless controller
-- **WHEN** a Jest test highlights a fake containerless controller whose `nodes.firstChild` and `nodes.lastChild` are elements and `Range.prototype.getBoundingClientRect` is stubbed to `{ x: 10, y: 20, width: 30, height: 40 }`
+- **WHEN** a unit test highlights a fake containerless controller whose `nodes.firstChild` and `nodes.lastChild` are elements and `Range.prototype.getBoundingClientRect` is stubbed to `{ x: 10, y: 20, width: 30, height: 40 }`
 - **THEN** the overlay host's inline `left`, `top`, `width`, `height` are `10px`, `20px`, `30px`, `40px`
 
 ### Requirement: Overlay label content
@@ -65,7 +65,7 @@ The label SHALL sit above the box, left-aligned, move inside the box when there 
 The overlay SHALL use a fixed palette independent of the page theme: box `1px solid #b6307f` with fill `rgba(182, 48, 127, 0.15)`, label name `#f09ac9` and size `#e8eaed` on `#202124`. Under `forced-colors: active` the border SHALL use `Highlight` and the label `Canvas` / `CanvasText`.
 
 #### Scenario: Forced colors
-- **WHEN** a Jest test reads the overlay's shadow CSS
+- **WHEN** a unit test reads the overlay's shadow CSS
 - **THEN** it contains a `@media (forced-colors: active)` block using `Highlight`, `Canvas` and `CanvasText`
 
 ### Requirement: Highlight clearing and result
@@ -83,7 +83,7 @@ The overlay SHALL use a fixed palette independent of the page theme: box `1px so
 While visible, the overlay SHALL reposition on `scroll` (capture, passive) and `resize`, at most once per animation frame. These listeners SHALL be removed when the overlay is hidden.
 
 #### Scenario: Scroll listeners only while visible
-- **WHEN** a Jest test shows then hides the overlay
+- **WHEN** a unit test shows then hides the overlay
 - **THEN** a capture, passive `scroll` listener and a `resize` listener on `window` were added once and removed once
 
 ### Requirement: Picker catcher isolates the page
@@ -97,7 +97,7 @@ While visible, the overlay SHALL reposition on `scroll` (capture, passive) and `
 On pointer move the picker SHALL hit-test with `document.elementsFromPoint`, skip the overlay host, walk up through `$au` refs and shadow hosts to the nearest component, and highlight that component with the same overlay.
 
 #### Scenario: Nearest component under the pointer
-- **WHEN** a Jest test with stubbed `elementsFromPoint` returning a plain `<a>` inside a component host moves the pointer over the catcher
+- **WHEN** a unit test with stubbed `elementsFromPoint` returning a plain `<a>` inside a component host moves the pointer over the catcher
 - **THEN** the overlay shows that component's name, not the `<a>`
 
 ### Requirement: Picker click and cancel
@@ -130,7 +130,7 @@ The hook SHALL expose `getComponentHost(id)` returning the component's host elem
 The hook SHALL expose `getComponentType(id)` returning `controller.definition.Type` for Aurelia 2 components, and `null` for unknown or detached ids and for Aurelia 1.
 
 #### Scenario: Type is the view-model class
-- **WHEN** `getComponentType(id)` is called for a v2 component in a Jest test with a fake controller
+- **WHEN** `getComponentType(id)` is called for a v2 component in a unit test with a fake controller
 - **THEN** it returns the same function object as `controller.definition.Type`
 
 #### Scenario: Unknown id for type
@@ -141,15 +141,15 @@ The hook SHALL expose `getComponentType(id)` returning `controller.definition.Ty
 For Aurelia 1 the hook SHALL support highlight, picking and host lookup only for custom elements with a host element `el`. The id SHALL be `getInstanceId(el.au.controller)`, the same id the v1 tree reports, and `el` SHALL be registered as its host when the tree reads it, before any pick. The overlay rect and `getComponentHost(id)` use `el`; the picker walks up to the first element with `el.au.controller`. Other v1 kinds are not supported (ARCH §7); `getComponentType` returns `null` for v1.
 
 #### Scenario: v1 rect and host
-- **WHEN** a Jest test registers a jsdom element with a fake `el.au.controller`, gets its id, stubs `el.getBoundingClientRect` to 5/6/70/80 and calls `highlight({ componentId })` and `getComponentHost(componentId)`
+- **WHEN** a unit test registers a happy-dom element with a fake `el.au.controller`, gets its id, stubs `el.getBoundingClientRect` to 5/6/70/80 and calls `highlight({ componentId })` and `getComponentHost(componentId)`
 - **THEN** the overlay host's inline `left`, `top`, `width`, `height` are `5px`, `6px`, `70px`, `80px` and `getComponentHost` returns `el`
 
 #### Scenario: v1 tree id resolves before any pick
-- **WHEN** a Jest test has a jsdom element with a fake `el.au.controller`, calls `getComponentTreeV2()` and takes the v1 row's id, without starting the picker
+- **WHEN** a unit test has a happy-dom element with a fake `el.au.controller`, calls `getComponentTreeV2()` and takes the v1 row's id, without starting the picker
 - **THEN** `getComponentHost(id)` returns `el`
 
 #### Scenario: v1 hit test
-- **WHEN** a Jest test with stubbed `elementsFromPoint` returning a `<span>` inside an element with a fake `au.controller` moves the pointer and clicks the catcher
+- **WHEN** a unit test with stubbed `elementsFromPoint` returning a `<span>` inside an element with a fake `au.controller` moves the pointer and clicks the catcher
 - **THEN** the injected `emit` is called with `'picked'` and `{ componentId }` equal to `getInstanceId(el.au.controller)`
 
 #### Scenario: v1 type

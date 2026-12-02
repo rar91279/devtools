@@ -12,7 +12,7 @@ See proposal.md (Why) and `docs/team/ux/overlay-highlight-and-reveal.md` for the
 ## Goals / Non-Goals
 
 **Goals:**
-- One page-side module, `src/hook/overlay.ts`, that owns overlay, rect measurement and picker, unit-testable in jsdom with fake controllers.
+- One page-side module, `src/hook/overlay.ts`, that owns overlay, rect measurement and picker, unit-testable in happy-dom with fake controllers.
 - One UI helper (`highlight-source` custom attribute) that every row type uses.
 - Id-only contracts for highlight, pick, reveal and open.
 
@@ -58,7 +58,7 @@ Note for dependent changes: `app-timeline-tab` (timeline rows) and `router-tab` 
 ### D7. Settings, shortcuts and surface hide
 Hover highlight uses the shell's existing key `au-devtools.hoverHighlight` (`aurelia-panel-shell` devtools-settings spec and design D9, UX shell §10) through `readPref`/`writePref` and the exported constant `PREF_HOVER_HIGHLIGHT` from `src/sidebar/preferences.ts` (the shell owns the key; the UX doc's earlier `au-devtools.highlightOnHover` is superseded). No new key and no new try/catch copy. The shell already renders the settings-popover checkbox, syncs it across surfaces with the `storage` event, mirrors it into the disabled `[hl]` toggle's `aria-pressed`, and renders a disabled `[pick]` button in the "Panel actions" toolbar. This change enables and wires those existing `[pick]`/`[hl]` buttons and the existing checkbox. It adds no new buttons and no new settings UI. `HighlightService` reads the value with `readPref` on each request, so the shell's `storage` sync applies without extra code.
 
-Shortcuts are a single `keydown` handler on the panel/sidebar root using `event.code` (`KeyP`, `KeyE`, `KeyS`, `KeyH` with `altKey`). Alt+E / Alt+S act on the **selected** component only; when nothing is selected they do nothing (resolves UX open question 1 with the simpler rule; selection already follows Enter on a focused row). Reveal does **not** scroll the page (resolves UX open question 2; Chrome's Elements panel scrolls on its own when the user hovers the node).
+Shortcuts are a single `keydown` handler on the panel/sidebar root using `event.code` (`KeyP`, `KeyE`, `KeyO`, `KeyH` with `altKey`). Alt+E / Alt+O act on the **selected** component only; when nothing is selected they do nothing (resolves UX open question 1 with the simpler rule; selection already follows Enter on a focused row). Reveal does **not** scroll the page (resolves UX open question 2; Chrome's Elements panel scrolls on its own when the user hovers the node).
 
 Surface hide: `controller-component-tree` (D0, its task 4.2) already makes `devtools.ts` the single owner of panel and sidebar visibility; it dispatches `au-devtools:visibility` on the panel window and on the sidebar window. This change adds no `devtools.ts` code. It only adds a listener in each shell: on `detail.visible === false` the panel and the sidebar call `highlight(null)` and `stopPicker()`.
 
@@ -67,11 +67,11 @@ Delete `startElementPicker`'s inline script, `stopElementPicker`, `checkForPicke
 
 ### D9. Aurelia 1 components
 v1 keeps hover highlight, the picker and Reveal in Elements, because today's v1 reveal (through `findElementByComponentInfo`) would otherwise regress. Scope: v1 custom elements with a host element only.
-- Id: `v1Id(el)` in `overlay.ts` = `getInstanceId(el.au.controller)` from the existing registry, plus `v1Hosts.set(controller, el)` in a `WeakMap`. v1 tree ids come from `adaptV1Tree` in `src/hook/tree.ts` (`controller-component-tree`), which reads `customElementInfo.instanceId` from the `getComponentTree` output; that id is set by `extractControllerInfo` (install.ts ~2811), which has no element. The element is known one step earlier, in the v1 branch of `hooks.getCustomElementInfo` (install.ts ~207, `if (auV1.controller) customElement = auV1.controller;`). That line also calls `v1Id(element)`, so every v1 element the tree reports is in `v1Hosts` before any pick, tree-row hover can highlight it, and `v1Id` returns the same `getInstanceId` value the tree uses. Jest checks that a v1 id from `getComponentTreeV2()` resolves through `getComponentHost(id)` to the element.
+- Id: `v1Id(el)` in `overlay.ts` = `getInstanceId(el.au.controller)` from the existing registry, plus `v1Hosts.set(controller, el)` in a `WeakMap`. v1 tree ids come from `adaptV1Tree` in `src/hook/tree.ts` (`controller-component-tree`), which reads `customElementInfo.instanceId` from the `getComponentTree` output; that id is set by `extractControllerInfo` (install.ts ~2811), which has no element. The element is known one step earlier, in the v1 branch of `hooks.getCustomElementInfo` (install.ts ~207, `if (auV1.controller) customElement = auV1.controller;`). That line also calls `v1Id(element)`, so every v1 element the tree reports is in `v1Hosts` before any pick, tree-row hover can highlight it, and `v1Id` returns the same `getInstanceId` value the tree uses. unit checks that a v1 id from `getComponentTreeV2()` resolves through `getComponentHost(id)` to the element.
 - Host and rect: `v1Hosts.get(controller)`; rect = `host.getBoundingClientRect()`. No `Range`, no `nodes`.
 - Hit test: walk `parentNode` / `ShadowRoot.host` to the first element with `el.au && el.au.controller` and report `v1Id(el)`.
 - Not supported in this version for v1 (ARCH §7): containerless views, custom attributes and template controllers as separate targets (the walk goes to the nearest custom element host), and Open in Sources (`getComponentType` returns `null`).
-There is no v1 fixture app, so Jest with a fake `el.au.controller` is the only check (ARCH §7 risk).
+There is no v1 fixture app, so a unit test with a fake `el.au.controller` is the only check (ARCH §7 risk).
 
 ### Contract additions (`src/shared/types.ts`; ARCH §4)
 `HookEventKind` is the union that `main-world-early-hook` adds verbatim from ARCH §4 (its D7). This change does not redefine it: it adds the member `'picked'` to that one declaration (ARCH §4 lists it; Architect accepted). Everything else goes in the change's own block:
@@ -103,10 +103,10 @@ export type SourceNavResult = boolean | HookCallError;   // aurelia-panel-shell 
 - [Alt+letter shortcuts may clash with DevTools or OS bindings (not verified)] → Verify in the manual checklist on Windows/macOS/Linux; if a clash is found, change only the key map and titles.
 - [Fixed overlay palette may lack contrast on some pages] → Label text is on its own `#202124` background (≥ 4.5:1 for `#f09ac9` and `#e8eaed`); the border is checked against white and near-black pages in the manual checklist; forced-colors fallback.
 - [Union rect over a wrapped containerless component covers unrelated content] → Accepted (non-goal); label says `containerless`.
-- [`inspect()` jumping to Elements/Sources cannot be e2e-tested] → Jest asserts the eval strings and result mapping; manual checklist covers real DevTools.
-- [Closed shadow root makes label content untestable in Playwright] → Label text is asserted in Jest by keeping a module-internal reference to the root; Playwright asserts host box and `data-component`.
+- [`inspect()` jumping to Elements/Sources cannot be e2e-tested] → Unit tests assert the eval strings and result mapping; manual checklist covers real DevTools.
+- [Closed shadow root makes label content untestable in Playwright] → Label text is asserted in unit tests by keeping a module-internal reference to the root; Playwright asserts host box and `data-component`.
 - [Fallback pull loop is a poll] → Runs only while picking and only when the hook has no `setStreaming`; ends on pick, stop, hide and navigation (D4).
-- [v1 has no fixture] → Jest with fake `el.au.controller` only (D9).
+- [v1 has no fixture] → unit tests with fake `el.au.controller` only (D9).
 - [Page reload during picking leaves UI pressed] → Existing navigation handling resets picker state and shows the error notice.
 - [App CSS like `au-devtools-overlay { display:none }` or `html > * { … }`] → Inline `all:initial` plus inline geometry wins over author rules without `!important`; accepted residual risk for `!important` page rules.
 

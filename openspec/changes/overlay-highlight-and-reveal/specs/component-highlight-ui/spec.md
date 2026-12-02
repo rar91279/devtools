@@ -26,14 +26,14 @@ A highlight source SHALL request `highlight({ componentId: null })` on `mouselea
 All highlight sources SHALL use one shared helper, the `highlight-source` custom attribute backed by `HighlightService`, that owns the listeners, the throttle and the setting check. Views SHALL NOT attach their own highlight listeners or call `debugHost.highlight` directly. This applies to rows added by later changes too (timeline rows in `app-timeline-tab`, route rows in `router-tab`).
 
 #### Scenario: Shared helper on every surface
-- **WHEN** a Jest view test renders the tree, breadcrumb and search list
+- **WHEN** a unit view test renders the tree, breadcrumb and search list
 - **THEN** each row's hover request goes through the same helper instance
 
 ### Requirement: Highlight request throttling and precedence
 The helper SHALL send at most one highlight eval per animation frame, carrying only the latest requested id (last wins, no delay debounce). When the pointer is on row A and focus is on row B, the overlay SHALL follow A; on `mouseleave` it falls back to the focused row if focus is inside the tree, otherwise it clears.
 
 #### Scenario: Sweeping across rows
-- **WHEN** a Jest test with a fake `requestAnimationFrame` fires `mouseenter` on 20 rows before one frame runs
+- **WHEN** a unit test with a fake `requestAnimationFrame` fires `mouseenter` on 20 rows before one frame runs
 - **THEN** exactly one `highlight` eval is sent, with the 20th row's id
 
 #### Scenario: Pointer wins over keyboard
@@ -44,11 +44,11 @@ The helper SHALL send at most one highlight eval per animation frame, carrying o
 When a surface receives the `au-devtools:visibility` `CustomEvent` with `detail.visible === false` on its window, the UI SHALL request `highlight({ componentId: null })` and `stopPicker()`. The event is dispatched on the panel and sidebar windows by `devtools.ts`, as specified by `controller-component-tree`; this capability only adds the listeners.
 
 #### Scenario: Panel hidden
-- **WHEN** a Jest test dispatches `au-devtools:visibility` with `{ visible: false }` on the panel window with a fake debug host
+- **WHEN** a unit test dispatches `au-devtools:visibility` with `{ visible: false }` on the panel window with a fake debug host
 - **THEN** the host received `highlight(null)` and `stopPicker()`
 
 #### Scenario: Sidebar hidden
-- **WHEN** a Jest test dispatches `au-devtools:visibility` with `{ visible: false }` on the sidebar window with a fake debug host
+- **WHEN** a unit test dispatches `au-devtools:visibility` with `{ visible: false }` on the sidebar window with a fake debug host
 - **THEN** the host received `highlight(null)` and `stopPicker()`
 
 ### Requirement: Hover highlight setting
@@ -59,7 +59,7 @@ The shell's setting `au-devtools.hoverHighlight` (default `true`) SHALL control 
 - **THEN** no highlight eval is sent and `[hl]` has `aria-pressed="false"`
 
 #### Scenario: Toggle writes the shell key
-- **WHEN** `[hl]` is clicked in a Jest test with `writePref` spied
+- **WHEN** `[hl]` is clicked in a unit test with `writePref` spied
 - **THEN** `writePref` is called with `'au-devtools.hoverHighlight'` and the shell's settings checkbox shows the new value
 
 #### Scenario: Storage throws
@@ -95,21 +95,21 @@ The picker SHALL stop with no selection change on Escape inside DevTools, Cancel
 `SidebarDebugHost.onRuntimeMessage` SHALL route `picked` events (sent by the hook with the injected push `emit('picked', { componentId })`) from an `au-devtools:events` batch of the inspected `tabId`, `frameId` 0, to `consumer.onComponentPicked(componentId)`.
 
 #### Scenario: Pushed pick reaches the UI
-- **WHEN** a Jest test with streaming on sends a runtime message `{ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'picked', seq: 1, t: 0, payload: { componentId: 'aui-7' } }] } }` from the inspected tab, frame 0
+- **WHEN** a unit test with streaming on sends a runtime message `{ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'picked', seq: 1, t: 0, payload: { componentId: 'aui-7' } }] } }` from the inspected tab, frame 0
 - **THEN** `consumer.onComponentPicked('aui-7')` is called once, and the same message from another `tabId` calls nothing
 
 ### Requirement: Picker start reports streaming
 The `startPicker` eval SHALL return `{ started: boolean, streaming: boolean }`, where `streaming` is `typeof hook.setStreaming === 'function'` evaluated in the page. The surface that starts the picker does not call `setStreaming` itself (`devtools.ts` does, per `controller-component-tree`), so this is its only streaming check.
 
 #### Scenario: Start eval reports streaming
-- **WHEN** a Jest test calls `startPicker` on `SidebarDebugHost` with a mocked `chrome.devtools.inspectedWindow.eval`
+- **WHEN** a unit test calls `startPicker` on `SidebarDebugHost` with a mocked `chrome.devtools.inspectedWindow.eval`
 - **THEN** the evaluated string contains `typeof h.setStreaming === 'function'` and the result is read as `{ started, streaming }`
 
 ### Requirement: Picked result pull loop without streaming
 Only when the `startPicker` result has `streaming: false` and only while the UI picker is active, `SidebarDebugHost` SHALL pull `getPickedComponentId()` every 250 ms, deliver the first non-null id to `consumer.onComponentPicked` and stop. Picker stop, surface hide and navigation SHALL stop the loop. No pull SHALL run when `streaming` is `true`.
 
 #### Scenario: Pull loop without streaming
-- **WHEN** a Jest test with fake timers starts the picker, the mocked `startPicker` eval returns `{ started: true, streaming: false }` (hook without `setStreaming`), and the mocked eval of `getPickedComponentId()` returns `null` then `'aui-7'`
+- **WHEN** a unit test with fake timers starts the picker, the mocked `startPicker` eval returns `{ started: true, streaming: false }` (hook without `setStreaming`), and the mocked eval of `getPickedComponentId()` returns `null` then `'aui-7'`
 - **THEN** `consumer.onComponentPicked('aui-7')` is called once after the second 250 ms tick and no further eval is sent
 
 #### Scenario: No pull loop with streaming
@@ -127,11 +127,11 @@ When `consumer.onComponentPicked(componentId)` is called, the UI SHALL stop the 
 The UI SHALL start the picker only through the hook's `startPicker()`. The page-CSS picker (`aurelia-picker-highlight` class, `aurelia-picker-styles` element, `__aureliaDevtoolsStopPicker`) and the polling of `__AURELIA_DEVTOOLS_PICKED_COMPONENT__` SHALL NOT exist.
 
 #### Scenario: No legacy picker code
-- **WHEN** a Jest test calls `startPicker` on `SidebarDebugHost`
+- **WHEN** a unit test calls `startPicker` on `SidebarDebugHost`
 - **THEN** the eval string calls the hook's `startPicker()`, contains neither `aurelia-picker-highlight` nor `__aureliaDevtoolsStopPicker`, and no polling interval is created
 
 ### Requirement: Keyboard shortcuts
-While focus is inside the panel or sidebar document, matching on `event.code`: Alt+P toggles the picker, Alt+E reveals the selected component in Elements, Alt+S opens it in Sources, Alt+H toggles hover highlight, and Escape cancels the picker before any other Escape behaviour. Shortcuts SHALL appear in button titles and `aria-keyshortcuts`. The UI MUST NOT bind Ctrl/Cmd+Shift+C or Ctrl/Cmd+Shift+P.
+While focus is inside the panel or sidebar document, matching on `event.code`: Alt+P toggles the picker, Alt+E reveals the selected component in Elements, Alt+O opens it in Sources, Alt+H toggles hover highlight, and Escape cancels the picker before any other Escape behaviour. Shortcuts SHALL appear in button titles and `aria-keyshortcuts`. The UI MUST NOT bind Ctrl/Cmd+Shift+C or Ctrl/Cmd+Shift+P.
 
 #### Scenario: Alt+P toggles the picker
 - **WHEN** Alt+P is pressed twice in the panel
