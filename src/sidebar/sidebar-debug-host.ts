@@ -56,6 +56,8 @@ export class SidebarDebugHost {
   private useEventDrivenWatching = false;
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
+  private propertyPollMs = 500;
+  private pausedPolls: { picker: boolean; properties: boolean } | null = null;
 
   attach(consumer: DebugHostConsumer) {
     this.consumer = consumer;
@@ -490,6 +492,20 @@ export class SidebarDebugHost {
     );
   }
 
+  setActive(active: boolean): void {
+    if (!active) {
+      if (this.pausedPolls) return;
+      this.pausedPolls = { picker: this.pickerPollingInterval !== null, properties: this.propertyWatchInterval !== null };
+      this.stopPickerPolling();
+      this.stopPropertyPoll();
+      return;
+    }
+    const paused = this.pausedPolls;
+    this.pausedPolls = null;
+    if (paused?.picker) this.startPickerPolling();
+    if (paused?.properties && this.watchingComponentKey) this.startPropertyPoll();
+  }
+
   // Property watching
   startPropertyWatching(options: WatchOptions) {
     this.stopPropertyWatching();
@@ -500,15 +516,13 @@ export class SidebarDebugHost {
         this.useEventDrivenWatching = true;
       } else {
         this.useEventDrivenWatching = false;
-        const interval = options.pollInterval || 500;
+        this.propertyPollMs = options.pollInterval || 500;
 
         this.getPropertySnapshot(options.componentKey).then(snapshot => {
           this.lastPropertySnapshot = snapshot;
         });
 
-        this.propertyWatchInterval = setInterval(() => {
-          this.checkForPropertyChanges();
-        }, interval) as unknown as number;
+        this.startPropertyPoll();
       }
     });
   }
@@ -536,11 +550,17 @@ export class SidebarDebugHost {
     });
   }
 
+  private startPropertyPoll(): void {
+    this.propertyWatchInterval = setInterval(() => this.checkForPropertyChanges(), this.propertyPollMs) as unknown as number;
+  }
+
+  private stopPropertyPoll(): void {
+    if (this.propertyWatchInterval) clearInterval(this.propertyWatchInterval);
+    this.propertyWatchInterval = null;
+  }
+
   stopPropertyWatching() {
-    if (this.propertyWatchInterval) {
-      clearInterval(this.propertyWatchInterval);
-      this.propertyWatchInterval = null;
-    }
+    this.stopPropertyPoll();
 
     if (this.useEventDrivenWatching && this.watchingComponentKey && chrome?.devtools) {
       const componentKey = this.watchingComponentKey;
