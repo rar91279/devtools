@@ -18,22 +18,26 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
+        run: bunx playwright install chromium --with-deps
 
       - name: Install fixture app dependencies
-        run: npm run e2e:fixture:install
+        run: bun run e2e:fixture:install
 
       - name: Build extension
-        run: npm run build
+        run: bun run build
 
       - name: Run E2E tests
-        run: xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24' npx playwright test --config=e2e/playwright.config.ts
+        run: xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24' bunx playwright test --config=e2e/playwright.config.ts
         env:
           CI: true
 

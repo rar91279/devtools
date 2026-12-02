@@ -119,13 +119,13 @@ fi
 # Install dependencies
 echo ""
 print_info "Installing dependencies..."
-npm ci --silent
+bun install --frozen-lockfile
 print_status "Dependencies installed"
 
 # Run linting
 echo ""
 print_info "Running linter..."
-if npm run lint --silent; then
+if bun run lint; then
     print_status "Linting passed"
 else
     print_error "Linting failed. Please fix the issues before releasing."
@@ -135,7 +135,7 @@ fi
 # Run tests
 echo ""
 print_info "Running tests..."
-if npm test --silent; then
+if bun test; then
     print_status "Tests passed"
 else
     print_error "Tests failed. Please fix the issues before releasing."
@@ -145,7 +145,7 @@ fi
 # Build the extension
 echo ""
 print_info "Building extension..."
-npm run build --silent
+bun run build
 
 if [ ! -d "dist" ]; then
     print_error "Build failed - dist directory not found"

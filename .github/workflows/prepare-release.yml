@@ -28,10 +28,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Validate version format
         run: |
@@ -58,9 +62,9 @@ jobs:
 
       - name: Run full test suite
         run: |
-          npm run lint
-          npm test
-          npm run build
+          bun run lint
+          bun test
+          bun run build
 
       - name: Generate changelog
         id: changelog
