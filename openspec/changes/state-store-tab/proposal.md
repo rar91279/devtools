@@ -1,6 +1,6 @@
 # Proposal: state-store-tab
 
-Feature id: `state-store-tab` (roadmap feature 8, P3; architecture §4/§4.1 still label its store block "feature 7", from before `services-tab` became roadmap feature 7). Dependencies: `main-world-early-hook` (pre-hook, Redux shim recording and chaining, `di.ts`), `aurelia-panel-shell` (panel, `tab-bar`, `split-pane`, `state-notice`, live region), `controller-component-tree` (`stream.ts` push path, `setStreaming`, the filtered `au-devtools:events` receive path), `app-timeline-tab` (buffer-size setting). Dependents: none. It may slip to the next iteration without blocking anything.
+Feature id: `state-store-tab` (roadmap feature 8, P3; architecture §4/§4.1 label its store block and method row "feature 8"). Dependencies: `main-world-early-hook` (pre-hook, Redux shim recording and chaining, `di.ts`), `aurelia-panel-shell` (panel, `tab-bar`, `split-pane`, `state-notice`, live region), `controller-component-tree` (`stream.ts` push path, `setStreaming`, the filtered `au-devtools:events` receive path), `app-timeline-tab` (buffer-size setting). Dependents: none. It may slip to the next iteration without blocking anything.
 
 ## Why
 

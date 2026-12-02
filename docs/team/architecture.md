@@ -152,10 +152,17 @@ export interface RouterSnapshot {
 }
 export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string }
 
-// --- store (feature 7)
+// --- store (feature 8)
 export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }
-export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state: unknown }
-export interface StoreSnapshot { status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[] }
+// state is left out (stateOmitted: true) when it is too large to push or snapshot; read it with getStoreState
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true }
+export interface StoreSnapshot {
+  status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[];
+  store?: string;           // name of the store this snapshot describes
+  currentIndex: number;     // record the page holds now
+  timeTravel: boolean;      // false when the own DevTools connection failed
+}
+export type StoreCommandResult = { ok: true } | { error: string };
 ```
 
 Existing `TimelineEvent`, `EventInteractionRecord`, `RouteSnapshot` and `ComponentTreeNode` stay for the current sidebar paths. Each new tab uses the new types. Old types are deleted only by the change that removes their last user (for example, `app-timeline-tab` removes the per-component timeline and then `EventInteractionRecord` if it is unused).
@@ -171,7 +178,7 @@ Added to `AureliaHooks` as optional members:
 | 4 | `highlight(req: HighlightRequest)`, `startPicker() / stopPicker()`, `getPickedComponentId(): string \| null`, `getComponentHost(id)`, `getComponentType(id)` |
 | 5 | `configureTimeline(cfg?: Partial<TimelineConfig>): TimelineConfig` (no argument reads the config), `getTimeline(sinceSeq?: number): TimelineSnapshot`, `clearTimeline(): true` |
 | 6 | `getRouterSnapshot(): RouterSnapshot \| { error: string }`, `routerLoad(path: string): boolean \| { error: string }` (synchronous, because `inspectedWindow.eval` cannot await: `true` means started, `false` means no supported router; the UI correlates the outcome through the next `navigation` start event and its matching end, cancel or error event) |
-| 7 | `getStoreSnapshot(name?: string): StoreSnapshot`, `storeJumpTo(name, index)`, `storeReset(name)` |
+| 8 | `getStoreSnapshot(name?: string): StoreSnapshot | { error: string }`, `getStoreState(name: string, index: number): unknown | { error: string }` (full state of one kept record, for `stateOmitted` rows), `storeJumpTo(name: string, index: number): StoreCommandResult`, `storeReset(name: string): StoreCommandResult` |
 
 Eval rules: arguments are always embedded with `JSON.stringify`. Every call is wrapped in `try` and returns a typed error object (`{ error: string }`) rather than throwing, so each section can show its own Retry. UI code never evaluates strings that came from the page.
 
@@ -235,7 +242,7 @@ Decisions:
 - Pre-hook tests: open the fixture with no DevTools and assert the global, `apps.length === 1`, the `?hideProp` variant and the opt-out variants.
 - Full-hook tests: add a helper `injectHook(page)` = `page.addScriptTag({ path: 'dist/build/hook.js' })`, which simulates the DevTools eval in the MAIN world. Then call hook methods through `page.evaluate`. This tests the contract of §4.1 without driving DevTools.
 - UI tests: load `chrome-extension://<id>/panel.html` and `sidebar.html` directly (as `sidebar.spec.ts` does) and drive state through the view-model. Roles, focus order, states and both themes are checked with no screenshots.
-- Fixture additions, owned by the change that first needs them: containerless CE, `if`/`repeat` and shadow-DOM CE (feature 3), `@aurelia/router` routes (6), `@aurelia/state` store (7), `?hideProp` and opt-out query flags (1).
+- Fixture additions, owned by the change that first needs them: containerless CE, `if`/`repeat` and shadow-DOM CE (feature 3), `@aurelia/router` routes (6), `@aurelia/state` store (8), `?hideProp` and opt-out query flags (1).
 - Known gap: real DevTools <-> page wiring (`inspectedWindow.eval`, `panel.show`, `onSelectionChanged`) is not e2e-testable in Playwright. It is covered by unit tests with a `chrome` mock and a manual checklist per change.
 
 ## 9. Order and dependencies

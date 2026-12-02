@@ -5,7 +5,8 @@ Prerequisites: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
 ## 1. Fixture and types
 
 - [ ] 1.1 Add `@aurelia/state@2.0.0-rc.2` to `e2e/fixtures/aurelia-app/package.json`, `src/store.ts` (state `{ count: 0, items: [] }`, actions `increment` and `addItem`), register it in `main.ts`, and add `.store-count`, `.store-items`, `.store-increment-btn`, `.store-add-btn` to `app.html` (design D8). Verify: first write `e2e/tests/store.spec.ts` test "fixture store renders and dispatches" (click both buttons, assert `.store-count` is `1` and `.store-items li` count is 1); it passes after the fixture change, and the existing e2e suites stay green.
-- [ ] 1.2 Add the `// state-store-tab` block to `src/shared/types.ts` (design D6: optional `state`, `stateOmitted`, `store`, `currentIndex`, `timeTravel`, `StoreCommandResult`, four optional `AureliaHooks` members). Verify: `npx tsc --noEmit -p tsconfig.json` passes.
+- [ ] 1.2 Verify that the Architect has already updated `docs/team/architecture.md` §4 (store block, labelled feature 8: optional `state`, `stateOmitted`, `store?`, `currentIndex`, `timeTravel`, `StoreCommandResult`) and §4.1 (feature 8 row: `getStoreSnapshot(name?): StoreSnapshot | { error }`, `getStoreState(name, index): unknown | { error }`, `storeJumpTo` / `storeReset`: `StoreCommandResult`) to match design D6. Do not edit the doc; if it does not match, stop and report.
+- [ ] 1.3 Add the `// state-store-tab` block to `src/shared/types.ts` (design D6: optional `state`, `stateOmitted`, `store`, `currentIndex`, `timeTravel`, `StoreCommandResult`, four optional `AureliaHooks` members). Verify: `npx tsc --noEmit -p tsconfig.json` passes.
 
 ## 2. Shim support check
 

@@ -11,7 +11,7 @@ See proposal.md for why. Facts this design rests on (read in `tmp/aurelia/packag
 - `StoreRegistry.storesByName` is a `Map<string, Store>`. `Store`, `StoreRegistry` keep their class names in production (`keep_classnames`).
 - `getState()` returns a Proxy in dev builds only. `JSON.stringify` reads through it.
 
-Contracts used: architecture §4 (`StoreInfo`, `StoreActionRecord`, `StoreSnapshot`, `HookEvent`, `HookBatchMessage`), §4.1 (store methods, labelled "feature 7" there; roadmap feature 8; eval rules: `JSON.stringify` arguments, `{ error }` results), §3.5 (shim records `pre.redux.connections`), §5 (stream, `setStreaming`, tab/frame filter), §7 (v1 returns `status: 'none'`).
+Contracts used: architecture §4 (`StoreInfo`, `StoreActionRecord`, `StoreSnapshot`, `HookEvent`, `HookBatchMessage`), §4.1 (store methods, roadmap feature 8; eval rules: `JSON.stringify` arguments, `{ error }` results), §3.5 (shim records `pre.redux.connections`), §5 (stream, `setStreaming`, tab/frame filter), §7 (v1 returns `status: 'none'`).
 
 ## Goals / Non-Goals
 
@@ -73,7 +73,7 @@ export type StoreCommandResult = { ok: true } | { error: string };
 //   storeReset(name: string): StoreCommandResult
 ```
 
-`state` on `StoreActionRecord` becomes optional; architecture §4 is otherwise unchanged. `getStoreState` is the one method added beyond architecture §4.1.
+These shapes are the architecture §4 store block and the §4.1 feature 8 row (optional `state` with `stateOmitted`, `store`/`currentIndex`/`timeTravel` on the snapshot, `StoreCommandResult`, `getStoreState`, and `{ error }` results for every method). The Architect keeps the doc in step with this block; task 1.2 checks it before the types are written.
 
 ### D7. UI
 
