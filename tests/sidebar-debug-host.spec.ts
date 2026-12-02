@@ -616,4 +616,61 @@ describe('SidebarDebugHost', () => {
       expect(await host.getComputedProperties('k')).toEqual({ error: 'boom' });
     });
   });
+
+  describe('setActive', () => {
+    const evalMock = () => (global as any).chrome.devtools.inspectedWindow.eval;
+    const evalCount = (needle: string) => evalMock().mock.calls.filter((call: any[]) => String(call[0]).includes(needle)).length;
+
+    async function startBothPolls() {
+      host.attach(consumer);
+      jest.advanceTimersByTime(500);
+      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
+        if (typeof callback === 'function') callback(expression.includes('attachPropertyWatchers') ? false : null);
+      });
+      host.startElementPicker();
+      host.startPropertyWatching({ componentKey: 'k', pollInterval: 500 });
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+
+    it('pauses the picker poll and the property poll', async () => {
+      await startBothPolls();
+      host.setActive(false);
+      expect(host.pickerPollingInterval).toBeNull();
+      expect(host.propertyWatchInterval).toBeNull();
+
+      const before = evalMock().mock.calls.length;
+      jest.advanceTimersByTime(5000);
+      expect(evalMock().mock.calls.length).toBe(before);
+    });
+
+    it('restores both polls with the same options', async () => {
+      await startBothPolls();
+      host.setActive(false);
+      host.setActive(true);
+      expect(host.pickerPollingInterval).not.toBeNull();
+      expect(host.propertyWatchInterval).not.toBeNull();
+      expect(host.watchingComponentKey).toBe('k');
+
+      const picks = evalCount('__AURELIA_DEVTOOLS_PICKED_COMPONENT__');
+      const snapshots = evalCount('getComponentByKey("k")');
+      jest.advanceTimersByTime(500);
+      expect(evalCount('__AURELIA_DEVTOOLS_PICKED_COMPONENT__')).toBeGreaterThan(picks);
+      expect(evalCount('getComponentByKey("k")')).toBe(snapshots + 1);
+    });
+
+    it('restarts nothing that was not running and is idempotent', () => {
+      host.attach(consumer);
+      host.setActive(true);
+      expect(host.pickerPollingInterval).toBeNull();
+      expect(host.propertyWatchInterval).toBeNull();
+
+      host.setActive(false);
+      host.setActive(false);
+      host.setActive(true);
+      host.setActive(true);
+      expect(host.pickerPollingInterval).toBeNull();
+      expect(host.propertyWatchInterval).toBeNull();
+    });
+  });
 });
