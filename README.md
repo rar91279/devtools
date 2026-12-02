@@ -40,12 +40,16 @@ If you need to prevent the Aurelia DevTools from inspecting your application (v1
 
 When present, the extension will skip installing hooks, ignore detection events, and the DevTools panel will display “Aurelia DevTools disabled.”
 
+The extension's page hook starts at `document_start`, before your markup is parsed, so it can only see the meta tag and the `<html>` attribute once the document is parsed. On an opted-out page `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__` therefore exists briefly and is removed at `DOMContentLoaded`, or at the first `au-started` if that comes earlier.
+
 ## Installation
 
 ### From Chrome Web Store
 *Coming soon...*
 
 ### Manual Installation (Development)
+Requires Chrome 111 or newer (the page hook runs as a main-world content script).
+
 1. Clone this repository: `git clone https://github.com/aurelia/devtools.git`
 2. Run `bun install` to install dependencies
 3. Run `bun run build` to build the extension

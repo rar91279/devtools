@@ -45,5 +45,29 @@ TDD order: inside each group, write the failing test first, then implement until
 
 ## 8. Docs and integration
 
-- [ ] 8.1 Update the README "Opting out" section: the hook global exists briefly until `DOMContentLoaded` on opted-out pages. Add Chrome 111+ to the requirements. Verify the text is present.
-- [ ] 8.2 Full gate: `bun test` (≥ 244 plus new tests, all green, acceptance 6), `bun run lint`, `bun run build`, and the full Playwright suite green. Walk through the architecture §10 drift checklist and note the results in the change.
+- [x] 8.1 Update the README "Opting out" section: the hook global exists briefly until `DOMContentLoaded` on opted-out pages. Add Chrome 111+ to the requirements. Verify the text is present.
+- [x] 8.2 Full gate: `bun test` (≥ 244 plus new tests, all green, acceptance 6), `bun run lint`, `bun run build`, and the full Playwright suite green. Walk through the architecture §10 drift checklist and note the results in the change.
+
+## Verification (8.2)
+
+- `bun test`: 311 pass, 0 fail (baseline 244). `bun run lint`: 0 warnings. `bun run build`: green, `dist/build/prehook.js` is 2880 bytes.
+- Playwright: 51 passed (full suite).
+- Architecture §10 drift checklist:
+  - [x] No `_resolvers`, `_resolver`, `hooks.Aurelia` or `[au-started]` in new or touched code. `install.ts` still has a pre-existing `globalThis.Aurelia.ListenerBinding` lookup in code this change did not touch.
+  - [x] Page-side access uses `friendlyName`, `name`, `parent`, `container`, `get` and the reserved `_state` only.
+  - [x] New hook calls are typed (`AureliaHooks.getApps`, `unavailableReason`, `{ error }` DI reply).
+  - [x] No pushed data in this change.
+  - [x] Only the pre-hook listeners and the Redux accessor run while DevTools is closed.
+  - [x] `chrome.*` in the sidebar only through `sidebar-debug-host.ts` (`reloadInspectedPage`).
+  - [x] No new CSS classes or tokens.
+  - [x] v1: the DI section shows "Not available for Aurelia 1."; the rest of the v1 path is unchanged.
+
+## Implementation notes (deviations)
+
+- `tests/contentscript.spec.ts`: the `[au-started]` case became "an au-started attribute alone is not Aurelia 2" instead of a `$au` case, because the content script runs in the isolated world, where `$au` is never visible, so no `$au` scan was added there.
+- `detector.ts`: the post-load DOM probe is also skipped once a pre-hook message was seen, not only the event fallbacks (same reason: the isolated world cannot read global opt-out flags).
+- `Reload page` and `Retry` use the existing `.text-btn`, not `.tool-btn`, which is a fixed 24px icon button and would truncate the label.
+- The early-events note uses the singular for one event ("1 early event").
+- `getTabPopup` returns null for `about:blank`, whose URL the extension cannot read; the grey-popup e2e uses a plain `non-aurelia.html` fixture page instead.
+- `DISnapshot` (v1 reply) also gained `unavailableReason`. `package.json` gained `watch:prehook` so `bun run start` builds the pre-hook too.
+- CLAUDE.md (build output list) was not updated; it should mention `build/prehook.js`.
