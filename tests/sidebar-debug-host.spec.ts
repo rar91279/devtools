@@ -45,6 +45,47 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('getDetectionState', () => {
+    const w = window as any;
+    const pageKeys = ['__AURELIA_DEVTOOLS_GLOBAL_HOOK__', '__AURELIA_DEVTOOLS_DETECTION_STATE__', '__AURELIA_DEVTOOLS_VERSION__'];
+
+    afterEach(() => {
+      for (const key of pageKeys) delete w[key];
+    });
+
+    async function evaluateInPage() {
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+      return host.getDetectionState();
+    }
+
+    it('reports the pre-hook and its early events', async () => {
+      w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+      w.__AURELIA_DEVTOOLS_VERSION__ = 2;
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, version: 2, buffer: [{}, {}, {}], dropped: 4 };
+      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 3, dropped: 4 } });
+    });
+
+    it('reports no pre-hook when the global lacks the marker', async () => {
+      w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: true };
+      expect(await evaluateInPage()).toEqual({ state: 'not-found', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });
+    });
+
+    it('reports a disabled page without a pre-hook', async () => {
+      w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'disabled';
+      expect(await evaluateInPage()).toEqual({ state: 'disabled', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });
+    });
+  });
+
+  describe('reloadInspectedPage', () => {
+    it('reloads the inspected window once', () => {
+      const reload = mock();
+      (global as any).chrome.devtools.inspectedWindow.reload = reload;
+      host.reloadInspectedPage();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('updateValues', () => {
     it('calls inspectedWindow.eval with correct arguments', () => {
       const componentInfo = { name: 'test', key: 'test-key' };

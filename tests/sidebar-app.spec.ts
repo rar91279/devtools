@@ -190,6 +190,7 @@ describe('SidebarApp', () => {
       expect(app.isChecking).toBe(true);
       expect(app.isDetected).toBe(false);
       app.detectionState = 'not-found';
+      app.hasPreHook = true;
       expect(app.isNotFound).toBe(true);
       app.detectionState = 'disabled';
       expect(app.isDisabled).toBe(true);
@@ -663,6 +664,133 @@ describe('SidebarApp', () => {
       expect(app.showAvailableServices).toBe(true);
       expect(app.previewRows({ a: 1 })).toEqual([{ key: 'a', value: '1' }]);
       expect(app.previewRows(undefined)).toEqual([]);
+    });
+  });
+
+  describe('detection notices', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    async function applySnapshot(snapshot: Record<string, unknown>) {
+      debugHost.getDetectionState.mockResolvedValue({ version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 }, ...snapshot });
+      await app.refreshDetectionState();
+    }
+
+    const visibleNotices = () => ({
+      disabled: app.isDisabled,
+      detected: app.isDetected,
+      variantB: app.isNotFoundNoHook,
+      variantA: app.isNotFound,
+      checking: app.isChecking,
+    });
+
+    it('picks exactly one state by precedence', async () => {
+      await applySnapshot({ state: 'disabled', hasPreHook: false });
+      expect(visibleNotices()).toEqual({ disabled: true, detected: false, variantB: false, variantA: false, checking: false });
+
+      await applySnapshot({ state: 'detected', version: 2, hasPreHook: false });
+      expect(visibleNotices()).toEqual({ disabled: false, detected: true, variantB: false, variantA: false, checking: false });
+
+      await applySnapshot({ state: 'not-found', hasPreHook: false });
+      expect(visibleNotices()).toEqual({ disabled: false, detected: false, variantB: true, variantA: false, checking: false });
+
+      await applySnapshot({ state: 'not-found', hasPreHook: true });
+      expect(visibleNotices()).toEqual({ disabled: false, detected: false, variantB: false, variantA: true, checking: false });
+
+      await applySnapshot({ state: null });
+      expect(visibleNotices()).toEqual({ disabled: false, detected: false, variantB: false, variantA: false, checking: true });
+
+      app.extensionInvalidated = true;
+      expect(Object.values(visibleNotices()).some(Boolean)).toBe(false);
+    });
+
+    it('shows the checking notice only after 300ms', async () => {
+      debugHost.getDetectionState.mockResolvedValue({ state: null, version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+      app.attaching();
+      await Promise.resolve();
+      jest.advanceTimersByTime(299);
+      expect(app.showChecking).toBe(false);
+      jest.advanceTimersByTime(1);
+      expect(app.showChecking).toBe(true);
+      app.detaching();
+    });
+
+    it('never shows the checking notice when detection is fast', async () => {
+      app.attaching();
+      await Promise.resolve();
+      jest.advanceTimersByTime(100);
+      expect(app.showChecking).toBe(false);
+      jest.advanceTimersByTime(400);
+      expect(app.showChecking).toBe(false);
+      app.detaching();
+    });
+
+    it('reloads only from the button, never by itself', async () => {
+      debugHost.reloadInspectedPage = mock();
+      debugHost.getDetectionState.mockResolvedValue({ state: 'not-found', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });
+      app.attaching();
+      await Promise.resolve();
+      jest.advanceTimersByTime(5000);
+      expect(debugHost.reloadInspectedPage).not.toHaveBeenCalled();
+      app.reloadPage();
+      expect(debugHost.reloadInspectedPage).toHaveBeenCalledTimes(1);
+      app.detaching();
+    });
+
+    it('describes early events without error styling', async () => {
+      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+      expect(app.earlyEventsNote).toBeNull();
+      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 12, dropped: 0 } });
+      expect(app.earlyEventsNote).toBe('12 early events');
+      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 200, dropped: 37 } });
+      expect(app.earlyEventsNote).toBe('200 early events, 37 dropped (buffer limit)');
+    });
+  });
+
+  describe('dependency injection states', () => {
+    const v2Snapshot = (extra: Record<string, unknown> = {}) => ({ version: 2, dependencies: [], containerHierarchy: null, availableServices: [], ...extra });
+
+    async function loadDI(snapshot: unknown) {
+      debugHost.getEnhancedDISnapshot.mockResolvedValue(snapshot);
+      app.selectedElement = ci('c', 'key');
+      await app.loadEnhancedInfo();
+    }
+
+    it('maps each reason to its copy', async () => {
+      await loadDI(v2Snapshot());
+      expect(app.diUnavailableReason).toBe('none');
+      expect(app.diUnavailableMessage).toBe('No dependencies.');
+
+      await loadDI(v2Snapshot({ unavailableReason: 'build' }));
+      expect(app.diUnavailableReason).toBe('build');
+      expect(app.diUnavailableMessage).toBe('Not available for this build.');
+
+      await loadDI({ dependencies: [], containerDepth: 0, unavailableReason: 'v1' });
+      expect(app.diUnavailableReason).toBe('v1');
+      expect(app.diUnavailableMessage).toBe('Not available for Aurelia 1.');
+
+      await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }));
+      expect(app.diUnavailableReason).toBeNull();
+    });
+
+    it('shows a section error and retries into data with focus on the header', async () => {
+      await loadDI({ error: 'boom' });
+      expect(app.hasDIError).toBe(true);
+      expect(app.isEnhancedDI).toBe(false);
+
+      const focus = mock();
+      app.diHeader = { focus };
+      debugHost.getEnhancedDISnapshot.mockResolvedValue(v2Snapshot({ dependencies: [{ name: 'A' }] }));
+      await app.retryDI();
+
+      expect(app.hasDIError).toBe(false);
+      expect(app.hasEnhancedDependencies).toBe(true);
+      expect(focus).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the old generic copy from the template', async () => {
+      const html = await Bun.file(new URL('../src/sidebar/sidebar-app.html', import.meta.url)).text();
+      expect(html).not.toContain('No dependency information available.');
     });
   });
 
