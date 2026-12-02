@@ -227,3 +227,51 @@ test.describe('Aurelia panel', () => {
     await page.close();
   });
 });
+
+test.describe('Aurelia panel settings', () => {
+  test('restores settings after a reload', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: 'Follow Elements selection' })).toBeFocused();
+
+    await dialog.getByRole('radio', { name: 'Light' }).check();
+    await dialog.getByRole('checkbox', { name: 'Follow Elements selection' }).uncheck();
+    await expect(page.locator('html')).toHaveClass('light');
+    await expect(page.locator('[role="status"]')).toHaveText('Follow Elements selection off');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
+
+    await page.reload();
+    await page.waitForSelector('panel-app');
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Follow Elements selection' })).not.toBeChecked();
+    await page.close();
+  });
+
+  test('keeps working when storage throws', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      const deny = () => {
+        throw new Error('storage denied');
+      };
+      Storage.prototype.getItem = deny;
+      Storage.prototype.setItem = deny;
+    });
+    await openPanel(page, extensionId);
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('radio', { name: 'Dark' }).check();
+    await expect(page.locator('html')).toHaveClass('dark');
+    await page.getByRole('checkbox', { name: 'Highlight on hover' }).uncheck();
+    await expect(page.getByRole('button', { name: 'Highlight on hover' })).toHaveAttribute('aria-pressed', 'false');
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+});
