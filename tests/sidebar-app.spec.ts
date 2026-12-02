@@ -69,8 +69,8 @@ describe('SidebarApp', () => {
 
       expect(debugHost.attach).toHaveBeenCalledWith(app);
       expect(app.followChromeSelection).toBe(false);
-      expect(debugHost.onRuntimeMessage).toHaveBeenCalledTimes(2);
-      expect(debugHost.getComponentTree).toHaveBeenCalled();
+      expect(debugHost.onRuntimeMessage).toHaveBeenCalledTimes(1);
+      expect(debugHost.getComponentTree).not.toHaveBeenCalled();
 
       jest.advanceTimersByTime(2000);
       expect(debugHost.getDetectionState).toHaveBeenCalledTimes(2);
@@ -112,7 +112,7 @@ describe('SidebarApp', () => {
       app.detaching();
       jest.advanceTimersByTime(5000);
 
-      expect(unsubscribe).toHaveBeenCalledTimes(2);
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
       expect(debugHost.detach).toHaveBeenCalled();
       expect(debugHost.getDetectionState).toHaveBeenCalledTimes(1);
     });
@@ -124,8 +124,7 @@ describe('SidebarApp', () => {
         return mock();
       });
       app.attaching();
-      handlers['au-devtools:tree-change']({});
-      expect(debugHost.getComponentTree).toHaveBeenCalledTimes(2);
+      expect(handlers['au-devtools:tree-change']).toBeUndefined();
 
       const bindable = { name: 'count', value: 0, type: 'number' };
       app.selectedElement = { ...ci('c', 'k'), bindables: [bindable] };
@@ -177,14 +176,14 @@ describe('SidebarApp', () => {
       expect(app.detectionState).toBe('detected');
     });
 
-    it('loads the tree and syncs selection when Aurelia appears', async () => {
+    it('syncs selection once when Aurelia appears', async () => {
       app.detectionState = 'checking';
       await app.refreshDetectionState();
-      expect(debugHost.getComponentTree).toHaveBeenCalledTimes(1);
       expect(debugHost.refreshSelection).toHaveBeenCalledTimes(1);
 
       await app.refreshDetectionState();
-      expect(debugHost.getComponentTree).toHaveBeenCalledTimes(1);
+      expect(debugHost.refreshSelection).toHaveBeenCalledTimes(1);
+      expect(debugHost.getComponentTree).not.toHaveBeenCalled();
     });
 
     it('exposes the detection status through view-model accessors', () => {
@@ -217,7 +216,6 @@ describe('SidebarApp', () => {
       expect(app.selectedNodeType).toBe('custom-element');
       expect(app.selectedKindLabel).toBe('custom element');
       expect(app.selectedElementAttributes).toEqual([attr]);
-      expect(app.selectedTreeNodeKey).toBe('my-key');
     });
 
     it('falls back to the first custom attribute', () => {
@@ -266,11 +264,6 @@ describe('SidebarApp', () => {
     it('prefers the instance id as the component key', () => {
       app.onElementPicked(ai({ ...ci('c', 'def-key'), instanceId: 'aui-3' }));
       expect(app.selectedComponentKey).toBe('aui-3');
-    });
-
-    it('loads the tree when it is still empty', () => {
-      app.onElementPicked(ai(ci('c')));
-      expect(debugHost.getComponentTree).toHaveBeenCalled();
     });
   });
 
@@ -325,6 +318,7 @@ describe('SidebarApp', () => {
   });
 
   describe('toolbar', () => {
+it('openPanel sends the selected instance id and keeps the link text when shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(true);      app.selectedElement = { ...ci('c', 'k'), instanceId: 'aui-7' };      const event = { preventDefault: mock() } as any;      await app.openPanel(event);      expect(event.preventDefault).toHaveBeenCalled();      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');      expect(app.openPanelLabel).toBe('Open in Aurelia panel');    });    it('openPanel falls back and announces when the panel was not shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(false);      const announce = spyOn(app.announcer, 'announce');      await app.openPanel();      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined);      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');      expect(announce).toHaveBeenCalledWith('Switch to the Aurelia tab to see the component');    });
 
     it('toggleElementPicker starts and stops the page picker', () => {
       app.toggleElementPicker();
@@ -437,73 +431,6 @@ describe('SidebarApp', () => {
     it('setActiveSearchIndex updates the highlighted row', () => {
       app.setActiveSearchIndex(2);
       expect(app.activeSearchIndex).toBe(2);
-    });
-  });
-
-  describe('component tree', () => {
-    const tree = () => [
-      { key: 'app', name: 'app', tagName: 'app', type: 'custom-element', hasChildren: true, childCount: 1, children: [
-        { key: 'child', name: 'child', tagName: 'child', type: 'custom-element', hasChildren: false, childCount: 0 },
-      ] },
-      { key: 'footer', name: 'footer', tagName: 'footer', type: 'custom-attribute', hasChildren: false, childCount: 0 },
-    ];
-
-    it('loadComponentTree stores the tree and tolerates failures', async () => {
-      debugHost.getComponentTree.mockResolvedValue(tree());
-      await app.loadComponentTree();
-      expect(app.componentTree).toHaveLength(2);
-      expect(app.hasComponentTree).toBe(true);
-      expect(app.componentTreeCount).toBe(3);
-
-      debugHost.getComponentTree.mockRejectedValue(new Error('boom'));
-      await app.loadComponentTree();
-      expect(app.componentTree).toEqual([]);
-      expect(app.hasComponentTree).toBe(false);
-    });
-
-    it('treeRows follows expansion state', () => {
-      app.componentTree = tree();
-      expect(app.treeRows.map((r: any) => r.node.key)).toEqual(['app', 'footer']);
-
-      app.toggleTreeNode(app.componentTree[0]);
-      expect(app.treeRows.map((r: any) => `${r.node.key}@${r.depth}`)).toEqual(['app@0', 'child@1', 'footer@0']);
-      expect(app.isTreeNodeExpanded(app.componentTree[0])).toBe(true);
-
-      app.toggleTreeNode(app.componentTree[0]);
-      expect(app.treeRows).toHaveLength(2);
-    });
-
-    it('toggleTreeNode ignores leaves and stops propagation', () => {
-      const event = { stopPropagation: mock() } as any;
-      app.toggleTreeNode({ key: 'leaf', hasChildren: false }, event);
-      expect(event.stopPropagation).toHaveBeenCalled();
-      expect(app.isTreeNodeExpanded({ key: 'leaf' })).toBe(false);
-    });
-
-    it('selectTreeNode selects through the host', () => {
-      app.selectTreeNode({ key: 'my-component', name: 'MyComponent' });
-      expect(app.selectedTreeNodeKey).toBe('my-component');
-      expect(app.isTreeNodeSelected({ key: 'my-component' })).toBe(true);
-      expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('my-component');
-    });
-
-    it('supports keyboard interaction on tree rows', () => {
-      const node = { key: 'app', name: 'app', hasChildren: true };
-      const key = (k: string) => ({ key: k, preventDefault: mock() }) as any;
-
-      app.onTreeKeydown(key('ArrowRight'), node);
-      expect(app.expandedTreeKeys.app).toBe(true);
-      app.onTreeKeydown(key('ArrowLeft'), node);
-      expect(app.expandedTreeKeys.app).toBe(false);
-      app.onTreeKeydown(key('Enter'), node);
-      expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('app');
-      app.onTreeKeydown(key(' '), node);
-      expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(2);
-    });
-
-    it('toggleTreePanel flips the panel', () => {
-      app.toggleTreePanel();
-      expect(app.isTreePanelExpanded).toBe(false);
     });
   });
 
