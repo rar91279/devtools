@@ -8,12 +8,12 @@ import { install } from './install';
     return;
   }
 
-  if (w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__) {
+  const pre = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+  if (pre?.__au_devtools_installed__) {
     return;
   }
 
-  const installedData = install(w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__);
-  w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = installedData.hooks;
-  w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__ = true;
+  const installedData = install(w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__, pre);
+  w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(pre ?? {}, installedData.hooks, { __au_devtools_installed__: true });
   w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__ = installedData.debugValueLookup;
 })();

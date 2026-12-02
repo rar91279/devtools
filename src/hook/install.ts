@@ -1,13 +1,14 @@
 // Page-side devtools hook. This entire module is injected into the inspected
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
-import { resolverMap, listRegistrations } from './di';
+import { resolverMap, listRegistrations, getByName } from './di';
+import { getAppRecords, getApps } from './apps';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function install(debugValueLookup: Record<number, any>) {
+export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
     "$controller",
     "$observers",
@@ -77,7 +78,7 @@ export function install(debugValueLookup: Record<number, any>) {
   registerExternalPanelBridge();
 
   const hooks = {
-    Aurelia: undefined,
+    getApps: () => getApps(window, pre),
     currentElement: undefined,
     currentAttributes: [],
     getExternalPanelsSnapshot: () => ({
@@ -1258,10 +1259,21 @@ export function install(debugValueLookup: Record<number, any>) {
 
   function installRouterEventTap() {
     try {
+      const subscribed = new Set();
       const hookInstall = () => {
-        const ea = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.Aurelia?.container?.get?.({ key: 'IEventAggregator' }) || null;
-        if (!ea || typeof ea.subscribe !== 'function') return false;
+        try {
+          for (const record of getAppRecords(window, pre)) {
+            if (record.version !== 2) continue;
+            const ea = getByName(record.container, 'IEventAggregator');
+            if (!ea || typeof ea.subscribe !== 'function' || subscribed.has(ea)) continue;
+            subscribed.add(ea);
+            subscribeRouterEvents(ea);
+          }
+        } catch {}
+        return subscribed.size > 0;
+      };
 
+      const subscribeRouterEvents = (ea) => {
         const routerEvents = [
           'au:router:location-change',
           'au:router:navigation-start',
@@ -1296,7 +1308,6 @@ export function install(debugValueLookup: Record<number, any>) {
             });
           } catch {}
         });
-        return true;
       };
 
       // If Aurelia already installed, try immediately; otherwise retry a few times
