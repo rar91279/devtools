@@ -38,8 +38,8 @@ TDD order in every group: write the failing test first, then implement until it 
 ## 6. Layout components (A1, A2)
 
 - [x] 6.1 Write `tests/tab-bar.spec.ts`: roles and ids, ArrowRight/ArrowLeft move focus and `aria-selected`, Home/End, wrap, roving tabindex, and the menu fallback (`menuitemradio`, `aria-checked`). Then implement `components/tab-bar.{ts,html}`. Verify that it passes.
-- [ ] 6.2 Write a unit test that `split-pane.css` contains the 720px `@container` stacking rule and that the 720px and 400px breakpoints appear only inside `@container` rules in the shared and panel CSS. Verify it fails (`split-pane.css` is missing). It turns green in 6.3.
-- [ ] 6.3 Write `tests/split-pane.spec.ts`: separator attributes, ±16px on arrows, ±64px with Shift, Home/End clamp to 200/240px, Enter and dblclick reset to 35, `aria-valuenow` = round(ratio*100), and ratios persisted per orientation through `preferences.ts`. Verify it fails. Then implement `components/split-pane.{ts,html,css}` with the `@container` stacking rule. Verify that it and 6.2 pass.
+- [x] 6.2 Write a unit test that `split-pane.css` contains the 720px `@container` stacking rule and that the 720px and 400px breakpoints appear only inside `@container` rules in the shared and panel CSS. Verify it fails (`split-pane.css` is missing). It turns green in 6.3.
+- [x] 6.3 Write `tests/split-pane.spec.ts`: separator attributes, ±16px on arrows, ±64px with Shift, Home/End clamp to 200/240px, Enter and dblclick reset to 35, `aria-valuenow` = round(ratio*100), and ratios persisted per orientation through `preferences.ts`. Verify it fails. Then implement `components/split-pane.{ts,html,css}` with the `@container` stacking rule. Verify that it and 6.2 pass.
 
 ## 7. Panel shell (A1, A2, A3, A5)
 

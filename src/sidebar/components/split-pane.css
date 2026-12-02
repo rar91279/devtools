@@ -1,0 +1,65 @@
+split-pane {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: var(--split-start, 35%) 5px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+
+.split-start,
+.split-end {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.split-separator {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.split-separator::before {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  background: var(--divider);
+}
+
+.split-separator:hover::before,
+.split-separator:focus-visible::before,
+.split.dragging .split-separator::before {
+  inset: 0 1.5px;
+  background: var(--accent);
+}
+
+.split.dragging {
+  user-select: none;
+}
+
+@container (max-width: 719.98px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--split-start, 40%) 5px minmax(0, 1fr);
+  }
+
+  .split-separator {
+    cursor: row-resize;
+  }
+
+  .split-separator::before {
+    inset: 2px 0;
+  }
+
+  .split-separator:hover::before,
+  .split-separator:focus-visible::before,
+  .split.dragging .split-separator::before {
+    inset: 1.5px 0;
+  }
+}

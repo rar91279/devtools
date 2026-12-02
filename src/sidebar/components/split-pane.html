@@ -1,0 +1,20 @@
+<template>
+  <div class="split ${orientation} ${isDragging ? 'dragging' : ''}" style.bind="splitStyle">
+    <div class="split-start" id.bind="startId"><au-slot name="start"></au-slot></div>
+    <div class="split-separator"
+         role="separator"
+         tabindex="0"
+         aria-orientation.bind="orientation"
+         aria-valuenow.bind="valueNow"
+         aria-valuemin.bind="valueMin"
+         aria-valuemax.bind="valueMax"
+         aria-controls.bind="startId"
+         aria-label.bind="label"
+         keydown.trigger="onKeydown($event)"
+         dblclick.trigger="reset()"
+         pointerdown.trigger="onPointerDown($event)"
+         pointermove.trigger="onPointerMove($event)"
+         pointerup.trigger="onPointerUp($event)"></div>
+    <div class="split-end"><au-slot name="end"></au-slot></div>
+  </div>
+</template>
