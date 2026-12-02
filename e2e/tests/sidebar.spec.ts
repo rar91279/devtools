@@ -442,3 +442,37 @@ test.describe('Sidebar Expression Evaluator', () => {
     await page.close();
   });
 });
+
+test.describe('Sidebar theme contrast', () => {
+  for (const theme of ['light', 'dark']) {
+    test(`selected-row secondary text and pressed toolbar buttons use --text (${theme})`, async ({ context, extensionId }) => {
+      const page = await context.newPage();
+      await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
+      await page.waitForSelector('sidebar-app', { timeout: 10000 });
+
+      const colors = await page.evaluate((cls) => {
+        document.documentElement.className = cls;
+        const probe = document.createElement('div');
+        probe.innerHTML = `
+          <div class="tree-node selected"><span class="node-kind">attr</span></div>
+          <div class="search-result active"><span class="result-kind">el</span></div>
+          <div class="toolbar"><button type="button" class="tool-btn active" aria-pressed="true">x</button></div>
+          <span class="text-probe" style="color: var(--text)"></span>`;
+        document.body.appendChild(probe);
+        const color = (selector: string) => getComputedStyle(probe.querySelector(selector)!).color;
+        return {
+          text: color('.text-probe'),
+          kind: color('.node-kind'),
+          result: color('.result-kind'),
+          pressed: color('[aria-pressed="true"]'),
+        };
+      }, theme);
+
+      expect(colors.kind).toBe(colors.text);
+      expect(colors.result).toBe(colors.text);
+      expect(colors.pressed).toBe(colors.text);
+
+      await page.close();
+    });
+  }
+});

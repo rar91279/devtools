@@ -1,0 +1,79 @@
+import { describe, it, expect } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
+
+const css = readFileSync(resolvePath(__dirname, '../src/sidebar/tokens.css'), 'utf8');
+
+type Rgba = [number, number, number, number];
+
+function block(selector: string): Record<string, string> {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = css.match(new RegExp(`(^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
+  if (!match) throw new Error(`missing ${selector}`);
+  return Object.fromEntries([...match[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+}
+
+function parse(value: string): Rgba {
+  const hex = value.match(/^#([0-9a-f]{6})$/i);
+  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1) as Rgba;
+  const rgba = value.match(/^rgba?\(([^)]+)\)$/);
+  if (!rgba) throw new Error(`unsupported colour ${value}`);
+  const [r, g, b, a = '1'] = rgba[1].split(',').map((s) => s.trim());
+  return [Number(r), Number(g), Number(b), Number(a)];
+}
+
+const over = ([r, g, b, a]: Rgba, [br, bg, bb]: Rgba): Rgba => [r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a), 1];
+
+function luminance([r, g, b]: Rgba): number {
+  const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrast(fg: Rgba, bg: Rgba): number {
+  const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const light = block(':root');
+const themes = { light, dark: { ...light, ...block(':root.dark') } };
+const TEXT = ['--text', '--text-muted', '--text-faint', '--accent-text', '--danger', '--ok'];
+const BACKGROUNDS = ['--bg', '--bg-toolbar', '--bg-inset'];
+
+describe('design tokens', () => {
+  for (const [name, tokens] of Object.entries(themes)) {
+    const color = (token: string) => over(parse(tokens[token]), parse(tokens['--bg']));
+
+    for (const text of TEXT) {
+      for (const bg of BACKGROUNDS) {
+        it(`${name}: ${text} on ${bg} is at least 4.5:1`, () => {
+          expect(contrast(color(text), color(bg))).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+    }
+
+    it(`${name}: --text on the selected row is at least 4.5:1`, () => {
+      expect(contrast(color('--text'), color('--bg-selected'))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`${name}: --on-accent on --accent is at least 4.5:1`, () => {
+      expect(contrast(color('--on-accent'), color('--accent'))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  it('uses the fixed faint text values', () => {
+    expect(themes.light['--text-faint']).toBe('#6b7075');
+    expect(themes.dark['--text-faint']).toBe('#8f949a');
+  });
+
+  it('declares dark values only in :root.dark', () => {
+    expect(css.match(/:root\.dark\s*\{/g)).toHaveLength(1);
+    expect(css).not.toMatch(/prefers-color-scheme/);
+    const sidebarCss = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.css'), 'utf8');
+    expect(sidebarCss).not.toMatch(/--bg\s*:/);
+    expect(sidebarCss).not.toMatch(/prefers-color-scheme:\s*dark/);
+  });
+
+  it('provides the screen reader utility', () => {
+    expect(css).toMatch(/\.sr-only\s*\{/);
+  });
+});

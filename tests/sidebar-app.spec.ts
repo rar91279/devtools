@@ -91,10 +91,21 @@ describe('SidebarApp', () => {
       expect(document.documentElement.classList.contains('light')).toBe(true);
     });
 
-    it('leaves theme classes alone outside DevTools so the media query decides', () => {
+    it('follows the OS preference outside DevTools and updates on change', () => {
+      const listeners: Array<() => void> = [];
+      const query = { matches: true, addEventListener: (_: string, fn: () => void) => listeners.push(fn), removeEventListener: mock() };
+      const matchMedia = spyOn(window, 'matchMedia').mockReturnValue(query as any);
       debugHost.getThemeName.mockReturnValue(null);
       app.attaching();
-      expect(document.documentElement.className).toBe('');
+      expect(document.documentElement.className).toBe('dark');
+
+      query.matches = false;
+      listeners.forEach((fn) => fn());
+      expect(document.documentElement.className).toBe('light');
+
+      app.detaching();
+      expect(query.removeEventListener).toHaveBeenCalled();
+      matchMedia.mockRestore();
     });
 
     it('detaching removes subscriptions, timers and the host binding', () => {
