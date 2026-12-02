@@ -1,0 +1,50 @@
+schema: spec-driven
+
+context: |
+  Chrome MV3 DevTools extension for Aurelia v1/v2. Binding team docs: docs/team/architecture.md (architecture, contracts, drift checklist), docs/team/roadmap.md (features, acceptance), docs/team/design-constraints.md (UI rules), docs/team/aurelia-capabilities.md (runtime facts).
+  Local only: never push, open PRs or publish. Do not commit unless the user asks.
+  Page-side hook code must survive production property mangling: only public Controller API, namecache short names (x._scope ?? x.s), Resolver._state, constructor.name, DI lookup by interface friendlyName. Never _resolvers/_resolver.
+  UI <-> page: pull via chrome.devtools.inspectedWindow.eval calling methods on window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ (types in src/shared/types.ts); push via window.postMessage -> contentscript -> runtime.sendMessage, filtered by inspected tabId.
+  Only src/sidebar/sidebar-debug-host.ts and src/devtools/devtools.ts call chrome.* APIs.
+  Incremental: extend existing modules (install.ts gets new logic in sibling modules under src/hook/), no rewrites.
+  Tests: Jest via `npx jest --config jest.config.mjs` (npm test breaks on Windows), baseline 244 green; Playwright e2e against the production-built fixture in e2e/fixtures/aurelia-app.
+
+rules:
+  proposal:
+    - Name the feature id from docs/team/roadmap.md and list its dependencies
+    - State the v1 behaviour (works as before, or "Not supported in this version")
+  design:
+    - Reference the contracts in docs/team/architecture.md section 4 and list any new types.ts additions
+  tasks:
+    - Include Jest tests for new hook logic and a Playwright check for each acceptance criterion
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
