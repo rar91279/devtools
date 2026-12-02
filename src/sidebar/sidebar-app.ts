@@ -192,6 +192,7 @@ export class SidebarApp implements ICustomElementViewModel {
       this.detectionTimer = null;
     }
     this.status.stop();
+    this.announcer.dispose();
     if (this.exportCopiedTimer) {
       clearTimeout(this.exportCopiedTimer);
       this.exportCopiedTimer = null;
