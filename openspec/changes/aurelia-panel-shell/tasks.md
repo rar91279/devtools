@@ -54,9 +54,9 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 9. Settings (A7)
 
-- [ ] 9.1 Write `tests/settings-popover.spec.ts`: gear `aria-haspopup`/`aria-expanded`, the dialog named "Settings", focus on the first control, Escape and outside click close it and return focus, controls apply immediately and announce ("Theme set to dark"), and highlight mirrors `aria-pressed` on the hl toggle. Then implement `components/settings-popover.{ts,html}` and add the gear to `panel-app` and `sidebar-app`. Verify that it passes.
-- [ ] 9.2 Write tests for the `storage` event sync (a theme change from the other surface is applied live, and follow selection matches the sidebar toggle). Then add the listener in both shells. Verify that it passes.
-- [ ] 9.3 Add a Playwright test in `panel.spec.ts`: change the settings, reload, and the values are restored. Stub `localStorage.setItem` and `getItem` to throw, toggle a setting, and check that the UI updates with no console error. Verify that it passes.
+- [x] 9.1 Write `tests/settings-popover.spec.ts`: gear `aria-haspopup`/`aria-expanded`, the dialog named "Settings", focus on the first control, Escape and outside click close it and return focus, controls apply immediately and announce ("Theme set to dark"), and highlight mirrors `aria-pressed` on the hl toggle. Then implement `components/settings-popover.{ts,html}` and add the gear to `panel-app` and `sidebar-app`. Verify that it passes.
+- [x] 9.2 Write tests for the `storage` event sync (a theme change from the other surface is applied live, and follow selection matches the sidebar toggle). Then add the listener in both shells. Verify that it passes.
+- [x] 9.3 Add a Playwright test in `panel.spec.ts`: change the settings, reload, and the values are restored. Stub `localStorage.setItem` and `getItem` to throw, toggle a setting, and check that the UI updates with no console error. Verify that it passes.
 
 ## 10. Integration checks
 

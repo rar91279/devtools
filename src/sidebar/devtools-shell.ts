@@ -2,12 +2,21 @@ import { resolve } from 'aurelia';
 import { DebugHostConsumer } from './sidebar-debug-host';
 import { IDebugHost } from './di';
 import { applyTheme, resolveTheme } from './theme';
-import { PREF_FOLLOW_SELECTION, parseBoolean, readPref, writePref } from './preferences';
+import {
+  PREF_FOLLOW_SELECTION,
+  PREF_HOVER_HIGHLIGHT,
+  PREF_THEME,
+  parseBoolean,
+  parseTheme,
+  readPref,
+  writePref,
+} from './preferences';
+import type { SettingKey } from './components/settings-popover';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, IControllerInfo, PropertyChangeRecord, PropertySnapshot } from '../shared/types';
+import { AureliaInfo, IControllerInfo, PropertyChangeRecord, PropertySnapshot, ThemeSetting } from '../shared/types';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
@@ -30,18 +39,22 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   isElementPickerActive = false;
   followChromeSelection = true;
+  hoverHighlight = true;
+  themeSetting: ThemeSetting = 'auto';
 
   protected readonly debugHost = resolve(IDebugHost);
   protected unsubscribers: Array<() => void> = [];
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
   private darkQuery: MediaQueryList | null = null;
   private readonly onColorSchemeChange = () => this.applyTheme();
+  private readonly onStorage = (event: StorageEvent) => this.syncSetting(event.key);
 
   attaching(): void {
     this.darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
     this.darkQuery?.addEventListener('change', this.onColorSchemeChange);
+    window.addEventListener('storage', this.onStorage);
+    this.restoreSettings();
     this.applyTheme();
-    this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, this.followChromeSelection);
 
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:property-change', (message) =>
@@ -62,11 +75,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     for (const unsubscribe of this.unsubscribers) unsubscribe();
     this.unsubscribers = [];
     this.darkQuery?.removeEventListener('change', this.onColorSchemeChange);
+    window.removeEventListener('storage', this.onStorage);
     this.debugHost.detach();
   }
 
   protected applyTheme(): void {
-    applyTheme(document.documentElement, resolveTheme('auto', this.debugHost.getThemeName(), this.darkQuery?.matches === true));
+    applyTheme(document.documentElement, resolveTheme(this.themeSetting, this.debugHost.getThemeName(), this.darkQuery?.matches === true));
   }
 
   // Detection
@@ -232,12 +246,46 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
   }
 
+  // Settings
+
   toggleFollowChromeSelection(): void {
-    this.followChromeSelection = !this.followChromeSelection;
-    writePref(PREF_FOLLOW_SELECTION, String(this.followChromeSelection));
-    if (this.followChromeSelection) {
-      this.debugHost.refreshSelection();
+    this.applySetting('follow', !this.followChromeSelection);
+  }
+
+  readonly onSettingChange = (key: SettingKey, value: boolean | ThemeSetting) => this.applySetting(key, value);
+
+  applySetting(key: SettingKey, value: boolean | ThemeSetting): void {
+    switch (key) {
+      case 'follow':
+        this.followChromeSelection = value === true;
+        writePref(PREF_FOLLOW_SELECTION, String(this.followChromeSelection));
+        if (this.followChromeSelection) this.debugHost.refreshSelection();
+        this.announcer.announce(`Follow Elements selection ${this.followChromeSelection ? 'on' : 'off'}`);
+        break;
+      case 'highlight':
+        this.hoverHighlight = value === true;
+        writePref(PREF_HOVER_HIGHLIGHT, String(this.hoverHighlight));
+        this.announcer.announce(`Highlight on hover ${this.hoverHighlight ? 'on' : 'off'}`);
+        break;
+      case 'theme':
+        this.themeSetting = parseTheme(String(value)) ?? 'auto';
+        writePref(PREF_THEME, this.themeSetting);
+        this.applyTheme();
+        this.announcer.announce(`Theme set to ${this.themeSetting}`);
+        break;
     }
+  }
+
+  private restoreSettings(): void {
+    this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, true);
+    this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
+    this.themeSetting = readPref(PREF_THEME, parseTheme, 'auto');
+  }
+
+  private syncSetting(key: string | null): void {
+    if (key !== PREF_FOLLOW_SELECTION && key !== PREF_HOVER_HIGHLIGHT && key !== PREF_THEME) return;
+    this.restoreSettings();
+    this.applyTheme();
   }
 }
 

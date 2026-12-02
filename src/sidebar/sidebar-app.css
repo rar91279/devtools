@@ -1288,3 +1288,51 @@ inspector-view {
   margin-top: 4px;
   color: var(--danger);
 }
+
+/* Settings */
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+settings-popover {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+}
+
+.settings-dialog {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 4px;
+  width: 220px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.setting-group {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.setting-group legend {
+  padding: 0;
+  margin-bottom: 2px;
+  color: var(--text-muted);
+}
