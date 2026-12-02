@@ -1,0 +1,90 @@
+import { describe, it, expect } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { TabBar } from '@/sidebar/components/tab-bar';
+import { defineElement } from './helpers';
+
+const TabBarElement = await defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html');
+const TABS = ['Components', 'Timeline', 'Router', 'Services', 'Store'].map((label) => ({ id: label.toLowerCase(), label }));
+
+async function render(active = 'components') {
+  const App = class {
+    tabs = TABS;
+    active = active;
+  };
+  const fixture = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+    TabBarElement,
+    Registration.instance(IPlatform, PLATFORM),
+  ]);
+  await fixture.startPromise;
+  return fixture;
+}
+
+const tabs = (root: Element) => [...root.querySelectorAll('[role="tab"]')] as HTMLElement[];
+const selected = (root: Element) => tabs(root).find((tab) => tab.getAttribute('aria-selected') === 'true')!;
+
+async function press(target: HTMLElement, key: string) {
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  await tasksSettled();
+}
+
+describe('tab-bar', () => {
+  it('renders the tabs with roles, ids and one tab stop', async () => {
+    const { appHost, tearDown } = await render();
+    expect(appHost.querySelectorAll('[role="tablist"]')).toHaveLength(1);
+    expect(tabs(appHost).map((tab) => tab.textContent!.trim())).toEqual(TABS.map((tab) => tab.label));
+    expect(tabs(appHost)[1].id).toBe('tab-timeline');
+    expect(tabs(appHost)[1].getAttribute('aria-controls')).toBe('panel-timeline');
+    expect(selected(appHost).id).toBe('tab-components');
+    expect(tabs(appHost).map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1']);
+    await tearDown();
+  });
+
+  it('moves focus and selection with ArrowRight and ArrowLeft', async () => {
+    const { appHost, component, tearDown } = await render();
+    tabs(appHost)[0].focus();
+    await press(tabs(appHost)[0], 'ArrowRight');
+    expect(selected(appHost).id).toBe('tab-timeline');
+    expect(document.activeElement).toBe(tabs(appHost)[1]);
+    expect((component as any).active).toBe('timeline');
+    expect(tabs(appHost)[0].getAttribute('aria-selected')).toBe('false');
+    expect(tabs(appHost)[1].getAttribute('tabindex')).toBe('0');
+
+    await press(tabs(appHost)[1], 'ArrowLeft');
+    expect(selected(appHost).id).toBe('tab-components');
+    expect(document.activeElement).toBe(tabs(appHost)[0]);
+    await tearDown();
+  });
+
+  it('wraps and supports Home and End', async () => {
+    const { appHost, tearDown } = await render('store');
+    await press(tabs(appHost)[4], 'ArrowRight');
+    expect(selected(appHost).id).toBe('tab-components');
+    await press(tabs(appHost)[0], 'ArrowLeft');
+    expect(selected(appHost).id).toBe('tab-store');
+    await press(tabs(appHost)[4], 'Home');
+    expect(selected(appHost).id).toBe('tab-components');
+    await press(tabs(appHost)[0], 'End');
+    expect(selected(appHost).id).toBe('tab-store');
+    await tearDown();
+  });
+
+  it('offers a menu fallback with menuitemradio items', async () => {
+    const { appHost, component, tearDown } = await render();
+    const button = appHost.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(button.textContent!.trim()).toBe('Components');
+    button.click();
+    await tasksSettled();
+    const items = [...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[];
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false', 'false']);
+    items[2].click();
+    await tasksSettled();
+    expect((component as any).active).toBe('router');
+    expect(selected(appHost).id).toBe('tab-router');
+    expect(appHost.querySelector('[role="menu"]')).toBeNull();
+    expect(button.textContent!.trim()).toBe('Router');
+    await tearDown();
+  });
+});
