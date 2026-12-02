@@ -6,10 +6,10 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 1. Tokens and theme (A6)
 
-- [ ] 1.1 Write `tests/tokens.spec.ts`: parse `src/sidebar/tokens.css`, composite rgba over `--bg`, and assert >= 4.5:1 for every pair in the ui-theme spec in light and dark. Also assert that dark values are declared only in `:root.dark` and that no `prefers-color-scheme` media rule declares tokens. Verify it fails (the file is missing).
-- [ ] 1.2 Move the `:root` and `:root.dark` blocks from `sidebar-app.css` to `src/sidebar/tokens.css`, delete the media duplicate, set `--text-faint` to `#6b7075`/`#8f949a`, add `.sr-only`, and import it from `src/sidebar/main.ts`. Verify that 1.1 passes and `bun run build` succeeds.
-- [ ] 1.3 Write `tests/theme.spec.ts` for `resolveTheme(setting, devtoolsTheme, prefersDark)`: the setting wins, then DevTools, then OS, and an invalid setting means auto. Then implement `src/sidebar/theme.ts` and switch `sidebar-app.applyTheme` to it with a `matchMedia` change listener. Verify the test passes.
-- [ ] 1.4 Write a Playwright check in `e2e/tests/sidebar.spec.ts` that the computed colours of selected-row secondary text and `[aria-pressed=true]` toolbar buttons equal `--text` with `.light` and with `.dark` on `<html>`. Verify it fails. Then change that CSS to `var(--text)` and verify it passes.
+- [x] 1.1 Write `tests/tokens.spec.ts`: parse `src/sidebar/tokens.css`, composite rgba over `--bg`, and assert >= 4.5:1 for every pair in the ui-theme spec in light and dark. Also assert that dark values are declared only in `:root.dark` and that no `prefers-color-scheme` media rule declares tokens. Verify it fails (the file is missing).
+- [x] 1.2 Move the `:root` and `:root.dark` blocks from `sidebar-app.css` to `src/sidebar/tokens.css`, delete the media duplicate, set `--text-faint` to `#6b7075`/`#8f949a`, add `.sr-only`, and import it from `src/sidebar/main.ts`. Verify that 1.1 passes and `bun run build` succeeds.
+- [x] 1.3 Write `tests/theme.spec.ts` for `resolveTheme(setting, devtoolsTheme, prefersDark)`: the setting wins, then DevTools, then OS, and an invalid setting means auto. Then implement `src/sidebar/theme.ts` and switch `sidebar-app.applyTheme` to it with a `matchMedia` change listener. Verify the test passes.
+- [x] 1.4 Write a Playwright check in `e2e/tests/sidebar.spec.ts` that the computed colours of selected-row secondary text and `[aria-pressed=true]` toolbar buttons equal `--text` with `.light` and with `.dark` on `<html>`. Verify it fails. Then change that CSS to `var(--text)` and verify it passes.
 
 ## 2. Preferences helper (A7 groundwork)
 

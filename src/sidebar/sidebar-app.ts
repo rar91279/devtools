@@ -1,6 +1,7 @@
 import { ICustomElementViewModel, resolve } from 'aurelia';
 import { SidebarDebugHost, SearchResult } from './sidebar-debug-host';
 import { formatExpandedValue, formatTimestamp, serializeProperties } from './format';
+import { applyTheme, resolveTheme } from './theme';
 import {
   AureliaInfo,
   ComponentTreeNode,
@@ -165,8 +166,12 @@ export class SidebarApp implements ICustomElementViewModel {
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribers: Array<() => void> = [];
   private searchSequence = 0;
+  private darkQuery: MediaQueryList | null = null;
+  private readonly onColorSchemeChange = () => this.applyTheme();
 
   attaching(): void {
+    this.darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+    this.darkQuery?.addEventListener('change', this.onColorSchemeChange);
     this.applyTheme();
     this.restorePreferences();
 
@@ -202,14 +207,12 @@ export class SidebarApp implements ICustomElementViewModel {
     }
     for (const unsubscribe of this.unsubscribers) unsubscribe();
     this.unsubscribers = [];
+    this.darkQuery?.removeEventListener('change', this.onColorSchemeChange);
     this.debugHost.detach();
   }
 
   private applyTheme(): void {
-    const theme = this.debugHost.getThemeName();
-    const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
-    root.classList.toggle('light', theme !== null && theme !== 'dark');
+    applyTheme(document.documentElement, resolveTheme('auto', this.debugHost.getThemeName(), this.darkQuery?.matches === true));
   }
 
   private restorePreferences(): void {

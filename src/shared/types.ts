@@ -395,3 +395,6 @@ export interface PreHook {
 export interface AppSummary { version: 1 | 2; host: string; startedAt: number }
 
 export type DIUnavailableReason = 'build' | 'v1';
+
+// aurelia-panel-shell
+export type ThemeSetting = 'auto' | 'light' | 'dark';

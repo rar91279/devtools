@@ -5,108 +5,6 @@
  * the single accent is the magenta from the Aurelia mark.
  */
 
-:root {
-  color-scheme: light;
-
-  --bg: #ffffff;
-  --bg-toolbar: #f3f3f3;
-  --bg-inset: #f6f6f6;
-  --bg-hover: rgba(0, 0, 0, 0.06);
-  --bg-active: rgba(0, 0, 0, 0.1);
-  --bg-selected: rgba(182, 48, 127, 0.12);
-
-  --text: #202124;
-  --text-muted: #5f6368;
-  --text-faint: #80868b;
-  --divider: #cbcdd1;
-  --divider-soft: #e3e4e6;
-
-  --accent: #b6307f;
-  --accent-text: #9a2569;
-  --on-accent: #ffffff;
-  --danger: #c5221f;
-  --ok: #188038;
-
-  --syntax-name: #881391;
-  --syntax-string: #c41a16;
-  --syntax-number: #1c00cf;
-  --syntax-boolean: #0d22aa;
-  --syntax-null: #808080;
-  --syntax-tag: #881280;
-  --syntax-attr: #994500;
-
-  --font-ui: system-ui, sans-serif;
-  --font-code: Menlo, Consolas, "DejaVu Sans Mono", monospace;
-  --size-ui: 12px;
-  --size-code: 11px;
-  --row: 20px;
-  --radius: 2px;
-}
-
-:root.dark {
-  color-scheme: dark;
-
-  --bg: #202124;
-  --bg-toolbar: #292a2d;
-  --bg-inset: #292a2d;
-  --bg-hover: rgba(255, 255, 255, 0.08);
-  --bg-active: rgba(255, 255, 255, 0.14);
-  --bg-selected: rgba(231, 123, 182, 0.2);
-
-  --text: #e8eaed;
-  --text-muted: #9aa0a6;
-  --text-faint: #80868b;
-  --divider: #494c50;
-  --divider-soft: #3c4043;
-
-  --accent: #e77bb6;
-  --accent-text: #f09ac9;
-  --on-accent: #202124;
-  --danger: #f28b82;
-  --ok: #81c995;
-
-  --syntax-name: #e36eec;
-  --syntax-string: #f28b82;
-  --syntax-number: #9980ff;
-  --syntax-boolean: #9980ff;
-  --syntax-null: #9aa0a6;
-  --syntax-tag: #5db0d7;
-  --syntax-attr: #9bbbdc;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    color-scheme: dark;
-
-    --bg: #202124;
-    --bg-toolbar: #292a2d;
-    --bg-inset: #292a2d;
-    --bg-hover: rgba(255, 255, 255, 0.08);
-    --bg-active: rgba(255, 255, 255, 0.14);
-    --bg-selected: rgba(231, 123, 182, 0.2);
-
-    --text: #e8eaed;
-    --text-muted: #9aa0a6;
-    --text-faint: #80868b;
-    --divider: #494c50;
-    --divider-soft: #3c4043;
-
-    --accent: #e77bb6;
-    --accent-text: #f09ac9;
-    --on-accent: #202124;
-    --danger: #f28b82;
-    --ok: #81c995;
-
-    --syntax-name: #e36eec;
-    --syntax-string: #f28b82;
-    --syntax-number: #9980ff;
-    --syntax-boolean: #9980ff;
-    --syntax-null: #9aa0a6;
-    --syntax-tag: #5db0d7;
-    --syntax-attr: #9bbbdc;
-  }
-}
-
 /* Base */
 
 *,
@@ -299,8 +197,9 @@ p {
   color: var(--text);
 }
 
-.tool-btn.active {
-  color: var(--accent-text);
+.tool-btn.active,
+.tool-btn[aria-pressed="true"] {
+  color: var(--text);
   background: var(--bg-selected);
 }
 
@@ -532,6 +431,11 @@ p {
   flex: 0 0 auto;
   color: var(--text-faint);
   font-size: 10px;
+}
+
+.tree-node.selected .node-kind,
+.search-result.active .result-kind {
+  color: var(--text);
 }
 
 /* Component header */
