@@ -8,6 +8,7 @@ import {
   IControllerInfo,
   LifecycleHooksSnapshot,
   Property,
+  PropertyChangeRecord,
   PropertySnapshot,
   RouteSnapshot,
   SlotSnapshot,
@@ -15,7 +16,11 @@ import {
   WatchOptions,
   isHookCallError,
 } from '../shared/types';
-import { SidebarApp } from './sidebar-app';
+export interface DebugHostConsumer {
+  followChromeSelection: boolean;
+  onElementPicked(info: AureliaInfo | null): void;
+  onPropertyChanges(changes: PropertyChangeRecord[], snapshot: PropertySnapshot): void;
+}
 
 export interface SearchResult {
   key: string;
@@ -43,7 +48,7 @@ type RuntimeMessageHandler = (message: RuntimeMessage) => void;
 const INITIAL_SELECTION_DELAY_MS = 500;
 
 export class SidebarDebugHost {
-  consumer: SidebarApp | null = null;
+  consumer: DebugHostConsumer | null = null;
   private pickerPollingInterval: number | null = null;
   private propertyWatchInterval: number | null = null;
   private lastPropertySnapshot: PropertySnapshot | null = null;
@@ -52,7 +57,7 @@ export class SidebarDebugHost {
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
 
-  attach(consumer: SidebarApp) {
+  attach(consumer: DebugHostConsumer) {
     this.consumer = consumer;
 
     if (!chrome?.devtools) return;

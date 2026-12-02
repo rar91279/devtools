@@ -1,5 +1,6 @@
 import { ICustomElementViewModel, resolve } from 'aurelia';
-import { SidebarDebugHost, SearchResult } from './sidebar-debug-host';
+import { DebugHostConsumer, SearchResult } from './sidebar-debug-host';
+import { IDebugHost } from './di';
 import { formatExpandedValue, formatTimestamp, serializeProperties } from './format';
 import { applyTheme, resolveTheme } from './theme';
 import { PREF_FOLLOW_SELECTION, PREF_SECTIONS, parseBoolean, readPref, writePref } from './preferences';
@@ -108,7 +109,7 @@ const BINDING_MODE_CLASSES: Record<string, string> = {
   default: 'mode-default',
 };
 
-export class SidebarApp implements ICustomElementViewModel {
+export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
   readonly status = new DetectionStatus();
   readonly announcer = resolve(IAnnouncer);
   hasDIError = false;
@@ -158,7 +159,7 @@ export class SidebarApp implements ICustomElementViewModel {
 
   isExportCopied = false;
 
-  private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
+  private readonly debugHost = resolve(IDebugHost);
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribers: Array<() => void> = [];
