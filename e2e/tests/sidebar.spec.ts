@@ -412,4 +412,33 @@ test.describe('Sidebar Expression Evaluator', () => {
 
     await page.close();
   });
+
+  test('variant B notice fits a 200px sidebar inside a persistent live region', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 200, height: 600 });
+    await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
+    await page.waitForSelector('sidebar-app', { timeout: 10000 });
+
+    const setState = (state: string) => page.evaluate((next) => {
+      const appElement = document.querySelector('sidebar-app') as any;
+      const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
+      app.hasPreHook = false;
+      app.detectionState = next;
+    }, state);
+
+    await setState('checking');
+    const liveRegion = await page.$('[aria-live="polite"]');
+    expect(liveRegion).not.toBeNull();
+
+    await setState('not-found');
+    const reload = page.getByRole('button', { name: 'Reload page' });
+    await expect(reload).toBeVisible();
+
+    expect(await liveRegion!.evaluate((el) => el.isConnected && el.contains(document.querySelector('.notice-title')))).toBe(true);
+    expect(await page.locator('[aria-live="polite"] [role="alert"]').count()).toBe(0);
+    expect(await reload.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+    await page.close();
+  });
 });

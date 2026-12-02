@@ -19,6 +19,7 @@ test.describe('Extension Popup', () => {
 
     const instructions = await popup.locator('p').textContent();
     expect(instructions).toContain('DevTools');
+    expect((await popup.locator('body').textContent())?.toLowerCase()).not.toContain('reload');
 
     await popup.close();
   });

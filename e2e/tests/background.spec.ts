@@ -18,7 +18,7 @@ test.describe('Background Script', () => {
 
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.permissions).toContain('activeTab');
-    expect(manifest.content_scripts).toHaveLength(2);
+    expect(manifest.content_scripts).toHaveLength(3);
 
     await manifestPage.close();
   });

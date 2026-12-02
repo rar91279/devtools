@@ -1,5 +1,5 @@
 import { test, expect } from '../helpers/extension-fixture';
-import { waitForAureliaDetection, getDetectionState, waitForPageLoad } from '../helpers/extension-utils';
+import { waitForAureliaDetection, getDetectionState, waitForPageLoad, getTabPopup } from '../helpers/extension-utils';
 
 test.describe('Aurelia Detection Flow', () => {
   test('Aurelia fixture app renders correctly', async ({ context }) => {
@@ -62,4 +62,44 @@ test.describe('Aurelia Detection Flow', () => {
 
     await page.close();
   });
+
+  for (const query of ['', '?hideProp']) {
+    test(`colours the toolbar popup for /${query} with DevTools closed`, async ({ context }) => {
+      const page = await context.newPage();
+      await page.goto(`/${query}`);
+
+      await expect.poll(() => getTabPopup(context, page.url()), { timeout: 5000 }).toContain('popups/enabled-v2.html');
+      expect(await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__)).toBe(2);
+
+      await page.close();
+    });
+  }
+
+  test('detects an app that starts late without reload', async ({ context }) => {
+    const page = await context.newPage();
+    await page.goto('/?delayStart=2000');
+    await page.waitForLoadState('load');
+
+    expect(await getDetectionState(page)).toEqual({ version: null, state: null });
+    expect(await getTabPopup(context, page.url())).toContain('popups/missing.html');
+
+    await waitForAureliaDetection(page, 2, 10000);
+    expect(await getDetectionState(page)).toEqual({ version: 2, state: 'detected' });
+    await expect.poll(() => getTabPopup(context, page.url()), { timeout: 5000 }).toContain('popups/enabled-v2.html');
+
+    await page.close();
+  });
+
+  for (const url of ['/?optout=global', '/non-aurelia.html']) {
+    test(`keeps the grey popup on ${url}`, async ({ context }) => {
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(1500);
+
+      expect(await getTabPopup(context, page.url())).toContain('popups/missing.html');
+
+      await page.close();
+    });
+  }
 });
