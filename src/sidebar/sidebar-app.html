@@ -4,18 +4,26 @@
     <p>Close and reopen DevTools to reconnect the Aurelia pane.</p>
   </div>
 
-  <div if.bind="isChecking" class="notice" aria-live="polite">
-    <p>Looking for Aurelia…</p>
-  </div>
+  <div aria-live="polite">
+    <div if.bind="showChecking" class="notice">
+      <p>Looking for Aurelia…</p>
+    </div>
 
-  <div if.bind="isNotFound" class="notice">
-    <p class="notice-title">No Aurelia application detected</p>
-    <p>If the app is running, reload the page with DevTools open so the extension can attach.</p>
-  </div>
+    <div if.bind="isNotFoundNoHook" class="notice">
+      <p class="notice-title">No Aurelia application detected</p>
+      <p>The extension was not active when this page loaded. Reload the page to attach.</p>
+      <p><button type="button" class="text-btn" click.trigger="reloadPage()">Reload page</button></p>
+    </div>
 
-  <div if.bind="isDisabled" class="notice">
-    <p class="notice-title">Aurelia DevTools is disabled on this page</p>
-    <p>The application opted out with the aurelia-devtools meta tag or a global flag.</p>
+    <div if.bind="isNotFound" class="notice">
+      <p class="notice-title">No Aurelia application detected</p>
+      <p>This page has not started an Aurelia app. Apps started later are picked up automatically.</p>
+    </div>
+
+    <div if.bind="isDisabled" class="notice">
+      <p class="notice-title">Aurelia DevTools is disabled on this page</p>
+      <p>The application opted out with the aurelia-devtools meta tag or a global flag.</p>
+    </div>
   </div>
 
   <div if.bind="isDetected" class="sidebar">
@@ -249,75 +257,75 @@
           </div>
         </section>
 
-        <section if.bind="isEnhancedDI" class="section">
-          <button type="button" class="section-header" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
+        <section if.bind="showDISection" class="section">
+          <button type="button" class="section-header" ref="diHeader" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
             <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
-            <span class="section-title">Dependency injection</span>
+            <span class="section-title">${diSectionTitle}</span>
             <span if.bind="hasEnhancedDependencies" class="section-count">${enhancedDI.dependencies.length}</span>
+            <span if.bind="hasDependencies" class="section-count">${dependencies.dependencies.length}</span>
           </button>
           <div if.bind="expandedSections.dependencies" class="section-body">
-            <div if.bind="hasEnhancedDependencies" class="group">
-              <div class="group-title">Injected</div>
-              <div repeat.for="dep of enhancedDI.dependencies" class="dep-row">
-                <div class="dep-main">
-                  <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
-                  <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
-                  <span else class="dep-key">${dep.name}</span>
-                </div>
-                <div if.bind="dep.instancePreview" class="dep-preview">
-                  <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">
-                    <span class="preview-key">${pair.key}:</span>
-                    <span class="preview-val">${pair.value}</span>
-                  </span>
+            <div if.bind="hasDIError" class="notice notice-error" role="alert">
+              <p class="notice-title">Could not read dependencies.</p>
+              <p><button type="button" class="text-btn" click.trigger="retryDI()">Retry</button></p>
+            </div>
+
+            <template if.bind="isEnhancedDI">
+              <div if.bind="hasEnhancedDependencies" class="group">
+                <div class="group-title">Injected</div>
+                <div repeat.for="dep of enhancedDI.dependencies" class="dep-row">
+                  <div class="dep-main">
+                    <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
+                    <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
+                    <span else class="dep-key">${dep.name}</span>
+                  </div>
+                  <div if.bind="dep.instancePreview" class="dep-preview">
+                    <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">
+                      <span class="preview-key">${pair.key}:</span>
+                      <span class="preview-val">${pair.value}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div if.bind="hasContainerHierarchy" class="group">
-              <div class="group-title">Container hierarchy</div>
-              <div class="container-tree">
-                <div repeat.for="ancestor of containerAncestorsReversed" class="container-node" style="padding-left: ${$index * 12}px">
-                  <span class="container-marker ${ancestor.isRoot ? 'root' : ''}" aria-hidden="true"></span>
-                  <span if.bind="ancestor.ownerName" class="container-owner">${ancestor.ownerName}</span>
-                  <span else class="container-id">#${ancestor.id}</span>
-                </div>
-                <div class="container-node current" style="padding-left: ${containerAncestorsReversed.length * 12}px">
-                  <span class="container-marker current" aria-hidden="true"></span>
-                  <span class="container-owner">${currentContainerLabel}</span>
-                </div>
-              </div>
-            </div>
-
-            <div if.bind="availableServicesCount > 0" class="group">
-              <button type="button" class="group-title group-toggle" aria-expanded="${showAvailableServices}" click.trigger="toggleAvailableServices()">
-                <span class="disclosure ${showAvailableServices ? 'open' : ''}"></span>
-                Available services
-                <span class="section-count">${availableServicesCount}</span>
-              </button>
-              <div if.bind="showAvailableServices" class="services-list">
-                <div repeat.for="svc of enhancedDI.availableServices" class="service-row">
-                  <span class="dep-glyph ${svc.type}" aria-hidden="true"></span>
-                  <span class="service-name">${svc.name}</span>
-                  <span if.bind="svc.isFromAncestor" class="inherited" title="Registered on an ancestor container">inherited</span>
+              <div if.bind="hasContainerHierarchy" class="group">
+                <div class="group-title">Container hierarchy</div>
+                <div class="container-tree">
+                  <div repeat.for="ancestor of containerAncestorsReversed" class="container-node" style="padding-left: ${$index * 12}px">
+                    <span class="container-marker ${ancestor.isRoot ? 'root' : ''}" aria-hidden="true"></span>
+                    <span if.bind="ancestor.ownerName" class="container-owner">${ancestor.ownerName}</span>
+                    <span else class="container-id">#${ancestor.id}</span>
+                  </div>
+                  <div class="container-node current" style="padding-left: ${containerAncestorsReversed.length * 12}px">
+                    <span class="container-marker current" aria-hidden="true"></span>
+                    <span class="container-owner">${currentContainerLabel}</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div if.bind="!hasAnyDIInfo" class="empty small">No dependency information available.</div>
-          </div>
-        </section>
+              <div if.bind="availableServicesCount > 0" class="group">
+                <button type="button" class="group-title group-toggle" aria-expanded="${showAvailableServices}" click.trigger="toggleAvailableServices()">
+                  <span class="disclosure ${showAvailableServices ? 'open' : ''}"></span>
+                  Available services
+                  <span class="section-count">${availableServicesCount}</span>
+                </button>
+                <div if.bind="showAvailableServices" class="services-list">
+                  <div repeat.for="svc of enhancedDI.availableServices" class="service-row">
+                    <span class="dep-glyph ${svc.type}" aria-hidden="true"></span>
+                    <span class="service-name">${svc.name}</span>
+                    <span if.bind="svc.isFromAncestor" class="inherited" title="Registered on an ancestor container">inherited</span>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <template else>
+              <div repeat.for="dep of dependencies.dependencies" class="dep-row simple">
+                <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
+                <span class="dep-name">${dep.name}</span>
+              </div>
+            </template>
 
-        <section if.bind="!isEnhancedDI && hasDependencies" class="section">
-          <button type="button" class="section-header" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
-            <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
-            <span class="section-title">Dependencies</span>
-            <span class="section-count">${dependencies.dependencies.length}</span>
-          </button>
-          <div if.bind="expandedSections.dependencies" class="section-body">
-            <div repeat.for="dep of dependencies.dependencies" class="dep-row simple">
-              <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
-              <span class="dep-name">${dep.name}</span>
-            </div>
+            <div if.bind="diUnavailableMessage" class="empty small">${diUnavailableMessage}</div>
           </div>
         </section>
 
@@ -461,6 +469,7 @@
             <span if.bind="hasTimelineEvents" class="section-count">${timelineEventCount}</span>
             <span if.bind="isRecording" class="recording-dot" title="Recording" aria-label="Recording"></span>
           </button>
+          <div if.bind="earlyEventsNote" class="empty small">${earlyEventsNote}</div>
           <div if.bind="expandedSections.timeline" class="section-body timeline">
             <div class="timeline-controls">
               <button if.bind="!isRecording" type="button" class="text-btn" click.trigger="startRecording()">Record</button>

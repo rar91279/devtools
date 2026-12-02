@@ -24,6 +24,8 @@ export interface SearchResult {
 export interface DetectionSnapshot {
   state: 'checking' | 'detected' | 'not-found' | 'disabled' | null;
   version: number | null;
+  hasPreHook: boolean;
+  earlyEvents: { count: number; dropped: number };
 }
 
 export interface ExpressionEvaluation {
@@ -114,10 +116,20 @@ export class SidebarDebugHost {
   }
 
   getDetectionState(): Promise<DetectionSnapshot | null> {
-    return this.evalExpression<DetectionSnapshot | null>(`({
-      state: window.__AURELIA_DEVTOOLS_DETECTION_STATE__ || null,
-      version: window.__AURELIA_DEVTOOLS_VERSION__ || null
-    })`, null);
+    return this.evalExpression<DetectionSnapshot | null>(`(function() {
+      const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const pre = !!(h && h.__au_devtools_prehook__);
+      return {
+        state: window.__AURELIA_DEVTOOLS_DETECTION_STATE__ || null,
+        version: (pre && h.version) || window.__AURELIA_DEVTOOLS_VERSION__ || null,
+        hasPreHook: pre,
+        earlyEvents: pre ? { count: h.buffer.length, dropped: h.dropped } : { count: 0, dropped: 0 }
+      };
+    })()`, null);
+  }
+
+  reloadInspectedPage(): void {
+    chrome?.devtools?.inspectedWindow?.reload?.();
   }
 
   getExpandedValue(debugId: number): Promise<IControllerInfo | null> {
@@ -849,7 +861,7 @@ export class SidebarDebugHost {
     return this.evalHook('getDependencies', componentKey);
   }
 
-  getEnhancedDISnapshot(componentKey: string): Promise<EnhancedDISnapshot | DISnapshot | null> {
+  getEnhancedDISnapshot(componentKey: string): Promise<EnhancedDISnapshot | DISnapshot | { error: string } | null> {
     return this.evalHook('getEnhancedDISnapshot', componentKey);
   }
 

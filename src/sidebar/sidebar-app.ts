@@ -8,6 +8,7 @@ import {
   ComputedPropertyInfo,
   ContainerInfo,
   DISnapshot,
+  DIUnavailableReason,
   EnhancedDISnapshot,
   EventInteractionRecord,
   IControllerInfo,
@@ -51,6 +52,13 @@ export interface SnapshotRow {
 const FOLLOW_SELECTION_KEY = 'au-devtools.followChromeSelection';
 const SECTIONS_KEY = 'au-devtools.sections';
 const DETECTION_POLL_MS = 2000;
+const CHECKING_NOTICE_DELAY_MS = 300;
+
+const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
+  none: 'No dependencies.',
+  build: 'Not available for this build.',
+  v1: 'Not available for Aurelia 1.',
+};
 const PROPERTY_POLL_MS = 500;
 const COPIED_FEEDBACK_MS = 1500;
 const EXPRESSION_HISTORY_LIMIT = 10;
@@ -101,6 +109,11 @@ export class SidebarApp implements ICustomElementViewModel {
   detectionState: DetectionState = 'checking';
   aureliaVersion: number | null = null;
   extensionInvalidated = false;
+  hasPreHook = false;
+  earlyEvents = { count: 0, dropped: 0 };
+  checkingDelayElapsed = false;
+  hasDIError = false;
+  diHeader: HTMLElement | null = null;
 
   selectedElement: IControllerInfo | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
@@ -148,6 +161,7 @@ export class SidebarApp implements ICustomElementViewModel {
 
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
+  private checkingDelayTimer: ReturnType<typeof setTimeout> | null = null;
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribers: Array<() => void> = [];
   private searchSequence = 0;
@@ -165,6 +179,9 @@ export class SidebarApp implements ICustomElementViewModel {
     );
 
     this.debugHost.attach(this);
+    this.checkingDelayTimer = setTimeout(() => {
+      this.checkingDelayElapsed = true;
+    }, CHECKING_NOTICE_DELAY_MS);
     this.refreshDetectionState();
     this.detectionTimer = setInterval(() => this.pollDetection(), DETECTION_POLL_MS);
     this.loadComponentTree();
@@ -174,6 +191,10 @@ export class SidebarApp implements ICustomElementViewModel {
     if (this.detectionTimer) {
       clearInterval(this.detectionTimer);
       this.detectionTimer = null;
+    }
+    if (this.checkingDelayTimer) {
+      clearTimeout(this.checkingDelayTimer);
+      this.checkingDelayTimer = null;
     }
     if (this.exportCopiedTimer) {
       clearTimeout(this.exportCopiedTimer);
@@ -222,8 +243,27 @@ export class SidebarApp implements ICustomElementViewModel {
     return !this.extensionInvalidated && this.detectionState === 'checking';
   }
 
+  get showChecking(): boolean {
+    return this.isChecking && this.checkingDelayElapsed;
+  }
+
   get isNotFound(): boolean {
-    return !this.extensionInvalidated && this.detectionState === 'not-found';
+    return !this.extensionInvalidated && this.detectionState === 'not-found' && this.hasPreHook;
+  }
+
+  get isNotFoundNoHook(): boolean {
+    return !this.extensionInvalidated && this.detectionState === 'not-found' && !this.hasPreHook;
+  }
+
+  get earlyEventsNote(): string | null {
+    const { count, dropped } = this.earlyEvents;
+    if (!count) return null;
+    const events = `${count} early ${count === 1 ? 'event' : 'events'}`;
+    return dropped > 0 ? `${events}, ${dropped} dropped (buffer limit)` : events;
+  }
+
+  reloadPage(): void {
+    this.debugHost.reloadInspectedPage();
   }
 
   get isDisabled(): boolean {
@@ -243,6 +283,8 @@ export class SidebarApp implements ICustomElementViewModel {
     if (!snapshot) return;
 
     const previous = this.detectionState;
+    this.hasPreHook = snapshot.hasPreHook === true;
+    this.earlyEvents = snapshot.earlyEvents ?? { count: 0, dropped: 0 };
     switch (snapshot.state) {
       case 'detected':
         this.aureliaVersion = snapshot.version;
@@ -720,17 +762,51 @@ export class SidebarApp implements ICustomElementViewModel {
       this.templateSnapshot = template;
       this.expandedBindingIds = {};
       this.expandedControllerIds = {};
-
-      if (di && 'version' in di && di.version === 2) {
-        this.enhancedDI = di as EnhancedDISnapshot;
-        this.dependencies = null;
-      } else {
-        this.enhancedDI = null;
-        this.dependencies = (di as DISnapshot | null) ?? null;
-      }
+      this.applyDI(di);
     } catch {
       this.clearEnhancedInfo();
     }
+  }
+
+  private applyDI(di: EnhancedDISnapshot | DISnapshot | { error: string } | null): void {
+    this.hasDIError = !!di && 'error' in di;
+    if (di && 'version' in di && di.version === 2) {
+      this.enhancedDI = di as EnhancedDISnapshot;
+      this.dependencies = null;
+    } else {
+      this.enhancedDI = null;
+      this.dependencies = this.hasDIError ? null : ((di as DISnapshot | null) ?? null);
+    }
+  }
+
+  async retryDI(): Promise<void> {
+    const componentKey = this.selectedComponentKey;
+    if (!componentKey) return;
+    const di = await this.debugHost.getEnhancedDISnapshot(componentKey);
+    if (componentKey !== this.selectedComponentKey) return;
+    this.applyDI(di);
+    this.diHeader?.focus();
+  }
+
+  get diUnavailableReason(): 'none' | DIUnavailableReason | null {
+    const di = this.enhancedDI ?? this.dependencies;
+    if (!di) return null;
+    if (di.unavailableReason === 'build') return 'build';
+    if (di.dependencies?.length) return null;
+    return di.unavailableReason ?? 'none';
+  }
+
+  get diUnavailableMessage(): string | null {
+    const reason = this.diUnavailableReason;
+    return reason ? DI_UNAVAILABLE_MESSAGES[reason] : null;
+  }
+
+  get showDISection(): boolean {
+    return this.isEnhancedDI || this.hasDIError || !!this.dependencies;
+  }
+
+  get diSectionTitle(): string {
+    return this.isEnhancedDI || this.hasDIError ? 'Dependency injection' : 'Dependencies';
   }
 
   clearEnhancedInfo(): void {
@@ -738,6 +814,7 @@ export class SidebarApp implements ICustomElementViewModel {
     this.computedProperties = [];
     this.dependencies = null;
     this.enhancedDI = null;
+    this.hasDIError = false;
     this.showAvailableServices = false;
     this.routeInfo = null;
     this.slotInfo = null;
