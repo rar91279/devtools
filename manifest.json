@@ -4,6 +4,7 @@
   "version": "1.2.0",
   "description": "Chrome DevTools extension for inspecting Aurelia v1 and v2 applications.",
   "author": "Aurelia Team",
+  "minimum_chrome_version": "111",
   "devtools_page": "devtools/devtools.html",
   "icons": {
     "16": "images/16.png",
@@ -23,6 +24,17 @@
     }
   ],
   "content_scripts": [
+    {
+      "all_frames": true,
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "build/prehook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
     {
       "all_frames": true,
       "matches": [

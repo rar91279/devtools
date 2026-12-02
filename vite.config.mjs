@@ -40,6 +40,25 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  if (mode === 'prehook') {
+    // MAIN-world content script: a separate IIFE so Rollup cannot move shared
+    // code into a chunk that a content script would have to import
+    return {
+      build: {
+        emptyOutDir: false,
+        sourcemap: false,
+        minify: true,
+        outDir: 'dist/build',
+        lib: {
+          entry: resolve(__dirname, 'src/prehook/prehook.ts'),
+          formats: ['iife'],
+          name: 'AureliaDevtoolsPrehook',
+          fileName: () => 'prehook.js'
+        }
+      }
+    };
+  }
+
   return {
     root: '.',
     plugins: [

@@ -37,8 +37,8 @@
     "lint:html": "htmlhint -c .htmlhintrc src",
     "lint": "bun run lint:js && bun run lint:html && bun run typecheck",
     "typecheck": "tsc --noEmit",
-    "start": "rm -rf dist && bun run --parallel watch:app watch:hook",
-    "build": "rm -rf dist && vite build && vite build --mode hook",
+    "start": "rm -rf dist && bun run --parallel watch:app watch:hook watch:prehook",
+    "build": "rm -rf dist && vite build && vite build --mode hook && vite build --mode prehook",
     "analyze": "rm -rf dist && vite-bundle-analyzer",
     "test": "bun test",
     "test:watch": "bun test --watch",
@@ -49,6 +49,7 @@
     "test:e2e:ui": "bun run build && bunx playwright test --config=e2e/playwright.config.ts --ui",
     "e2e:fixture:install": "cd e2e/fixtures/aurelia-app && npm install",
     "watch:app": "vite build --watch",
-    "watch:hook": "vite build --watch --mode hook"
+    "watch:hook": "vite build --watch --mode hook",
+    "watch:prehook": "vite build --watch --mode prehook"
   }
 }
