@@ -270,6 +270,15 @@ describe('prehook redux shim', () => {
     expect(Object.getOwnPropertyDescriptor(window, '__REDUX_DEVTOOLS_EXTENSION__')).toBeUndefined();
   });
 
+  it('keeps a real extension assigned after the pre-hook on teardown', async () => {
+    await loadPrehook();
+    const { real } = fakeRealExtension();
+    w.__REDUX_DEVTOOLS_EXTENSION__ = real;
+    w.__AURELIA_DEVTOOLS_DISABLED__ = true;
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(w.__REDUX_DEVTOOLS_EXTENSION__).toBe(real);
+  });
+
   it('does not retain sent actions or states', async () => {
     await loadPrehook();
     const connection = ext().connect({ name: 'default' });

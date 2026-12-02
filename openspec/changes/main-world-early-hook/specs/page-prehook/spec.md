@@ -105,6 +105,7 @@ The pre-hook SHALL provide `window.__REDUX_DEVTOOLS_EXTENSION__` through a `conf
 #### Scenario: Later defineProperty and teardown
 - **WHEN** another script calls `Object.defineProperty(window, '__REDUX_DEVTOOLS_EXTENSION__', { value: x, configurable: true })` after the pre-hook ran, or the pre-hook tears down after opt-out
 - **THEN** the call does not throw, and after teardown the property has its original descriptor (or is absent if it was absent)
+- **AND** if a real extension was assigned through the shim after the pre-hook ran, then after teardown `window.__REDUX_DEVTOOLS_EXTENSION__` is that real extension
 
 ### Requirement: Own Redux connections and shim reference
 A connection opened with `connect(options)` where `options.__auDevtoolsOwn === true` SHALL be recorded like any other connection, but SHALL NOT call the real extension's `connect`, and none of its calls SHALL reach the real extension. The pre-hook object SHALL expose the shim as `redux.shim`, so the full hook can check that `window.__REDUX_DEVTOOLS_EXTENSION__` is still the shim.

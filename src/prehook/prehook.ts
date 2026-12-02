@@ -36,6 +36,7 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
 
     const originalRedux = Object.getOwnPropertyDescriptor(w, REDUX_KEY);
     let real: any = w[REDUX_KEY];
+    const initialReal = real;
 
     const connect = (options?: any) => {
       const realConnection = options?.__auDevtoolsOwn === true ? undefined : real?.connect?.(options);
@@ -108,6 +109,8 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       for (const type in handlers) document.removeEventListener(type, listener, true);
       if (originalRedux) Object.defineProperty(w, REDUX_KEY, originalRedux);
       else delete w[REDUX_KEY];
+      // Keep a real extension assigned through the shim's setter after install
+      if (real !== initialReal) try { w[REDUX_KEY] = real; } catch {}
       delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       post('disabled');
     };
