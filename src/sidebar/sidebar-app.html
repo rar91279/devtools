@@ -1,30 +1,7 @@
 <template>
-  <div if.bind="extensionInvalidated" class="notice notice-error" role="alert">
-    <p class="notice-title">Extension was reloaded</p>
-    <p>Close and reopen DevTools to reconnect the Aurelia pane.</p>
-  </div>
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${announcer.message}</div>
 
-  <div aria-live="polite">
-    <div if.bind="showChecking" class="notice">
-      <p>Looking for Aurelia…</p>
-    </div>
-
-    <div if.bind="isNotFoundNoHook" class="notice">
-      <p class="notice-title">No Aurelia application detected</p>
-      <p>The extension was not active when this page loaded. Reload the page to attach.</p>
-      <p><button type="button" class="text-btn" click.trigger="reloadPage()">Reload page</button></p>
-    </div>
-
-    <div if.bind="isNotFound" class="notice">
-      <p class="notice-title">No Aurelia application detected</p>
-      <p>This page has not started an Aurelia app. Apps started later are picked up automatically.</p>
-    </div>
-
-    <div if.bind="isDisabled" class="notice">
-      <p class="notice-title">Aurelia DevTools is disabled on this page</p>
-      <p>The application opted out with the aurelia-devtools meta tag or a global flag.</p>
-    </div>
-  </div>
+  <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
 
   <div if.bind="isDetected" class="sidebar">
     <div class="toolbar" role="toolbar" aria-label="Aurelia inspector">

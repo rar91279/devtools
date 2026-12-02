@@ -3,6 +3,9 @@ import { SidebarDebugHost, SearchResult } from './sidebar-debug-host';
 import { formatExpandedValue, formatTimestamp, serializeProperties } from './format';
 import { applyTheme, resolveTheme } from './theme';
 import { PREF_FOLLOW_SELECTION, PREF_SECTIONS, parseBoolean, readPref, writePref } from './preferences';
+import { DetectionState, DetectionStatus } from './detection-status';
+import { IAnnouncer } from './announcer';
+import { noticeHeading } from './components/state-notice';
 import {
   AureliaInfo,
   ComponentTreeNode,
@@ -24,7 +27,7 @@ import {
   TemplateSnapshot,
 } from '../shared/types';
 
-export type DetectionState = 'checking' | 'detected' | 'not-found' | 'disabled';
+export type { DetectionState } from './detection-status';
 export type SelectedNodeType = 'custom-element' | 'custom-attribute';
 export type SectionId =
   | 'bindables'
@@ -52,7 +55,6 @@ export interface SnapshotRow {
 }
 
 const DETECTION_POLL_MS = 2000;
-const CHECKING_NOTICE_DELAY_MS = 300;
 
 const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
   none: 'No dependencies.',
@@ -106,12 +108,8 @@ const BINDING_MODE_CLASSES: Record<string, string> = {
 };
 
 export class SidebarApp implements ICustomElementViewModel {
-  detectionState: DetectionState = 'checking';
-  aureliaVersion: number | null = null;
-  extensionInvalidated = false;
-  hasPreHook = false;
-  earlyEvents = { count: 0, dropped: 0 };
-  checkingDelayElapsed = false;
+  readonly status = new DetectionStatus();
+  readonly announcer = resolve(IAnnouncer);
   hasDIError = false;
   diHeader: HTMLElement | null = null;
 
@@ -161,7 +159,6 @@ export class SidebarApp implements ICustomElementViewModel {
 
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
-  private checkingDelayTimer: ReturnType<typeof setTimeout> | null = null;
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribers: Array<() => void> = [];
   private searchSequence = 0;
@@ -183,9 +180,7 @@ export class SidebarApp implements ICustomElementViewModel {
     );
 
     this.debugHost.attach(this);
-    this.checkingDelayTimer = setTimeout(() => {
-      this.checkingDelayElapsed = true;
-    }, CHECKING_NOTICE_DELAY_MS);
+    this.status.start();
     this.refreshDetectionState();
     this.detectionTimer = setInterval(() => this.pollDetection(), DETECTION_POLL_MS);
     this.loadComponentTree();
@@ -196,10 +191,7 @@ export class SidebarApp implements ICustomElementViewModel {
       clearInterval(this.detectionTimer);
       this.detectionTimer = null;
     }
-    if (this.checkingDelayTimer) {
-      clearTimeout(this.checkingDelayTimer);
-      this.checkingDelayTimer = null;
-    }
+    this.status.stop();
     if (this.exportCopiedTimer) {
       clearTimeout(this.exportCopiedTimer);
       this.exportCopiedTimer = null;
@@ -224,24 +216,36 @@ export class SidebarApp implements ICustomElementViewModel {
 
   // Detection
 
-  get isChecking(): boolean {
-    return !this.extensionInvalidated && this.detectionState === 'checking';
+  get detectionState(): DetectionState {
+    return this.status.state;
   }
 
-  get showChecking(): boolean {
-    return this.isChecking && this.checkingDelayElapsed;
+  set detectionState(state: DetectionState) {
+    this.status.state = state;
   }
 
-  get isNotFound(): boolean {
-    return !this.extensionInvalidated && this.detectionState === 'not-found' && this.hasPreHook;
+  get extensionInvalidated(): boolean {
+    return this.status.invalidated;
   }
 
-  get isNotFoundNoHook(): boolean {
-    return !this.extensionInvalidated && this.detectionState === 'not-found' && !this.hasPreHook;
+  set extensionInvalidated(invalidated: boolean) {
+    this.status.invalidated = invalidated;
+  }
+
+  get hasPreHook(): boolean {
+    return this.status.hasPreHook;
+  }
+
+  set hasPreHook(hasPreHook: boolean) {
+    this.status.hasPreHook = hasPreHook;
+  }
+
+  get aureliaVersion(): number | null {
+    return this.status.version;
   }
 
   get earlyEventsNote(): string | null {
-    const { count, dropped } = this.earlyEvents;
+    const { count, dropped } = this.status.earlyEvents;
     if (!count) return null;
     const events = `${count} early ${count === 1 ? 'event' : 'events'}`;
     return dropped > 0 ? `${events}, ${dropped} dropped (buffer limit)` : events;
@@ -251,12 +255,8 @@ export class SidebarApp implements ICustomElementViewModel {
     this.debugHost.reloadInspectedPage();
   }
 
-  get isDisabled(): boolean {
-    return !this.extensionInvalidated && this.detectionState === 'disabled';
-  }
-
   get isDetected(): boolean {
-    return !this.extensionInvalidated && this.detectionState === 'detected';
+    return this.status.isDetected;
   }
 
   get versionLabel(): string {
@@ -268,29 +268,23 @@ export class SidebarApp implements ICustomElementViewModel {
     if (!snapshot) return;
 
     const previous = this.detectionState;
-    this.hasPreHook = snapshot.hasPreHook === true;
-    this.earlyEvents = snapshot.earlyEvents ?? { count: 0, dropped: 0 };
-    switch (snapshot.state) {
-      case 'detected':
-        this.aureliaVersion = snapshot.version;
-        this.detectionState = 'detected';
-        break;
-      case 'disabled':
-        this.aureliaVersion = null;
-        this.detectionState = 'disabled';
-        break;
-      case 'not-found':
-        this.aureliaVersion = null;
-        this.detectionState = 'not-found';
-        break;
-      default:
-        this.detectionState = 'checking';
-    }
+    const previousNotice = this.status.notice;
+    this.status.update(snapshot);
+    this.announceDetection(previous, previousNotice);
 
     if (previous !== 'detected' && this.detectionState === 'detected') {
       this.loadComponentTree();
       if (this.followChromeSelection) this.debugHost.refreshSelection();
     }
+  }
+
+  private announceDetection(previous: DetectionState, previousNotice: string | null): void {
+    if (this.status.isDetected) {
+      if (previous !== 'detected') this.announcer.announce(`${this.versionLabel} app detected`);
+      return;
+    }
+    const notice = this.status.notice;
+    if (notice && notice !== previousNotice) this.announcer.announce(noticeHeading(notice)!);
   }
 
   private pollDetection(): void {

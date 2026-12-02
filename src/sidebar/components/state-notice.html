@@ -1,0 +1,9 @@
+<template>
+  <div if.bind="isEmpty" class="empty">${emptyText}</div>
+  <div else class="notice ${isError ? 'notice-error' : ''}" role.attr="role">
+    <p if.bind="heading" class="notice-title">${heading}</p>
+    <p if.bind="text">${text}</p>
+    <p if.bind="canReload"><button type="button" class="text-btn" click.trigger="onReload()">Reload page</button></p>
+    <p if.bind="canRetry"><button type="button" class="text-btn" aria-label="Retry ${retryLabel}" click.trigger="onRetry()">Retry</button></p>
+  </div>
+</template>
