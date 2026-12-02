@@ -413,7 +413,7 @@ test.describe('Sidebar Expression Evaluator', () => {
     await page.close();
   });
 
-  test('variant B notice fits a 200px sidebar inside a persistent live region', async ({ context, extensionId }) => {
+  test('variant B notice fits a 200px sidebar next to the one persistent status region', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.setViewportSize({ width: 200, height: 600 });
     await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
@@ -427,17 +427,24 @@ test.describe('Sidebar Expression Evaluator', () => {
     }, state);
 
     await setState('checking');
-    const liveRegion = await page.$('[aria-live="polite"]');
+    expect(await page.locator('[aria-live]').count()).toBe(1);
+    const liveRegion = await page.$('[role="status"][aria-live="polite"]');
     expect(liveRegion).not.toBeNull();
 
     await setState('not-found');
     const reload = page.getByRole('button', { name: 'Reload page' });
     await expect(reload).toBeVisible();
 
-    expect(await liveRegion!.evaluate((el) => el.isConnected && el.contains(document.querySelector('.notice-title')))).toBe(true);
-    expect(await page.locator('[aria-live="polite"] [role="alert"]').count()).toBe(0);
+    expect(await page.locator('[aria-live]').count()).toBe(1);
+    expect(await liveRegion!.evaluate((el) => el.isConnected)).toBe(true);
+    expect(await page.locator('.notice[aria-live]').count()).toBe(0);
+    expect(await page.locator('[role="alert"]').count()).toBe(0);
     expect(await reload.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+    await setState('detected');
+    expect(await page.locator('[aria-live]').count()).toBe(1);
+    expect(await liveRegion!.evaluate((el) => el.isConnected)).toBe(true);
 
     await page.close();
   });

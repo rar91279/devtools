@@ -1,0 +1,80 @@
+import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
+import { DetectionStatus } from '@/sidebar/detection-status';
+
+const snapshot = (extra: Record<string, unknown>) =>
+  ({ state: null, version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 }, ...extra }) as any;
+
+describe('DetectionStatus', () => {
+  let status: DetectionStatus;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    status = new DetectionStatus();
+  });
+
+  afterEach(() => {
+    status.stop();
+    jest.useRealTimers();
+  });
+
+  it('maps the page state', () => {
+    status.update(snapshot({ state: 'detected', version: 1 }));
+    expect(status.state).toBe('detected');
+    expect(status.version).toBe(1);
+    expect(status.isDetected).toBe(true);
+
+    status.update(snapshot({ state: 'disabled', version: 2 }));
+    expect(status.state).toBe('disabled');
+    expect(status.version).toBeNull();
+
+    status.update(snapshot({ state: null }));
+    expect(status.state).toBe('checking');
+  });
+
+  it('picks exactly one notice by precedence', () => {
+    status.checkingDelayElapsed = true;
+    status.update(snapshot({ state: 'disabled', hasPreHook: false }));
+    expect(status.notice).toBe('disabled');
+
+    status.update(snapshot({ state: 'detected', version: 2, hasPreHook: false }));
+    expect(status.notice).toBeNull();
+
+    status.update(snapshot({ state: 'not-found', hasPreHook: false }));
+    expect(status.notice).toBe('not-found-reload');
+
+    status.update(snapshot({ state: 'not-found', hasPreHook: true }));
+    expect(status.notice).toBe('not-found');
+
+    status.update(snapshot({ state: null }));
+    expect(status.notice).toBe('detecting');
+
+    status.invalidated = true;
+    expect(status.notice).toBe('invalidated');
+    expect(status.isDetected).toBe(false);
+  });
+
+  it('shows the detecting notice only after 300ms', () => {
+    status.start();
+    jest.advanceTimersByTime(299);
+    expect(status.notice).toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(status.notice).toBe('detecting');
+  });
+
+  it('never shows the detecting notice when detection is fast', () => {
+    status.start();
+    jest.advanceTimersByTime(100);
+    status.update(snapshot({ state: 'detected', version: 2 }));
+    jest.advanceTimersByTime(400);
+    expect(status.notice).toBeNull();
+    expect(status.checkingDelayElapsed).toBe(false);
+  });
+
+  it('stop() clears the delay timer', () => {
+    status.start();
+    status.stop();
+    jest.advanceTimersByTime(1000);
+    expect(status.checkingDelayElapsed).toBe(false);
+    expect(status.notice).toBeNull();
+  });
+});

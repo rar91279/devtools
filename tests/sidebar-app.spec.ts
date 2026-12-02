@@ -196,19 +196,15 @@ describe('SidebarApp', () => {
       expect(debugHost.getComponentTree).toHaveBeenCalledTimes(1);
     });
 
-    it('exposes one state flag at a time', () => {
-      app.detectionState = 'checking';
-      expect(app.isChecking).toBe(true);
-      expect(app.isDetected).toBe(false);
+    it('exposes the detection status through view-model accessors', () => {
       app.detectionState = 'not-found';
       app.hasPreHook = true;
-      expect(app.isNotFound).toBe(true);
-      app.detectionState = 'disabled';
-      expect(app.isDisabled).toBe(true);
+      expect(app.status.notice).toBe('not-found');
       app.detectionState = 'detected';
       expect(app.isDetected).toBe(true);
       app.extensionInvalidated = true;
       expect(app.isDetected).toBe(false);
+      expect(app.status.notice).toBe('invalidated');
     });
 
     it('checkExtensionInvalidated reflects the runtime', () => {
@@ -687,53 +683,26 @@ describe('SidebarApp', () => {
       await app.refreshDetectionState();
     }
 
-    const visibleNotices = () => ({
-      disabled: app.isDisabled,
-      detected: app.isDetected,
-      variantB: app.isNotFoundNoHook,
-      variantA: app.isNotFound,
-      checking: app.isChecking,
-    });
-
-    it('picks exactly one state by precedence', async () => {
-      await applySnapshot({ state: 'disabled', hasPreHook: false });
-      expect(visibleNotices()).toEqual({ disabled: true, detected: false, variantB: false, variantA: false, checking: false });
-
-      await applySnapshot({ state: 'detected', version: 2, hasPreHook: false });
-      expect(visibleNotices()).toEqual({ disabled: false, detected: true, variantB: false, variantA: false, checking: false });
-
-      await applySnapshot({ state: 'not-found', hasPreHook: false });
-      expect(visibleNotices()).toEqual({ disabled: false, detected: false, variantB: true, variantA: false, checking: false });
-
-      await applySnapshot({ state: 'not-found', hasPreHook: true });
-      expect(visibleNotices()).toEqual({ disabled: false, detected: false, variantB: false, variantA: true, checking: false });
-
-      await applySnapshot({ state: null });
-      expect(visibleNotices()).toEqual({ disabled: false, detected: false, variantB: false, variantA: false, checking: true });
-
-      app.extensionInvalidated = true;
-      expect(Object.values(visibleNotices()).some(Boolean)).toBe(false);
-    });
-
-    it('shows the checking notice only after 300ms', async () => {
+    it('delegates the notice to the shared detection status and arms its delay', async () => {
       debugHost.getDetectionState.mockResolvedValue({ state: null, version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
       app.attaching();
       await Promise.resolve();
-      jest.advanceTimersByTime(299);
-      expect(app.showChecking).toBe(false);
-      jest.advanceTimersByTime(1);
-      expect(app.showChecking).toBe(true);
+      jest.advanceTimersByTime(300);
+      expect(app.status.notice).toBe('detecting');
       app.detaching();
     });
 
-    it('never shows the checking notice when detection is fast', async () => {
-      app.attaching();
-      await Promise.resolve();
-      jest.advanceTimersByTime(100);
-      expect(app.showChecking).toBe(false);
-      jest.advanceTimersByTime(400);
-      expect(app.showChecking).toBe(false);
-      app.detaching();
+    it('announces detection once per change', async () => {
+      const announce = spyOn(app.announcer, 'announce');
+      await applySnapshot({ state: 'not-found', hasPreHook: false });
+      await applySnapshot({ state: 'not-found', hasPreHook: false });
+      await applySnapshot({ state: 'not-found', hasPreHook: false });
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenLastCalledWith('No Aurelia application detected');
+
+      await applySnapshot({ state: 'detected', version: 2 });
+      expect(announce).toHaveBeenCalledTimes(2);
+      expect(announce).toHaveBeenLastCalledWith('Aurelia 2 app detected');
     });
 
     it('reloads only from the button, never by itself', async () => {
@@ -957,5 +926,51 @@ describe('SidebarApp', () => {
       app.revealInElements();
       expect(debugHost.revealInElements).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('SidebarApp live region (rendered)', () => {
+  it('keeps exactly one polite status region from checking to detected', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { CustomElement, IPlatform, PLATFORM, Registration } = await import('aurelia');
+    const { SidebarDebugHost } = await import('@/sidebar/sidebar-debug-host');
+    const { StateNotice } = await import('@/sidebar/components/state-notice');
+    const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+    ];
+    const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null) });
+    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
+
+    const regions = () => appHost.querySelectorAll('[aria-live]');
+    expect(regions()).toHaveLength(1);
+    const region = regions()[0];
+    expect(region.getAttribute('role')).toBe('status');
+    expect(region.getAttribute('aria-live')).toBe('polite');
+
+    vm.hasPreHook = false;
+    vm.detectionState = 'not-found';
+    await tasksSettled();
+    expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia application detected');
+    expect(regions()).toHaveLength(1);
+    expect(region.contains(appHost.querySelector('.notice'))).toBe(false);
+
+    vm.detectionState = 'detected';
+    await tasksSettled();
+    expect(regions()).toHaveLength(1);
+    expect(regions()[0]).toBe(region);
+    expect(region.isConnected).toBe(true);
+
+    await tearDown();
   });
 });

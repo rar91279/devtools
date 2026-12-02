@@ -1,0 +1,106 @@
+import { describe, it, expect, mock } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { StateNotice } from '@/sidebar/components/state-notice';
+import { defineElement } from './helpers';
+
+const StateNoticeElement = await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html');
+
+async function render(markup: string, state: Record<string, unknown>) {
+  const App = class {
+    constructor() {
+      Object.assign(this, state);
+    }
+  };
+  const fixture = createFixture(markup, App, [StateNoticeElement, Registration.instance(IPlatform, PLATFORM)]);
+  await fixture.startPromise;
+  return fixture;
+}
+
+const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
+
+describe('state-notice', () => {
+  it('renders the detecting copy', async () => {
+    const { appHost, tearDown } = await render('<state-notice state="detecting"></state-notice>', {});
+    expect(appHost.querySelector('.notice')!.textContent).toContain('Looking for Aurelia…');
+    await tearDown();
+  });
+
+  it('renders variant A without a button', async () => {
+    const { appHost, tearDown } = await render('<state-notice state="not-found"></state-notice>', {});
+    expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia application detected');
+    expect(text(appHost)).toContain('Apps started later are picked up automatically.');
+    expect(appHost.querySelector('button')).toBeNull();
+    await tearDown();
+  });
+
+  it('renders variant B with one Reload page button', async () => {
+    const reload = mock();
+    const { appHost, tearDown } = await render('<state-notice state="not-found-reload" reload.bind="reload"></state-notice>', { reload });
+    expect(text(appHost)).toContain('The extension was not active when this page loaded. Reload the page to attach.');
+    const buttons = appHost.querySelectorAll('button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].getAttribute('type')).toBe('button');
+    expect(buttons[0].textContent).toBe('Reload page');
+    buttons[0].click();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
+  it('renders disabled and invalidated', async () => {
+    const disabled = await render('<state-notice state="disabled"></state-notice>', {});
+    expect(disabled.appHost.querySelector('.notice-title')!.textContent).toBe('Aurelia DevTools is disabled on this page');
+    expect(disabled.appHost.querySelector('button')).toBeNull();
+    await disabled.tearDown();
+
+    const invalidated = await render('<state-notice state="invalidated"></state-notice>', {});
+    const alert = invalidated.appHost.querySelector('[role="alert"]')!;
+    expect(alert.classList.contains('notice-error')).toBe(true);
+    expect(alert.textContent).toContain('Extension was reloaded');
+    await invalidated.tearDown();
+  });
+
+  it('renders empty and loading messages', async () => {
+    const { appHost, tearDown } = await render('<state-notice state="empty" message="Coming in a later version."></state-notice>', {});
+    expect(appHost.querySelector('.empty')!.textContent).toBe('Coming in a later version.');
+    await tearDown();
+  });
+
+  it('renders a section error with a named Retry button', async () => {
+    const retry = mock();
+    const { appHost, tearDown } = await render(
+      '<state-notice state="error" retry-label="Dependencies" message="TypeError: boom" retry.bind="retry"></state-notice>',
+      { retry }
+    );
+    const notice = appHost.querySelector('.notice-error')!;
+    expect(notice.getAttribute('role')).toBe('alert');
+    expect(notice.querySelector('.notice-title')!.textContent).toBe('Could not read dependencies.');
+    expect(notice.textContent).toContain('TypeError: boom');
+    const button = notice.querySelector('button')!;
+    expect(button.textContent).toBe('Retry');
+    expect(button.getAttribute('aria-label')).toBe('Retry Dependencies');
+    button.click();
+    expect(retry).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
+  it('uses role=alert only on the first render', async () => {
+    const fixture = await render('<state-notice if.bind="show" state="error" retry-label="Route" message="x"></state-notice>', { show: true });
+    expect(fixture.appHost.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    (fixture.component as any).show = false;
+    await tasksSettled();
+    (fixture.component as any).show = true;
+    await tasksSettled();
+    expect(fixture.appHost.querySelector('.notice-error')).not.toBeNull();
+    expect(fixture.appHost.querySelectorAll('[role="alert"]')).toHaveLength(0);
+    await fixture.tearDown();
+  });
+
+  it('never carries its own aria-live', async () => {
+    const { appHost, tearDown } = await render('<state-notice state="not-found-reload"></state-notice>', {});
+    expect(appHost.querySelector('[aria-live]')).toBeNull();
+    await tearDown();
+  });
+});
