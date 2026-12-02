@@ -217,7 +217,6 @@ test.describe('Sidebar Panel', () => {
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
-        app.expandedSections.bindables = true;
       }
     }, mockComponent);
 
@@ -398,11 +397,11 @@ test.describe('Sidebar Expression Evaluator', () => {
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
-        app.expandedSections.expression = true;
       }
     }, mockComponent);
 
     await page.waitForTimeout(500);
+    await page.locator('.section-header:has-text("Evaluate")').click();
 
     const expressionInput = page.locator('.expression-input');
     await expect(expressionInput).toBeVisible();

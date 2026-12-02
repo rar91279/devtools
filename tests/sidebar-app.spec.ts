@@ -65,15 +65,11 @@ describe('SidebarApp', () => {
 
     it('attaching wires the host, restores preferences and starts polling', async () => {
       localStorage.setItem('au-devtools.followChromeSelection', 'false');
-      localStorage.setItem('au-devtools.sections', JSON.stringify({ bindables: false, bogus: true }));
-
       app.attaching();
 
       expect(debugHost.attach).toHaveBeenCalledWith(app);
       expect(app.followChromeSelection).toBe(false);
-      expect(app.expandedSections.bindables).toBe(false);
-      expect(app.expandedSections.bogus).toBeUndefined();
-      expect(debugHost.onRuntimeMessage).toHaveBeenCalledTimes(3);
+      expect(debugHost.onRuntimeMessage).toHaveBeenCalledTimes(2);
       expect(debugHost.getComponentTree).toHaveBeenCalled();
 
       jest.advanceTimersByTime(2000);
@@ -116,7 +112,7 @@ describe('SidebarApp', () => {
       app.detaching();
       jest.advanceTimersByTime(5000);
 
-      expect(unsubscribe).toHaveBeenCalledTimes(3);
+      expect(unsubscribe).toHaveBeenCalledTimes(2);
       expect(debugHost.detach).toHaveBeenCalled();
       expect(debugHost.getDetectionState).toHaveBeenCalledTimes(1);
     });
@@ -128,11 +124,6 @@ describe('SidebarApp', () => {
         return mock();
       });
       app.attaching();
-      app.isRecording = true;
-
-      handlers['au-devtools:interaction']({ entry: { id: 'e1' } });
-      expect(app.timelineEvents).toEqual([{ id: 'e1' }]);
-
       handlers['au-devtools:tree-change']({});
       expect(debugHost.getComponentTree).toHaveBeenCalledTimes(2);
 
@@ -289,7 +280,6 @@ describe('SidebarApp', () => {
       app.selectedElementAttributes = [ci('attr')];
       app.selectedElementTagName = 'div';
       app.isShowingBindingContext = true;
-      app.lifecycleHooks = { version: 2, hooks: [] };
 
       app.clearSelection();
 
@@ -298,7 +288,6 @@ describe('SidebarApp', () => {
       expect(app.selectedElementAttributes).toEqual([]);
       expect(app.selectedElementTagName).toBeNull();
       expect(app.isShowingBindingContext).toBe(false);
-      expect(app.lifecycleHooks).toBeNull();
     });
   });
 
@@ -335,14 +324,7 @@ describe('SidebarApp', () => {
     });
   });
 
-  describe('sections and toolbar', () => {
-    it('toggleSection flips and persists the state', () => {
-      app.toggleSection('bindables');
-      expect(app.expandedSections.bindables).toBe(false);
-      expect(JSON.parse(localStorage.getItem('au-devtools.sections')!).bindables).toBe(false);
-      app.toggleSection('bindables');
-      expect(app.expandedSections.bindables).toBe(true);
-    });
+  describe('toolbar', () => {
 
     it('toggleElementPicker starts and stops the page picker', () => {
       app.toggleElementPicker();
@@ -525,155 +507,6 @@ describe('SidebarApp', () => {
     });
   });
 
-  describe('timeline', () => {
-    it('start and stop recording talk to the page', async () => {
-      await app.startRecording();
-      expect(app.isRecording).toBe(true);
-      expect(debugHost.startInteractionRecording).toHaveBeenCalled();
-      await app.stopRecording();
-      expect(app.isRecording).toBe(false);
-      expect(debugHost.stopInteractionRecording).toHaveBeenCalled();
-    });
-
-    it('onInteraction only records while recording and caps the log', () => {
-      app.onInteraction({ id: 'ignored' });
-      expect(app.timelineEvents).toEqual([]);
-
-      app.isRecording = true;
-      for (let i = 0; i < 205; i++) app.onInteraction({ id: `e${i}` });
-      expect(app.timelineEvents).toHaveLength(200);
-      expect(app.timelineEvents[0].id).toBe('e5');
-      expect(app.timelineEventCount).toBe(200);
-      expect(app.hasTimelineEvents).toBe(true);
-    });
-
-    it('clearTimeline resets events and the page log', () => {
-      app.timelineEvents = [{ id: 'evt-1' }];
-      app.expandedTimelineIds['evt-1'] = true;
-      app.clearTimeline();
-      expect(app.timelineEvents).toEqual([]);
-      expect(app.expandedTimelineIds).toEqual({});
-      expect(debugHost.clearInteractionLog).toHaveBeenCalled();
-    });
-
-    it('canClearTimeline is true while recording or with events', () => {
-      expect(app.canClearTimeline).toBe(false);
-      app.isRecording = true;
-      expect(app.canClearTimeline).toBe(true);
-    });
-
-    it('toggles event expansion', () => {
-      const event = { id: 'evt-1', eventName: 'click' };
-      app.toggleTimelineEvent(event);
-      expect(app.isTimelineEventExpanded(event)).toBe(true);
-      app.toggleTimelineEvent(event);
-      expect(app.isTimelineEventExpanded(event)).toBe(false);
-    });
-
-    it('selectTimelineComponent selects the target component without toggling the row', () => {
-      const domEvent = { stopPropagation: mock() } as any;
-      app.selectTimelineComponent({ id: 'evt-1', target: { componentKey: 'my-component' } }, domEvent);
-      expect(domEvent.stopPropagation).toHaveBeenCalled();
-      expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('my-component');
-
-      app.selectTimelineComponent({ id: 'evt-2', target: null });
-      expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
-    });
-
-    it('formats timestamps and classifies events by mode', () => {
-      expect(app.formatTimelineTimestamp(new Date('2024-01-15T10:30:45.123Z').getTime())).toMatch(/\.123$/);
-      expect(app.timelineEventClass({ mode: 'navigation' })).toBe('mode-navigation');
-      expect(app.timelineEventClass({})).toBe('mode-unknown');
-    });
-
-    it('snapshotRows formats before/after entries', () => {
-      expect(app.snapshotRows({ a: 1, b: 'x' })).toEqual([
-        { key: 'a', value: '1' },
-        { key: 'b', value: '"x"' },
-      ]);
-      expect(app.snapshotRows(null)).toEqual([]);
-    });
-  });
-
-  describe('enhanced info', () => {
-    it('loads every snapshot for the selected component', async () => {
-      debugHost.getLifecycleHooks.mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: true, isAsync: false }] });
-      debugHost.getComputedProperties.mockResolvedValue([{ name: 'fullName', hasGetter: true }]);
-      debugHost.getEnhancedDISnapshot.mockResolvedValue({ version: 2, dependencies: [{ name: 'A' }], containerHierarchy: { current: { id: 1 }, ancestors: [{ id: 0, isRoot: true }] }, availableServices: [{ name: 'S' }] });
-      debugHost.getRouteInfo.mockResolvedValue({ currentRoute: '/users', params: [] });
-      debugHost.getSlotInfo.mockResolvedValue({ slots: [{ name: 'default', hasContent: true }, { name: 'x', hasContent: false }] });
-      debugHost.getTemplateSnapshot.mockResolvedValue({ bindings: [], controllers: [], hasSlots: true, shadowMode: 'none', isContainerless: false });
-      app.selectedElement = ci('c', 'key');
-
-      await app.loadEnhancedInfo();
-
-      expect(app.hasLifecycleHooks).toBe(true);
-      expect(app.implementedHooksCount).toBe(1);
-      expect(app.totalHooksCount).toBe(1);
-      expect(app.hasComputedProperties).toBe(true);
-      expect(app.isEnhancedDI).toBe(true);
-      expect(app.hasEnhancedDependencies).toBe(true);
-      expect(app.hasContainerHierarchy).toBe(true);
-      expect(app.availableServicesCount).toBe(1);
-      expect(app.hasAnyDIInfo).toBe(true);
-      expect(app.containerAncestorsReversed).toEqual([{ id: 0, isRoot: true }]);
-      expect(app.currentContainerLabel).toBe('current');
-      expect(app.hasRouteInfo).toBe(true);
-      expect(app.hasSlots).toBe(true);
-      expect(app.activeSlotCount).toBe(1);
-      expect(app.hasTemplateMeta).toBe(true);
-      expect(app.hasTemplateInfo).toBe(false);
-    });
-
-    it('treats a v1 snapshot as plain dependencies', async () => {
-      debugHost.getEnhancedDISnapshot.mockResolvedValue({ dependencies: [{ name: 'HttpClient' }], containerDepth: 1 });
-      app.selectedElement = ci('c', 'key');
-      await app.loadEnhancedInfo();
-      expect(app.isEnhancedDI).toBe(false);
-      expect(app.hasDependencies).toBe(true);
-    });
-
-    it('discards results that arrive after the selection changed', async () => {
-      let resolveHooks: (v: any) => void = () => {};
-      debugHost.getLifecycleHooks.mockReturnValue(new Promise((resolve) => (resolveHooks = resolve)));
-      app.selectedElement = ci('first', 'first');
-      const pending = app.loadEnhancedInfo();
-      app.selectedElement = ci('second', 'second');
-      resolveHooks({ version: 2, hooks: [{ name: 'attached', implemented: true }] });
-      await pending;
-      expect(app.lifecycleHooks).toBeNull();
-    });
-
-    it('clears on failure or without selection', async () => {
-      app.lifecycleHooks = { version: 2, hooks: [] };
-      await app.loadEnhancedInfo();
-      expect(app.lifecycleHooks).toBeNull();
-
-      app.selectedElement = ci('c', 'key');
-      debugHost.getLifecycleHooks.mockRejectedValue(new Error('nope'));
-      app.lifecycleHooks = { version: 2, hooks: [] };
-      await app.loadEnhancedInfo();
-      expect(app.lifecycleHooks).toBeNull();
-    });
-
-    it('computes has* getters from the selection', () => {
-      app.selectedElement = { ...ci('c'), bindables: [{ name: 'a' }], properties: [], overrideContext: [{ name: 'x' }], controller: { properties: [{ name: 'p' }] } };
-      expect(app.hasBindables).toBe(true);
-      expect(app.hasProperties).toBe(false);
-      expect(app.hasOverrideContext).toBe(true);
-      expect(app.hasController).toBe(true);
-      app.selectedElementAttributes = [ci('attr')];
-      expect(app.hasCustomAttributes).toBe(true);
-    });
-
-    it('toggleAvailableServices and previewRows', () => {
-      app.toggleAvailableServices();
-      expect(app.showAvailableServices).toBe(true);
-      expect(app.previewRows({ a: 1 })).toEqual([{ key: 'a', value: '1' }]);
-      expect(app.previewRows(undefined)).toEqual([]);
-    });
-  });
-
   describe('detection notices', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());
@@ -727,206 +560,6 @@ describe('SidebarApp', () => {
     });
   });
 
-  describe('dependency injection states', () => {
-    const v2Snapshot = (extra: Record<string, unknown> = {}) => ({ version: 2, dependencies: [], containerHierarchy: null, availableServices: [], ...extra });
-
-    async function loadDI(snapshot: unknown) {
-      debugHost.getEnhancedDISnapshot.mockResolvedValue(snapshot);
-      app.selectedElement = ci('c', 'key');
-      await app.loadEnhancedInfo();
-    }
-
-    it('maps each reason to its copy', async () => {
-      await loadDI(v2Snapshot());
-      expect(app.diUnavailableReason).toBe('none');
-      expect(app.diUnavailableMessage).toBe('No dependencies.');
-
-      await loadDI(v2Snapshot({ unavailableReason: 'build' }));
-      expect(app.diUnavailableReason).toBe('build');
-      expect(app.diUnavailableMessage).toBe('Not available for this build.');
-
-      await loadDI({ dependencies: [], containerDepth: 0, unavailableReason: 'v1' });
-      expect(app.diUnavailableReason).toBe('v1');
-      expect(app.diUnavailableMessage).toBe('Not available for Aurelia 1.');
-
-      await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }));
-      expect(app.diUnavailableReason).toBeNull();
-    });
-
-    it('shows a section error and retries into data with focus on the header', async () => {
-      await loadDI({ error: 'boom' });
-      expect(app.hasDIError).toBe(true);
-      expect(app.isEnhancedDI).toBe(false);
-
-      const focus = mock();
-      app.diHeader = { focus };
-      debugHost.getEnhancedDISnapshot.mockResolvedValue(v2Snapshot({ dependencies: [{ name: 'A' }] }));
-      await app.retryDI();
-
-      expect(app.hasDIError).toBe(false);
-      expect(app.hasEnhancedDependencies).toBe(true);
-      expect(focus).toHaveBeenCalledTimes(1);
-    });
-
-    it('drops the old generic copy from the template', async () => {
-      const html = await Bun.file(new URL('../src/sidebar/sidebar-app.html', import.meta.url)).text();
-      expect(html).not.toContain('No dependency information available.');
-    });
-  });
-
-  describe('template debugger', () => {
-    it('reads bindings and controllers from the snapshot', () => {
-      expect(app.templateBindings).toEqual([]);
-      expect(app.templateControllers).toEqual([]);
-      app.templateSnapshot = {
-        bindings: [{ id: 'b1', type: 'property', expression: 'foo', target: 'bar', value: 1, valueType: 'number', isBound: true }],
-        controllers: [{ id: 'c1', type: 'if', isActive: true }],
-      };
-      expect(app.hasTemplateInfo).toBe(true);
-      expect(app.templateBindingsCount).toBe(1);
-      expect(app.templateControllersCount).toBe(1);
-    });
-
-    it('toggles binding and controller details', () => {
-      const binding = { id: 'b1' };
-      app.toggleBindingExpand(binding);
-      expect(app.isBindingExpanded(binding)).toBe(true);
-      app.toggleBindingExpand(binding);
-      expect(app.isBindingExpanded(binding)).toBe(false);
-
-      const controller = { id: 'c1' };
-      app.toggleControllerExpand(controller);
-      expect(app.isControllerExpanded(controller)).toBe(true);
-    });
-
-    it('labels binding types and modes', () => {
-      expect(app.bindingTypeLabel('property')).toBe('prop');
-      expect(app.bindingTypeLabel('listener')).toBe('event');
-      expect(app.bindingTypeLabel('custom')).toBe('custom');
-      expect(app.bindingModeLabel('oneTime')).toBe('one-time');
-      expect(app.bindingModeLabel('toView')).toBe('→');
-      expect(app.bindingModeLabel('fromView')).toBe('←');
-      expect(app.bindingModeLabel('twoWay')).toBe('↔');
-      expect(app.bindingModeLabel(undefined)).toBe('→');
-      expect(app.bindingModeClass('twoWay')).toBe('mode-two-way');
-      expect(app.bindingModeClass('bogus')).toBe('mode-default');
-    });
-
-    it('formats values and classifies controllers', () => {
-      expect(app.formatBindingValue({ a: 1 })).toBe('{"a":1}');
-      expect(app.isConditionalController({ type: 'else' })).toBe(true);
-      expect(app.isConditionalController({ type: 'repeat' })).toBe(false);
-      expect(app.hasRepeatItems({ type: 'repeat', items: [{}] })).toBe(true);
-      expect(app.hasRepeatItems({ type: 'repeat', items: [] })).toBe(false);
-    });
-  });
-
-  describe('expression evaluation', () => {
-    it('evaluates in the selected component and records history', async () => {
-      app.selectedElement = ci('c', 'key');
-      app.expressionInput = ' this.count ';
-      expect(app.canEvaluate).toBe(true);
-
-      await app.evaluateExpression();
-
-      expect(debugHost.evaluateExpression).toHaveBeenCalledWith('key', 'this.count');
-      expect(app.expressionResult).toBe('1');
-      expect(app.expressionResultType).toBe('number');
-      expect(app.expressionHistory).toEqual(['this.count']);
-    });
-
-    it('reports errors and missing selection', async () => {
-      app.expressionInput = 'x';
-      await app.evaluateExpression();
-      expect(app.expressionError).toBe('No component selected');
-
-      app.selectedElement = ci('c', 'key');
-      debugHost.evaluateExpression.mockResolvedValue({ success: false, error: 'bad' });
-      await app.evaluateExpression();
-      expect(app.expressionError).toBe('bad');
-      expect(app.expressionResult).toBe('');
-    });
-
-    it('caps history and avoids duplicates', async () => {
-      app.selectedElement = ci('c', 'key');
-      for (let i = 0; i < 12; i++) {
-        app.expressionInput = `e${i}`;
-        await app.evaluateExpression();
-      }
-      app.expressionInput = 'e11';
-      await app.evaluateExpression();
-      expect(app.expressionHistory).toHaveLength(10);
-      expect(app.expressionHistory[0]).toBe('e11');
-    });
-
-    it('Enter triggers evaluation from the input', () => {
-      const spy = spyOn(app, 'evaluateExpression').mockResolvedValue(undefined);
-      app.onExpressionKeydown({ key: 'Enter', preventDefault: mock() } as any);
-      app.onExpressionKeydown({ key: 'a', preventDefault: mock() } as any);
-      expect(spy).toHaveBeenCalledTimes(1);
-    });
-
-    it('history selection and clearing', () => {
-      app.selectHistoryExpression('this.count');
-      expect(app.expressionInput).toBe('this.count');
-      app.expressionResult = 'r';
-      app.expressionError = 'e';
-      app.clearExpressionResult();
-      expect(app.expressionResult).toBe('');
-      expect(app.expressionError).toBe('');
-    });
-  });
-
-  describe('export and reveal', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    it('copies the component as JSON', async () => {
-      const writeText = mock().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-      app.selectedElement = { ...ci('comp', 'key'), bindables: [{ name: 'a', value: 1, type: 'number' }] };
-      app.selectedElementAttributes = [{ ...ci('attr'), bindables: [{ name: 'b', value: 'x', type: 'string' }] }];
-
-      await app.exportComponentAsJson();
-
-      const payload = JSON.parse(writeText.mock.calls[0][0]);
-      expect(payload.meta.name).toBe('comp');
-      expect(payload.bindables).toEqual({ a: { value: 1, type: 'number' } });
-      expect(payload.customAttributes[0].bindables).toEqual({ b: { value: 'x', type: 'string' } });
-      expect(app.isExportCopied).toBe(true);
-      jest.advanceTimersByTime(1500);
-      expect(app.isExportCopied).toBe(false);
-    });
-
-    it('does nothing without a selection or when the clipboard fails', async () => {
-      await app.exportComponentAsJson();
-      Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('x')) }, configurable: true });
-      app.selectedElement = ci('comp');
-      await app.exportComponentAsJson();
-      expect(app.isExportCopied).toBe(false);
-    });
-
-    it('reveals the selected element or attribute', () => {
-      app.selectedElement = ci('my-component', 'my-key');
-      app.revealInElements();
-      expect(debugHost.revealInElements).toHaveBeenCalledWith({
-        name: 'my-component',
-        type: 'custom-element',
-        customElementInfo: app.selectedElement,
-        customAttributesInfo: [],
-      });
-
-      app.selectedNodeType = 'custom-attribute';
-      app.revealInElements();
-      expect(debugHost.revealInElements).toHaveBeenLastCalledWith(
-        expect.objectContaining({ customElementInfo: null, customAttributesInfo: [app.selectedElement] })
-      );
-
-      app.selectedElement = null;
-      app.revealInElements();
-      expect(debugHost.revealInElements).toHaveBeenCalledTimes(2);
-    });
-  });
 });
 
 describe('SidebarApp live region (rendered)', () => {
@@ -937,11 +570,13 @@ describe('SidebarApp live region (rendered)', () => {
     const { SidebarDebugHost } = await import('@/sidebar/sidebar-debug-host');
     const { StateNotice } = await import('@/sidebar/components/state-notice');
     const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { InspectorView } = await import('@/sidebar/components/inspector-view');
     const { defineElement } = await import('./helpers');
     const elements = [
       await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
       await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
     ];
     const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null) });
     const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [

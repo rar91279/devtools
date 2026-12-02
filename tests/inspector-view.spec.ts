@@ -1,0 +1,465 @@
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
+import './setup';
+import { DI, INode, IPlatform, PLATFORM, Registration, CustomElement } from 'aurelia';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import type { IControllerInfo } from '@/shared/types';
+import { InspectorView } from '@/sidebar/components/inspector-view';
+import { StateNotice } from '@/sidebar/components/state-notice';
+import { PropertyList } from '@/sidebar/components/property-list';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { defineElement } from './helpers';
+
+function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
+  return {
+    updateValues: mock(),
+    revealInElements: mock(),
+    getExpandedValue: mock().mockResolvedValue(null),
+    getLifecycleHooks: mock().mockResolvedValue(null),
+    getComputedProperties: mock().mockResolvedValue([]),
+    getEnhancedDISnapshot: mock().mockResolvedValue(null),
+    getRouteInfo: mock().mockResolvedValue(null),
+    getSlotInfo: mock().mockResolvedValue(null),
+    getTemplateSnapshot: mock().mockResolvedValue(null),
+    evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
+    ...overrides,
+  };
+}
+
+function ci(name: string, key?: string): IControllerInfo {
+  return { name, key: key ?? name, aliases: [], bindables: [], properties: [] };
+}
+
+function createView(debugHost: ReturnType<typeof stubDebugHost>) {
+  return DI.createContainer()
+    .register(Registration.instance(SidebarDebugHost, debugHost), Registration.instance(INode, document.createElement('div')))
+    .get(InspectorView) as any;
+}
+
+describe('InspectorView', () => {
+  let view: any;
+  let debugHost: ReturnType<typeof stubDebugHost>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    debugHost = stubDebugHost();
+    view = createView(debugHost);
+  });
+
+  describe('sections', () => {
+    it('toggleSection flips and persists the state', () => {
+      view.toggleSection('bindables');
+      expect(view.expandedSections.bindables).toBe(false);
+      expect(JSON.parse(localStorage.getItem('au-devtools.sections')!).bindables).toBe(false);
+      view.toggleSection('bindables');
+      expect(view.expandedSections.bindables).toBe(true);
+    });
+
+    it('restores the shared au-devtools.sections key', () => {
+      localStorage.setItem('au-devtools.sections', JSON.stringify({ bindables: false, bogus: true }));
+      const restored = createView(debugHost);
+      expect(restored.expandedSections.bindables).toBe(false);
+      expect(restored.expandedSections.bogus).toBeUndefined();
+      expect('timeline' in restored.expandedSections).toBe(false);
+    });
+
+    it('clearEnhancedInfo resets the loaded sections', () => {
+      view.lifecycleHooks = { version: 2, hooks: [] };
+      view.sectionErrors.route = 'x';
+      view.clearEnhancedInfo();
+      expect(view.lifecycleHooks).toBeNull();
+      expect(view.sectionErrors.route).toBeNull();
+    });
+  });
+
+  describe('enhanced info', () => {
+    it('loads every snapshot for the selected component', async () => {
+      debugHost.getLifecycleHooks.mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: true, isAsync: false }] });
+      debugHost.getComputedProperties.mockResolvedValue([{ name: 'fullName', hasGetter: true }]);
+      debugHost.getEnhancedDISnapshot.mockResolvedValue({ version: 2, dependencies: [{ name: 'A' }], containerHierarchy: { current: { id: 1 }, ancestors: [{ id: 0, isRoot: true }] }, availableServices: [{ name: 'S' }] });
+      debugHost.getRouteInfo.mockResolvedValue({ currentRoute: '/users', params: [] });
+      debugHost.getSlotInfo.mockResolvedValue({ slots: [{ name: 'default', hasContent: true }, { name: 'x', hasContent: false }] });
+      debugHost.getTemplateSnapshot.mockResolvedValue({ bindings: [], controllers: [], hasSlots: true, shadowMode: 'none', isContainerless: false });
+      view.component = ci('c', 'key');
+
+      await view.loadEnhancedInfo();
+
+      expect(view.hasLifecycleHooks).toBe(true);
+      expect(view.implementedHooksCount).toBe(1);
+      expect(view.totalHooksCount).toBe(1);
+      expect(view.hasComputedProperties).toBe(true);
+      expect(view.isEnhancedDI).toBe(true);
+      expect(view.hasEnhancedDependencies).toBe(true);
+      expect(view.hasContainerHierarchy).toBe(true);
+      expect(view.availableServicesCount).toBe(1);
+      expect(view.hasAnyDIInfo).toBe(true);
+      expect(view.containerAncestorsReversed).toEqual([{ id: 0, isRoot: true }]);
+      expect(view.currentContainerLabel).toBe('current');
+      expect(view.hasRouteInfo).toBe(true);
+      expect(view.hasSlots).toBe(true);
+      expect(view.activeSlotCount).toBe(1);
+      expect(view.hasTemplateMeta).toBe(true);
+      expect(view.hasTemplateInfo).toBe(false);
+    });
+
+    it('treats a v1 snapshot as plain dependencies', async () => {
+      debugHost.getEnhancedDISnapshot.mockResolvedValue({ dependencies: [{ name: 'HttpClient' }], containerDepth: 1 });
+      view.component = ci('c', 'key');
+      await view.loadEnhancedInfo();
+      expect(view.isEnhancedDI).toBe(false);
+      expect(view.hasDependencies).toBe(true);
+    });
+
+    it('discards results that arrive after the selection changed', async () => {
+      let resolveHooks: (v: any) => void = () => {};
+      debugHost.getLifecycleHooks.mockReturnValue(new Promise((resolve) => (resolveHooks = resolve)));
+      view.component = ci('first', 'first');
+      const pending = view.loadEnhancedInfo();
+      view.component = ci('second', 'second');
+      resolveHooks({ version: 2, hooks: [{ name: 'attached', implemented: true }] });
+      await pending;
+      expect(view.lifecycleHooks).toBeNull();
+    });
+
+    it('clears on failure or without selection', async () => {
+      view.lifecycleHooks = { version: 2, hooks: [] };
+      await view.loadEnhancedInfo();
+      expect(view.lifecycleHooks).toBeNull();
+
+      view.component = ci('c', 'key');
+      debugHost.getLifecycleHooks.mockRejectedValue(new Error('nope'));
+      view.lifecycleHooks = { version: 2, hooks: [] };
+      await view.loadEnhancedInfo();
+      expect(view.lifecycleHooks).toBeNull();
+    });
+
+    it('computes has* getters from the selection', () => {
+      view.component = { ...ci('c'), bindables: [{ name: 'a' }], properties: [], overrideContext: [{ name: 'x' }], controller: { properties: [{ name: 'p' }] } };
+      expect(view.hasBindables).toBe(true);
+      expect(view.hasProperties).toBe(false);
+      expect(view.hasOverrideContext).toBe(true);
+      expect(view.hasController).toBe(true);
+      view.attributes = [ci('attr')];
+      expect(view.hasCustomAttributes).toBe(true);
+    });
+
+    it('toggleAvailableServices and previewRows', () => {
+      view.toggleAvailableServices();
+      expect(view.showAvailableServices).toBe(true);
+      expect(view.previewRows({ a: 1 })).toEqual([{ key: 'a', value: '1' }]);
+      expect(view.previewRows(undefined)).toEqual([]);
+    });
+  });
+
+  describe('dependency injection states', () => {
+    const v2Snapshot = (extra: Record<string, unknown> = {}) => ({ version: 2, dependencies: [], containerHierarchy: null, availableServices: [], ...extra });
+
+    async function loadDI(snapshot: unknown) {
+      debugHost.getEnhancedDISnapshot.mockResolvedValue(snapshot);
+      view.component = ci('c', 'key');
+      await view.loadEnhancedInfo();
+    }
+
+    it('maps each reason to its copy', async () => {
+      await loadDI(v2Snapshot());
+      expect(view.diUnavailableReason).toBe('none');
+      expect(view.diUnavailableMessage).toBe('No dependencies.');
+
+      await loadDI(v2Snapshot({ unavailableReason: 'build' }));
+      expect(view.diUnavailableReason).toBe('build');
+      expect(view.diUnavailableMessage).toBe('Not available for this build.');
+
+      await loadDI({ dependencies: [], containerDepth: 0, unavailableReason: 'v1' });
+      expect(view.diUnavailableReason).toBe('v1');
+      expect(view.diUnavailableMessage).toBe('Not available for Aurelia 1.');
+
+      await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }));
+      expect(view.diUnavailableReason).toBeNull();
+    });
+
+    it('records a section error and retries into data', async () => {
+      await loadDI({ error: 'boom' });
+      expect(view.sectionErrors.dependencies).toBe('boom');
+      expect(view.isEnhancedDI).toBe(false);
+
+      debugHost.getEnhancedDISnapshot.mockResolvedValue(v2Snapshot({ dependencies: [{ name: 'A' }] }));
+      await view.retry('dependencies');
+
+      expect(view.sectionErrors.dependencies).toBeNull();
+      expect(view.hasEnhancedDependencies).toBe(true);
+    });
+
+    it('drops the old generic copy from the template', async () => {
+      const html = await Bun.file(new URL('../src/sidebar/components/inspector-view.html', import.meta.url)).text();
+      expect(html).not.toContain('No dependency information available.');
+    });
+  });
+
+  describe('template debugger', () => {
+    it('reads bindings and controllers from the snapshot', () => {
+      expect(view.templateBindings).toEqual([]);
+      expect(view.templateControllers).toEqual([]);
+      view.templateSnapshot = {
+        bindings: [{ id: 'b1', type: 'property', expression: 'foo', target: 'bar', value: 1, valueType: 'number', isBound: true }],
+        controllers: [{ id: 'c1', type: 'if', isActive: true }],
+      };
+      expect(view.hasTemplateInfo).toBe(true);
+      expect(view.templateBindingsCount).toBe(1);
+      expect(view.templateControllersCount).toBe(1);
+    });
+
+    it('toggles binding and controller details', () => {
+      const binding = { id: 'b1' };
+      view.toggleBindingExpand(binding);
+      expect(view.isBindingExpanded(binding)).toBe(true);
+      view.toggleBindingExpand(binding);
+      expect(view.isBindingExpanded(binding)).toBe(false);
+
+      const controller = { id: 'c1' };
+      view.toggleControllerExpand(controller);
+      expect(view.isControllerExpanded(controller)).toBe(true);
+    });
+
+    it('labels binding types and modes', () => {
+      expect(view.bindingTypeLabel('property')).toBe('prop');
+      expect(view.bindingTypeLabel('listener')).toBe('event');
+      expect(view.bindingTypeLabel('custom')).toBe('custom');
+      expect(view.bindingModeLabel('oneTime')).toBe('one-time');
+      expect(view.bindingModeLabel('toView')).toBe('→');
+      expect(view.bindingModeLabel('fromView')).toBe('←');
+      expect(view.bindingModeLabel('twoWay')).toBe('↔');
+      expect(view.bindingModeLabel(undefined)).toBe('→');
+      expect(view.bindingModeClass('twoWay')).toBe('mode-two-way');
+      expect(view.bindingModeClass('bogus')).toBe('mode-default');
+    });
+
+    it('formats values and classifies controllers', () => {
+      expect(view.formatBindingValue({ a: 1 })).toBe('{"a":1}');
+      expect(view.isConditionalController({ type: 'else' })).toBe(true);
+      expect(view.isConditionalController({ type: 'repeat' })).toBe(false);
+      expect(view.hasRepeatItems({ type: 'repeat', items: [{}] })).toBe(true);
+      expect(view.hasRepeatItems({ type: 'repeat', items: [] })).toBe(false);
+    });
+  });
+
+  describe('expression evaluation', () => {
+    it('evaluates in the selected component and records history', async () => {
+      view.component = ci('c', 'key');
+      view.expressionInput = ' this.count ';
+      expect(view.canEvaluate).toBe(true);
+
+      await view.evaluateExpression();
+
+      expect(debugHost.evaluateExpression).toHaveBeenCalledWith('key', 'this.count');
+      expect(view.expressionResult).toBe('1');
+      expect(view.expressionResultType).toBe('number');
+      expect(view.expressionHistory).toEqual(['this.count']);
+    });
+
+    it('reports errors and missing selection', async () => {
+      view.expressionInput = 'x';
+      await view.evaluateExpression();
+      expect(view.expressionError).toBe('No component selected');
+
+      view.component = ci('c', 'key');
+      debugHost.evaluateExpression.mockResolvedValue({ success: false, error: 'bad' });
+      await view.evaluateExpression();
+      expect(view.expressionError).toBe('bad');
+      expect(view.expressionResult).toBe('');
+    });
+
+    it('caps history and avoids duplicates', async () => {
+      view.component = ci('c', 'key');
+      for (let i = 0; i < 12; i++) {
+        view.expressionInput = `e${i}`;
+        await view.evaluateExpression();
+      }
+      view.expressionInput = 'e11';
+      await view.evaluateExpression();
+      expect(view.expressionHistory).toHaveLength(10);
+      expect(view.expressionHistory[0]).toBe('e11');
+    });
+
+    it('Enter triggers evaluation from the input', () => {
+      const spy = spyOn(view, 'evaluateExpression').mockResolvedValue(undefined);
+      view.onExpressionKeydown({ key: 'Enter', preventDefault: mock() } as any);
+      view.onExpressionKeydown({ key: 'a', preventDefault: mock() } as any);
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('history selection and clearing', () => {
+      view.selectHistoryExpression('this.count');
+      expect(view.expressionInput).toBe('this.count');
+      view.expressionResult = 'r';
+      view.expressionError = 'e';
+      view.clearExpressionResult();
+      expect(view.expressionResult).toBe('');
+      expect(view.expressionError).toBe('');
+    });
+  });
+
+  describe('export and reveal', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('copies the component as JSON', async () => {
+      const writeText = mock().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      view.component = { ...ci('comp', 'key'), bindables: [{ name: 'a', value: 1, type: 'number' }] };
+      view.attributes = [{ ...ci('attr'), bindables: [{ name: 'b', value: 'x', type: 'string' }] }];
+
+      await view.exportComponentAsJson();
+
+      const payload = JSON.parse(writeText.mock.calls[0][0]);
+      expect(payload.meta.name).toBe('comp');
+      expect(payload.bindables).toEqual({ a: { value: 1, type: 'number' } });
+      expect(payload.customAttributes[0].bindables).toEqual({ b: { value: 'x', type: 'string' } });
+      expect(view.isExportCopied).toBe(true);
+      jest.advanceTimersByTime(1500);
+      expect(view.isExportCopied).toBe(false);
+    });
+
+    it('does nothing without a selection or when the clipboard fails', async () => {
+      await view.exportComponentAsJson();
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('x')) }, configurable: true });
+      view.component = ci('comp');
+      await view.exportComponentAsJson();
+      expect(view.isExportCopied).toBe(false);
+    });
+
+    it('reveals the selected element or attribute', () => {
+      view.component = ci('my-component', 'my-key');
+      view.revealInElements();
+      expect(debugHost.revealInElements).toHaveBeenCalledWith({
+        name: 'my-component',
+        type: 'custom-element',
+        customElementInfo: view.component,
+        customAttributesInfo: [],
+      });
+
+      view.nodeType = 'custom-attribute';
+      view.revealInElements();
+      expect(debugHost.revealInElements).toHaveBeenLastCalledWith(
+        expect.objectContaining({ customElementInfo: null, customAttributesInfo: [view.component] })
+      );
+
+      view.component = null;
+      view.revealInElements();
+      expect(debugHost.revealInElements).toHaveBeenCalledTimes(2);
+    });
+  });
+});
+
+describe('InspectorView (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+
+  async function render(host: ReturnType<typeof stubDebugHost>, component: IControllerInfo | null) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ dependencies: true, computed: true }));
+    const App = class {
+      component = component;
+      attributes: IControllerInfo[] = [];
+    };
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" attributes.bind="attributes" node-type="custom-element"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+    await fixture.startPromise;
+    await settle();
+    const vm = CustomElement.for(fixture.appHost.querySelector('inspector-view')!).viewModel as any;
+    return Object.assign(fixture, { vm });
+  }
+
+  const headers = (root: Element) => [...root.querySelectorAll('.section-header .section-title')].map((el) => el.textContent);
+
+  it('shows the empty notice without a component', async () => {
+    const { appHost, tearDown } = await render(stubDebugHost(), null);
+    expect(appHost.textContent).toContain('Select a component in the tree or pick one on the page.');
+    await tearDown();
+  });
+
+  it('has no Timeline section', async () => {
+    const { appHost, tearDown } = await render(stubDebugHost(), ci('my-comp'));
+    expect(headers(appHost)).not.toContain('Timeline');
+    expect(headers(appHost)).toContain('Evaluate');
+    await tearDown();
+  });
+
+  it('shows a Dependencies error inline while Bindables still renders', async () => {
+    const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue({ error: 'TypeError: container is undefined' }) });
+    const component = { ...ci('my-comp'), bindables: [{ name: 'value', value: 42, type: 'number' }] };
+    const { appHost, tearDown } = await render(host, component);
+
+    const alert = appHost.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain('Could not read dependencies.');
+    expect(alert.textContent).toContain('TypeError: container is undefined');
+    expect(appHost.querySelector('button[aria-label="Retry Dependencies"]')!.textContent).toBe('Retry');
+    expect(appHost.querySelector('.property-name')!.textContent).toBe('value');
+    await tearDown();
+  });
+
+  it('Retry re-runs only the dependencies call and focuses its header', async () => {
+    const getEnhancedDISnapshot = mock().mockResolvedValueOnce({ error: 'boom' });
+    const host = stubDebugHost({ getEnhancedDISnapshot });
+    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    const calls = () => Object.values(host).reduce((sum: number, fn: any) => sum + (fn.mock?.calls.length ?? 0), 0);
+    const before = calls();
+
+    getEnhancedDISnapshot.mockResolvedValue({ version: 2, dependencies: [{ name: 'Http', type: 'service' }], containerHierarchy: null, availableServices: [] });
+    (appHost.querySelector('button[aria-label="Retry Dependencies"]') as HTMLButtonElement).click();
+    await settle();
+
+    expect(calls() - before).toBe(1);
+    expect(getEnhancedDISnapshot).toHaveBeenCalledTimes(2);
+    expect(appHost.querySelector('[aria-label="Retry Dependencies"]')).toBeNull();
+    expect(document.activeElement?.getAttribute('data-section')).toBe('dependencies');
+    await tearDown();
+  });
+
+  it('renders a computed properties error and no rows', async () => {
+    const host = stubDebugHost({ getComputedProperties: mock().mockResolvedValue({ error: 'nope' }) });
+    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    expect(appHost.textContent).toContain('Could not read computed properties.');
+    expect(appHost.querySelectorAll('.computed-row')).toHaveLength(0);
+    await tearDown();
+  });
+
+  it('marks the pane busy while loading and keeps the old sections', async () => {
+    let finish: (v: unknown) => void = () => {};
+    const host = stubDebugHost();
+    const { appHost, vm, tearDown } = await render(host, { ...ci('first'), bindables: [{ name: 'a', value: 1, type: 'number' }] });
+    host.getLifecycleHooks.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    vm.component = { ...ci('second'), bindables: [{ name: 'b', value: 2, type: 'number' }] };
+    await tasksSettled();
+    expect(appHost.querySelector('.inspector')!.getAttribute('aria-busy')).toBe('true');
+    expect(appHost.querySelector('.section-header')).not.toBeNull();
+    finish(null);
+    await settle();
+    expect(appHost.querySelector('.inspector')!.hasAttribute('aria-busy')).toBe(false);
+    await tearDown();
+  });
+
+  it('offers a More actions menu with the header actions', async () => {
+    const host = stubDebugHost();
+    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
+    expect(more.getAttribute('aria-haspopup')).toBe('menu');
+    more.click();
+    await tasksSettled();
+    const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
+    expect(items).toEqual(['Reveal in Elements panel', 'Copy component as JSON']);
+    (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
+    expect(host.revealInElements).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+});
