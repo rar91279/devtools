@@ -1,0 +1,71 @@
+# Spec Delta
+
+## Purpose
+
+Lets the page-side hook find DI registrations and service instances in Aurelia 2 containers in a way that still works when production builds mangle private member names.
+
+## ADDED Requirements
+
+### Requirement: Services are found by interface friendlyName
+The hook SHALL resolve a service from a container by the `friendlyName` (or class `name`) of its registration key. It SHALL search the given container first and then each ancestor through the public `parent` property. It SHALL return undefined when no registered key matches. A string passed to `container.get` is not a valid key, and the hook SHALL NOT rely on it.
+
+#### Scenario: Interface found in root container
+- **WHEN** a container's registration map holds a key with `friendlyName === 'IEventAggregator'` whose resolver yields instance `ea`
+- **THEN** looking up `'IEventAggregator'` on that container returns `ea`
+
+#### Scenario: Interface found in an ancestor
+- **WHEN** the key is registered only on the parent of the given child container
+- **THEN** looking up `'IEventAggregator'` on the child returns the parent's instance
+
+#### Scenario: Unknown name
+- **WHEN** no container in the chain has a key with that name
+- **THEN** the lookup returns undefined and does not throw
+
+#### Scenario: Class key matched by name
+- **WHEN** the registration key is a class named `Store`
+- **THEN** looking up `'Store'` returns the instance
+
+### Requirement: Registration map is located without private member names
+The hook SHALL locate a container's registration map without reading `_resolvers` or `_resolver`. It SHALL pick the own `Map` property whose values are resolvers (`$isResolver`) and that contains the `IContainer` key, so a sibling map of disposable resolvers is never chosen. Cached singleton instances SHALL be read through the reserved resolver property `_state`.
+
+#### Scenario: Mangled container
+- **WHEN** a fake container stores its resolvers under a short property name such as `u`, and its first own `Map` property is a non-empty map of disposable resolvers without the `IContainer` key
+- **THEN** the registration map that is found is the one under `u`, and listing registrations returns every key in it
+
+#### Scenario: Cached singleton read from _state
+- **WHEN** a resolver has `_state` holding an instance
+- **THEN** reading the resolver's instance returns that object without calling `container.get`
+
+#### Scenario: No private names in hook sources
+- **WHEN** `src/hook` is searched for `_resolvers` and `_resolver`
+- **THEN** there are no matches
+
+### Requirement: DI lookup works on the production fixture build
+On the production-built fixture, the hook SHALL resolve the app's `IEventAggregator` by name from the app root container, and the router event tap SHALL subscribe to that instance.
+
+#### Scenario: Router tap receives router channel events
+- **WHEN** the full hook is injected into the fixture, interaction recording is started, and the fixture's own `IEventAggregator` instance publishes `au:router:navigation-end`
+- **THEN** the hook's interaction log contains an entry with `eventName === 'au:router:navigation-end'` within 1 second
+
+#### Scenario: DI section data lists the event aggregator
+- **WHEN** the full hook is injected into the fixture and the inspector data for the `<app>` component is requested
+- **THEN** its dependency or available-services data includes an entry named `IEventAggregator`, and the registration count of the root container is greater than 0
+
+### Requirement: DI data states why it is unavailable
+The inspector DI data SHALL let the UI tell three cases apart. The lookup worked and the component injects nothing. The lookup found no registration map, because the build is not supported. The page runs Aurelia 1. When reading DI throws, the reply SHALL be an error object, not an empty result.
+
+#### Scenario: Component without dependencies
+- **WHEN** the registration map is found and the component declares no injections
+- **THEN** the DI data has an empty dependency list and is marked as available
+
+#### Scenario: Registration map not found
+- **WHEN** no own `Map` with resolver values and the `IContainer` key exists on the container
+- **THEN** the DI data is marked unavailable with reason `build`
+
+#### Scenario: Aurelia 1 component
+- **WHEN** the selected component is an Aurelia 1 controller
+- **THEN** the DI data is marked unavailable with reason `v1`
+
+#### Scenario: Read throws
+- **WHEN** reading DI data throws inside the page
+- **THEN** the reply is `{ error: <message> }`
