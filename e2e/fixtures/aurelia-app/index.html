@@ -3,6 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <title>Aurelia 2 E2E Fixture</title>
+  <script>
+    // Opt-out variants for the e2e suite: ?optout=global|meta|attr
+    (function () {
+      var mode = new URLSearchParams(location.search).get('optout');
+      if (mode === 'global') window.__AURELIA_DEVTOOLS_DISABLED__ = true;
+      if (mode === 'attr') document.documentElement.setAttribute('data-aurelia-devtools', 'off');
+      if (mode === 'meta') {
+        var meta = document.createElement('meta');
+        meta.name = 'aurelia-devtools';
+        meta.content = 'disable';
+        document.head.appendChild(meta);
+      }
+    })();
+  </script>
 </head>
 <body>
   <app></app>

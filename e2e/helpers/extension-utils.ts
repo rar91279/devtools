@@ -1,4 +1,5 @@
 import { BrowserContext, Page } from '@playwright/test';
+import path from 'path';
 
 export async function getExtensionPopup(
   context: BrowserContext,
@@ -36,4 +37,18 @@ export async function getDetectionState(page: Page): Promise<{
 export async function waitForPageLoad(page: Page): Promise<void> {
   await page.waitForLoadState('domcontentloaded');
   await page.waitForLoadState('networkidle');
+}
+
+export async function injectHook(page: Page): Promise<void> {
+  await page.addScriptTag({ path: path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js') });
+}
+
+/** The popup the extension service worker has set for the tab showing `url` (null when no tab matches). */
+export async function getTabPopup(context: BrowserContext, url: string): Promise<string | null> {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  return worker.evaluate(async (target) => {
+    const tabs = await chrome.tabs.query({});
+    const tab = tabs.find((t) => t.url === target);
+    return tab?.id == null ? null : chrome.action.getPopup({ tabId: tab.id });
+  }, url);
 }
