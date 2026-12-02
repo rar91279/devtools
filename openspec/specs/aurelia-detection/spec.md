@@ -1,0 +1,76 @@
+# aurelia-detection Specification
+
+## Purpose
+
+Decides whether a page runs Aurelia 1 or 2, and reports it to the toolbar icon, the popup and the DevTools detection reply from signals that exist in production builds.
+
+## Requirements
+
+### Requirement: Detection does not use au-started attribute selectors
+Detection code in the detector, the content script and the DevTools page SHALL NOT query for an `au-started` attribute, because Aurelia 2 only fires an `au-started` event and never sets that attribute.
+
+#### Scenario: Source contains no attribute selector
+- **WHEN** `src/detector`, `src/contentscript` and `src/devtools` are searched for `[au-started]` and `*[au-started]`
+- **THEN** there are no matches
+
+### Requirement: Toolbar icon reflects Aurelia 2 detection with DevTools closed
+When an Aurelia 2 app starts on a page, the extension SHALL switch that tab's toolbar icon to the coloured icon and its popup to the v2 popup, without DevTools being opened. This SHALL also work when the app sets `refs.hideProp = true` and in minified production builds.
+
+#### Scenario: Fixture turns the icon colour
+- **WHEN** the production-built fixture is loaded and no DevTools window is open
+- **THEN** within 5 seconds the extension service worker reports `chrome.action.getPopup({ tabId })` ending in `popups/enabled-v2.html` for that tab
+
+#### Scenario: hideProp fixture turns the icon colour
+- **WHEN** the fixture is loaded with `?hideProp`
+- **THEN** the tab's popup is `popups/enabled-v2.html`, and the page-world `__AURELIA_DEVTOOLS_DETECTED_VERSION__` is 2
+
+#### Scenario: Non-Aurelia page stays grey
+- **WHEN** `about:blank` or a page without Aurelia is loaded
+- **THEN** the tab's popup stays `popups/missing.html`, and `__AURELIA_DEVTOOLS_DETECTED_VERSION__` is null or undefined
+
+### Requirement: Detection globals live in the page world
+The detected version and detection state (`__AURELIA_DEVTOOLS_DETECTED_VERSION__`, `__AURELIA_DEVTOOLS_VERSION__`, `__AURELIA_DEVTOOLS_DETECTION_STATE__`) SHALL be readable from the page's MAIN world, which is where DevTools evaluations and `page.evaluate` run.
+
+#### Scenario: Version readable via page.evaluate
+- **WHEN** the fixture app has started
+- **THEN** `page.evaluate(() => window.__AURELIA_DEVTOOLS_DETECTED_VERSION__)` returns 2 and the detection state is `detected`
+
+### Requirement: Late-starting apps are detected without reload
+An app that starts after page load, for example from lazy boot or a micro-frontend, SHALL be detected when its `au-started` event fires, with no reload and no DevTools action.
+
+#### Scenario: Delayed start
+- **WHEN** the fixture is loaded with `?delayStart=2000`, so `main.ts` waits two seconds after load before calling `start()`
+- **THEN** the detection state changes from `not-found` (or `checking`) to `detected` with version 2, and the toolbar popup becomes `popups/enabled-v2.html`
+
+### Requirement: Isolated-world fallback defers to the pre-hook
+The detector's isolated-world `au-started`/`aurelia-composed` fallback listeners SHALL act only when no pre-hook message (`ready`, `detected` or `disabled`) has been received in that frame, because the isolated world cannot read the page's global opt-out flags.
+
+#### Scenario: Global opt-out keeps the icon grey
+- **WHEN** the fixture is loaded with `?optout=global` and the app starts
+- **THEN** the tab's popup stays `popups/missing.html` and no `aureliaDetected` runtime message is sent
+
+#### Scenario: Fallback without the pre-hook
+- **WHEN** no pre-hook message was received and an `au-started` event reaches `window`
+- **THEN** the detector sends one `aureliaDetected` runtime message with version 2
+
+### Requirement: Detection reply reports pre-hook presence and early events
+The DevTools detection reply SHALL include `state`, `version` (1, 2 or null), `hasPreHook` (true when the hook global carries the pre-hook marker) and `earlyEvents` with `count` and `dropped`. All fields SHALL be plain JSON.
+
+#### Scenario: Reply on the fixture
+- **WHEN** the detection reply is evaluated on the started fixture
+- **THEN** it equals `{ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: n, dropped: 0 } }` with `n >= 1`
+
+#### Scenario: Reply without pre-hook
+- **WHEN** the hook global is absent or lacks the pre-hook marker, and the page is not opted out
+- **THEN** `hasPreHook` is false and `earlyEvents` is `{ count: 0, dropped: 0 }`
+
+#### Scenario: Reply on an opted-out page
+- **WHEN** the page opted out
+- **THEN** `state` is `disabled`, `version` is null, and `hasPreHook` is false
+
+### Requirement: v2 popup no longer asks for a reload
+The Aurelia 2 popup SHALL NOT tell the user to reload the page.
+
+#### Scenario: Popup copy
+- **WHEN** `popups/enabled-v2.html` is opened
+- **THEN** its text does not contain "reload"
