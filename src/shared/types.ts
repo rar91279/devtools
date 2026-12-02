@@ -406,3 +406,9 @@ export interface HookCallError {
 export function isHookCallError(value: unknown): value is HookCallError {
   return typeof value === 'object' && value !== null && typeof (value as HookCallError).error === 'string';
 }
+
+export interface OpenPanelMessage {
+  type: 'au-devtools:open-panel';
+  tabId: number;
+  componentId?: string;
+}

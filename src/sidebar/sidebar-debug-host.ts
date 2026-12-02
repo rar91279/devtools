@@ -7,6 +7,7 @@ import {
   HookCallError,
   IControllerInfo,
   LifecycleHooksSnapshot,
+  OpenPanelMessage,
   Property,
   PropertyChangeRecord,
   PropertySnapshot,
@@ -139,6 +140,27 @@ export class SidebarDebugHost {
 
   reloadInspectedPage(): void {
     chrome?.devtools?.inspectedWindow?.reload?.();
+  }
+
+  getInspectedTabId(): number | null {
+    const tabId = chrome?.devtools?.inspectedWindow?.tabId;
+    return typeof tabId === 'number' ? tabId : null;
+  }
+
+  openPanel(componentId?: string): Promise<boolean> {
+    const tabId = this.getInspectedTabId();
+    if (tabId === null || !chrome?.runtime?.sendMessage) return Promise.resolve(false);
+    const message: OpenPanelMessage = { type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}) };
+    return new Promise(resolve => {
+      try {
+        chrome.runtime.sendMessage(message, (response?: { shown?: boolean }) => {
+          void chrome.runtime.lastError;
+          resolve(response?.shown === true);
+        });
+      } catch {
+        resolve(false);
+      }
+    });
   }
 
   getExpandedValue(debugId: number): Promise<IControllerInfo | null> {
