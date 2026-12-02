@@ -138,6 +138,8 @@ export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config
 
 // --- router (feature 6)
 export interface RouteNodeInfo {
+  id: string;                  // parent id + '/' + path; stable selection key across refreshes
+  componentId?: string;        // aui-N of the rendered instance; active nodes only
   path: string; finalPath: string; component: string | null;
   params: Record<string, string>; queryParams: Record<string, string>;
   data: unknown; title: string | null; active: boolean; children: RouteNodeInfo[];
@@ -168,7 +170,7 @@ Added to `AureliaHooks` as optional members:
 | 3 | `getComponentTreeV2(): ComponentTreeSnapshot`, `watchComponent(id) / unwatchComponent(id)` (subscribe through `vm.$observers`), `setPropertyById(id, name, value)` |
 | 4 | `highlight(req: HighlightRequest)`, `startPicker() / stopPicker()`, `getPickedComponentId(): string \| null`, `getComponentHost(id)`, `getComponentType(id)` |
 | 5 | `configureTimeline(cfg?: Partial<TimelineConfig>): TimelineConfig` (no argument reads the config), `getTimeline(sinceSeq?: number): TimelineSnapshot`, `clearTimeline(): true` |
-| 6 | `getRouterSnapshot(): RouterSnapshot`, `routerLoad(path: string): Promise<boolean>` (the UI polls the result via snapshot) |
+| 6 | `getRouterSnapshot(): RouterSnapshot \| { error: string }`, `routerLoad(path: string): boolean \| { error: string }` (synchronous, because `inspectedWindow.eval` cannot await: `true` means started, `false` means no supported router; the UI correlates the outcome through the next `navigation` start event and its matching end, cancel or error event) |
 | 7 | `getStoreSnapshot(name?: string): StoreSnapshot`, `storeJumpTo(name, index)`, `storeReset(name)` |
 
 Eval rules: arguments are always embedded with `JSON.stringify`. Every call is wrapped in `try` and returns a typed error object (`{ error: string }`) rather than throwing, so each section can show its own Retry. UI code never evaluates strings that came from the page.
