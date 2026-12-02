@@ -2,6 +2,7 @@ import { ICustomElementViewModel, resolve } from 'aurelia';
 import { SidebarDebugHost, SearchResult } from './sidebar-debug-host';
 import { formatExpandedValue, formatTimestamp, serializeProperties } from './format';
 import { applyTheme, resolveTheme } from './theme';
+import { PREF_FOLLOW_SELECTION, PREF_SECTIONS, parseBoolean, readPref, writePref } from './preferences';
 import {
   AureliaInfo,
   ComponentTreeNode,
@@ -50,8 +51,6 @@ export interface SnapshotRow {
   value: string;
 }
 
-const FOLLOW_SELECTION_KEY = 'au-devtools.followChromeSelection';
-const SECTIONS_KEY = 'au-devtools.sections';
 const DETECTION_POLL_MS = 2000;
 const CHECKING_NOTICE_DELAY_MS = 300;
 
@@ -216,27 +215,10 @@ export class SidebarApp implements ICustomElementViewModel {
   }
 
   private restorePreferences(): void {
-    try {
-      const follow = localStorage.getItem(FOLLOW_SELECTION_KEY);
-      if (follow != null) this.followChromeSelection = follow === 'true';
-
-      const sections = localStorage.getItem(SECTIONS_KEY);
-      if (sections) {
-        const parsed = JSON.parse(sections) as Partial<Record<SectionId, boolean>>;
-        for (const id of Object.keys(DEFAULT_SECTIONS) as SectionId[]) {
-          if (typeof parsed[id] === 'boolean') this.expandedSections[id] = parsed[id] as boolean;
-        }
-      }
-    } catch {
-      /* preferences are optional */
-    }
-  }
-
-  private persist(key: string, value: string): void {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* preferences are optional */
+    this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, this.followChromeSelection);
+    const sections = readPref<Partial<Record<SectionId, unknown>>>(PREF_SECTIONS, (raw) => JSON.parse(raw), {});
+    for (const id of Object.keys(DEFAULT_SECTIONS) as SectionId[]) {
+      if (typeof sections[id] === 'boolean') this.expandedSections[id] = sections[id] as boolean;
     }
   }
 
@@ -410,7 +392,7 @@ export class SidebarApp implements ICustomElementViewModel {
 
   toggleSection(id: SectionId): void {
     this.expandedSections[id] = !this.expandedSections[id];
-    this.persist(SECTIONS_KEY, JSON.stringify(this.expandedSections));
+    writePref(PREF_SECTIONS, JSON.stringify(this.expandedSections));
   }
 
   // Toolbar
@@ -426,7 +408,7 @@ export class SidebarApp implements ICustomElementViewModel {
 
   toggleFollowChromeSelection(): void {
     this.followChromeSelection = !this.followChromeSelection;
-    this.persist(FOLLOW_SELECTION_KEY, String(this.followChromeSelection));
+    writePref(PREF_FOLLOW_SELECTION, String(this.followChromeSelection));
     if (this.followChromeSelection) {
       this.debugHost.refreshSelection();
     }

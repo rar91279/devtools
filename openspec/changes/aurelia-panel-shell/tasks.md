@@ -13,7 +13,7 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 2. Preferences helper (A7 groundwork)
 
-- [ ] 2.1 Write `tests/preferences.spec.ts`: round-trip `readPref`/`writePref`, return the fallback for invalid values, and throw nothing when `localStorage` getters and setters throw. Then implement `src/sidebar/preferences.ts` and switch `sidebar-app` `restorePreferences`/`persist` to it. Verify that the new tests and `sidebar-app.spec.ts` pass.
+- [x] 2.1 Write `tests/preferences.spec.ts`: round-trip `readPref`/`writePref`, return the fallback for invalid values, and throw nothing when `localStorage` getters and setters throw. Then implement `src/sidebar/preferences.ts` and switch `sidebar-app` `restorePreferences`/`persist` to it. Verify that the new tests and `sidebar-app.spec.ts` pass.
 
 ## 3. Shared state components (A5)
 
