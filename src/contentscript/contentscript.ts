@@ -30,7 +30,7 @@ export function detectAureliaVersion(): number | null {
   if (document.querySelector('[aurelia-app]') || (window as any).aurelia) {
     return 1;
   }
-  if (document.querySelector('[au-started]') || (window as any).Aurelia) {
+  if ((window as any).Aurelia) {
     return 2;
   }
   return null;

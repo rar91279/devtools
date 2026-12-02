@@ -196,8 +196,9 @@ chrome.devtools.inspectedWindow.eval(
       return { status: 'disabled', version: null };
     }
 
-    if (window.__AURELIA_DEVTOOLS_DETECTED_VERSION__) {
-      return { status: 'detected', version: window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ };
+    const preHookVersion = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.version;
+    if (preHookVersion || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__) {
+      return { status: 'detected', version: preHookVersion || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ };
     }
 
     // Try to detect Aurelia directly
@@ -208,7 +209,7 @@ chrome.devtools.inspectedWindow.eval(
       version = 1;
     }
     // Check for Aurelia v2 indicators
-    else if (document.querySelector('*[au-started]') || window.Aurelia) {
+    else if (window.Aurelia) {
       version = 2;
     }
     // Additional v2 check - look for elements with $au property

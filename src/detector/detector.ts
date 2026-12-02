@@ -17,6 +17,8 @@ if (devtoolsDisabled) {
     void chrome.runtime.lastError;
   }
 
+  const sent = new Set<1 | 2>();
+
   // Helper to set detection flags consistently
   function setDetected(version: 1 | 2) {
     if (applyDevtoolsOptOutState(window)) {
@@ -25,30 +27,49 @@ if (devtoolsDisabled) {
     (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ = version;
     (window as any).__AURELIA_DEVTOOLS_VERSION__ = version;
     (window as any).__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+    if (sent.has(version)) {
+      return;
+    }
+    sent.add(version);
     try {
       chrome.runtime.sendMessage({ aureliaDetected: true, version }, ignoreLastError);
     } catch {}
   }
 
-  // detects V1
+  // The MAIN-world pre-hook is the primary signal; this world cannot read the page's global opt-out flags
+  let preHookSeen = false;
+  window.addEventListener('message', (event: MessageEvent) => {
+    const data = event.data;
+    if (event.source !== window || data?.source !== 'aurelia-devtools-prehook') {
+      return;
+    }
+    preHookSeen = true;
+    if (data.type === 'detected' && (data.version === 1 || data.version === 2)) {
+      setDetected(data.version);
+    }
+  });
+
+  // Fallbacks for frames without the pre-hook
   window.addEventListener(
     'aurelia-composed',
-    () => setDetected(1),
+    () => preHookSeen || setDetected(1),
     { once: true }
   );
 
-  // detects V2
   window.addEventListener(
     'au-started',
-    () => setDetected(2),
+    () => preHookSeen || setDetected(2),
     { once: true }
   );
 
   // Fallback: if events fired before our listener, probe the DOM after load
   function probeAfterLoad() {
+    if (preHookSeen) {
+      return;
+    }
     try {
       if (document.querySelector('[aurelia-app]') || (window as any).aurelia) return setDetected(1);
-      if (document.querySelector('[au-started]') || (window as any).Aurelia) return setDetected(2);
+      if ((window as any).Aurelia) return setDetected(2);
       // Deep scan for $au (v2) or .au (v1)
       const elements = document.querySelectorAll('*');
       for (const el of Array.from(elements) as any[]) {
