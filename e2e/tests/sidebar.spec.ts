@@ -482,3 +482,76 @@ test.describe('Sidebar theme contrast', () => {
     });
   }
 });
+
+test.describe('Sidebar quick inspector', () => {
+  const longComponent = {
+    name: 'a-very-long-custom-element-name-that-keeps-going-and-going',
+    key: 'au:resource:custom-element:a-very-long-custom-element-name-that-keeps-going-and-going',
+    instanceId: 'aui-7',
+    bindables: [
+      { name: 'anExtremelyLongBindablePropertyNameForTesting', value: 'a value that is much longer than two hundred pixels of sidebar width', type: 'string' },
+    ],
+    properties: [{ name: 'count', value: 10, type: 'number' }],
+  };
+
+  async function openDetected(page: any, extensionId: string, width = 400) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
+    await page.waitForSelector('sidebar-app', { timeout: 10000 });
+    await page.evaluate((component: unknown) => {
+      const appElement = document.querySelector('sidebar-app') as any;
+      const app = appElement?.$au?.['au:resource:custom-element']?.viewModel;
+      app.detectionState = 'detected';
+      app.componentTree = [{ key: 'app', name: 'my-app', tagName: 'my-app', type: 'custom-element', hasChildren: false, childCount: 0 }];
+      app.selectedElement = component;
+      app.selectedNodeType = 'custom-element';
+    }, longComponent);
+    await page.waitForTimeout(300);
+  }
+
+  test('shows the inspector without a tree or timeline', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openDetected(page, extensionId);
+
+    expect(await page.getByRole('tree').count()).toBe(0);
+    expect(await page.getByText('Timeline', { exact: true }).count()).toBe(0);
+    expect(await page.locator('inspector-view').count()).toBeGreaterThanOrEqual(1);
+    await expect(page.getByRole('link', { name: 'Open in Aurelia panel' })).toBeVisible();
+
+    await page.close();
+  });
+
+  test('fits 200px without horizontal scroll and keeps the link focusable', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openDetected(page, extensionId, 200);
+
+    const overflowing = await page.evaluate(() => {
+      const scrollers = [document.scrollingElement!, ...document.querySelectorAll('*')].filter((el) => {
+        if (el === document.scrollingElement) return true;
+        const { overflowX, overflow } = getComputedStyle(el);
+        return ['auto', 'scroll'].includes(overflowX) || ['auto', 'scroll'].includes(overflow);
+      });
+      return scrollers.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.className || el.tagName);
+    });
+    expect(overflowing).toEqual([]);
+
+    const link = page.getByRole('link', { name: 'Open in Aurelia panel' });
+    await expect(link).toBeVisible();
+    await link.focus();
+    expect(await link.evaluate((el) => el === document.activeElement)).toBe(true);
+    await expect(page.getByRole('button', { name: 'More actions' })).toBeVisible();
+
+    await page.close();
+  });
+
+  test('falls back to "Switch to the Aurelia tab" when the panel cannot be shown', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openDetected(page, extensionId);
+
+    await page.getByRole('link', { name: 'Open in Aurelia panel' }).click();
+    await expect(page.getByRole('link', { name: 'Switch to the Aurelia tab' })).toBeVisible();
+    await expect(page.locator('[role="status"]')).toHaveText('Switch to the Aurelia tab to see the component');
+
+    await page.close();
+  });
+});

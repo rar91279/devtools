@@ -673,4 +673,38 @@ describe('SidebarDebugHost', () => {
       expect(host.propertyWatchInterval).toBeNull();
     });
   });
+
+  describe('openPanel', () => {
+    const chromeMock = () => (global as any).chrome;
+    beforeEach(() => {
+      chromeMock().devtools.inspectedWindow.tabId = 42;
+    });
+    afterEach(() => {
+      delete chromeMock().devtools.inspectedWindow.tabId;
+    });
+
+    it('reads the inspected tab id', () => {
+      expect(host.getInspectedTabId()).toBe(42);
+    });
+
+    it('sends the open-panel message and resolves the shown flag', async () => {
+      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
+      expect(await host.openPanel('aui-7')).toBe(true);
+      expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith(
+        { type: 'au-devtools:open-panel', tabId: 42, componentId: 'aui-7' },
+        expect.any(Function)
+      );
+    });
+
+    it('resolves false without a response', async () => {
+      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback(undefined));
+      expect(await host.openPanel()).toBe(false);
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42 });
+    });
+
+    it('resolves false outside DevTools', async () => {
+      delete chromeMock().devtools.inspectedWindow.tabId;
+      expect(await host.openPanel('x')).toBe(false);
+    });
+  });
 });
