@@ -24,10 +24,10 @@ describe('contentscript utilities', () => {
       expect(mod.detectAureliaVersion()).toBe(1);
     });
 
-    it('returns 2 for au-started attribute', async () => {
+    it('does not treat an au-started attribute as Aurelia 2', async () => {
       const mod = await importFresh('@/contentscript/contentscript.ts');
       document.body.innerHTML = '<div au-started></div>';
-      expect(mod.detectAureliaVersion()).toBe(2);
+      expect(mod.detectAureliaVersion()).toBeNull();
     });
 
     it('returns 2 for window.Aurelia global', async () => {
