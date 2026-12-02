@@ -413,5 +413,5 @@ export interface OpenPanelMessage {
   componentId?: string;
 }
 
-export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility';
+export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility' as const;
 export type PanelVisibilityDetail = { visible: boolean };

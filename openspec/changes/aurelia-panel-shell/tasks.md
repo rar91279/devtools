@@ -49,8 +49,8 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 8. DevTools page wiring
 
-- [ ] 8.1 Write tests in a `tests/devtools-panel.spec.ts` (`chrome` mock, like `devtools-optout.spec.ts`): `panels.create('Aurelia', …, 'panel.html')` is called once, an open-panel message for the inspected tab calls `show()` and responds `{ shown: true }`, another `tabId` is ignored, a missing `show` responds `{ shown: false }`, and `onShown`/`onHidden` dispatch `au-devtools:visibility` on the panel window. Then implement them in `src/devtools/devtools.ts`. Verify that they pass.
-- [ ] 8.2 Hook injection: write a test in 8.1's file that the panel's `onShown` calls `installHooksIfAllowed()`, like the sidebar pane. Verify it fails, then implement it and verify it passes.
+- [x] 8.1 Write tests in a `tests/devtools-panel.spec.ts` (`chrome` mock, like `devtools-optout.spec.ts`): `panels.create('Aurelia', …, 'panel.html')` is called once, an open-panel message for the inspected tab calls `show()` and responds `{ shown: true }`, another `tabId` is ignored, a missing `show` responds `{ shown: false }`, and `onShown`/`onHidden` dispatch `au-devtools:visibility` on the panel window. Then implement them in `src/devtools/devtools.ts`. Verify that they pass.
+- [x] 8.2 Hook injection: write a test in 8.1's file that the panel's `onShown` calls `installHooksIfAllowed()`, like the sidebar pane. Verify it fails, then implement it and verify it passes.
 
 ## 9. Settings (A7)
 

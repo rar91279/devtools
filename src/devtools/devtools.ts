@@ -1,5 +1,12 @@
+import type { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
+
+// devtools.js is a classic script, so it may only import types; the literal is checked against the shared constant
+const VISIBILITY_EVENT: typeof PANEL_VISIBILITY_EVENT = 'au-devtools:visibility';
+
 let elementsSidebarPane = null;
 let sidebarCreated = false;
+let aureliaPanel: chrome.devtools.panels.ExtensionPanel | null = null;
+let panelWindow: Window | null = null;
 
 const optOutCheckExpression = `
   (function() {
@@ -266,7 +273,35 @@ chrome.devtools.network.onNavigated.addListener(() => {
   installHooksIfAllowed();
 });
 
-// Initialize: create sidebar only (no top-level panel)
+function dispatchPanelVisibility(win: Window, visible: boolean) {
+  win.dispatchEvent(new CustomEvent<PanelVisibilityDetail>(VISIBILITY_EVENT, { detail: { visible } }));
+}
+
+function createAureliaPanel() {
+  if (!chrome?.devtools?.panels?.create) return;
+
+  chrome.devtools.panels.create('Aurelia', 'images/16.png', 'panel.html', (panel) => {
+    aureliaPanel = panel;
+    panel.onShown.addListener((win: Window) => {
+      panelWindow = win;
+      installHooksIfAllowed();
+      dispatchPanelVisibility(win, true);
+    });
+    panel.onHidden.addListener(() => {
+      if (panelWindow) dispatchPanelVisibility(panelWindow, false);
+    });
+  });
+}
+
+chrome.runtime.onMessage.addListener((message: Partial<OpenPanelMessage>, _sender, sendResponse) => {
+  if (message?.type !== 'au-devtools:open-panel' || message.tabId !== chrome.devtools.inspectedWindow.tabId) return;
+  const panel = aureliaPanel as (chrome.devtools.panels.ExtensionPanel & { show?: () => void }) | null;
+  const shown = typeof panel?.show === 'function';
+  if (shown) panel!.show!();
+  sendResponse({ shown });
+});
+
 // Must be at the end of the file after hooksAsStringv2 is defined
 initializeDetectionState();
 createElementsSidebar();
+createAureliaPanel();
