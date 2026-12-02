@@ -1,0 +1,24 @@
+<template>
+  <div class="tablist" role="tablist" aria-label="Aurelia panel" keydown.trigger="onKeydown($event)">
+    <button repeat.for="tab of tabs"
+            type="button"
+            role="tab"
+            class="tab"
+            id="tab-${tab.id}"
+            aria-controls="panel-${tab.id}"
+            aria-selected="${tab.id === active}"
+            tabindex="${tab.id === active ? 0 : -1}"
+            click.trigger="select(tab.id)">${tab.label}</button>
+  </div>
+  <div class="tab-menu">
+    <button type="button" class="tab-menu-btn" aria-haspopup="menu" aria-expanded="${isMenuOpen}" click.trigger="toggleMenu()">${activeLabel}</button>
+    <div if.bind="isMenuOpen" class="tab-menu-list" role="menu" aria-label="Tabs">
+      <button repeat.for="tab of tabs"
+              type="button"
+              role="menuitemradio"
+              class="more-item"
+              aria-checked="${tab.id === active}"
+              click.trigger="chooseFromMenu(tab.id)">${tab.label}</button>
+    </div>
+  </div>
+</template>
