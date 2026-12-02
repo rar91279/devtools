@@ -226,7 +226,7 @@ Inspector:
 
 ## 5. Accessibility
 
-Tree markup (contract for `tree-view` and its Jest/Playwright checks):
+Tree markup (contract for `tree-view` and its unit/Playwright checks):
 ```html
 <div role="tree" aria-label="Components" aria-busy="false" aria-multiselectable="false">
   <div role="treeitem" id="tree-aui-12" tabindex="0"           <!-- exactly one tabindex=0 -->

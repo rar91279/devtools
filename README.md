@@ -47,8 +47,8 @@ When present, the extension will skip installing hooks, ignore detection events,
 
 ### Manual Installation (Development)
 1. Clone this repository: `git clone https://github.com/aurelia/devtools.git`
-2. Run `npm install` to install dependencies
-3. Run `npm run build` to build the extension
+2. Run `bun install` to install dependencies
+3. Run `bun run build` to build the extension
 4. Follow [Chrome's extension loading guide](https://developer.chrome.com/docs/extensions/mv3/getstarted/#manifest):
    - Open `chrome://extensions`
    - Enable "Developer mode"
@@ -57,20 +57,20 @@ When present, the extension will skip installing hooks, ignore detection events,
 ## Development
 
 ### Prerequisites
-Node.js 22.12 or newer and npm 10 or newer (see `.nvmrc`).
+Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.12 or newer (see `.nvmrc`).
 
 ### Build Commands
-- `npm run start` - Development mode with file watching (Vite build --watch)
-- `npm run build` - Production build
-- `npm run analyze` - Production build with bundle analyzer (vite-bundle-analyzer)
-- `npm run lint` - Run ESLint (zero warnings allowed), HTMLHint and the TypeScript typecheck
-- `npm run typecheck` - Run the TypeScript compiler without emitting
-- `npm run test` - Run Jest unit tests with coverage
-- `npm run test:e2e` - Build the extension and run the Playwright suite against the fixture app
-- `npm run reload` - Open Chrome extension reload URL
+- `bun run start` - Development mode with file watching (Vite build --watch)
+- `bun run build` - Production build
+- `bun run analyze` - Production build with bundle analyzer (vite-bundle-analyzer)
+- `bun run lint` - Run ESLint (zero warnings allowed), HTMLHint and the TypeScript typecheck
+- `bun run typecheck` - Run the TypeScript compiler without emitting
+- `bun run test` - Run the unit tests with `bun test`
+- `bun run test:e2e` - Build the extension and run the Playwright suite against the fixture app
+- `bun run reload` - Open Chrome extension reload URL
 
 ### Development Workflow
-1. Run `npm run start` to start development mode
+1. Run `bun run start` to start development mode
 2. Load the extension in Chrome (see Installation > Manual Installation)
 3. Pin the Aurelia Extension in the toolbar to verify detection: "Aurelia 2 detected on this page."
 4. Open Developer Tools, go to the Elements panel, and find the "Aurelia" sidebar pane
@@ -292,20 +292,20 @@ See [deployment documentation](docs/deployment.md) for detailed setup instructio
    ```bash
    git clone https://github.com/aurelia/devtools.git
    cd devtools
-   npm install
+   bun install
    ```
 
 2. **Development**:
    ```bash
-   npm run start  # Watch mode
+   bun run start  # Watch mode
    # Load extension in Chrome, make changes, reload extension
    ```
 
 3. **Quality checks**:
    ```bash
-   npm run lint   # Code quality
-   npm test       # Unit tests
-   npm run build  # Production build
+   bun run lint   # Code quality
+   bun test       # Unit tests
+   bun run build  # Production build
    ```
 
 4. **Conventional commits**:
@@ -317,9 +317,9 @@ See [deployment documentation](docs/deployment.md) for detailed setup instructio
 ### Submitting Changes
 
 - ✅ Use conventional commit format
-- ✅ Ensure all tests pass: `npm test`
-- ✅ Run linting: `npm run lint` 
-- ✅ Build successfully: `npm run build`
+- ✅ Ensure all tests pass: `bun test`
+- ✅ Run linting: `bun run lint` 
+- ✅ Build successfully: `bun run build`
 - ✅ Follow existing code style and patterns
 
 ### Development Notes

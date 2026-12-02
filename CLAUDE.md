@@ -13,24 +13,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Aurelia only observes what a template expression touches directly. State read inside a view-model method called from a template (for example `isSelected(node)` reading `this.selectedKey`) is not tracked, so either compare in the template (`node.key === selectedKey`), use keyed maps (`expandedIds[item.id]`), or expose a getter that reads the state itself
 - New sidebar components must be registered in `src/sidebar/main.ts`; the Vite plugin pairs `foo.ts` with `foo.html` by convention
 - Styling is plain CSS with custom properties in `src/sidebar/sidebar-app.css`; the palette follows Chrome DevTools with the Aurelia magenta as the only accent. No Tailwind
-- `npm run lint` fails on any ESLint warning; keep it at zero
+- `bun run lint` fails on any ESLint warning; keep it at zero
 - If you need to reference the Aurelia 2 codebase itself, you can find it at `~/Code/aurelia-core` or going back one level from the root of this repo and into `aurelia-core`.
 
 ## Development Commands
 
 ### Build & Development
-- `npm run start` - Start development mode with file watching (Vite build --watch)
-- `npm run build` - Production build (Vite)
-- `npm run analyze` - Production build with bundle analyzer
+- `bun run start` - Start development mode with file watching (Vite build --watch)
+- `bun run build` - Production build (Vite)
+- `bun run analyze` - Production build with bundle analyzer
 
 ### Testing & Quality
-- `npm test` - Run Jest tests with coverage
-- `npm run lint` - Run both JS/TS and HTML linting
-- `npm run lint:js` - ESLint for TypeScript/JavaScript files
-- `npm run lint:html` - HTMLHint for HTML files
+- `bun test` - Run the unit tests (bun test, happy-dom)
+- `bun run lint` - Run both JS/TS and HTML linting
+- `bun run lint:js` - ESLint for TypeScript/JavaScript files
+- `bun run lint:html` - HTMLHint for HTML files
 
 ### Chrome Extension Development
-- `npm run reload` - Open Chrome extension reload URL
+- `bun run reload` - Open Chrome extension reload URL
 - After code changes: reload the extension in `chrome://extensions` and reload developer tools
 
 ### Deployment & Release
@@ -85,7 +85,7 @@ The extension uses Chrome's message passing system:
 - `src/shared/` - Types and utilities shared between extension components
 
 ### Testing Setup
-- Jest 30 with `ts-jest` (ESM preset) in a jsdom environment; `tsconfig.jest.json` extends the root config
+- `bun test` (config in `bunfig.toml`); `tests/dom.ts` preloads a happy-dom DOM and `tests/setup.ts` is preloaded for the console spies and `chrome.*` mock. Import test APIs from `bun:test` (`mock`, `spyOn`, `jest.useFakeTimers()`); use `importFresh()` from `tests/helpers.ts` instead of `jest.resetModules()`
 - Rendered component tests use `createFixture` from `@aurelia/testing` and `tasksSettled` from `@aurelia/runtime` to flush updates (see `tests/property-list.spec.ts`)
 - Test setup file at `tests/setup.ts` provides the `chrome.*` mock
 - Playwright e2e suite in `e2e/` loads the built extension against `e2e/fixtures/aurelia-app`

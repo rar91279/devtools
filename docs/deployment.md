@@ -102,11 +102,11 @@ node -e "
 "
 
 # 3. Run quality checks
-npm run lint
-npm test
+bun run lint
+bun test
 
 # 4. Build extension
-npm run build
+bun run build
 
 # 5. Verify build
 ls -la dist/

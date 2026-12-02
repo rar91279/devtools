@@ -213,13 +213,13 @@ Decisions:
 |---|---|---|
 | Pre-hook size / startup | ≤ 4 KB min; < 0.5 ms; 0 patches | Build size assert in a unit test on `dist/build/prehook.js`; e2e timing via `performance.now()` around the script is optional |
 | Hook with DevTools closed | Not installed | e2e: `__au_devtools_installed__` is undefined before the hook is injected |
-| Patched functions when not recording | One boolean check, no allocation | Jest: call the patched fn N times with recording off and assert the buffer is empty and the original was called once per call |
-| Tree snapshot | ≤ 50 ms page time for 1,000 controllers; payload ≤ 1 MB | Jest perf smoke on a synthetic tree (loose bound, ≤ 200 ms in CI) |
+| Patched functions when not recording | One boolean check, no allocation | Unit: call the patched fn N times with recording off and assert the buffer is empty and the original was called once per call |
+| Tree snapshot | ≤ 50 ms page time for 1,000 controllers; payload ≤ 1 MB | Unit perf smoke on a synthetic tree (loose bound, ≤ 200 ms in CI) |
 | Selection -> inspector visible | ≤ 150 ms on the fixture | e2e |
 | Live property update latency | ≤ 500 ms (roadmap) | e2e |
-| Push batches | ≤ 10 msgs/s, ≤ 50 events each, ≤ 256 KB each; ring buffer 500 (setting) in hook, 200 in pre-hook | Jest on `stream.ts` |
+| Push batches | ≤ 10 msgs/s, ≤ 50 events each, ≤ 256 KB each; ring buffer 500 (setting) in hook, 200 in pre-hook | Unit test on `stream.ts` |
 | UI | Tree re-render of 500 rows within one frame (16 ms) for incremental updates; virtualisation is out of scope (roadmap) | Manual for now |
-| Hidden UI | No timers running while the panel/pane is hidden | Jest on panel-app with a fake host |
+| Hidden UI | No timers running while the panel/pane is hidden | Unit test on panel-app with a fake host |
 
 ## 7. Aurelia v1 compatibility
 
@@ -231,9 +231,9 @@ Decisions:
 
 ## 8. Testing strategy
 
-**Jest (`npx jest --config jest.config.mjs`, jsdom), the per-change gate:**
-- New hook modules are pure functions over fakes. `di.ts` uses a fake container whose `Map` values have `$isResolver`, and `_state` on a resolver. `tree.ts` uses jsdom elements, comment nodes and an attached `shadowRoot` with fake `$au` controllers. `timeline.ts` patches a fake `ListenerBinding`-named prototype and checks the recording flag. `store.ts` and the shim use a fake `__REDUX_DEVTOOLS_EXTENSION__` and test chaining, `JUMP_TO_STATE` and installing after a late setter. `stream.ts` tests the ring cap, `dropped` count and batch flush with fake timers.
-- Pre-hook: run the built module in jsdom, dispatch `au-started` with a `detail` and assert `apps`. Test opt-out removal at `DOMContentLoaded`.
+**Unit tests (`bun test`, happy-dom), the per-change gate:**
+- New hook modules are pure functions over fakes. `di.ts` uses a fake container whose `Map` values have `$isResolver`, and `_state` on a resolver. `tree.ts` uses happy-dom elements, comment nodes and an attached `shadowRoot` with fake `$au` controllers. `timeline.ts` patches a fake `ListenerBinding`-named prototype and checks the recording flag. `store.ts` and the shim use a fake `__REDUX_DEVTOOLS_EXTENSION__` and test chaining, `JUMP_TO_STATE` and installing after a late setter. `stream.ts` tests the ring cap, `dropped` count and batch flush with fake timers.
+- Pre-hook: run the built module in happy-dom, dispatch `au-started` with a `detail` and assert `apps`. Test opt-out removal at `DOMContentLoaded`.
 - UI: shared components (`tree-view` keyboard, `split-pane` keyboard, `tab-bar`) tested like `property-list.spec.ts`. `SidebarDebugHost` tests cover eval strings (`inspect(...)`, `JSON.stringify` args) and the `tabId`/`frameId` filter.
 - Tokens: a unit test parses `tokens.css` and asserts 4.5:1 for text tokens in both themes.
 - Baseline 244 must stay green in every change. Each change adds its tests, and none delete existing ones without replacing them.
@@ -276,7 +276,7 @@ Notes:
 - [ ] `chrome.*` is called only in `sidebar-debug-host.ts` and `devtools.ts`.
 - [ ] The inspector is one element used by both surfaces. Tokens come from `tokens.css` only.
 - [ ] v1 path either works as before or shows "Not supported in this version".
-- [ ] Jest is green (≥ 244 plus new tests). The e2e for the change's acceptance criteria is added. No source changes outside the change's declared files without a note.
+- [ ] `bun test` is green (≥ 244 plus new tests). The e2e for the change's acceptance criteria is added. No source changes outside the change's declared files without a note.
 
 ## 11. Risks and open questions
 
