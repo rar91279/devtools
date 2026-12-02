@@ -1,0 +1,68 @@
+# Spec Delta: split-pane
+
+## Purpose
+
+Provides the resizable two-pane layout (start pane | end pane) used by every panel tab, with an accessible separator and automatic stacking at narrow widths.
+
+## ADDED Requirements
+
+### Requirement: Accessible separator
+The split layout SHALL place a focusable `role=separator` between its two panes with `aria-orientation`, `aria-valuenow` equal to the start pane size in integer percent, `aria-valuemin`, `aria-valuemax`, `aria-controls` pointing at the start pane, and an `aria-label`.
+
+#### Scenario: Separator attributes on the Components tab
+- **WHEN** the Components tab is shown at 1280px viewport width
+- **THEN** `getByRole('separator')` has `tabindex="0"`, `aria-orientation="vertical"`, `aria-label="Resize component tree"` and an integer `aria-valuenow` between `aria-valuemin` and `aria-valuemax`
+
+### Requirement: Keyboard resizing
+The separator SHALL resize the start pane by 16px per arrow key press along its axis and by 64px with Shift held, SHALL move to min/max on Home/End, and SHALL clamp to the start and end minimum sizes.
+
+#### Scenario: Arrow keys resize by 16px
+- **WHEN** the separator is focused in vertical orientation and the user presses ArrowRight twice
+- **THEN** the start pane is 32px wider (within 1px) and `aria-valuenow` increased
+- **AND** ArrowLeft makes it 16px narrower again
+
+#### Scenario: Shift and Home/End
+- **WHEN** the user presses Shift+ArrowRight
+- **THEN** the start pane grows by 64px unless clamped
+- **AND** Home sets it to the start minimum (200px) and End to the width that leaves the end minimum (240px)
+
+### Requirement: Reset to default
+Pressing Enter on the separator or double-clicking it SHALL restore the default ratio (0.35 side by side, 0.40 stacked).
+
+#### Scenario: Enter resets
+- **WHEN** the user resizes the split with the keyboard and then presses Enter on the separator
+- **THEN** `aria-valuenow` equals 35 in side-by-side layout
+
+### Requirement: Pointer resizing
+Dragging the separator with a pointer SHALL resize the panes with pointer capture, clamped like keyboard resizing, and SHALL update `aria-valuenow` during the drag.
+
+#### Scenario: Drag resizes
+- **WHEN** the user drags the separator 100px to the right
+- **THEN** the start pane is about 100px wider and `aria-valuenow` reflects the new percent
+
+### Requirement: Size persistence per orientation
+The split SHALL persist its ratio per storage key and per orientation, so resizing in stacked layout does not change the side-by-side size.
+
+#### Scenario: Sizes restored after reload
+- **WHEN** the user resizes the Components split and reloads `panel.html`
+- **THEN** `aria-valuenow` matches the value before the reload
+
+#### Scenario: Orientations are independent
+- **WHEN** the user resizes in stacked layout and widens the viewport back to side by side
+- **THEN** the side-by-side `aria-valuenow` is unchanged from before
+
+### Requirement: Container-query stacking
+The split SHALL lay out its panes side by side when its own container is at least 720px wide and stacked vertically below that, using a CSS container query rather than a viewport media query; the separator orientation and arrow axis SHALL follow the layout.
+
+#### Scenario: Stacks below 720px
+- **WHEN** the viewport is resized from 1280px to 640px wide
+- **THEN** the end pane's top edge is below the start pane's bottom edge (bounding boxes)
+- **AND** the separator has `aria-orientation="horizontal"` and responds to ArrowDown/ArrowUp
+
+#### Scenario: Side by side at 720px and above
+- **WHEN** the viewport is resized back to 1024px wide
+- **THEN** the end pane's left edge is to the right of the start pane's right edge and `aria-orientation="vertical"`
+
+#### Scenario: No viewport media query drives layout
+- **WHEN** the panel stylesheet is inspected in a unit test
+- **THEN** the 720px and 400px breakpoints appear only inside `@container` rules

@@ -1,0 +1,108 @@
+# Spec Delta: ui-states
+
+## Purpose
+
+Defines how every DevTools view communicates detection, empty, loading and error states, and how status changes are announced to assistive technology.
+
+## ADDED Requirements
+
+### Requirement: Delayed detecting notice
+While detection is pending, each surface SHALL show nothing for the first 300ms and then the notice "Looking for Aurelia…"; the delay timer SHALL be cleared when detection resolves or the view is hidden. Both surfaces SHALL use the one shared `DetectionStatus` timer, which is the `checkingDelayElapsed` mechanism from `main-world-early-hook` moved out of `sidebar-app`, not a second implementation.
+
+#### Scenario: Not shown before 300ms
+- **WHEN** a surface starts in the checking state (Jest with fake timers)
+- **THEN** the detecting notice is absent at 299ms and present at 300ms
+
+#### Scenario: Resolved before 300ms
+- **WHEN** detection resolves to "detected" at 100ms
+- **THEN** the detecting notice never appears
+
+### Requirement: Global detection notices
+Each surface SHALL show one global notice through `<state-notice>`, chosen with the `main-world-early-hook` precedence: extension reloaded (`role=alert`) > disabled > detected > not detected variant B (`hasPreHook: false`) > not detected variant A (`hasPreHook: true`) > detecting. Each surface SHALL hide the tab list while a global notice is shown and SHALL keep the settings gear reachable.
+
+#### Scenario: Not detected, variant A
+- **WHEN** the detection reply is `{ state: 'not-found', hasPreHook: true }` on `panel.html`
+- **THEN** "No Aurelia application detected" and text saying apps started later are picked up automatically are visible, there is no "Reload page" button, no `role=tablist` is visible, and the "Settings" button is visible
+
+#### Scenario: Disabled
+- **WHEN** detection state is "disabled" (with `hasPreHook: false`)
+- **THEN** "Aurelia DevTools is disabled on this page" is visible and there is no "Reload page" button
+
+#### Scenario: Extension reloaded
+- **WHEN** the extension context is invalidated
+- **THEN** an element with `role=alert` contains "Extension was reloaded"
+
+### Requirement: Reload offered only without the pre-hook
+The variant B notice SHALL contain one `<button type="button">` "Reload page" that calls `debugHost.reloadInspectedPage()` once per activation, on both surfaces. No other notice SHALL offer a reload, and the UI SHALL never reload the page by itself.
+
+#### Scenario: Not detected, variant B
+- **WHEN** the detection reply is `{ state: 'not-found', hasPreHook: false }` on `panel.html` or `sidebar.html`
+- **THEN** "No Aurelia application detected" and text saying the extension was not active when the page loaded are visible, with one "Reload page" button
+- **AND** activating it calls the debug host's reload method exactly once
+
+#### Scenario: No automatic reload
+- **WHEN** a surface stays in variant B for longer than one detection poll interval
+- **THEN** the reload method has not been called
+
+### Requirement: Empty states
+Detected views without content SHALL show an empty notice instead of blank space: no selection in the inspector, no components in the tree, and placeholder tabs.
+
+#### Scenario: Tree has no components
+- **WHEN** detection is "detected" and the component tree is empty
+- **THEN** the Components start pane shows "No components rendered yet."
+
+### Requirement: Loading keeps old content
+While a pane reloads, it SHALL keep the previous content dimmed, set `aria-busy="true"` on the pane, and show a 2px accent bar that animates only when reduced motion is not requested.
+
+#### Scenario: Busy pane
+- **WHEN** the inspector is loading a new component while showing the old one
+- **THEN** the inspector pane has `aria-busy="true"` and the previous section headers are still in the DOM
+- **AND** `aria-busy` is removed when loading finishes
+
+### Requirement: Per-section error with Retry
+When a data call for one section returns a `HookCallError` (`{ error }`), only that section SHALL show an inline error: "Could not read <section name in lower case>." with `role="alert"` when it first appears, the raw error text as a muted detail, and a button with visible text "Retry" and accessible name "Retry <Section name>" that re-runs only that section's call. After a successful retry, focus SHALL move to that section's header button. Other sections SHALL stay unchanged.
+
+#### Scenario: One section fails
+- **WHEN** the debug host returns `{ error: 'TypeError: container is undefined' }` for the Dependencies section
+- **THEN** the Dependencies section shows "Could not read dependencies." in an element with `role="alert"`, the text "TypeError: container is undefined", and a button named "Retry Dependencies", and the Bindables section still shows its values
+
+#### Scenario: Retry re-runs one call
+- **WHEN** the user activates "Retry Dependencies" and the call now succeeds
+- **THEN** only the Dependencies call is made again, the section shows its data without an error, and focus is on the Dependencies section header button
+
+#### Scenario: Error never reaches the view as data
+- **WHEN** `getComputedProperties` returns a `HookCallError`
+- **THEN** the computed properties section shows the error notice and no property rows
+
+### Requirement: One section error renderer
+`<inspector-view>` SHALL render every section error, including Dependencies, through `<state-notice state="error">`. It replaces the DI-only error from `main-world-early-hook` (detection-status-ui "DI read failure shows a section error with Retry"), keeping its copy and focus rule, and no other component SHALL render section errors.
+
+#### Scenario: No second DI error renderer
+- **WHEN** the sidebar and panel templates are searched after this change
+- **THEN** "Could not read" appears only in `<state-notice>` usage through `<inspector-view>`, not in `sidebar-app.html`
+
+### Requirement: Single polite live region
+Each document SHALL contain exactly one `role=status` `aria-live=polite` region owned by the shell. It SHALL stay in the DOM in every state and announce detection results (once per change, not per poll), tree refresh counts (at most one per 2s) and settings changes. Errors SHALL use inline `role=alert` instead.
+
+#### Scenario: One region per page
+- **WHEN** `panel.html` or `sidebar.html` is loaded in any detection state
+- **THEN** `document.querySelectorAll('[aria-live]')` contains exactly one element and it has `role="status"` and `aria-live="polite"`
+
+#### Scenario: Announced once per change
+- **WHEN** the detection poll returns variant B three times in a row
+- **THEN** the live region text is set once
+
+#### Scenario: Detection announced
+- **WHEN** detection resolves to an Aurelia 2 app
+- **THEN** the live region text is "Aurelia 2 app detected"
+
+#### Scenario: Tree refresh throttled
+- **WHEN** the tree refreshes three times within 2s (Jest with fake timers)
+- **THEN** the live region text changes at most once in that window
+
+### Requirement: Shell region replaces the notice wrapper
+Detection notices SHALL NOT carry their own `aria-live`. The shell region replaces the `aria-live="polite"` notice wrapper from `main-world-early-hook` (detection-status-ui "Detection changes are announced once through one live region"); that change's scenario "Live region persists" is superseded by the scenario below.
+
+#### Scenario: Region persists across a state change
+- **WHEN** the state changes from checking to detected
+- **THEN** the same `role="status"` element is present before and after the change, and the notice elements have no `aria-live` attribute
