@@ -1,0 +1,155 @@
+# Spec Delta
+
+## Purpose
+
+Lets the extension read `@aurelia/state` stores in the inspected page: which stores exist, every dispatched action with its resulting state, and time travel back to any recorded state, without breaking a real Redux DevTools extension on the same page.
+
+## ADDED Requirements
+
+### Requirement: Store discovery
+The hook SHALL list every `@aurelia/state` store registered in each started Aurelia 2 app, by store name, with `source: 'state'`. Discovery SHALL work on production (mangled) builds and SHALL NOT read mangled private members.
+
+#### Scenario: Default store on the fixture
+- **WHEN** the production fixture with one `@aurelia/state` store is loaded and the hook is injected
+- **THEN** `getStoreSnapshot()` returns `status: 'ok'` and `stores` contains `{ name: 'default', source: 'state' }`
+
+#### Scenario: Named stores
+- **WHEN** an app registers the default store and a store named `cart` (`withStore('cart', ...)`)
+- **THEN** `stores` lists both `default` and `cart`
+
+#### Scenario: No store
+- **WHEN** the page runs Aurelia 2 without `@aurelia/state`
+- **THEN** `getStoreSnapshot()` returns `status: 'none'`, an empty `stores` list and no error
+
+#### Scenario: Aurelia v1 page
+- **WHEN** the page runs Aurelia v1
+- **THEN** `getStoreSnapshot()` returns `status: 'none'`
+
+### Requirement: Snapshot of the selected store
+`getStoreSnapshot(name?)` SHALL return the named store, or `default` when no name is given, or the first store when there is no `default`. The snapshot SHALL hold the current state, the recorded actions in index order, `currentIndex` (the record whose state the page holds now) and `timeTravel` (whether jump and reset are available).
+
+#### Scenario: Snapshot before any action
+- **WHEN** the store has had no dispatch since the hook attached and `timeTravel` is `true`
+- **THEN** `actions` has exactly one record with `index: 0`, `action: { type: '@init' }` and the initial state, and `currentIndex` is 0
+
+#### Scenario: Unknown store name
+- **WHEN** `getStoreSnapshot('missing')` is called
+- **THEN** it returns `{ error }` naming the store and does not throw
+
+### Requirement: Action log with resulting state
+Once the hook is attached to a store, every dispatched action not rejected by a `'before'` middleware SHALL be recorded, including actions that leave the state unchanged, with the next index, a timestamp (`t`, epoch ms), the action and a JSON copy of the resulting state. Indices SHALL be per store, start at 1 after `@init`, and never be reused.
+
+#### Scenario: Two actions are logged in order
+- **WHEN** the fixture dispatches action A and then action B after the hook attached
+- **THEN** the snapshot `actions` are `@init`, A, B with indices 0, 1, 2, ascending timestamps, and the state of record 2 equals `getState()` after B
+
+#### Scenario: Recorded state is a copy
+- **WHEN** an action is recorded and the app later mutates the same objects
+- **THEN** the recorded state of that action is unchanged
+
+#### Scenario: Action rejected by a before-middleware
+- **WHEN** a `'before'` middleware returns `false` for an action
+- **THEN** no record is added for that action
+
+#### Scenario: No-op action is still logged
+- **WHEN** an action whose handler returns the unchanged state is dispatched
+- **THEN** a record with the next index is added
+
+### Requirement: Actions before the hook attached
+When `timeTravel` is `true` and the store state differs from its initial state when the hook first attaches, the hook SHALL add a record `@attached` with index 1 holding the state at that moment, so the log never claims the page is at `@init` when it is not.
+
+#### Scenario: Actions dispatched before DevTools opened
+- **WHEN** the fixture dispatches an action, then the hook is injected with the pre-hook shim present (`timeTravel` is `true`)
+- **THEN** the snapshot `actions` are `@init` (index 0) and `@attached` (index 1), and `currentIndex` is 1
+
+### Requirement: Bounded log
+Each store's log SHALL keep at most the Timeline buffer size (the `configureTimeline` setting, 50-5000; 500 when it was never configured) records. When full, the oldest record after row 0 SHALL be dropped. Row 0 (`@init` or `@attached`) SHALL never be dropped.
+
+#### Scenario: Cap reached
+- **WHEN** `configureTimeline({ bufferSize: 50 })` was called and 52 actions are dispatched
+- **THEN** the log holds 50 records: `@init` and actions 4 to 52 with their original indices
+
+#### Scenario: Default size
+- **WHEN** `configureTimeline` was never called
+- **THEN** the buffer size is 500
+
+#### Scenario: State of a dropped record
+- **WHEN** `getStoreState(name, index)` is called for an index that was dropped
+- **THEN** it returns `{ error: 'not-kept' }`
+
+### Requirement: Store action push event
+For each recorded action the hook SHALL emit a `store-action` `HookEvent` whose payload is the `StoreActionRecord`. When the serialised state is larger than 64 KB the payload SHALL omit `state` and set `stateOmitted: true`; the state SHALL stay available through `getStoreState(name, index)`.
+
+#### Scenario: Small state is pushed with the action
+- **WHEN** streaming is on and the fixture dispatches an action
+- **THEN** one `store-action` event is emitted with `store`, `index`, `t`, `action` and `state`
+
+#### Scenario: Large state is pulled on demand
+- **WHEN** a dispatched action produces a state larger than 64 KB
+- **THEN** the event has `stateOmitted: true` and no `state`, and `getStoreState(name, index)` returns the full state
+
+### Requirement: Jump to a recorded state
+`storeJumpTo(name, index)` SHALL set the store's state to the recorded state of that index through the store's own DevTools message handler (`DISPATCH` with `JUMP_TO_STATE`), set `currentIndex` to that index, and add no log record. It SHALL return `{ ok: true }` or `{ error }`, never throw.
+
+#### Scenario: Jump changes the page
+- **WHEN** the fixture has dispatched two actions and `storeJumpTo('default', 1)` is called
+- **THEN** the page DOM shows the state after action 1, `currentIndex` is 1, and the log still holds both actions
+
+#### Scenario: Jump to a dropped record
+- **WHEN** `storeJumpTo` is called with an index that is no longer kept
+- **THEN** it returns `{ error: 'not-kept' }` and the page state is unchanged
+
+#### Scenario: New action after a jump
+- **WHEN** the page is at index 1 of 2 and the app dispatches a new action
+- **THEN** the new record gets index 3, its state is computed from the state of index 1, and `currentIndex` is 3
+
+### Requirement: Reset to the initial state
+`storeReset(name)` SHALL restore the store's initial state through the store's own handler (`DISPATCH` with `RESET`), set `currentIndex` to 0 and keep the log.
+
+#### Scenario: Reset restores the fixture
+- **WHEN** two actions were dispatched and `storeReset('default')` is called
+- **THEN** the page DOM shows the initial state, `currentIndex` is 0, and the log still holds both actions
+
+### Requirement: Own DevTools connection per store
+When it attaches to a store and the pre-hook shim is present (pre-hook Redux state exists and `window.__REDUX_DEVTOOLS_EXTENSION__` is the shim), the hook SHALL open its own connection through the store's public DevTools API, independent of any connection the app made, so jump and reset work. Otherwise the hook SHALL NOT call the store's DevTools API.
+
+#### Scenario: Plain app without Redux DevTools
+- **WHEN** the fixture store never connected to DevTools on its own and the hook is injected
+- **THEN** `timeTravel` is `true` and `storeJumpTo` changes the page
+
+#### Scenario: No pre-hook, real extension present
+- **WHEN** the pre-hook did not run and a fake real `__REDUX_DEVTOOLS_EXTENSION__` is on the page when the hook attaches
+- **THEN** the fake's `connect` is never called by the hook, `timeTravel` is `false`, and row 0 is `@attached`
+
+### Requirement: Log without time travel
+Without an own connection (shim absent, or the connection failed), `timeTravel` SHALL be `false`, the log SHALL still work, jump and reset SHALL return `{ error: 'time-travel-unavailable' }`, and row 0 SHALL be `{ index: 0, action: { type: '@attached' } }` holding the state at attach time, with no `@init` row and `currentIndex` 0.
+
+#### Scenario: Page without the pre-hook
+- **WHEN** the hook runs on a page where `__REDUX_DEVTOOLS_EXTENSION__` is absent
+- **THEN** `timeTravel` is `false`, `actions[0]` is `@attached` with index 0, `currentIndex` is 0, actions are still logged from index 1, and `storeReset` returns `{ error: 'time-travel-unavailable' }`
+
+### Requirement: Coexistence with a real Redux DevTools extension
+When a real `__REDUX_DEVTOOLS_EXTENSION__` is present, store connections made by the app SHALL still reach it (init, subscribe, send), and jump and reset from this extension SHALL still work. Connections the hook makes itself SHALL NOT be forwarded to the real extension.
+
+#### Scenario: Real extension present before the app starts
+- **WHEN** a fake `__REDUX_DEVTOOLS_EXTENSION__` exists before the store connects
+- **THEN** the fake receives `connect` and `init` with the initial state, and `storeJumpTo` still sets the store state
+
+#### Scenario: Real extension jumps too
+- **WHEN** the fake extension calls the listener it received through `subscribe` with a `JUMP_TO_STATE` message
+- **THEN** the store state changes, no log record is added, `currentIndex` is unchanged, and the snapshot's top-level `state` equals the jumped state (the top-level `state` is authoritative; `currentIndex` may be stale)
+
+#### Scenario: Hook-made connection is not forwarded
+- **WHEN** the hook connects a store and a fake extension is present
+- **THEN** the fake extension's `connect` is called only for the app's own connection, never for the hook's
+
+#### Scenario: Real extension injected after the pre-hook
+- **WHEN** a fake extension is assigned to `window.__REDUX_DEVTOOLS_EXTENSION__` after the pre-hook installed the shim, and then the app connects
+- **THEN** the fake receives `connect` and `init`, and `storeJumpTo` still sets the store state
+
+### Requirement: Zero cost while DevTools is closed
+No store middleware, connection or log SHALL exist before the full hook is installed.
+
+#### Scenario: Fixture without DevTools
+- **WHEN** the fixture is loaded and the full hook is never injected
+- **THEN** the hook global has no store methods and the shim lists no connection made by this extension
