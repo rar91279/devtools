@@ -16,7 +16,8 @@
       "resources": [
         "devtools/devtools.html",
         "devtools-background.html",
-        "sidebar.html"
+        "sidebar.html",
+        "panel.html"
       ],
       "matches": [
         "*://*/*"

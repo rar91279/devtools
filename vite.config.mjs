@@ -69,6 +69,7 @@ export default defineConfig(({ mode }) => {
           { src: 'src/popups', dest: 'dist' },
           { src: 'images', dest: 'dist' },
           { src: 'sidebar.html', dest: 'dist' },
+          { src: 'panel.html', dest: 'dist' },
           { src: 'manifest.json', dest: 'dist' },
           { src: 'src/devtools/devtools.html', dest: 'dist/devtools' },
         ],
@@ -82,6 +83,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           'build/sidebar': resolve(__dirname, 'src/sidebar/main.ts'),
+          'build/panel': resolve(__dirname, 'src/panel/main.ts'),
           'build/detector': resolve(__dirname, 'src/detector/detector.ts'),
           'build/background': resolve(__dirname, 'src/background/background.ts'),
           'build/contentscript': resolve(__dirname, 'src/contentscript/contentscript.ts'),

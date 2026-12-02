@@ -1,0 +1,172 @@
+/* The panel pulls the shared tokens and component styles in through CSS so no stylesheet module is shared between the two entry chunks. */
+@import '../sidebar/tokens.css';
+@import '../sidebar/sidebar-app.css';
+
+panel-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.panel-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px 0 6px;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--divider);
+}
+
+.panel-logo {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.panel-spacer {
+  flex: 1 1 auto;
+}
+
+.panel-actions {
+  display: flex;
+  gap: 2px;
+}
+
+tab-bar {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.tablist {
+  display: flex;
+}
+
+.tab {
+  padding: 0 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tab:hover {
+  background: var(--bg-hover);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.tab-menu {
+  display: none;
+  position: relative;
+  align-self: center;
+}
+
+.tab-menu-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.tab-menu-btn::after {
+  content: " ▾";
+  color: var(--text-muted);
+}
+
+.tab-menu-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 160px;
+  padding: 2px 0;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.panel-tabs {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tab-panel {
+  height: 100%;
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.tab-panel > au-compose,
+components-tab,
+placeholder-tab {
+  display: block;
+  height: 100%;
+}
+
+.pane-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 4px;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--divider);
+}
+
+.tree-pane .tree-body {
+  max-height: none;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--divider);
+}
+
+.crumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+button.crumb:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.crumb[aria-current="true"] {
+  color: var(--text);
+}
+
+.crumb-separator {
+  color: var(--text-muted);
+}
+
+@container (max-width: 719.98px) {
+  .panel-bar .toolbar-version { display: none; }
+}
+
+@container (max-width: 399.98px) {
+  .tablist { display: none; }
+  .tab-menu { display: block; }
+}

@@ -1,0 +1,43 @@
+<template>
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${announcer.message}</div>
+
+  <header class="panel-bar">
+    <svg class="panel-logo" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+    </svg>
+    <tab-bar if.bind="isDetected" tabs.bind="tabs" active.two-way="activeTab"></tab-bar>
+    <span class="panel-spacer"></span>
+    <span if.bind="isDetected" class="toolbar-version" title="Detected framework version">${versionLabel}</span>
+    <div class="panel-actions" role="toolbar" aria-label="Panel actions">
+      <button type="button" class="tool-btn" aria-label="Pick a component on the page" title="Pick a component on the page" disabled>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M3 2.5l10 4.2-4.3 1.6L7 12.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button type="button" class="tool-btn" aria-label="Highlight on hover" title="Highlight on hover" aria-pressed="true" disabled>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 1.5"/>
+        </svg>
+      </button>
+      <button type="button" class="tool-btn" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-expanded="false">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
+
+  <main if.bind="isDetected" class="panel-tabs">
+    <div repeat.for="tab of tabs"
+         class="tab-panel"
+         role="tabpanel"
+         id="panel-${tab.id}"
+         aria-labelledby="tab-${tab.id}"
+         hidden.bind="tab.id !== activeTab">
+      <au-compose component.bind="tab.component" model.bind="shell"></au-compose>
+    </div>
+  </main>
+</template>

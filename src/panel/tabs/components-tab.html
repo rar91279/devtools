@@ -1,0 +1,54 @@
+<template>
+  <split-pane storage-key="components" label="Resize component tree">
+    <div au-slot="start" class="tree-pane">
+      <div class="pane-toolbar">
+        <component-search></component-search>
+        <span class="tree-count" title="Components">${componentTreeCount}</span>
+        <button type="button"
+                class="icon-btn"
+                title="Refresh component tree"
+                aria-label="Refresh component tree"
+                click.trigger="loadComponentTree()">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v2.5h-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <state-notice if.bind="!hasComponentTree" state="empty" message="No components rendered yet."></state-notice>
+      <div else class="tree-body" role="tree" aria-label="Components">
+        <div repeat.for="row of treeRows"
+             class="tree-node ${row.node.key === selectedKey ? 'selected' : ''}"
+             role="treeitem"
+             tabindex="0"
+             aria-selected="${row.node.key === selectedKey}"
+             aria-level="${row.depth + 1}"
+             style="padding-left: ${6 + row.depth * 14}px"
+             click.trigger="selectTreeNode(row.node)"
+             keydown.trigger="onTreeKeydown($event, row.node)">
+          <button if.bind="row.node.hasChildren"
+                  type="button"
+                  tabindex="-1"
+                  class="disclosure ${expandedTreeKeys[row.node.key] ? 'open' : ''}"
+                  aria-label="Toggle children of ${row.node.name}"
+                  click.trigger="toggleTreeNode(row.node, $event)"></button>
+          <span else class="disclosure-spacer"></span>
+          <span class="node-name ${row.node.type}" title="${row.node.name}">${row.node.name}</span>
+          <span if.bind="row.node.type === 'custom-attribute'" class="node-kind">attr</span>
+        </div>
+      </div>
+    </div>
+    <div au-slot="end" class="inspector-pane">
+      <nav if.bind="breadcrumb.length" class="breadcrumb" aria-label="Component path">
+        <template repeat.for="node of breadcrumb">
+          <button if.bind="!$last" type="button" class="crumb" click.trigger="selectTreeNode(node)">${node.name}</button>
+          <span else class="crumb" aria-current="true">${node.name}</span>
+          <span if.bind="!$last" class="crumb-separator" aria-hidden="true">›</span>
+        </template>
+      </nav>
+      <inspector-view component.bind="shell.selectedElement"
+                      attributes.bind="shell.selectedElementAttributes"
+                      node-type.bind="shell.selectedNodeType"
+                      context-tag.bind="shell.bindingContextTag"></inspector-view>
+    </div>
+  </split-pane>
+</template>
