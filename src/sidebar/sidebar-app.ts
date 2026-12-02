@@ -1,119 +1,35 @@
 import { ICustomElementViewModel, resolve } from 'aurelia';
 import { DebugHostConsumer, SearchResult } from './sidebar-debug-host';
 import { IDebugHost } from './di';
-import { formatExpandedValue, formatTimestamp, serializeProperties } from './format';
 import { applyTheme, resolveTheme } from './theme';
-import { PREF_FOLLOW_SELECTION, PREF_SECTIONS, parseBoolean, readPref, writePref } from './preferences';
+import { PREF_FOLLOW_SELECTION, parseBoolean, readPref, writePref } from './preferences';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { noticeHeading } from './components/state-notice';
+import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
 import {
   AureliaInfo,
   ComponentTreeNode,
   ComponentTreeRow,
-  ComputedPropertyInfo,
-  ContainerInfo,
-  DISnapshot,
-  DIUnavailableReason,
-  EnhancedDISnapshot,
-  EventInteractionRecord,
   IControllerInfo,
-  LifecycleHooksSnapshot,
   PropertyChangeRecord,
   PropertySnapshot,
-  RouteSnapshot,
-  SlotSnapshot,
-  TemplateBinding,
-  TemplateControllerInfo,
-  TemplateSnapshot,
-  isHookCallError,
 } from '../shared/types';
 
 export type { DetectionState } from './detection-status';
-export type SelectedNodeType = 'custom-element' | 'custom-attribute';
-export type SectionId =
-  | 'bindables'
-  | 'properties'
-  | 'context'
-  | 'controller'
-  | 'attributes'
-  | 'lifecycle'
-  | 'computed'
-  | 'dependencies'
-  | 'route'
-  | 'slots'
-  | 'template'
-  | 'expression'
-  | 'timeline';
+export type { SelectedNodeType } from './components/inspector-view';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
   __isBindingContext?: boolean;
 }
 
-export interface SnapshotRow {
-  key: string;
-  value: string;
-}
-
 const DETECTION_POLL_MS = 2000;
-
-const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
-  none: 'No dependencies.',
-  build: 'Not available for this build.',
-  v1: 'Not available for Aurelia 1.',
-};
 const PROPERTY_POLL_MS = 500;
-const COPIED_FEEDBACK_MS = 1500;
-const EXPRESSION_HISTORY_LIMIT = 10;
-const TIMELINE_LIMIT = 200;
-
-const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
-  bindables: true,
-  properties: true,
-  context: true,
-  controller: false,
-  attributes: true,
-  lifecycle: false,
-  computed: false,
-  dependencies: false,
-  route: false,
-  slots: false,
-  template: false,
-  expression: false,
-  timeline: false,
-};
-
-const BINDING_TYPE_LABELS: Record<string, string> = {
-  property: 'prop',
-  attribute: 'attr',
-  interpolation: '${}',
-  listener: 'event',
-  ref: 'ref',
-  let: 'let',
-};
-
-const BINDING_MODE_LABELS: Record<string, string> = {
-  oneTime: 'one-time',
-  toView: '→',
-  fromView: '←',
-  twoWay: '↔',
-  default: '→',
-};
-
-const BINDING_MODE_CLASSES: Record<string, string> = {
-  oneTime: 'mode-one-time',
-  toView: 'mode-to-view',
-  fromView: 'mode-from-view',
-  twoWay: 'mode-two-way',
-  default: 'mode-default',
-};
 
 export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
   readonly status = new DetectionStatus();
   readonly announcer = resolve(IAnnouncer);
-  hasDIError = false;
-  diHeader: HTMLElement | null = null;
 
   selectedElement: IControllerInfo | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
@@ -129,39 +45,13 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
   selectedTreeNodeKey: string | null = null;
   isTreePanelExpanded = true;
 
-  isRecording = false;
-  timelineEvents: EventInteractionRecord[] = [];
-  expandedTimelineIds: Record<string, boolean> = {};
-
   searchQuery = '';
   searchResults: SearchResult[] = [];
   isSearchOpen = false;
   activeSearchIndex = -1;
 
-  expandedSections: Record<SectionId, boolean> = { ...DEFAULT_SECTIONS };
-
-  lifecycleHooks: LifecycleHooksSnapshot | null = null;
-  computedProperties: ComputedPropertyInfo[] = [];
-  dependencies: DISnapshot | null = null;
-  enhancedDI: EnhancedDISnapshot | null = null;
-  showAvailableServices = false;
-  routeInfo: RouteSnapshot | null = null;
-  slotInfo: SlotSnapshot | null = null;
-  templateSnapshot: TemplateSnapshot | null = null;
-  expandedBindingIds: Record<string, boolean> = {};
-  expandedControllerIds: Record<string, boolean> = {};
-
-  expressionInput = '';
-  expressionResult = '';
-  expressionResultType = '';
-  expressionError = '';
-  expressionHistory: string[] = [];
-
-  isExportCopied = false;
-
   private readonly debugHost = resolve(IDebugHost);
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
-  private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribers: Array<() => void> = [];
   private searchSequence = 0;
   private darkQuery: MediaQueryList | null = null;
@@ -171,13 +61,12 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     this.darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
     this.darkQuery?.addEventListener('change', this.onColorSchemeChange);
     this.applyTheme();
-    this.restorePreferences();
+    this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, this.followChromeSelection);
 
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:property-change', (message) =>
         this.onPropertyChanges(message.changes, message.snapshot)
       ),
-      this.debugHost.onRuntimeMessage('au-devtools:interaction', (message) => this.onInteraction(message.entry)),
       this.debugHost.onRuntimeMessage('au-devtools:tree-change', () => this.loadComponentTree())
     );
 
@@ -195,10 +84,6 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     }
     this.status.stop();
     this.announcer.dispose();
-    if (this.exportCopiedTimer) {
-      clearTimeout(this.exportCopiedTimer);
-      this.exportCopiedTimer = null;
-    }
     for (const unsubscribe of this.unsubscribers) unsubscribe();
     this.unsubscribers = [];
     this.darkQuery?.removeEventListener('change', this.onColorSchemeChange);
@@ -207,14 +92,6 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
 
   private applyTheme(): void {
     applyTheme(document.documentElement, resolveTheme('auto', this.debugHost.getThemeName(), this.darkQuery?.matches === true));
-  }
-
-  private restorePreferences(): void {
-    this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, this.followChromeSelection);
-    const sections = readPref<Partial<Record<SectionId, unknown>>>(PREF_SECTIONS, (raw) => JSON.parse(raw), {});
-    for (const id of Object.keys(DEFAULT_SECTIONS) as SectionId[]) {
-      if (typeof sections[id] === 'boolean') this.expandedSections[id] = sections[id] as boolean;
-    }
   }
 
   // Detection
@@ -341,20 +218,21 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
       this.selectedTreeNodeKey = componentKey;
     }
 
-    this.loadEnhancedInfo();
-
     if (!this.componentTree.length) {
       this.loadComponentTree();
     }
   }
 
   get selectedComponentKey(): string | null {
-    if (!this.selectedElement) return null;
-    return this.selectedElement.instanceId || this.selectedElement.key || this.selectedElement.name || null;
+    return componentKeyOf(this.selectedElement);
   }
 
   get selectedKindLabel(): string {
     return this.selectedNodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
+  }
+
+  get bindingContextTag(): string | null {
+    return this.isShowingBindingContext ? this.selectedElementTagName : null;
   }
 
   clearSelection(): void {
@@ -363,7 +241,6 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     this.selectedElementAttributes = [];
     this.selectedElementTagName = null;
     this.isShowingBindingContext = false;
-    this.clearEnhancedInfo();
   }
 
   onPropertyChanges(changes: PropertyChangeRecord[] | undefined, snapshot: PropertySnapshot | undefined): void {
@@ -383,13 +260,6 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
         property.value = change.newValue;
       }
     }
-  }
-
-  // Sections
-
-  toggleSection(id: SectionId): void {
-    this.expandedSections[id] = !this.expandedSections[id];
-    writePref(PREF_SECTIONS, JSON.stringify(this.expandedSections));
   }
 
   // Toolbar
@@ -581,415 +451,6 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     const countNodes = (nodes: ComponentTreeNode[]): number =>
       nodes.reduce((total, node) => total + 1 + (node.children?.length ? countNodes(node.children) : 0), 0);
     return countNodes(this.componentTree);
-  }
-
-  // Timeline
-
-  async startRecording(): Promise<void> {
-    this.isRecording = true;
-    await this.debugHost.startInteractionRecording();
-  }
-
-  async stopRecording(): Promise<void> {
-    this.isRecording = false;
-    await this.debugHost.stopInteractionRecording();
-  }
-
-  onInteraction(entry: EventInteractionRecord | undefined): void {
-    if (!this.isRecording || !entry) return;
-    this.timelineEvents.push(entry);
-    if (this.timelineEvents.length > TIMELINE_LIMIT) {
-      this.timelineEvents.splice(0, this.timelineEvents.length - TIMELINE_LIMIT);
-    }
-  }
-
-  clearTimeline(): void {
-    this.timelineEvents = [];
-    this.expandedTimelineIds = {};
-    this.debugHost.clearInteractionLog();
-  }
-
-  toggleTimelineEvent(event: EventInteractionRecord): void {
-    this.expandedTimelineIds[event.id] = !this.expandedTimelineIds[event.id];
-  }
-
-  isTimelineEventExpanded(event: EventInteractionRecord): boolean {
-    return this.expandedTimelineIds[event.id] === true;
-  }
-
-  selectTimelineComponent(event: EventInteractionRecord, domEvent?: Event): void {
-    domEvent?.stopPropagation();
-    if (event.target?.componentKey) {
-      this.debugHost.selectComponentByKey(event.target.componentKey);
-    }
-  }
-
-  get hasTimelineEvents(): boolean {
-    return this.timelineEvents.length > 0;
-  }
-
-  get timelineEventCount(): number {
-    return this.timelineEvents.length;
-  }
-
-  get canClearTimeline(): boolean {
-    return this.hasTimelineEvents || this.isRecording;
-  }
-
-  formatTimelineTimestamp(timestamp: number): string {
-    return formatTimestamp(timestamp);
-  }
-
-  timelineEventClass(event: EventInteractionRecord): string {
-    return `mode-${event.mode || 'unknown'}`;
-  }
-
-  snapshotRows(snapshot: Record<string, unknown> | null | undefined): SnapshotRow[] {
-    if (!snapshot) return [];
-    return Object.entries(snapshot).map(([key, value]) => ({ key, value: formatExpandedValue(value) }));
-  }
-
-  // Template debugger
-
-  get hasTemplateInfo(): boolean {
-    return this.templateBindingsCount > 0 || this.templateControllersCount > 0;
-  }
-
-  get templateBindings(): TemplateBinding[] {
-    return this.templateSnapshot?.bindings ?? [];
-  }
-
-  get templateControllers(): TemplateControllerInfo[] {
-    return this.templateSnapshot?.controllers ?? [];
-  }
-
-  get templateBindingsCount(): number {
-    return this.templateSnapshot?.bindings?.length ?? 0;
-  }
-
-  get templateControllersCount(): number {
-    return this.templateSnapshot?.controllers?.length ?? 0;
-  }
-
-  get hasTemplateMeta(): boolean {
-    const snapshot = this.templateSnapshot;
-    return !!snapshot && (snapshot.hasSlots || snapshot.shadowMode !== 'none' || snapshot.isContainerless);
-  }
-
-  toggleBindingExpand(binding: TemplateBinding): void {
-    this.expandedBindingIds[binding.id] = !this.expandedBindingIds[binding.id];
-  }
-
-  isBindingExpanded(binding: TemplateBinding): boolean {
-    return this.expandedBindingIds[binding.id] === true;
-  }
-
-  toggleControllerExpand(controller: TemplateControllerInfo): void {
-    this.expandedControllerIds[controller.id] = !this.expandedControllerIds[controller.id];
-  }
-
-  isControllerExpanded(controller: TemplateControllerInfo): boolean {
-    return this.expandedControllerIds[controller.id] === true;
-  }
-
-  bindingTypeLabel(type: string): string {
-    return BINDING_TYPE_LABELS[type] ?? type;
-  }
-
-  bindingModeLabel(mode: string | undefined): string {
-    return BINDING_MODE_LABELS[mode ?? 'default'] ?? BINDING_MODE_LABELS.default;
-  }
-
-  bindingModeClass(mode: string | undefined): string {
-    return BINDING_MODE_CLASSES[mode ?? 'default'] ?? BINDING_MODE_CLASSES.default;
-  }
-
-  formatBindingValue(value: unknown): string {
-    return formatExpandedValue(value);
-  }
-
-  isConditionalController(controller: TemplateControllerInfo): boolean {
-    return controller.type === 'if' || controller.type === 'else';
-  }
-
-  hasRepeatItems(controller: TemplateControllerInfo): boolean {
-    return controller.type === 'repeat' && (controller.items?.length ?? 0) > 0;
-  }
-
-  // Enhanced info
-
-  async loadEnhancedInfo(): Promise<void> {
-    const componentKey = this.selectedComponentKey;
-    if (!componentKey) {
-      this.clearEnhancedInfo();
-      return;
-    }
-
-    try {
-      const [hooks, computed, di, route, slots, template] = await Promise.all([
-        this.debugHost.getLifecycleHooks(componentKey),
-        this.debugHost.getComputedProperties(componentKey),
-        this.debugHost.getEnhancedDISnapshot(componentKey),
-        this.debugHost.getRouteInfo(componentKey),
-        this.debugHost.getSlotInfo(componentKey),
-        this.debugHost.getTemplateSnapshot(componentKey),
-      ]);
-
-      if (componentKey !== this.selectedComponentKey) return;
-
-      this.lifecycleHooks = isHookCallError(hooks) ? null : hooks;
-      this.computedProperties = isHookCallError(computed) ? [] : (computed ?? []);
-      this.routeInfo = isHookCallError(route) ? null : route;
-      this.slotInfo = isHookCallError(slots) ? null : slots;
-      this.templateSnapshot = isHookCallError(template) ? null : template;
-      this.expandedBindingIds = {};
-      this.expandedControllerIds = {};
-      this.applyDI(di);
-    } catch {
-      this.clearEnhancedInfo();
-    }
-  }
-
-  private applyDI(di: EnhancedDISnapshot | DISnapshot | { error: string } | null): void {
-    this.hasDIError = !!di && 'error' in di;
-    if (di && 'version' in di && di.version === 2) {
-      this.enhancedDI = di as EnhancedDISnapshot;
-      this.dependencies = null;
-    } else {
-      this.enhancedDI = null;
-      this.dependencies = this.hasDIError ? null : ((di as DISnapshot | null) ?? null);
-    }
-  }
-
-  async retryDI(): Promise<void> {
-    const componentKey = this.selectedComponentKey;
-    if (!componentKey) return;
-    const di = await this.debugHost.getEnhancedDISnapshot(componentKey);
-    if (componentKey !== this.selectedComponentKey) return;
-    this.applyDI(di);
-    this.diHeader?.focus();
-  }
-
-  get diUnavailableReason(): 'none' | DIUnavailableReason | null {
-    const di = this.enhancedDI ?? this.dependencies;
-    if (!di) return null;
-    if (di.unavailableReason === 'build') return 'build';
-    if (di.dependencies?.length) return null;
-    return di.unavailableReason ?? 'none';
-  }
-
-  get diUnavailableMessage(): string | null {
-    const reason = this.diUnavailableReason;
-    return reason ? DI_UNAVAILABLE_MESSAGES[reason] : null;
-  }
-
-  get showDISection(): boolean {
-    return this.isEnhancedDI || this.hasDIError || !!this.dependencies;
-  }
-
-  get diSectionTitle(): string {
-    return this.isEnhancedDI || this.hasDIError ? 'Dependency injection' : 'Dependencies';
-  }
-
-  clearEnhancedInfo(): void {
-    this.lifecycleHooks = null;
-    this.computedProperties = [];
-    this.dependencies = null;
-    this.enhancedDI = null;
-    this.hasDIError = false;
-    this.showAvailableServices = false;
-    this.routeInfo = null;
-    this.slotInfo = null;
-    this.templateSnapshot = null;
-    this.expandedBindingIds = {};
-    this.expandedControllerIds = {};
-  }
-
-  get implementedHooksCount(): number {
-    return this.lifecycleHooks?.hooks?.filter((h) => h.implemented).length ?? 0;
-  }
-
-  get totalHooksCount(): number {
-    return this.lifecycleHooks?.hooks?.length ?? 0;
-  }
-
-  get activeSlotCount(): number {
-    return this.slotInfo?.slots?.filter((s) => s.hasContent).length ?? 0;
-  }
-
-  get hasBindables(): boolean {
-    return (this.selectedElement?.bindables?.length ?? 0) > 0;
-  }
-
-  get hasProperties(): boolean {
-    return (this.selectedElement?.properties?.length ?? 0) > 0;
-  }
-
-  get hasOverrideContext(): boolean {
-    return (this.selectedElement?.overrideContext?.length ?? 0) > 0;
-  }
-
-  get hasController(): boolean {
-    return (this.selectedElement?.controller?.properties?.length ?? 0) > 0;
-  }
-
-  get hasCustomAttributes(): boolean {
-    return this.selectedElementAttributes.length > 0;
-  }
-
-  get hasLifecycleHooks(): boolean {
-    return this.totalHooksCount > 0;
-  }
-
-  get hasComputedProperties(): boolean {
-    return this.computedProperties.length > 0;
-  }
-
-  get hasDependencies(): boolean {
-    return (this.dependencies?.dependencies?.length ?? 0) > 0;
-  }
-
-  get isEnhancedDI(): boolean {
-    return this.enhancedDI?.version === 2;
-  }
-
-  get hasEnhancedDependencies(): boolean {
-    return (this.enhancedDI?.dependencies?.length ?? 0) > 0;
-  }
-
-  get hasContainerHierarchy(): boolean {
-    return !!this.enhancedDI?.containerHierarchy;
-  }
-
-  get hasAnyDIInfo(): boolean {
-    return this.hasEnhancedDependencies || this.hasContainerHierarchy || this.availableServicesCount > 0;
-  }
-
-  get availableServicesCount(): number {
-    return this.enhancedDI?.availableServices?.length ?? 0;
-  }
-
-  get containerAncestorsReversed(): ContainerInfo[] {
-    const ancestors = this.enhancedDI?.containerHierarchy?.ancestors ?? [];
-    return [...ancestors].reverse();
-  }
-
-  get currentContainerLabel(): string {
-    return this.enhancedDI?.containerHierarchy?.current?.ownerName || 'current';
-  }
-
-  toggleAvailableServices(): void {
-    this.showAvailableServices = !this.showAvailableServices;
-  }
-
-  previewRows(preview: Record<string, unknown> | undefined): SnapshotRow[] {
-    return this.snapshotRows(preview);
-  }
-
-  get hasRouteInfo(): boolean {
-    return !!this.routeInfo?.currentRoute;
-  }
-
-  get hasSlots(): boolean {
-    return (this.slotInfo?.slots?.length ?? 0) > 0;
-  }
-
-  // Expression evaluation
-
-  get canEvaluate(): boolean {
-    return !!this.selectedComponentKey && this.expressionInput.trim().length > 0;
-  }
-
-  onExpressionKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      this.evaluateExpression();
-    }
-  }
-
-  async evaluateExpression(): Promise<void> {
-    const expression = this.expressionInput.trim();
-    const componentKey = this.selectedComponentKey;
-    if (!expression) return;
-
-    this.expressionError = '';
-    this.expressionResult = '';
-    this.expressionResultType = '';
-
-    if (!componentKey) {
-      this.expressionError = 'No component selected';
-      return;
-    }
-
-    if (!this.expressionHistory.includes(expression)) {
-      this.expressionHistory = [expression, ...this.expressionHistory.slice(0, EXPRESSION_HISTORY_LIMIT - 1)];
-    }
-
-    const result = await this.debugHost.evaluateExpression(componentKey, expression);
-    if (!result.success) {
-      this.expressionError = result.error || 'Evaluation failed';
-      return;
-    }
-
-    this.expressionResultType = result.type || typeof result.value;
-    this.expressionResult = formatExpandedValue(result.value);
-  }
-
-  selectHistoryExpression(expression: string): void {
-    this.expressionInput = expression;
-  }
-
-  clearExpressionResult(): void {
-    this.expressionResult = '';
-    this.expressionResultType = '';
-    this.expressionError = '';
-  }
-
-  // Export and reveal
-
-  async exportComponentAsJson(): Promise<void> {
-    if (!this.selectedElement) return;
-
-    const exportData = {
-      meta: {
-        name: this.selectedElement.name,
-        type: this.selectedNodeType,
-        key: this.selectedElement.key,
-        exportedAt: new Date().toISOString(),
-      },
-      bindables: serializeProperties(this.selectedElement.bindables),
-      properties: serializeProperties(this.selectedElement.properties),
-      overrideContext: serializeProperties(this.selectedElement.overrideContext),
-      customAttributes: this.selectedElementAttributes.map((attr) => ({
-        name: attr.name,
-        bindables: serializeProperties(attr.bindables),
-        properties: serializeProperties(attr.properties),
-      })),
-    };
-
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(exportData, null, 2));
-    } catch {
-      return;
-    }
-
-    this.isExportCopied = true;
-    if (this.exportCopiedTimer) clearTimeout(this.exportCopiedTimer);
-    this.exportCopiedTimer = setTimeout(() => {
-      this.isExportCopied = false;
-      this.exportCopiedTimer = null;
-    }, COPIED_FEEDBACK_MS);
-  }
-
-  revealInElements(): void {
-    if (!this.selectedElement) return;
-    this.debugHost.revealInElements({
-      name: this.selectedElement.name,
-      type: this.selectedNodeType,
-      customElementInfo: this.selectedNodeType === 'custom-element' ? this.selectedElement : null,
-      customAttributesInfo:
-        this.selectedNodeType === 'custom-attribute' ? [this.selectedElement] : this.selectedElementAttributes,
-    });
   }
 }
 

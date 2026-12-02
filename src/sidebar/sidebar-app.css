@@ -491,6 +491,71 @@ p {
   gap: 2px;
 }
 
+inspector-view {
+  display: block;
+  container-type: inline-size;
+}
+
+.more-actions {
+  display: none;
+  position: relative;
+}
+
+.more-menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 180px;
+  padding: 2px 0;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.more-item {
+  padding: 4px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.more-item:hover {
+  background: var(--bg-hover);
+}
+
+@container (max-width: 399.98px) {
+  .inspector:not(.compact) .header-actions { display: none; }
+  .inspector:not(.compact) .more-actions { display: block; }
+}
+
+@container (max-width: 259.98px) {
+  .header-actions { display: none; }
+  .more-actions { display: block; }
+}
+
+.loading-bar {
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-bar {
+    animation: loading-bar 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes loading-bar {
+  from { transform: scaleX(0.2); }
+  to { transform: scaleX(1); }
+}
+
+.inspector[aria-busy="true"] .sections {
+  opacity: 0.6;
+}
+
 /* Sections */
 
 .section {
