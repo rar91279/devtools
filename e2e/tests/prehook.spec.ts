@@ -33,6 +33,15 @@ test.describe('Main-world pre-hook', () => {
     expect(fs.statSync(path.join(__dirname, '..', '..', 'dist', 'build', 'prehook.js')).size).toBeLessThanOrEqual(4096);
   });
 
+  test('sources use no au-started selectors and no private DI names', () => {
+    const src = path.join(__dirname, '..', '..', 'src');
+    const read = (dir: string) => fs.readdirSync(path.join(src, dir), { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile()).map((e) => fs.readFileSync(path.join(e.parentPath, e.name), 'utf8')).join('\n');
+
+    expect(['detector', 'contentscript', 'devtools'].map(read).join('\n')).not.toContain('[au-started]');
+    expect(read('hook')).not.toMatch(/_resolvers?\b/);
+  });
+
   test('hook global records the fixture app without DevTools', async ({ context }) => {
     const page = await context.newPage();
     await page.goto('/');
