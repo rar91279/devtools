@@ -10,7 +10,7 @@
             click.trigger="toggleExpand(row.property)"></button>
     <span else class="disclosure-spacer"></span>
 
-    <span class="property-name">${row.property.name}</span>
+    <span class="property-name" title="${row.property.name}">${row.property.name}</span>
     <span class="property-colon">:</span>
 
     <input if.bind="row.property.isEditing"
@@ -24,7 +24,7 @@
            blur.trigger="commitEdit(row.property, $event.target.value)">
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
-          title="${row.editable ? 'Double-click to edit' : ''}"
+          title="${displayValue(row.property.value, row.property.type)}"
           dblclick.trigger="beginEdit(row.property)">${displayValue(row.property.value, row.property.type)}</span>
 
     <button if.bind="copyable"

@@ -64,53 +64,14 @@
 
     <div if.bind="earlyEventsNote" class="empty small">${earlyEventsNote}</div>
 
-    <section if.bind="hasComponentTree" class="tree">
-      <div class="tree-header">
-        <button type="button"
-                class="tree-toggle"
-                aria-expanded="${isTreePanelExpanded}"
-                click.trigger="toggleTreePanel()">
-          <span class="disclosure ${isTreePanelExpanded ? 'open' : ''}"></span>
-          <span class="tree-title">Components</span>
-          <span class="tree-count">${componentTreeCount}</span>
-        </button>
-        <button type="button"
-                class="icon-btn"
-                title="Refresh component tree"
-                aria-label="Refresh component tree"
-                click.trigger="loadComponentTree()">
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v2.5h-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
-        </button>
-      </div>
-      <div if.bind="isTreePanelExpanded" class="tree-body" role="tree">
-        <div repeat.for="row of treeRows"
-             class="tree-node ${row.node.key === selectedTreeNodeKey ? 'selected' : ''}"
-             role="treeitem"
-             tabindex="0"
-             aria-selected="${row.node.key === selectedTreeNodeKey}"
-             aria-level="${row.depth + 1}"
-             style="padding-left: ${6 + row.depth * 14}px"
-             click.trigger="selectTreeNode(row.node)"
-             keydown.trigger="onTreeKeydown($event, row.node)">
-          <button if.bind="row.node.hasChildren"
-                  type="button"
-                  tabindex="-1"
-                  class="disclosure ${expandedTreeKeys[row.node.key] ? 'open' : ''}"
-                  aria-label="Toggle children of ${row.node.name}"
-                  click.trigger="toggleTreeNode(row.node, $event)"></button>
-          <span else class="disclosure-spacer"></span>
-          <span class="node-name ${row.node.type}">${row.node.name}</span>
-          <span if.bind="row.node.type === 'custom-attribute'" class="node-kind">attr</span>
-        </div>
-      </div>
-    </section>
-
     <inspector-view component.bind="selectedElement"
                     attributes.bind="selectedElementAttributes"
                     node-type.bind="selectedNodeType"
                     context-tag.bind="bindingContextTag"
                     compact.bind="true"></inspector-view>
+
+    <div class="open-panel-bar">
+      <a href="#" class="open-panel-link" click.trigger="openPanel($event)">${openPanelLabel}</a>
+    </div>
   </div>
 </template>

@@ -9,8 +9,6 @@ import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
 import {
   AureliaInfo,
-  ComponentTreeNode,
-  ComponentTreeRow,
   IControllerInfo,
   PropertyChangeRecord,
   PropertySnapshot,
@@ -40,10 +38,7 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
   isElementPickerActive = false;
   followChromeSelection = true;
 
-  componentTree: ComponentTreeNode[] = [];
-  expandedTreeKeys: Record<string, boolean> = {};
-  selectedTreeNodeKey: string | null = null;
-  isTreePanelExpanded = true;
+  panelFallback = false;
 
   searchQuery = '';
   searchResults: SearchResult[] = [];
@@ -66,15 +61,13 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:property-change', (message) =>
         this.onPropertyChanges(message.changes, message.snapshot)
-      ),
-      this.debugHost.onRuntimeMessage('au-devtools:tree-change', () => this.loadComponentTree())
+      )
     );
 
     this.debugHost.attach(this);
     this.status.start();
     this.refreshDetectionState();
     this.detectionTimer = setInterval(() => this.pollDetection(), DETECTION_POLL_MS);
-    this.loadComponentTree();
   }
 
   detaching(): void {
@@ -152,9 +145,8 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     this.status.update(snapshot);
     this.announceDetection(previous, previousNotice);
 
-    if (previous !== 'detected' && this.detectionState === 'detected') {
-      this.loadComponentTree();
-      if (this.followChromeSelection) this.debugHost.refreshSelection();
+    if (previous !== 'detected' && this.detectionState === 'detected' && this.followChromeSelection) {
+      this.debugHost.refreshSelection();
     }
   }
 
@@ -215,11 +207,6 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     const componentKey = this.selectedComponentKey;
     if (componentKey) {
       this.debugHost.startPropertyWatching({ componentKey, pollInterval: PROPERTY_POLL_MS });
-      this.selectedTreeNodeKey = componentKey;
-    }
-
-    if (!this.componentTree.length) {
-      this.loadComponentTree();
     }
   }
 
@@ -279,6 +266,17 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     if (this.followChromeSelection) {
       this.debugHost.refreshSelection();
     }
+  }
+
+  get openPanelLabel(): string {
+    return this.panelFallback ? 'Switch to the Aurelia tab' : 'Open in Aurelia panel';
+  }
+
+  async openPanel(event?: Event): Promise<void> {
+    event?.preventDefault();
+    const shown = await this.debugHost.openPanel(this.selectedElement?.instanceId);
+    this.panelFallback = !shown;
+    if (!shown) this.announcer.announce('Switch to the Aurelia tab to see the component');
   }
 
   // Search
@@ -369,88 +367,6 @@ export class SidebarApp implements ICustomElementViewModel, DebugHostConsumer {
     this.searchResults = [];
     this.isSearchOpen = false;
     this.activeSearchIndex = -1;
-  }
-
-  // Component tree
-
-  async loadComponentTree(): Promise<void> {
-    try {
-      this.componentTree = await this.debugHost.getComponentTree();
-    } catch {
-      this.componentTree = [];
-    }
-  }
-
-  toggleTreePanel(): void {
-    this.isTreePanelExpanded = !this.isTreePanelExpanded;
-  }
-
-  toggleTreeNode(node: ComponentTreeNode, event?: Event): void {
-    event?.stopPropagation();
-    if (!node.hasChildren) return;
-
-    this.expandedTreeKeys[node.key] = !this.expandedTreeKeys[node.key];
-  }
-
-  selectTreeNode(node: ComponentTreeNode): void {
-    this.selectedTreeNodeKey = node.key;
-    this.debugHost.selectComponentByKey(node.key);
-  }
-
-  onTreeKeydown(event: KeyboardEvent, node: ComponentTreeNode): void {
-    switch (event.key) {
-      case 'Enter':
-      case ' ':
-        event.preventDefault();
-        this.selectTreeNode(node);
-        break;
-      case 'ArrowRight':
-        if (node.hasChildren && !this.expandedTreeKeys[node.key]) {
-          event.preventDefault();
-          this.expandedTreeKeys[node.key] = true;
-        }
-        break;
-      case 'ArrowLeft':
-        if (this.expandedTreeKeys[node.key]) {
-          event.preventDefault();
-          this.expandedTreeKeys[node.key] = false;
-        }
-        break;
-    }
-  }
-
-  get treeRows(): ComponentTreeRow[] {
-    return this.flattenTreeNodes(this.componentTree, 0);
-  }
-
-  private flattenTreeNodes(nodes: ComponentTreeNode[], depth: number): ComponentTreeRow[] {
-    const rows: ComponentTreeRow[] = [];
-    for (const node of nodes) {
-      if (!node) continue;
-      rows.push({ node, depth });
-      if (this.expandedTreeKeys[node.key] && node.children?.length) {
-        rows.push(...this.flattenTreeNodes(node.children, depth + 1));
-      }
-    }
-    return rows;
-  }
-
-  isTreeNodeExpanded(node: ComponentTreeNode): boolean {
-    return this.expandedTreeKeys[node.key] === true;
-  }
-
-  isTreeNodeSelected(node: ComponentTreeNode): boolean {
-    return this.selectedTreeNodeKey === node.key;
-  }
-
-  get hasComponentTree(): boolean {
-    return this.componentTree.length > 0;
-  }
-
-  get componentTreeCount(): number {
-    const countNodes = (nodes: ComponentTreeNode[]): number =>
-      nodes.reduce((total, node) => total + 1 + (node.children?.length ? countNodes(node.children) : 0), 0);
-    return countNodes(this.componentTree);
   }
 }
 
