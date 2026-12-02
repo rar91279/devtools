@@ -2,6 +2,20 @@ import fs from 'fs';
 import path from 'path';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+import { SidebarDebugHost } from '../../src/sidebar/sidebar-debug-host';
+import type { Page } from '@playwright/test';
+
+// Runs the real DevTools detection reply against the page, with inspectedWindow.eval bridged to page.evaluate.
+async function detectionReply(page: Page) {
+  (globalThis as any).chrome = {
+    devtools: { inspectedWindow: { eval: (expr: string, cb: (r: unknown) => void) => { page.evaluate(expr).then(cb); } } },
+  };
+  try {
+    return await new SidebarDebugHost().getDetectionState();
+  } finally {
+    delete (globalThis as any).chrome;
+  }
+}
 
 const hookState = () => {
   const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
@@ -16,6 +30,7 @@ test.describe('Main-world pre-hook', () => {
     const entry = manifest.content_scripts.find((s: any) => s.js.includes('build/prehook.js'));
     expect(entry).toMatchObject({ world: 'MAIN', run_at: 'document_start', all_frames: true, matches: ['<all_urls>'] });
     expect(manifest.minimum_chrome_version).toBe('111');
+    expect(fs.statSync(path.join(__dirname, '..', '..', 'dist', 'build', 'prehook.js')).size).toBeLessThanOrEqual(4096);
   });
 
   test('hook global records the fixture app without DevTools', async ({ context }) => {
@@ -24,6 +39,27 @@ test.describe('Main-world pre-hook', () => {
     await waitForAureliaDetection(page);
 
     expect(await page.evaluate(hookState)).toEqual({ exists: true, prehook: 1, installed: null, apps: 1, hostTag: 'APP' });
+    expect(await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.buffer.map((e: any) => e.kind))).toContain('app-started');
+    await page.close();
+  });
+
+  test('detection reply reports the pre-hook and its early events on the fixture', async ({ context }) => {
+    const page = await context.newPage();
+    await page.goto('/');
+    await waitForAureliaDetection(page);
+
+    const reply = await detectionReply(page);
+    expect(reply).toEqual({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: expect.any(Number), dropped: 0 } });
+    expect(reply!.earlyEvents.count).toBeGreaterThanOrEqual(1);
+    await page.close();
+  });
+
+  test('detection reply on an opted-out page is disabled without a pre-hook', async ({ context }) => {
+    const page = await context.newPage();
+    await page.goto('/?optout=meta');
+    await page.waitForSelector('h1');
+
+    expect(await detectionReply(page)).toEqual({ state: 'disabled', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });
     await page.close();
   });
 
