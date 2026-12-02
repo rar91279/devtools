@@ -1,0 +1,43 @@
+// Mangling-safe DI access: production builds rename private container members,
+// so maps and keys are found by shape and by public friendlyName/name only.
+export function resolverMap(container: any): Map<unknown, any> | undefined {
+  if (!container) return undefined;
+  for (const prop of Object.keys(container)) {
+    const value = container[prop];
+    if (!(value instanceof Map)) continue;
+    let hasResolver = false;
+    let hasContainerKey = false;
+    for (const [key, entry] of value) {
+      hasResolver ||= entry?.$isResolver === true;
+      hasContainerKey ||= key?.friendlyName === 'IContainer';
+      if (hasResolver && hasContainerKey) return value;
+    }
+  }
+  return undefined;
+}
+
+export function getByName(container: any, name: string): any {
+  for (let x = container; x; x = x.parent) {
+    const map = resolverMap(x);
+    if (!map) continue;
+    for (const key of map.keys()) {
+      if ((key as any)?.friendlyName === name || (key as any)?.name === name) return x.get(key);
+    }
+  }
+  return undefined;
+}
+
+export function listRegistrations(container: any): Array<{ key: unknown; resolver: any }> {
+  return [...(resolverMap(container) ?? [])].map(([key, resolver]) => ({ key, resolver }));
+}
+
+export function resolverInstance(resolver: any): unknown {
+  return resolver?._state;
+}
+
+export function protoOf(obj: any, ctorName: string): any {
+  for (let p = obj && Object.getPrototypeOf(obj); p; p = Object.getPrototypeOf(p)) {
+    if (p.constructor?.name === ctorName) return p;
+  }
+  return undefined;
+}

@@ -1,6 +1,8 @@
 // Page-side devtools hook. This entire module is injected into the inspected
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
+import { resolverMap, listRegistrations } from './di';
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -1763,12 +1765,10 @@ export function install(debugValueLookup: Record<number, any>) {
 
   function getRegistrationCount(container) {
     try {
-      const resolvers = container._resolvers || container['_resolvers'];
-      if (resolvers && resolvers.size !== undefined) {
-        return resolvers.size;
-      }
-    } catch {}
-    return -1;
+      return resolverMap(container)?.size ?? -1;
+    } catch {
+      return -1;
+    }
   }
 
   function getContainerOwnerName(container) {
@@ -1782,10 +1782,6 @@ export function install(debugValueLookup: Record<number, any>) {
             return key.replace('au:resource:custom-element:', '');
           }
         }
-      }
-
-      if (container._resolver && container._resolver.Type) {
-        return container._resolver.Type.name || null;
       }
     } catch {}
     return null;
@@ -1990,27 +1986,24 @@ export function install(debugValueLookup: Record<number, any>) {
 
       while (current) {
         try {
-          const resolvers = current._resolvers || current['_resolvers'];
-          if (resolvers && typeof resolvers.forEach === 'function') {
-            resolvers.forEach(function(resolver, key) {
-              const keyStr = String(key);
+          listRegistrations(current).forEach(function({ key }) {
+            const keyStr = String(key);
 
-              if (isInternalAureliaKey(keyStr)) return;
-              if (seen.has(keyStr)) return;
+            if (isInternalAureliaKey(keyStr)) return;
+            if (seen.has(keyStr)) return;
 
-              seen.add(keyStr);
+            seen.add(keyStr);
 
-              const name = extractKeyName(key) || keyStr;
-              if (name.length <= 2) return;
+            const name = extractKeyName(key) || keyStr;
+            if (name.length <= 2) return;
 
-              services.push({
-                name: name,
-                key: keyStr,
-                type: inferServiceType(key),
-                isFromAncestor: isAncestor
-              });
+            services.push({
+              name: name,
+              key: keyStr,
+              type: inferServiceType(key),
+              isFromAncestor: isAncestor
             });
-          }
+          });
         } catch {}
 
         current = current.parent;
@@ -2028,7 +2021,7 @@ export function install(debugValueLookup: Record<number, any>) {
 
     const version = detectControllerVersion(controller);
     if (version !== 2) {
-      return extractDependencies(controller);
+      return { ...extractDependencies(controller), unavailableReason: 'v1' };
     }
 
     try {
@@ -2036,7 +2029,8 @@ export function install(debugValueLookup: Record<number, any>) {
         version: 2,
         dependencies: [],
         containerHierarchy: null,
-        availableServices: []
+        availableServices: [],
+        unavailableReason: resolverMap(controller.container) ? undefined : 'build'
       };
 
       try {
@@ -2052,8 +2046,8 @@ export function install(debugValueLookup: Record<number, any>) {
       } catch {}
 
       return result;
-    } catch {
-      return extractDependencies(controller);
+    } catch (error) {
+      return { error: errorMessage(error) };
     }
   }
 

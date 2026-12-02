@@ -9,13 +9,13 @@ TDD order: inside each group, write the failing test first, then implement until
 
 ## 2. Types
 
-- [ ] 2.1 Append the `// main-world-early-hook` block to `src/shared/types.ts` (design D7): `HookEventKind`, `HookEvent`, `PreHook`, `PreHookApp`, `ReduxConnectionRecord`, `AppSummary`, `AureliaHooks.getApps`, and remove `AureliaHooks.Aurelia`. Verify that `bun run typecheck` passes.
+- [x] 2.1 Append the `// main-world-early-hook` block to `src/shared/types.ts` (design D7): `HookEventKind`, `HookEvent`, `PreHook`, `PreHookApp`, `ReduxConnectionRecord`, `AppSummary`, `AureliaHooks.getApps`, and remove `AureliaHooks.Aurelia`. Verify that `bun run typecheck` passes.
 
 ## 3. DI helpers (`src/hook/di.ts`)
 
-- [ ] 3.1 Write `tests/hook-di.spec.ts` with fake containers. Cover: lookup by `friendlyName` in the root, lookup in an ancestor via `parent`, class key by `name`, an unknown name returns undefined, a mangled map under `u` with a preceding non-empty disposable map, `listRegistrations`, `resolverInstance` via `_state`, and `protoOf` by `constructor.name`. Verify that the tests fail (module missing).
-- [ ] 3.2 Implement `src/hook/di.ts` (design D5). Verify that `tests/hook-di.spec.ts` passes.
-- [ ] 3.3 Swap the `install.ts` call sites (`getRegistrationCount`, `getContainerOwnerName`, `extractEnhancedDependencies`, `extractAvailableServices`, `findProvidingContainer`) to `di.ts`, and add `unavailableReason` and the `{ error }` reply to the enhanced DI result. Add unit cases for reasons `build`, `v1` and none in `tests/hook-di.spec.ts`. Verify that `grep -rn "_resolvers\|_resolver\b" src/hook` has 0 hits and that `bun test` is green.
+- [x] 3.1 Write `tests/hook-di.spec.ts` with fake containers. Cover: lookup by `friendlyName` in the root, lookup in an ancestor via `parent`, class key by `name`, an unknown name returns undefined, a mangled map under `u` with a preceding non-empty disposable map, `listRegistrations`, `resolverInstance` via `_state`, and `protoOf` by `constructor.name`. Verify that the tests fail (module missing).
+- [x] 3.2 Implement `src/hook/di.ts` (design D5). Verify that `tests/hook-di.spec.ts` passes.
+- [x] 3.3 Swap the `install.ts` call sites (`getRegistrationCount`, `getContainerOwnerName`, `extractEnhancedDependencies`, `extractAvailableServices`, `findProvidingContainer`) to `di.ts`, and add `unavailableReason` and the `{ error }` reply to the enhanced DI result. Add unit cases for reasons `build`, `v1` and none in `tests/hook-di.spec.ts`. Verify that `grep -rn "_resolvers\|_resolver\b" src/hook` has 0 hits and that `bun test` is green.
 
 ## 4. Pre-hook (`src/prehook/prehook.ts`)
 

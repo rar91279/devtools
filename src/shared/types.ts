@@ -128,7 +128,7 @@ export interface ExternalPanelContext extends Record<string, unknown> {
 export interface AureliaHooks {
   currentAttributes: unknown[];
   currentElement: unknown;
-  Aurelia?: unknown;
+  getApps?: () => AppSummary[];
   getCustomElementInfo?: (e: Element, traverse: boolean) => AureliaInfo;
   getAllInfo: (e: Element) => AureliaInfo[];
   updateValues: (
@@ -213,6 +213,7 @@ export interface DependencyInfo {
 export interface DISnapshot {
   dependencies: DependencyInfo[];
   containerDepth: number;
+  unavailableReason?: DIUnavailableReason;
 }
 
 export interface ContainerInfo {
@@ -252,6 +253,7 @@ export interface EnhancedDISnapshot {
   dependencies: EnhancedDependencyInfo[];
   containerHierarchy: ContainerHierarchy | null;
   availableServices: AvailableService[];
+  unavailableReason?: DIUnavailableReason;
 }
 
 export interface RouteParamInfo {
@@ -358,3 +360,38 @@ export interface TemplateSnapshot {
   shadowMode: 'open' | 'closed' | 'none';
   isContainerless: boolean;
 }
+
+// main-world-early-hook
+export type HookEventKind =
+  | 'app-started' | 'app-stopped'
+  | 'tree-changed'
+  | 'property-changed'
+  | 'timeline'
+  | 'navigation'
+  | 'store-action'
+  | 'picked';
+
+export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
+
+export interface PreHookApp { aurelia: unknown; host: Element | null; startedAt: number; stopped?: boolean }
+
+export interface ReduxConnectionRecord {
+  name: string | undefined;
+  initialState?: unknown;
+  listeners: Array<(message: unknown) => void>;
+  real?: unknown;
+}
+
+export interface PreHook {
+  __au_devtools_prehook__: 1;
+  apps: PreHookApp[];
+  buffer: HookEvent[];
+  dropped: number;
+  version: 1 | 2 | null;
+  emit(kind: HookEventKind, payload: unknown): void;
+  redux: { connections: ReduxConnectionRecord[]; shim: unknown };
+}
+
+export interface AppSummary { version: 1 | 2; host: string; startedAt: number }
+
+export type DIUnavailableReason = 'build' | 'v1';
