@@ -581,4 +581,39 @@ describe('SidebarDebugHost', () => {
       expect(result).toBeNull();
     });
   });
+
+  describe('hook call errors', () => {
+    const w = window as any;
+    afterEach(() => delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__);
+
+    function evaluateInPage() {
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+    }
+
+    it('resolves { error } when the hook throws', async () => {
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
+        getDependencies: () => {
+          throw new TypeError('container is undefined');
+        },
+      };
+      evaluateInPage();
+      expect(await host.getDependencies('k')).toEqual({ error: 'TypeError: container is undefined' });
+    });
+
+    it('resolves { error } when the eval reports an exception', async () => {
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'ReferenceError: x' } }]);
+      expect(await host.getRouteInfo('k')).toEqual({ error: 'ReferenceError: x' });
+    });
+
+    it('keeps null as no data', async () => {
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getSlotInfo: () => null };
+      evaluateInPage();
+      expect(await host.getSlotInfo('k')).toBeNull();
+    });
+
+    it('passes a HookCallError from getComputedProperties through', async () => {
+      ChromeTest.setEvalToReturn([{ result: { error: 'boom' } }]);
+      expect(await host.getComputedProperties('k')).toEqual({ error: 'boom' });
+    });
+  });
 });
