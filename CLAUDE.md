@@ -95,5 +95,6 @@ Vite outputs to `dist/` directory:
 - `build/sidebar.js` - Sidebar panel application
 - `build/detector.js`, `build/background.js`, `build/contentscript.js`, `build/devtools.js` - Extension scripts
 - `build/hook.js` - Page-side hook IIFE, fetched by the devtools page and evaluated in the inspected page
+- `build/prehook.js` - MAIN-world `document_start` pre-hook content script (early app capture and Redux DevTools shim)
 - `sidebar.html` - Sidebar pane HTML entry point
 - Static assets copied from `src/popups/`, `images/`, `manifest.json`, etc.

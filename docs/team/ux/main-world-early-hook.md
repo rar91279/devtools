@@ -79,7 +79,7 @@ Two variants, chosen by whether the pre-hook global exists in the page.
 |  The extension was not active     |
 |  when this page loaded. Reload    |
 |  the page to attach.              |
-|  [ Reload page ]                  |   .tool-btn, text label
+|  [ Reload page ]                  |   .text-btn, text label
 +-----------------------------------+
 ```
 
@@ -108,7 +108,7 @@ The pre-hook has no global error state. It is wrapped in try/catch and fails sil
 ```
 | v Dependencies (DI)               |
 |   Could not read dependencies.    |   .notice-error inside the section, role=alert
-|   [ Retry ]                       |   .tool-btn
+|   [ Retry ]                       |   .text-btn
 ```
 
 The early-buffer overflow is a note, not an error (it is expected behaviour, so it is not red):
@@ -210,7 +210,7 @@ Existing keyboard paths (toolbar, search, tree) must behave the same when detect
 1. **No new components, CSS tokens or CSS classes** beyond what is listed here. Reuse:
    - `.notice`, `.notice-title`, `.notice-error` for detection notices and section errors.
    - `.empty.small` for DI partial states and the early-events note.
-   - `.tool-btn` for `[ Reload page ]` and `[ Retry ]` (text label, not an icon).
+   - `.text-btn` for `[ Reload page ]` and `[ Retry ]` (text label, not an icon). Not `.tool-btn`: that is a fixed 24px icon button and cuts off text labels.
    - `property-list` is not touched. DI rows keep the existing `service-row` / `dep-glyph` markup.
 2. **Tokens:** only `--text`, `--text-muted`, `--danger`, `--bg-toolbar`, `--divider`, and `--accent` through the existing `:focus-visible` ring. No literal colours. Check light and dark themes.
 3. **Copy lives in the template; state choice lives in getters** on `sidebar-app.ts` (CLAUDE.md: template logic through getters). Suggested getters: `isNotFoundNoHook` (variant B) next to `isNotFound` (variant A), `diUnavailableReason: 'none' | 'build' | 'v1' | null`, `earlyEventsNote: string | null`.
