@@ -1,0 +1,281 @@
+# Target architecture: iteration 1
+
+Owner: Architect. Status: binding for the seven changes in `roadmap.md`. Spec reviews check against §10.
+Inputs: `roadmap.md` (PO decision), `aurelia-capabilities.md` (runtime facts), `design-constraints.md` (UI rules), current code.
+Rule: lazy and incremental. Reuse the existing modules, add small sibling modules, do not rewrite `install.ts` or `sidebar-app`.
+
+---
+
+## 1. Principles
+
+1. **Two worlds, two jobs.** Page code (MAIN world) reads Aurelia objects and produces plain JSON. Extension code (devtools page, panel, sidebar, content scripts, background) never sees live page objects.
+2. **Pull for state, push for events.** Snapshots and commands go through `chrome.devtools.inspectedWindow.eval` as they do today. Only append-only streams (timeline rows, property changes, tree changes, navigation, store actions) are pushed.
+3. **Zero cost when DevTools is closed.** The only code that always runs on every page is the pre-hook (small, listeners only). Prototype patches, watchers and streaming start only after the full hook is installed, which happens when DevTools opens.
+4. **Mangling-safe access only** in hook code: public Controller API, namecache short names (`x._scope ?? x.s`), `Resolver._state`, `constructor.name`, DI lookup by interface `friendlyName`. No `_resolvers`, `_resolver`, `_scope`-only checks or new globals that Aurelia does not set.
+5. **One chrome.* boundary per UI.** `sidebar-debug-host.ts` stays the only UI module that calls `chrome.*`. The panel uses the same class.
+6. **The hook object is the contract.** Every capability the UI needs is a method on `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__` with JSON-safe arguments and results, typed in `src/shared/types.ts`.
+
+## 2. Module map
+
+| Layer | Today | Target (new files marked +) | Notes |
+|---|---|---|---|
+| Pre-hook (MAIN, `document_start`, all frames) | none | + `src/prehook/prehook.ts` -> `build/prehook.js` | Own Vite mode `prehook` (IIFE lib build, like `hook`). Must not go through the main multi-entry build: Rollup would split `devtools-optout` into a shared chunk with `import`, which a content script cannot load. |
+| Full hook (MAIN, injected on DevTools open) | `src/hook/index.ts`, `install.ts` (3.9k lines) | `index.ts` attaches to the pre-hook object. New logic goes in + `src/hook/di.ts`, + `tree.ts`, + `overlay.ts`, + `timeline.ts`, + `router.ts`, + `store.ts`, + `stream.ts`, imported by `install.ts` | Still `build/hook.js`, still evaluated by `devtools.ts`. `install.ts` only gets call-site swaps (for example `_resolvers` -> `di.ts`). |
+| Content scripts (ISOLATED) | `detector.ts`, `contentscript.ts` | Same files. `contentscript.ts` gains one `message` listener that forwards hook batches. `detector.ts` drops `[au-started]` and listens to the pre-hook's `detected` message. | The `window.getAurelia*` helpers in `contentscript.ts` run in the isolated world and are unused by the UI. Leave them alone in this iteration. |
+| Background (SW) | `background.ts` icon/popup | Unchanged | It is not a relay. Content-script messages reach devtools pages directly. |
+| DevTools page | `devtools.ts`: sidebar + hook eval | + `panels.create('Aurelia', 'images/16.png', 'panel.html')`, keeps the panel handle, listens for `au-devtools:open-panel` and calls `panel.show()` (Chrome 140+) | Hook injection stays here (lazy). |
+| UI shared | `src/sidebar/*` | Stays the shared UI folder (no rename). + `src/sidebar/tokens.css` (moved from `sidebar-app.css`), + `components/inspector-view.{ts,html}` (extracted), + `components/tree-view`, `split-pane`, `tab-bar`, `state-notice` | `SidebarDebugHost.attach(consumer)` gets a small consumer interface instead of the `SidebarApp` class. |
+| Panel UI | none | + `panel.html` (repo root, copied like `sidebar.html`), + `src/panel/main.ts`, + `src/panel/panel-app.{ts,html,css}`, + `src/panel/tabs/{components,timeline,router,store}-tab.{ts,html}` | New Vite input `build/panel`. Registers the shared components from `src/sidebar/components`. |
+| Sidebar UI | `sidebar-app` with tree, inspector, timeline | `sidebar-app` keeps toolbar, search dropdown and `<inspector-view>`, and gets an "Open in Aurelia panel" link. Tree and timeline blocks are removed from its template. | |
+| Types | `src/shared/types.ts` | Additions in §4. No renames of existing types. | |
+
+Manifest additions: the MAIN-world content script (§3.1) and `panel.html` in `web_accessible_resources` (same as `sidebar.html`). `"world": "MAIN"` in `content_scripts` needs Chrome 111+. Set `"minimum_chrome_version": "111"`.
+
+## 3. Page side
+
+### 3.1 Pre-hook (`build/prehook.js`)
+
+```json
+{ "matches": ["<all_urls>"], "js": ["build/prehook.js"], "run_at": "document_start", "all_frames": true, "world": "MAIN" }
+```
+
+It does exactly this, and nothing more:
+- Creates `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, apps, buffer, emit, redux }` unless the hook already exists.
+- Adds capture listeners on `document` for `au-started` and `au-stopped`. It stores `{ aurelia: event.detail, host: event.target, startedAt }` in `apps` and pushes a `HookEvent` into `buffer`. It also handles v1 `aurelia-composed` (sets `version: 1`, no app object).
+- Owns the MAIN-world detection globals (`__AURELIA_DEVTOOLS_DETECTED_VERSION__`, `__AURELIA_DEVTOOLS_DETECTION_STATE__`). Today `detector.ts` sets them in the isolated world, where `devtools.ts`' eval never sees them. It posts `{ source: 'aurelia-devtools-prehook', type: 'detected', version }` through `window.postMessage`, which `detector.ts` turns into the existing `aureliaDetected` runtime message.
+- Installs the Redux DevTools shim (§3.5).
+- Buffer: a ring of 200 `HookEvent`s, oldest dropped. No DOM mutation, no timers, no patches.
+- Opt-out: the meta tag, `<html>` attribute and inline-script flags may not exist yet at `document_start`. The pre-hook therefore re-checks `applyDevtoolsOptOutState` at `DOMContentLoaded` and on every `au-started`. If the page opted out, it removes its listeners, restores any real `__REDUX_DEVTOOLS_EXTENSION__` and deletes the global, so the e2e "global absent" assertion holds after load.
+
+Budget: ≤ 4 KB minified, < 0.5 ms at `document_start`, no work on pages without Aurelia beyond two idle listeners.
+
+### 3.2 Full hook (`build/hook.js`)
+
+`index.ts` changes from "create the global" to "attach to it":
+
+```ts
+const pre = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;            // may be the pre-hook, or undefined (old Chrome, sandboxed frame)
+const { hooks, debugValueLookup } = install(w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__, pre);
+w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(pre ?? {}, hooks, { __au_devtools_installed__: true });
+```
+
+- Roots come from `pre.apps` first. The `$aurelia` scan stays only as a fallback when there is no pre-hook, and for v1.
+- `hooks.Aurelia` (dead today) is replaced by `getApps()`. `installRouterEventTap` uses `di.getByName(app.root.container, 'IEventAggregator')` until `app-timeline-tab` deletes it (its `EventAggregator.publish` patch records router channels; `router-tab` adds its own `subscribe` tap for `navigation` events).
+- The `pre.buffer` contents are **not** replayed into the timeline (decision in `app-timeline-tab` design D10). The buffer holds only `app-started`/`app-stopped`, which no timeline layer shows, and apps are read from `pre.apps`. The buffer stays pull-only and feeds the sidebar's early-events note.
+
+### 3.3 Mangling-safe helpers (`src/hook/di.ts`)
+
+```ts
+export function resolverMap(c: object): Map<unknown, unknown> | undefined;          // finds the Map whose values have $isResolver
+export function getByName(c: object, friendlyName: string): unknown;               // walks c.parent, matches key.friendlyName or key.name
+export function listRegistrations(c: object): Array<{ key: unknown; resolver: unknown }>;
+export function resolverInstance(r: { _state?: unknown }): unknown;                // cached singleton via reserved _state
+export function protoOf(instance: object, ctorName: string): object | undefined;   // walks the prototype chain by constructor.name
+```
+
+Every existing `_resolvers`/`_resolver` read in `install.ts` (`extractDependencies`, `getRegistrationCount`, `getContainerOwnerName`, `extractEnhancedDependencies`, `extractAvailableServices`, `findProvidingContainer`) switches to these helpers. Spec review greps for `_resolvers` (must be 0 hits in `src/hook`).
+
+### 3.4 Identity
+
+`aui-N` from the existing WeakRef registry (`getInstanceId` / `getControllerByInstanceId`) is the only component id in new contracts (`componentId`). `domPath` and `key` stay on existing types for the old sidebar paths and export/import, but new code does not key on them.
+
+### 3.5 Redux shim
+
+- If a real extension is present at `document_start`, wrap it. Otherwise define `window.__REDUX_DEVTOOLS_EXTENSION__` as an accessor whose setter captures a real extension that is injected later, then chain to it. Content-script order between extensions is undefined.
+- `connect(options)` returns a connection that records `{ name: options.name, init, send, subscribe listeners }` in `pre.redux.connections` and forwards every call to the real connection if there is one.
+- `store.ts` in the full hook uses the recorded `subscribe` listener to send `JUMP_TO_STATE` / `RESET` (capabilities §6).
+
+## 4. Contracts (`src/shared/types.ts` additions)
+
+Only what the seven features need. All fields are JSON-safe, and values pass through the existing `sanitizeForTransport`.
+
+```ts
+// --- envelope for pushed data (hook -> contentscript -> UI)
+export type HookEventKind =
+  | 'app-started' | 'app-stopped'
+  | 'tree-changed'                       // payload: { added: string[]; removed: string[] } (componentIds)
+  | 'property-changed'                   // payload: Omit<PropertyChangeRecord, 'componentKey'> & { componentId: string }
+  | 'timeline'                           // payload: TimelineRow
+  | 'navigation'                         // payload: RouterNavigationEvent
+  | 'store-action'                       // payload: StoreActionRecord
+  | 'picked';                            // payload: PickedPayload (overlay-highlight-and-reveal)
+export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
+export interface HookBatchMessage { source: 'aurelia-devtools-hook'; v: 1; events: HookEvent[]; dropped: number }
+export interface RuntimeHookBatch { type: 'au-devtools:events'; batch: HookBatchMessage }   // contentscript -> UI
+
+// --- UI <-> UI (same tab)
+export interface SelectMessage { type: 'au-devtools:select'; tabId: number; componentId: string; origin: 'panel' | 'sidebar' }
+export interface OpenPanelMessage { type: 'au-devtools:open-panel'; tabId: number; componentId?: string }
+
+// --- components (feature 3)
+export interface ComponentNode {
+  componentId: string;                   // aui-N
+  name: string;                          // definition.name
+  kind: 'custom-element' | 'custom-attribute' | 'template-controller' | 'synthetic';
+  containerless: boolean;
+  inShadowRoot: boolean;
+  appIndex: number;
+  children: ComponentNode[];
+}
+export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }
+
+// --- overlay (feature 4)
+export interface HighlightRequest { componentId: string | null; label?: boolean }   // null clears
+export interface PickedPayload { componentId: string }                              // 'picked' event
+
+// --- timeline (feature 5)
+export type TimelineLayer = 'events' | 'event-bus' | 'lifecycle' | 'navigation';
+export interface TimelineRow {
+  id: string; layer: TimelineLayer; t: number; duration?: number;
+  title: string;                          // 'click', 'counter:changed', 'navigation-end' (router channel without 'au:router:'), 'activate'
+  componentId?: string; componentName?: string;
+  payload?: unknown;                      // sanitized
+  seq: number;                            // strictly increasing, for getTimeline(sinceSeq) catch-up
+  detail?: Record<string, string | number | boolean | null>;   // Event-section fields: target, handler, channel, subscribers, instructions, trigger, id, error, from, to
+}
+export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
+export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig }
+
+// --- router (feature 6)
+export interface RouteNodeInfo {
+  path: string; finalPath: string; component: string | null;
+  params: Record<string, string>; queryParams: Record<string, string>;
+  data: unknown; title: string | null; active: boolean; children: RouteNodeInfo[];
+}
+export interface RouterSnapshot {
+  status: 'ok' | 'no-router' | 'unsupported';   // unsupported: router-direct, v1
+  current: { path: string; url: string; title: string | null } | null;
+  tree: RouteNodeInfo | null;
+  isNavigating: boolean;
+}
+export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string }
+
+// --- store (feature 7)
+export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state: unknown }
+export interface StoreSnapshot { status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[] }
+```
+
+Existing `TimelineEvent`, `EventInteractionRecord`, `RouteSnapshot` and `ComponentTreeNode` stay for the current sidebar paths. Each new tab uses the new types. Old types are deleted only by the change that removes their last user (for example, `app-timeline-tab` removes the per-component timeline and then `EventInteractionRecord` if it is unused).
+
+### 4.1 Hook methods (pull)
+
+Added to `AureliaHooks` as optional members:
+
+| Feature | Methods |
+|---|---|
+| 1 | `getApps(): { version: 1 \| 2; host: string; startedAt: number }[]`, `setStreaming(on: boolean): void` |
+| 3 | `getComponentTreeV2(): ComponentTreeSnapshot`, `watchComponent(id) / unwatchComponent(id)` (subscribe through `vm.$observers`), `setPropertyById(id, name, value)` |
+| 4 | `highlight(req: HighlightRequest)`, `startPicker() / stopPicker()`, `getPickedComponentId(): string \| null`, `getComponentHost(id)`, `getComponentType(id)` |
+| 5 | `configureTimeline(cfg?: Partial<TimelineConfig>): TimelineConfig` (no argument reads the config), `getTimeline(sinceSeq?: number): TimelineSnapshot`, `clearTimeline(): true` |
+| 6 | `getRouterSnapshot(): RouterSnapshot`, `routerLoad(path: string): Promise<boolean>` (the UI polls the result via snapshot) |
+| 7 | `getStoreSnapshot(name?: string): StoreSnapshot`, `storeJumpTo(name, index)`, `storeReset(name)` |
+
+Eval rules: arguments are always embedded with `JSON.stringify`. Every call is wrapped in `try` and returns a typed error object (`{ error: string }`) rather than throwing, so each section can show its own Retry. UI code never evaluates strings that came from the page.
+
+## 5. Event streaming
+
+```
+MAIN world                         ISOLATED world               extension pages (same DevTools window)
+hook.stream.emit(e) --batch--> window.postMessage ----> contentscript.ts ----> chrome.runtime.sendMessage
+ (ring buffer, flush 100 ms     {source:'aurelia-devtools-hook'}  checks source + v,        {type:'au-devtools:events'}
+  or 50 events)                                                   forwards unchanged       -> SidebarDebugHost.onRuntimeMessage
+                                                                                               filters sender.tab.id === inspectedWindow.tabId
+                                                                                               and sender.frameId === 0
+```
+
+Decisions:
+- **Push transport: `window.postMessage` -> content script -> `runtime.sendMessage`.** This reuses the existing forwarder path, needs no background relay and no ports, and the MV3 service worker can sleep. `postMessage` uses structured clone with defined cross-world semantics. Today's `CustomEvent` `detail` forwarding (`aurelia-devtools:interaction|property-change|tree-change`) keeps working until the change that replaces each event deletes it.
+- **Tab filter is mandatory.** `runtime.sendMessage` from a content script reaches every extension page, including the DevTools of other tabs. `onRuntimeMessage` must drop messages where `sender.tab.id !== chrome.devtools.inspectedWindow.tabId`. This is a latent bug today. Top frame only: `frameId === 0` (shortcut: iframes are not inspected, and the upgrade is per-frame hook injection via `eval(..., { frameURL })`).
+- **Streaming is gated.** The hook only posts when `setStreaming(true)` is set. `devtools.ts` is the only caller: it tracks the panel's and the sidebar pane's `onShown`/`onHidden`, dispatches `au-devtools:visibility` to both windows, and calls `setStreaming(panelVisible || sidebarVisible)` when that value changes and after each hook (re)install (controller-component-tree D0). The panel and sidebar windows never call it. When streaming is off, events stay in the ring buffer and the UI catches up with `getTimeline(sinceSeq)` (pull) when it is shown again. `seq` gaps or `dropped > 0` make the UI show "N events dropped".
+- **Polling that remains:** the detection poll (2 s) runs only until detected, then stops. The picker poll is replaced by a `picked` event (`stream.emit('picked', { componentId })`). Exception: when streaming is unavailable (no `setStreaming`, or it fails), `SidebarDebugHost` pulls `getPickedComponentId()` every 250 ms, only while the picker is active (overlay-highlight-and-reveal D4). The property poll (500 ms) is replaced by `property-changed` push from `$observers` subscriptions, with the poll kept as a fallback when `watchComponent` returns false (v1, plain fields without observers).
+- **Upgrade path, not built now:** if message volume or SW lifetime becomes a problem, switch to a long-lived `runtime.connect` port from the content script, relayed by the background via `tabId`. The envelope (`HookBatchMessage`) stays the same, so only `contentscript.ts` and `onRuntimeMessage` change.
+
+### 5.1 Selection sync
+
+- Panel -> Elements: `inspect(hook.getComponentHost(id))` when "follow selection" is on. The sidebar already follows `$0`, so it follows the panel for free.
+- Elements -> panel: the panel subscribes to `chrome.devtools.panels.elements.onSelectionChanged` itself (available in any devtools extension page) and maps `$0` to `componentId` with a pull call.
+- Sidebar "Open in Aurelia panel": `runtime.sendMessage<OpenPanelMessage>`. `devtools.ts` calls `panel.show()` if it exists (Chrome 140+). The panel receives the same message and calls `selectComponent(componentId)` (controller-component-tree design 13), which fills the inspector and selects, reveals and focuses the tree row. On older Chrome the link only preselects and shows "Switch to the Aurelia tab".
+- `SelectMessage` is used only where the two paths above do not apply (for example, a selection in the panel while follow is off). Both receivers filter on `tabId`.
+
+## 6. Performance budgets
+
+| Item | Budget | Check |
+|---|---|---|
+| Pre-hook size / startup | ≤ 4 KB min; < 0.5 ms; 0 patches | Build size assert in a unit test on `dist/build/prehook.js`; e2e timing via `performance.now()` around the script is optional |
+| Hook with DevTools closed | Not installed | e2e: `__au_devtools_installed__` is undefined before the hook is injected |
+| Patched functions when not recording | One boolean check, no allocation | Jest: call the patched fn N times with recording off and assert the buffer is empty and the original was called once per call |
+| Tree snapshot | ≤ 50 ms page time for 1,000 controllers; payload ≤ 1 MB | Jest perf smoke on a synthetic tree (loose bound, ≤ 200 ms in CI) |
+| Selection -> inspector visible | ≤ 150 ms on the fixture | e2e |
+| Live property update latency | ≤ 500 ms (roadmap) | e2e |
+| Push batches | ≤ 10 msgs/s, ≤ 50 events each, ≤ 256 KB each; ring buffer 500 (setting) in hook, 200 in pre-hook | Jest on `stream.ts` |
+| UI | Tree re-render of 500 rows within one frame (16 ms) for incremental updates; virtualisation is out of scope (roadmap) | Manual for now |
+| Hidden UI | No timers running while the panel/pane is hidden | Jest on panel-app with a fake host |
+
+## 7. Aurelia v1 compatibility
+
+- v1 keeps today's paths: DOM scan via `element.au`, the existing inspector sections, and `aurelia-composed` detection (now also seen by the pre-hook).
+- Every new hook method checks the version first. v1 returns `status: 'unsupported'` (router), `status: 'none'` (store) or the old data shape (tree via the existing `getComponentTree` adapted to `ComponentTreeSnapshot`, since an adapter is cheaper than two tree renderers).
+- New tabs show "Not supported in this version" as `.empty.small` for v1 (design-constraints §7). The Timeline tab supports only the Navigation layer for v1 (the existing `history` wrap); other layers are disabled with a note.
+- `store-v1` / aurelia-store v1 get no UI in this iteration, but the shim records their connections already (they call `send` per dispatch). That makes the follow-up change mostly UI work.
+- Regression guard: existing v1 unit tests stay green. There is no v1 fixture app. Adding one is out of scope and is noted as a risk.
+
+## 8. Testing strategy
+
+**Jest (`npx jest --config jest.config.mjs`, jsdom), the per-change gate:**
+- New hook modules are pure functions over fakes. `di.ts` uses a fake container whose `Map` values have `$isResolver`, and `_state` on a resolver. `tree.ts` uses jsdom elements, comment nodes and an attached `shadowRoot` with fake `$au` controllers. `timeline.ts` patches a fake `ListenerBinding`-named prototype and checks the recording flag. `store.ts` and the shim use a fake `__REDUX_DEVTOOLS_EXTENSION__` and test chaining, `JUMP_TO_STATE` and installing after a late setter. `stream.ts` tests the ring cap, `dropped` count and batch flush with fake timers.
+- Pre-hook: run the built module in jsdom, dispatch `au-started` with a `detail` and assert `apps`. Test opt-out removal at `DOMContentLoaded`.
+- UI: shared components (`tree-view` keyboard, `split-pane` keyboard, `tab-bar`) tested like `property-list.spec.ts`. `SidebarDebugHost` tests cover eval strings (`inspect(...)`, `JSON.stringify` args) and the `tabId`/`frameId` filter.
+- Tokens: a unit test parses `tokens.css` and asserts 4.5:1 for text tokens in both themes.
+- Baseline 244 must stay green in every change. Each change adds its tests, and none delete existing ones without replacing them.
+
+**Playwright (`e2e/`, production fixture build, so mangling is exercised by default):**
+- Pre-hook tests: open the fixture with no DevTools and assert the global, `apps.length === 1`, the `?hideProp` variant and the opt-out variants.
+- Full-hook tests: add a helper `injectHook(page)` = `page.addScriptTag({ path: 'dist/build/hook.js' })`, which simulates the DevTools eval in the MAIN world. Then call hook methods through `page.evaluate`. This tests the contract of §4.1 without driving DevTools.
+- UI tests: load `chrome-extension://<id>/panel.html` and `sidebar.html` directly (as `sidebar.spec.ts` does) and drive state through the view-model. Roles, focus order, states and both themes are checked with no screenshots.
+- Fixture additions, owned by the change that first needs them: containerless CE, `if`/`repeat` and shadow-DOM CE (feature 3), `@aurelia/router` routes (6), `@aurelia/state` store (7), `?hideProp` and opt-out query flags (1).
+- Known gap: real DevTools <-> page wiring (`inspectedWindow.eval`, `panel.show`, `onSelectionChanged`) is not e2e-testable in Playwright. It is covered by unit tests with a `chrome` mock and a manual checklist per change.
+
+## 9. Order and dependencies
+
+```
+main-world-early-hook ──┬──> controller-component-tree ──> overlay-highlight-and-reveal ──> app-timeline-tab ──> router-tab ──> state-store-tab
+aurelia-panel-shell ────┘          (needs both)                (needs tree ids + panel)      (needs 1, 2)         (1, 2, 5)     (1, 2, 5)
+```
+
+Recommended implementation order:
+1. `main-world-early-hook` and `aurelia-panel-shell` in parallel (no shared files except `manifest.json`, `vite.config.mjs`, `package.json` build script and `types.ts` additions; merge order: hook first).
+2. `controller-component-tree`
+3. `overlay-highlight-and-reveal`
+4. `app-timeline-tab`
+5. `router-tab`
+6. `state-store-tab` (may slip to the next iteration)
+
+Notes:
+- `overlay-highlight-and-reveal` goes after the tree because the picker "focuses the tree row" and containerless rects need `controller.nodes` from the tree registry. It could run in parallel with the timeline if staffed. Its `picked` push needs `stream.ts` before it is applied, so `stream.ts` cannot be owned by `app-timeline-tab`. Timeline and route rows highlight through its shared `highlight-source` attribute, not by calling `highlight` directly.
+- Timeline Navigation rows come only from `app-timeline-tab`'s `EventAggregator.publish` patch. `router-tab` emits the `navigation` `HookEventKind` from its own `subscribe` tap for Router History and writes no Timeline rows, so each router event gives one row. `router-tab` goes after `app-timeline-tab` because the timeline deletes `installRouterEventTap`.
+- The push path (`stream.ts`, `setStreaming`, the content-script forwarder and the filtered receiver) is built by `controller-component-tree`, its first consumer. Later changes only call `emit`.
+- Shared-file hot spots, which should be touched by one change at a time: `install.ts`, `types.ts`, `sidebar-debug-host.ts`, `manifest.json`, `vite.config.mjs`. Each change appends to `types.ts` in its own block, commented with the change id.
+
+## 10. Drift checklist (Architect review of every change's specs and diff)
+
+- [ ] No `_resolvers`, `_resolver`, `hooks.Aurelia` reads, `[au-started]` selectors, or `globalThis.ListenerBinding` lookups in new or touched code.
+- [ ] Page-side access uses only the members in §1.4. A namecache name is always read together with the long name (`x._scope ?? x.s`).
+- [ ] New UI <-> hook calls are methods on the hook object, typed in `types.ts`, with `JSON.stringify` args and `{ error }` results.
+- [ ] New pushed data uses `HookEvent` / `HookBatchMessage`. Receivers filter on `tabId` and `frameId`.
+- [ ] Nothing new runs while DevTools is closed, except pre-hook listeners. Patches no-op when not recording.
+- [ ] `chrome.*` is called only in `sidebar-debug-host.ts` and `devtools.ts`.
+- [ ] The inspector is one element used by both surfaces. Tokens come from `tokens.css` only.
+- [ ] v1 path either works as before or shows "Not supported in this version".
+- [ ] Jest is green (≥ 244 plus new tests). The e2e for the change's acceptance criteria is added. No source changes outside the change's declared files without a note.
+
+## 11. Risks and open questions
+
+| Risk | Mitigation / owner |
+|---|---|
+| `panel.show()` needs Chrome 140. Older versions cannot switch panels programmatically. | The fallback hint in §5.1 is acceptable. PO should confirm. |
+| The pre-hook runs on every page and frame. Bugs there affect all browsing. | Keep it ≤ 4 KB, wrap everything in try/catch, no patches, and an e2e on a non-Aurelia page asserting no console errors. |
+| Redux shim conflicts with the real Redux DevTools extension (injection order). | Accessor-based chaining (§3.5) with a unit test for both orders. |
+| Opt-out can only be checked after parse, so the global briefly exists on opted-out pages. | It is deleted at `DOMContentLoaded`. Document this in README "Opting out". |
+| There is no v1 fixture, so v1 regressions are only caught by unit tests. | Accepted for this iteration (roadmap defers v1 parity). |
+| `install.ts` is a 3.9k-line hot spot, which causes merge conflicts between changes. | Sequential order in §9. New logic lives in sibling modules. |

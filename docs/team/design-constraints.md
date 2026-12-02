@@ -1,0 +1,186 @@
+# Design constraints: Aurelia DevTools UI
+
+Owner: UI/UX. Status: binding for all UI work in the rebuild. Changes to this file need a note in the PR/change that touches UI.
+
+Scope: the existing Elements sidebar (`src/sidebar/*`) and the new top-level **Aurelia** DevTools panel. Reference product: Vue DevTools (v7 / "next"): top-level panel, split pane (tree | inspector), feature tabs (Components, Timeline, Router, Pinia), hover highlight, search, settings.
+
+---
+
+## 1. Audit of the current sidebar
+
+What exists (sidebar-app.html/.css/.ts, property-list):
+
+| Area | State today | Verdict |
+|---|---|---|
+| Host | `chrome.devtools.panels.elements.createSidebarPane('Aurelia')` only | Keep, but too narrow for tree + timeline + router + store |
+| Layout | Single column: sticky 26px toolbar, collapsible "Components" tree block, then the inspector as stacked collapsible sections | Tree and inspector compete for one scroll; tree pushes inspector off screen on big apps |
+| Toolbar | picker, search (dropdown results), "follow Elements selection" toggle, version label | Good, DevTools-native density |
+| Inspector sections | Bindables, Properties, Context, Controller, Custom attributes, Lifecycle, Computed, DI, Route, Slots, Template, Evaluate, Timeline | Timeline is global, but lives inside the per-component inspector: wrong level |
+| Tokens | Neutral + syntax tokens on `:root`, `.dark`/`.light` classes from `chrome.devtools.panels.themeName`, `prefers-color-scheme` fallback | Good base. Dark block is duplicated (`:root.dark` and the media query); keep both in sync or generate one from the other |
+| Density | 12px UI / 11px code, 20px rows, 2px radius | Matches DevTools. Keep |
+| States | notices for invalidated / checking / not found / disabled; "select an element" empty; `.empty.small` per section | Good coverage. Missing: loading inside tree/inspector, stale-data, per-section error |
+| Keyboard | Tree: Enter/Space select, ArrowLeft/Right collapse/expand. Search: Up/Down/Enter/Escape | Tree lacks ArrowUp/Down, Home/End, type-ahead; every `treeitem` has `tabindex=0` (one tab stop per node); `aria-expanded` missing on treeitems |
+| A11y | `role=toolbar/tree/treeitem/listbox/option/alert`, `aria-pressed`, `aria-expanded` on sections, `:focus-visible` magenta outline, reduced-motion for recording dot | Solid. Search input should be `role=combobox` + `aria-controls` + `aria-activedescendant`; `--text-faint` (#80868b) is ~3.6:1 on white and ~4.4:1 on #202124: below AA for 11-12px text |
+| Highlight | Only the picker adds a page CSS class outline (`.aurelia-picker-highlight`) | No hover-to-highlight from tree rows; class-based outline mutates page DOM/layout |
+| Settings | `localStorage` for follow-selection and expanded sections | No settings UI |
+| Narrow widths | `min-width:0` + ellipsis on names, `overflow-x:hidden` | OK down to ~240px; no layout switch |
+
+---
+
+## 2. Layout decision
+
+Two surfaces, one codebase, one component library:
+
+1. **Aurelia panel (new, primary)**: `chrome.devtools.panels.create('Aurelia', ...)`. Full feature set: Components, Timeline, Router, Store, (later) Settings.
+2. **Elements sidebar (kept, secondary)**: inspector for `$0` only. No tabs, no tree split, no timeline. It is the "what is this element" quick view.
+
+Rules:
+- Both surfaces render the **same inspector component** (extract from `sidebar-app` into a custom element). No forked markup.
+- Global features (Timeline, Router, Store) live only in the panel. Remove Timeline from the per-component inspector once the panel ships.
+- Selection is shared: selecting in the panel tree reveals in Elements (`inspect()`), and Elements `$0` selects in the panel tree when "follow selection" is on.
+- One page `.html` per surface (`sidebar.html`, `panel.html`), one CSS token file shared by both.
+
+### 2.1 Panel shell (wide, >= 720px)
+
+```
++----------------------------------------------------------------------------------+
+| [Au] Components  Timeline  Router  Store              v2.0.0  [pick][hl][gear]   | <- tab bar 26px
++---------------------------------+-+----------------------------------------------+
+| [ Find component...      ] [ref]| | <my-app> > <user-list> > <user-card>  [<>][{}]| <- pane toolbars 26px
++---------------------------------+ +----------------------------------------------+
+| v my-app                        |:| > Bindables                               3  |
+|   v au-viewport                 |:| v Properties                                 |
+|     v user-list                 |:|     user: {id: 4, name: "Ana"}               |
+|       > user-card       attr    |:|     isEditing: false                         |
+|       > user-card               |:| > Lifecycle                                  |
+|   > nav-bar                     |:| > Dependencies (DI)                          |
+|                                 |:| > Template / bindings                        |
+|                                 |:| > Evaluate                                   |
+|                                 |:|                                              |
++---------------------------------+-+----------------------------------------------+
+ left: tree, default 35%, min 200px     ^ splitter 1px line, 5px hit area, keyboard-resizable
+```
+
+### 2.2 Panel shell (narrow, < 720px): stacked, splitter becomes horizontal
+
+```
++--------------------------------------------+
+| [Au] Components Timeline Router Store [⋯]  |  <- overflow tabs into a menu
++--------------------------------------------+
+| [ Find component...            ] [ref]     |
+| v my-app                                   |
+|   v user-list                              |
+|     > user-card                            |  tree: default 40% height, min 96px
++==================== splitter ==============+
+| <user-card>                     [<>][{}]   |
+| v Properties                               |
+|     user: {id: 4, ...}                     |
++--------------------------------------------+
+```
+
+### 2.3 Other tabs (same shell, same split)
+
+```
+Timeline                                         Router / Store
++--------------------------+-------------------+ +-------------------------+--------------------+
+| [rec][clear] [filter...] | Event detail      | | Routes / store tree     | Selected route /   |
+| layers: Events Nav Life. |  type, target,    | |  / (home)          *    |  state slice,      |
+| 12:01:03.120 click  btn  |  payload, vm link |  |  /users/:id            |  params, actions,  |
+| 12:01:03.190 nav /users  |                   | |  /settings              |  history (store)   |
++--------------------------+-------------------+ +-------------------------+--------------------+
+```
+
+### 2.4 Elements sidebar (narrow by nature, 200-400px)
+
+```
++-----------------------------------+
+| [pick] [Find...      ] [follow] v2|
++-----------------------------------+
+| <user-card>  custom element [<>]{}|
+| v Bindables                       |
+| v Properties                      |
+| > ...                             |
+| Open in Aurelia panel ->          |   <- link instead of tree/timeline
++-----------------------------------+
+```
+
+---
+
+## 3. Visual language
+
+- **Tokens only.** All colours, fonts, sizes, row height, radius come from custom properties in `src/sidebar/sidebar-app.css` (move to a shared `tokens.css` when the panel lands). No literal colours in component CSS. No Tailwind, no UI kit, no icon font.
+- **Accent:** Aurelia magenta (`--accent`, `--accent-text`, `--bg-selected`) is the only accent. Use it for: selection, focus ring, active tab underline, primary action, recording-adjacent emphasis. Never for body text, never for large fills.
+- **Status colours** only `--danger` and `--ok` (add `--warn` if a feature needs it, defined for both themes). Do not reuse syntax colours as status.
+- **Syntax colours** (`--syntax-*`) are for values/code only, matching DevTools console.
+- **Themes:** light and dark are both mandatory for every new token and every screen. Source of truth is `chrome.devtools.panels.themeName` (`.dark`/`.light` on `<html>`), `prefers-color-scheme` is the fallback. Test every change in both.
+- **Contrast:** WCAG AA (4.5:1) for all text, 3:1 for icons and focus ring. Fix `--text-faint` before using it for anything readable (e.g. light `#6b7075`, dark `#9aa0a6`); keep it for decoration only until then.
+- **Icons:** inline SVG, 12-14px, `currentColor`, `aria-hidden="true"`, with `aria-label`/`title` on the button.
+- **Motion:** none beyond instant state changes; any animation guarded by `prefers-reduced-motion`.
+
+## 4. Density and sizing
+
+| Token / rule | Value |
+|---|---|
+| UI font | `--size-ui` 12px, system-ui |
+| Code font | `--size-code` 11px, Menlo/Consolas |
+| Row height | `--row` 20px (tree, properties, timeline, search results) |
+| Toolbar / tab bar | 26px, `--bg-toolbar`, 1px `--divider` bottom |
+| Indent per tree level | 12px, max visual indent 16 levels then stop indenting (show depth in tooltip) |
+| Radius | `--radius` 2px; no shadows except popovers |
+| Hit targets | >= 20x20px for icon buttons (DevTools norm; pointer devices only) |
+| Splitter | 1px visible line, 5px hit area |
+
+No cards, no rounded panels, no padding-heavy layouts. It must read as a native DevTools panel.
+
+## 5. Interaction constraints
+
+- **Hover highlight:** hovering (or keyboard-focusing) a tree row, a search result, or a timeline row with a target highlights the element on the page with an **overlay** (absolutely positioned box + name/size label in magenta), not a class on the page element. Clears on mouseleave/blur and when the panel hides. Toggle in toolbar ("hl") and in settings.
+- **Picker:** same overlay; Escape cancels; click selects and focuses the tree row.
+- **Search:** filters the tree in place in the panel (matches highlighted, ancestors kept, others hidden); in the sidebar it stays a dropdown. `Ctrl/Cmd+F` focuses search when focus is inside the panel. Debounce 150ms.
+- **Selection:** one selected node per tab; persists across tree refresh by component id; if the node disappears, show the stale state (see 7).
+- **Breadcrumb** above the inspector, each crumb selectable.
+- **Settings** (gear): follow Elements selection, hover highlight on/off, theme override (auto/light/dark), show custom attributes in tree, timeline buffer size. Stored via `localStorage` in the extension page, wrapped in try/catch with defaults.
+
+## 6. Keyboard and a11y
+
+Tree (WAI-ARIA tree pattern), mandatory:
+- Roving tabindex: exactly one `treeitem` has `tabindex=0`, the rest `-1`.
+- Up/Down move, Right expands or moves to first child, Left collapses or moves to parent, Home/End, type-ahead on node name, Enter/Space select, `*` expands siblings optional.
+- `aria-expanded` on expandable treeitems, `aria-level`, `aria-selected`, `aria-setsize`/`aria-posinset` when virtualised.
+
+Global:
+- Tabs: `role=tablist/tab/tabpanel`, Left/Right between tabs, Ctrl+[ / Ctrl+] optional.
+- Splitter: `role=separator` + `aria-orientation` + `aria-valuenow`, Left/Right (or Up/Down) resize by 16px, double-click/Enter resets.
+- Search: `role=combobox`, `aria-controls`, `aria-activedescendant` (sidebar dropdown); Escape clears then blurs.
+- Every icon-only button has `aria-label`; toggles use `aria-pressed`.
+- Visible `:focus-visible` ring (existing 2px magenta) on every focusable element; never `outline: none` without replacement.
+- Live regions: status changes (connected, recording started, tree refreshed with N components) via one polite `aria-live` region; errors `role=alert`.
+- Full keyboard path: open panel -> search -> pick result -> inspect -> edit value -> Escape back, with no mouse.
+
+## 7. States (every view must define all of these)
+
+| State | Pattern |
+|---|---|
+| Detecting | centered `.notice` "Looking for Aurelia...", `aria-live=polite`, shown only after 300ms to avoid flicker |
+| Not detected / disabled / extension reloaded | existing `.notice` copy; panel tabs hidden |
+| Empty | one-line `.empty` text saying what to do ("Select a component in the tree or pick one on the page") |
+| Loading (tree, inspector section, router, store) | keep old content, dim to 60% + thin top progress bar in `--accent`; never blank the view; no spinners in rows |
+| Partial / unsupported | "Not available for Aurelia 1" (or for this feature) as `.empty.small` in the section, not hidden silently |
+| Stale | selected node gone after navigation: keep inspector, show header note "Component was detached" + "Select parent" |
+| Error | per-section inline `.notice-error` with message and "Retry"; never a global error for one failing section |
+| Large data | tree virtualised above ~500 rows; property values truncated with "show more"; timeline capped by buffer setting |
+
+## 8. Narrow widths
+
+- Sidebar: must work at 200px. Toolbar order of collapse: version label hides first, then follow toggle moves into overflow; search always visible.
+- Panel: < 720px stacks (2.2); < 400px tab labels collapse to overflow menu, inspector actions collapse into a menu.
+- Names ellipsize with full name in `title`; values wrap only in expanded view.
+- No horizontal page scroll anywhere; long trees scroll horizontally inside the tree pane only.
+- Use container queries on the pane, not viewport media queries, so the same component adapts in sidebar and panel.
+
+## 9. Implementation guardrails
+
+- Aurelia 2 custom elements, registered in `src/sidebar/main.ts` (or the panel's main), template logic via getters (see CLAUDE.md).
+- Shared pieces to build once: `split-pane`, `tab-bar`, `tree-view` (roving tabindex, virtualisation), `inspector` (sections), `property-list` (exists), `state-notice`.
+- Only `sidebar-debug-host.ts` (and a panel equivalent) touch `chrome.*`.
+- e2e: each new view gets a Playwright check for light + dark screenshot-free assertions (roles, focus order, states), plus keyboard path in section 6.

@@ -1,0 +1,134 @@
+# Roadmap: iteration 1 (Vue-DevTools-class features for Aurelia)
+
+Owner: Project Owner. Inputs: `docs/team/aurelia-capabilities.md` (Inspector), `docs/team/design-constraints.md` (UI/UX), README.md, TODO.md, `src/sidebar`, `src/hook`.
+Status: decided. Each feature id is the OpenSpec change name. Local only: no push, no PR, no publish.
+
+## Architecture decision (UI placement)
+
+Add a top-level **Aurelia** DevTools panel (`chrome.devtools.panels.create`, new `panel.html`) as the primary surface, with tabs Components, Timeline, Router, Services, Store. Keep the existing **Elements sidebar** as a quick `$0` inspector only (no tree split, no timeline), with an "Open in Aurelia panel" link. Both surfaces are Aurelia 2 apps from the same codebase and render the **same inspector custom element**, which is extracted from `sidebar-app`, not forked. The two surfaces share one token stylesheet and keep selection in sync through the existing background/devtools message bridge.
+
+On the page side, a small **MAIN-world content script at `document_start`** (pre-hook) captures `au-started`/`au-stopped`, buffers early events and installs the Redux-DevTools shim. The existing `install.ts` hook attaches to it instead of being the first code in the page. Hook code relies only on members that survive production mangling: public Controller API, the namecache short names, `Resolver._state`, `constructor.name`, and DI lookup through interface `friendlyName`.
+
+Why: one column cannot hold tree, inspector, timeline, router and store (see the audit in design-constraints §1). Global features belong in a global panel. Late injection through `inspectedWindow.eval` breaks detection, the router tap, listener patching and the store shim (capabilities §0.4, §12), so it has to be fixed first.
+
+## What already exists (not re-specified)
+
+The following already exist: the component tree via a DOM scan, the property inspector with edit, bindables, custom attributes, computed, DI, lifecycle, slots, template and bindings sections, expression evaluation, search dropdown, picker, follow-Elements selection, an in-inspector event timeline, export/import of debugging sessions, v1+v2 detection, light/dark themes, opt-out flags, and the `aurelia-devtools-panel-*` plugin event bridge. This iteration fixes or upgrades these and does not rebuild them.
+
+## Features (in build order)
+
+### 1. `main-world-early-hook` (P1)
+Vue equivalent: `__VUE_DEVTOOLS_GLOBAL_HOOK__` injected before app boot.
+Rationale: foundation for everything else. It fixes defects 1, 2, 3, 6 and 7 from capabilities §12: dead router tap, empty DI in prod, `[au-started]` selectors, late injection.
+Acceptance:
+- `manifest.json` has a content script with `"world": "MAIN"` and `run_at: "document_start"`. On the fixture page, `page.evaluate(() => !!window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__)` is true before any DevTools window is opened.
+- The hook records every app from the `au-started` event: `hook.apps.length === 1` on the fixture, including when the fixture sets `refs.hideProp = true` (test variant via query flag).
+- `detector.ts`, `contentscript.ts` and `devtools.ts` no longer use `[au-started]` attribute selectors. The extension icon switches to the coloured v2 icon on the fixture (existing detection e2e stays green).
+- DI lookup by `friendlyName` returns the `IEventAggregator` instance on the fixture production build (`vite build && preview`, which is what e2e already serves). No code path reads `_resolvers`/`_resolver`.
+- Opt-out flags (`__AURELIA_DEVTOOLS_DISABLED__`, meta, html attribute) still prevent hook installation (e2e asserts the hook global is absent).
+- 244 existing unit tests still pass. New unit tests cover the DI-by-name helper and the event-buffer cap.
+
+### 2. `aurelia-panel-shell` (P1)
+Vue equivalent: the Vue DevTools top-level panel with feature tabs and split pane.
+Rationale: the layout foundation for the Timeline, Router and Store tabs. It extracts the shared inspector.
+Acceptance:
+- DevTools shows an "Aurelia" panel. `chrome-extension://<id>/panel.html` loads in Playwright with a debug host (like `sidebar.html` today) and renders `role=tablist` with tabs Components, Timeline, Router, Services, Store. Left/Right arrows move between tabs, and `aria-selected` follows.
+- Components tab: tree pane left and inspector right, separated by a `role=separator` splitter with `aria-valuenow`. Arrow keys resize it by 16px and Enter resets it. At pane width < 720px the layout stacks vertically, checked by resizing the viewport and asserting the layout changes through a container query.
+- The inspector is one custom element used by both `sidebar.html` and `panel.html`. A Playwright check finds the same element tag in both.
+- The Elements sidebar no longer renders the tree or timeline sections. It shows an "Open in Aurelia panel" link and still works at 200px width with no horizontal scroll (`scrollWidth <= clientWidth`).
+- Every view has the state notices: detecting (after 300ms), not detected, disabled, empty and per-section error with Retry. One `aria-live=polite` region announces status.
+- Both themes: with `.light` and with `.dark` on `<html>`, text tokens meet 4.5:1, asserted via computed colours in a unit test of the token values. `--text-faint` is fixed and the duplicated dark block is merged.
+- Gear opens settings for follow selection, hover highlight on/off and theme override, persisted with try/catch-wrapped `localStorage`.
+
+### 3. `controller-component-tree` (P1)
+Vue equivalent: the Components tree plus inspector with live state editing.
+Rationale: the core feature. Today's DOM scan misses containerless components, template controllers and shadow DOM, and live property watchers never attach (defects 4, 6 and 8).
+Acceptance:
+- The tree is built from `controller.children` and `$au` refs on elements **and comment nodes**, including shadow roots. On the fixture (extended with a containerless CE, an `if`/`repeat` and a shadow-DOM CE), each appears as a node in the panel tree with the correct parent.
+- Node ids come from the `aui-N` WeakRef registry. Selection survives a refresh and a sibling insertion, and a removed selected node shows the "Component was detached" stale header.
+- The tree follows the WAI-ARIA pattern: roving tabindex (exactly one `treeitem[tabindex="0"]`), Up/Down/Left/Right/Home/End, type-ahead, `aria-expanded`, `aria-level`, `aria-selected`.
+- In the panel, search filters the tree in place: matches are marked, ancestors are kept and non-matches are hidden, with a 150ms debounce. Ctrl/Cmd+F focuses it. The sidebar search becomes `role=combobox` with `aria-activedescendant`.
+- Live update: clicking the fixture counter's increment button updates the displayed `count` in the inspector within 500ms without manual refresh, using `vm.$observers[prop].subscribe`. Editing `count` in the inspector updates the page text, using `$observers[prop].setValue` when present.
+- The tree updates when components are added or removed (toggle an `if` in the fixture) without a manual refresh.
+
+### 4. `overlay-highlight-and-reveal` (P1)
+Vue equivalent: hover-to-highlight, the component picker and "scroll to / open in editor (Sources)".
+Rationale: high value, high feasibility, and it replaces the picker that mutates page CSS.
+Acceptance:
+- Hovering or keyboard-focusing a tree row, search result or timeline row with a target shows a fixed-position overlay in a closed shadow root on the page, with the component name and size. The page element's `className` is unchanged (asserted in Playwright).
+- Containerless and synthetic components are highlighted through the `Range` bounding rect of `controller.nodes`, and the overlay box is non-zero for the fixture containerless CE.
+- The overlay clears on mouseleave, on blur and when the panel hides. The settings toggle disables it.
+- The picker uses the same overlay. Escape cancels, and click selects and focuses the tree row.
+- Inspector actions: "Reveal in Elements" calls `inspect(host)` and "Open in Sources" calls `inspect(definition.Type)`. Unit tests assert the eval strings, and the hook exposes `getComponentType(id)`.
+
+### 5. `app-timeline-tab` (P2)
+Vue equivalent: the Timeline with layers for mouse/keyboard events, component events, lifecycle and router.
+Rationale: there is already a timeline, but it sits at the wrong level and misses all listeners in practice (defect 5). Prototype patches are high feasibility.
+Acceptance:
+- The Timeline tab has record/clear buttons, a text filter and layer toggles for **Events** (template `ListenerBinding`), **Event bus** (`EventAggregator.publish`, every channel), **Lifecycle** (`Controller.prototype.activate/deactivate` with duration) and **Navigation**.
+- With recording on, clicking the fixture counter button logs a `click` row whose target links to the `counter` component. Selecting the row shows type, target, payload and a component link that selects in the Components tab. This works on the production fixture build (no reliance on `_scope`).
+- Patches come from prototypes reached through instances (`constructor.name`), not globals. When recording is off, the patched functions do no work beyond one flag check (unit test).
+- The buffer is capped by the settings value (default 500), with the oldest entries dropped. Unit tests cover the cap.
+- The Timeline section is removed from the per-component inspector.
+
+### 6. `router-tab` (P2)
+Vue equivalent: the Vue Router tab, with routes, current route and navigation history.
+Rationale: High feasibility for `@aurelia/router`. The current route extraction guesses at v1-style props and the tap is dead.
+Acceptance:
+- The fixture gains `@aurelia/router` with 2–3 routes, one parameterised (`/users/:id`). The Router tab shows the route tree (`RouteNode`: path, params, query, component), with the active path marked, and a current-route header (`ICurrentRoute`: path, url, title).
+- Navigating in the page updates the tab and logs `au:router:navigation-start/end/cancel/error` rows (also visible in the Timeline Navigation layer).
+- Selecting a route shows params, queryParams, data, title and its component, with a link to select it in Components.
+- A "Navigate" input calls `router.load(path)`. Entering `/users/2` changes the page URL (Playwright `expect(page).toHaveURL`).
+- When no router is registered, the tab shows "No router registered" as an empty state, not an error. `router-direct` and v1 show "Not supported in this version".
+
+### 7. `services-tab` (P2)
+Vue equivalent: none built in (Angular DevTools' injector tree is the closest). Requested by the user.
+Rationale: DI is central to Aurelia and the per-component "available services" list is flat, unordered and empty in prod (defect 3). One shared hook helper serves both surfaces.
+Feasibility (verified in `kernel/src/di.ts`, `rollup-utils.mjs`): registrations come from the §0.3 resolver-map recipe (`$isResolver`). `_state` is reserved and readable. `_strategy` is mangled, so lifetime is read as `r._strategy ?? <the one own integer property 0-5>`. A singleton becomes strategy 0 (instance) after first resolve and keeps a non-null cached factory (own property holding an object with `construct`), which is how "instantiated singleton" is told apart from a registered instance. There is no module origin at runtime, so app vs framework is a heuristic: framework = key `friendlyName`/class name in a checked-in name list generated from `tmp/aurelia/packages` (`DI.createInterface` names and exported classes), or a string key starting `au:`. Everything else is app.
+Acceptance:
+- The hook exposes `listRegistrations(containerId)`. The per-component "available services" section uses the same helper (no second resolver walk; unit test). It works on the production fixture build.
+- The fixture gains an app singleton, a transient, an instance registration and a component-level child-container registration. The Services tab, added to the panel `role=tablist`, shows a container tree (root, then the containers of components that own registrations, labelled with the component name) and, per container, a list of rows with name, lifetime (`singleton`/`transient`/`instance`/`callback`/`alias`/`array`) and an origin badge `app`/`framework`.
+- The app singleton shows "not instantiated" before first use and "instantiated" after the fixture resolves it (Playwright clicks the button that uses it).
+- Filter chips: App (default on), Framework (default off), Resources (`au:resource:*`, default off). Text filter matches names. The four fixture app registrations are visible with the defaults, and no `@aurelia/*` interface such as `IEventAggregator` is.
+- Selecting an instantiated row shows its state in the shared property list (same element as the Components inspector, with expand and edit). A non-instantiated row shows "Not instantiated yet", and there is no "Instantiate" button (resolving has side effects).
+- Selecting a component in Components and choosing "Show container" selects its container in the Services tab.
+- v1 apps show "Not supported in this version".
+Out of scope (v1): "used by" lists. Modern code injects through `resolve()` in field initialisers, which leaves no metadata, so a list built from `inject`/paramtypes would be wrong by omission. Revisit with a resolve-time tap. Also out: editing registrations and resolving on demand.
+
+### 8. `state-store-tab` (P3)
+Vue equivalent: the Pinia tab with state tree, action log and time travel.
+Rationale: High feasibility through an `'after'` middleware and the Redux shim from feature 1. It depends on 1, 2 and 5, so it can slip to the next iteration without blocking anything.
+Acceptance:
+- The fixture gains `@aurelia/state` with one store and two actions. The Store tab lists stores (at least `default`), shows the current state as an expandable tree, and logs each dispatched action with the resulting state and a timestamp.
+- Selecting an earlier action and choosing "Jump to state" restores that state in the page through the shim's `JUMP_TO_STATE`, which is visible in the page DOM. "Reset" restores the initial state.
+- If a real Redux DevTools extension is present, the shim chains to it (unit test with a fake `__REDUX_DEVTOOLS_EXTENSION__`).
+- If neither `@aurelia/state` nor store-v1 is present, the tab shows an empty state.
+
+## Rejected or deferred
+
+| Item | Decision | Reason |
+|---|---|---|
+| Open component in external editor | Rejected | No source-file metadata at runtime. It would need a dev-server endpoint and plugin, which is outside the extension. "Open in Sources" (feature 4) covers most of the value. |
+| Render/performance profiler (flame chart) | Deferred | Medium feasibility, and the task-queue internals are mangled. Lifecycle durations in the Timeline give a first signal. Revisit with `performance.mark` once the timeline is stable. |
+| Binding-update tracing ("why did this re-render") | Deferred | It patches hot paths (`PropertyBinding.updateTarget`) and needs a profiler-grade overhead budget. |
+| i18n / validation / dialog custom inspector tabs | Deferred | Medium feasibility, small audience. Better delivered through the plugin API than built in. |
+| Plugin API v2 (timeline layers, custom inspector sections, `AppTask` package) | Deferred | The existing `aurelia-devtools-panel-*` bridge works. The new surfaces must settle first. |
+| Store tab for store-v1 / aurelia-store v1 | Deferred | The shim makes it cheap, but the v1 sources were not verified, so it comes after `@aurelia/state` ships. |
+| Aurelia v1 parity for new tabs (Router/Store/Timeline) | Deferred | The v1 notes come from memory and were not verified. v1 keeps today's tree and inspector. New tabs show "Not supported in this version". |
+| `router-direct` support in the Router tab | Deferred | Medium feasibility, a less structured config, and declining use. |
+| Tree virtualisation (>500 rows) | Deferred | It is needed for large apps but is not a blocker. Roving tabindex and in-place filter come first. It will be tracked as a follow-up in `controller-component-tree`. |
+| Firefox / Edge ports, Vitest migration, CI | Out of scope | These are not user-facing DevTools features (TODO.md). |
+| Export/import sessions | Exists | Already shipped and not re-specified. |
+
+## Dependencies
+
+`main-world-early-hook` -> `controller-component-tree`, `app-timeline-tab`, `router-tab`, `services-tab`, `state-store-tab`.
+`aurelia-panel-shell` -> `controller-component-tree` (UI parts), `overlay-highlight-and-reveal`, `app-timeline-tab`, `router-tab`, `services-tab`, `state-store-tab`.
+`controller-component-tree` -> `services-tab` (container ids, property list, "Show container").
+Features 1 and 2 can be built in parallel.
+
+## Test notes
+
+- The e2e fixture is served as a **production build** (`vite build && vite preview`, `e2e/playwright.config.ts`), so mangling-safety is exercised by default.
+- Panel UI tests load `panel.html` directly with a debug host, as `sidebar.spec.ts` does today. Hook tests use `page.evaluate` on the fixture page.
+- Fixture additions needed: a containerless CE, `if`/`repeat`, a shadow-DOM CE, `@aurelia/router` routes, an `@aurelia/state` store, and app DI registrations (singleton, transient, instance, component-level).
