@@ -91,7 +91,7 @@ Host access: four `SidebarDebugHost` wrappers using `inspectedWindow.eval` with 
 - [Unserialisable state (class instances, Maps)] → `JUMP_TO_STATE` restores a JSON copy, the same as Redux DevTools does. The UI shows sanitizer placeholders. Documented in README.
 - [Our connection appears to the store even when the app set `devToolsOptions.disable`] → the store only logs "DevTools sent a message" when we jump; no data leaves the page except through this extension. Accepted.
 - [Shim flag and shim reference live in another change] → specified there (D2); task 2.1 checks both before group 3 starts.
-- [Cloning every state on every dispatch] → only after DevTools opened; one `JSON.stringify` per action. One `JSON.stringify` per record, reused for clone and size check. A Jest smoke test logs the time for 1,000 dispatches of a 10 KB state and asserts only a generous bound (under 2 s), so it does not flake on slow Windows machines.
+- [Cloning every state on every dispatch] → only after DevTools opened; one `JSON.stringify` per action. One `JSON.stringify` per record, reused for clone and size check. A unit smoke test logs the time for 1,000 dispatches of a 10 KB state and asserts only a generous bound (under 2 s), so it does not flake on slow Windows machines.
 - [`@aurelia/state` internals change in a later release] → only public API and `constructor.name` are used; the `IStoreRegistry` `Map` scan has a `getStore('default')` fallback.
 
 ## Migration Plan

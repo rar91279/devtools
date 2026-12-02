@@ -15,7 +15,7 @@ What exists today:
 **Goals:**
 - Move code without forking it: the inspector markup and logic move out of `sidebar-app` into `<inspector-view>` and are not rewritten.
 - The panel and the sidebar are two thin shells over the same components and the same `SidebarDebugHost`.
-- Every acceptance criterion has a deterministic Playwright or Jest check, without screenshots.
+- Every acceptance criterion has a deterministic Playwright or unit check, without screenshots.
 
 **Non-Goals:**
 - A new tree data source, `tree-view` with roving tabindex, or in-place filter. These belong to `controller-component-tree`. The panel reuses today's tree rows, moved from `sidebar-app`.
@@ -99,8 +99,8 @@ This change uses no `HookEvent`/stream types and adds no hook methods. Its debug
 
 - [Moving `sidebar-app` sections breaks existing tests or behavior] → the specs move with the code (D3), and the 244 baseline must stay green after each task group.
 - [`panel.show()` is missing on Chrome < 140] → fallback copy plus a live-region announcement (UX open question 1, which ARCH §11 marks acceptable pending PO confirmation).
-- [Container queries are not testable in jsdom] → layout scenarios are Playwright-only (bounding boxes after `setViewportSize`). Jest covers the keyboard and the ratio math.
-- [Real DevTools wiring (`panels.create`, `onShown`, `panel.show`) is not testable in Playwright] → Jest with a `chrome` mock on `devtools.ts` (as `tests/devtools-optout.spec.ts` does), plus a manual checklist item.
+- [Container queries are not testable in happy-dom] → layout scenarios are Playwright-only (bounding boxes after `setViewportSize`). Unit tests cover the keyboard and the ratio math.
+- [Real DevTools wiring (`panels.create`, `onShown`, `panel.show`) is not testable in Playwright] → unit tests with a `chrome` mock on `devtools.ts` (as `tests/devtools-optout.spec.ts` does), plus a manual checklist item.
 - [One frame of wrong theme on first paint] → accepted (D8).
 - [This change edits code that `main-world-early-hook` adds (notice wrapper, DI error, checking delay)] → the hook change merges first (ARCH §9). D4 and D5 name every piece that moves or is superseded, and the hook change's tests move with the code instead of being deleted.
 - [Placeholder tabs (Timeline, Router, Services, Store) are visible before their features ship] → required by acceptance A1, which lists all five tabs. The copy says "Coming in a later version."

@@ -77,19 +77,19 @@ setPropertyById?: (componentId: string, name: string, value: unknown) => { ok: t
 
     No new `counter` or `user-card` instances. Playwright locators pierce open shadow roots, and the existing count tests must stay at 2/2.
 12. **Testing split** (architecture §8):
-    - Hook behaviour is tested with Jest fakes plus Playwright `injectHook(page)` on the production fixture. Pushes are captured with a page-side `message` listener for `source: 'aurelia-devtools-hook'`.
-    - UI behaviour is tested with Jest (`tree-view`, `property-list`, debug host) plus Playwright on `panel.html`/`sidebar.html` with the debug host and fixture-shaped snapshots.
+    - Hook behaviour is tested with unit-test fakes plus Playwright `injectHook(page)` on the production fixture. Pushes are captured with a page-side `message` listener for `source: 'aurelia-devtools-hook'`.
+    - UI behaviour is tested with unit tests (`tree-view`, `property-list`, debug host) plus Playwright on `panel.html`/`sidebar.html` with the debug host and fixture-shaped snapshots.
     - Real DevTools wiring is checked manually.
 13. **Shell method `selectComponent(componentId)`.** This change owns it, because it owns `aui-N` ids and the Components tab selection. `panel-app` gets `selectComponent(id)`: it activates the Components tab, then sets the tab's `selectedId`, expands `ancestorsOfSelected` and focuses the row. It is the one entry point for cross-tab links (`router-tab` D8, `app-timeline-tab` D8) and for the sidebar's "Open in Aurelia panel" link: the shell's `au-devtools:open-panel` handler (aurelia-panel-shell D10) keeps its `tabId` and `componentId` filters but now calls `selectComponent(componentId)` instead of calling `selectComponentByKey` directly. The sidebar key is already `customElementInfo.instanceId` (`aui-N`) for v2, so it matches the tree row id with no mapping. `selectComponent` still calls `debugHost.selectComponentByKey(id)` once internally to fill `<inspector-view>`, so the shell's scenario (`selectComponentByKey` called once with the id) stays true; this change adds the row selection, reveal and focus, so the tree's `selectedId` always equals the inspector's component. `aurelia-panel-shell` defines no such method.
 
 ## Risks / Trade-offs
 
-- [The `view`/`views` field names are public but not a formal API; other TCs (`switch`, `promise`, `portal`, `with`) differ] → generic "own field holding controller-like objects" detection, and the DOM pass catches anything missed. Jest covers `if` and `repeat` shapes only.
+- [The `view`/`views` field names are public but not a formal API; other TCs (`switch`, `promise`, `portal`, `with`) differ] → generic "own field holding controller-like objects" detection, and the DOM pass catches anything missed. Unit tests cover `if` and `repeat` shapes only.
 - [MutationObserver fires on every DOM change in large apps] → 100 ms debounce, and the id diff is cheap. The observer is detached when streaming is off.
 - [`$observers` misses plain fields nobody binds to] → the poll fallback and notice. Acceptable because the inspector already shows their values on refresh.
 - [Production mangling of `definition.isTemplateController`/`containerless`] → these are public, non-underscore fields and therefore not mangled. The e2e runs on the prod build to prove it.
 - [Real DevTools-to-page wiring is not e2e-testable] → manual checklist items in task 7.5, and unit tests on the debug host's eval strings.
-- [`runtime.sendMessage` from the content script reaches every extension page, including DevTools of other tabs] → the mandatory `tabId`/`frameId` filter in `onRuntimeMessage` (D0), tested in Jest.
+- [`runtime.sendMessage` from the content script reaches every extension page, including DevTools of other tabs] → the mandatory `tabId`/`frameId` filter in `onRuntimeMessage` (D0), tested in unit tests.
 - [Push volume on busy pages] → batches of ≤ 50 events every 100 ms, a 500-event ring with a `dropped` count, and streaming only while a view is visible (D0).
 - [UI depends on `aurelia-panel-shell` landing first] → hook groups (1-3) can be built and merged before the shell. The UI groups wait.
 

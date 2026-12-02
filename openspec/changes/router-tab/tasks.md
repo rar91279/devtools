@@ -1,6 +1,6 @@
 # Tasks
 
-Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-component-tree`, `overlay-highlight-and-reveal` and `app-timeline-tab` have landed. Order: test first (red), then implement (green). Unit tests: `npx jest --config jest.config.mjs`. Baseline is 244 plus the tests of the earlier changes, and it must stay green after every group.
+Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-component-tree`, `overlay-highlight-and-reveal` and `app-timeline-tab` have landed. Order: test first (red), then implement (green). Unit tests: `bun test`. Baseline is 244 plus the tests of the earlier changes, and it must stay green after every group.
 
 ## 1. Fixture with @aurelia/router
 
@@ -10,7 +10,7 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
 
 ## 2. Contracts
 
-- [ ] 2.1 Add the `// router-tab` block to `src/shared/types.ts`: `RouteNodeInfo.id`, `RouteNodeInfo.componentId?`, and the `AureliaHooks.getRouterSnapshot?` / `routerLoad?` signatures (design D7). `RouterNavigationEvent` is unchanged. Verify `npx tsc --noEmit -p tsconfig.json` passes.
+- [ ] 2.1 Add the `// router-tab` block to `src/shared/types.ts`: `RouteNodeInfo.id`, `RouteNodeInfo.componentId?`, and the `AureliaHooks.getRouterSnapshot?` / `routerLoad?` signatures (design D7). `RouterNavigationEvent` is unchanged. Verify `bunx tsc --noEmit -p tsconfig.json` passes.
 - [ ] 2.2 Verify that the Architect has already updated `docs/team/architecture.md` §4.1 to `routerLoad(path): boolean | { error }` and §4 to `RouteNodeInfo.id` / `componentId?` (design D7). Do not edit the doc; if it is not updated, stop and report.
 
 ## 3. Hook: router discovery and snapshot (`src/hook/router.ts`)
@@ -28,7 +28,7 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
   - `JSON.stringify` round-trip equality.
 - [ ] 3.4 Implement `buildSnapshot` (design D3–D5). Verify 3.3 is green.
 - [ ] 3.4a Write the snapshot cases of `e2e/tests/router-hook.spec.ts` now: the first four checks listed in 4.5 (`ok` on `/users/2?tab=posts`, inactive siblings, `componentId` match, `?noRouter`). Run them against the prod build and verify they fail (no `getRouterSnapshot` on the hook).
-- [ ] 3.5 Wire `getRouterSnapshot` into `hooks` in `install.ts` as a call-site addition only, wrapped in try that returns `{ error }`. It calls `findRouter(getAppRecords())`. Verify Jest is green, the build `npm run build` succeeds, and the 3.4a cases are green.
+- [ ] 3.5 Wire `getRouterSnapshot` into `hooks` in `install.ts` as a call-site addition only, wrapped in try that returns `{ error }`. It calls `findRouter(getAppRecords())`. Verify `bun test` is green, the build `bun run build` succeeds, and the 3.4a cases are green.
 
 ## 4. Hook: navigation tap, routerLoad
 
@@ -44,7 +44,7 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
   - a non-empty string calls `router.load` and returns `true`;
   - `''`, whitespace and non-strings return `{ error }` without calling `load`;
   - no router returns `false`;
-  - a rejected `load` promise is caught (no unhandled rejection with jest `process.on('unhandledRejection')`).
+  - a rejected `load` promise is caught (no unhandled rejection with `process.on('unhandledRejection')`).
 - [ ] 4.4 Implement `load` and verify 4.3 is green. Then add the `routerLoad` checks of 4.5 (`routerLoad('/users/2')` changes the URL, `routerLoad('/nope')` pushes an error event) to `e2e/tests/router-hook.spec.ts` and verify they fail. Wire `routerLoad` into `hooks` and verify they pass.
 - [ ] 4.5 Complete Playwright `e2e/tests/router-hook.spec.ts` (inject `dist/build/hook.js` as in ARCH §8). The snapshot checks come from 3.4a and the `routerLoad` checks from 4.4, both written red first. Write the two streaming checks before the 4.2 call site is built, and verify they fail. The file covers these checks:
   - `getRouterSnapshot().status === 'ok'` on `/users/2?tab=posts`, with the `users/:id` node's params, query, component and `active`;
@@ -76,7 +76,7 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
   - `{ error }` giving an alert plus Retry, with the last good header kept;
   - Navigate: trimmed value, Go disabled when empty, the cancelled and failed result lines correlated by the next start `id`, the line cleared on edit, and "did not start" after 5 s with fake timers.
 - [ ] 6.2 Implement the view-model and template per `docs/team/ux/router-tab.md` §1–§3. Reuse `tab-bar`, `split-pane`, `tree-view`, `state-notice` and `property-list editable.bind="false"`. History rows use the shared Timeline row class, moved to shared CSS if needed. Use only `tokens.css` tokens. Verify 6.1 is green.
-- [ ] 6.3 Add tests, then the implementation, for "Select in Components": an active route calls the shell's `selectComponent(componentId)` (specified by `controller-component-tree`); an inactive route gives `aria-disabled="true"` and the title "Route is not active". Active rows carry `highlight-source.bind="componentId"` (from `overlay-highlight-and-reveal`; no own listeners, no direct `highlight` call): hover or focus on an active row requests its id through the shared `HighlightService`, leave or blur clears it, and inactive rows (no `componentId`) request nothing. Verify the Jest tests are green.
+- [ ] 6.3 Add tests, then the implementation, for "Select in Components": an active route calls the shell's `selectComponent(componentId)` (specified by `controller-component-tree`); an inactive route gives `aria-disabled="true"` and the title "Route is not active". Active rows carry `highlight-source.bind="componentId"` (from `overlay-highlight-and-reveal`; no own listeners, no direct `highlight` call): hover or focus on an active row requests its id through the shared `HighlightService`, leave or blur clears it, and inactive rows (no `componentId`) request nothing. Verify the unit tests are green.
 - [ ] 6.4 Add the accessibility and keyboard behaviour from UX §4–§5:
   - `role=tree` named "Routes";
   - `aria-current="location"` on the deepest active node only;
@@ -87,7 +87,7 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
   - Alt+C;
   - the tab order.
 
-  Verify with Jest on the rendered component: roles and attributes, and exactly one `treeitem[tabindex="0"]`.
+  Verify with unit tests on the rendered component: roles and attributes, and exactly one `treeitem[tabindex="0"]`.
 - [ ] 6.5 Add the container-query narrow layout: stacked below 720 px, compact below 400 px with the component column hidden and the header collapse order. Verify through Playwright in 7.1.
 
 ## 7. Playwright acceptance (panel bridged to fixture)
@@ -100,11 +100,11 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
   5. On `?noRouter`, expect "No router registered" and no `role=tree`. With the bridge reporting `status: 'unsupported'` (stub `getRouterSnapshot`), expect "Not supported in this version".
   6. At a 380 px viewport, expect `scrollWidth <= clientWidth` and the component column hidden. Run once with `.light` and once with `.dark` on `<html>` (role and state assertions only).
 
-  Verify `npx playwright test e2e/tests/router-tab.spec.ts e2e/tests/router-hook.spec.ts` is green.
+  Verify `bunx playwright test e2e/tests/router-tab.spec.ts e2e/tests/router-hook.spec.ts` is green.
 
 ## 8. Integration checks
 
-- [ ] 8.1 Run the full Jest suite (`npx jest --config jest.config.mjs`), the full Playwright suite and `npm run build`. Verify all are green and the Jest count is at least the previous count plus the new tests.
+- [ ] 8.1 Run the full unit suite (`bun test`), the full Playwright suite and `bun run build`. Verify all are green and the unit test count is at least the previous count plus the new tests.
 - [ ] 8.2 Go through the ARCH §10 drift checklist on the diff: no `_resolvers`, `_resolver` or `hooks.Aurelia`; `chrome.*` calls only in `sidebar-debug-host.ts` and `devtools.ts`; `JSON.stringify` args; `{ error }` results; tokens only. Also confirm that the v1 sidebar behaves as before (existing v1 unit tests are green). Record the result in the change notes.
 - [ ] 8.3 Run the manual DevTools checklist, since real `inspectedWindow` wiring cannot be tested in e2e. Load the unpacked `dist`, open the fixture and then the Aurelia panel's Router tab. Navigate in the page and through the input, and check that the Timeline Navigation layer shows the rows. Verify each step and note it in the change notes.
 

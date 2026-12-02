@@ -10,7 +10,7 @@ Defines how every DevTools view communicates detection, empty, loading and error
 While detection is pending, each surface SHALL show nothing for the first 300ms and then the notice "Looking for Aurelia…"; the delay timer SHALL be cleared when detection resolves or the view is hidden. Both surfaces SHALL use the one shared `DetectionStatus` timer, which is the `checkingDelayElapsed` mechanism from `main-world-early-hook` moved out of `sidebar-app`, not a second implementation.
 
 #### Scenario: Not shown before 300ms
-- **WHEN** a surface starts in the checking state (Jest with fake timers)
+- **WHEN** a surface starts in the checking state (unit test with fake timers)
 - **THEN** the detecting notice is absent at 299ms and present at 300ms
 
 #### Scenario: Resolved before 300ms
@@ -97,7 +97,7 @@ Each document SHALL contain exactly one `role=status` `aria-live=polite` region 
 - **THEN** the live region text is "Aurelia 2 app detected"
 
 #### Scenario: Tree refresh throttled
-- **WHEN** the tree refreshes three times within 2s (Jest with fake timers)
+- **WHEN** the tree refreshes three times within 2s (unit test with fake timers)
 - **THEN** the live region text changes at most once in that window
 
 ### Requirement: Shell region replaces the notice wrapper

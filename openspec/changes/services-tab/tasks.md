@@ -1,6 +1,6 @@
 # Tasks
 
-Prerequisites: `main-world-early-hook`, `aurelia-panel-shell`, `controller-component-tree`, `overlay-highlight-and-reveal` and `router-tab` are merged (`di.ts`, `getAppRecords`, `getApps`, `injectHook`, panel shell components, `walkControllers`, `getInstanceId`, `tree-changed` push, `highlight-source`, `e2e/helpers/panel-bridge.ts`). Every task is test first: write the failing test, see it fail, implement, see it pass. Unit tests run with `bun test` (before the Bun migration step has landed: `npx jest --config jest.config.mjs`); the existing suite must stay green after each group. Build with `bun run build`, e2e with `bunx playwright test --config=e2e/playwright.config.ts`, lint with `bun run lint` (zero warnings). No new dependency.
+Prerequisites: `main-world-early-hook`, `aurelia-panel-shell`, `controller-component-tree`, `overlay-highlight-and-reveal` and `router-tab` are merged (`di.ts`, `getAppRecords`, `getApps`, `injectHook`, panel shell components, `walkControllers`, `getInstanceId`, `tree-changed` push, `highlight-source`, `e2e/helpers/panel-bridge.ts`). Every task is test first: write the failing test, see it fail, implement, see it pass. Unit tests run with `bun test`; the existing suite must stay green after each group. Build with `bun run build`, e2e with `bunx playwright test --config=e2e/playwright.config.ts`, lint with `bun run lint` (zero warnings). No new dependency.
 
 ## 1. Fixture and types
 

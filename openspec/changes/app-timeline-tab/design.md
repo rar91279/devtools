@@ -46,7 +46,7 @@ See proposal.md (Why). Current state:
 - `now`: `performance.now`
 
 It returns `{ configure, get, clear, onTreeChanged }`. `install.ts` exposes the first three as `configureTimeline`, `getTimeline` and `clearTimeline`, and calls `onTreeChanged()` where it emits `tree-changed`.
-- Why: Jest can test the recorder with fake classes named `ListenerBinding`, `EventAggregator` and `Controller` without loading the 3.9k-line `install.ts`. This follows architecture §2: new logic goes in sibling modules.
+- Why: unit tests can test the recorder with fake classes named `ListenerBinding`, `EventAggregator` and `Controller` without loading the 3.9k-line `install.ts`. This follows architecture §2: new logic goes in sibling modules.
 - Alternative rejected: putting the recorder inside `install.ts`. That keeps the hot spot growing and cannot be tested in isolation.
 
 ### D2. Patch once, gate with per-layer booleans

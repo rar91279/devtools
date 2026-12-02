@@ -89,7 +89,7 @@ UX open question 3 is answered: `listContainers` is added (the tree needs it). `
 
 - [The framework name list goes stale on Aurelia upgrades, and an app class named like a framework class (`Router`) is labelled framework] -> The generator is one command; the Framework chip shows everything anyway. Noted in README.
 - [Another resolver class in a future Aurelia version could hold an integer 0..5 by chance] -> Only `constructor.name === 'Resolver'` objects are read; unit test with a mangled fake.
-- [2 s re-pull costs a container walk while the tab is visible] -> One container only, no timers when hidden (architecture §6); Jest asserts idle while hidden.
+- [2 s re-pull costs a container walk while the tab is visible] -> One container only, no timers when hidden (architecture §6); unit tests assert idle while hidden.
 - [JIT-registered keys appear only after first resolve (capabilities §0.3)] -> Accepted: a never-resolved, never-registered class is not a registration.
 - [Inspector keeps the inherited chain while the tab is own-only] -> Different questions ("what can this component inject" vs "what does this container own"); recorded in D1.
 

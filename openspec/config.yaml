@@ -7,7 +7,7 @@ context: |
   UI <-> page: pull via chrome.devtools.inspectedWindow.eval calling methods on window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ (types in src/shared/types.ts); push via window.postMessage -> contentscript -> runtime.sendMessage, filtered by inspected tabId.
   Only src/sidebar/sidebar-debug-host.ts and src/devtools/devtools.ts call chrome.* APIs.
   Incremental: extend existing modules (install.ts gets new logic in sibling modules under src/hook/), no rewrites.
-  Tests: Jest via `npx jest --config jest.config.mjs` (npm test breaks on Windows), baseline 244 green; Playwright e2e against the production-built fixture in e2e/fixtures/aurelia-app.
+  Tests: `bun test` (happy-dom, config in bunfig.toml), baseline 244 green; Playwright e2e against the production-built fixture in e2e/fixtures/aurelia-app.
 
 rules:
   proposal:
@@ -16,7 +16,7 @@ rules:
   design:
     - Reference the contracts in docs/team/architecture.md section 4 and list any new types.ts additions
   tasks:
-    - Include Jest tests for new hook logic and a Playwright check for each acceptance criterion
+    - Include unit tests (bun test) for new hook logic and a Playwright check for each acceptance criterion
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.

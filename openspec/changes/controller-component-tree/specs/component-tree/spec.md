@@ -22,7 +22,7 @@ The hook SHALL return a `ComponentTreeSnapshot` from `getComponentTreeV2()` whos
 - **THEN** the shadow-DOM CE node is a child of `app`, and the CE rendered inside its shadow root is its child with `inShadowRoot: true`
 
 #### Scenario: Comment-located controller in a unit fake
-- **WHEN** `buildTree` runs in jsdom on a fake root controller whose only child is reachable solely through a comment node's `$au` ref
+- **WHEN** `buildTree` runs in happy-dom on a fake root controller whose only child is reachable solely through a comment node's `$au` ref
 - **THEN** that child appears once, under the root, and no node appears twice
 
 ### Requirement: Node fields describe the component
@@ -89,7 +89,7 @@ While streaming is on, the hook SHALL emit a `tree-changed` `HookEvent` with pay
 - **THEN** the second addition also emits a `tree-changed` event whose `added` contains the inner CE's id
 
 ### Requirement: Snapshot errors are returned, not thrown
-`getComponentTreeV2()` SHALL return `{ error: string }` instead of throwing when the page state cannot be read, and SHALL finish within 200 ms for a synthetic tree of 1,000 controllers in Jest.
+`getComponentTreeV2()` SHALL return `{ error: string }` instead of throwing when the page state cannot be read, and SHALL finish within 200 ms for a synthetic tree of 1,000 controllers in unit tests.
 
 #### Scenario: Throwing controller getter
 - **WHEN** a fake controller's `children` getter throws

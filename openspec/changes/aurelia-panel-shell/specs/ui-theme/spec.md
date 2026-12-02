@@ -33,7 +33,7 @@ The theme class on `<html>` SHALL be chosen in this order: the theme setting whe
 In both themes every text token (`--text`, `--text-muted`, `--text-faint`, `--accent-text`, `--danger`, `--ok`) SHALL have a contrast ratio of at least 4.5:1 against `--bg`, `--bg-toolbar` and `--bg-inset`; `--text` SHALL reach 4.5:1 on the selected-row background composited over `--bg`, and `--on-accent` on `--accent`.
 
 #### Scenario: Token contrast unit test
-- **WHEN** the Jest token test parses the stylesheet, resolves light and dark values and alpha-composites translucent backgrounds over `--bg`
+- **WHEN** the unit token test parses the stylesheet, resolves light and dark values and alpha-composites translucent backgrounds over `--bg`
 - **THEN** every listed pair has a ratio >= 4.5 in both themes
 
 #### Scenario: Faint text fixed

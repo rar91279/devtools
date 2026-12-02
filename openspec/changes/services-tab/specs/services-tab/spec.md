@@ -114,7 +114,7 @@ The inspector's available-services rows SHALL show name, lifetime, origin badge 
 The tab SHALL pull containers and the selected container's registrations when shown, on Refresh, on `tree-changed` events (at most once per 250 ms) and after an edit, and SHALL re-pull the selected container every 2 s while visible. It SHALL run no timers while hidden.
 
 #### Scenario: Hidden tab is idle
-- **WHEN** the panel is hidden (Jest, fake host, fake timers) and 10 s pass
+- **WHEN** the panel is hidden (unit test, fake host, fake timers) and 10 s pass
 - **THEN** no services hook method is called
 
 #### Scenario: Instantiation detected while visible

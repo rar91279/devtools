@@ -51,7 +51,7 @@ Switching tabs SHALL hide inactive tab panels with the `hidden` attribute instea
 - **THEN** the Components split keeps its size and the inspector keeps its selected component
 
 #### Scenario: Hidden panel runs no timers
-- **WHEN** the panel receives a hidden notification in a Jest test with a fake debug host and fake timers
+- **WHEN** the panel receives a hidden notification in a unit test with a fake debug host and fake timers
 - **THEN** no interval or timeout callback of the panel shell fires until it is shown again
 
 ### Requirement: Last active tab is remembered
@@ -92,7 +92,7 @@ The panel SHALL be brought to front when the Elements sidebar requests it on Chr
 
 #### Scenario: Panel shown on request
 - **WHEN** the devtools page receives an open-panel message for its inspected tab and the panel handle has `show`
-- **THEN** `show()` is called once (Jest with a `chrome` mock)
+- **THEN** `show()` is called once (unit test with a `chrome` mock)
 
 #### Scenario: Message for another tab is ignored
 - **WHEN** an open-panel message carries a `tabId` different from the inspected tab
@@ -102,7 +102,7 @@ The panel SHALL be brought to front when the Elements sidebar requests it on Chr
 The panel page SHALL handle the same `au-devtools:open-panel` message through `SidebarDebugHost.onRuntimeMessage`. When the message's `tabId` equals the inspected tab and it carries a `componentId`, the panel SHALL activate the Components tab and select that component through the existing `selectComponentByKey` inspector path. Messages for another tab, or without `componentId`, SHALL change nothing.
 
 #### Scenario: Component preselected
-- **WHEN** `panel-app` receives `{ type: 'au-devtools:open-panel', tabId: <inspected tab>, componentId: 'c7' }` (Jest with a fake debug host) while the Router tab is active
+- **WHEN** `panel-app` receives `{ type: 'au-devtools:open-panel', tabId: <inspected tab>, componentId: 'c7' }` (unit test with a fake debug host) while the Router tab is active
 - **THEN** the Components tab is selected and `selectComponentByKey` is called once with `'c7'`
 
 #### Scenario: Other tab ignored by the panel
@@ -113,9 +113,9 @@ The panel page SHALL handle the same `au-devtools:open-panel` message through `S
 The panel's visibility SHALL be exposed only as the `au-devtools:visibility` `CustomEvent` with detail `{ visible: boolean }`, dispatched by the devtools page on the panel window from `onShown`/`onHidden`, and handled by the panel shell, which calls `debugHost.setActive(visible)`. Features SHALL subscribe through the panel shell or the debug host and SHALL NOT register their own `onShown`/`onHidden` listeners.
 
 #### Scenario: Devtools page dispatches visibility
-- **WHEN** the mocked panel's `onShown` and then `onHidden` callbacks fire (Jest with a `chrome` mock on `devtools.ts`)
+- **WHEN** the mocked panel's `onShown` and then `onHidden` callbacks fire (unit test with a `chrome` mock on `devtools.ts`)
 - **THEN** the panel window receives `au-devtools:visibility` with `visible: true` and then `visible: false`
 
 #### Scenario: Panel shell forwards visibility to the debug host
-- **WHEN** `panel-app` receives `au-devtools:visibility` with `visible: false` and then `visible: true` (Jest with a fake debug host, task 7.2)
+- **WHEN** `panel-app` receives `au-devtools:visibility` with `visible: false` and then `visible: true` (unit test with a fake debug host, task 7.2)
 - **THEN** `debugHost.setActive` is called with `false` and then `true`

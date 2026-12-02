@@ -24,7 +24,7 @@ Facts verified in `tmp/aurelia/packages/router/src` (v2.0.0-rc.2, the fixture's 
 ## Decisions
 
 ### D1. New sibling module `src/hook/router.ts`
-It exports pure functions over the objects passed in, so Jest can test them with fakes:
+It exports pure functions over the objects passed in, so unit tests can test them with fakes:
 ```ts
 // AppRecord = { aurelia, container, host, version: 1 | 2 } from main-world-early-hook's src/hook/apps.ts
 export function findRouter(records: AppRecord[]): { router, container } | { status: 'no-router' | 'unsupported' };
@@ -43,7 +43,7 @@ App roots come only from `getAppRecords()` (main-world-early-hook D4, `src/hook/
 - Otherwise, for each v2 record, call `di.getByName(record.container, 'IRouter')`. If it is missing, try the next record. If it has no `routeTree` property, return `unsupported` (router-direct).
 - If no record had a router (including an empty list), return `no-router`.
 
-The Jest fakes in task 3.1 are `AppRecord[]` of this exact shape.
+The unit-test fakes in task 3.1 are `AppRecord[]` of this exact shape.
 
 This is never cached, because the router can register late (UX §2.2). Lookup is O(apps × container depth) and cheap.
 
@@ -69,7 +69,7 @@ The hook builds the tree snapshot's controller list (from `controller-component-
 - If `di.getByName(container, 'ICurrentRoute')` exists and has a non-empty `path`, use `{ path, url, title || null }`.
 - Otherwise use `path = router.currentTr.finalInstructions.toPath()`, `url = location.pathname + location.search + location.hash`, and `title = document.title || null`.
 
-The fixture resolves `ICurrentRoute` in its nav bar, so e2e covers the main path and Jest covers the fallback.
+The fixture resolves `ICurrentRoute` in its nav bar, so e2e covers the main path and unit tests cover the fallback.
 
 ### D6. Navigation stream: Router tap for History, Timeline patch for rows (answers UX contract question 3)
 Decision, recorded the same way in `app-timeline-tab` D5 ("Coordination") and UX router-tab §3.4:

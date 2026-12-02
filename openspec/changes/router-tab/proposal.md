@@ -38,5 +38,5 @@ Route information today is guesswork. `extractRouteInfo` in `src/hook/install.ts
 
 - Code: + `src/hook/router.ts`. In `src/hook/install.ts`, new call sites for `installRouterTap`, `getRouterSnapshot` and `routerLoad`. `src/shared/types.ts` gets a router block. `src/sidebar/sidebar-debug-host.ts` gets two methods. `src/panel/tabs/router-tab.{ts,html,css}` is filled in. There is a small shared CSS addition for history rows if the timeline row class is not shared yet.
 - Fixture: `e2e/fixtures/aurelia-app` adds the dependency `@aurelia/router@2.0.0-rc.2` (same version as `aurelia`), three route components and `<au-viewport>`. The fixture's existing components and selectors stay on the home route, so existing e2e stays green.
-- Tests: Jest `tests/hook-router.spec.ts` and `tests/router-tab.spec.ts`. Playwright `e2e/tests/router.spec.ts`.
+- Tests: unit `tests/hook-router.spec.ts` and `tests/router-tab.spec.ts`. Playwright `e2e/tests/router.spec.ts`.
 - No new permissions, no new tokens, no new dependencies in the extension itself.

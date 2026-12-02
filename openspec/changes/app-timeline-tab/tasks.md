@@ -1,10 +1,10 @@
 # Tasks
 
-Prerequisites merged: `main-world-early-hook`, `aurelia-panel-shell`, `controller-component-tree` (push path, `walkControllers`, `selectComponent`), `overlay-highlight-and-reveal` (`highlight-source`, `HighlightService`). Run unit tests with `npx jest --config jest.config.mjs` (not `npm test` on Windows). Each group is test-first: write the failing test, then implement until it passes. Task 1.1 is types only and is checked with `tsc`.
+Prerequisites merged: `main-world-early-hook`, `aurelia-panel-shell`, `controller-component-tree` (push path, `walkControllers`, `selectComponent`), `overlay-highlight-and-reveal` (`highlight-source`, `HighlightService`). Run unit tests with `bun test`. Each group is test-first: write the failing test, then implement until it passes. Task 1.1 is types only and is checked with `tsc`.
 
 ## 1. Contracts
 
-- [ ] 1.1 Add the full `// app-timeline-tab` block to `src/shared/types.ts` as one declaration each (design D9): `TimelineLayer`, `TimelineRow` (`id`, `layer`, `t`, `duration?`, `title`, `componentId?`, `componentName?`, `payload?`, `seq`, `detail?`), `TimelineConfig`, `TimelineSnapshot` and the three `AureliaHooks` members. First grep that no earlier change added any of them; if one did, edit that declaration instead of adding a second. Verify `npx tsc --noEmit -p tsconfig.json` passes.
+- [ ] 1.1 Add the full `// app-timeline-tab` block to `src/shared/types.ts` as one declaration each (design D9): `TimelineLayer`, `TimelineRow` (`id`, `layer`, `t`, `duration?`, `title`, `componentId?`, `componentName?`, `payload?`, `seq`, `detail?`), `TimelineConfig`, `TimelineSnapshot` and the three `AureliaHooks` members. First grep that no earlier change added any of them; if one did, edit that declaration instead of adding a second. Verify `bunx tsc --noEmit -p tsconfig.json` passes.
 - [ ] 1.2 Check that `docs/team/architecture.md` §3.2 (no `pre.buffer` replay), §4 (timeline block with `seq`, `detail`, `TimelineSnapshot`, title format `navigation-end`) and §4.1 row 5 (`configureTimeline(cfg?: Partial<TimelineConfig>)`, `getTimeline(): TimelineSnapshot`) match design D5, D9 and D10. Verify by reading the three places.
 
 ## 2. Recorder core: buffer and config (timeline-recording)
@@ -64,7 +64,7 @@ Prerequisites merged: `main-world-early-hook`, `aurelia-panel-shell`, `controlle
   - Delete `installEventProxy`, `tryPatchListenerBindingPrototype`, `tryPatchAureliaV1Listener`, `patchAddEventListener`, `recordInteraction`, `logInteraction`, the snapshot and replay functions, `installNavigationListeners` (moved) and `installRouterEventTap`.
   - Replace the main-world-early-hook e2e case that drives `installRouterEventTap` through `startInteractionRecording()` (its task 5.2) with the same publish asserted through `configureTimeline` + `getTimeline()` (a `navigation-end` row). Do not just delete it.
   - Verify 4.1 passes and `grep -rn "globalThis.*ListenerBinding\|au.ListenerBinding\|Aurelia.ListenerBinding\|installRouterEventTap" src/hook` returns no hits.
-- [ ] 4.3 Remove the `aurelia-devtools:interaction` forwarding from `src/contentscript/contentscript.ts`. Update `tests/contentscript.spec.ts` if it covers that path, and verify Jest stays green.
+- [ ] 4.3 Remove the `aurelia-devtools:interaction` forwarding from `src/contentscript/contentscript.ts`. Update `tests/contentscript.spec.ts` if it covers that path, and verify `bun test` stays green.
 
 ## 5. UI plumbing
 
@@ -126,7 +126,7 @@ Prerequisites merged: `main-world-early-hook`, `aurelia-panel-shell`, `controlle
 ## 7. Delete the per-component timeline leftovers
 
 - [ ] 7.1 Test first in `tests/sidebar-app.spec.ts`: one regression test that the sidebar view-model has no `isRecording`, `timelineEvents` or `startRecording` members and the rendered inspector has no "Timeline" section header. It replaces whatever timeline tests remain after the shell landed. Write it first and watch it fail on the members that still exist.
-- [ ] 7.2 Grep `src/sidebar` and `tests` for `timeline`, `TIMELINE_LIMIT`, `onInteraction` and `au-devtools:interaction`, and delete what is still there after the shell landed: view-model state and methods in `sidebar-app.ts` (`isRecording`, `timelineEvents`, `expandedTimelineIds`, `startRecording`, `stopRecording`, `onInteraction`, `clearTimeline`, `toggleTimelineEvent`, `selectTimelineComponent`, the getters and `TIMELINE_LIMIT`, if present), the `au-devtools:interaction` handler, the `.timeline-*` CSS and the old timeline tests. Then delete `EventInteractionRecord`, `InteractionPhase` and `InteractionTargetHint` (and `TimelineEvent` if unused) from `types.ts`. Verify 7.1 passes, the grep finds only the new Timeline tab, Jest is green and the test count is ≥ 244 plus the new tests.
+- [ ] 7.2 Grep `src/sidebar` and `tests` for `timeline`, `TIMELINE_LIMIT`, `onInteraction` and `au-devtools:interaction`, and delete what is still there after the shell landed: view-model state and methods in `sidebar-app.ts` (`isRecording`, `timelineEvents`, `expandedTimelineIds`, `startRecording`, `stopRecording`, `onInteraction`, `clearTimeline`, `toggleTimelineEvent`, `selectTimelineComponent`, the getters and `TIMELINE_LIMIT`, if present), the `au-devtools:interaction` handler, the `.timeline-*` CSS and the old timeline tests. Then delete `EventInteractionRecord`, `InteractionPhase` and `InteractionTargetHint` (and `TimelineEvent` if unused) from `types.ts`. Verify 7.1 passes, the grep finds only the new Timeline tab, `bun test` is green and the test count is ≥ 244 plus the new tests.
 
 ## 8. Fixture and Playwright (one check per acceptance criterion)
 
@@ -140,17 +140,17 @@ Prerequisites merged: `main-world-early-hook`, `aurelia-panel-shell`, `controlle
   - Panel level: with the debug host delivering that row, the option name contains "Events, click, counter". The detail shows `type`, `target` and payload rows. Activating the `counter` link (through the shell's `selectComponent`) gives the Components tab and the `counter` treeitem `aria-selected="true"`, and the treeitem has focus.
 - [ ] 8.4 AC3 instance prototypes and flag-only cost:
   - e2e: after `injectHook` and recording on, `window.ListenerBinding` is undefined and `EventTarget.prototype.addEventListener.toString()` contains `[native code]`.
-  - The flag-only cost itself is covered by Jest 3.2, so reference that test in the spec file comment.
+  - The flag-only cost itself is covered by unit test 3.2, so reference that test in the spec file comment.
 - [ ] 8.5 AC4 buffer cap:
   - e2e: with `bufferSize:50`, click increment 60 times. `getTimeline().rows.length === 50` (events layer only) and `dropped > 0`.
-  - Panel: the count reads `50/50` and the dropped banner with "Change buffer size" is visible. The unit tests are Jest 2.1 / 6.3.
+  - Panel: the count reads `50/50` and the dropped banner with "Change buffer size" is visible. The unit tests are unit tests 2.1 / 6.3.
 - [ ] 8.6 AC5 removal, as a regression check (the shell removed the markup): `sidebar.html` with a selected component has no section header named "Timeline" and no "Start recording" button. The panel Components inspector has no "Timeline" header either. If the shell's e2e already asserts this, extend that test with the "Start recording" check instead of adding a new one.
 - [ ] 8.7 Lifecycle e2e: with the lifecycle layer recording, clicking "Add User" yields an `activate` row for `user-card` with a numeric `duration`.
 - [ ] 8.8 Narrow layout: resize the panel viewport to 600px (detail below the list) and 380px (component column hidden, time `ss.mmm` with full time in `title`, option name still ends with the component). Assert `scrollWidth <= clientWidth` on the tab at both widths.
 
 ## 9. Integration checks
 
-- [ ] 9.1 Run `npx jest --config jest.config.mjs` (all green, count ≥ 244 plus the new tests), `npm run build` and the Playwright suite (all green).
+- [ ] 9.1 Run `bun test` (all green, count ≥ 244 plus the new tests), `bun run build` and the Playwright suite (all green).
 - [ ] 9.2 Go through the architecture §10 drift checklist. `grep -rn "_resolvers\|_resolver\b\|globalThis.ListenerBinding\|hooks.Aurelia" src/hook` returns no hits. `chrome.*` is called only in `sidebar-debug-host.ts` and `devtools.ts`.
 - [ ] 9.3 Manual check in real Chrome DevTools on the fixture. Record notes in this change's folder:
   - Ctrl+E and Ctrl+L inside the Timeline tab are not taken by DevTools.

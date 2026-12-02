@@ -96,4 +96,4 @@ When `watchComponent` returns `false`, the inspector SHALL show the line "Live u
 
 #### Scenario: No timers while hidden
 - **WHEN** the panel is hidden with a polling component selected
-- **THEN** no further refresh calls are made (Jest with fake timers)
+- **THEN** no further refresh calls are made (unit test with fake timers)

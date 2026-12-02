@@ -22,7 +22,7 @@ The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends a
 - **THEN** `getByRole('link', { name: 'Open in Aurelia panel' })` is visible and keyboard focusable
 
 #### Scenario: Link sends the request
-- **WHEN** the user activates the link with a component selected (Jest with a `chrome` mock)
+- **WHEN** the user activates the link with a component selected (unit test with a `chrome` mock)
 - **THEN** one runtime message `{ type: 'au-devtools:open-panel', tabId, componentId }` is sent with the inspected tab id
 
 #### Scenario: Fallback without panel.show

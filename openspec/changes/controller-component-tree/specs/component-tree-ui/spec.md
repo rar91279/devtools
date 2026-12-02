@@ -65,7 +65,7 @@ The panel shell SHALL expose `selectComponent(componentId)` for other tabs. It S
 - **THEN** the Components tab has `aria-selected="true"` and the row `tree-<id>` is `aria-selected="true"` and focused
 
 #### Scenario: Open in Aurelia panel selects the tree row
-- **WHEN** `panel-app` receives `{ type: 'au-devtools:open-panel', tabId: <inspected tab>, componentId: 'aui-N' }` (Jest with a fake debug host whose snapshot contains `aui-N`)
+- **WHEN** `panel-app` receives `{ type: 'au-devtools:open-panel', tabId: <inspected tab>, componentId: 'aui-N' }` (unit test with a fake debug host whose snapshot contains `aui-N`)
 - **THEN** the handler calls `selectComponent('aui-N')`, row `tree-aui-N` has `aria-selected="true"` with its ancestors expanded, `document.activeElement.id` is `tree-aui-N`, and `selectComponentByKey` is called once with `'aui-N'`
 
 

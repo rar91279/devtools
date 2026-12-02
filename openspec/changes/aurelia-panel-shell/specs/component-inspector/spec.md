@@ -25,7 +25,7 @@ The inspector SHALL keep today's component sections (Bindables, Properties, Cont
 - **THEN** the section body becomes visible and the header has `aria-expanded="true"`
 
 #### Scenario: Existing inspector unit tests
-- **WHEN** the Jest suite runs
+- **WHEN** the unit suite runs
 - **THEN** the inspector behaviors previously covered in `sidebar-app.spec.ts` pass against the inspector element
 
 ### Requirement: Timeline is not part of the inspector
