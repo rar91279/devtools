@@ -300,11 +300,15 @@ p {
 
 /* Search */
 
-.search {
-  position: relative;
+component-search {
   flex: 1 1 60px;
   min-width: 0;
   margin: 0 2px;
+}
+
+.search {
+  position: relative;
+  width: 100%;
 }
 
 .search-input {

@@ -1,0 +1,35 @@
+<template>
+  <div class="search">
+    <input type="text"
+           class="search-input"
+           placeholder="Find component"
+           aria-label="Find component"
+           aria-expanded="${isSearchOpen}"
+           autocomplete="off"
+           spellcheck="false"
+           value.bind="searchQuery"
+           input.trigger="onSearchInput($event)"
+           keydown.trigger="onSearchKeydown($event)"
+           focus.trigger="openSearch()"
+           blur.trigger="closeSearch()">
+    <button if.bind="searchQuery"
+            type="button"
+            class="search-clear"
+            title="Clear"
+            aria-label="Clear search"
+            mousedown.trigger="$event.preventDefault()"
+            click.trigger="clearSearch()">×</button>
+
+    <div if.bind="isSearchOpen && searchResults.length" class="search-dropdown" role="listbox">
+      <div repeat.for="result of searchResults"
+           class="search-result ${$index === activeSearchIndex ? 'active' : ''}"
+           role="option"
+           aria-selected="${$index === activeSearchIndex}"
+           mouseenter.trigger="setActiveSearchIndex($index)"
+           mousedown.trigger="selectSearchResult(result, $event)">
+        <span class="result-kind ${result.type}">${result.type === 'custom-attribute' ? 'attr' : 'el'}</span>
+        <span class="result-name">${result.name}</span>
+      </div>
+    </div>
+  </div>
+</template>
