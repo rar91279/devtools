@@ -1,0 +1,107 @@
+# Spec Delta
+
+## Purpose
+
+Discovers the Aurelia component hierarchy in the inspected page, including containerless elements, template controllers and shadow DOM, gives each component a stable id, and reports when components are added or removed.
+
+## ADDED Requirements
+
+### Requirement: Tree is built from controllers
+The hook SHALL return a `ComponentTreeSnapshot` from `getComponentTreeV2()` whose nodes come from each app root controller's `children`, the views of template controllers, and `$au` refs found on elements, comment nodes and inside shadow roots under the app host. Each node's parent SHALL be its nearest ancestor component controller.
+
+#### Scenario: Fixture containerless element has the right parent
+- **WHEN** the hook is injected into the fixture page and `getComponentTreeV2()` is called
+- **THEN** the snapshot contains a node for the containerless CE with `containerless: true` whose parent node is the root `app` node
+
+#### Scenario: Template controllers appear as nodes
+- **WHEN** `getComponentTreeV2()` is called on the fixture with the `if` condition true
+- **THEN** the snapshot contains an `if` node of kind `template-controller` under `app` with the `if`-guarded CE as its child, and a `repeat` node under `app` whose children are one `user-card` node per user
+
+#### Scenario: Shadow-DOM children are found
+- **WHEN** `getComponentTreeV2()` is called on the fixture
+- **THEN** the shadow-DOM CE node is a child of `app`, and the CE rendered inside its shadow root is its child with `inShadowRoot: true`
+
+#### Scenario: Comment-located controller in a unit fake
+- **WHEN** `buildTree` runs in jsdom on a fake root controller whose only child is reachable solely through a comment node's `$au` ref
+- **THEN** that child appears once, under the root, and no node appears twice
+
+### Requirement: Node fields describe the component
+Each `ComponentNode` SHALL carry `componentId`, `name` (definition name), `kind` (`custom-element`, `custom-attribute`, `template-controller` or `synthetic`), `containerless`, `inShadowRoot`, `appIndex` and `children`, and SHALL be JSON-serialisable.
+
+#### Scenario: Snapshot is plain JSON
+- **WHEN** a snapshot of the fixture is passed through `JSON.parse(JSON.stringify(snapshot))`
+- **THEN** the result deep-equals the original snapshot and has `version: 2`
+
+#### Scenario: Custom attribute kind
+- **WHEN** a fake controller with `vmKind: 'customAttribute'` and a non-template-controller definition is in the tree
+- **THEN** its node has `kind: 'custom-attribute'`
+
+### Requirement: Component ids are stable registry ids
+Node ids SHALL be `aui-N` values from the hook's WeakRef instance registry. The same controller SHALL keep the same id across snapshots, and inserting or removing a sibling SHALL NOT change any other node's id.
+
+#### Scenario: Id survives sibling insertion
+- **WHEN** a snapshot is taken, the fixture "Add User" button is clicked, and a second snapshot is taken
+- **THEN** every `componentId` from the first snapshot is present in the second with the same name and parent, and exactly one new `user-card` id appears
+
+#### Scenario: Id survives repeated snapshots
+- **WHEN** `getComponentTreeV2()` is called twice without page changes
+- **THEN** both snapshots have identical ids in identical order
+
+### Requirement: Detached components are reported as gone
+A component whose controller is no longer active (or has been garbage collected) SHALL NOT appear in a snapshot, and id lookups for it SHALL return nothing, including for containerless components whose host is not an element.
+
+#### Scenario: Toggled-off if child disappears
+- **WHEN** the fixture's panel toggle button is clicked so the `if` becomes false, and a new snapshot is taken
+- **THEN** the `if` node has no children and the previous child's id is absent from the snapshot
+
+#### Scenario: Re-attach of the same controller
+- **WHEN** a fake controller is deactivated and later activated again
+- **THEN** it reappears in the snapshot with its original id
+
+#### Scenario: Cached inactive if view is skipped
+- **WHEN** `buildTree` runs on a fake `if` template controller whose view model has an active `view` and a cached `ifView`/`elseView` whose controller has `isActive: false`
+- **THEN** only the active view's CE appears under the `if` node, and the cached view adds no child
+
+### Requirement: Controller walk is shared
+`tree.ts` SHALL export `walkControllers(roots)` that yields every active controller reachable from the roots (children and template-controller views, skipping controllers with `isActive === false`) once, with its logical parent. `buildTree` SHALL use this traversal, so other hook modules get the same controller set as the tree.
+
+#### Scenario: Walk matches the tree
+- **WHEN** `walkControllers` and `buildTree` run on the same fake roots without DOM-only controllers
+- **THEN** the walked controllers' ids equal the snapshot's non-synthetic node ids in the same order, and no inactive controller is yielded
+
+### Requirement: Tree changes are pushed
+While streaming is on, the hook SHALL emit a `tree-changed` `HookEvent` with payload `{ added: string[], removed: string[] }` within 300 ms after components are added to or removed from any app, including inside shadow roots. It SHALL NOT emit when nothing was added or removed, and SHALL emit nothing while streaming is off.
+
+#### Scenario: Toggling if emits tree-changed
+- **WHEN** streaming is on and the fixture's `if` toggle button is clicked
+- **THEN** a `tree-changed` event arrives within 300 ms whose `removed` contains the guarded CE's id, and clicking again yields an event whose `added` contains an id for the guarded CE
+
+#### Scenario: Text-only change does not emit
+- **WHEN** streaming is on and the fixture `.increment-btn` is clicked
+- **THEN** no `tree-changed` event is emitted within 300 ms
+
+#### Scenario: Streaming off
+- **WHEN** streaming is off and the `if` toggle button is clicked
+- **THEN** no `tree-changed` event is posted to the window
+
+#### Scenario: Shadow root added after the first snapshot
+- **WHEN** streaming is on, a shadow-DOM CE is added after the observers were attached, and later a CE is added inside its shadow root (unit fake with fake timers)
+- **THEN** the second addition also emits a `tree-changed` event whose `added` contains the inner CE's id
+
+### Requirement: Snapshot errors are returned, not thrown
+`getComponentTreeV2()` SHALL return `{ error: string }` instead of throwing when the page state cannot be read, and SHALL finish within 200 ms for a synthetic tree of 1,000 controllers in Jest.
+
+#### Scenario: Throwing controller getter
+- **WHEN** a fake controller's `children` getter throws
+- **THEN** `getComponentTreeV2()` returns an object with an `error` string
+
+#### Scenario: Performance smoke
+- **WHEN** `buildTree` runs on a synthetic tree of 1,000 fake controllers
+- **THEN** it completes in under 200 ms and the JSON payload is under 1 MB
+
+### Requirement: Aurelia v1 keeps the DOM-scan tree
+For Aurelia v1 apps, `getComponentTreeV2()` SHALL return a `ComponentTreeSnapshot` with `version: 1` adapted from the existing DOM-scan tree, with `containerless` and `inShadowRoot` set to `false`.
+
+#### Scenario: v1 adapter
+- **WHEN** the existing v1 tree fake (as used by current unit tests) is passed through the adapter
+- **THEN** the result has `version: 1`, one node per v1 component with an `aui-N` id, and the same parent/child structure as `getComponentTree()`

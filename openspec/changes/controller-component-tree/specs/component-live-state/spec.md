@@ -1,0 +1,99 @@
+# Spec Delta
+
+## Purpose
+
+Keeps the inspector's view of a selected component's state live by subscribing to Aurelia's own property observers, and writes edits back so the page's bindings update.
+
+## ADDED Requirements
+
+### Requirement: Watching a component pushes property changes
+`watchComponent(componentId)` SHALL subscribe to every observer in the component view-model's `$observers` and return `true` if at least one subscription was made. While streaming is on, each observed change SHALL emit a `property-changed` `HookEvent` carrying `componentId`, `propertyName`, `propertyType`, sanitised `oldValue`/`newValue` and a timestamp.
+
+#### Scenario: Fixture counter value change is pushed
+- **WHEN** the hook is injected into the fixture, streaming is on, `watchComponent` is called with the first `counter`'s id, and the counter's `+` button (`.increment`) is clicked
+- **THEN** `watchComponent` returned `true` and a `property-changed` event for that id with `propertyName: 'value'` and the new number arrives within 500 ms
+
+#### Scenario: Binding-driven change is pushed
+- **WHEN** the first `counter` is watched and the fixture `.increment-btn` is clicked (which changes the bound `value`)
+- **THEN** a `property-changed` event for `value` arrives within 500 ms
+
+#### Scenario: Unit fake observers
+- **WHEN** `watchComponent` runs on a fake view-model whose `$observers` holds two observers with `subscribe`/`unsubscribe`
+- **THEN** both are subscribed, and calling a subscriber's `handleChange(2, 1)` emits one `property-changed` event with `newValue: 2`, `oldValue: 1`
+
+### Requirement: Unwatching stops pushes
+`unwatchComponent(componentId)` SHALL remove every subscription made for that component. Watching a new component SHALL NOT remove subscriptions of other watched ids. Watching an already watched id SHALL NOT duplicate subscriptions.
+
+#### Scenario: Unwatch then change
+- **WHEN** a watched fake component is unwatched and its observer then reports a change
+- **THEN** no `property-changed` event is emitted and each observer's `unsubscribe` was called once
+
+#### Scenario: Double watch
+- **WHEN** `watchComponent` is called twice for the same id and the observer reports one change
+- **THEN** exactly one `property-changed` event is emitted
+
+### Requirement: Watch reports when live updates are unavailable
+`watchComponent` SHALL return `false` when the id is unknown, the component is detached, the app is Aurelia v1, or the view-model has no `$observers`. It SHALL NOT throw.
+
+#### Scenario: Plain view-model
+- **WHEN** `watchComponent` is called for a fake controller whose view-model has no `$observers`
+- **THEN** it returns `false`
+
+#### Scenario: Unknown id
+- **WHEN** `watchComponent('aui-999999')` is called
+- **THEN** it returns `false`
+
+### Requirement: Editing writes through Aurelia observers
+`setPropertyById(componentId, name, value)` SHALL use `$observers[name].setValue(value)` when that observer exists and assign `viewModel[name] = value` otherwise, and SHALL return `{ ok: true }` or `{ error: string }` without throwing.
+
+#### Scenario: Edit updates page text
+- **WHEN** `setPropertyById(firstCounterId, 'value', 42)` is called on the fixture
+- **THEN** it returns `{ ok: true }` and the first counter's `.counter-value` text becomes `42` within 500 ms
+
+#### Scenario: Observer setValue preferred
+- **WHEN** `setPropertyById` runs on a fake view-model whose `$observers.count.setValue` is a spy
+- **THEN** the spy is called once with the value and `viewModel.count` is not assigned directly (a property-setter spy is not called)
+
+#### Scenario: Detached target
+- **WHEN** `setPropertyById` is called for an id whose controller is no longer active
+- **THEN** it returns an object with an `error` string
+
+### Requirement: Inspector applies pushed values in place
+The inspector (panel and Elements sidebar) SHALL apply a `property-changed` push for the selected component to the matching property row without re-rendering the section, moving focus or scrolling, and SHALL mark the changed value for 600 ms (instant on/off under `prefers-reduced-motion: reduce`).
+
+#### Scenario: Pushed value appears in panel inspector
+- **WHEN** `panel.html` is loaded with the debug host, a component with property `value: 3` is selected, and the host delivers a `property-changed` batch with `newValue: 4`
+- **THEN** the inspector shows `4` for `value` within 500 ms, the row carries the change marker, and `document.activeElement` is unchanged
+
+#### Scenario: Push for another component is ignored
+- **WHEN** a `property-changed` batch arrives for a `componentId` that is not selected
+- **THEN** the inspector values do not change
+
+### Requirement: Pushes are held while editing
+While the user edits a property value, incoming pushes for that property SHALL NOT replace the editor text; the latest held value SHALL be applied when the edit is committed or cancelled.
+
+#### Scenario: Push during edit
+- **WHEN** the user is editing `value` and a push with `newValue: 9` arrives, then the user presses Escape
+- **THEN** the editor text is unchanged until Escape, after which the row shows `9`
+
+### Requirement: Edits are shown as pending until confirmed
+After an edit is committed, the row SHALL show the committed text as pending (dimmed) until a matching `property-changed` push or the `setPropertyById` result arrives, at most 500 ms, then show the confirmed value. On `{ error }` the row SHALL revert to the old value and show "Couldn't set value: <message>" with `role=alert`.
+
+#### Scenario: Keyboard edit sends the call
+- **WHEN** a property row is focused, the user presses Enter (or F2), types `42` and presses Enter
+- **THEN** the debug host receives `setPropertyById` with the selected `componentId`, the property name and `42` embedded via `JSON.stringify`
+
+#### Scenario: Edit error reverts
+- **WHEN** the host returns `{ error: 'read-only' }` for an edit
+- **THEN** the row shows the previous value and an element with `role=alert` contains "Couldn't set value: read-only"
+
+### Requirement: Polling fallback when watch is unavailable
+When `watchComponent` returns `false`, the inspector SHALL show the line "Live updates unavailable; refreshing every 500ms." under the Properties header (not as an error) and refresh values every 500 ms while the surface is visible; it SHALL stop polling when hidden or when another component is selected.
+
+#### Scenario: Fallback notice
+- **WHEN** a component is selected and the host's `watchComponent` returns `false`
+- **THEN** the notice text is visible, no `role=alert` is present, and a value refresh call is made again after 500 ms
+
+#### Scenario: No timers while hidden
+- **WHEN** the panel is hidden with a polling component selected
+- **THEN** no further refresh calls are made (Jest with fake timers)
