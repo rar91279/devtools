@@ -1,9 +1,12 @@
-node_modules
-.idea
+*.zip
 .DS_STORE
+.idea
 /coverage
-dist/*
-e2e/fixtures/aurelia-app/dist
 /playwright-report
 /test-results
-*.zip
+dist/
+dist/*
+e2e/fixtures/aurelia-app/dist
+node_modules
+node_modules/
+tmp/
