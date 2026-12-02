@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, mock, jest, type Mock } from 'bun:test';
 import './setup';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -13,8 +14,8 @@ const PropertyListElement = CustomElement.define({ name: 'property-list', templa
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
-    updateValues: jest.fn(),
-    getExpandedValue: jest.fn().mockResolvedValue(null),
+    updateValues: mock(),
+    getExpandedValue: mock().mockResolvedValue(null),
     ...overrides,
   } as unknown as SidebarDebugHost;
 }
@@ -158,7 +159,7 @@ describe('PropertyList view model', () => {
   });
 
   it('selects the existing text when the editor gains focus', () => {
-    const select = jest.fn();
+    const select = mock();
     list.onEditorFocus({ target: { select } } as unknown as FocusEvent);
     expect(select).toHaveBeenCalled();
   });
@@ -166,12 +167,12 @@ describe('PropertyList view model', () => {
   it('handles Enter and Escape in the editor', () => {
     const property = prop({ value: 1, isEditing: true });
     const target = { value: '3' } as HTMLInputElement;
-    const enter = { key: 'Enter', target, preventDefault: jest.fn() } as unknown as KeyboardEvent;
+    const enter = { key: 'Enter', target, preventDefault: mock() } as unknown as KeyboardEvent;
     list.onEditorKeydown(enter, property);
     expect(property.value).toBe(3);
 
     const other = prop({ value: 1, isEditing: true });
-    const escape = { key: 'Escape', target, preventDefault: jest.fn() } as unknown as KeyboardEvent;
+    const escape = { key: 'Escape', target, preventDefault: mock() } as unknown as KeyboardEvent;
     list.onEditorKeydown(escape, other);
     expect(other.isEditing).toBe(false);
     expect(other.value).toBe(1);
@@ -188,7 +189,7 @@ describe('PropertyList view model', () => {
 
   it('toggleExpand loads nested values from the page on first expansion', async () => {
     const expanded = { properties: [prop({ name: 'child' })] };
-    (debugHost.getExpandedValue as jest.Mock).mockResolvedValue(expanded);
+    (debugHost.getExpandedValue as Mock<any>).mockResolvedValue(expanded);
     const property = prop({ canExpand: true, debugId: 12 });
 
     list.toggleExpand(property);
@@ -207,10 +208,10 @@ describe('PropertyList view model', () => {
   });
 
   it('copyValue writes to the clipboard and shows transient feedback', async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+    const writeText = mock().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const property = prop({ value: { a: 1 }, type: 'object' });
-    const stop = jest.fn();
+    const stop = mock();
 
     await list.copyValue(property, { stopPropagation: stop } as unknown as Event);
 
@@ -222,7 +223,7 @@ describe('PropertyList view model', () => {
   });
 
   it('copyValue swallows clipboard failures', async () => {
-    Object.assign(navigator, { clipboard: { writeText: jest.fn().mockRejectedValue(new Error('denied')) } });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('denied')) }, configurable: true });
     const property = prop({ value: 'x', type: 'string' });
     await list.copyValue(property);
     expect(list.isCopied(property)).toBe(false);

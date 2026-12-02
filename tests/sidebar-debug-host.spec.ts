@@ -1,3 +1,5 @@
+import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import { importFresh } from './helpers';
 import './setup';
 import { ChromeTest } from './setup';
 
@@ -6,8 +8,8 @@ let SidebarDebugHostClass: any;
 function createMockConsumer() {
   return {
     followChromeSelection: true,
-    onElementPicked: jest.fn(),
-    onPropertyChanges: jest.fn(),
+    onElementPicked: mock(),
+    onPropertyChanges: mock(),
   };
 }
 
@@ -17,10 +19,9 @@ describe('SidebarDebugHost', () => {
 
   beforeEach(async () => {
     ChromeTest.reset();
-    jest.resetModules();
     jest.useFakeTimers();
 
-    const mod = await import('@/sidebar/sidebar-debug-host');
+    const mod = await importFresh('@/sidebar/sidebar-debug-host');
     SidebarDebugHostClass = mod.SidebarDebugHost;
 
     host = new SidebarDebugHostClass();

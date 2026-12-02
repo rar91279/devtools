@@ -1,8 +1,9 @@
+import { describe, it, expect, beforeEach, type Mock } from 'bun:test';
+import { importFresh } from './helpers';
 import './setup';
 
 describe('contentscript utilities', () => {
   beforeEach(() => {
-    jest.resetModules();
     document.body.innerHTML = '';
     delete (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__;
     delete (window as any).__AURELIA_DEVTOOLS_VERSION__;
@@ -12,38 +13,38 @@ describe('contentscript utilities', () => {
 
   describe('detectAureliaVersion', () => {
     it('returns 1 for aurelia-app attribute', async () => {
-      const mod = await import('@/contentscript/contentscript.ts');
+      const mod = await importFresh('@/contentscript/contentscript.ts');
       document.body.innerHTML = '<div aurelia-app></div>';
       expect(mod.detectAureliaVersion()).toBe(1);
     });
 
     it('returns 1 for window.aurelia global', async () => {
-      const mod = await import('@/contentscript/contentscript.ts');
+      const mod = await importFresh('@/contentscript/contentscript.ts');
       (window as any).aurelia = { version: '1.0' };
       expect(mod.detectAureliaVersion()).toBe(1);
     });
 
     it('returns 2 for au-started attribute', async () => {
-      const mod = await import('@/contentscript/contentscript.ts');
+      const mod = await importFresh('@/contentscript/contentscript.ts');
       document.body.innerHTML = '<div au-started></div>';
       expect(mod.detectAureliaVersion()).toBe(2);
     });
 
     it('returns 2 for window.Aurelia global', async () => {
-      const mod = await import('@/contentscript/contentscript.ts');
+      const mod = await importFresh('@/contentscript/contentscript.ts');
       (window as any).Aurelia = { version: '2.0' };
       expect(mod.detectAureliaVersion()).toBe(2);
     });
 
     it('returns null when no aurelia detected', async () => {
-      const mod = await import('@/contentscript/contentscript.ts');
+      const mod = await importFresh('@/contentscript/contentscript.ts');
       expect(mod.detectAureliaVersion()).toBeNull();
     });
   });
 
   describe('getAureliaV2Instance', () => {
     it('finds $aurelia on element', async () => {
-      const { getAureliaV2Instance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaV2Instance } = await importFresh('@/contentscript/contentscript.ts');
       const el = document.createElement('div') as any;
       el.$aurelia = { id: 'au2' };
       document.body.appendChild(el);
@@ -51,7 +52,7 @@ describe('contentscript utilities', () => {
     });
 
     it('returns undefined when no $aurelia found', async () => {
-      const { getAureliaV2Instance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaV2Instance } = await importFresh('@/contentscript/contentscript.ts');
       document.body.innerHTML = '<div></div>';
       expect(getAureliaV2Instance()).toBeUndefined();
     });
@@ -59,7 +60,7 @@ describe('contentscript utilities', () => {
 
   describe('getAureliaV1Instance', () => {
     it('finds .au.controller on element', async () => {
-      const { getAureliaV1Instance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaV1Instance } = await importFresh('@/contentscript/contentscript.ts');
       const el = document.createElement('div') as any;
       el.au = { controller: { id: 'ctrl1' } };
       document.body.appendChild(el);
@@ -67,20 +68,20 @@ describe('contentscript utilities', () => {
     });
 
     it('returns window.aurelia fallback when no .au.controller', async () => {
-      const { getAureliaV1Instance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaV1Instance } = await importFresh('@/contentscript/contentscript.ts');
       (window as any).aurelia = { id: 'global-v1' };
       document.body.innerHTML = '<div></div>';
       expect(getAureliaV1Instance()).toEqual({ id: 'global-v1' });
     });
 
     it('returns undefined when no .au and no window.aurelia', async () => {
-      const { getAureliaV1Instance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaV1Instance } = await importFresh('@/contentscript/contentscript.ts');
       document.body.innerHTML = '<div></div>';
       expect(getAureliaV1Instance()).toBeUndefined();
     });
 
     it('skips elements with .au but no controller', async () => {
-      const { getAureliaV1Instance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaV1Instance } = await importFresh('@/contentscript/contentscript.ts');
       const el1 = document.createElement('div') as any;
       el1.au = {};
       const el2 = document.createElement('div') as any;
@@ -93,7 +94,7 @@ describe('contentscript utilities', () => {
 
   describe('getAureliaInstance', () => {
     it('uses __AURELIA_DEVTOOLS_DETECTED_VERSION__ for v2', async () => {
-      const { getAureliaInstance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaInstance } = await importFresh('@/contentscript/contentscript.ts');
       (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ = 2;
       const el = document.createElement('div') as any;
       el.$aurelia = { id: 'au2pref' };
@@ -102,7 +103,7 @@ describe('contentscript utilities', () => {
     });
 
     it('uses __AURELIA_DEVTOOLS_DETECTED_VERSION__ for v1', async () => {
-      const { getAureliaInstance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaInstance } = await importFresh('@/contentscript/contentscript.ts');
       (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ = 1;
       const el = document.createElement('div') as any;
       el.au = { controller: { id: 'ctrlpref' } };
@@ -111,7 +112,7 @@ describe('contentscript utilities', () => {
     });
 
     it('uses __AURELIA_DEVTOOLS_VERSION__ when DETECTED_VERSION not set', async () => {
-      const { getAureliaInstance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaInstance } = await importFresh('@/contentscript/contentscript.ts');
       (window as any).__AURELIA_DEVTOOLS_VERSION__ = 2;
       const el = document.createElement('div') as any;
       el.$aurelia = { id: 'au2-ver' };
@@ -120,7 +121,7 @@ describe('contentscript utilities', () => {
     });
 
     it('falls back to trying both when no version detected', async () => {
-      const { getAureliaInstance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaInstance } = await importFresh('@/contentscript/contentscript.ts');
       const el = document.createElement('div') as any;
       el.$aurelia = { id: 'fallback-v2' };
       document.body.appendChild(el);
@@ -128,7 +129,7 @@ describe('contentscript utilities', () => {
     });
 
     it('falls back to v1 when v2 not found', async () => {
-      const { getAureliaInstance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaInstance } = await importFresh('@/contentscript/contentscript.ts');
       const el = document.createElement('div') as any;
       el.au = { controller: { id: 'fallback-v1' } };
       document.body.appendChild(el);
@@ -136,7 +137,7 @@ describe('contentscript utilities', () => {
     });
 
     it('returns undefined when neither v1 nor v2 found', async () => {
-      const { getAureliaInstance } = await import('@/contentscript/contentscript.ts');
+      const { getAureliaInstance } = await importFresh('@/contentscript/contentscript.ts');
       document.body.innerHTML = '<div></div>';
       expect(getAureliaInstance()).toBeUndefined();
     });
@@ -144,8 +145,8 @@ describe('contentscript utilities', () => {
 
   describe('event forwarding', () => {
     it('forwards interaction events to chrome.runtime', async () => {
-      await import('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as jest.Mock;
+      await importFresh('@/contentscript/contentscript.ts');
+      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
       sendMessageSpy.mockClear();
 
       const event = new CustomEvent('aurelia-devtools:interaction', {
@@ -160,8 +161,8 @@ describe('contentscript utilities', () => {
     });
 
     it('forwards property-change events to chrome.runtime', async () => {
-      await import('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as jest.Mock;
+      await importFresh('@/contentscript/contentscript.ts');
+      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
       sendMessageSpy.mockClear();
 
       const event = new CustomEvent('aurelia-devtools:property-change', {
@@ -177,8 +178,8 @@ describe('contentscript utilities', () => {
     });
 
     it('forwards tree-change events to chrome.runtime', async () => {
-      await import('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as jest.Mock;
+      await importFresh('@/contentscript/contentscript.ts');
+      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
       sendMessageSpy.mockClear();
 
       const event = new CustomEvent('aurelia-devtools:tree-change', {
@@ -193,8 +194,8 @@ describe('contentscript utilities', () => {
     });
 
     it('handles event with undefined detail gracefully', async () => {
-      await import('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as jest.Mock;
+      await importFresh('@/contentscript/contentscript.ts');
+      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
       sendMessageSpy.mockClear();
 
       const event = new CustomEvent('aurelia-devtools:interaction');

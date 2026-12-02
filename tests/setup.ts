@@ -1,15 +1,18 @@
-/* globals, mocks, and helpers for Jest */
-let warnSpy: jest.SpyInstance | undefined;
-let errorSpy: jest.SpyInstance | undefined;
+import { beforeEach, afterEach, mock, spyOn, jest, type Mock } from 'bun:test';
+/* globals, mocks, and helpers for bun test */
+let warnSpy: Mock<any> | undefined;
+let errorSpy: Mock<any> | undefined;
 
 beforeEach(() => {
-  warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-  errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+  errorSpy = spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
   warnSpy?.mockRestore();
   errorSpy?.mockRestore();
+  // bun shares globals across spec files (jest isolated them), so never leak a removed chrome mock
+  ChromeTest.restoreChrome();
 });
 
 /** Simple event hub for chrome.* style addListener APIs */
@@ -32,14 +35,14 @@ const onMessage = mkEvent();
 const onSelectionChanged = mkEvent();
 const onNavigated = mkEvent();
 
-const inspectedWindowEval = jest.fn();
+const inspectedWindowEval = mock();
 
 const createChromeMock = () => ({
   runtime: {
     id: 'test-extension-id',
     onMessage,
-    sendMessage: jest.fn(),
-    connect: jest.fn(() => ({ postMessage: jest.fn(), onMessage: mkEvent(), disconnect: jest.fn() }))
+    sendMessage: mock(),
+    connect: mock(() => ({ postMessage: mock(), onMessage: mkEvent(), disconnect: mock() }))
   },
   devtools: {
     inspectedWindow: {
@@ -49,7 +52,7 @@ const createChromeMock = () => ({
       elements: {
         onSelectionChanged
       },
-      create: jest.fn(),
+      create: mock(),
       themeName: 'dark'
     },
     network: {
@@ -57,9 +60,9 @@ const createChromeMock = () => ({
     }
   },
   action: {
-    setIcon: jest.fn(),
-    setTitle: jest.fn(),
-    setPopup: jest.fn()
+    setIcon: mock(),
+    setTitle: mock(),
+    setPopup: mock()
   }
 });
 

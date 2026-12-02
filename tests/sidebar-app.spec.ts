@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
 import { DI } from 'aurelia';
 import type { AureliaInfo, IControllerInfo } from '@/shared/types';
@@ -5,33 +6,33 @@ import { SidebarApp } from '@/sidebar/sidebar-app';
 
 function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
-    attach: jest.fn(),
-    detach: jest.fn(),
-    isRuntimeAvailable: jest.fn().mockReturnValue(true),
-    getThemeName: jest.fn().mockReturnValue('default'),
-    onRuntimeMessage: jest.fn().mockReturnValue(jest.fn()),
-    refreshSelection: jest.fn(),
-    getDetectionState: jest.fn().mockResolvedValue({ state: 'detected', version: 2 }),
-    startElementPicker: jest.fn(),
-    stopElementPicker: jest.fn(),
-    startPropertyWatching: jest.fn(),
-    stopPropertyWatching: jest.fn(),
-    updateValues: jest.fn(),
-    revealInElements: jest.fn(),
-    searchComponents: jest.fn().mockResolvedValue([]),
-    selectComponentByKey: jest.fn(),
-    getLifecycleHooks: jest.fn().mockResolvedValue(null),
-    getComputedProperties: jest.fn().mockResolvedValue([]),
-    getEnhancedDISnapshot: jest.fn().mockResolvedValue(null),
-    getRouteInfo: jest.fn().mockResolvedValue(null),
-    getSlotInfo: jest.fn().mockResolvedValue(null),
-    getTemplateSnapshot: jest.fn().mockResolvedValue(null),
-    getComponentTree: jest.fn().mockResolvedValue([]),
-    startInteractionRecording: jest.fn().mockResolvedValue(true),
-    stopInteractionRecording: jest.fn().mockResolvedValue(true),
-    clearInteractionLog: jest.fn(),
-    evaluateExpression: jest.fn().mockResolvedValue({ success: true, value: 1, type: 'number' }),
-    getExpandedValue: jest.fn().mockResolvedValue(null),
+    attach: mock(),
+    detach: mock(),
+    isRuntimeAvailable: mock().mockReturnValue(true),
+    getThemeName: mock().mockReturnValue('default'),
+    onRuntimeMessage: mock().mockReturnValue(mock()),
+    refreshSelection: mock(),
+    getDetectionState: mock().mockResolvedValue({ state: 'detected', version: 2 }),
+    startElementPicker: mock(),
+    stopElementPicker: mock(),
+    startPropertyWatching: mock(),
+    stopPropertyWatching: mock(),
+    updateValues: mock(),
+    revealInElements: mock(),
+    searchComponents: mock().mockResolvedValue([]),
+    selectComponentByKey: mock(),
+    getLifecycleHooks: mock().mockResolvedValue(null),
+    getComputedProperties: mock().mockResolvedValue([]),
+    getEnhancedDISnapshot: mock().mockResolvedValue(null),
+    getRouteInfo: mock().mockResolvedValue(null),
+    getSlotInfo: mock().mockResolvedValue(null),
+    getTemplateSnapshot: mock().mockResolvedValue(null),
+    getComponentTree: mock().mockResolvedValue([]),
+    startInteractionRecording: mock().mockResolvedValue(true),
+    stopInteractionRecording: mock().mockResolvedValue(true),
+    clearInteractionLog: mock(),
+    evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
+    getExpandedValue: mock().mockResolvedValue(null),
     ...overrides,
   };
 }
@@ -97,7 +98,7 @@ describe('SidebarApp', () => {
     });
 
     it('detaching removes subscriptions, timers and the host binding', () => {
-      const unsubscribe = jest.fn();
+      const unsubscribe = mock();
       debugHost.onRuntimeMessage.mockReturnValue(unsubscribe);
       app.attaching();
 
@@ -113,7 +114,7 @@ describe('SidebarApp', () => {
       const handlers: Record<string, (message: any) => void> = {};
       debugHost.onRuntimeMessage.mockImplementation((type: string, handler: any) => {
         handlers[type] = handler;
-        return jest.fn();
+        return mock();
       });
       app.attaching();
       app.isRecording = true;
@@ -400,7 +401,7 @@ describe('SidebarApp', () => {
         { key: 'b', name: 'b', type: 'custom-element' },
       ];
       app.activeSearchIndex = 0;
-      const key = (k: string) => ({ key: k, preventDefault: jest.fn() }) as any;
+      const key = (k: string) => ({ key: k, preventDefault: mock() }) as any;
 
       app.onSearchKeydown(key('ArrowDown'));
       expect(app.activeSearchIndex).toBe(1);
@@ -420,13 +421,13 @@ describe('SidebarApp', () => {
       app.searchQuery = 'x';
       app.searchResults = [{ key: 'a', name: 'a', type: 'custom-element' }];
       app.isSearchOpen = true;
-      app.onSearchKeydown({ key: 'Escape', preventDefault: jest.fn() } as any);
+      app.onSearchKeydown({ key: 'Escape', preventDefault: mock() } as any);
       expect(app.searchQuery).toBe('');
       expect(app.searchResults).toEqual([]);
     });
 
     it('selectSearchResult prevents the input from losing focus first', () => {
-      const event = { preventDefault: jest.fn() } as any;
+      const event = { preventDefault: mock() } as any;
       app.selectSearchResult({ key: 'comp-key', name: 'my-comp', type: 'custom-element' }, event);
       expect(event.preventDefault).toHaveBeenCalled();
       expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('comp-key');
@@ -483,7 +484,7 @@ describe('SidebarApp', () => {
     });
 
     it('toggleTreeNode ignores leaves and stops propagation', () => {
-      const event = { stopPropagation: jest.fn() } as any;
+      const event = { stopPropagation: mock() } as any;
       app.toggleTreeNode({ key: 'leaf', hasChildren: false }, event);
       expect(event.stopPropagation).toHaveBeenCalled();
       expect(app.isTreeNodeExpanded({ key: 'leaf' })).toBe(false);
@@ -498,7 +499,7 @@ describe('SidebarApp', () => {
 
     it('supports keyboard interaction on tree rows', () => {
       const node = { key: 'app', name: 'app', hasChildren: true };
-      const key = (k: string) => ({ key: k, preventDefault: jest.fn() }) as any;
+      const key = (k: string) => ({ key: k, preventDefault: mock() }) as any;
 
       app.onTreeKeydown(key('ArrowRight'), node);
       expect(app.expandedTreeKeys.app).toBe(true);
@@ -562,7 +563,7 @@ describe('SidebarApp', () => {
     });
 
     it('selectTimelineComponent selects the target component without toggling the row', () => {
-      const domEvent = { stopPropagation: jest.fn() } as any;
+      const domEvent = { stopPropagation: mock() } as any;
       app.selectTimelineComponent({ id: 'evt-1', target: { componentKey: 'my-component' } }, domEvent);
       expect(domEvent.stopPropagation).toHaveBeenCalled();
       expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('my-component');
@@ -751,9 +752,9 @@ describe('SidebarApp', () => {
     });
 
     it('Enter triggers evaluation from the input', () => {
-      const spy = jest.spyOn(app, 'evaluateExpression').mockResolvedValue(undefined);
-      app.onExpressionKeydown({ key: 'Enter', preventDefault: jest.fn() } as any);
-      app.onExpressionKeydown({ key: 'a', preventDefault: jest.fn() } as any);
+      const spy = spyOn(app, 'evaluateExpression').mockResolvedValue(undefined);
+      app.onExpressionKeydown({ key: 'Enter', preventDefault: mock() } as any);
+      app.onExpressionKeydown({ key: 'a', preventDefault: mock() } as any);
       expect(spy).toHaveBeenCalledTimes(1);
     });
 
@@ -773,8 +774,8 @@ describe('SidebarApp', () => {
     afterEach(() => jest.useRealTimers());
 
     it('copies the component as JSON', async () => {
-      const writeText = jest.fn().mockResolvedValue(undefined);
-      Object.assign(navigator, { clipboard: { writeText } });
+      const writeText = mock().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
       app.selectedElement = { ...ci('comp', 'key'), bindables: [{ name: 'a', value: 1, type: 'number' }] };
       app.selectedElementAttributes = [{ ...ci('attr'), bindables: [{ name: 'b', value: 'x', type: 'string' }] }];
 
@@ -791,7 +792,7 @@ describe('SidebarApp', () => {
 
     it('does nothing without a selection or when the clipboard fails', async () => {
       await app.exportComponentAsJson();
-      Object.assign(navigator, { clipboard: { writeText: jest.fn().mockRejectedValue(new Error('x')) } });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('x')) }, configurable: true });
       app.selectedElement = ci('comp');
       await app.exportComponentAsJson();
       expect(app.isExportCopied).toBe(false);

@@ -1,11 +1,12 @@
+import { describe, it, expect, beforeEach } from 'bun:test';
+import { importFresh } from './helpers';
 import './setup';
 import { ChromeTest } from './setup';
 
 describe('background action updates', () => {
   beforeEach(async () => {
     ChromeTest.reset();
-    jest.resetModules();
-    await import('@/background/background.ts');
+    await importFresh('@/background/background.ts');
   });
 
   it('updates icon/title/popup when aurelia is detected (v2)', () => {

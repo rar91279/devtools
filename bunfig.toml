@@ -1,0 +1,4 @@
+[test]
+root = "./tests"
+# dom.ts must run first: setup.ts and the specs expect window/document to exist.
+preload = ["./tests/dom.ts", "./tests/setup.ts"]

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach } from 'bun:test';
 import './setup';
 import { hasDevtoolsOptedOut, applyDevtoolsOptOutState } from '@/shared/devtools-optout';
 

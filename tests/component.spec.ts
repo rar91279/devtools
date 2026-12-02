@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, beforeAll } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { customElement, valueConverter, bindable, IPlatform, Registration, PLATFORM } from 'aurelia';
