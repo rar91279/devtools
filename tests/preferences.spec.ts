@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, spyOn } from 'bun:test';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import {
   PREF_FOLLOW_SELECTION,
   PREF_HOVER_HIGHLIGHT,
@@ -29,16 +29,17 @@ describe('preferences', () => {
   });
 
   it('never throws when storage fails', () => {
-    const get = spyOn(localStorage, 'getItem').mockImplementation(() => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!;
+    const deny = () => {
       throw new Error('denied');
-    });
-    const set = spyOn(localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
-    expect(() => writePref(PREF_THEME, 'dark')).not.toThrow();
-    expect(readPref(PREF_THEME, parseTheme, 'auto')).toBe('auto');
-    get.mockRestore();
-    set.mockRestore();
+    };
+    Object.defineProperty(globalThis, 'localStorage', { value: { getItem: deny, setItem: deny }, configurable: true });
+    try {
+      expect(() => writePref(PREF_THEME, 'dark')).not.toThrow();
+      expect(readPref(PREF_THEME, parseTheme, 'auto')).toBe('auto');
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', original);
+    }
   });
 
   it('names the keys', () => {
