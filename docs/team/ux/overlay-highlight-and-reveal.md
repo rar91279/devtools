@@ -176,7 +176,7 @@ Panel < 400px                                   Elements sidebar 200px
 - `startPicker()` adds a second layer to the same shadow root: a full-viewport transparent catcher with `pointer-events:auto` and `cursor:crosshair`. The page gets no listeners, no class and no `<style>`, and app clicks never fire.
 - Hit test: `document.elementsFromPoint(x, y)`, skip the overlay host, then walk up through `$au` refs and shadow hosts to the nearest component. The overlay outlines that component, not the raw element.
 - Click: emit the `picked` event with the `componentId` (ARCH §5: it replaces the picker poll), then stop.
-- Escape: a `keydown` listener on `window` (capture), registered only while picking, stops without emitting. The UI also handles Escape, because keyboard focus usually stays in DevTools.
+- Escape: a `keydown` listener on `window` (capture), registered only while picking, stops and emits `picker-cancelled` (no pick). The UI also handles Escape, because keyboard focus usually stays in DevTools.
 - The wheel over the catcher still scrolls the page: forward the delta with `window.scrollBy`. shortcut: nested scroll containers do not scroll while picking; upgrade by hit-testing the nearest scrollable ancestor.
 
 ### 3.4 Reveal / Open

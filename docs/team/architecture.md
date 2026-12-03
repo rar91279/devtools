@@ -98,7 +98,8 @@ export type HookEventKind =
   | 'timeline'                           // payload: TimelineRow
   | 'navigation'                         // payload: RouterNavigationEvent
   | 'store-action'                       // payload: StoreActionRecord
-  | 'picked';                            // payload: PickedPayload (overlay-highlight-and-reveal)
+  | 'picked'                             // payload: PickedPayload (overlay-highlight-and-reveal)
+  | 'picker-cancelled';                  // payload: {} ; emitted when Escape on the page stops the picker (overlay-highlight-and-reveal)
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 export interface HookBatchMessage { source: 'aurelia-devtools-hook'; v: 1; events: HookEvent[]; dropped: number }
 export interface RuntimeHookBatch { type: 'au-devtools:events'; batch: HookBatchMessage }   // contentscript -> UI
