@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Settings dialog from the gear
-A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expanded` SHALL open a non-modal `role=dialog` labelled "Settings" that contains a "Follow Elements selection" checkbox, a "Highlight on hover" checkbox, a "Show Aurelia in the Performance panel" checkbox (owned by the `performance-track` capability) and a "Theme" radio group (Auto, Light, Dark).
+A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expanded` SHALL open a non-modal `role=dialog` labelled "Settings" that contains, in this order, a "Follow Elements selection" checkbox, a "Highlight on hover" checkbox, a "Flash components on update" checkbox (`component-update-highlighting`), a "Show Aurelia in the Performance panel" checkbox (`performance-track`) and a "Theme" radio group (Auto, Light, Dark).
 
 #### Scenario: Gear opens the dialog
 - **WHEN** the user activates the Settings button in `panel.html`
@@ -17,4 +17,8 @@ A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expand
 
 #### Scenario: Performance track row order
 - **WHEN** the dialog is open
-- **THEN** the "Show Aurelia in the Performance panel" checkbox comes after "Highlight on hover" and before the Theme group
+- **THEN** the checkboxes read "Follow Elements selection", "Highlight on hover", "Flash components on update", "Show Aurelia in the Performance panel" in that order, so the performance track row comes directly after "Flash components on update" and before the Theme group
+
+#### Scenario: Help lines share one class
+- **WHEN** the dialog is open
+- **THEN** the help lines under "Flash components on update" and "Show Aurelia in the Performance panel" both carry the `.setting-hint` class and no `.setting-help` element exists

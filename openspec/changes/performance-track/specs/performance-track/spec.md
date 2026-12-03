@@ -7,7 +7,7 @@ Test tags used below: **[unit]** is a `bun test` spec. **[e2e]** is Playwright t
 ## ADDED Requirements
 
 ### Requirement: Performance track setting
-Both the panel and the Elements sidebar SHALL show a "Show Aurelia in the Performance panel" checkbox in the settings dialog, below "Highlight on hover". It SHALL be unchecked by default, and a help line linked through `aria-describedby` SHALL say to turn on "Show custom tracks" in the Performance capture settings.
+Both the panel and the Elements sidebar SHALL show a "Show Aurelia in the Performance panel" checkbox in the settings dialog, below "Flash components on update". It SHALL be unchecked by default, and a help line linked through `aria-describedby` SHALL say to turn on "Show custom tracks" in the Performance capture settings.
 
 #### Scenario: Off by default in both surfaces
 - **WHEN** the user opens the settings dialog in `panel.html` and in `sidebar.html` with empty storage
@@ -26,7 +26,7 @@ Changing the checkbox SHALL send the new flag to the page at once, with no loadi
 
 #### Scenario: Restored after reload of the DevTools page
 - **WHEN** the setting is on and `panel.html` is reloaded
-- **THEN** the checkbox is checked again and the flag is sent to the page ([unit])
+- **THEN** the checkbox is checked again and the shell sends nothing; applying the flag is the DevTools page's job ([unit])
 
 ### Requirement: Toggle error reverts
 When the page call fails (no hook, or the hook returns `{ error }`), the checkbox SHALL revert to the page's real state, a `role=alert` line with the message SHALL replace the help line, and the stored value SHALL NOT be written. The error line SHALL clear on the next successful toggle or when the dialog closes.
@@ -64,8 +64,16 @@ On an Aurelia 1 page, the help line SHALL also say "Aurelia 1: only navigation i
 - **WHEN** the detected app is Aurelia 1 and the dialog is open
 - **THEN** the description contains "Aurelia 1: only navigation is shown." and the checkbox is enabled ([unit])
 
-### Requirement: Flag sent again after page navigation
-Each surface SHALL send the stored flag to the page whenever detection becomes "detected", including after the inspected page navigates or reloads. A failure on this resend SHALL be ignored and SHALL NOT change the stored value.
+### Requirement: Flag applied by the DevTools page
+`devtools.ts` SHALL apply the stored `au-devtools.performanceTrack` to the page hook after every hook install and re-install (including after navigation or reload) and whenever a `storage` event changes the key, through the same mechanism as update highlighting, whether or not the panel or sidebar is open. The flag SHALL be applied once per install regardless of how many surfaces are open, and the surfaces SHALL NOT resend it. A failure SHALL be ignored and SHALL NOT change the stored value.
+
+#### Scenario: Re-applied after navigation with no surface open
+- **WHEN** the pref is "true" and `devtools.ts` re-installs the hook after `onNavigated` while neither the panel nor the sidebar is shown
+- **THEN** it evaluates `configurePerformanceTrack({ enabled: true })` on the new hook exactly once ([unit])
+
+#### Scenario: Storage change applied
+- **WHEN** a `storage` event sets `au-devtools.performanceTrack` to "false"
+- **THEN** `devtools.ts` evaluates `configurePerformanceTrack({ enabled: false })` ([unit])
 
 #### Scenario: Survives a reload through real DevTools
 - **WHEN** the setting is on in the Aurelia panel opened in real DevTools, the inspected page is reloaded, and the counter "+" is clicked after the app is detected again
@@ -74,6 +82,17 @@ Each surface SHALL send the stored flag to the page whenever detection becomes "
 #### Scenario: Spans before the hook are lost
 - **WHEN** the user starts a "Reload and record" with the setting on
 - **THEN** the first app activation, which runs before the hook is evaluated, has no Components entry; later interactions do. The e2e test states this as a known limit ([e2e-cdp] asserts no `app activate` entry before detection; [manual])
+
+### Requirement: Off when DevTools closes
+When DevTools for the tab closes, the hook SHALL turn the track off through the shared DevTools-closed signal (the same one that stops update highlighting), so no `performance.measure` or `clearMeasures` runs afterwards. The stored value SHALL stay as it is, and the track SHALL be applied again when DevTools reopens.
+
+#### Scenario: Close message turns the track off
+- **WHEN** the track is on and the hook receives the `devtools-closed` message
+- **THEN** `configurePerformanceTrack()` returns `enabled: false` and a following click calls no `measure` ([unit])
+
+#### Scenario: Closing real DevTools
+- **WHEN** the setting is on in real DevTools and the DevTools frontend is closed
+- **THEN** `configurePerformanceTrack()` evaluated in the page returns `enabled: false` and a click gives no Aurelia entry ([e2e-cdp])
 
 ### Requirement: Hook performance-track contract
 The page hook SHALL expose `configurePerformanceTrack(cfg?: { enabled?: boolean })`, which returns `{ enabled, version }` with the hook's real state, or `{ error }` on an internal failure. A call without arguments SHALL return the current state unchanged. A flag set before any app starts SHALL apply when an app starts.

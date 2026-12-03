@@ -7,13 +7,14 @@
 - Spike §13.3: `performance.measure(name, { start, end, detail: { devtools } })` with numeric times works in Chromium 151, `clearMeasures(name)` empties the entry, and Chrome < 128 ignores `detail`. DevTools draws custom tracks only with "Show custom tracks" on.
 - UI: `settings-popover` + `applySetting/restoreSettings/syncSetting` in `src/sidebar/devtools-shell.ts`, prefs in `src/sidebar/preferences.ts`. Both the panel and the sidebar extend `DevtoolsShell`, so one shell change covers both surfaces.
 - UX spec `docs/team/ux/performance-track.md` is binding for labels, colours, states and a11y.
+- `update-highlighting` (design D5, D6) defines how a stored setting reaches a hook that is re-installed on navigation (`devtools.ts` applies it) and the DevTools-closed signal to the hook. This change reuses both instead of adding its own.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - An opt-in "Aurelia" track group in Chrome's Performance panel with five tracks: Events, Components, Router, Store and Messages.
 - Reuse the Timeline patches. While both features are off, the cost stays one flag check per call.
-- One shell setting in both surfaces, with the error, unsupported-browser and Aurelia 1 states, resent after navigation.
+- One shell setting in both surfaces, with the error, unsupported-browser and Aurelia 1 states, re-applied after navigation by `devtools.ts` and switched off when DevTools closes.
 
 **Non-Goals:**
 - An in-panel flame graph (`profiler-tab`, A6), driving Chrome's recorder, export, `console.timeStamp`, a gear badge, a shortcut.
@@ -55,19 +56,22 @@ Labels use the handler expression text, the component name, the path, the action
 - `devtools-shell.ts`:
   - State: `performanceTrack`, `performanceTrackError: string | null`, and `performanceTrackSupported`, from an exported pure `chromeMajorVersion(nav)`, which reads `userAgentData.brands` ("Google Chrome"/"Chromium") and then the `Chrome/NNN` token, or returns `null`, and `null` counts as supported.
   - `applySetting('performanceTrack', v)`: set `v` at once, then `await debugHost.configurePerformanceTrack({ enabled: v })`. On a `HookCallError`, revert to the previous value and set `performanceTrackError` to `Could not reach the page: ${error}`. On success, write the pref with the returned `enabled`, clear the error and announce "Aurelia performance track on/off".
-  - Resend:
-    - A private `trackResendPending` flag starts `true`, and `onInspectedPageNavigated` sets it to `true` again.
-    - When `refreshDetectionState`, which polls, reports `detected` while the flag is pending and the setting is on, it sends `{ enabled: true }`. Success clears the flag, and a failure leaves it pending for the next poll without changing the pref or showing an error.
-    - Detection can stay `detected` across a reload between polls, so the resend must not depend on a state transition.
-    - With the setting off nothing is sent, because a freshly installed hook already starts off.
+  - The shell does not resend. Restore and `syncSetting` only set the checkbox; applying the stored flag to the page is `devtools.ts`'s job (D4a).
   - `syncSetting` accepts the new key and only restores, without sending.
 - `settings-popover`: new bindables `performanceTrack`, `performanceTrackSupported`, `performanceTrackError`, `aureliaVersion` and `onClose`, plus `SettingKey` `'performanceTrack'`. Getters `performanceTrackHelp` (help text, the "Needs Chrome 128 or later." text, or help plus the v1 note) and `hasPerformanceTrackError`. The click guard calls `preventDefault()` when unsupported, and `close()` calls `onClose`, which lets the shell clear the error.
-- CSS: one `.setting-help` rule in `sidebar-app.css` (`--size-code`, `--text-muted`, left padding equal to the checkbox width plus gap). The error line reuses `.notice-error`.
+- CSS: the help line uses update-highlighting's `.setting-hint` (`--size-code`, `--text-muted`, left padding aligned with the checkbox text); whichever change lands first adds the rule. No second class. The error line reuses `.notice-error`.
+
+### D4a. Applied from the DevTools page (shared with update-highlighting D5)
+`devtools.ts` keeps one pref-to-hook table, introduced by update-highlighting D5. This change adds the row `au-devtools.performanceTrack` → `hook.configurePerformanceTrack({ enabled: on })`. For every row, `devtools.ts` evaluates the call after each hook (re)install (startup, `onNavigated`, pane `onShown`, port reconnect) and on a `storage` event for that key. With the pref off it still sends `{ enabled: false }`, which is harmless on a fresh hook and needed after a reconnect. Failures are ignored and never touch the pref. This covers navigation with neither surface open, sends once per install whatever the number of open surfaces, and does not depend on `refreshDetectionState` polling, which stops once the app is detected (architecture §"Polling that remains"). The shell's direct call on toggle is idempotent with it.
+- Alternative rejected: each surface resending on its detection poll (the earlier D4 "Resend"). It missed navigation with no surface open, sent twice with both open and relied on polling that stops after detection.
+
+### D4b. Off when DevTools closes (shared with update-highlighting D6)
+The hook's `devtools-closed` message listener, added by update-highlighting D6, also calls `configurePerformanceTrack({ enabled: false })`. No `measure`/`clearMeasures` runs after DevTools closes, and with no gear badge there is nothing to remind the user. The stored pref is not changed, so D4a turns the track back on when DevTools reopens or the port reconnects.
 
 ### D5. Tests
 - Unit tests come first, against an injected `perf` spy and the fake controllers and bindings already used in `tests/hook-timeline.spec.ts`.
 - The e2e checks use a page-side `PerformanceObserver` that collects `{ name, start, end, detail }` into `window.__auPerf`.
-- The navigation-survival test uses the real DevTools path, because only `devtools.ts` re-installs the hook on `onNavigated`.
+- The navigation-survival and DevTools-close tests use the real DevTools path, because only `devtools.ts` re-installs the hook on `onNavigated` and owns the close port.
 
 ## Risks / Trade-offs
 
@@ -76,7 +80,8 @@ Labels use the handler expression text, the component name, the path, the action
 - **Chrome palette names** (`primary-dark`, `tertiary-light`, `error`) are taken from Chrome's docs and were not verified in a trace. An unknown colour falls back to Chrome's default. The manual check confirms them.
 - **Router label from `instructions`** can differ from the final URL (redirects, child routes). It is a readable target, and the full instructions are in properties.
 - **Store entries cover `@aurelia/state` only.** v1 store and the Redux shim are not supported in this version.
-- **Overhead while on**: one `measure` + `clearMeasures` per span. The spike measured µs-level cost. There is no badge, so users may forget the setting is on, and the UX revisits this on feedback.
+- **Overhead while on**: one `measure` + `clearMeasures` per span. The spike measured µs-level cost. There is no badge, so users may forget the setting is on; the cost stops when DevTools closes (D4b), and the UX revisits the badge on feedback.
+- **Ordering with update-highlighting** → D4a and D4b extend pieces update-highlighting creates. If this change is implemented first, it creates the pref-to-hook table, the port and the hook listener as update-highlighting D5/D6 describe, and update-highlighting then adds its row.
 
 ## Open Questions
 

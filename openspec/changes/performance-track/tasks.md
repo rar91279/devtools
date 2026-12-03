@@ -45,8 +45,8 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 - [ ] 3.1 Add `PREF_PERFORMANCE_TRACK` to `src/sidebar/preferences.ts` with default `false`, and extend `tests/preferences.spec.ts` (an invalid value falls back to off).
 - [ ] 3.2 Add `configurePerformanceTrack` to `src/sidebar/sidebar-debug-host.ts`. Verify in `tests/sidebar-debug-host.spec.ts` that it evaluates `configurePerformanceTrack` with the config, and that a missing hook yields `{ error: 'DevTools hook not available' }`.
-- [ ] 3.3 Write failing `tests/settings-popover.spec.ts` cases for the new row, then implement it in `settings-popover.ts|html` with getters `performanceTrackHelp`/`hasPerformanceTrackError`, plus the `.setting-help` rule in `src/sidebar/sidebar-app.css`:
-  - Order: after "Highlight on hover", before Theme.
+- [ ] 3.3 Write failing `tests/settings-popover.spec.ts` cases for the new row, then implement it in `settings-popover.ts|html` with getters `performanceTrackHelp`/`hasPerformanceTrackError`, reusing the `.setting-hint` rule in `src/sidebar/sidebar-app.css` (add it if update-highlighting has not yet):
+  - Order: after "Flash components on update" (after "Highlight on hover" until that row exists), before Theme.
   - Unchecked by default.
   - `aria-describedby` help contains "Show custom tracks".
   - Unsupported: `aria-disabled="true"`, focusable, click ignored, described by "Needs Chrome 128 or later."
@@ -60,11 +60,12 @@ TDD order: in each group, write the failing test first, then make it pass. Every
   - The error clears when the popover closes.
   - A `storage` event checks the box in the other surface without sending.
   - No shortcut in `onShortcut` toggles the setting.
-- [ ] 3.6 Write failing shell tests for these cases, then implement the `trackResendPending` logic:
-  - With the setting on, the first `detected` poll sends `{ enabled: true }` once.
-  - After `onInspectedPageNavigated`, the next `detected` poll sends again even though detection never left `detected`.
-  - A failed resend retries on the next poll and leaves the pref unchanged.
-  - With the setting off, nothing is sent.
+- [ ] 3.6 Write failing `devtools.ts` tests for these cases, then add the `au-devtools.performanceTrack` → `configurePerformanceTrack({ enabled })` row to the pref-to-hook table from update-highlighting D5 (create the table as D5 describes if it does not exist yet):
+  - With the pref on, each hook (re)install, including after `onNavigated`, evaluates `configurePerformanceTrack({ enabled: true })` exactly once, with no panel or sidebar open.
+  - A `storage` event for the key evaluates the call with the new value.
+  - A failing evaluation is ignored and leaves the pref unchanged.
+  - The shell never sends on restore, `syncSetting` or detection.
+- [ ] 3.7 Write a failing hook test that the `devtools-closed` message (update-highlighting D6 listener in `src/hook/install.ts`) leaves `configurePerformanceTrack()` returning `enabled: false` and that a following click emits no `measure`, then extend the listener (create it as D6 describes if it does not exist yet).
 
 ## 4. End-to-end
 
@@ -83,6 +84,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
   - Install the observer and wait for detection.
   - Click "+" and assert the Events entry.
   - Also assert the known limit: no `app activate` entry from before the hook was evaluated.
+  - Close the DevTools frontend target and assert that `configurePerformanceTrack()` evaluated in the page returns `enabled: false` and a further click gives no Aurelia entry.
 
 ## 5. Docs and manual check
 

@@ -10,7 +10,7 @@ Out of scope: an in-panel flame graph (that is `profiler-tab`, A6, adopt-later),
 
 ## 1. The setting
 
-Lives in the existing `settings-popover`, under "Highlight on hover", before Theme. Same row style (`.setting`), plus one help line (`.setting-help`, new, `--size-code`, `--text-muted`, indented to the label text).
+Lives in the existing `settings-popover`, under "Flash components on update" (update-highlighting), before Theme. Same row style (`.setting`), plus one help line using the shared `.setting-hint` (`--size-code`, `--text-muted`, indented to the label text).
 
 ### 1.1 Default (off, first open)
 
@@ -64,7 +64,7 @@ The error line clears on the next successful toggle or when the popover closes. 
 
 ### 1.6 No Aurelia / Aurelia 1
 
-- No app detected: the setting stays enabled and stored; it applies when an app is found (the shell resends it on hook ready, see 3).
+- No app detected: the setting stays enabled and stored; it applies when an app is found (`devtools.ts` applies it on every hook install, see 3).
 - Aurelia 1: enabled, help line gains `Aurelia 1: only navigation is shown.` (same limit as TL §2.7: lifecycle, events and event bus are not patched in v1).
 
 ### 1.7 Narrow
@@ -136,7 +136,7 @@ Rules:
 
 - **Toggle on**: shell writes `PREF_PERFORMANCE_TRACK`, sends the flag to the hook. The hook installs the needed patches (the existing `wrapOnce` patches in `src/hook/timeline.ts`) independent of whether Timeline is recording. While off, each patched function does one flag check (unit test, same pattern as the Timeline).
 - **Toggle off**: flag false; patches stay installed but idle. No page reload needed in either direction.
-- **Navigation / reload of the inspected page**: the hook is re-installed; the shell resends the flag on hook ready (same path that resends the Timeline config). Known limit: spans from before the hook is evaluated (the first app activation on a "Reload and record") are missed. The e2e test must state this, not hide it.
+- **Navigation / reload of the inspected page**: the hook is re-installed; `devtools.ts` applies the stored flag to the new hook (same path as update highlighting). When DevTools closes, the hook turns the track off; it comes back when DevTools reopens. Known limit: spans from before the hook is evaluated (the first app activation on a "Reload and record") are missed. The e2e test must state this, not hide it.
 - **Independence from Timeline**: Timeline recording and the performance track are separate switches. Turning Timeline off never turns the track off, and the reverse.
 - **Using it**: user opens Performance, enables "Show custom tracks" once (Chrome remembers), presses Record (Ctrl+E in that panel), interacts, stops. Clicking an Aurelia entry shows `properties` in Chrome's Summary pane. We add no link back from Chrome to our panel (not possible from a track entry).
 
@@ -162,7 +162,7 @@ Checked against what a shortcut would collide with, so nobody adds one casually:
 
 - **Reuse**: `settings-popover` (add a `performanceTrack` bindable and `SettingKey` `'performanceTrack'`), `applySetting` / `restoreSettings` / `syncSetting` in `devtools-shell.ts`, `readPref`/`writePref` + `parseBoolean`, the shell announcer, `.notice-error`. No new component; nothing to register in `main.ts`.
 - **No** `property-list`, `tree-view` or `state-notice` here: there is no list, tree or full-pane state. `state-notice` stays owned by the shell for detection states.
-- **CSS**: one new rule `.setting-help` in `sidebar-app.css` next to `.setting` (`--size-code`, `--text-muted`, left padding equal to checkbox width + gap). No new tokens, no literals, no media queries.
+- **CSS**: the shared `.setting-hint` rule in `sidebar-app.css` next to `.setting` (added by update-highlighting or by this change, whichever lands first) (`--size-code`, `--text-muted`, left padding equal to checkbox width + gap). No new tokens, no literals, no media queries.
 - **Template**: getters for the derived bits (`performanceTrackHelp`, `isPerformanceTrackSupported`, `performanceTrackError`), not template expressions (CLAUDE.md).
 - **Hook**: colours are DevTools palette names (strings), not our tokens; the hook never reads `tokens.css`.
 - **Default off**; stored like the other settings.
