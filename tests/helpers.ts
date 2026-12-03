@@ -19,15 +19,17 @@ export function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     updateValues: mock(),
     highlightComponent: mock(),
     unhighlightComponent: mock(),
-    startElementPicker: mock(),
-    stopElementPicker: mock(),
+    startPicker: mock().mockResolvedValue(true),
+    stopPicker: mock(),
+    highlight: mock().mockResolvedValue(true),
+    openInSources: mock().mockResolvedValue(true),
     startPropertyWatching: mock(),
     stopPropertyWatching: mock(),
     getPropertySnapshot: mock().mockResolvedValue(null),
     refreshSelectedComponent: mock().mockResolvedValue(null),
     checkComponentTreeChanges: mock().mockResolvedValue(false),
     attach: mock(),
-    revealInElements: mock(),
+    revealInElements: mock().mockResolvedValue(true),
     ...overrides
   };
 }

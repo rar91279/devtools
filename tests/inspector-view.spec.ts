@@ -327,25 +327,14 @@ describe('InspectorView', () => {
       expect(view.isExportCopied).toBe(false);
     });
 
-    it('reveals the selected element or attribute', () => {
-      view.component = ci('my-component', 'my-key');
+    it('reveals the selected component by id', () => {
+      view.component = { ...ci('my-component', 'my-key'), instanceId: 'aui-4' };
       view.revealInElements();
-      expect(debugHost.revealInElements).toHaveBeenCalledWith({
-        name: 'my-component',
-        type: 'custom-element',
-        customElementInfo: view.component,
-        customAttributesInfo: [],
-      });
-
-      view.nodeType = 'custom-attribute';
-      view.revealInElements();
-      expect(debugHost.revealInElements).toHaveBeenLastCalledWith(
-        expect.objectContaining({ customElementInfo: null, customAttributesInfo: [view.component] })
-      );
+      expect(debugHost.revealInElements).toHaveBeenCalledWith('aui-4');
 
       view.component = null;
       view.revealInElements();
-      expect(debugHost.revealInElements).toHaveBeenCalledTimes(2);
+      expect(debugHost.revealInElements).toHaveBeenCalledTimes(1);
     });
   });
 });

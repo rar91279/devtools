@@ -99,38 +99,123 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('element picker', () => {
+  describe('picker and highlight', () => {
+    const evalMock = () => (global as any).chrome.devtools.inspectedWindow.eval;
+    const codes = () => evalMock().mock.calls.map((call: any[]) => String(call[0]));
+    const pulls = () => codes().filter((code: string) => code.includes('getPickedComponentId')).length;
+    const flush = async () => {
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
+
+    function replyStart(start: { started: boolean; streaming: boolean }, picks: Array<string | null> = []) {
+      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
+        if (typeof callback !== 'function') return;
+        if (expression.includes('startPicker')) callback(start);
+        else if (expression.includes('getPickedComponentId')) callback(picks.length ? picks.shift() : null);
+        else callback(null);
+      });
+    }
+
     beforeEach(() => {
+      consumer.onComponentPicked = mock();
       host.attach(consumer);
     });
 
-    it('startElementPicker injects picker code', () => {
-      host.startElementPicker();
-
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('aurelia-picker');
+    it('startPicker calls the hook and reports streaming, with no legacy picker code', async () => {
+      replyStart({ started: true, streaming: true });
+      expect(await host.startPicker()).toBe(true);
+      const code = codes().find((c: string) => c.includes('startPicker'))!;
+      expect(code).toContain('h.startPicker()');
+      expect(code).toContain("typeof h.setStreaming === 'function'");
+      expect(code).not.toContain('aurelia-picker-highlight');
+      expect(code).not.toContain('__aureliaDevtoolsStopPicker');
     });
 
-    it('startElementPicker starts polling', () => {
-      host.startElementPicker();
-
-      expect(host.pickerPollingInterval).not.toBeNull();
+    it('runs no pull loop when the hook streams', async () => {
+      replyStart({ started: true, streaming: true });
+      await host.startPicker();
+      jest.advanceTimersByTime(1000);
+      await flush();
+      expect(pulls()).toBe(0);
     });
 
-    it('stopElementPicker stops polling', () => {
-      host.startElementPicker();
-      host.stopElementPicker();
-
-      expect(host.pickerPollingInterval).toBeNull();
+    it('pulls getPickedComponentId every 250 ms without streaming and delivers the first id once', async () => {
+      replyStart({ started: true, streaming: false }, [null, 'aui-7']);
+      await host.startPicker();
+      jest.advanceTimersByTime(250);
+      await flush();
+      expect(consumer.onComponentPicked).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(250);
+      await flush();
+      expect(consumer.onComponentPicked.mock.calls).toEqual([['aui-7']]);
+      const after = pulls();
+      jest.advanceTimersByTime(1000);
+      await flush();
+      expect(pulls()).toBe(after);
     });
 
-    it('stopElementPicker calls cleanup function', () => {
-      host.stopElementPicker();
+    it('stopPicker ends the pull loop and calls the hook', async () => {
+      replyStart({ started: true, streaming: false });
+      await host.startPicker();
+      host.stopPicker();
+      jest.advanceTimersByTime(1000);
+      await flush();
+      expect(pulls()).toBe(0);
+      expect(codes().some((c: string) => c.includes('hook.stopPicker()'))).toBe(true);
+    });
 
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('__aureliaDevtoolsStopPicker');
+    it('navigation ends the pull loop and tells the consumer', async () => {
+      consumer.onPickerInterrupted = mock();
+      replyStart({ started: true, streaming: false });
+      await host.startPicker();
+      ChromeTest.triggerNavigated();
+      jest.advanceTimersByTime(1000);
+      await flush();
+      expect(pulls()).toBe(0);
+      expect(consumer.onPickerInterrupted).toHaveBeenCalledTimes(1);
+    });
+
+    it('a hidden surface pauses the pull loop and resumes it when shown', async () => {
+      replyStart({ started: true, streaming: false });
+      await host.startPicker();
+      host.setActive(false);
+      jest.advanceTimersByTime(1000);
+      await flush();
+      expect(pulls()).toBe(0);
+      host.setActive(true);
+      jest.advanceTimersByTime(250);
+      await flush();
+      expect(pulls()).toBe(1);
+    });
+
+    it('highlight passes the request through JSON.stringify', () => {
+      host.highlight('aui-3');
+      host.highlight(null);
+      expect(codes()).toEqual(expect.arrayContaining([
+        expect.stringContaining('hook.highlight({"componentId":"aui-3"})'),
+        expect.stringContaining('hook.highlight({"componentId":null})'),
+      ]));
+    });
+
+    describe('pushed picked events', () => {
+      const chromeMock = () => (global as any).chrome;
+      const batch = { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'picked', seq: 1, t: 0, payload: { componentId: 'aui-7' } }] };
+      beforeEach(() => {
+        chromeMock().devtools.inspectedWindow.tabId = 42;
+      });
+      afterEach(() => {
+        delete chromeMock().devtools.inspectedWindow.tabId;
+      });
+
+      it('routes a picked event from the inspected tab to onComponentPicked once', () => {
+        ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, { tab: { id: 42 }, frameId: 0 });
+        expect(consumer.onComponentPicked.mock.calls).toEqual([['aui-7']]);
+      });
+
+      it('ignores a picked event from another tab', () => {
+        ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, { tab: { id: 7 }, frameId: 0 });
+        expect(consumer.onComponentPicked).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -264,23 +349,39 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('revealInElements', () => {
-    it('calls inspectedWindow.eval with component info', () => {
+  describe('source navigation', () => {
+    const code = () => String((global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0]);
+
+    it('reveals by id through getComponentHost and inspect', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.revealInElements('aui-4')).toBe(true);
+      expect(code()).toContain('getComponentHost("aui-4")');
+      expect(code()).toContain('inspect(');
+      expect(code()).not.toContain('findElementByComponentInfo');
+    });
 
-      const componentInfo = {
-        name: 'test',
-        type: 'custom-element',
-        customElementInfo: { name: 'test' },
-        customAttributesInfo: []
-      };
+    it('opens the class by id through getComponentType and inspect', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openInSources('aui-4')).toBe(true);
+      expect(code()).toContain('getComponentType("aui-4")');
+      expect(code()).toContain('inspect(');
+    });
 
-      host.revealInElements(componentInfo);
+    it.each([
+      ['false', { result: false }, false],
+      ['a hook error', { result: { error: 'boom' } }, { error: 'boom' }],
+      ['an eval exception', { exception: { isException: true, value: 'ReferenceError: inspect' } }, { error: 'ReferenceError: inspect' }],
+      ['no result', { result: undefined }, false],
+    ])('maps %s to a SourceNavResult', async (_label, reply, expected) => {
+      ChromeTest.setEvalToReturn([reply as any]);
+      expect(await host.revealInElements('aui-4')).toEqual(expected);
+    });
 
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('findElementByComponentInfo');
-      expect(code).toContain('inspect');
+    it('has no findElementByComponentInfo path left', async () => {
+      const { readFileSync } = await import('node:fs');
+      const source = readFileSync(require.resolve('@/sidebar/sidebar-debug-host'), 'utf8');
+      expect(source).not.toContain('findElementByComponentInfo');
+      expect(source).not.toContain('__AURELIA_DEVTOOLS_PICKED_COMPONENT__');
     });
   });
 
@@ -620,23 +721,31 @@ describe('SidebarDebugHost', () => {
   describe('setActive', () => {
     const evalMock = () => (global as any).chrome.devtools.inspectedWindow.eval;
     const evalCount = (needle: string) => evalMock().mock.calls.filter((call: any[]) => String(call[0]).includes(needle)).length;
+    const flush = async () => {
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
+
+    function replyWithoutStreaming() {
+      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
+        if (typeof callback !== 'function') return;
+        if (expression.includes('h.startPicker')) callback({ started: true, streaming: false });
+        else callback(expression.includes('attachPropertyWatchers') ? false : null);
+      });
+    }
 
     async function startBothPolls() {
       host.attach(consumer);
       jest.advanceTimersByTime(500);
-      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
-        if (typeof callback === 'function') callback(expression.includes('attachPropertyWatchers') ? false : null);
-      });
-      host.startElementPicker();
+      replyWithoutStreaming();
+      await host.startPicker();
       host.startPropertyWatching({ componentKey: 'k', pollInterval: 500 });
-      await Promise.resolve();
-      await Promise.resolve();
+      await flush();
     }
 
-    it('pauses the picker poll and the property poll', async () => {
+    it('pauses the picker pull and the property poll', async () => {
       await startBothPolls();
       host.setActive(false);
-      expect(host.pickerPollingInterval).toBeNull();
+      expect(host.pickedPullTimer).toBeNull();
       expect(host.propertyWatchInterval).toBeNull();
 
       const before = evalMock().mock.calls.length;
@@ -648,14 +757,14 @@ describe('SidebarDebugHost', () => {
       await startBothPolls();
       host.setActive(false);
       host.setActive(true);
-      expect(host.pickerPollingInterval).not.toBeNull();
+      expect(host.pickedPullTimer).not.toBeNull();
       expect(host.propertyWatchInterval).not.toBeNull();
       expect(host.watchingComponentKey).toBe('k');
 
-      const picks = evalCount('__AURELIA_DEVTOOLS_PICKED_COMPONENT__');
+      const picks = evalCount('getPickedComponentId');
       const snapshots = evalCount('getComponentByKey("k")');
       jest.advanceTimersByTime(500);
-      expect(evalCount('__AURELIA_DEVTOOLS_PICKED_COMPONENT__')).toBeGreaterThan(picks);
+      expect(evalCount('getPickedComponentId')).toBeGreaterThan(picks);
       expect(evalCount('getComponentByKey("k")')).toBe(snapshots + 1);
     });
 
@@ -681,35 +790,37 @@ describe('SidebarDebugHost', () => {
       expect(evalCount('getComponentByKey("k")')).toBe(resumed + 1);
     });
 
-    it('starts no picker poll while paused', () => {
+    it('starts no picker pull while paused', async () => {
       host.attach(consumer);
+      replyWithoutStreaming();
       host.setActive(false);
-      host.startElementPicker();
-      expect(host.pickerPollingInterval).toBeNull();
+      await host.startPicker();
+      expect(host.pickedPullTimer).toBeNull();
       host.setActive(true);
-      expect(host.pickerPollingInterval).not.toBeNull();
+      expect(host.pickedPullTimer).not.toBeNull();
     });
 
-    it('does not resume a picker stopped while paused', () => {
+    it('does not resume a picker stopped while paused', async () => {
       host.attach(consumer);
-      host.startElementPicker();
+      replyWithoutStreaming();
+      await host.startPicker();
       host.setActive(false);
-      host.stopElementPicker();
+      host.stopPicker();
       host.setActive(true);
-      expect(host.pickerPollingInterval).toBeNull();
+      expect(host.pickedPullTimer).toBeNull();
     });
 
     it('restarts nothing that was not running and is idempotent', () => {
       host.attach(consumer);
       host.setActive(true);
-      expect(host.pickerPollingInterval).toBeNull();
+      expect(host.pickedPullTimer).toBeNull();
       expect(host.propertyWatchInterval).toBeNull();
 
       host.setActive(false);
       host.setActive(false);
       host.setActive(true);
       host.setActive(true);
-      expect(host.pickerPollingInterval).toBeNull();
+      expect(host.pickedPullTimer).toBeNull();
       expect(host.propertyWatchInterval).toBeNull();
     });
   });

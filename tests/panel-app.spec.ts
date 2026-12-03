@@ -28,7 +28,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDetectionState: mock().mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } }),
     getInspectedTabId: mock().mockReturnValue(7),
     selectComponentByKey: mock(),
-    stopElementPicker: mock(),
+    stopPicker: mock(),
     startPropertyWatching: mock(),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),

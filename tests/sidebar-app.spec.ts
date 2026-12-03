@@ -13,14 +13,16 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     onRuntimeMessage: mock().mockReturnValue(mock()),
     refreshSelection: mock(),
     getDetectionState: mock().mockResolvedValue({ state: 'detected', version: 2 }),
-    startElementPicker: mock(),
-    stopElementPicker: mock(),
+    startPicker: mock().mockResolvedValue(true),
+    stopPicker: mock(),
+    highlight: mock().mockResolvedValue(true),
+    openInSources: mock().mockResolvedValue(true),
     startPropertyWatching: mock(),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
     stopPropertyWatching: mock(),
     updateValues: mock(),
-    revealInElements: mock(),
+    revealInElements: mock().mockResolvedValue(true),
     searchComponents: mock().mockResolvedValue([]),
     selectComponentByKey: mock(),
     getLifecycleHooks: mock().mockResolvedValue(null),
@@ -255,11 +257,8 @@ describe('SidebarApp', () => {
       expect(app.isShowingBindingContext).toBe(true);
     });
 
-    it('stops the picker and watches the selected component', () => {
-      app.isElementPickerActive = true;
+    it('watches the selected component', () => {
       app.onElementPicked(ai(ci('my-component', 'component-key')));
-      expect(app.isElementPickerActive).toBe(false);
-      expect(debugHost.stopElementPicker).toHaveBeenCalled();
       expect(debugHost.startPropertyWatching).toHaveBeenCalledWith({ componentKey: 'component-key', pollInterval: 500 });
     });
 
@@ -398,10 +397,10 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
     it('toggleElementPicker starts and stops the page picker', () => {
       app.toggleElementPicker();
       expect(app.isElementPickerActive).toBe(true);
-      expect(debugHost.startElementPicker).toHaveBeenCalled();
+      expect(debugHost.startPicker).toHaveBeenCalled();
       app.toggleElementPicker();
       expect(app.isElementPickerActive).toBe(false);
-      expect(debugHost.stopElementPicker).toHaveBeenCalled();
+      expect(debugHost.stopPicker).toHaveBeenCalled();
     });
 
     it('toggleFollowChromeSelection persists and resyncs when enabled', () => {
