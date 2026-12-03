@@ -209,6 +209,8 @@ Decisions:
 - Sidebar "Open in Aurelia panel": `runtime.sendMessage<OpenPanelMessage>`. `devtools.ts` calls `panel.show()` if it exists (Chrome 140+). The panel receives the same message and calls `selectComponent(componentId)` (controller-component-tree design 13), which fills the inspector and selects, reveals and focuses the tree row. On older Chrome the link only preselects and shows "Switch to the Aurelia tab".
 - `SelectMessage` is used only where the two paths above do not apply (for example, a selection in the panel while follow is off). Both receivers filter on `tabId`.
 
+Page-bound direction (DevTools lifetime): `devtools.ts` holds `chrome.runtime.connect({ name: DEVTOOLS_PAGE_PORT_PREFIX + tabId })` for its whole life and reconnects when it drops. `background.ts` answers the port's `onDisconnect` with `chrome.tabs.sendMessage(tabId, DevtoolsClosedMessage)`, `contentscript.ts` relays it as a `ContentToPageMessage` through `window.postMessage`, and the hook (checking `event.source === window`) stops streaming and turns the performance track off. Stored settings that the hook must follow are applied by `devtools.ts` from one pref-to-hook table after every hook install, after a port reconnect and on `storage` events, so they survive navigation with no surface open.
+
 ## 6. Performance budgets
 
 | Item | Budget | Check |

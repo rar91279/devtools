@@ -1,3 +1,5 @@
+import type { ContentToPageMessage, DevtoolsClosedMessage } from '../shared/types';
+
 function ignoreLastError() {
   void chrome.runtime.lastError;
 }
@@ -92,6 +94,15 @@ try {
         detail: event?.detail,
       }, ignoreLastError);
     } catch {}
+  });
+} catch {}
+
+// Relay the DevTools-closed signal into the page, where the hook stops its DevTools-only work
+try {
+  chrome.runtime.onMessage.addListener((message: Partial<DevtoolsClosedMessage>) => {
+    if (message?.type !== 'au-devtools:devtools-closed') return;
+    const relay: ContentToPageMessage = { source: 'aurelia-devtools-content', type: 'devtools-closed' };
+    window.postMessage(relay, '*');
   });
 } catch {}
 

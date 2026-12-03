@@ -417,6 +417,12 @@ export interface OpenPanelMessage {
 }
 
 export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility' as const;
+
+// DevTools lifetime: devtools page -> background (port) -> contentscript -> page
+export const DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:' as const;
+export interface DevtoolsClosedMessage { type: 'au-devtools:devtools-closed' }
+export interface ContentToPageMessage { source: 'aurelia-devtools-content'; type: 'devtools-closed' }
+
 export type PanelVisibilityDetail = { visible: boolean };
 
 // controller-component-tree

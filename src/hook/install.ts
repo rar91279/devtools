@@ -6,6 +6,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
 import { createPerformanceTrack } from './performance-track';
+import type { ContentToPageMessage } from '../shared/types';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
@@ -168,6 +169,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (track.on) stores.attachAll();
   };
   document.addEventListener('au-started', applyPerformanceTrack, true);
+  window.addEventListener('message', (event: MessageEvent) => {
+    const data = event.data as Partial<ContentToPageMessage> | null;
+    if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;
+    stream.setStreaming(false);
+    treeObserver.setActive(false);
+    timeline.configurePerformanceTrack({ enabled: false });
+  });
   const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
     const result = timeline.configurePerformanceTrack(cfg);
     if (track.on) stores.attachAll();

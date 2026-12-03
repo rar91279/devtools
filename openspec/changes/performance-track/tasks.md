@@ -60,12 +60,12 @@ TDD order: in each group, write the failing test first, then make it pass. Every
   - The error clears when the popover closes.
   - A `storage` event checks the box in the other surface without sending.
   - No shortcut in `onShortcut` toggles the setting.
-- [ ] 3.6 Write failing `devtools.ts` tests for these cases, then add the `au-devtools.performanceTrack` → `configurePerformanceTrack({ enabled })` row to the pref-to-hook table from update-highlighting D5 (create the table as D5 describes if it does not exist yet):
+- [x] 3.6 Write failing `devtools.ts` tests for these cases, then add the `au-devtools.performanceTrack` → `configurePerformanceTrack({ enabled })` row to the pref-to-hook table from update-highlighting D5 (create the table as D5 describes if it does not exist yet):
   - With the pref on, each hook (re)install, including after `onNavigated`, evaluates `configurePerformanceTrack({ enabled: true })` exactly once, with no panel or sidebar open.
   - A `storage` event for the key evaluates the call with the new value.
   - A failing evaluation is ignored and leaves the pref unchanged.
   - The shell never sends on restore, `syncSetting` or detection.
-- [ ] 3.7 Write a failing hook test that the `devtools-closed` message (update-highlighting D6 listener in `src/hook/install.ts`) leaves `configurePerformanceTrack()` returning `enabled: false` and that a following click emits no `measure`, then extend the listener (create it as D6 describes if it does not exist yet).
+- [x] 3.7 Write a failing hook test that the `devtools-closed` message (update-highlighting D6 listener in `src/hook/install.ts`) leaves `configurePerformanceTrack()` returning `enabled: false` and that a following click emits no `measure`, then extend the listener (create it as D6 describes if it does not exist yet).
 
 ## 4. End-to-end
 

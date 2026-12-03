@@ -1,7 +1,53 @@
-import type { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
+import type { DEVTOOLS_PAGE_PORT_PREFIX, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
+import type { PREF_PERFORMANCE_TRACK } from '../sidebar/preferences';
 
 // devtools.js is a classic script, so it may only import types; the literal is checked against the shared constant
 const VISIBILITY_EVENT: typeof PANEL_VISIBILITY_EVENT = 'au-devtools:visibility';
+const PORT_PREFIX: typeof DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';
+const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
+
+// Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
+const PREF_HOOK_CALLS: Array<{ key: string; method: string; args: (on: boolean) => unknown }> = [
+  { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => ({ enabled: on }) },
+];
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function applyPref(row: (typeof PREF_HOOK_CALLS)[number]) {
+  chrome.devtools.inspectedWindow.eval(`(function() {
+    try {
+      const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      if (hook && typeof hook.${row.method} === 'function') hook.${row.method}(${JSON.stringify(row.args(readFlag(row.key)))});
+    } catch (e) {}
+  })()`, () => {});
+}
+
+function applyPrefs() {
+  PREF_HOOK_CALLS.forEach(applyPref);
+}
+
+window.addEventListener('storage', (event) => {
+  const row = PREF_HOOK_CALLS.find((r) => r.key === event.key);
+  if (row) applyPref(row);
+});
+
+// Held for the DevTools page's whole life: the background tells the page when it drops (DevTools closed)
+function connectLifetimePort() {
+  try {
+    const port = chrome.runtime.connect({ name: PORT_PREFIX + chrome.devtools.inspectedWindow.tabId });
+    port.onDisconnect.addListener(() => {
+      void chrome.runtime.lastError;
+      connectLifetimePort();
+      applyPrefs();
+    });
+  } catch {}
+}
 
 let elementsSidebarPane = null;
 let sidebarCreated = false;
@@ -61,6 +107,7 @@ const optOutCheckExpression = `
 const HOOK_PRESENCE_CHECK = `!!(window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__)`;
 
 let hookSourcePromise: Promise<string> | null = null;
+let installPending = false;
 
 function getHookSource(): Promise<string> {
   if (!hookSourcePromise) {
@@ -73,14 +120,20 @@ function installHooksIfAllowed() {
   // The hook bundle contains its own opt-out and already-installed guards;
   // the presence check just avoids re-evaluating the full script on every call
   chrome.devtools.inspectedWindow.eval<boolean>(HOOK_PRESENCE_CHECK, (installed) => {
-    if (installed === true) return;
+    // One install at a time, so the stored settings are applied once per install
+    if (installed === true || installPending) return;
+    installPending = true;
     getHookSource()
       .then((source) => {
         chrome.devtools.inspectedWindow.eval(source, () => {
+          installPending = false;
           if (streaming) evalStreaming(true);
+          applyPrefs();
         });
       })
-      .catch(() => {});
+      .catch(() => {
+        installPending = false;
+      });
   });
 }
 
@@ -340,6 +393,7 @@ chrome.runtime.onMessage.addListener((message: Partial<OpenPanelMessage>, _sende
 });
 
 // Must be at the end of the file after hooksAsStringv2 is defined
+connectLifetimePort();
 initializeDetectionState();
 createElementsSidebar();
 createAureliaPanel();
