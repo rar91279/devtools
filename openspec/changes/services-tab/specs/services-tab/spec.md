@@ -29,7 +29,7 @@ The tree SHALL show the containers from the hook nested by `parentId`, label com
 - **THEN** its nearest listed ancestor is selected and the live region says "Container removed, showing <parent>"
 
 ### Requirement: Registration rows
-The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.
+Class keys show their real, possibly minified names. The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.
 
 #### Scenario: Singleton row before first use
 - **WHEN** the fixture has not used `AuthService`
@@ -129,7 +129,7 @@ The tab SHALL show "Loading services..." after 300 ms on first load, per-zone `r
 - **THEN** the tree zone shows an alert with "Could not read containers" and a "Retry containers" button, and the detail zone keeps its content
 
 #### Scenario: Aurelia 1
-- **WHEN** `getApps()` reports only version 1 apps
+- **WHEN** the shell's detected Aurelia version is 1
 - **THEN** the tab shows "Not supported in this version" and no `role=tree`
 
 ### Requirement: Keyboard and narrow layout

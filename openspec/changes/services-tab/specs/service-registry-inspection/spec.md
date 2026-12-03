@@ -7,7 +7,7 @@ Lets the page-side hook describe Aurelia 2 DI containers and their registrations
 ## ADDED Requirements
 
 ### Requirement: Container list
-The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root entry with id `root:<appIndex>` and one entry per custom-element component whose own container holds at least one `app` or `resource` registration, with id equal to the component's `aui-N` id.
+The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root entry with id `root:<appIndex>` and one entry per custom-element component whose own container holds at least one `app` registration or a `resource` registration other than the component's own definition key (every element container holds `au:resource:custom-element:<name>` for itself), with id equal to the component's `aui-N` id.
 
 #### Scenario: Root and component container
 - **WHEN** an app's root container holds app registrations and one custom element registers a dependency on its own container
@@ -63,7 +63,7 @@ A row's name SHALL be the key's `friendlyName` when present, else its class `nam
 - **THEN** the name is that string and `keyKind` is `string`
 
 ### Requirement: Lifetime is read without mangled names
-The hook SHALL read a resolver's lifetime from `_strategy` when present, else from its single own integer property in the range 0 to 5, mapping 0..5 to `instance`, `singleton`, `transient`, `callback`, `array`, `alias`. Resolvers that are not of class `Resolver`, or have no readable strategy, SHALL get `unknown`.
+The hook SHALL read a resolver's lifetime from `_strategy` when present, else from its single own integer property in the range 0 to 5, mapping 0..5 to `instance`, `singleton`, `transient`, `callback`, `array`, `alias`. A resolver is read only when it has the reserved own `_state` field, which only Aurelia's `Resolver` has; `_state` is never a strategy candidate. Other resolvers, or resolvers with no readable strategy, SHALL get `unknown`.
 
 #### Scenario: Mangled resolver
 - **WHEN** a fake resolver of class `Resolver` stores its strategy under a short name such as `$` with value 2 and has no `_strategy`
@@ -90,11 +90,15 @@ A singleton row SHALL report `instantiated: false` while its strategy is singlet
 - **THEN** its row has `lifetime: 'instance'` and `instantiated: true`
 
 ### Requirement: Registration origin
-Each row's `origin` SHALL be `resource` for string keys starting `au:resource:`, `framework` for other string keys starting `au:` and for names in the checked-in Aurelia framework name list, and `app` otherwise.
+Each row's `origin` SHALL be `resource` for string keys starting `au:resource:` and for aliases to such keys, `framework` for other string keys starting `au:`, for registrations whose resolver is not a `Resolver` (such as `InstanceProvider`) and for names in the checked-in Aurelia framework name list, and `app` otherwise. An `app` row whose key or `_state` equals the `_state` of a `framework` or `resource` row in the same container SHALL take that row's origin (minified framework classes).
 
 #### Scenario: Origins of fixture keys
 - **WHEN** a container holds `IEventAggregator`, `au:resource:custom-element:counter` and `AuthService`
 - **THEN** their origins are `framework`, `resource` and `app`
+
+#### Scenario: Minified framework classes
+- **WHEN** `ITemplateCompiler` aliases a class whose minified name is `gf`, and `au:resource:binding-behavior:debounce` aliases a class `Kf`
+- **THEN** `gf` has origin `framework` and `Kf` has origin `resource`
 
 #### Scenario: Framework list covers Aurelia interfaces and classes
 - **WHEN** the generated framework name list is loaded

@@ -29,10 +29,20 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 
 Open Chrome DevTools on a page that runs Aurelia. The extension gives you two surfaces that share one inspector:
 
-- **Aurelia panel** (top-level DevTools tab): a wide, tabbed view. The **Components** tab shows the component tree with search on the left and the inspector with a breadcrumb on the right; drag or focus the divider and use the arrow keys to resize it (Enter resets). **Timeline**, **Router**, **Services** and **Store** are placeholders for upcoming versions. Below 720px the panes stack, below 400px the tabs collapse into a menu. Ctrl+[ and Ctrl+] switch tabs.
+- **Aurelia panel** (top-level DevTools tab): a wide, tabbed view. The **Components** tab shows the component tree with search on the left and the inspector with a breadcrumb on the right; drag or focus the divider and use the arrow keys to resize it (Enter resets). **Timeline**, **Router** and **Store** are placeholders for upcoming versions; **Services** is described below. Below 720px the panes stack, below 400px the tabs collapse into a menu. Ctrl+[ and Ctrl+] switch tabs.
 - **Elements sidebar** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. The **Open in Aurelia panel** link at the bottom switches to the panel and selects the same component (on Chrome versions without `panel.show()` it tells you to switch to the Aurelia tab).
 
 Both surfaces have a settings gear (follow Elements selection, highlight on hover, theme Auto/Light/Dark). Settings are stored per browser profile and stay in sync between the panel and the sidebar.
+
+### Services tab (Aurelia 2)
+
+The **Services** tab shows the app's dependency injection containers: the root container of each app, then the containers of components that own registrations (for example through `dependencies`), nested by component ancestry. Each container lists its **own** registrations only, with lifetime (singleton, transient, instance, callback, alias, array) and origin (app, framework, resource). The App, Framework and Resources chips and the text filter narrow the list; the chips are remembered.
+
+- A singleton shows ○ until something resolves it and ● afterwards. The tab re-reads the selected container every 2 seconds while it is visible, so instantiation shows up within 2 s.
+- Selecting an instantiated singleton or an instance shows its **State** with the usual property list; values can be edited. The tool never resolves or creates a service: a singleton nobody used yet says "Not instantiated yet".
+- **Show container** (Alt+S) in the Components inspector, or **Open in Services** under its available services, jumps to the component's nearest container.
+- Origin is a heuristic: `au:` keys, non-Resolver registrations, names in `src/hook/framework-names.ts` and classes linked to those are framework; everything else is app. Regenerate the name list after an Aurelia upgrade with `bun scripts/gen-framework-names.ts` (needs the Aurelia sources in `tmp/aurelia`). Production bundles minify class names, so class keys show their minified names; interface keys keep their `friendlyName`.
+- Aurelia 1 is not supported: the tab says "Not supported in this version".
 
 ### Binding expressions (Aurelia 1 & 2)
 - Every bindable/property row now shows an `expr: ...` badge when the value comes from a binding; this works for both Aurelia 1 and 2.
