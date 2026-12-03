@@ -25,6 +25,22 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.close();
   });
 
+  test('groups start with Framework channels collapsed, and a router channel explains why it has no rows', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveAttribute('aria-expanded', 'true');
+    await expect(row(panel, 'Framework channels')).toHaveAttribute('aria-expanded', 'false');
+    await expect(row(panel, 'Channels')).toHaveAttribute('title', 'Root container only');
+    await expect(row(panel, 'au:router:navigation-end')).toHaveCount(0);
+
+    await row(panel, 'Framework channels').locator('.disclosure').click();
+    await row(panel, 'au:router:navigation-end').click();
+    await expect(tab(panel)).toContainText(/\d+ subscribers? through the router's event wrapper\. They cannot be named, and Open in Sources would show router code\./);
+    await expect(listeners(panel)).toHaveCount(0);
+    await expect(tab(panel).getByRole('button', { name: /in Sources$/ })).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
   test('the filter narrows to refresh and Dispatch updates the page', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
     await tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' }).fill('refresh');
@@ -93,9 +109,11 @@ test.describe('Messaging tab (panel bridge)', () => {
     await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'More actions' })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: /^Select .* in Components$|^Select component$/ })).toBeHidden();
-    await expect(tab(panel).getByRole('button', { name: 'Show framework channels' })).toHaveText(/Fw/);
+    await expect(tab(panel).getByRole('button', { name: 'Show framework channels', exact: true })).toHaveText(/Fw/);
     const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+    const page = await panel.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    expect(page.scroll).toBeLessThanOrEqual(page.client);
     await app.close();
     await panel.close();
   });

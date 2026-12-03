@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: snapshots go through inspectedWindow.eval, Open in Sources runs inspect(),
@@ -31,6 +31,10 @@ async function selectFirstSubscriber(panel: Cdp, name: string): Promise<void> {
   await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
   await expect.poll(() => panel.eval<string>(`${OPEN}?.getAttribute('aria-disabled')`)).toBe('false');
 }
+
+const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
+const FILTER = `document.querySelector('#panel-messaging input[type="search"]')`;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
 
 const countOf = (panel: Cdp, name: string) => panel.eval<string>(`${ROW(name)}?.getAttribute('aria-label') ?? ''`);
 
@@ -102,6 +106,80 @@ test.describe('Messaging tab in real DevTools', () => {
       await expect(app.locator('p.user-detail')).toBeVisible();
       await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 5000 }).toBe('counter:changed, 0 subscribers, disposed');
     }
+    panel.close();
+  });
+
+  test('a full page reload refreshes the visible tab without Refresh', async () => {
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await expect.poll(() => countOf(panel, 'counter:changed')).toMatch(/^counter:changed, 1 subscriber(,|$)/);
+    await app.goto(`${PROD_URL}/`);
+    await expect(app.locator('p.home-page')).toBeVisible();
+    await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 10000 }).not.toMatch(/^counter:changed, 1 subscriber/);
+    await app.goto(`${PROD_URL}/about`);
+    await expect(app.locator('p.about-page')).toBeVisible();
+    await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 10000 }).toMatch(/^counter:changed, 1 subscriber(,|$)/);
+    panel.close();
+  });
+
+  test('Ctrl+F focuses the filter and DevTools does not take focus for its own Find bar', async () => {
+    test.fail(true, 'defect: DevTools receives the forwarded Ctrl+F, opens its Find bar and steals focus from the filter');
+    await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
+    await realKey(panel, 'KeyF', 'f', 2);
+    await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${FILTER}`)).toBe(true);
+    await settle();
+    expect(await panel.eval<boolean>(`document.hasFocus() && document.activeElement === ${FILTER}`)).toBe(true);
+    panel.close();
+  });
+
+  test('Ctrl+] reaches Messaging without DevTools switching to its next panel', async () => {
+    test.fail(true, 'defect: DevTools receives the forwarded Ctrl+] and switches from the Aurelia panel to Elements');
+    await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await panel.eval(`(document.querySelector('#tab-store').click(), document.querySelector('#tab-store').focus(), true)`);
+    for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'BracketRight', key: ']', windowsVirtualKeyCode: 221 });
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-messaging').getAttribute('aria-selected')`)).toBe('true');
+    await settle();
+    const devtools = await frontend(port);
+    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
+    devtools.close();
+    panel.close();
+  });
+
+  test('Alt+L logs the selected subscriber function to the page console', async () => {
+    const app = await openApp(context, '/about');
+    const logs: ConsoleMessage[] = [];
+    app.on('console', (message) => {
+      if (message.text().includes('[Aurelia]')) logs.push(message);
+    });
+    const panel = await openMessaging(port);
+    await selectFirstSubscriber(panel, 'counter:changed');
+    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
+    await realKey(panel, 'KeyL', 'l', 1);
+    await expect.poll(() => logs.length, { timeout: 5000 }).toBeGreaterThan(0);
+    expect(logs[0].text()).toContain('counter:changed');
+    const args = logs[0].args();
+    expect(await args[args.length - 1].evaluate((value) => typeof value)).toBe('function');
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Logged .+ to the console$/);
+    panel.close();
+  });
+
+  test('Dispatch updates the page and Alt+C from the tab bar selects the owner', async () => {
+    const app = await openApp(context, '/');
+    const panel = await openMessaging(port, 'refresh');
+    await panel.eval(`(${ROW('refresh')}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
+    const before = await app.locator('.signal-tick').textContent();
+    await panel.eval(`([...document.querySelectorAll('#panel-messaging button')].find((b) => b.getAttribute('aria-label') === 'Dispatch signal refresh').click(), true)`);
+    await expect.poll(() => panel.eval<string>(LIVE)).toBe('Dispatched refresh');
+    await expect.poll(() => app.locator('.signal-tick').textContent()).not.toBe(before);
+
+    await panel.eval(`(${FIRST_LISTENER}.click(), document.querySelector('#tab-messaging').focus(), true)`);
+    await realKey(panel, 'KeyC', 'c', 1);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^home-page/);
     panel.close();
   });
 });
