@@ -124,6 +124,7 @@ re-reads the tree by hand.
 - **Keyboard**: Up and Down move between rows, Right expands or moves to the
   first child, Left collapses or moves to the parent, Home and End go to the
   first and last row, `*` expands all siblings, and Enter or Space selects.
+  Alt+Enter on the focused row does the same as a double click.
   Typing letters jumps to the next row whose name starts with them.
 - **Breadcrumb**: above the inspector, the path from the root to the selected
   component. Click an ancestor to select it.
@@ -169,6 +170,7 @@ surfaces.
 | Custom attributes | Custom attributes on the element, with their bindables. |
 | Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. |
 | Computed | Getters and setters, marked `get` and `set`. |
+| Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). **Open in Services** jumps to the Services tab. |
 | Route | The current route and its parameters, for routed components. |
 | Slots | Each slot and whether content is projected into it. |
@@ -177,6 +179,31 @@ surfaces.
 
 If one section cannot be read, only that section shows "Could not read
 &lt;section&gt;." with a **Retry** button.
+
+### Reactivity
+
+The Reactivity section (Aurelia 2) lists every property and getter that the
+component's own template bindings, `@watch` watchers and getters read. Each
+row opens into **Reads** (for a getter: the properties it read) and **Used
+by** (the bindings, watchers and getters that read it). Badges show `get` for
+a getter and the counts, for example `1 reads` and `2 used by`; entries show
+the same kind word as the Template section (`prop`, `attr`, `${}` and so on)
+or `watch`, `get` and `this`. A property of another object, such as an
+injected service, is labelled by the path the template uses (`counter.count`),
+with its class name as a muted hint because production builds may rename
+classes. With more than 8 rows, the rows start collapsed. In a narrow pane the
+counts shrink to `reads·used by`, for example `1·1`.
+
+A single click selects an entry. Double click or Alt+Enter opens it: a binding
+entry expands its row in the Template section and moves focus there, a getter
+or property entry moves focus to its own row.
+
+The list shows dependencies as of the last evaluation: a getter only lists the
+properties it read the last time it ran. The section reloads shortly after a
+property of the selected component changes. Limits: only readers inside the
+component itself are listed, not bindings in other components or inside its
+`repeat` and `if` views; getters that nothing has observed yet are not listed
+(Computed still shows them); not available for Aurelia 1.
 
 ### Live values and editing
 
@@ -541,6 +568,7 @@ Notes:
 | Alt+O | Inspector | Open in Sources |
 | Alt+S | Inspector (panel) | Show container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
+| Alt+Enter | Any tree (Components, Reactivity, ...) | Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node) |
 | W / B | Focused property row | Toggle Watch / Break on change |
 | Ctrl/Cmd+F | Components, Timeline, Services, Router | Focus the search or filter |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
@@ -600,6 +628,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |
 | Show container | Not available. |
 | Watch and Break | Not available for Aurelia 1. |
+| Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
 | Performance panel track | Router entries only (`pushState`, `replaceState`, `popstate`). |
