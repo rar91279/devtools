@@ -1044,6 +1044,17 @@ describe('SidebarDebugHost', () => {
       expect(await host.getRouteInfo('k')).toEqual({ error: 'ReferenceError: x' });
     });
 
+    it('fills the DevTools error description with its details', async () => {
+      const error = { isError: true, code: 'E_FAILED', description: 'Operation failed: %s', details: ['Inspected target navigated or closed'] };
+      const expected = 'Operation failed: Inspected target navigated or closed';
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: error }]);
+      expect(await host.getRouteInfo('k')).toEqual({ error: expected });
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: error }]);
+      expect(await host.revealInElements('aui-4')).toEqual({ error: expected });
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: error }]);
+      expect(await host.evaluateExpression('k', '1')).toEqual({ success: false, error: expected });
+    });
+
     it('keeps null as no data', async () => {
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getSlotInfo: () => null };
       evaluateInPage();

@@ -81,6 +81,11 @@ type RuntimeMessageHandler = (message: RuntimeMessage, sender?: chrome.runtime.M
 
 const INITIAL_SELECTION_DELAY_MS = 500;
 const PICKED_PULL_MS = 250;
+const exceptionMessage = ({ value, description, details }: chrome.devtools.inspectedWindow.EvaluationExceptionInfo): string => {
+  const args = [...(details ?? [])];
+  return value ? String(value) : description ? description.replace(/%s/g, () => String(args.shift() ?? '')) : 'Evaluation failed';
+};
+
 const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError => result ?? { error: 'DevTools hook not available' };
 
 const STORE_CALL_TIMEOUT_MS = 2000;
@@ -303,7 +308,7 @@ export class SidebarDebugHost {
       }
       chrome.devtools.inspectedWindow.eval<ExpressionEvaluation | null>(code, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
-          resolve({ success: false, error: exception.value || exception.description || 'Evaluation failed' });
+          resolve({ success: false, error: exceptionMessage(exception) });
           return;
         }
         if (!result) {
@@ -908,7 +913,7 @@ export class SidebarDebugHost {
       }
       chrome.devtools.inspectedWindow.eval<SourceNavResult | undefined>(code, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
-          resolve({ error: String(exception.value || exception.description || 'Evaluation failed') });
+          resolve({ error: exceptionMessage(exception) });
           return;
         }
         resolve(isHookCallError(result) ? result : result === true);
@@ -1091,7 +1096,7 @@ export class SidebarDebugHost {
 
       chrome.devtools.inspectedWindow.eval<T | HookCallError | null>(expr, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
-          resolve({ error: String(exception.value || exception.description || 'Evaluation failed') });
+          resolve({ error: exceptionMessage(exception) });
           return;
         }
         resolve(result ?? null);
