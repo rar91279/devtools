@@ -1395,3 +1395,7 @@ settings-popover {
   flex: 1 1 auto;
   min-width: 0;
 }
+
+.tree-node[hidden] {
+  display: none;
+}
