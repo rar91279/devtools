@@ -24,6 +24,7 @@ import {
   isHookCallError,
   TimelineConfig,
   TimelineSnapshot,
+  RouterSnapshot,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -928,6 +929,14 @@ export class SidebarDebugHost {
 
   clearTimeline(): Promise<true | HookCallError> {
     return this.evalHook<true>('clearTimeline').then(orUnavailable);
+  }
+
+  getRouterSnapshot(): Promise<RouterSnapshot | HookCallError> {
+    return this.evalHook<RouterSnapshot>('getRouterSnapshot').then(orUnavailable);
+  }
+
+  routerLoad(path: string): Promise<boolean | HookCallError> {
+    return this.evalHook<boolean>('routerLoad', path).then(orUnavailable);
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
