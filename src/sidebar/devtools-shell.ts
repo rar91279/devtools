@@ -235,6 +235,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.selectPicked(componentId);
   }
 
+  onPickerCancelled(): void {
+    if (!this.isElementPickerActive) return;
+    this.isElementPickerActive = false;
+    this.announcer.announce('Picker cancelled');
+  }
+
   onPickerInterrupted(): void {
     this.isElementPickerActive = false;
     this.pickerError = 'Picker stopped: page reloaded';

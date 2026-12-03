@@ -393,7 +393,7 @@ describe('hook overlay', () => {
       overlay.startPicker();
       move();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      expect(emit).not.toHaveBeenCalled();
+      expect(emit.mock.calls).toEqual([['picker-cancelled', {}]]);
       expect(overlay.getPickedComponentId()).toBeNull();
       expect(catcher()).toBeNull();
       expect(style().display).toBe('none');

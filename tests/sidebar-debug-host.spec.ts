@@ -212,6 +212,17 @@ describe('SidebarDebugHost', () => {
         expect(consumer.onComponentPicked.mock.calls).toEqual([['aui-7']]);
       });
 
+      it('a picker-cancelled event ends picking and tells the consumer once', async () => {
+        consumer.onPickerCancelled = mock();
+        replyStart({ started: true, streaming: true });
+        await host.startPicker();
+        const cancelled = { ...batch, events: [{ kind: 'picker-cancelled', seq: 2, t: 0, payload: {} }] };
+        ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: cancelled }, { tab: { id: 42 }, frameId: 0 });
+        ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: cancelled }, { tab: { id: 42 }, frameId: 0 });
+        expect(consumer.onPickerCancelled).toHaveBeenCalledTimes(1);
+        expect(consumer.onComponentPicked).not.toHaveBeenCalled();
+      });
+
       it('ignores a picked event from another tab', () => {
         ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, { tab: { id: 7 }, frameId: 0 });
         expect(consumer.onComponentPicked).not.toHaveBeenCalled();

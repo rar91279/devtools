@@ -584,6 +584,17 @@ describe('SidebarApp picker (rendered)', () => {
     expect(document.activeElement?.classList.contains('component-header')).toBe(true);
     expect(vm.announcer.message).toBe('Selected counter');
 
+    pick.click();
+    await tasksSettled();
+    expect(pick.getAttribute('aria-pressed')).toBe('true');
+    const stops = host.stopPicker.mock.calls.length;
+    vm.onPickerCancelled();
+    await tasksSettled();
+    expect(pick.getAttribute('aria-pressed')).toBe('false');
+    expect(appHost.querySelector('.picker-strip')).toBeNull();
+    expect(host.stopPicker.mock.calls.length).toBe(stops);
+    expect(vm.announcer.message).toBe('Picker cancelled');
+
     vm.onPickerInterrupted();
     await tasksSettled();
     const error = appHost.querySelector('.notice-error')!;

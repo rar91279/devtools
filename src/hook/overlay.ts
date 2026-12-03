@@ -7,7 +7,7 @@ type Controller = any;
 export interface OverlayDeps {
   getController: (id: string) => Controller | null;
   getInstanceId: (controller: Controller) => string;
-  emit: (kind: 'picked', payload: PickedPayload) => void;
+  emit: (kind: 'picked' | 'picker-cancelled', payload: PickedPayload | Record<string, never>) => void;
 }
 
 export type Overlay = ReturnType<typeof createOverlay>;
@@ -259,6 +259,7 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
     event.preventDefault();
     event.stopPropagation();
     stopPicker();
+    emit('picker-cancelled', {});
   };
 
   function startPicker(): boolean {

@@ -389,7 +389,8 @@ export type HookEventKind =
   | 'timeline'
   | 'navigation'
   | 'store-action'
-  | 'picked';
+  | 'picked'
+  | 'picker-cancelled';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 

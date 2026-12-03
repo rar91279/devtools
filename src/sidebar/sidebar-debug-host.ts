@@ -30,6 +30,7 @@ export interface DebugHostConsumer {
   onHookEvents?(events: HookEvent[], dropped: number): void;
   onComponentPicked?(componentId: string): void;
   onPickerInterrupted?(): void;
+  onPickerCancelled?(): void;
 }
 
 export interface SearchResult {
@@ -200,6 +201,10 @@ export class SidebarDebugHost {
     const batch = message.batch;
     if (!Array.isArray(batch?.events)) return;
     this.consumer?.onHookEvents?.(batch.events, batch.dropped ?? 0);
+    if (this.picking && batch.events.some((event) => event.kind === 'picker-cancelled')) {
+      this.endPicking();
+      this.consumer?.onPickerCancelled?.();
+    }
     const picked = batch.events.find((event) => event.kind === 'picked');
     const componentId = (picked?.payload as PickedPayload | undefined)?.componentId;
     if (typeof componentId !== 'string') return;
