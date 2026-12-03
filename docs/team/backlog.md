@@ -218,6 +218,30 @@ from and why it was not done in that iteration.
   `e2e/tests/update-highlighting-devtools.spec.ts` (Console panel shown, and
   after a reload).
 
+## router-route-details
+
+- **Lazy "not loaded" states are unit-only.** `@aurelia/router` rc.2 resolves
+  the fixture's lazy `reports` factory while it configures routes, so the
+  scenarios "Lazy route before and after loading" (`not loaded`), "Hooks: Lazy
+  not loaded" and "Disabled for a lazy route that has not loaded" cannot be
+  reached in e2e. Add an e2e case when the router defers lazy factories (or a
+  fixture route can stay unloaded without a custom router build).
+  Reason: blocked by router behaviour, already noted in the change's tasks.md;
+  fake-host unit tests cover the rendering.
+- **Full path on nested routes is unit-only.** The fixture has no nested child
+  routes, so e2e checks only the `aria-pressed` persistence. Add a nested route
+  to `e2e/fixtures/aurelia-app` together with updating the sibling lists that
+  `router-hook.spec` and the component-tree specs assert.
+  Reason: the fixture change ripples into unrelated specs; the joined-label
+  logic is unit tested.
+- **Open in Sources does not check the file or line.** The real-DevTools tests
+  only assert that DevTools switches to Sources. Read the selected source
+  (URL and line) from the DevTools frontend over CDP and assert the
+  `UserDetail` class and the lifecycle method. This would also let the Alt+O
+  test prove the router's open, not the hidden Components inspector's.
+  Reason: needs a new CDP probe into the Sources panel; target selection and
+  the "hidden inspector is left alone" rule are unit tested.
+
 ## cross-cutting
 
 - **Loose expanded-value typing.** `Property.expandedValue` and
