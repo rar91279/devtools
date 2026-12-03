@@ -14,6 +14,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
     updateValues: mock(),
     revealInElements: mock(),
+    highlight: mock().mockResolvedValue(true),
+    openInSources: mock().mockResolvedValue(true),
     getExpandedValue: mock().mockResolvedValue(null),
     getLifecycleHooks: mock().mockResolvedValue(null),
     getComputedProperties: mock().mockResolvedValue([]),
@@ -446,9 +448,140 @@ describe('InspectorView (rendered)', () => {
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).toEqual(['Reveal in Elements panel', 'Copy component as JSON']);
+    expect(items).toEqual(['Reveal in Elements panel', 'Open in Sources', 'Copy component as JSON']);
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
     expect(host.revealInElements).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+});
+
+describe('InspectorView source navigation (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const comp = (id: string, name = 'counter') => ({ ...ci(name, id), instanceId: id });
+
+  async function render(host: ReturnType<typeof stubDebugHost>, state: { version?: number; readonly?: boolean } = {}) {
+    const App = class {
+      component: IControllerInfo | null = comp('aui-4');
+      version = state.version ?? 2;
+      readonly = state.readonly ?? false;
+    };
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="version" readonly.bind="readonly"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+    await fixture.startPromise;
+    document.body.appendChild(fixture.appHost);
+    await settle();
+    const reveal = fixture.appHost.querySelector<HTMLButtonElement>('.header-actions button[aria-keyshortcuts="Alt+E"]')!;
+    const open = fixture.appHost.querySelector<HTMLButtonElement>('.header-actions button[aria-keyshortcuts="Alt+O"]')!;
+    return Object.assign(fixture, { reveal, open, app: fixture.component as InstanceType<typeof App> });
+  }
+
+  const navHost = (overrides: Record<string, any> = {}) =>
+    stubDebugHost({ highlight: mock().mockResolvedValue(true), openInSources: mock().mockResolvedValue(true), revealInElements: mock().mockResolvedValue(true), ...overrides });
+  const altKey = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true }));
+
+  it('labels both actions with titles and shortcuts', async () => {
+    const { reveal, open, tearDown } = await render(navHost());
+    expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal in Elements (Alt+E)', 'Reveal in Elements panel']);
+    expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open in Sources (Alt+O)', 'Open component class in Sources panel']);
+    await tearDown();
+  });
+
+  it('clears the highlight, then reveals or opens by id', async () => {
+    const host = navHost();
+    const { reveal, open, tearDown } = await render(host);
+    reveal.click();
+    await settle();
+    open.click();
+    await settle();
+    expect(host.highlight).toHaveBeenCalledWith(null);
+    expect(host.highlight.mock.invocationCallOrder[0]).toBeLessThan(host.revealInElements.mock.invocationCallOrder[0]);
+    expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
+    expect(host.openInSources).toHaveBeenCalledWith('aui-4');
+    await tearDown();
+  });
+
+  it('sends one eval while in flight and marks the button aria-disabled', async () => {
+    let finish!: (value: boolean) => void;
+    const host = navHost({ revealInElements: mock(() => new Promise<boolean>((resolve) => (finish = resolve))) });
+    const { reveal, tearDown } = await render(host);
+    reveal.click();
+    await tasksSettled();
+    expect(reveal.getAttribute('aria-disabled')).toBe('true');
+    reveal.click();
+    expect(host.revealInElements).toHaveBeenCalledTimes(1);
+    finish(true);
+    await settle();
+    expect(reveal.getAttribute('aria-disabled')).toBeNull();
+    await tearDown();
+  });
+
+  it('shows an inline error for false or a hook error and clears it on the next selection', async () => {
+    const host = navHost({ openInSources: mock().mockResolvedValue(false), revealInElements: mock().mockResolvedValue({ error: 'boom' }) });
+    const { appHost, open, reveal, app, tearDown } = await render(host);
+    open.click();
+    await settle();
+    const notice = () => appHost.querySelector('.notice-error[role="alert"]');
+    expect(notice()!.textContent).toContain('Could not open in Sources');
+    reveal.click();
+    await settle();
+    expect(notice()!.textContent).toContain('boom');
+    app.component = comp('aui-5', 'user-card');
+    await settle();
+    expect(notice()).toBeNull();
+    await tearDown();
+  });
+
+  it('keeps Open in Sources focusable but unavailable for Aurelia 1, also for Alt+O', async () => {
+    const host = navHost();
+    const { reveal, open, tearDown } = await render(host, { version: 1 });
+    expect(open.getAttribute('aria-disabled')).toBe('true');
+    expect(open.disabled).toBe(false);
+    expect(open.title).toBe('Open in Sources is not available for Aurelia 1');
+    expect(reveal.getAttribute('aria-disabled')).toBeNull();
+    open.click();
+    altKey('KeyO');
+    await settle();
+    expect(host.openInSources).not.toHaveBeenCalled();
+    altKey('KeyE');
+    await settle();
+    expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
+    await tearDown();
+  });
+
+  it('makes both actions unavailable for a detached component', async () => {
+    const host = navHost();
+    const { reveal, open, tearDown } = await render(host, { readonly: true });
+    expect(reveal.getAttribute('aria-disabled')).toBe('true');
+    expect(open.getAttribute('aria-disabled')).toBe('true');
+    reveal.click();
+    altKey('KeyE');
+    await settle();
+    expect(host.revealInElements).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('lists both actions as menu items in the narrow overflow and closes it with Escape', async () => {
+    const { appHost, tearDown } = await render(navHost());
+    const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
+    more.click();
+    await tasksSettled();
+    const items = [...appHost.querySelectorAll('[role="menu"] [role="menuitem"]')].map((el) => el.textContent!.trim());
+    expect(items).toEqual(expect.arrayContaining(['Reveal in Elements panel', 'Open in Sources']));
+    appHost.querySelector('[role="menu"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await tasksSettled();
+    expect(appHost.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(more);
     await tearDown();
   });
 });
