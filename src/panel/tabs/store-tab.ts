@@ -4,6 +4,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { formatTimestamp } from '../../sidebar/format';
 import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
 import {
+  ConsoleLogTarget,
   HookEvent,
   PANEL_VISIBILITY_EVENT,
   PanelVisibilityDetail,
@@ -204,6 +205,16 @@ export class StoreTab {
 
   get paneTitle(): string {
     return !this.selected || this.selectedIndex === this.currentIndex ? 'Current state' : `State after #${this.selectedIndex} ${this.selectedLabel}`;
+  }
+
+  get stateLogTarget(): ConsoleLogTarget | null {
+    if (!this.storeName) return null;
+    const past = !!this.selected && this.selectedIndex !== this.currentIndex;
+    return past ? { kind: 'store', name: this.storeName, index: this.selectedIndex } : { kind: 'store', name: this.storeName };
+  }
+
+  get stateLogLabel(): string {
+    return `Store ${this.storeName ?? ''} › `;
   }
 
   get showPayload(): boolean {

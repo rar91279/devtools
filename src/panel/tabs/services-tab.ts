@@ -5,6 +5,7 @@ import { toProperties } from '../../sidebar/format';
 import { readPref, writePref } from '../../sidebar/preferences';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import {
+  ConsoleLogTarget,
   ContainerLookup,
   PANEL_VISIBILITY_EVENT,
   PanelVisibilityDetail,
@@ -290,6 +291,16 @@ export class ServicesTab {
     if (!r) return [];
     const extra = r.aliasOf !== undefined ? { aliasOf: r.aliasOf } : r.count !== undefined ? { count: r.count } : {};
     return toProperties({ key: `${r.name} (${r.keyKind})`, lifetime: r.lifetime, origin: r.origin, container: this.containerLabel, ...extra });
+  }
+
+  get stateLogTarget(): ConsoleLogTarget | null {
+    const containerId = this.selectedContainerId;
+    const name = this.selectedName;
+    return containerId && name ? { kind: 'service', containerId, name } : null;
+  }
+
+  get stateLogLabel(): string {
+    return `Services › ${this.selectedName ?? ''}`;
   }
 
   get showStateSection(): boolean {

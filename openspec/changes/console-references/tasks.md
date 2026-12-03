@@ -125,7 +125,7 @@ E2E paths:
 
 ## 6. Services and Store tabs
 
-- [ ] 6.1 In `tests/services-tab.spec.ts`, the State `property-list` is `loggable`, with target `{ kind: 'service', containerId, name }` and label prefix `Services › <registration>`. In `tests/store-tab.spec.ts`, the state list is `loggable`, with `{ kind: 'store', name }` for the current state, `index` for a past record, and label `Store <name> › `. The Registration, payload, Router and Timeline lists stay non-loggable. Implement. Verify the tests pass.
+- [x] 6.1 In `tests/services-tab.spec.ts`, the State `property-list` is `loggable`, with target `{ kind: 'service', containerId, name }` and label prefix `Services › <registration>`. In `tests/store-tab.spec.ts`, the state list is `loggable`, with `{ kind: 'store', name }` for the current state, `index` for a past record, and label `Store <name> › `. The Registration, payload, Router and Timeline lists stay non-loggable. Implement. Verify the tests pass.
 
 ## 7. Real DevTools e2e and manual checks
 

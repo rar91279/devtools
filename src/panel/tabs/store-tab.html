@@ -83,7 +83,7 @@
           <p><button type="button" class="text-btn" click.trigger="retryCommand()">Retry</button></p>
         </div>
         <p if.bind="stateNotKept" class="empty small">State not kept</p>
-        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
           <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">
             <span class="disclosure ${payloadOpen ? 'open' : ''}"></span>

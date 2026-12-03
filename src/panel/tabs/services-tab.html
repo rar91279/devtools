@@ -106,7 +106,7 @@
             </div>
             <div class="section-body">
               <state-notice if.bind="errors.state" state="error" message.bind="errors.state" retry-label="service state" retry.bind="() => loadState()"></state-notice>
-              <property-list if.bind="stateProperties" properties.bind="stateProperties" owner.bind="null" editable.bind="true" copyable.bind="true" set-value.bind="setStateValue"></property-list>
+              <property-list if.bind="stateProperties" properties.bind="stateProperties" owner.bind="null" editable.bind="true" copyable.bind="true" set-value.bind="setStateValue" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
             </div>
           </section>
           <p if.bind="stateNote" class="empty small">${stateNote}</p>
