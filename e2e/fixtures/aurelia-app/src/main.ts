@@ -13,6 +13,7 @@ import { StorePanel } from './components/store-panel';
 import { ApiClient, AuthService, IAppConfig, ScopedCounter } from './services';
 import { IStore } from '@aurelia/state';
 import { StoreConfiguration, StoreWithCartConfiguration } from './store';
+import { AuditHooks } from './audit-hooks';
 
 const params = new URLSearchParams(location.search);
 
@@ -23,7 +24,7 @@ if (params.has('hideProp')) {
 const delayStart = Number(params.get('delayStart') ?? 0);
 
 // The production build minifies class names; e2e tests read the names the DI keys really have
-(window as any).__fixtureServiceNames = { AuthService: AuthService.name, ApiClient: ApiClient.name, ScopedCounter: ScopedCounter.name };
+(window as any).__fixtureServiceNames = { AuthService: AuthService.name, ApiClient: ApiClient.name, ScopedCounter: ScopedCounter.name, AuditHooks: AuditHooks.name };
 
 function start() {
   const au = new Aurelia().register(
@@ -33,7 +34,7 @@ function start() {
     Registration.instance(IAppConfig, { apiUrl: '/api' }),
   );
   // ?noRouter leaves <nav-bar> and <au-viewport> as unknown, inert elements
-  if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar);
+  if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar, AuditHooks);
   // ?nostore leaves <store-panel> as an unknown, inert element; ?cart adds a second store named cart
   if (!params.has('nostore')) au.register(params.has('cart') ? StoreWithCartConfiguration : StoreConfiguration, StorePanel);
   const started = au.app(App).start();

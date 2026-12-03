@@ -9,6 +9,8 @@ export class App {
     { path: '', component: HomePage, title: 'Home' },
     { path: 'about', component: AboutPage, title: 'About' },
     { path: 'users/:id', component: UserDetail, title: 'User', data: { section: 'users' } },
+    { path: 'reports', component: () => import('./pages/report-page'), title: 'Reports' },
+    { path: 'old-users', redirectTo: 'users/1' },
   ];
 
   // Resolving IEventAggregator JIT-registers it on the root container, and the
