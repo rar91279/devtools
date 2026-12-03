@@ -11,6 +11,7 @@ import { NavBar } from './components/nav-bar';
 import { ServiceScope } from './components/service-scope';
 import { StorePanel } from './components/store-panel';
 import { ApiClient, AuthService, IAppConfig, ScopedCounter } from './services';
+import { IStore } from '@aurelia/state';
 import { StoreConfiguration, StoreWithCartConfiguration } from './store';
 
 const params = new URLSearchParams(location.search);
@@ -35,7 +36,9 @@ function start() {
   if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar);
   // ?nostore leaves <store-panel> as an unknown, inert element; ?cart adds a second store named cart
   if (!params.has('nostore')) au.register(params.has('cart') ? StoreWithCartConfiguration : StoreConfiguration, StorePanel);
-  au.app(App).start();
+  const started = au.app(App).start();
+  // ?reduxApp makes the app open its own Redux DevTools connection, as an app using Redux DevTools would
+  if (params.has('reduxApp')) void Promise.resolve(started).then(() => au.container.get(IStore).connectDevTools({}));
 }
 
 if (delayStart > 0) {

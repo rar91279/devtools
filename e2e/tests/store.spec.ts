@@ -281,3 +281,144 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 });
+
+test.describe('Store spec scenarios on the production fixture', () => {
+  const storeTab = (panel: Page) => panel.locator('#panel-store');
+  const options = (panel: Page) => storeTab(panel).getByRole('listbox', { name: 'Actions for store default' }).getByRole('option');
+
+  async function openWithHook(context: BrowserContext, url = '/') {
+    const page = await openFixture(context, url);
+    await injectHook(page);
+    return page;
+  }
+
+  test('the log is capped at the timeline buffer size and keeps row 0', async ({ context }) => {
+    const page = await openWithHook(context);
+    await hookCall(page, 'configureTimeline', { bufferSize: 50 });
+    await snapshot(page);
+    await page.evaluate(() => {
+      const button = document.querySelector('.store-increment-btn') as HTMLElement;
+      for (let i = 0; i < 52; i++) button.click();
+    });
+    await expect(page.locator('.store-count')).toHaveText('52');
+    const snap = await snapshot(page);
+    expect(snap.actions.map((a) => a.index)).toEqual([0, ...Array.from({ length: 49 }, (_, i) => i + 4)]);
+    expect(await hookCall(page, 'getStoreState', 'default', 2)).toEqual({ error: 'not-kept' });
+    expect(await hookCall(page, 'storeJumpTo', 'default', 2)).toEqual({ error: 'not-kept' });
+    await expect(page.locator('.store-count')).toHaveText('52');
+    await page.close();
+  });
+
+  test('each dispatch pushes one store-action event with the resulting state', async ({ context }) => {
+    const page = await openWithHook(context);
+    await snapshot(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__storeEvents = [];
+      window.addEventListener('message', (e) => {
+        if (e.data?.source === 'aurelia-devtools-hook') w.__storeEvents.push(...e.data.events.filter((ev: { kind: string }) => ev.kind === 'store-action'));
+      });
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(true);
+    });
+    await click(page, '.store-increment-btn');
+    await expect.poll(() => page.evaluate(() => (window as any).__storeEvents.length)).toBe(1);
+    const payload = await page.evaluate(() => (window as any).__storeEvents[0].payload);
+    expect(payload).toMatchObject({ store: 'default', index: 1, action: { type: 'increment' }, state: { count: 1, items: [] } });
+    expect(typeof payload.t).toBe('number');
+    await page.close();
+  });
+
+  test('a real Redux DevTools extension keeps the app connection, never gets the hook one, and both can jump', async ({ context }) => {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.__fakeRedux = { connects: [], inits: [], listeners: [] };
+      w.__REDUX_DEVTOOLS_EXTENSION__ = {
+        connect(options: { name?: string }) {
+          w.__fakeRedux.connects.push(options?.name ?? null);
+          return {
+            init(state: unknown) { w.__fakeRedux.inits.push(JSON.parse(JSON.stringify(state))); },
+            subscribe(listener: unknown) { w.__fakeRedux.listeners.push(listener); return () => {}; },
+            send() {}, unsubscribe() {}, error() {},
+          };
+        },
+      };
+    });
+    await page.goto('/?reduxApp');
+    await waitForAureliaDetection(page);
+    await expect.poll(() => page.evaluate(() => (window as any).__fakeRedux.connects.length)).toBe(1);
+    expect(await page.evaluate(() => (window as any).__fakeRedux.inits)).toEqual([{ count: 0, items: [] }]);
+    await injectHook(page);
+    const snap = await snapshot(page);
+    expect(snap.status).toBe('ok');
+    expect(snap.timeTravel).toBe(true);
+    await click(page, '.store-increment-btn');
+    await click(page, '.store-add-btn');
+    await expect(page.locator('.store-items li')).toHaveCount(1);
+    expect(await hookCall(page, 'storeJumpTo', 'default', 1)).toEqual({ ok: true });
+    await expect(page.locator('.store-items li')).toHaveCount(0);
+    const fake = await page.evaluate(() => (window as any).__fakeRedux.connects);
+    expect(fake).toHaveLength(1);
+    expect(fake.filter((name: string | null) => name?.startsWith('au-devtools:'))).toEqual([]);
+
+    const before = await snapshot(page);
+    await page.evaluate(() => (window as any).__fakeRedux.listeners[0]({
+      type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify({ count: 7, items: ['a', 'b'] }),
+    }));
+    await expect(page.locator('.store-count')).toHaveText('7');
+    await expect(page.locator('.store-items li')).toHaveCount(2);
+    const after = await snapshot(page);
+    expect(after.state).toEqual({ count: 7, items: ['a', 'b'] });
+    expect(after.actions).toHaveLength(before.actions.length);
+    expect(after.currentIndex).toBe(before.currentIndex);
+    await page.close();
+  });
+
+  test('double-click jumps, Shift+R outside the tab does not reset', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await clickInPage(app, '.store-increment-btn');
+    await clickInPage(app, '.store-add-btn');
+    await expect(options(panel)).toHaveCount(3);
+    await options(panel).nth(1).dblclick();
+    await expect(app.locator('.store-items li')).toHaveCount(0);
+    await expect(options(panel).nth(1)).toHaveAttribute('aria-current', 'true');
+    await expect(panel.locator('[role="status"][aria-live="polite"]')).toContainText('Page state set to #1 increment');
+
+    await panel.locator('body').focus();
+    await panel.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await panel.keyboard.press('Shift+R');
+    await expect(options(panel).nth(1)).toHaveAttribute('aria-current', 'true');
+    await expect(app.locator('.store-count')).toHaveText('1');
+    await app.close();
+    await panel.close();
+  });
+
+  test('no snapshot while hidden, exactly one on show', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await panel.evaluate(() => {
+      const w = window as any;
+      const host = w.__vm.debugHost;
+      const original = host.getStoreSnapshot;
+      w.__snapshotCalls = 0;
+      host.getStoreSnapshot = (...args: unknown[]) => { w.__snapshotCalls++; return original(...args); };
+      window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: false } }));
+    });
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(false));
+    await clickInPage(app, '.store-increment-btn');
+    await clickInPage(app, '.store-add-btn');
+    await expect(app.locator('.store-items li')).toHaveCount(1);
+    await panel.waitForTimeout(500);
+    expect(await panel.evaluate(() => (window as any).__snapshotCalls)).toBe(0);
+    await expect(options(panel)).toHaveCount(1);
+
+    await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
+    await expect(options(panel)).toHaveCount(3);
+    await expect(panel.locator('[role="status"][aria-live="polite"]')).toContainText('2 actions');
+    await panel.waitForTimeout(300);
+    expect(await panel.evaluate(() => (window as any).__snapshotCalls)).toBe(1);
+    await app.close();
+    await panel.close();
+  });
+});
