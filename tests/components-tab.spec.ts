@@ -54,6 +54,8 @@ describe('ComponentsTab', () => {
     shell = {
       selectedComponentKey: null,
       refreshConsoleSlots: mock(),
+      onUpdateCounts: mock(() => mock()),
+      onPageNavigated: mock(() => mock()),
       onTreeChanged: mock((fn: any) => {
         treeListener = fn;
         return mock();

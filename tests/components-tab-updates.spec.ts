@@ -1,0 +1,225 @@
+import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { ComponentsTab, COUNTS_FLUSH_MS, RECENT_MS, toTreeItems } from '@/panel/tabs/components-tab';
+import { TreeView, type TreeItem } from '@/sidebar/components/tree-view';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { PANEL_VISIBILITY_EVENT, type ComponentNode } from '@/shared/types';
+import { defineElement } from './helpers';
+
+const node = (componentId: string, name: string, children: ComponentNode[] = [], extra: Partial<ComponentNode> = {}): ComponentNode =>
+  ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children, ...extra });
+const tree = () => ({ version: 2 as const, apps: [node('a1', 'app', [node('a2', 'counter', [], { containerless: true })])], generatedAt: 0 });
+const flush = async () => {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+};
+const find = (items: TreeItem[], id: string): TreeItem | undefined => {
+  for (const item of items) {
+    if (item.id === id) return item;
+    const hit = find(item.children, id);
+    if (hit) return hit;
+  }
+  return undefined;
+};
+
+describe('toTreeItems with update counts', () => {
+  it('appends the count badge last, with recent modifier, word and exact title', () => {
+    const items = toTreeItems(tree().apps, { counts: { a2: 2 }, recent: { a2: true } });
+    const badges = find(items, 'a2')!.badges!;
+    expect(badges.map((b) => b.text)).toEqual(['containerless', '×2']);
+    expect(badges[1]).toMatchObject({ word: 'updated 2 times', count: true, className: 'count recent', title: 'Updated 2 times' });
+    expect(find(items, 'a1')!.badges).toEqual([]);
+  });
+
+  it('caps the text above 9999 and keeps the exact number in the title', () => {
+    const badge = find(toTreeItems(tree().apps, { counts: { a2: 12345 }, recent: {} }), 'a2')!.badges!.at(-1)!;
+    expect(badge.text).toBe('×9999+');
+    expect(badge.title).toBe('Updated 12345 times');
+    expect(badge.className).toBe('count');
+  });
+});
+
+describe('ComponentsTab update counts', () => {
+  let tab: ComponentsTab;
+  let debugHost: any;
+  let announcer: Announcer;
+  let shell: any;
+  let push: (counts: Record<string, number>, replace: boolean) => void;
+  let treeChanged: () => void;
+  let navigated: () => void;
+
+  const counter = () => find(tab.items, 'a2')!.badges!.find((b) => b.count);
+
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    debugHost = {
+      getComponentTreeV2: mock().mockResolvedValue(tree()),
+      selectComponentByKey: mock(),
+      unwatchComponent: mock().mockResolvedValue(true),
+      getUpdateCounts: mock().mockResolvedValue({}),
+      clearUpdateCounts: mock().mockResolvedValue(true),
+    };
+    announcer = new Announcer();
+    announcer.announce = mock();
+    shell = {
+      selectedComponentKey: null,
+      updateHighlight: true,
+      updateHighlightError: null,
+      refreshConsoleSlots: mock(),
+      onTreeChanged: mock((fn: any) => ((treeChanged = fn), mock())),
+      onUpdateCounts: mock((fn: any) => ((push = fn), mock())),
+      onPageNavigated: mock((fn: any) => ((navigated = fn), mock())),
+    };
+    tab = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, debugHost), Registration.instance(IAnnouncer, announcer))
+      .get(ComponentsTab);
+    tab.activate(shell);
+    tab.attaching();
+    await flush();
+  });
+
+  afterEach(() => {
+    tab.detaching();
+    announcer.dispose();
+    jest.useRealTimers();
+  });
+
+  it('pulls counts when attached and shows them', async () => {
+    debugHost.getUpdateCounts.mockResolvedValue({ a2: 4 });
+    tab.detaching();
+    tab.attaching();
+    await flush();
+    expect(counter()?.text).toBe('×4');
+  });
+
+  it('applies 20 pushes within 200 ms once, with the last totals', () => {
+    const before = tab.items;
+    for (let i = 1; i <= 20; i++) {
+      push({ a2: i }, false);
+      jest.advanceTimersByTime(10);
+    }
+    expect(tab.items).toBe(before);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS - 200);
+    expect(counter()?.text).toBe('×20');
+    expect(tab.items).not.toBe(before);
+  });
+
+  it('marks a changed count recent for 600 ms', () => {
+    push({ a2: 1 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    expect(counter()?.className).toBe('count recent');
+    jest.advanceTimersByTime(RECENT_MS);
+    expect(counter()?.className).toBe('count');
+  });
+
+  it('keeps counts across a tree refresh', async () => {
+    push({ a2: 2 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    treeChanged();
+    jest.advanceTimersByTime(200);
+    await flush();
+    expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(2);
+    expect(counter()?.text).toBe('×2');
+  });
+
+  it('shows no counts and no Clear counts with the setting off or in the error state', () => {
+    push({ a2: 2 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    shell.updateHighlight = false;
+    push({}, true);
+    expect(counter()).toBeUndefined();
+    expect(tab.showClearCounts).toBe(false);
+    shell.updateHighlight = true;
+    shell.updateHighlightError = 'Could not attach to bindings: boom';
+    push({ a2: 1 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    expect(counter()).toBeUndefined();
+    expect(tab.showClearCounts).toBe(false);
+  });
+
+  it('Clear counts clears the hook and the rows and announces it; disabled while all are 0', async () => {
+    expect(tab.showClearCounts).toBe(true);
+    expect(tab.clearCountsDisabled).toBe('true');
+    push({ a2: 2 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    expect(tab.clearCountsDisabled).toBeNull();
+    await tab.clearCounts();
+    expect(debugHost.clearUpdateCounts).toHaveBeenCalledTimes(1);
+    expect(counter()).toBeUndefined();
+    expect(tab.clearCountsDisabled).toBe('true');
+    expect(announcer.announce).toHaveBeenCalledWith('Update counts cleared');
+    await tab.clearCounts();
+    expect(debugHost.clearUpdateCounts).toHaveBeenCalledTimes(1);
+  });
+
+  it('pulls counts when the panel is shown and drops pushes while hidden', async () => {
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: false } }));
+    push({ a2: 1 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    expect(counter()).toBeUndefined();
+    debugHost.getUpdateCounts.mockResolvedValue({ a2: 3 });
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    await flush();
+    expect(counter()?.text).toBe('×3');
+  });
+
+  it('resets counts on navigation', () => {
+    push({ a2: 2 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    navigated();
+    expect(counter()).toBeUndefined();
+  });
+});
+
+describe('tree-view count badge', () => {
+  async function render(filter = '') {
+    const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
+    const select = mock();
+    const open = mock();
+    const App = class {
+      nodes = toTreeItems(tree().apps, { counts: { a2: 2 }, recent: { a2: true } });
+      selectedId: string | null = null;
+      filter = filter;
+      select = select;
+      open = open;
+    };
+    const fixture = createFixture(
+      '<tree-view nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" on-select.bind="select" on-open.bind="open"></tree-view>',
+      App,
+      [TreeViewElement, Registration.instance(IPlatform, PLATFORM)],
+    );
+    await fixture.startPromise;
+    return Object.assign(fixture, { select, open });
+  }
+
+  it('renders the count last, aria-hidden, with modifier and title, and puts it in the row label', async () => {
+    const { appHost, tearDown } = await render();
+    const row = appHost.querySelector('#tree-a2')!;
+    const badges = [...row.querySelectorAll('.node-kind')];
+    const count = badges.at(-1)!;
+    expect(count.textContent).toBe('×2');
+    expect(count.className).toBe('node-kind count recent');
+    expect(count.getAttribute('title')).toBe('Updated 2 times');
+    expect(count.getAttribute('aria-hidden')).toBe('true');
+    expect(row.getAttribute('aria-label')).toContain('updated 2 times');
+    await tearDown();
+  });
+
+  it('a click on the count only selects the row', async () => {
+    const { appHost, select, open, tearDown } = await render();
+    (appHost.querySelector('#tree-a2 .count') as HTMLElement).click();
+    expect(select).toHaveBeenCalledWith('a2');
+    expect(open).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it.each(['2', '×', 'updated'])('search for %s does not match the count', async (query) => {
+    const { appHost, tearDown } = await render(query);
+    await tasksSettled();
+    expect((appHost.querySelector('#tree-a2') as HTMLElement).hidden).toBe(true);
+    await tearDown();
+  });
+});
