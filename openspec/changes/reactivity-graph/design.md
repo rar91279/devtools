@@ -16,7 +16,7 @@ Current code: Template binding ids are assigned in `extractTemplateBindings` (`s
 
 **Goals:**
 - One pull call per component, built only from mangling-safe names, unit-testable with plain fakes.
-- Reuse `<tree-view>`, `<state-notice>`, `.empty.small`, the Template renderer and labels, the lazy-section lifecycle and the announcer. No new components, tokens or dependencies.
+- Reuse `<tree-view>`, `<state-notice>`, `.empty.small`, the Template renderer and labels, the inspector's `apply()`/`retry()`/`sectionErrors` and the announcer. No new components, tokens or dependencies.
 
 **Non-Goals:**
 - The SVG graph (step 2).
@@ -52,16 +52,18 @@ export interface ReactivityNode {
 export interface ReactivitySnapshot { nodes: ReactivityNode[] }
 ```
 
-`AureliaHooks.getReactivity?(componentId: string): ReactivitySnapshot | { error: string }` (§4.1 table, new row). The eval follows §4.1 rules: id embedded with `JSON.stringify`, wrapped in `try`, typed error object. No new push event; refresh rides the existing `property-changed` event.
+`AureliaHooks.getReactivity?(componentId: string): ReactivitySnapshot | { error: string }` (§4.1 table, new row). The eval follows §4.1 rules: id embedded with `JSON.stringify`, wrapped in `try`, typed error object. No new push event; refresh rides the shell's existing change paths (D7).
 
 ### D6. Hook module
 `src/hook/reactivity.ts` exports a pure `buildReactivity(controller, deps)` (deps: `unparse`, `bindingIds`, `classify`), wired in `install.ts` the way `timeline.ts` gets `unparse`. Unit tests call `buildReactivity` with fakes.
 
 ### D7. UI
-- `inspector-view` adds `'reactivity'` to `LoadedSection`/`LOADED_SECTIONS` and a loader `host.getReactivity(id)`, so loading, errors (`sectionErrors.reactivity`), Retry and stale handling come from the existing lifecycle. Aurelia 1 short-circuits to the unavailable text.
+- Loading. The inspector has no lazy-section lifecycle: `loadEnhancedInfo()` calls every `LOADERS` entry in one eager `Promise.all` on each component change, whatever `expandedSections` says. Reactivity therefore stays out of that `Promise.all`: `'reactivity'` joins the `LoadedSection` type and `LOADERS` (loader `host.getReactivity(id)`) so `apply()`, `retry()` and `sectionErrors.reactivity` are reused, but not `LOADED_SECTIONS`. A private `loadReactivity()` runs only when `expandedSections.reactivity` is true, `aureliaVersion !== 1` and `!readonly`. It is called from `toggleSection('reactivity')` when the section opens, from `componentChanged()`/`binding()` when it is already expanded, and from the debounce timer. It drops a result whose component key no longer matches, as `retry()` does, and keeps its own `isReactivityLoading` flag for the busy bar. Aurelia 1 short-circuits to the unavailable text without a call.
+- Stale = the existing `readonly` bindable (the shells set it for a detached component); the inspector has no other stale state. While `readonly`: no load, no debounced reload, no open action; the last rows stay.
+- Change notification. Property changes reach only `DevtoolsShell` today: `applyPropertyPush` (the `property-changed` push) and `onPropertyChanges` (the 500 ms poll fallback used when `watchComponent` returns false, architecture §5). The inspector gets one public method `notifyPropertyChanged(componentKey: string)`. Both shell paths call it after their existing selected-component guard (in `applyPropertyPush` also when no Properties row matches, since getters change too), through an `inspector` field the shell holds via `view-model.ref` (`shell.inspector` in `components-tab.html`, `inspector` in `sidebar-app.html`). The method ignores other keys, a collapsed section and `readonly`; otherwise it restarts the debounce.
 - Getters: `showReactivity`, `reactivityNodes` (maps the snapshot to `TreeNode`s with stable ids per UX §6: `<key>`, `<key>:reads`, `<key>:usedBy`, `<l2>:<bindingId|key|index>`), `reactivityCount`, `reactivityUnavailableMessage`, `reactivityInitiallyCollapsed`.
 - Open handler: binding → set `expandedSections.template`, ensure template loaded (reload once if the id is missing), set `expandedBindingIds[id]`, then after `tasksSettled`-style flush focus `[data-binding-id="<id>"]`. Template binding rows get `tabindex="-1"` and `data-binding-id`. Announcements go through the singleton `IAnnouncer` (`src/sidebar/announcer.ts`), resolved in the inspector.
-- Debounce: one `setTimeout` handle in the inspector, 150 ms, cleared on component change and detach.
+- Debounce: one `setTimeout` handle in the inspector, 150 ms, restarted by each `notifyPropertyChanged`, calling `loadReactivity()`; cleared on component change, on collapse and on detach.
 - `tree-view.onKeydown`: `case 'Enter'` with `event.altKey` → `open(row.id)`, else `activate`. `TreeItem` gains optional `keyshortcuts?: string` and `title?: string`, rendered on the row; openable entries set them.
 - CSS: a `@container` rule under 320px swaps the full count badge for the compact one; no new tokens.
 

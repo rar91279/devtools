@@ -87,11 +87,15 @@ When an opened binding entry's `bindingId` is not in the current Template snapsh
 - **THEN** the template snapshot is requested exactly once more, the live region says "Binding is no longer in the template", and focus stays on the entry
 
 ### Requirement: Reactivity refreshes on property changes
-While the section is expanded and the component is not stale, it SHALL reload when a property change is pushed for the selected component, at most once per 150 ms burst. The section header SHALL have the title "Dependencies as of the last evaluation".
+While the section is expanded and the component is not stale, it SHALL reload when a property change of the selected component is detected, whether pushed by the hook or found by the poll fallback, at most once per 150 ms burst. The section header SHALL have the title "Dependencies as of the last evaluation".
 
 #### Scenario: Debounced reload
 - **WHEN** three property-change messages for the selected component arrive within 100 ms
 - **THEN** `getReactivity` is called exactly once, 150 ms after the last message
+
+#### Scenario: Poll fallback
+- **WHEN** the page cannot push property changes (the panel polls instead), Reactivity is expanded and a polled change of the selected component is found
+- **THEN** `getReactivity` is called once, 150 ms later
 
 #### Scenario: Real DevTools path
 - **WHEN** the extension runs in a real DevTools window (driven over CDP), the `user-card` component is selected in the Aurelia panel and Reactivity is expanded

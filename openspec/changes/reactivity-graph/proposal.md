@@ -4,7 +4,7 @@ Developers cannot see which template bindings, `@watch` watchers and getters dep
 
 Roadmap feature id: **`reactivity-graph`** ("Next: inspired by Angular DevTools" #6, analysis A5). This change is **step 1, the list**. The hand-rolled SVG graph is step 2 and gets its own change, reusing the same hook data.
 
-Dependencies: the shared `<inspector-view>` and its lazy-section lifecycle (`component-inspector`), `<tree-view>` (`component-tree-ui`), the Template section and its binding ids, the id-based component registry (`aui-N`), and the existing `property-changed` push. No dependency on `update-highlighting` beyond its shared production fixture setup (`build:prod` -> `dist-prod`, Playwright `webServer` on port 4174, its design D9): reuse it, or add it here exactly as specified there if this change lands first.
+Dependencies: the shared `<inspector-view>` (`component-inspector`) and its per-section `apply()`/`retry()`/`sectionErrors` (there is no lazy-section lifecycle today: `loadEnhancedInfo()` loads every section eagerly, so this change adds its own expand-gated load), `<tree-view>` (`component-tree-ui`), the Template section and its binding ids, the id-based component registry (`aui-N`), and the existing `property-changed` push. No dependency on `update-highlighting` beyond its shared production fixture setup (`build:prod` -> `dist-prod`, Playwright `webServer` on port 4174, its design D9): reuse it, or add it here exactly as specified there if this change lands first.
 
 ## What Changes
 
@@ -12,7 +12,7 @@ Dependencies: the shared `<inspector-view>` and its lazy-section lifecycle (`com
 - New inspector section **Reactivity**, after Computed and before the DI section, on both surfaces (panel Components tab and Elements sidebar): one `<tree-view>` with property/getter → "Reads"/"Used by" → entry. Foreign objects are labelled by their binding path (`counter.count`) with the class name as a muted "may be minified" hint. States: loading, error with Retry, empty ("No reactive dependencies", section stays visible with 0), Aurelia 1 ("Not available for Aurelia 1."), stale.
 - Single click selects; double click or **Alt+Enter** "opens": a binding entry expands and focuses its row in the Template section, a getter or own-property entry focuses its own top-level row.
 - `<tree-view>` gains **Alt+Enter = open** for every tree (same as double click). In the Components tree that means Reveal in Elements, matching the existing double click.
-- The section reloads on `property-changed` for the selected component (debounced 150 ms) while expanded.
+- The section reloads on property changes of the selected component (debounced 150 ms) while expanded. `DevtoolsShell` forwards both its change paths, the `property-changed` push and the 500 ms poll fallback, to one new inspector method `notifyPropertyChanged(componentKey)`.
 - Template binding rows become programmatically focusable (needed for the jump).
 - Fixture: add a bindings-free `<static-badge>` for the empty state, and run the reactivity production scenarios against the shared `build:prod` fixture server (port 4174) so they cover the mangled bundle. The default fixture `build` is unchanged.
 
