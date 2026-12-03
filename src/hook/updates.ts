@@ -1,0 +1,224 @@
+import type { UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
+import type { BindingOwners } from './binding-owners';
+import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './overlay';
+import { methodOwner, wrapOnce } from './patch';
+
+type Controller = any;
+
+export interface UpdateHighlighterDeps {
+  owners: Pick<BindingOwners, 'index' | 'ownerOf' | 'componentOf'>;
+  getRoots: () => Controller[];
+  getInstanceId: (controller: Controller) => string;
+  emit: (kind: 'update-counts', payload: UpdateCountsPayload) => void;
+  raf: (fn: () => void) => number;
+  cancelRaf: (handle: number) => void;
+  now: () => number;
+  setTimeout: (fn: () => void, ms: number) => unknown;
+  clearTimeout: (handle: any) => void;
+  isV1: () => boolean;
+  rectOf?: (controller: Controller) => DOMRect | null;
+  doc?: Document;
+}
+
+export type UpdateHighlighter = ReturnType<typeof createUpdateHighlighter>;
+
+const LIFETIME = 600;
+// shortcut: busy pages lose flashes beyond the cap (counts stay exact); upgrade to a heat-map tint if users ask
+const MAX_BOXES = 50;
+const LABEL_MIN_WIDTH = 40;
+const LABEL_MIN_HEIGHT = 20;
+const ACTIVATED = 2;
+
+const CSS = `
+.box { position: absolute; box-sizing: border-box; border: 2px solid ${ACCENT}; animation: au-fade ${LIFETIME}ms linear forwards; }
+.label { position: absolute; left: 0; top: 0; max-width: 100%; padding: 0 4px; background: ${LABEL_BG}; color: ${LABEL_TEXT};
+  font: 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name { color: ${LABEL_NAME}; }
+@keyframes au-fade { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .box { animation: none; } }
+@media (forced-colors: active) {
+  .box { border-color: Highlight; }
+  .label, .name { background: Canvas; color: CanvasText; }
+}`;
+
+interface Box extends UpdateFlash {
+  el: HTMLElement;
+  expires: number;
+}
+
+// The one gate every patched updateTarget checks; null while no highlighter is enabled
+let record: ((binding: object) => void) | null = null;
+
+const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
+  function (this: object) {
+    if (record) {
+      try {
+        record(this);
+      } catch {
+        // a devtools failure must never break the page's DOM write
+      }
+    }
+    return orig.apply(this, arguments as any);
+  };
+
+export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
+  const { owners, getInstanceId, emit, now, isV1 } = deps;
+  const rectOf = deps.rectOf ?? controllerRect;
+  const doc = () => deps.doc ?? document;
+  const counts = new Map<string, number>();
+  const dirty = new Map<string, Controller>();
+  const boxes = new Map<string, Box>();
+  let enabled = false;
+  let rootCtor: unknown = undefined;
+  let frame = 0;
+  let sweepTimer: unknown = null;
+  let host: HTMLElement | null = null;
+  let root: ShadowRoot | null = null;
+
+  function onUpdate(binding: object): void {
+    const owner = owners.ownerOf(binding, rootCtor);
+    if (owner?.state !== ACTIVATED) return;
+    const component = owners.componentOf(owner);
+    if (!component) return;
+    const id = getInstanceId(component);
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+    dirty.set(id, component);
+    if (!frame) frame = deps.raf(draw);
+  }
+
+  function patch(): boolean {
+    const roots = deps.getRoots();
+    rootCtor = roots[0]?.constructor;
+    let found = false;
+    for (const binding of owners.index(roots)) {
+      const proto = methodOwner(binding, 'updateTarget');
+      if (!proto) continue;
+      wrapOnce(proto, 'updateTarget', wrapUpdateTarget);
+      found = true;
+    }
+    return found;
+  }
+
+  function ensureHost(): ShadowRoot {
+    if (host?.isConnected && root) return root;
+    host = doc().createElement('au-devtools-updates');
+    host.setAttribute('aria-hidden', 'true');
+    host.setAttribute('style', 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646');
+    root = host.attachShadow({ mode: 'closed' });
+    const style = doc().createElement('style');
+    style.textContent = CSS;
+    root.append(style);
+    doc().documentElement.appendChild(host);
+    return root;
+  }
+
+  function visible(rect: DOMRect | null): rect is DOMRect {
+    if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+    const win = doc().defaultView;
+    const vw = win?.innerWidth ?? Infinity;
+    const vh = win?.innerHeight ?? Infinity;
+    return rect.right >= 0 && rect.bottom >= 0 && rect.left <= vw && rect.top <= vh;
+  }
+
+  // A new element per refresh restarts the fade animation
+  function drawBox(id: string, component: Controller, rect: DOMRect, count: number): void {
+    const shadow = ensureHost();
+    const name = String(component.definition?.name ?? '');
+    const el = doc().createElement('div');
+    el.className = 'box';
+    el.setAttribute('style', `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px`);
+    if (rect.width >= LABEL_MIN_WIDTH && rect.height >= LABEL_MIN_HEIGHT) {
+      const label = doc().createElement('div');
+      label.className = 'label';
+      const nameEl = doc().createElement('span');
+      nameEl.className = 'name';
+      nameEl.textContent = name;
+      label.append(nameEl, ` ×${count}`);
+      el.append(label);
+    }
+    boxes.get(id)?.el.remove();
+    shadow.append(el);
+    const r = { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+    boxes.set(id, { componentId: id, name, count, rect: r, el, expires: now() + LIFETIME });
+  }
+
+  function draw(): void {
+    frame = 0;
+    const changed = [...dirty];
+    dirty.clear();
+    if (!changed.length) return;
+    emit('update-counts', { counts: Object.fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])) });
+    changed.sort(([a], [b]) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
+    for (const [id, component] of changed.slice(0, MAX_BOXES)) {
+      const rect = rectOf(component);
+      if (visible(rect)) drawBox(id, component, rect, counts.get(id) ?? 0);
+    }
+    scheduleSweep();
+  }
+
+  function scheduleSweep(): void {
+    if (sweepTimer !== null) deps.clearTimeout(sweepTimer);
+    sweepTimer = null;
+    if (!boxes.size) return;
+    const next = Math.min(...[...boxes.values()].map((b) => b.expires));
+    sweepTimer = deps.setTimeout(sweep, Math.max(0, next - now()));
+  }
+
+  function sweep(): void {
+    sweepTimer = null;
+    const t = now();
+    for (const [id, box] of boxes) {
+      if (box.expires > t) continue;
+      box.el.remove();
+      boxes.delete(id);
+    }
+    scheduleSweep();
+  }
+
+  function disable(): void {
+    enabled = false;
+    if (record === onUpdate) record = null;
+    if (frame) deps.cancelRaf(frame);
+    frame = 0;
+    if (sweepTimer !== null) deps.clearTimeout(sweepTimer);
+    sweepTimer = null;
+    host?.remove();
+    host = root = null;
+    boxes.clear();
+    counts.clear();
+    dirty.clear();
+  }
+
+  function enable(on: boolean): UpdateHighlightStatus {
+    if (isV1()) return { enabled: false, status: 'unsupported' };
+    if (!on) {
+      disable();
+      return { enabled: false, status: 'ok' };
+    }
+    enabled = true;
+    record = onUpdate;
+    return { enabled: true, status: patch() ? 'ok' : 'pending' };
+  }
+
+  return {
+    enable,
+    counts: (): Record<string, number> => Object.fromEntries(counts),
+    clear(): true {
+      counts.clear();
+      dirty.clear();
+      return true;
+    },
+    drop(ids: string[]): void {
+      ids.forEach((id) => counts.delete(id));
+    },
+    flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
+    onTreeChanged(): void {
+      if (enabled) patch();
+    },
+    onDevtoolsClosed(): void {
+      enable(false);
+    },
+    /** Test seam: the closed shadow root is otherwise unreachable. */
+    root: () => root,
+  };
+}

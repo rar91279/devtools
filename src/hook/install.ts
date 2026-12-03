@@ -16,6 +16,8 @@ import { createStoreInspector, timelineBufferSize } from './store';
 import { createPageLog } from './page-console';
 import { createConsoleRefs } from './console-refs';
 import { createPropertyWatch } from './property-watch';
+import { createBindingOwners } from './binding-owners';
+import { createUpdateHighlighter } from './updates';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -109,13 +111,29 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     now: () => performance.timeOrigin + performance.now(),
     track,
   });
+  const updates = createUpdateHighlighter({
+    owners: createBindingOwners({ walk: walkControllers }),
+    getRoots: v2Roots,
+    getInstanceId,
+    emit: stream.emit,
+    raf: (fn) => window.requestAnimationFrame(fn),
+    cancelRaf: (handle) => window.cancelAnimationFrame(handle),
+    now: () => performance.now(),
+    isV1: () => {
+      const records = getAppRecords(window, pre);
+      return records.length > 0 && !records.some((record) => record.version === 2);
+    },
+    ...timers,
+  });
   const treeObserver = createTreeObserver({
     getRoots: v2Roots,
     getId: getInstanceId,
     emit: (kind, payload) => {
       payload?.removed?.forEach((id) => propertyWatch.dropComponent(id));
+      updates.drop(payload?.removed ?? []);
       stream.emit(kind, payload);
       timeline.onTreeChanged();
+      updates.onTreeChanged();
     },
     ...timers,
   });
@@ -169,12 +187,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (track.on) stores.attachAll();
   };
   document.addEventListener('au-started', applyPerformanceTrack, true);
+  document.addEventListener('au-started', () => updates.onTreeChanged(), true);
   window.addEventListener('message', (event: MessageEvent) => {
     const data = event.data as Partial<ContentToPageMessage> | null;
     if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;
     stream.setStreaming(false);
     treeObserver.setActive(false);
     timeline.configurePerformanceTrack({ enabled: false });
+    updates.onDevtoolsClosed();
   });
   const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
     const result = timeline.configurePerformanceTrack(cfg);
@@ -210,6 +230,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getTimeline: timeline.get,
     clearTimeline: timeline.clear,
     configurePerformanceTrack,
+    enableUpdateHighlight: (on: boolean) => {
+      try {
+        return updates.enable(!!on);
+      } catch (error) {
+        return { error: errorMessage(error) };
+      }
+    },
+    getUpdateCounts: updates.counts,
+    clearUpdateCounts: updates.clear,
+    getUpdateFlashes: updates.flashes,
     getRouterSnapshot: () =>
       router.getRouterSnapshot(getAppRecords(window, pre), {
         controllers: () => collectTree(v2Roots(), getInstanceId).controllers,
