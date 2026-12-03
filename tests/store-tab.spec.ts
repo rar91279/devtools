@@ -538,6 +538,23 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
+  it('logs current and past state rows by store and record index, never payload rows', async () => {
+    const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
+    const { root, stop } = await render(host);
+    const logCount = () => root.querySelector<HTMLButtonElement>('.log-action[aria-label="Log count to console"]')!;
+    logCount().click();
+    await settle();
+    expect(host.logToConsole.mock.calls.at(-1)).toEqual([{ kind: 'store', name: 'default' }, ['count'], 'Store default › count']);
+
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
+    await settle();
+    logCount().click();
+    await settle();
+    expect(host.logToConsole.mock.calls.at(-1)).toEqual([{ kind: 'store', name: 'default', index: 1 }, ['count'], 'Store default › count']);
+    expect(root.querySelectorAll('.log-action[aria-label="Log value to console"], .log-action[aria-label="Log type to console"]')).toHaveLength(0);
+    await stop(true);
+  });
+
   it('shows No store found without a split pane', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(none());

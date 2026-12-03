@@ -419,6 +419,21 @@ describe('ServicesTab rendering', () => {
     await tearDown();
   });
 
+  it('logs State rows of the live service and nothing from the registration rows', async () => {
+    const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
+    const { root, tearDown } = await render(host);
+    (root.querySelector('[role="option"][aria-label^="IAppConfig"]') as HTMLElement).click();
+    await settle();
+    await settle();
+    const state = root.querySelector('[role="region"][aria-label="State"]')!;
+    const button = state.querySelector<HTMLButtonElement>('.log-action[aria-label="Log loggedIn to console"]')!;
+    button.click();
+    await settle();
+    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'service', containerId: 'root:0', name: 'IAppConfig' }, ['loggedIn'], 'Services › IAppConfig.loggedIn']]);
+    expect(root.querySelectorAll('.log-action').length).toBe(state.querySelectorAll('.log-action').length);
+    await tearDown();
+  });
+
   it('shows "Not instantiated yet" without any instantiate or resolve button', async () => {
     const { root, tearDown } = await render();
     (root.querySelector('[role="option"][aria-label^="AuthService"]') as HTMLElement).click();
