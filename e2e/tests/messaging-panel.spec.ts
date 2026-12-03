@@ -56,6 +56,55 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.close();
   });
 
+  test('the filter keeps only matching names and their ancestors, including framework names, and a second Escape moves to the tree', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const filter = tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' });
+    const visibleLabels = () => tree(panel).locator('[role="treeitem"]:visible').evaluateAll((rows) => rows.map((el) => el.getAttribute('aria-label')!.split(',')[0]));
+    await filter.fill('REFRESH');
+    await expect.poll(visibleLabels).toEqual(['Signals', 'refresh']);
+    await filter.fill('navigation-end');
+    await expect(row(panel, 'au:router:navigation-end')).toBeVisible();
+    await filter.fill('zzz');
+    await expect(tab(panel)).toContainText('No channels or signals match "zzz".');
+    await filter.press('Escape');
+    await expect(filter).toHaveValue('');
+    await filter.press('Escape');
+    await expect(tree(panel).locator('[role="treeitem"]:focus')).toHaveCount(1);
+    await app.close();
+    await panel.close();
+  });
+
+  test('Refresh keeps the selected name and reloads its listeners', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    await row(panel, 'refresh').click();
+    await expect(listeners(panel).first()).toBeVisible();
+    await tab(panel).getByRole('button', { name: 'Refresh channels and signals' }).click();
+    await expect(row(panel, 'refresh')).toHaveAttribute('aria-selected', 'true');
+    await expect(listeners(panel).first()).toBeVisible();
+    await app.close();
+    await panel.close();
+  });
+
+  test('shortcuts do nothing while another tab is visible', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    await row(panel, 'refresh').click();
+    await listeners(panel).first().click();
+    await panel.locator('#tab-timeline').click();
+    const prevented = await panel.evaluate(() => {
+      const seen: boolean[] = [];
+      window.addEventListener('keydown', (e) => seen.push(e.defaultPrevented));
+      for (const key of ['c', 'o', 'l']) document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, code: `Key${key.toUpperCase()}`, altKey: true, bubbles: true, cancelable: true }));
+      return seen;
+    });
+    expect(prevented).toEqual([false, false, false]);
+    await panel.keyboard.press('Alt+c');
+    await panel.keyboard.press('Alt+o');
+    await expect(panel.locator('#tab-timeline')).toHaveAttribute('aria-selected', 'true');
+    await expect(live(panel)).not.toHaveText('Open in Sources needs DevTools');
+    await app.close();
+    await panel.close();
+  });
+
   test('keyboard path from the tab list to the owner in Components', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await panel.locator('#tab-store').focus();
