@@ -892,3 +892,106 @@ describe('InspectorView console references (rendered)', () => {
     await tearDown();
   });
 });
+
+describe('InspectorView watch and break (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const watched = (name: string, watch: { log: boolean; break: boolean } | null) => ({ name, value: 0, type: 'number', watchable: true, watch });
+  const component = (): IControllerInfo => ({
+    ...ci('counter', 'aui-3'),
+    instanceId: 'aui-3',
+    bindables: [watched('value', { log: true, break: false }) as any, watched('label', null) as any],
+    properties: [watched('note', null) as any],
+    overrideContext: [{ name: '$index', value: 0, type: 'number' }],
+  });
+
+  async function render() {
+    localStorage.clear();
+    const announcer = new Announcer();
+    const host = stubDebugHost({ setPropertyWatch: mock((_i: string, _p: string, s: any) => Promise.resolve(s)) });
+    const App = class {
+      component: IControllerInfo | null = component();
+      attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [watched('text', { log: false, break: true }) as any] }];
+      readonly = false;
+    };
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" attributes.bind="attributes" readonly.bind="readonly" aurelia-version.bind="2"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+    );
+    await fixture.startPromise;
+    document.body.appendChild(fixture.appHost);
+    await settle();
+    return Object.assign(fixture, { announcer, host, app: fixture.component as InstanceType<typeof App> });
+  }
+
+  const sectionHeader = (root: Element, title: string) =>
+    [...root.querySelectorAll('.section-header')].find((h) => h.querySelector('.section-title')?.textContent === title)!;
+
+  it('shows toggles on Bindables, Properties and attribute bindables but not on Context', async () => {
+    const { appHost, tearDown } = await render();
+    const names = [...appHost.querySelectorAll('button[aria-label^="Watch "]')].map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Watch value', 'Watch label', 'Watch note', 'Watch text']);
+    await tearDown();
+  });
+
+  it('counts active rows per section header', async () => {
+    const { appHost, tearDown } = await render();
+    const bindables = sectionHeader(appHost, 'Bindables');
+    const count = bindables.querySelector('.watched-count')!;
+    expect(count.getAttribute('title')).toBe('1 watched');
+    expect(count.querySelector('.watched-long')!.textContent).toBe('1 watched');
+    expect(count.querySelector('.watched-short')!.textContent).toBe('1 watch');
+    expect(sectionHeader(appHost, 'Properties').querySelector('.watched-count')).toBeNull();
+    expect(sectionHeader(appHost, 'Custom attributes').querySelector('.watched-count')!.getAttribute('title')).toBe('1 watched');
+    await tearDown();
+  });
+
+  it('updates the count after a toggle', async () => {
+    const { appHost, tearDown } = await render();
+    (appHost.querySelector('button[aria-label="Watch label"]') as HTMLButtonElement).click();
+    await settle();
+    await settle();
+    expect(sectionHeader(appHost, 'Bindables').querySelector('.watched-count')!.getAttribute('title')).toBe('2 watched');
+    await tearDown();
+  });
+
+  it('shows toggles unavailable, hides counts and announces once when the component detaches', async () => {
+    const { appHost, app, announcer, tearDown } = await render();
+    app.readonly = true;
+    await settle();
+
+    const toggle = appHost.querySelector('button[aria-label="Watch value"]')!;
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle.getAttribute('aria-disabled')).toBe('true');
+    expect(toggle.getAttribute('title')).toBe('Component was detached');
+    expect(appHost.querySelector('.watched-count')).toBeNull();
+    expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
+
+    announcer.message = '';
+    app.readonly = false;
+    await settle();
+    app.readonly = true;
+    await settle();
+    expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
+    await tearDown();
+  });
+
+  it('announces nothing when a detached component had no watches', async () => {
+    const { app, announcer, tearDown } = await render();
+    app.component = { ...component(), bindables: [watched('value', null) as any] };
+    app.attributes = [];
+    await settle();
+    app.readonly = true;
+    await settle();
+    expect(announcer.message).toBe('');
+    await tearDown();
+  });
+});

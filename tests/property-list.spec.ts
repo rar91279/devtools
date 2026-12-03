@@ -658,3 +658,283 @@ describe('PropertyList log to console', () => {
     });
   });
 });
+
+describe('PropertyList watch and break', () => {
+  const owner = { name: 'counter', key: 'counter', instanceId: 'aui-3', aliases: [], bindables: [], properties: [] };
+  const watchHost = (result: any = (_i: string, _p: string, s: any) => Promise.resolve(s)) =>
+    stubDebugHost({ setPropertyWatch: mock(result) }) as any;
+
+  function render(host: any, properties: Property[], attrs = 'watchable.bind="true"') {
+    const announcer = new Announcer();
+    class App {
+      properties = properties;
+      owner = owner;
+      detached = false;
+    }
+    const fixture = createFixture(
+      `<property-list properties.bind="properties" owner.bind="owner" editable.bind="true" detached.bind="detached" ${attrs}></property-list>`,
+      App,
+      [PropertyListElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+    );
+    document.body.appendChild(fixture.appHost);
+    return Object.assign(fixture, { announcer, app: fixture.component as App });
+  }
+
+  const value = () => prop({ name: 'value', value: 0, watchable: true, watch: null });
+  const note = () => prop({ name: 'note', value: '', type: 'string', watchable: false, watchReason: 'note is not observed yet. Watch works once a binding reads it or it is @observable.', watch: null });
+  const row = (root: Element, i = 0) => root.querySelectorAll<HTMLElement>('.property-row')[i];
+  const watchBtn = (root: Element, i = 0) => row(root, i).querySelector<HTMLButtonElement>('button[aria-label^="Watch "]');
+  const breakBtn = (root: Element, i = 0) => row(root, i).querySelector<HTMLButtonElement>('button[aria-label^="Break when "]');
+  const press = async (target: Element, key: string, init: KeyboardEventInit = {}) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    await tasksSettled();
+  };
+  const settle = async () => {
+    for (let i = 0; i < 3; i++) {
+      await Promise.resolve();
+      await tasksSettled();
+    }
+  };
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  describe('toggles', () => {
+    it('shows Watch then Break before Copy on depth-0 rows only', async () => {
+      const nested = prop({ name: 'inner', value: 1 });
+      const obj = prop({ name: 'obj', type: 'object', value: {}, canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { name: '', key: '', aliases: [], bindables: [], properties: [nested] } });
+      const { appHost, startPromise, tearDown } = render(watchHost(), [value(), obj]);
+      await startPromise;
+
+      const rows = [...appHost.querySelectorAll('.property-row')];
+      expect(rows).toHaveLength(3);
+      const labels = [...rows[0].querySelectorAll('button.row-action')].map((b) => b.getAttribute('aria-label'));
+      expect(labels).toEqual(['Watch value', 'Break when value changes', 'Copy value']);
+      expect(watchBtn(appHost)!.getAttribute('type')).toBe('button');
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('false');
+      expect(rows[2].querySelector('button[aria-label^="Watch "]')).toBeNull();
+      await tearDown();
+    });
+
+    it('names the key in the titles', async () => {
+      const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
+      await startPromise;
+      expect(watchBtn(appHost)!.title).toBe('Log changes of value to the page console (W)');
+      expect(breakBtn(appHost)!.title).toBe('Pause the debugger when value changes (B)');
+      await tearDown();
+    });
+
+    it('renders no toggles without the watchable bindable or without the row field', async () => {
+      const first = render(watchHost(), [value()], '');
+      await first.startPromise;
+      expect(first.appHost.querySelector('button[aria-label^="Watch "]')).toBeNull();
+      await first.tearDown();
+
+      const second = render(watchHost(), [prop({ name: 'plain' })]);
+      await second.startPromise;
+      expect(second.appHost.querySelector('button[aria-label^="Watch "]')).toBeNull();
+      await second.tearDown();
+    });
+
+    it('pins an active toggle with the watch-on class', async () => {
+      const { appHost, startPromise, tearDown } = render(watchHost(), [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: false } })]);
+      await startPromise;
+      expect(watchBtn(appHost)!.classList.contains('watch-on')).toBe(true);
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('true');
+      expect(watchBtn(appHost)!.title).toBe('Stop logging changes of value (W)');
+      expect(breakBtn(appHost)!.classList.contains('watch-on')).toBe(false);
+      expect(watchBtn(appHost)!.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+      await tearDown();
+    });
+  });
+
+  describe('interaction', () => {
+    it('is optimistic and busy, then confirmed and announced', async () => {
+      let answer!: (v: unknown) => void;
+      const host = watchHost(() => new Promise((r) => { answer = r; }));
+      const { appHost, startPromise, announcer, tearDown } = render(host, [value()]);
+      await startPromise;
+
+      watchBtn(appHost)!.click();
+      await tasksSettled();
+      expect(host.setPropertyWatch.mock.calls).toEqual([['aui-3', 'value', { log: true, break: false }]]);
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('true');
+      expect(watchBtn(appHost)!.getAttribute('aria-busy')).toBe('true');
+
+      answer({ log: true, break: false });
+      await settle();
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('true');
+      expect(watchBtn(appHost)!.getAttribute('aria-busy')).toBe('false');
+      expect(announcer.message).toBe('Watching counter.value. Changes are logged in the page console.');
+      await tearDown();
+    });
+
+    it('announces Break on, Watch off and Break off', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, announcer, tearDown } = render(host, [value()]);
+      await startPromise;
+
+      watchBtn(appHost)!.click();
+      await settle();
+      breakBtn(appHost)!.click();
+      await settle();
+      expect(announcer.message).toBe('Break on change set for counter.value.');
+      watchBtn(appHost)!.click();
+      await settle();
+      expect(announcer.message).toBe('Stopped watching counter.value.');
+      breakBtn(appHost)!.click();
+      await settle();
+      expect(announcer.message).toBe('Break on change removed from counter.value.');
+      expect(host.setPropertyWatch.mock.calls.map((c: any[]) => c[2])).toEqual([
+        { log: true, break: false },
+        { log: true, break: true },
+        { log: false, break: true },
+        { log: false, break: false },
+      ]);
+      await tearDown();
+    });
+
+    it('reverts on error and Retry repeats the same pair', async () => {
+      const host = watchHost(() => Promise.resolve({ error: 'value is not observed yet' }));
+      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      await startPromise;
+
+      watchBtn(appHost)!.click();
+      await settle();
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('false');
+      const alert = appHost.querySelector('.property-error[role="alert"]')!;
+      expect(alert.textContent).toContain('Could not watch value: value is not observed yet');
+
+      host.setPropertyWatch.mockImplementation((_i: string, _p: string, s: any) => Promise.resolve(s));
+      (alert.querySelector('button') as HTMLButtonElement).click();
+      await settle();
+      expect(host.setPropertyWatch.mock.calls[1]).toEqual(['aui-3', 'value', { log: true, break: false }]);
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('true');
+      expect(appHost.querySelector('.property-error')).toBeNull();
+      await tearDown();
+    });
+
+    it('reverts after 2 s without an answer', async () => {
+      jest.useFakeTimers();
+      const host = watchHost(() => new Promise(() => {}));
+      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      await startPromise;
+
+      watchBtn(appHost)!.click();
+      await tasksSettled();
+      jest.advanceTimersByTime(1999);
+      await settle();
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('true');
+      jest.advanceTimersByTime(1);
+      await settle();
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('false');
+      expect(appHost.querySelector('.property-error')!.textContent).toContain('Could not watch value:');
+      await tearDown();
+    });
+  });
+
+  describe('unavailable and detached', () => {
+    it('marks unobserved rows aria-disabled with the reason and ignores clicks and keys', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, tearDown } = render(host, [note()]);
+      await startPromise;
+
+      const btn = watchBtn(appHost)!;
+      expect(btn.getAttribute('aria-disabled')).toBe('true');
+      expect(btn.hasAttribute('disabled')).toBe(false);
+      expect(btn.title.startsWith('note is not observed yet')).toBe(true);
+      btn.click();
+      await press(row(appHost), 'w');
+      await settle();
+      expect(host.setPropertyWatch).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('shows toggles off and unavailable once detached', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, app, tearDown } = render(host, [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: true } })]);
+      await startPromise;
+
+      app.detached = true;
+      await tasksSettled();
+      for (const btn of [watchBtn(appHost)!, breakBtn(appHost)!]) {
+        expect(btn.getAttribute('aria-pressed')).toBe('false');
+        expect(btn.getAttribute('aria-disabled')).toBe('true');
+        expect(btn.title).toBe('Component was detached');
+        expect(btn.classList.contains('watch-on')).toBe(false);
+      }
+      watchBtn(appHost)!.click();
+      await settle();
+      expect(host.setPropertyWatch).not.toHaveBeenCalled();
+      await tearDown();
+    });
+  });
+
+  describe('keyboard and accessibility', () => {
+    it('toggles with W and B on a focused eligible row', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      await startPromise;
+
+      expect(row(appHost).getAttribute('aria-keyshortcuts')).toBe('W B');
+      await press(row(appHost), 'w');
+      await settle();
+      expect(watchBtn(appHost)!.getAttribute('aria-pressed')).toBe('true');
+      await press(row(appHost), 'b');
+      await settle();
+      expect(host.setPropertyWatch.mock.calls.map((c: any[]) => c[2])).toEqual([{ log: true, break: false }, { log: true, break: true }]);
+      await tearDown();
+    });
+
+    it('ignores the keys with a modifier', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, tearDown } = render(host, [value()]);
+      await startPromise;
+
+      for (const init of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { shiftKey: true }]) {
+        await press(row(appHost), 'b', init);
+        await press(row(appHost), 'w', init);
+      }
+      await settle();
+      expect(host.setPropertyWatch).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('lets the open editor take the key', async () => {
+      const host = watchHost();
+      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'label', value: 'a', type: 'string', watchable: true, watch: null })]);
+      await startPromise;
+
+      await press(row(appHost), 'Enter');
+      const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+      const event = new KeyboardEvent('keydown', { key: 'w', bubbles: true, cancelable: true });
+      editor.dispatchEvent(event);
+      await settle();
+      expect(event.defaultPrevented).toBe(false);
+      expect(host.setPropertyWatch).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('keeps toggles out of the tab order and focuses the row on mousedown', async () => {
+      const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
+      await startPromise;
+
+      expect(watchBtn(appHost)!.getAttribute('tabindex')).toBe('-1');
+      expect(breakBtn(appHost)!.getAttribute('tabindex')).toBe('-1');
+      watchBtn(appHost)!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      expect(document.activeElement).toBe(row(appHost));
+      await tearDown();
+    });
+
+    it('describes the active state on the row', async () => {
+      const { appHost, startPromise, tearDown } = render(watchHost(), [prop({ name: 'value', value: 0, watchable: true, watch: { log: true, break: true } })]);
+      await startPromise;
+
+      const id = row(appHost).getAttribute('aria-describedby')!;
+      expect(id).toBeTruthy();
+      expect(appHost.querySelector(`[id="${id}"]`)!.textContent!.trim()).toBe('watched, breaks on change');
+      await tearDown();
+    });
+  });
+});
