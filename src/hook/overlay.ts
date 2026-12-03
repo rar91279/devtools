@@ -181,8 +181,10 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
     current = null;
     listen(false);
     if (!host) return;
-    setHostStyle(null);
     delete host.dataset.component;
+    if (!catcher) return setHostStyle(null);
+    setHostStyle({ left: 0, top: 0, width: 0, height: 0 });
+    box.hidden = label.hidden = true;
   }
 
   const reposition = () => {

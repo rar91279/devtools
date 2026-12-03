@@ -409,6 +409,21 @@ describe('hook overlay', () => {
       expect(style().display).toBe('none');
     });
 
+    it('keeps the catcher displayed when the pointer leaves every component', () => {
+      overlay.startPicker();
+      move();
+      (document as any).elementsFromPoint = () => [document.body];
+      move();
+      expect(style().display).not.toBe('none');
+      expect(boxShown()).toBe(false);
+      expect((overlay.root()!.querySelector('.label') as HTMLElement).hidden).toBe(true);
+      const click = new MouseEvent('click', { clientX: 5, clientY: 5, cancelable: true });
+      catcher()!.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+      expect(catcher()).not.toBeNull();
+      expect(emit).not.toHaveBeenCalled();
+    });
+
     it('forwards the wheel to window.scrollBy', () => {
       const scrollBy = spyOn(window, 'scrollBy').mockImplementation(() => {});
       overlay.startPicker();
