@@ -22,7 +22,7 @@ The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `cl
 - **THEN** the current configuration is returned unchanged (default `{ recording: false, layers: [all four], bufferSize: 500 }`)
 
 ### Requirement: Patches reached through instances
-Each layer's patch SHALL be applied to a prototype found by walking a live instance's prototype chain to the constructor whose `constructor.name` matches (`ListenerBinding`, `EventAggregator`, `Controller`). Globals SHALL NOT be used. Each prototype SHALL be patched at most once.
+Each layer's patch SHALL be applied to a prototype found by walking a live instance's prototype chain to the constructor whose `constructor.name` matches (`ListenerBinding`, `EventAggregator`, `Controller`). When the app bundler has mangled those names, the recorder SHALL fall back to the prototype that owns the patched method on a known instance: the DI `IEventAggregator`, the app root controller, and a binding with a `handleEvent` method, a string `targetEvent` and an `ast`. Globals SHALL NOT be used. Each prototype SHALL be patched at most once.
 
 #### Scenario: ListenerBinding found through controller bindings
 - **GIVEN** a fake controller whose `bindings` contain an instance of a class named `ListenerBinding`, and no `ListenerBinding` global

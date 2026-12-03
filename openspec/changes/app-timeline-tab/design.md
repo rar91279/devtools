@@ -62,6 +62,7 @@ The recorder holds `on = { events: false, bus: false, lifecycle: false, nav: fal
 - Roots: `record.aurelia.root.controller` of each v2 record, passed to `walkControllers`.
 - **EventAggregator**: `getByName(record.container, 'IEventAggregator')`, then `protoOf(ea, 'EventAggregator')`.
 - **Controller**: `protoOf(record.aurelia.root.controller, 'Controller')`.
+- Mangled names (found while implementing): the production fixture is a Vite build whose esbuild minifier renames Aurelia classes (`ListenerBinding` becomes `Ps`), so `keep_classnames` in Aurelia's own dist does not survive app bundling. Each lookup falls back to the prototype that owns the method on a known instance: `publish` on the DI `IEventAggregator`, `activate` on the root controller, and `handleEvent` on a binding that has a string `targetEvent` and an `ast` (public members whose names survive minification).
 - If a prototype is not reachable yet, the recorder keeps a `pending` set and retries on the next `configure` and on each `onTreeChanged()`.
 
 ### D4. Component attribution without `_scope`

@@ -14,7 +14,7 @@ Verified in `node_modules/@aurelia/kernel/dist/esm/index.mjs`: `this._resolvers 
 - Only **public** members are stable: Controller `parent, children, viewModel, definition, host, location, nodes, container, vmKind, state, isActive, name, bindings, scope, shadowRoot, activate(), deactivate()`.
 - Stable-by-namecache (`packages/mangle-namecache.mjs`): `_observerLocator→oL`, `_scope→s`, `_value→v`, `_obj→o`, `_key→k`, `_container→c`, `_callback→cb`, `_hydrate→hS` ... Usable as `x._scope ?? x.s`.
 - Reserved (never mangled): `_state`, `_stateSubscriptions`, `__REDUX_DEVTOOLS_EXTENSION__`. So DI `Resolver._state` (the cached singleton instance) is readable in prod.
-- `keep_classnames: true`, `keep_fnames: true`: `constructor.name` is reliable (`Controller`, `PropertyBinding`, `ListenerBinding`, `EventAggregator`, `ComputedWatcher`, `Store`, `Router` ...). Use it to identify instances and to reach prototypes for patching.
+- `keep_classnames: true`, `keep_fnames: true`: `constructor.name` is reliable (`Controller`, `PropertyBinding`, `ListenerBinding`, `EventAggregator`, `ComputedWatcher`, `Store`, `Router` ...). Use it to identify instances and to reach prototypes for patching. Caveat (app-timeline-tab): this holds for Aurelia's own dist only. An app bundle minified by Vite/esbuild renames the classes again (the e2e fixture has `ListenerBinding` as `Ps`), so match by name first and fall back to the prototype that owns the method on a known instance.
 
 ### 0.2 Getting in: the three entry points (v2)
 | Entry | API | Notes |
