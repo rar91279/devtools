@@ -230,7 +230,8 @@ p {
 }
 
 .icon-btn.copied,
-.row-action.copied {
+.row-action.copied,
+.row-action.confirmed {
   color: var(--ok);
 }
 
@@ -741,7 +742,8 @@ inspector-view {
 
 .property-row:hover .row-action,
 .row-action:focus-visible,
-.row-action.copied {
+.row-action.copied,
+.row-action.confirmed {
   opacity: 1;
 }
 

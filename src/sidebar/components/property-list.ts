@@ -1,7 +1,8 @@
 import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'aurelia';
 import { SidebarDebugHost } from '../sidebar-debug-host';
-import { IControllerInfo, Property, SetPropertyResult, isHookCallError } from '../../shared/types';
-import { flattenProperties, formatForClipboard, formatValue, typeClass } from '../format';
+import { IAnnouncer } from '../announcer';
+import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, SetPropertyResult, isHookCallError } from '../../shared/types';
+import { flattenProperties, formatForClipboard, formatPath, formatValue, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const COPIED_FEEDBACK_MS = 1500;
@@ -11,8 +12,14 @@ const changedTimers = new WeakMap<Property, ReturnType<typeof setTimeout>>();
 export interface PropertyListRow {
   property: Property;
   depth: number;
+  path: ConsolePathSegment[];
   editable: boolean;
 }
+
+export const CONSOLE_DETACHED_EVENT = 'console-detached';
+
+export const isLogShortcut = (event: KeyboardEvent): boolean =>
+  event.code === 'KeyL' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 
 export interface CommitResult {
   applied: boolean;
@@ -25,19 +32,40 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable editable = false;
   @bindable copyable = true;
   @bindable setValue: ((name: string, value: unknown) => Promise<SetPropertyResult>) | null = null;
+  @bindable loggable = false;
+  @bindable logTarget: ConsoleLogTarget | null = null;
+  @bindable logLabel = '';
 
   copiedProperty: Property | null = null;
+  loggedProperty: Property | null = null;
   focusIndex = 0;
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
+  private loggedTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
+  private readonly announcer = resolve(IAnnouncer);
   private readonly host = resolve(INode) as HTMLElement;
+  private readonly onWindowKeydown = (event: KeyboardEvent) => {
+    if (!this.loggable || !isLogShortcut(event)) return;
+    const index = [...this.host.querySelectorAll('.property-row')].indexOf(document.activeElement as Element);
+    const row = this.rows[index];
+    if (!row) return;
+    event.preventDefault();
+    void this.logRow(row);
+  };
+
+  attaching(): void {
+    window.addEventListener('keydown', this.onWindowKeydown);
+  }
 
   get rows(): PropertyListRow[] {
     return flattenProperties(this.properties).map((row) => ({ ...row, editable: this.canEdit(row.property) }));
   }
 
   detaching(): void {
+    window.removeEventListener('keydown', this.onWindowKeydown);
+    if (this.loggedTimer) clearTimeout(this.loggedTimer);
+    this.loggedTimer = null;
     if (this.copiedTimer) {
       clearTimeout(this.copiedTimer);
       this.copiedTimer = null;
@@ -169,6 +197,32 @@ export class PropertyList implements ICustomElementViewModel {
       property.expandedValue = expanded;
       property.isExpanded = true;
     });
+  }
+
+  async logRow(row: PropertyListRow, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    const instanceId = this.owner?.instanceId;
+    const target: ConsoleLogTarget | null = this.logTarget ?? (instanceId ? { kind: 'component', componentId: instanceId } : null);
+    if (!target) return;
+    const prefix = this.logLabel || `<${this.owner?.name ?? ''}>`;
+    const result = await this.debugHost.logToConsole(target, row.path, formatPath(prefix, row.path));
+    const name = row.property.name;
+    if (isHookCallError(result)) {
+      if (result.error === 'detached') this.host.dispatchEvent(new CustomEvent(CONSOLE_DETACHED_EVENT, { bubbles: true }));
+      else this.announcer.announce(`Couldn't log ${name}: ${result.error}`);
+      return;
+    }
+    if (!result.found) {
+      this.announcer.announce(`${name} no longer exists`);
+      return;
+    }
+    this.announcer.announce(`Logged ${name} to console`);
+    this.loggedProperty = row.property;
+    if (this.loggedTimer) clearTimeout(this.loggedTimer);
+    this.loggedTimer = setTimeout(() => {
+      this.loggedProperty = null;
+      this.loggedTimer = null;
+    }, COPIED_FEEDBACK_MS);
   }
 
   async copyValue(property: Property, event?: Event): Promise<void> {

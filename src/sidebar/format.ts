@@ -1,4 +1,4 @@
-import { Property } from '../shared/types';
+import { ConsolePathSegment, Property } from '../shared/types';
 
 export const TYPE_CLASSES: Record<string, string> = {
   string: 'type-string',
@@ -78,18 +78,28 @@ export function serializeProperties(properties: Property[] | undefined): Record<
 export interface PropertyRow {
   property: Property;
   depth: number;
+  path: ConsolePathSegment[];
 }
 
-export function flattenProperties(properties: Property[] | undefined, depth = 0): PropertyRow[] {
+export function flattenProperties(properties: Property[] | undefined, depth = 0, parent?: Property, parentPath: ConsolePathSegment[] = []): PropertyRow[] {
   const rows: PropertyRow[] = [];
   for (const property of properties ?? []) {
     if (!property) continue;
-    rows.push({ property, depth });
+    const path = [...parentPath, parent?.type === 'array' ? Number(property.name) : property.name];
+    rows.push({ property, depth, path });
     if (property.isExpanded && property.expandedValue?.properties?.length) {
-      rows.push(...flattenProperties(property.expandedValue.properties, depth + 1));
+      rows.push(...flattenProperties(property.expandedValue.properties, depth + 1, property, path));
     }
   }
   return rows;
+}
+
+/** `<counter>` + ['items', 0, 'name'] -> `<counter>.items[0].name`; a prefix ending in a space takes the first key bare. */
+export function formatPath(prefix: string, path: ConsolePathSegment[]): string {
+  return path.reduce<string>((label, key, i) => {
+    if (typeof key === 'number') return `${label}[${key}]`;
+    return i === 0 && /\s$/.test(label) ? label + key : `${label}.${key}`;
+  }, prefix);
 }
 
 const typeOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);

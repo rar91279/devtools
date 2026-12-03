@@ -65,8 +65,8 @@ E2E paths:
 
 ## 3. Property rows: paths and the log action
 
-- [ ] 3.1 In `tests/format.spec.ts`, cover `flattenProperties`, which now yields `path`: top level `['count']`, nested `['user','profile','theme']`, array children numeric `['items', 0]`. Also cover a `formatPath` helper: `<counter>` + `['items',0,'name']` -> `<counter>.items[0].name`. Implement in `format.ts`. Verify the tests pass.
-- [ ] 3.2 In `tests/property-list.spec.ts` (with `createFixture`):
+- [x] 3.1 In `tests/format.spec.ts`, cover `flattenProperties`, which now yields `path`: top level `['count']`, nested `['user','profile','theme']`, array children numeric `['items', 0]`. Also cover a `formatPath` helper: `<counter>` + `['items',0,'name']` -> `<counter>.items[0].name`. Implement in `format.ts`. Verify the tests pass.
+- [x] 3.2 In `tests/property-list.spec.ts` (with `createFixture`):
   - with `loggable` off, no log button
   - with it on, each row has a button with `aria-label="Log count to console"`, `aria-keyshortcuts="Alt+L"` and `tabindex="-1"`
   - clicking calls `debugHost.logToConsole(target, path, label)` with the owner-derived `component` target, or the bound `logTarget`
@@ -75,7 +75,7 @@ E2E paths:
   - on `error: 'detached'` it emits the detached notice event to the host
 
   Implement the `loggable`, `logTarget` and `logLabel` bindables, the prompt-glyph SVG and the CSS (`sidebar-app.css`, existing `.row-action` rules and tokens). Verify the tests pass.
-- [ ] 3.3 Alt+L on a focused row. In `property-list.spec.ts`:
+- [x] 3.3 Alt+L on a focused row. In `property-list.spec.ts`:
   - focus a row and dispatch `keydown` `{ altKey: true, code: 'KeyL' }` on `window`: it logs that row and calls `preventDefault`
   - with `ctrlKey`, `metaKey` or `shiftKey` it does nothing
   - focus in the row editor input does nothing
