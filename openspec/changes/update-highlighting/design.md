@@ -21,18 +21,19 @@ See proposal.md for the why, `specs/component-update-highlighting/spec.md` for b
 
 ### D1. Two new hook modules
 - `src/hook/binding-owners.ts`: `createBindingOwners({ walk })` with `index(roots)` (fills a `WeakMap<binding, controller>` from `walkControllers` over `controller.bindings`, including views from `viewsOf`) and `ownerOf(binding, rootCtor)` (WeakMap hit, else `Object.values(binding).find(v => v?.constructor === rootCtor)`, cached). Also `componentOf(controller)` walking `parent` to the nearest `vmKind === 'customElement'`. Separate because `message-bus-tab` reuses it (roadmap item 7).
+- `src/hook/patch.ts`: `wrapOnce(proto, method, wrap)` and its per-prototype `MARK` set, moved unchanged out of `timeline.ts` (which then imports it). One patching mechanism for the whole hook, so no prototype method is wrapped twice by two modules.
 - `src/hook/updates.ts`: `createUpdateHighlighter({ owners, getInstanceId, emit, raf, now, setTimeout, document, isV1 })` returning `enable`, `counts`, `clear`, `flashes`, `onTreeChanged`, `onDevtoolsClosed`. Pure over injected timers and document so `bun test` drives it with fakes.
 - Alternative rejected: putting this in `overlay.ts` (311 lines, different lifecycle, and the hover host semantics would leak).
 
 ### D2. Patch by prototype walk, gated by one flag
-For each binding in walked controllers, climb `Object.getPrototypeOf` until `hasOwnProperty('updateTarget')`; patch that prototype once (marked in a `WeakSet`). The wrapper is `function (v) { if (on) record(this); return orig.call(this, v); }` with `on` a module-level `let`. `record` does the owner lookup, `state === 2` check, `counts.set`, `dirty.add` and one `raf` request if none is pending. Disable sets `on = false`, cancels the frame, removes the host, clears maps; prototypes stay patched (unpatching races with other wrappers such as Timeline's). If no binding is found, `enable` returns `status: 'pending'` and `onTreeChanged` (called from the existing tree observer callback in `install.ts`) retries.
+For each binding in walked controllers, climb `Object.getPrototypeOf` until `hasOwnProperty('updateTarget')`; patch that prototype with `wrapOnce(proto, 'updateTarget', (orig) => function (v) { if (on) record(this); return orig.call(this, v); })` from `src/hook/patch.ts`, whose `MARK` set makes a second enable (or another module) a no-op. No module-local `WeakSet`. The single gate `on` is a module-level `let` read inside the wrap function. `record` does the owner lookup, `state === 2` check, `counts.set`, `dirty.add` and one `raf` request if none is pending. Disable sets `on = false`, cancels the frame, removes the host, clears maps; prototypes stay patched (unpatching races with other wrappers such as Timeline's). If no binding is found, `enable` returns `status: 'pending'` and `onTreeChanged` (called from the existing tree observer callback in `install.ts`) retries.
 - Alternative rejected: `constructor.name` matching (mangled, §13.0) and patching `Controller` (no per-binding signal).
 
 ### D3. Flash layer
 `<au-devtools-updates>` with a closed shadow root, created lazily on the first drawn frame. One frame: take `dirty`, sort by count, keep 50, read rects (host `getBoundingClientRect`, or a `Range` over `controller.nodes` for containerless, reusing the rect helper exported from `overlay.ts`), upsert one box element per component id, reset its expiry to `now + 600`. A single `setTimeout` sweeps expired boxes. Fade is a CSS transition on opacity started 300 ms before expiry, disabled by `@media (prefers-reduced-motion: reduce)`; `forced-colors` mirrors `overlay.ts`. Colours come from constants exported by `overlay.ts` (`ACCENT`, `LABEL_BG`, `LABEL_TEXT`, `LABEL_NAME`), no new literals. `getUpdateFlashes()` returns the live box list `{ componentId, name, count, rect }`.
 
 ### D4. Contracts (architecture.md §4 / §4.1)
-`src/shared/types.ts`, appended in an `// update-highlighting` block:
+`src/shared/types.ts`, appended in an `// update-highlighting` block. Every cross-context message is declared here (architecture §4 keeps all envelopes in this file) and imported by `hook/install.ts`, `contentscript.ts`, `background.ts` and `devtools.ts`; no string literal for these names elsewhere:
 ```ts
 export type HookEventKind = ... | 'update-counts';          // payload: UpdateCountsPayload
 export interface UpdateCountsPayload { counts: Record<string, number> }   // totals of changed componentIds
@@ -43,15 +44,20 @@ enableUpdateHighlight?: (on: boolean) => UpdateHighlightStatus | { error: string
 getUpdateCounts?: () => Record<string, number>;
 clearUpdateCounts?: () => true;
 getUpdateFlashes?: () => UpdateFlash[];
+
+// DevTools lifetime (D6)
+export const DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';                 // port name: prefix + tabId (devtools page -> background)
+export interface DevtoolsClosedMessage { type: 'au-devtools:devtools-closed' } // background -> contentscript (tabs.sendMessage)
+export interface ContentToPageMessage { source: 'aurelia-devtools-content'; type: 'devtools-closed' } // contentscript -> page (window.postMessage); first page-bound envelope
 ```
-Pushed totals (not deltas) so a dropped batch self-heals. Emission goes through `stream.emit`, which is already gated by `setStreaming`; when the panel is shown again the tab pulls `getUpdateCounts()`.
+`docs/team/architecture.md` gets `update-counts` and the D6 types in §4, a §4.1 row for the four methods, and the new page-bound direction (devtools page -> background -> contentscript -> page) in §5. Pushed totals (not deltas) so a dropped batch self-heals. Emission goes through `stream.emit`, which is already gated by `setStreaming`; when the panel is shown again the tab pulls `getUpdateCounts()`.
 
 ### D5. Who applies the preference
 `devtools.ts` keeps one pref-to-hook table (pref key → hook call) and, for every row, reads the pref and evaluates the call after every hook (re)install and on `storage` events for that key. This change adds `au-devtools.updateHighlight` → `hook.enableUpdateHighlight(on)`; `performance-track` (its D4a) adds `au-devtools.performanceTrack` → `hook.configurePerformanceTrack({ enabled: on })`. Failures are ignored. This makes the setting work with only the sidebar open, after navigation, and with no UI visible. The shell (`devtools-shell.ts`) writes the preference (checkbox, Alt+U) and also calls `debugHost.enableUpdateHighlight(on)` directly to get a status for the error/Retry UI; the call is idempotent, so two callers are harmless. Status lives on the shell (`updateHighlightStatus`, `updateHighlightError`) and is read by the settings popover and the Components tab through bindings/getters.
 - Alternative rejected: only the UI applies it (misses navigation and the "no UI shown" case).
 
 ### D6. DevTools-close signal
-`devtools.ts` opens `chrome.runtime.connect({ name: 'au-devtools-page:' + tabId })` and reconnects (and re-applies D5) if the port drops while the page is alive. `background.ts` `onConnect` for that prefix: on `onDisconnect` it sends `chrome.tabs.sendMessage(tabId, { type: 'au-devtools:devtools-closed' })`. `contentscript.ts` relays it with `window.postMessage({ source: 'aurelia-devtools-content', type: 'devtools-closed' }, '*')`. The hook listens for that message (checking `event.source === window` and `source`) and calls `enableUpdateHighlight(false)` (and `setStreaming(false)`); `performance-track` (its D4b) adds `configurePerformanceTrack({ enabled: false })` to the same listener. Stored prefs are untouched, so D5 re-applies them when DevTools reopens. No new permission. When the MV3 service worker is stopped, the port disconnects too: the hook briefly disables, then the devtools page reconnects and re-enables (accepted, D-Risk 2).
+All three messages use the D4 types. `devtools.ts` opens `chrome.runtime.connect({ name: DEVTOOLS_PAGE_PORT_PREFIX + tabId })` and reconnects (and re-applies D5) if the port drops while the page is alive. `background.ts` `onConnect` for that prefix: on `onDisconnect` it sends a `DevtoolsClosedMessage` with `chrome.tabs.sendMessage(tabId, …)`. `contentscript.ts` relays it as a `ContentToPageMessage` with `window.postMessage(…, '*')`. The hook listens for that message (checking `event.source === window` and `source`) and calls `enableUpdateHighlight(false)` (and `setStreaming(false)`); `performance-track` (its D4b) adds `configurePerformanceTrack({ enabled: false })` to the same listener. Stored prefs are untouched, so D5 re-applies them when DevTools reopens. No new permission. When the MV3 service worker is stopped, the port disconnects too: the hook briefly disables, then the devtools page reconnects and re-enables (accepted, D-Risk 2).
 - Alternatives rejected: a lease renewed by a timer while DevTools is open (timer runs while hidden, against architecture §6); `chrome.tabs.connect` from the devtools page directly to the content script (devtools-page access to `tabs` is not guaranteed).
 
 ### D7. Tree badge and throttle
@@ -70,7 +76,7 @@ Add `"build:prod": "vite build --mode production --outDir dist-prod"` to the fix
 - [Pages with hundreds of updating components per frame] → 50-box cap (`shortcut:` comment in `updates.ts`); counts stay exact.
 - [Boxes do not follow scroll] → Lifetime ≤ 600 ms; accepted.
 - [`--accent-text` on `--bg-selected` contrast not measured] → Extend the tokens contrast unit test to that pair in both themes; adjust the token if it fails.
-- [Patches stay installed after disable, other wrappers may chain] → Wrapper only calls through; Timeline does not patch `updateTarget`.
+- [Patches stay installed after disable, other wrappers may chain] → Wrapper only calls through; all hook patching goes through the shared `wrapOnce`, so `updateTarget` is wrapped at most once per prototype.
 
 ## Migration Plan
 

@@ -30,10 +30,10 @@ Out of scope: per-binding breakdown (A5 `reactivity-graph`), counts in the Eleme
 
 ## Impact
 
-- Hook: new `src/hook/binding-owners.ts` and `src/hook/updates.ts`; `src/hook/install.ts` wires four methods; `src/hook/overlay.ts` exports its palette constants.
-- Contracts: `src/shared/types.ts` gains `UpdateHighlightStatus`, `UpdateFlash`, `UpdateCountsPayload`, the `update-counts` `HookEventKind` and the new optional `AureliaHooks` members.
+- Hook: new `src/hook/binding-owners.ts`, `src/hook/updates.ts` and `src/hook/patch.ts` (`wrapOnce` moved out of `timeline.ts` so both modules share one patching mechanism); `src/hook/install.ts` wires four methods; `src/hook/overlay.ts` exports its palette constants.
+- Contracts: `src/shared/types.ts` gains `UpdateHighlightStatus`, `UpdateFlash`, `UpdateCountsPayload`, the `update-counts` `HookEventKind`, the new optional `AureliaHooks` members, and the DevTools-close envelopes (`DEVTOOLS_PAGE_PORT_PREFIX`, `DevtoolsClosedMessage`, `ContentToPageMessage`) used by hook, content script, background and devtools page.
 - Extension: `src/devtools/devtools.ts` (apply preference after every hook install, keep-alive port), `src/background/background.ts` (port disconnect relay), `src/contentscript/contentscript.ts` (forward "devtools closed" to the page).
 - UI: `src/sidebar/preferences.ts`, `src/sidebar/devtools-shell.ts` (Alt+U, sync, status), `src/sidebar/sidebar-debug-host.ts` (eval wrappers), `settings-popover.html|ts`, `src/panel/tabs/components-tab.html|ts`, `src/sidebar/components/tree-view.ts` (badge modifier), `src/sidebar/sidebar-app.css`.
 - Tests: new unit specs for the hook module and shell shortcut; Playwright specs on the panel-bridge path, one on the real DevTools CDP path, and one against a `--mode production` fixture build (new fixture script).
-- Docs: `docs/user-guide.md` (setting, shortcut table, parent-flash note).
+- Docs: `docs/user-guide.md` (setting, shortcut table, parent-flash note); `docs/team/architecture.md` (§4 envelopes, §4.1 row for the four methods, §5 page-bound message direction).
 - No new dependencies. No new manifest permissions (`runtime.connect` and `tabs.sendMessage` need none).

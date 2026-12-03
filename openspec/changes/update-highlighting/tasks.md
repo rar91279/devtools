@@ -1,8 +1,10 @@
 ## 1. Contracts and fixtures
 
-- [ ] 1.1 Append the `update-highlighting` block to `src/shared/types.ts`: `'update-counts'` in `HookEventKind`, `UpdateCountsPayload`, `UpdateHighlightStatus`, `UpdateFlash`, and the optional `AureliaHooks` members `enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts`, `getUpdateFlashes`
+- [ ] 1.1 Append the `update-highlighting` block to `src/shared/types.ts`: `'update-counts'` in `HookEventKind`, `UpdateCountsPayload`, `UpdateHighlightStatus`, `UpdateFlash`, the optional `AureliaHooks` members `enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts`, `getUpdateFlashes`, and the D6 envelopes `DEVTOOLS_PAGE_PORT_PREFIX`, `DevtoolsClosedMessage`, `ContentToPageMessage`
 - [ ] 1.2 Export the overlay palette constants and the host/`Range` rect helper from `src/hook/overlay.ts` (no behaviour change; existing overlay tests stay green)
 - [ ] 1.3 Add `build:prod` (`vite build --mode production --outDir dist-prod`) to `e2e/fixtures/aurelia-app/package.json`, a second `webServer` on port 4174 in `e2e/playwright.config.ts`, and ignore `dist-prod`
+- [ ] 1.4 Update `docs/team/architecture.md`: §4 adds `update-counts` and the three D6 envelopes; §4.1 gets an `update-highlighting` row (`enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts`, `getUpdateFlashes`; `performance-track` adds its own row); §5 documents the page-bound direction devtools page -> background (port) -> contentscript (`tabs.sendMessage`) -> page (`postMessage`)
+- [ ] 1.5 Move `wrapOnce` and its `MARK` set from `src/hook/timeline.ts` to a new `src/hook/patch.ts`; `timeline.ts` imports it (no behaviour change; existing timeline tests stay green)
 
 ## 2. Binding owners (hook, TDD)
 
@@ -12,13 +14,13 @@
 ## 3. Update highlighter (hook, TDD)
 
 - [ ] 3.1 Write failing `tests/hook-updates.spec.ts` (fake `raf`, timers, happy-dom document): flag off = original called N times, no `raf`/owner lookup/map write; prototype found by walk and patched once across two enables; `pending` when no binding then patched on `onTreeChanged`; owner `state === 1` not counted; synthetic view counted on custom element; 100 calls one frame = one box, count 100, no rect read inside `updateTarget`; timer restart instead of stacking (900 ms present, 1100 ms gone); 50-box cap highest-count first with all counts kept; one `update-counts` event with totals per frame; `clearUpdateCounts` empties; disable removes the host and counts; v1 returns `unsupported` and patches nothing; `onDevtoolsClosed` disables
-- [ ] 3.2 Implement `src/hook/updates.ts` (flash host `<au-devtools-updates>`, closed shadow root, reduced-motion and forced-colors CSS, `shortcut:` comment on the 50-box cap) until 3.1 passes
-- [ ] 3.3 Wire into `src/hook/install.ts`: the four hook methods, `onTreeChanged` from the tree observer callback, drop counts for removed ids, and the `message` listener for `{ source: 'aurelia-devtools-content', type: 'devtools-closed' }` (checks `event.source === window`); unit test the listener
+- [ ] 3.2 Implement `src/hook/updates.ts` (patch the prototype found by the walk with `wrapOnce` from `src/hook/patch.ts`, no own `WeakSet`; the one module-level `on` gate is checked inside the wrap function; flash host `<au-devtools-updates>`, closed shadow root, reduced-motion and forced-colors CSS, `shortcut:` comment on the 50-box cap) until 3.1 passes
+- [ ] 3.3 Wire into `src/hook/install.ts`: the four hook methods, `onTreeChanged` from the tree observer callback, drop counts for removed ids, and the `message` listener for a `ContentToPageMessage` (imported type; checks `event.source === window`); unit test the listener
 
 ## 4. DevTools lifetime (extension scripts, TDD)
 
 - [ ] 4.1 Write failing tests: `devtools.ts` applies every row of its pref-to-hook table (D5), here `enableUpdateHighlight(true)`, after (re)install when the preference is on and on a `storage` event for the key; it opens a `au-devtools-page:<tabId>` port and reconnects on disconnect; `background.ts` sends `au-devtools:devtools-closed` to the tab on that port's disconnect; `contentscript.ts` relays it to `window.postMessage`
-- [ ] 4.2 Implement in `src/devtools/devtools.ts`, `src/background/background.ts`, `src/contentscript/contentscript.ts` until 4.1 passes
+- [ ] 4.2 Implement in `src/devtools/devtools.ts`, `src/background/background.ts`, `src/contentscript/contentscript.ts` until 4.1 passes, importing `DEVTOOLS_PAGE_PORT_PREFIX`, `DevtoolsClosedMessage` and `ContentToPageMessage` from `src/shared/types.ts`
 
 ## 5. Settings and shortcut (UI, TDD)
 
