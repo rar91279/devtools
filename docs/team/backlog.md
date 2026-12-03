@@ -50,11 +50,11 @@ from and why it was not done in that iteration.
 
 ## overlay-highlight-and-reveal
 
-- **Timeline and route rows use `highlight-source`** (task 6.3). The
-  Timeline and Router tabs are still placeholders, so no rows were wired.
-  `app-timeline-tab` and `router-tab` already specify
-  `highlight-source.bind="componentId"` on their rows; keep it that way and
-  do not call the shell's `highlight` directly (design D6).
+- **Route rows use `highlight-source`** (task 6.3). The Router tab is still a
+  placeholder, so no rows were wired (Timeline rows are wired by
+  `app-timeline-tab`). `router-tab` already specifies
+  `highlight-source.bind="componentId"` on its rows; keep it that way and do
+  not call the shell's `highlight` directly (design D6).
 - **Tree row follows the picker pointer**. While picking, the panel should
   give the tree row under the page pointer the hover background. Reason:
   needs a new page -> UI hover push from the picker; picking itself works.
@@ -92,3 +92,12 @@ from and why it was not done in that iteration.
   the sidebar search onto the controller tree, which is a separate change.
 - **Lint `e2e/`** applies here too. The new overlay spec is not linted (see
   aurelia-panel-shell).
+
+## app-timeline-tab
+
+- **Manual check in real Chrome DevTools** (task 9.3). On the fixture, confirm:
+  Ctrl+E and Ctrl+L inside the Timeline tab are not taken by DevTools, row
+  hover highlights `counter` on the page, the component link selects it in
+  Components, and closing and reopening the panel while recording catches up
+  the missed rows. Reason: needs a person driving a real DevTools window; the
+  e2e suite covers the same paths against extension pages.

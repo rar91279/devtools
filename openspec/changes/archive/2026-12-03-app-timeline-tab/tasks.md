@@ -152,8 +152,9 @@ Prerequisites merged: `main-world-early-hook`, `aurelia-panel-shell`, `controlle
 
 - [x] 9.1 Run `bun test` (all green, count ≥ 244 plus the new tests), `bun run build` and the Playwright suite (all green).
 - [x] 9.2 Go through the architecture §10 drift checklist. `grep -rn "_resolvers\|_resolver\b\|globalThis.ListenerBinding\|hooks.Aurelia" src/hook` returns no hits. `chrome.*` is called only in `sidebar-debug-host.ts` and `devtools.ts`.
-- [ ] 9.3 Manual check in real Chrome DevTools on the fixture. Record notes in this change's folder:
+- [x] 9.3 Manual check in real Chrome DevTools on the fixture. Record notes in this change's folder:
   - Ctrl+E and Ctrl+L inside the Timeline tab are not taken by DevTools.
   - Row hover highlights `counter` on the page.
   - The component link selects it in Components.
   - Closing and reopening the panel while recording catches up the missed rows.
+  - The manual run needs a person driving a real DevTools window, so it moved to `docs/team/backlog.md` (app-timeline-tab, "Manual check in real Chrome DevTools"). The e2e suite covers the same paths against extension pages.

@@ -1,0 +1,184 @@
+# timeline-recording Specification
+
+## Purpose
+
+Records what happens across an Aurelia app (template events, event-bus messages, controller lifecycle and navigation) on the page side, so the Timeline tab can show it. The recording is cheap when off and survives production builds.
+
+## Requirements
+
+### Requirement: Timeline control contract
+The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `clearTimeline()` on the global hook object. All three SHALL return JSON-safe results. On failure they SHALL return `{ error: string }` instead of throwing. `configureTimeline` SHALL return the effective configuration after clamping and version checks.
+
+#### Scenario: Configure returns effective config
+- **WHEN** the UI calls `configureTimeline({ recording: true, layers: ['events','event-bus','lifecycle','navigation'], bufferSize: 10 })` on a v2 page
+- **THEN** the result is `{ recording: true, layers: [all four], bufferSize: 50 }`, because the buffer size is clamped to the 50–5000 range
+
+#### Scenario: Failure is returned, not thrown
+- **WHEN** an internal error happens while installing a patch
+- **THEN** `configureTimeline` returns `{ error: <message> }` and the reported `recording` state is unchanged
+
+#### Scenario: Read current config without changing it
+- **WHEN** the UI calls `configureTimeline()` with no argument
+- **THEN** the current configuration is returned unchanged (default `{ recording: false, layers: [all four], bufferSize: 500 }`)
+
+### Requirement: Patches reached through instances
+Each layer's patch SHALL be applied to a prototype found by walking a live instance's prototype chain to the constructor whose `constructor.name` matches (`ListenerBinding`, `EventAggregator`, `Controller`). When the app bundler has mangled those names, the recorder SHALL fall back to the prototype that owns the patched method on a known instance: the DI `IEventAggregator`, the app root controller, and a binding with a `handleEvent` method, a string `targetEvent` and an `ast`. Globals SHALL NOT be used. Each prototype SHALL be patched at most once.
+
+#### Scenario: ListenerBinding found through controller bindings
+- **GIVEN** a fake controller whose `bindings` contain an instance of a class named `ListenerBinding`, and no `ListenerBinding` global
+- **WHEN** recording starts with the `events` layer
+- **THEN** that class's `prototype.handleEvent` is wrapped, and calling `configureTimeline` again does not wrap it a second time
+
+#### Scenario: EventAggregator found by DI friendly name
+- **WHEN** recording starts with the `event-bus` layer on the production fixture
+- **THEN** the `IEventAggregator` instance is resolved by `friendlyName` from the app root container, and its class's `publish` is wrapped
+
+#### Scenario: Prototype not yet reachable
+- **WHEN** recording starts and no `ListenerBinding` instance exists yet
+- **THEN** `configureTimeline` succeeds, and the patch is attempted again on the next `configureTimeline` call and on the next `tree-changed` event
+
+### Requirement: App roots from getAppRecords
+The recorder SHALL take app roots from `getAppRecords()` in `src/hook/apps.ts`. It SHALL use only records with `version === 2`, with `record.aurelia.root.controller` as the root and `record.container` for `IEventAggregator`. It SHALL NOT read `pre.apps` or repeat the `$aurelia` DOM-scan fallback.
+
+#### Scenario: App found without a pre-hook
+- **GIVEN** `getAppRecords()` returns one `version: 2` record that came from the `$aurelia` DOM scan (no `pre.apps`), plus one v1 record `{ aurelia: null, container: null, host: null, version: 1 }`
+- **WHEN** recording starts with the `event-bus` and `lifecycle` layers
+- **THEN** `EventAggregator.prototype.publish` and `Controller.prototype.activate` are wrapped through the v2 record, and the v1 record is skipped without an error
+
+### Requirement: Flag-only cost when not recording
+While recording is off, or a layer is off, the patched functions SHALL do no work beyond one boolean check before they call the original. They SHALL NOT allocate, read the clock or write to the buffer.
+
+#### Scenario: Patched function with recording off
+- **GIVEN** the `events` patch was installed and recording was then stopped
+- **WHEN** the patched `handleEvent` is called 1,000 times
+- **THEN** the original is called 1,000 times with the same `this` and arguments, its return value is passed through, and the buffer stays empty
+
+#### Scenario: Layer off while recording
+- **GIVEN** recording is on with only the `navigation` layer
+- **WHEN** `EventAggregator.publish('x', 1)` is called
+- **THEN** no row is added and subscribers still receive the message
+
+### Requirement: Events layer rows
+While the `events` layer is recorded, each `ListenerBinding.handleEvent` call SHALL add one row with layer `events`, `title` = event type, a `detail` holding target (`tag#id.class`, max 60 chars) and handler expression, and a sanitized `payload`. The owning custom element SHALL be resolved without reading `_scope`.
+
+#### Scenario: Click on the fixture counter (production build)
+- **GIVEN** the hook is injected into the production fixture and recording is on with the `events` layer
+- **WHEN** the first `counter`'s `button.increment` is clicked
+- **THEN** `getTimeline()` contains a row with `layer: 'events'`, `title: 'click'`, `componentName: 'counter'`, and a `componentId` that is a node id in `getComponentTreeV2()`
+
+#### Scenario: Listener inside a repeat
+- **GIVEN** a fake `repeat` template controller whose synthetic view holds a `ListenerBinding` and whose parent is a `user-list` custom-element controller, and `walkControllers` yields only the custom-element and template controllers
+- **WHEN** that binding's `handleEvent` is called while the `events` layer is recorded
+- **THEN** the prototype is found through the synthetic view's `bindings`, and the row has `componentName: 'user-list'` and that controller's `componentId`
+
+#### Scenario: Handler errors are not swallowed
+- **GIVEN** the default `ListenerBindingOptions.onError`, which re-throws when no `au-event-error` listener calls `preventDefault`
+- **WHEN** the original handler throws
+- **THEN** the row is still added, its `detail.error` holds the message, and the error reaches the binding's normal error path unchanged
+
+#### Scenario: App handles au-event-error
+- **GIVEN** the app calls `preventDefault` on the `au-event-error` window event
+- **WHEN** the original handler throws
+- **THEN** `handleEvent` returns normally, the row is added without `detail.error`, and the hook does not patch `callSource` or `onError`
+
+### Requirement: Event bus layer rows
+While the `event-bus` layer is recorded, each `EventAggregator.publish` call SHALL add one row with layer `event-bus`. The `title` SHALL be the channel string, or the message's `constructor.name` for instance publishes. The `detail` SHALL hold the subscriber count, and the `payload` SHALL hold the sanitized message. Channels starting with `au:router:` SHALL go to the Navigation layer instead.
+
+#### Scenario: Fixture publish
+- **GIVEN** recording is on with the `event-bus` layer on the fixture
+- **WHEN** the counter's increment button is clicked (the fixture publishes `counter:changed`)
+- **THEN** a row with `layer: 'event-bus'`, `title: 'counter:changed'` and a payload containing the new value is recorded
+
+#### Scenario: Router channel is not duplicated
+- **WHEN** `publish('au:router:navigation-end', msg)` is called while both `event-bus` and `navigation` are recorded
+- **THEN** exactly one row is added, with `layer: 'navigation'` and `title: 'navigation-end'`
+
+### Requirement: Lifecycle layer rows
+While the `lifecycle` layer is recorded, each `Controller.activate`/`deactivate` call on a custom-element controller SHALL add one row with `title` `activate` or `deactivate`, `componentId`/`componentName`, and `duration` in ms, measured until the call returns or its promise settles. Synthetic and custom-attribute controllers SHALL NOT add rows.
+
+#### Scenario: Synchronous activation
+- **WHEN** a patched `activate` on a custom-element controller returns synchronously
+- **THEN** one row is added with a non-negative `duration`
+
+#### Scenario: Asynchronous activation
+- **WHEN** `activate` returns a promise that settles 20 ms later (fake timers)
+- **THEN** the row is added on settle with `duration` ≥ 20, and the original promise is returned unchanged
+
+#### Scenario: Fixture adds a user card
+- **GIVEN** recording is on with the `lifecycle` layer on the fixture
+- **WHEN** "Add User" is clicked
+- **THEN** an `activate` row with `componentName: 'user-card'` is recorded
+
+### Requirement: Navigation layer rows
+While the `navigation` layer is recorded, v2 SHALL add a row for each `au:router:*` publish. The `title` SHALL be the channel without its `au:router:` prefix, and the `detail` SHALL hold `instructions`, `trigger`, `id` and `error`. v1 SHALL add a row for each `history.pushState`, `history.replaceState` and `popstate` that changes `location.href`.
+
+#### Scenario: v2 navigation error
+- **WHEN** `au:router:navigation-error` is published with an error
+- **THEN** the row has `title: 'navigation-error'` and `detail.error` holds the error message
+
+#### Scenario: v1 history change
+- **GIVEN** a v1 page with the `navigation` layer recorded
+- **WHEN** `history.pushState({}, '', '/next')` is called
+- **THEN** a navigation row with `title: 'pushState'` and `detail` `{ from, to }` is added
+
+### Requirement: Single source of Navigation rows
+On v2, the `EventAggregator.publish` patch SHALL be the only source of Navigation rows. The recorder SHALL emit only `timeline` hook events and SHALL NOT emit `navigation` hook events, which belong to the router tap.
+
+#### Scenario: One row and no navigation event
+- **WHEN** `publish('au:router:navigation-start', msg)` is called while the `navigation` layer is recorded
+- **THEN** exactly one `navigation` row titled `navigation-start` is added, and the injected `emit` receives only kind `timeline`
+
+### Requirement: Aurelia 1 supports only Navigation
+On a v1 page, `configureTimeline` SHALL record only the `navigation` layer, and SHALL drop the other layers from the effective `layers` it returns.
+
+#### Scenario: v1 configure
+- **WHEN** `configureTimeline({ recording: true, layers: [all four], bufferSize: 500 })` is called on a v1 page
+- **THEN** the result's `layers` is `['navigation']`
+
+### Requirement: Capped ring buffer
+Rows SHALL be kept in a buffer whose size is the configured `bufferSize` (default 500). When the buffer is full, the oldest rows SHALL be dropped first and counted in `dropped`. Shrinking `bufferSize` SHALL drop the oldest rows at once. Every row SHALL carry a strictly increasing `seq`.
+
+#### Scenario: Overflow drops the oldest
+- **GIVEN** `bufferSize` is 50
+- **WHEN** 60 rows are recorded
+- **THEN** `getTimeline()` returns 50 rows, the first has the 11th `seq`, and `dropped` is 10
+
+#### Scenario: Shrinking the buffer
+- **GIVEN** 200 rows are buffered
+- **WHEN** `configureTimeline({ ..., bufferSize: 100 })` is called
+- **THEN** the 100 newest rows remain and `dropped` grows by 100
+
+### Requirement: Catch-up and clear
+`getTimeline(sinceSeq)` SHALL return `{ rows, dropped, config }` with only the rows whose `seq` is greater than `sinceSeq` (all rows when it is omitted). `clearTimeline()` SHALL empty the buffer and reset `dropped` to 0. It SHALL NOT change `recording`, and it SHALL NOT reset `seq`.
+
+#### Scenario: Incremental read
+- **WHEN** `getTimeline(5)` is called with rows of seq 1..8 buffered
+- **THEN** rows with seq 6, 7 and 8 are returned
+
+#### Scenario: Clear keeps recording
+- **GIVEN** recording is on
+- **WHEN** `clearTimeline()` is called and another event happens
+- **THEN** the buffer holds only the new row, its `seq` is greater than every earlier `seq`, and `configureTimeline()` still reports `recording: true`
+
+### Requirement: Rows are pushed while streaming
+When streaming is on, each new row SHALL be emitted as a `HookEvent` of kind `timeline` through the hook stream. When streaming is off, rows SHALL only be buffered.
+
+#### Scenario: Streaming on
+- **GIVEN** `setStreaming(true)` and recording on
+- **WHEN** a row is recorded
+- **THEN** the next stream batch contains a `timeline` event whose payload is that row
+
+### Requirement: Early pre-hook events are not replayed
+The timeline SHALL contain only rows recorded after Record was pressed. Events held in the pre-hook buffer SHALL NOT be added to the timeline.
+
+#### Scenario: Pre-hook buffer present at install
+- **GIVEN** a pre-hook whose `buffer` holds an `app-started` event
+- **WHEN** the timeline is created and `getTimeline()` is called
+- **THEN** `rows` is empty and `dropped` is 0
+
+### Requirement: Old interaction recorder removed
+The hook SHALL NOT wrap `EventTarget.prototype.addEventListener`. It SHALL NOT look up `ListenerBinding` on globals, and it SHALL NOT dispatch `aurelia-devtools:interaction` events. The `getInteractionLog`, `replayInteraction`, `applyInteractionSnapshot`, `clearInteractionLog`, `startInteractionRecording` and `stopInteractionRecording` members SHALL be absent.
+
+#### Scenario: No global patching
+- **WHEN** the hook is injected into the fixture
+- **THEN** `EventTarget.prototype.addEventListener` is the browser's own function, and the hook object has no `startInteractionRecording` member
