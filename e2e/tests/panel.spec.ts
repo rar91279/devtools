@@ -275,3 +275,462 @@ test.describe('Aurelia panel settings', () => {
     await page.close();
   });
 });
+
+async function openSidebar(page: Page, extensionId: string, width = 400) {
+  await page.setViewportSize({ width, height: 720 });
+  await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
+  await page.waitForSelector('sidebar-app', { timeout: 10000 });
+  await page.evaluate((selected) => {
+    const app = (document.querySelector('sidebar-app') as any).$au['au:resource:custom-element'].viewModel;
+    Object.assign(app, { detectionState: 'detected', selectedElement: selected, selectedNodeType: 'custom-element' });
+  }, { ...component, properties: [{ name: 'count', value: 1, type: 'number' }] });
+  await page.waitForTimeout(100);
+}
+
+// Stands in for the debug host answer a DevTools window would give after a tree selection.
+function stubTreeSelection(page: Page) {
+  return page.evaluate(() => {
+    const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
+    vm.debugHost.selectComponentByKey = (key: string) => {
+      vm.selectedElement = {
+        name: key === 'aui-1' ? 'my-app' : 'user-card',
+        key,
+        instanceId: key,
+        bindables: [{ name: 'user', value: 'Ana', type: 'string' }],
+        properties: [],
+      };
+    };
+  });
+}
+
+const sectionTitles = (page: Page) => page.locator('inspector-view .section-title').allTextContents();
+const liveValue = async (page: Page) => Number(await separator(page).getAttribute('aria-valuenow'));
+
+test.describe('Aurelia panel shell acceptance', () => {
+  test('tab list has one tab stop, wraps and supports Home/End', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+
+    const tab = (name: string) => page.getByRole('tab', { name });
+    await expect(page.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
+    await expect(page.locator('[role="tab"][tabindex="-1"]')).toHaveCount(4);
+    await expect(tab('Components')).toHaveAttribute('tabindex', '0');
+
+    await tab('Components').focus();
+    await page.keyboard.press('End');
+    await expect(tab('Store')).toBeFocused();
+    await expect(tab('Store')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Store')).toHaveAttribute('tabindex', '0');
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('Components')).toBeFocused();
+    await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tab('Store')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Home');
+    await expect(tab('Components')).toBeFocused();
+    await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
+    await page.close();
+  });
+
+  test('falls back to Components when the stored tab is invalid', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('au-devtools.panel.tab', 'bogus'));
+    await openPanel(page, extensionId);
+    await detect(page);
+
+    await expect(page.getByRole('tab', { selected: true })).toHaveText('Components');
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  test('placeholder tab has a separator and the coming-later text', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await page.getByRole('tab', { name: 'Store' }).click();
+
+    const panel = page.getByRole('tabpanel', { name: 'Store' });
+    await expect(panel.getByRole('separator')).toHaveCount(1);
+    await expect(panel).toContainText('Coming in a later version.');
+    await page.close();
+  });
+
+  test('Enter on a tree row updates the inspector header and the breadcrumb', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await stubTreeSelection(page);
+
+    await expect(componentsPanel(page).getByText('Select a component in the tree or pick one on the page.')).toBeVisible();
+    await page.getByRole('treeitem', { name: 'my-app' }).focus();
+    await page.keyboard.press('ArrowRight');
+    const row = page.getByRole('treeitem', { name: 'user-card' });
+    await row.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(row).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('inspector-view .component-name')).toHaveText('user-card');
+    const crumbs = page.getByRole('navigation', { name: 'Component path' }).locator('.crumb');
+    await expect(crumbs).toHaveText(['my-app', 'user-card']);
+    await expect(crumbs.last()).toHaveAttribute('aria-current', 'true');
+    await page.close();
+  });
+
+  test('switching tabs keeps the split size and the selected component', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await stubTreeSelection(page);
+    await page.getByRole('treeitem', { name: 'my-app' }).click();
+    await separator(page).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    const value = await separator(page).getAttribute('aria-valuenow');
+    const width = await startWidth(page);
+
+    await page.getByRole('tab', { name: 'Router' }).click();
+    await expect(componentsPanel(page)).toBeHidden();
+    await page.getByRole('tab', { name: 'Components' }).click();
+
+    await expect(separator(page)).toHaveAttribute('aria-valuenow', value!);
+    expect(await startWidth(page)).toBe(width);
+    await expect(page.locator('inspector-view .component-name')).toHaveText('my-app');
+    await page.close();
+  });
+
+  test('empty tree shows the empty notice', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await page.evaluate(() => {
+      (document.querySelector('components-tab') as any).$au['au:resource:custom-element'].viewModel.componentTree = [];
+    });
+
+    await expect(componentsPanel(page).getByText('No components rendered yet.')).toBeVisible();
+    await expect(page.getByRole('tree')).toHaveCount(0);
+    await page.close();
+  });
+
+  test('selected custom-attribute row uses --text for its secondary text', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((cls) => {
+        document.documentElement.className = cls;
+        const tab = (document.querySelector('components-tab') as any).$au['au:resource:custom-element'].viewModel;
+        tab.componentTree = [{ key: 'attr-1', name: 'tooltip', tagName: 'div', type: 'custom-attribute', hasChildren: false, childCount: 0 }];
+      }, theme);
+      const row = page.getByRole('treeitem', { name: /tooltip/ });
+      await row.click();
+      await expect(row).toHaveAttribute('aria-selected', 'true');
+      const [kind, text] = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement('span'));
+        probe.style.color = 'var(--text)';
+        const colors = [getComputedStyle(document.querySelector('[role="treeitem"] .node-kind')!).color, getComputedStyle(probe).color];
+        probe.remove();
+        return colors;
+      });
+      expect(kind, theme).toBe(text);
+    }
+    await page.close();
+  });
+});
+
+test.describe('Aurelia panel split pane', () => {
+  test('separator values are integers within bounds and Shift/Home/End resize', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+
+    const [now, min, max] = await separator(page).evaluate((el) =>
+      ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map((name) => el.getAttribute(name)!)
+    );
+    for (const value of [now, min, max]) expect(value).toMatch(/^\d+$/);
+    expect(Number(now)).toBeGreaterThanOrEqual(Number(min));
+    expect(Number(now)).toBeLessThanOrEqual(Number(max));
+    await expect(separator(page)).toHaveAttribute('tabindex', '0');
+
+    const total = await componentsPanel(page).locator('split-pane').evaluate((el) => el.getBoundingClientRect().width);
+    const before = await startWidth(page);
+    await separator(page).focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    expect(Math.abs((await startWidth(page)) - before - 64)).toBeLessThanOrEqual(1);
+    await page.keyboard.press('Home');
+    expect(Math.abs((await startWidth(page)) - 200)).toBeLessThanOrEqual(1);
+    await page.keyboard.press('End');
+    expect(Math.abs((await startWidth(page)) - (total - 240))).toBeLessThanOrEqual(1);
+    await page.close();
+  });
+
+  test('dragging the separator resizes the panes', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+
+    const before = await startWidth(page);
+    const valueBefore = await liveValue(page);
+    const box = (await separator(page).boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 50, y, { steps: 5 });
+    await page.mouse.move(x + 100, y, { steps: 5 });
+    await page.mouse.up();
+
+    expect(Math.abs((await startWidth(page)) - before - 100)).toBeLessThanOrEqual(3);
+    expect(await liveValue(page)).toBeGreaterThan(valueBefore);
+    await page.close();
+  });
+
+  test('split size survives a reload and orientations are stored separately', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await separator(page).focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    const sideBySide = await separator(page).getAttribute('aria-valuenow');
+    expect(sideBySide).not.toBe('35');
+
+    await page.reload();
+    await page.waitForSelector('panel-app');
+    await detect(page);
+    await expect(separator(page)).toHaveAttribute('aria-valuenow', sideBySide!);
+
+    await page.setViewportSize({ width: 640, height: 720 });
+    await expect(separator(page)).toHaveAttribute('aria-orientation', 'horizontal');
+    const stacked = await liveValue(page);
+    await separator(page).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => liveValue(page)).toBeGreaterThan(stacked);
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => liveValue(page)).toBe(stacked);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(separator(page)).toHaveAttribute('aria-orientation', 'vertical');
+    await expect(separator(page)).toHaveAttribute('aria-valuenow', sideBySide!);
+    await page.close();
+  });
+});
+
+test.describe('Aurelia panel states', () => {
+  test('disabled notice has no reload button', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setPanel(page, { hasPreHook: false, detectionState: 'disabled' });
+
+    await expect(page.getByText('Aurelia DevTools is disabled on this page')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reload page' })).toHaveCount(0);
+    await page.close();
+  });
+
+  test('variant B reloads only on request and explains the missing pre-hook', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await page.evaluate(() => {
+      const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
+      (window as any).reloads = 0;
+      vm.debugHost.reloadInspectedPage = () => (window as any).reloads++;
+      vm.hasPreHook = false;
+      vm.detectionState = 'not-found';
+    });
+
+    await expect(page.getByText('No Aurelia application detected')).toBeVisible();
+    await expect(page.getByText(/not active when this page loaded/i)).toBeVisible();
+    await page.waitForTimeout(2500);
+    expect(await page.evaluate(() => (window as any).reloads)).toBe(0);
+    await page.getByRole('button', { name: 'Reload page' }).click();
+    expect(await page.evaluate(() => (window as any).reloads)).toBe(1);
+    await page.close();
+  });
+
+  test('variant A says later apps are picked up automatically', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setPanel(page, { hasPreHook: true, detectionState: 'not-found' });
+
+    await expect(page.getByText(/picked up automatically/i)).toBeVisible();
+    await page.close();
+  });
+
+  test('extension reload shows an alert', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setPanel(page, { extensionInvalidated: true });
+
+    await expect(page.getByRole('alert')).toContainText('Extension was reloaded');
+    await page.close();
+  });
+
+  test('announces the detected app in the one status region', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    const before = await page.locator('[aria-live]').elementHandle();
+    await page.evaluate(async () => {
+      const region = document.querySelector('[aria-live]')!;
+      const texts: string[] = ((window as any).announced = []);
+      new MutationObserver(() => texts.push(region.textContent!.trim())).observe(region, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
+      vm.debugHost.getDetectionState = async () => ({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+      await vm.refreshDetectionState();
+    });
+
+    // The tree load right after detection replaces the text, so check what was announced, not what is left.
+    await expect.poll(() => page.evaluate(() => (window as any).announced[0])).toBe('Aurelia 2 app detected');
+    await expect(page.locator('[aria-live]')).toHaveCount(1);
+    expect(await before!.evaluate((el) => el.isConnected)).toBe(true);
+    await expect(page.locator('state-notice [aria-live]')).toHaveCount(0);
+    await page.close();
+  });
+});
+
+test.describe('Aurelia panel settings dialog', () => {
+  test('gear expands, focuses the first control and closes on an outside click', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    const gear = page.getByRole('button', { name: 'Settings' });
+    await gear.click();
+
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await expect(gear).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('checkbox', { name: 'Follow Elements selection' })).toBeFocused();
+    await page.mouse.click(600, 600);
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
+    await expect(gear).toHaveAttribute('aria-expanded', 'false');
+    await page.close();
+  });
+
+  test('applies the theme and hover highlight immediately', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await page.getByRole('button', { name: 'Settings' }).click();
+
+    await page.getByRole('radio', { name: 'Dark' }).check();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.getByRole('status')).toHaveText('Theme set to dark');
+
+    await page.getByRole('checkbox', { name: 'Highlight on hover' }).uncheck();
+    expect(await page.evaluate(() => localStorage.getItem('au-devtools.hoverHighlight'))).toBe('false');
+    const toolbar = page.getByRole('toolbar', { name: 'Panel actions' });
+    await expect(toolbar.getByRole('button', { name: 'Highlight on hover' })).toHaveAttribute('aria-pressed', 'false');
+    await page.close();
+  });
+
+  test('an invalid stored theme resolves as Auto', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('au-devtools.theme', 'purple'));
+    await openPanel(page, extensionId);
+    await page.getByRole('button', { name: 'Settings' }).click();
+
+    await expect(page.getByRole('radio', { name: 'Auto' })).toBeChecked();
+    await page.close();
+  });
+
+  test('auto theme follows the OS colour scheme', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openPanel(page, extensionId);
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    await page.close();
+  });
+});
+
+test.describe('Panel and sidebar together', () => {
+  test('both surfaces render the same inspector sections in the same order', async ({ context, extensionId }) => {
+    const panel = await context.newPage();
+    await openPanel(panel, extensionId);
+    await detect(panel);
+    await setPanel(panel, { selectedElement: { ...component, properties: [{ name: 'count', value: 1, type: 'number' }] } });
+    const sidebar = await context.newPage();
+    await openSidebar(sidebar, extensionId);
+
+    const panelTitles = await sectionTitles(panel);
+    expect(panelTitles.length).toBeGreaterThan(0);
+    expect(await sectionTitles(sidebar)).toEqual(panelTitles);
+    expect(panelTitles).not.toContain('Timeline');
+    await panel.close();
+    await sidebar.close();
+  });
+
+  test('section expansion carries from the panel to the sidebar', async ({ context, extensionId }) => {
+    const panel = await context.newPage();
+    await openPanel(panel, extensionId);
+    await detect(panel, true);
+    const bindables = (page: Page) => page.locator('inspector-view .section-header', { hasText: 'Bindables' });
+    await expect(bindables(panel)).toHaveAttribute('aria-expanded', 'true');
+    await bindables(panel).click();
+    await expect(bindables(panel)).toHaveAttribute('aria-expanded', 'false');
+
+    const sidebar = await context.newPage();
+    await openSidebar(sidebar, extensionId);
+    await expect(bindables(sidebar)).toHaveAttribute('aria-expanded', 'false');
+    await panel.close();
+    await sidebar.close();
+  });
+
+  test('theme chosen in the panel reaches an open sidebar without reload', async ({ context, extensionId }) => {
+    const sidebar = await context.newPage();
+    await openSidebar(sidebar, extensionId);
+    const panel = await context.newPage();
+    await openPanel(panel, extensionId);
+    await panel.getByRole('button', { name: 'Settings' }).click();
+    await panel.getByRole('radio', { name: 'Dark' }).check();
+
+    await expect(sidebar.locator('html')).toHaveClass(/\bdark\b/);
+    const tokens = (page: Page) =>
+      page.evaluate(() => {
+        const style = getComputedStyle(document.documentElement);
+        return [style.getPropertyValue('--bg').trim(), style.getPropertyValue('--text').trim()];
+      });
+    expect(await tokens(sidebar)).toEqual(await tokens(panel));
+    await panel.close();
+    await sidebar.close();
+  });
+
+  test('turning follow selection off in the sidebar unchecks it in the panel settings', async ({ context, extensionId }) => {
+    const sidebar = await context.newPage();
+    await openSidebar(sidebar, extensionId);
+    const toggle = sidebar
+      .getByRole('toolbar', { name: 'Aurelia inspector' })
+      .getByRole('button', { name: 'Follow Elements selection' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    const panel = await context.newPage();
+    await openPanel(panel, extensionId);
+    await panel.getByRole('button', { name: 'Settings' }).click();
+    await expect(panel.getByRole('checkbox', { name: 'Follow Elements selection' })).not.toBeChecked();
+    await panel.close();
+    await sidebar.close();
+  });
+
+  test('sidebar at 200px folds the header actions into one menu and has no tree header', async ({ context, extensionId }) => {
+    const sidebar = await context.newPage();
+    await openSidebar(sidebar, extensionId, 200);
+
+    await expect(sidebar.getByRole('button', { name: 'Reveal in Elements panel' })).toBeHidden();
+    await expect(sidebar.getByRole('button', { name: 'Copy component as JSON' })).toBeHidden();
+    await sidebar.getByRole('button', { name: 'More actions' }).click();
+    const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');
+    await expect(items).toHaveText(['Reveal in Elements panel', 'Copy component as JSON']);
+    expect(await sidebar.getByText('Components', { exact: true }).count()).toBe(0);
+    await sidebar.close();
+  });
+});
