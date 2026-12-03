@@ -78,7 +78,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
   - "Store increment" gives a Store `increment` entry with no state in its properties.
   - After 50 clicks, `getEntriesByType('measure')` has no Aurelia entries.
   - With the setting off, the observer sees no Aurelia entry.
-- [ ] 4.2 Create `e2e/tests/performance-track-devtools.spec.ts` on the real-DevTools CDP path (copy the `launchWithDevTools`/`showAureliaPanel` pattern from `store-devtools.spec.ts`), then verify it passes:
+- [x] 4.2 Create `e2e/tests/performance-track-devtools.spec.ts` on the real-DevTools CDP path (copy the `launchWithDevTools`/`showAureliaPanel` pattern from `store-devtools.spec.ts`), then verify it passes:
   - Turn the setting on in the real panel.
   - Reload the inspected page.
   - Install the observer and wait for detection.
