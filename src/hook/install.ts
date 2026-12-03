@@ -10,6 +10,7 @@ import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
 import * as router from './router';
 import { createServices } from './services';
+import { createStoreInspector, timelineBufferSize } from './store';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -120,6 +121,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     toProperties: (value) => convertObjectToDebugInfo(value).properties,
     di: { listRegistrations, resolverInstance },
   });
+  const stores = createStoreInspector({
+    getAppRecords: () => getAppRecords(window, pre),
+    getByName,
+    emit: stream.emit,
+    bufferSize: timelineBufferSize(timeline),
+    sanitize: (value) => sanitizeForTransport(value),
+    pre,
+  });
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
@@ -162,6 +171,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getServiceState: services.getServiceState,
     setServiceProperty: services.setServiceProperty,
     findContainerId: services.findContainerId,
+    getStoreSnapshot: stores.getStoreSnapshot,
+    getStoreState: stores.getStoreState,
+    storeJumpTo: stores.storeJumpTo,
+    storeReset: stores.storeReset,
     getAllInfo: (root) => {
       root = root ?? document.body;
       return [

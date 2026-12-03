@@ -132,6 +132,10 @@ export interface AureliaHooks {
   getServiceState?(containerId: string, name: string): Property[] | HookCallError;
   setServiceProperty?(containerId: string, name: string, property: string, value: unknown): SetPropertyResult;
   findContainerId?(componentId: string): ContainerLookup | HookCallError;
+  getStoreSnapshot?(name?: string): StoreSnapshot | HookCallError;
+  getStoreState?(name: string, index: number): unknown;
+  storeJumpTo?(name: string, index: number): StoreCommandResult;
+  storeReset?(name: string): StoreCommandResult;
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
@@ -476,3 +480,15 @@ export interface ServiceRegistration {
   aliasOf?: string; count?: number;
 }
 export interface ContainerLookup { containerId: string; own: boolean }
+
+// state-store-tab
+export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }
+// state is left out (stateOmitted: true) when it is too large to push or snapshot; read it with getStoreState
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true }
+export interface StoreSnapshot {
+  status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[];
+  store?: string;
+  currentIndex: number;
+  timeTravel: boolean;
+}
+export type StoreCommandResult = { ok: true } | HookCallError;

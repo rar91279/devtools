@@ -1,0 +1,210 @@
+import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
+import type { AppRecord } from './apps';
+import type { Timeline } from './timeline';
+
+// Public @aurelia/state members only: registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore
+type Store = any;
+
+export interface StoreDeps {
+  getAppRecords: () => AppRecord[];
+  getByName: (container: unknown, name: string) => any;
+  emit: (kind: 'store-action', record: StoreActionRecord) => void;
+  bufferSize: () => number;
+  sanitize: (value: unknown) => unknown;
+  pre?: any;
+  win?: any;
+  now?: () => number;
+}
+
+export interface StoreInspector {
+  getStoreSnapshot(name?: string): StoreSnapshot | HookCallError;
+  getStoreState(name: string, index: number): unknown;
+  storeJumpTo(name: string, index: number): StoreCommandResult;
+  storeReset(name: string): StoreCommandResult;
+}
+
+interface Kept extends StoreActionRecord {
+  json: string;
+}
+
+interface Entry {
+  name: string;
+  store: Store;
+  records: Kept[];
+  next: number;
+  current: number;
+  connection: ReduxConnectionRecord | null;
+}
+
+const OWN_PREFIX = 'au-devtools:';
+const PUSH_LIMIT = 65536;
+const SNAPSHOT_TAIL = 50;
+const DEFAULT_BUFFER = 500;
+
+const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const unknownStore = (name: string): HookCallError => ({ error: `No store named "${name}"` });
+const isStore = (value: any): boolean =>
+  typeof value?.registerMiddleware === 'function' && typeof value.getState === 'function' && typeof value.dispatch === 'function';
+
+/** The Timeline buffer size, read without touching the page (no argument to configure would scan the DOM). */
+export const timelineBufferSize = (timeline: Pick<Timeline, 'get'>) => (): number => {
+  const snapshot = timeline.get(Number.POSITIVE_INFINITY);
+  return 'config' in snapshot ? snapshot.config.bufferSize : DEFAULT_BUFFER;
+};
+
+function storesOf(registry: any): Array<[string, Store]> {
+  for (const value of Object.values(registry)) {
+    if (value instanceof Map && value.size && [...value.values()].every(isStore)) return [...value] as Array<[string, Store]>;
+  }
+  try {
+    const store = registry.getStore('default');
+    return isStore(store) ? [['default', store]] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function createStoreInspector(deps: StoreDeps): StoreInspector {
+  const entries = new Map<string, Entry>();
+  const attached = new WeakSet<object>();
+  const now = deps.now ?? Date.now;
+
+  const copy = (value: unknown): { json: string; value: unknown } => {
+    try {
+      const json = JSON.stringify(value) ?? 'null';
+      return { json, value: JSON.parse(json) };
+    } catch {
+      const value2 = deps.sanitize(value);
+      return { json: JSON.stringify(value2) ?? 'null', value: value2 };
+    }
+  };
+
+  function discover(): Array<[string, Store]> {
+    const found: Array<[string, Store]> = [];
+    for (const record of deps.getAppRecords()) {
+      if (record.version !== 2) continue;
+      const registry = deps.getByName(record.container, 'IStoreRegistry');
+      if (!registry) continue;
+      for (const [name, store] of storesOf(registry)) if (!found.some(([n]) => n === name)) found.push([name, store]);
+    }
+    return found;
+  }
+
+  // Only behind the pre-hook shim: a real extension must never see a connection made by this hook
+  function connect(name: string, store: Store): ReduxConnectionRecord | null {
+    const redux = deps.pre?.redux;
+    const win = deps.win ?? globalThis.window;
+    if (!redux || win?.__REDUX_DEVTOOLS_EXTENSION__ !== redux.shim) return null;
+    try {
+      store.connectDevTools({ name: OWN_PREFIX + name, __auDevtoolsOwn: true });
+    } catch {
+      return null;
+    }
+    // Kept by reference, so the shim's 200-record cap cannot drop it
+    const record = [...redux.connections].reverse().find((c: ReduxConnectionRecord) => c.name === OWN_PREFIX + name);
+    return record?.listeners.length ? record : null;
+  }
+
+  function push(entry: Entry, action: unknown, state: unknown): Kept {
+    const { json, value } = copy(state);
+    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, state: value, json };
+    entry.records.push(record);
+    entry.current = record.index;
+    const max = deps.bufferSize();
+    if (entry.records.length > max) entry.records.splice(1, entry.records.length - max);
+    return record;
+  }
+
+  function attach(name: string, store: Store): void {
+    if (attached.has(store)) return;
+    attached.add(store);
+    const entry: Entry = { name, store, records: [], next: 0, current: 0, connection: connect(name, store) };
+    entries.set(name, entry);
+    if (entry.connection) {
+      const first = push(entry, { type: '@init' }, entry.connection.initialState);
+      if (copy(store.getState()).json !== first.json) push(entry, { type: '@attached' }, store.getState());
+    } else {
+      push(entry, { type: '@attached' }, store.getState());
+    }
+    store.registerMiddleware((state: unknown, action: unknown) => {
+      try {
+        const { json, ...record } = push(entry, action, state);
+        deps.emit('store-action', json.length > PUSH_LIMIT ? omitState(record) : record);
+      } catch {
+        // never break the app's dispatch
+      }
+      return undefined;
+    }, 'after');
+  }
+
+  const omitState = ({ state: _state, ...rest }: StoreActionRecord): StoreActionRecord => ({ ...rest, stateOmitted: true });
+
+  function view(entry: Entry): StoreActionRecord[] {
+    const tailFrom = entry.records.length - SNAPSHOT_TAIL;
+    return entry.records.map(({ json: _json, ...record }, i) =>
+      i === 0 || i >= tailFrom || record.index === entry.current ? record : omitState(record));
+  }
+
+  function command(name: string, run: (entry: Entry, listener: (message: unknown) => void) => StoreCommandResult): StoreCommandResult {
+    try {
+      const entry = entries.get(name);
+      if (!entry) return unknownStore(name);
+      if (!entry.connection) return { error: 'time-travel-unavailable' };
+      return run(entry, entry.connection.listeners[0]);
+    } catch (error) {
+      return { error: errorOf(error) };
+    }
+  }
+
+  return {
+    getStoreSnapshot(name) {
+      try {
+        let stores: Array<[string, Store]> = [];
+        try {
+          stores = discover();
+        } catch {
+          stores = [];
+        }
+        if (!stores.length) return { status: 'none', stores: [], state: null, actions: [], currentIndex: 0, timeTravel: false };
+        const chosen = name ?? (stores.some(([n]) => n === 'default') ? 'default' : stores[0][0]);
+        const found = stores.find(([n]) => n === chosen);
+        if (!found) return unknownStore(chosen);
+        for (const [n, store] of stores) attach(n, store);
+        const entry = entries.get(chosen)!;
+        return {
+          status: 'ok',
+          stores: stores.map(([n]) => ({ name: n, source: 'state' as const })),
+          store: chosen,
+          state: copy(found[1].getState()).value,
+          actions: view(entry),
+          currentIndex: entry.current,
+          timeTravel: !!entry.connection,
+        };
+      } catch (error) {
+        return { error: errorOf(error) };
+      }
+    },
+    getStoreState(name, index) {
+      const entry = entries.get(name);
+      if (!entry) return unknownStore(name);
+      const record = entry.records.find((r) => r.index === Number(index));
+      return record ? record.state : { error: 'not-kept' };
+    },
+    storeJumpTo(name, index) {
+      return command(name, (entry, listener) => {
+        const record = entry.records.find((r) => r.index === Number(index));
+        if (!record) return { error: 'not-kept' };
+        listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: record.json });
+        entry.current = record.index;
+        return { ok: true };
+      });
+    },
+    storeReset(name) {
+      return command(name, (entry, listener) => {
+        listener({ type: 'DISPATCH', payload: { type: 'RESET' }, state: '' });
+        entry.current = 0;
+        return { ok: true };
+      });
+    },
+  };
+}
