@@ -157,6 +157,9 @@ export interface AureliaHooks {
   startPicker?: () => boolean;
   stopPicker?: () => void;
   getPickedComponentId?: () => string | null;
+  configureTimeline?(cfg?: Partial<TimelineConfig>): TimelineConfig | HookCallError;
+  getTimeline?(sinceSeq?: number): TimelineSnapshot | HookCallError;
+  clearTimeline?(): true | HookCallError;
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
@@ -464,3 +467,16 @@ export type SetPropertyResult = { ok: true } | HookCallError;
 export interface HighlightRequest { componentId: string | null }
 export interface PickedPayload { componentId: string }
 export type SourceNavResult = boolean | HookCallError;
+
+// app-timeline-tab
+export type TimelineLayer = 'events' | 'event-bus' | 'lifecycle' | 'navigation';
+export interface TimelineRow {
+  id: string; layer: TimelineLayer; t: number; duration?: number;
+  title: string;
+  componentId?: string; componentName?: string;
+  payload?: unknown;
+  seq: number;
+  detail?: Record<string, string | number | boolean | null>;
+}
+export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
+export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig }
