@@ -60,6 +60,16 @@ describe('design tokens', () => {
     });
   }
 
+  for (const [name, tokens] of Object.entries(themes)) {
+    it(`${name}: --warn on --bg is at least 4.5:1`, () => {
+      expect(contrast(over(parse(tokens['--warn']), parse(tokens['--bg'])), parse(tokens['--bg']))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  it('aliases the four timeline layer colours to existing tokens', () => {
+    for (const layer of ['events', 'bus', 'lifecycle', 'nav']) expect(light[`--layer-${layer}`]).toMatch(/^var\(--/);
+  });
+
   it('uses the fixed faint text values', () => {
     expect(themes.light['--text-faint']).toBe('#6b7075');
     expect(themes.dark['--text-faint']).toBe('#8f949a');

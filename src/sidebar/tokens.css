@@ -21,6 +21,7 @@
   --on-accent: #ffffff;
   --danger: #c5221f;
   --ok: #188038;
+  --warn: #b06000;
 
   --syntax-name: #881391;
   --syntax-string: #c41a16;
@@ -29,6 +30,11 @@
   --syntax-null: #808080;
   --syntax-tag: #881280;
   --syntax-attr: #994500;
+
+  --layer-events: var(--accent);
+  --layer-bus: var(--syntax-tag);
+  --layer-lifecycle: var(--syntax-attr);
+  --layer-nav: var(--syntax-number);
 
   --font-ui: system-ui, sans-serif;
   --font-code: Menlo, Consolas, "DejaVu Sans Mono", monospace;
@@ -59,6 +65,7 @@
   --on-accent: #202124;
   --danger: #f28b82;
   --ok: #81c995;
+  --warn: #fdd663;
 
   --syntax-name: #e36eec;
   --syntax-string: #f28b82;
