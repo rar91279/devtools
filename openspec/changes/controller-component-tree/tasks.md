@@ -34,8 +34,8 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 5. Shared `tree-view` component
 
-- [ ] 5.1 Write `tests/tree-view.spec.ts` (pattern of `property-list.spec.ts`): ARIA attributes (`role=tree`, `aria-level/setsize/posinset`, explicit `aria-selected`, `aria-expanded` only with children, ids `tree-<id>`, badge words in `aria-label`); exactly one `tabindex=0` after load, update with inserted sibling, removal of focused row (focus → next/prev sibling/parent), filter, clear; keys Down/Up/Right/Left/Home/End/`*`/Enter/Space; focus ≠ select; type-ahead with 500 ms reset (fake timers) and Ctrl/Alt/Meta ignored; filter marks matches with `<mark>`, keeps ancestors, sets `hidden` on others, restores expanded set on clear — verify they fail
-- [ ] 5.2 Implement `src/sidebar/components/tree-view.{ts,html}` (flat repeat, getters for template logic, move useful code from `sidebar-app` `onTreeKeydown`), styles from existing tokens only plus `@media (forced-colors: active)` outline; make 5.1 pass
+- [x] 5.1 Write `tests/tree-view.spec.ts` (pattern of `property-list.spec.ts`): ARIA attributes (`role=tree`, `aria-level/setsize/posinset`, explicit `aria-selected`, `aria-expanded` only with children, ids `tree-<id>`, badge words in `aria-label`); exactly one `tabindex=0` after load, update with inserted sibling, removal of focused row (focus → next/prev sibling/parent), filter, clear; keys Down/Up/Right/Left/Home/End/`*`/Enter/Space; focus ≠ select; type-ahead with 500 ms reset (fake timers) and Ctrl/Alt/Meta ignored; filter marks matches with `<mark>`, keeps ancestors, sets `hidden` on others, restores expanded set on clear — verify they fail
+- [x] 5.2 Implement `src/sidebar/components/tree-view.{ts,html}` (flat repeat, getters for template logic, move useful code from `sidebar-app` `onTreeKeydown`), styles from existing tokens only plus `@media (forced-colors: active)` outline; make 5.1 pass
 
 ## 6. Inspector live state (`property-list`, `inspector-view`)
 

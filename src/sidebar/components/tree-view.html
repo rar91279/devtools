@@ -1,0 +1,27 @@
+<div class="tree-body" role="tree" aria-label.bind="label" aria-busy.bind="busy" keydown.trigger="onKeydown($event)">
+  <div repeat.for="row of rows; key: id"
+       id="tree-${row.id}"
+       class="tree-node ${row.id === selectedId ? 'selected' : ''}"
+       role="treeitem"
+       aria-level.bind="row.level"
+       aria-setsize.bind="row.setsize"
+       aria-posinset.bind="row.posinset"
+       aria-selected="${row.id === selectedId}"
+       aria-expanded.bind="row.expanded"
+       aria-label.bind="row.ariaLabel"
+       tabindex="${row.id === tabbableId ? 0 : -1}"
+       hidden.bind="row.hidden"
+       style="padding-left: ${row.level * 14 - 8}px"
+       click.trigger="activate(row.id)"
+       focus.trigger="onRowFocus(row.id)">
+    <button if.bind="row.hasChildren"
+            type="button"
+            tabindex="-1"
+            aria-hidden="true"
+            class="disclosure ${row.expanded ? 'open' : ''}"
+            click.trigger="toggle(row.id, $event)"></button>
+    <span else class="disclosure-spacer"></span>
+    <span class="node-name" title="${row.label}">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
+    <span repeat.for="badge of row.badges" class="node-kind" aria-hidden="true">${badge.text}</span>
+  </div>
+</div>
