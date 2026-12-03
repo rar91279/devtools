@@ -77,3 +77,12 @@ from and why it was not done in that iteration.
   search-option highlighting, are covered by unit tests only. Reason: needs
   fixture additions; behaviour is unit-tested in `tests/hook-overlay.spec.ts`
   and the search specs.
+- **Sidebar search misses containerless and shadow-DOM components**. The
+  Elements-sidebar search still uses the `hook.getComponentTree()` DOM scan,
+  so `plain-note` (containerless) and `shadow-child` (inside a shadow root)
+  can't be found, highlighted or picked from it. The panel tree
+  (`getComponentTreeV2`) has them. Reason: this predates the feature, and
+  highlighting works for every row the search returns. The fix is to move
+  the sidebar search onto the controller tree, which is a separate change.
+- **Lint `e2e/`** applies here too. The new overlay spec is not linted (see
+  aurelia-panel-shell).
