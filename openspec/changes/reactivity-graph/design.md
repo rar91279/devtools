@@ -93,3 +93,10 @@ Additive. No stored settings change; `au-devtools.sections` gains a `reactivity`
 
 - Whether "Open in Services" on foreign service nodes is worth adding in step 2 (UX §8.1).
 - Whether to add an `@watch` to the fixture so `watch` is covered by e2e and not only unit tests (UX §8.2, current answer: unit only).
+
+## Implementation notes (deviations)
+
+- D6: `buildReactivity(controller, { unparse })` takes only `unparse`; the binding id helper (`templateBindingIds`) and classifier (`classifyBinding`) live in `src/hook/reactivity.ts` and `install.ts` imports them for the Template snapshot.
+- D2: the hook also reads the unmangled dev names (`_obj`/`_key`) as a fallback after `o`/`k`, so the default (unmangled) fixture build gives the same result.
+- D7: the "more than 8 nodes start collapsed" rule is carried per item (`TreeItem.collapsed`, applied the first time an id appears) instead of a `reactivityInitiallyCollapsed` getter, so it cannot race with the `nodes` binding. Shell refs use `component.ref` (the Aurelia 2 spelling of `view-model.ref`).
+- D7: `getter` reader entries come before binding entries in `usedBy` (getters are walked first from `vm.$observers`).
