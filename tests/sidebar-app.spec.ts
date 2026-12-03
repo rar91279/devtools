@@ -746,3 +746,20 @@ describe('SidebarApp performance track sync (rendered)', () => {
     localStorage.clear();
   });
 });
+
+describe('SidebarApp update highlight sync', () => {
+  it('turns the setting on when the other surface stores it', async () => {
+    localStorage.clear();
+    const { DI, Registration } = await import('aurelia');
+    const { SidebarDebugHost } = await import('@/sidebar/sidebar-debug-host');
+    const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null), enableUpdateHighlight: mock() });
+    const app = DI.createContainer().register(Registration.instance(SidebarDebugHost, host)).get(SidebarApp) as any;
+    app.attaching();
+    expect(app.updateHighlight).toBe(false);
+    localStorage.setItem('au-devtools.updateHighlight', 'true');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.updateHighlight', newValue: 'true' }));
+    expect(app.updateHighlight).toBe(true);
+    app.detaching();
+    localStorage.clear();
+  });
+});

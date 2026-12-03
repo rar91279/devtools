@@ -42,7 +42,7 @@ describe('settings-popover', () => {
     expect(gear(appHost).getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(dialog(appHost)!.querySelector('input'));
     const labels = [...dialog(appHost)!.querySelectorAll('label')].map((label) => label.textContent!.trim());
-    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Show Aurelia in the Performance panel', 'Auto', 'Light', 'Dark']);
+    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Flash components on update', 'Show Aurelia in the Performance panel', 'Auto', 'Light', 'Dark']);
     expect(dialog(appHost)!.querySelector('legend')!.textContent).toBe('Theme');
     await tearDown();
   });
@@ -75,9 +75,11 @@ describe('settings-popover', () => {
     const inputs = [...dialog(appHost)!.querySelectorAll('input')] as HTMLInputElement[];
     inputs[1].click();
     inputs[2].click();
-    inputs[5].click();
+    inputs[3].click();
+    inputs[6].click();
     expect(onChange.mock.calls).toEqual([
       ['highlight', false],
+      ['updateHighlight', true],
       ['performanceTrack', true],
       ['theme', 'dark'],
     ]);
@@ -257,7 +259,7 @@ describe('settings-popover performance track row', () => {
   it('comes after the hover row and before the Theme group', async () => {
     const { appHost, tearDown } = await renderTrack();
     const inputs = [...dialog(appHost)!.querySelectorAll('input')];
-    expect(inputs.indexOf(checkbox(appHost))).toBe(2);
+    expect(inputs.indexOf(checkbox(appHost))).toBe(3);
     expect(checkbox(appHost).compareDocumentPosition(dialog(appHost)!.querySelector('fieldset')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await tearDown();
   });
@@ -304,6 +306,75 @@ describe('settings-popover performance track row', () => {
     checkbox(appHost).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await tasksSettled();
     expect(onClose).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+});
+
+describe('settings-popover update highlight row', () => {
+  async function renderUpdate(state: { error?: string | null; version?: number | null } = {}) {
+    const onChange = mock();
+    const onRetry = mock();
+    const App = class {
+      updateHighlight = !!state.error;
+      error = state.error ?? null;
+      version = state.version ?? 2;
+      onChange = onChange;
+      onRetry = onRetry;
+    };
+    const fixture = createFixture(
+      '<settings-popover update-highlight.bind="updateHighlight" update-highlight-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-update-highlight-retry.bind="onRetry"></settings-popover>',
+      App,
+      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    gear(fixture.appHost).click();
+    await tasksSettled();
+    return Object.assign(fixture, { onChange, onRetry });
+  }
+
+  const checkbox = (root: Element) =>
+    [...dialog(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Flash components on update'))!.querySelector('input') as HTMLInputElement;
+  const description = (root: Element) => root.querySelector('#' + checkbox(root).getAttribute('aria-describedby'))!.textContent!.trim();
+
+  it('follows the hover row, is unchecked, has its shortcut and hint', async () => {
+    const { appHost, tearDown } = await renderUpdate();
+    const inputs = [...dialog(appHost)!.querySelectorAll('input')];
+    const hover = [...dialog(appHost)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Highlight on hover'))!.querySelector('input');
+    expect(inputs.indexOf(checkbox(appHost))).toBe(inputs.indexOf(hover!) + 1);
+    expect(checkbox(appHost).checked).toBe(false);
+    expect(checkbox(appHost).getAttribute('aria-keyshortcuts')).toBe('Alt+U');
+    expect(description(appHost)).toBe('Outlines a component when a binding in its template updates the DOM. (Alt+U)');
+    expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
+    await tearDown();
+  });
+
+  it('emits the flag on toggle', async () => {
+    const { appHost, onChange, tearDown } = await renderUpdate();
+    checkbox(appHost).click();
+    expect(onChange).toHaveBeenCalledWith('updateHighlight', true);
+    await tearDown();
+  });
+
+  it('is aria-disabled with the reason on Aurelia 1 and ignores activation', async () => {
+    const { appHost, onChange, tearDown } = await renderUpdate({ version: 1 });
+    const input = checkbox(appHost);
+    expect(input.getAttribute('aria-disabled')).toBe('true');
+    expect(description(appHost)).toBe('Not available for Aurelia 1.');
+    input.click();
+    await tasksSettled();
+    expect(input.checked).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('keeps the box checked and shows the error with Retry', async () => {
+    const { appHost, onRetry, tearDown } = await renderUpdate({ error: 'Could not attach to bindings: boom' });
+    expect(checkbox(appHost).checked).toBe(true);
+    const alert = dialog(appHost)!.querySelector('.notice-error[role="alert"]')!;
+    expect(alert.textContent).toContain('Could not attach to bindings: boom');
+    const retry = [...alert.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Retry')!;
+    retry.click();
+    expect(onRetry).toHaveBeenCalledTimes(1);
     await tearDown();
   });
 });

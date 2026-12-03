@@ -59,3 +59,15 @@ describe('preferences', () => {
     expect(splitPrefKey('components', 'v')).toBe('au-devtools.split.components.v');
   });
 });
+
+describe('update highlight preference', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('defaults off for a missing or invalid value', async () => {
+    const { PREF_UPDATE_HIGHLIGHT } = await import('@/sidebar/preferences');
+    expect(PREF_UPDATE_HIGHLIGHT).toBe('au-devtools.updateHighlight');
+    expect(readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false)).toBe(false);
+    localStorage.setItem(PREF_UPDATE_HIGHLIGHT, 'maybe');
+    expect(readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false)).toBe(false);
+  });
+});

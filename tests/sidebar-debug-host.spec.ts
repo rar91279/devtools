@@ -618,6 +618,25 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('hook.configurePerformanceTrack({"enabled":true})');
     });
 
+    it('update highlight calls embed their arguments', async () => {
+      ChromeTest.setEvalToReturn([{ result: { enabled: true, status: 'ok' } }]);
+      expect(await host.enableUpdateHighlight(true)).toEqual({ enabled: true, status: 'ok' });
+      expect(lastCode()).toContain('hook.enableUpdateHighlight(true)');
+      ChromeTest.setEvalToReturn([{ result: { 'aui-2': 3 } }]);
+      expect(await host.getUpdateCounts()).toEqual({ 'aui-2': 3 });
+      expect(lastCode()).toContain('hook.getUpdateCounts()');
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.clearUpdateCounts()).toBe(true);
+      expect(lastCode()).toContain('hook.clearUpdateCounts()');
+    });
+
+    it.each(['enableUpdateHighlight', 'getUpdateCounts', 'clearUpdateCounts'])('%s reports a missing hook or an exception', async (method) => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host[method](true)).toEqual({ error: 'DevTools hook not available' });
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
+      expect(await host[method](true)).toEqual({ error: 'boom' });
+    });
+
     it('configurePerformanceTrack reports a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
       expect(await host.configurePerformanceTrack({ enabled: true })).toEqual({ error: 'DevTools hook not available' });

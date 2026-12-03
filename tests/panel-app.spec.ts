@@ -60,6 +60,9 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getTimeline: mock().mockResolvedValue({ rows: [], dropped: 0, config: { recording: false, layers: [], bufferSize: 500 } }),
     clearTimeline: mock().mockResolvedValue(true),
     configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
+    enableUpdateHighlight: mock().mockResolvedValue({ enabled: true, status: 'ok' }),
+    getUpdateCounts: mock().mockResolvedValue({}),
+    clearUpdateCounts: mock().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -600,5 +603,104 @@ describe('PanelApp performance track setting', () => {
     await flushAsync();
     expect(app.performanceTrack).toBe(false);
     expect(debugHost.configurePerformanceTrack).not.toHaveBeenCalled();
+  });
+});
+
+describe('PanelApp update highlighting setting', () => {
+  let app: any;
+  let debugHost: ReturnType<typeof stubDebugHost>;
+  const flushAsync = async () => {
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+  };
+  const press = (init: KeyboardEventInit) => {
+    const target = document.createElement('button');
+    document.body.appendChild(target);
+    target.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyU', bubbles: true, cancelable: true, ...init }));
+    target.remove();
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    debugHost = stubDebugHost();
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
+    app.attaching();
+    app.status.version = 2;
+    app.announcer.announce = mock();
+  });
+
+  afterEach(() => {
+    app.detaching();
+    localStorage.clear();
+  });
+
+  it('is off by default', () => {
+    expect(app.updateHighlight).toBe(false);
+    expect(app.updateHighlightError).toBeNull();
+  });
+
+  it('Alt+U toggles the pref, applies it and announces it; other modifiers do nothing', async () => {
+    press({ altKey: true, ctrlKey: true });
+    press({ altKey: true, shiftKey: true });
+    press({ altKey: true, metaKey: true });
+    await flushAsync();
+    expect(app.updateHighlight).toBe(false);
+    expect(debugHost.enableUpdateHighlight).not.toHaveBeenCalled();
+
+    press({ altKey: true });
+    await flushAsync();
+    expect(app.updateHighlight).toBe(true);
+    expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
+    expect(debugHost.enableUpdateHighlight).toHaveBeenCalledWith(true);
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Update highlighting on');
+
+    press({ altKey: true });
+    await flushAsync();
+    expect(app.updateHighlight).toBe(false);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(false);
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Update highlighting off');
+  });
+
+  it('the checkbox path announces the same way', async () => {
+    app.applySetting('updateHighlight', true);
+    await flushAsync();
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Update highlighting on');
+  });
+
+  it('does nothing on Aurelia 1 but announce why', async () => {
+    app.status.version = 1;
+    press({ altKey: true });
+    app.applySetting('updateHighlight', true);
+    await flushAsync();
+    expect(app.updateHighlight).toBe(false);
+    expect(localStorage.getItem('au-devtools.updateHighlight')).toBeNull();
+    expect(debugHost.enableUpdateHighlight).not.toHaveBeenCalled();
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Not available for Aurelia 1');
+  });
+
+  it('keeps the pref on and shows an error with Retry when attaching fails', async () => {
+    debugHost.enableUpdateHighlight.mockResolvedValue({ error: 'boom' });
+    app.applySetting('updateHighlight', true);
+    await flushAsync();
+    expect(app.updateHighlight).toBe(true);
+    expect(app.updateHighlightError).toBe('Could not attach to bindings: boom');
+    debugHost.enableUpdateHighlight.mockResolvedValue({ enabled: true, status: 'ok' });
+    app.retryUpdateHighlight();
+    await flushAsync();
+    expect(debugHost.enableUpdateHighlight).toHaveBeenCalledTimes(2);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true);
+    expect(app.updateHighlightError).toBeNull();
+  });
+
+  it('shows no error while the hook is pending', async () => {
+    debugHost.enableUpdateHighlight.mockResolvedValue({ enabled: true, status: 'pending' });
+    app.applySetting('updateHighlight', true);
+    await flushAsync();
+    expect(app.updateHighlightError).toBeNull();
+  });
+
+  it('syncs from a storage event', () => {
+    localStorage.setItem('au-devtools.updateHighlight', 'true');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.updateHighlight', newValue: 'true' }));
+    expect(app.updateHighlight).toBe(true);
   });
 });
