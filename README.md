@@ -20,8 +20,13 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 - **Component tree** built from Aurelia controllers, including custom attributes, template controllers, containerless and shadow-DOM components; it updates as the page changes and has in-place search
 - **Inspector** for bindables, properties, controller, custom attributes, lifecycle hooks, computed properties, DI, route, slots and template bindings, with live values, inline editing and an Evaluate box
 - **Highlight, picker and reveal**: page overlay on hover, click-to-pick (Alt+P), Reveal in Elements (Alt+E) and Open in Sources (Alt+O)
+- **Console references**: the last five selected components as `$au0`..`$au4` in the Console, and Log to console (Alt+L) for components and values
+- **Watch and Break on change**: log every change of a property to the Console (W) or pause the debugger right after it changes (B)
+- **Reactivity** section: which properties and getters the component's bindings, watchers and getters read
+- **Flash components on update** (Alt+U): outlines components whose template updates the DOM and counts updates in the tree
+- **Performance panel track**: an Aurelia track group (events, components, router, store, messages) in Chrome Performance recordings (Chrome 128+)
 - **Timeline** of DOM events, event-bus messages, lifecycle activation and navigation
-- **Router**: current route, route tree, navigation history and a Navigate field
+- **Router**: current route, route tree with search, full paths, config and hooks, Open in Sources, navigation history and a Navigate field
 - **Services**: DI containers and their registrations, with service state
 - **Store**: action log and time travel for `@aurelia/state`
 - **Elements sidebar pane** for the selected element, with follow-selection and an "Open in Aurelia panel" link
@@ -37,7 +42,7 @@ Open Chrome DevTools on a page that runs Aurelia. The extension gives you two su
 - **Aurelia panel** (top-level DevTools tab): a wide, tabbed view. The **Components** tab shows the component tree with search on the left and the inspector with a breadcrumb on the right; drag or focus the divider and use the arrow keys to resize it (Enter resets). **Timeline** and **Router** record page events and routes; **Services** and **Store** are described below. Below 720px the panes stack, below 400px the tabs collapse into a menu. Ctrl+[ and Ctrl+] switch tabs.
 - **Elements sidebar** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. The **Open in Aurelia panel** link at the bottom switches to the panel and selects the same component (on Chrome versions without `panel.show()` it tells you to switch to the Aurelia tab).
 
-Both surfaces have a settings gear (follow Elements selection, highlight on hover, theme Auto/Light/Dark). Settings are stored per browser profile and stay in sync between the panel and the sidebar.
+Both surfaces have a settings gear (follow Elements selection, highlight on hover, flash components on update, show Aurelia in the Performance panel, theme Auto/Light/Dark). Settings are stored per browser profile and stay in sync between the panel and the sidebar.
 
 ### Services tab (Aurelia 2)
 
