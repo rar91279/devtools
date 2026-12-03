@@ -1,0 +1,48 @@
+import { describe, it, expect, beforeAll, beforeEach, spyOn } from 'bun:test';
+import { importFresh } from './helpers';
+import './setup';
+
+const listeners: Record<string, (event: any) => void> = {};
+
+const batch = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'tree-changed', seq: 1, t: 0, payload: {} }], dropped: 0 };
+
+describe('contentscript hook batch forwarder', () => {
+  beforeAll(async () => {
+    const add = spyOn(window, 'addEventListener').mockImplementation(((type: string, fn: any) => {
+      listeners[type] = fn;
+    }) as any);
+    await importFresh('@/contentscript/contentscript.ts');
+    add.mockRestore();
+  });
+
+  beforeEach(() => {
+    (chrome.runtime.sendMessage as any).mockClear();
+  });
+
+  const sent = () => (chrome.runtime.sendMessage as any).mock.calls.map((c: any[]) => c[0]);
+
+  it('forwards a hook batch from the same window unchanged', () => {
+    listeners.message({ source: window, data: batch });
+
+    expect(sent()).toEqual([{ type: 'au-devtools:events', batch }]);
+    expect(sent()[0].batch).toBe(batch);
+  });
+
+  it.each([
+    ['a wrong source', { source: window, data: { ...batch, source: 'other' } }],
+    ['a wrong v', { source: window, data: { ...batch, v: 2 } }],
+    ['a missing events array', { source: window, data: { ...batch, events: undefined } }],
+    ['another window', { source: {}, data: batch }],
+    ['no data', { source: window, data: null }],
+  ])('ignores %s', (_label, event) => {
+    listeners.message(event);
+
+    expect(sent()).toEqual([]);
+  });
+
+  it('keeps the aurelia-devtools CustomEvent forwarders', () => {
+    listeners['aurelia-devtools:tree-change']({ detail: { a: 1 } });
+
+    expect(sent()).toEqual([{ type: 'au-devtools:tree-change', detail: { a: 1 } }]);
+  });
+});
