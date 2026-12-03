@@ -16,7 +16,7 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 
 ## Features
 
-- **Aurelia panel** with five tabs: Components, Timeline, Router, Services and Store
+- **Aurelia panel** with six tabs: Components, Timeline, Router, Services, Store and Messaging
 - **Component tree** built from Aurelia controllers, including custom attributes, template controllers, containerless and shadow-DOM components; it updates as the page changes and has in-place search
 - **Inspector** for bindables, properties, controller, custom attributes, lifecycle hooks, computed properties, DI, route, slots and template bindings, with live values, inline editing and an Evaluate box
 - **Highlight, picker and reveal**: page overlay on hover, click-to-pick (Alt+P), Reveal in Elements (Alt+E) and Open in Sources (Alt+O)
@@ -29,6 +29,7 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 - **Router**: current route, route tree with search, full paths, config and hooks, Open in Sources, navigation history and a Navigate field
 - **Services**: DI containers and their registrations, with service state
 - **Store**: action log and time travel for `@aurelia/state`
+- **Messaging**: who listens on each event aggregator channel, message type and binding signal, with Open in Sources, Select component, Log to console and Dispatch signal
 - **Elements sidebar pane** for the selected element, with follow-selection and an "Open in Aurelia panel" link
 - **Dark and light themes** following DevTools
 - **Aurelia 1 and 2**: Aurelia 1 supports a subset; see [Aurelia 1 limitations](docs/user-guide.md#aurelia-1-limitations)

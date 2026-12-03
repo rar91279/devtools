@@ -55,11 +55,11 @@ Test-first: in each group, write the failing test that encodes the user-facing r
 
 ## 12. Real DevTools e2e (CDP)
 
-- [ ] 12.1 New `e2e/tests/messaging-devtools.spec.ts` with `launchWithDevTools`/`showPanel` from `e2e/helpers/devtools-cdp.ts`: Open in Sources on the `counter:changed` subscriber switches DevTools to Sources (as `router-devtools.spec.ts`); Alt+O via `realKey` does the same; Timeline BUS row "Show listeners" lands on Messaging with `counter:changed` filtered and selected; navigating home ↔ counter page twice in the app refreshes the visible tab's count through the real content-script path without pressing Refresh; verify: spec green.
+- [x] 12.1 New `e2e/tests/messaging-devtools.spec.ts` with `launchWithDevTools`/`showPanel` from `e2e/helpers/devtools-cdp.ts`: Open in Sources on the `counter:changed` subscriber switches DevTools to Sources (as `router-devtools.spec.ts`); Alt+O via `realKey` does the same; Timeline BUS row "Show listeners" lands on Messaging with `counter:changed` filtered and selected; navigating home ↔ counter page twice in the app refreshes the visible tab's count through the real content-script path without pressing Refresh; verify: spec green.
 
 ## 13. Docs and integration
 
-- [ ] 13.1 Add a "Messaging" section to `docs/user-guide.md` (groups, disposed rows, growth badge sentence from the spec, shortcuts, root-container-only and Aurelia 2 only) and list the feature in `README.md`; verify: the documented shortcuts match `aria-keyshortcuts` in the tab.
+- [x] 13.1 Add a "Messaging" section to `docs/user-guide.md` (groups, disposed rows, growth badge sentence from the spec, shortcuts, root-container-only and Aurelia 2 only) and list the feature in `README.md`; verify: the documented shortcuts match `aria-keyshortcuts` in the tab.
 - [ ] 13.2 Full gate: `bun test`, `bun run lint`, `bun run build`, full Playwright suite green; verify: all four commands pass.
 - [ ] 13.3 Manual check in real Chrome: muted rows readable in light and dark themes; Open in Sources on an arrow subscriber lands on the arrow; record the result in the change's commit message or `docs/team/backlog.md`.
 

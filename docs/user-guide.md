@@ -22,6 +22,7 @@ for what works on Aurelia 1 pages.
 - [Router tab](#router-tab)
 - [Services tab](#services-tab)
 - [Store tab](#store-tab)
+- [Messaging tab](#messaging-tab)
 - [Elements pane](#elements-pane)
 - [Settings](#settings)
   - [Flash components on update](#flash-components-on-update)
@@ -354,6 +355,8 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
+- An Event bus row's Event section has a **Show listeners** link that opens
+  the [Messaging tab](#messaging-tab) filtered to that channel.
 - Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
   [Settings](#settings)). When older rows are dropped, a banner says how many,
   with a **Change buffer size** button.
@@ -464,6 +467,41 @@ Notes:
 - The log keeps as many actions as the Timeline buffer size.
 - A Redux DevTools extension on the same page keeps working.
 - An app without `@aurelia/state` shows "No store found".
+
+## Messaging tab
+
+The Messaging tab shows who listens on the event aggregator and on binding
+signals right now (Aurelia 2).
+
+- The tree on the left has four groups: **Channels** (string channels of
+  `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, labelled
+  `class <name>`), **Framework channels** (`au:` and `i18n:` channels,
+  collapsed at first) and **Signals** (`& signal` bindings and value converters
+  with `signals`). Each name shows its subscriber or listener count. With
+  several apps on the page each app gets its own top level.
+- Only the root container's event aggregator is read; child-container event
+  aggregators are not listed.
+- A channel whose subscribers were all disposed stays in the list, muted, as
+  "0 subscribers, disposed".
+- A `+N` badge means the count is higher than in the previous snapshot. Growth
+  on a first visit to a route is normal; only growth on every repeated visit
+  suggests a leak.
+- **Show framework channels** (the Framework chip) hides or shows the
+  framework group and is remembered. The filter matches names in every group.
+- Select a name to load its listeners. Channel and type subscribers show the
+  function name (`anonymous` for arrows and `subscribeOnce`, `bound` for
+  bound functions); signal listeners show the binding expression, its kind and
+  the owning component.
+- **Open in Sources** (Alt+O) opens a channel or type subscriber, **Select
+  component** (Alt+C) selects a signal listener's component in the Components
+  tab, **Log to console** (Alt+L) logs the subscriber or binding, and
+  **Dispatch** fires the selected signal in the page. Double click or
+  Alt+Enter on a listener runs Open in Sources or Select component.
+- Router channels (`au:router:*`) only show a count: their subscribers are the
+  router's event wrapper and cannot be named or opened.
+- The tab reads a new snapshot when it is shown, on Refresh, after the page
+  navigates and after router navigations while it is visible.
+- Message type names come from the build and may be minified.
 
 ## Elements pane
 
@@ -588,13 +626,14 @@ Notes:
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, Reactivity, ...) | Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node) |
 | W / B | Focused property row | Toggle Watch / Break on change |
-| Ctrl/Cmd+F | Components, Timeline, Services, Router | Focus the search or filter |
+| Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging | Focus the search or filter |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl+L | Timeline | Clear |
 | 1 to 4 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
+| Alt+O / Alt+C / Alt+L | Messaging | Open the selected subscriber in Sources / Select the listener's component / Log it to the console |
 | Alt+O | Router | Open the selected route's component in Sources |
 | Enter / Shift+Enter | Find route | Next / previous match |
 | Shift+Enter | Router tree | Copy the route path into Navigate |
@@ -603,8 +642,9 @@ Notes:
 | Ctrl/Cmd+K | Store | Clear action log |
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
-ones only while their tab is shown. The Router tab's Ctrl/Cmd+F, Alt+O and
-Alt+C work with focus anywhere in the panel, including the tab bar, and the
+ones only while their tab is shown. The Router and Messaging tabs' Ctrl/Cmd+F,
+Alt+O, Alt+C (and Alt+L in Messaging) work with focus anywhere in the panel,
+including the tab bar, and the
 inspector's Alt+E, Alt+O and Alt+S do nothing while the Components tab is
 hidden.
 
@@ -651,7 +691,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
 | Performance panel track | Router entries only (`pushState`, `replaceState`, `popstate`). |
 | Flash components on update | Not available for Aurelia 1. |
-| Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |
+| Router, Services, Store, Messaging | "Not supported in this version". `aurelia-store` is not supported. |
 
 The Router tab also shows "Not supported in this version" for
 `@aurelia/router-direct` apps.
