@@ -1360,3 +1360,56 @@ settings-popover {
 .tree-node[hidden] {
   display: none;
 }
+
+/* property-watch-and-break */
+
+.property-row:focus-visible .row-action,
+.row-action.watch-on {
+  opacity: 1;
+}
+
+.row-action.watch-on,
+.row-action.watch-on:hover {
+  color: var(--accent);
+}
+
+.row-action.watch-toggle[aria-disabled="true"] {
+  cursor: default;
+}
+
+.property-row:hover .row-action.watch-toggle[aria-disabled="true"],
+.property-row:focus-visible .row-action.watch-toggle[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.property-row .row-action.watch-toggle[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.watched-count {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.watched-short {
+  display: none;
+}
+
+@container (max-width: 239.98px) {
+  .watched-long { display: none; }
+  .watched-short { display: inline; }
+}
+
+@media (forced-colors: active) {
+  .row-action.watch-toggle {
+    color: GrayText;
+  }
+
+  .row-action.watch-on,
+  .row-action.watch-on:hover {
+    color: ButtonText;
+  }
+}

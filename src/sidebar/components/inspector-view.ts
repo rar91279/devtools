@@ -22,8 +22,11 @@ import {
   TemplateBinding,
   TemplateControllerInfo,
   TemplateSnapshot,
+  Property,
   isHookCallError,
 } from '../../shared/types';
+
+const countWatched = (rows: Property[] | undefined): number => rows?.filter((row) => row.watch?.log || row.watch?.break).length ?? 0;
 
 export type SelectedNodeType = 'custom-element' | 'custom-attribute';
 export type SectionId =
@@ -349,6 +352,26 @@ export class InspectorView {
 
   get hasCustomAttributes(): boolean {
     return this.attributes.length > 0;
+  }
+
+  // Watch and Break counts
+
+  get bindablesWatched(): number {
+    return this.readonly ? 0 : countWatched(this.component?.bindables);
+  }
+
+  get propertiesWatched(): number {
+    return this.readonly ? 0 : countWatched(this.component?.properties);
+  }
+
+  get attributesWatched(): number {
+    return this.readonly ? 0 : this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
+  }
+
+  readonlyChanged(readonly: boolean): void {
+    if (!readonly) return;
+    const count = countWatched(this.component?.bindables) + countWatched(this.component?.properties) + this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
+    if (count > 0) this.announcer.announce(`Stopped ${count} watches on ${this.component?.name ?? 'component'}: component was detached.`);
   }
 
   get implementedHooksCount(): number {

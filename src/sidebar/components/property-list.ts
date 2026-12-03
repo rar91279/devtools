@@ -1,19 +1,31 @@
 import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'aurelia';
-import { SidebarDebugHost } from '../sidebar-debug-host';
+import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
-import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, SetPropertyResult, isHookCallError } from '../../shared/types';
+import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { flattenProperties, formatForClipboard, formatPath, formatValue, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const COPIED_FEEDBACK_MS = 1500;
 export const CHANGED_MARK_MS = 600;
 const changedTimers = new WeakMap<Property, ReturnType<typeof setTimeout>>();
+const WATCH_OFF: PropertyWatchState = { log: false, break: false };
+export const DETACHED_REASON = 'Component was detached';
+let listSeq = 0;
+
+export type WatchKind = keyof PropertyWatchState;
+
+const watchKeyKind = (event: KeyboardEvent): WatchKind | null => {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return null;
+  const key = event.key.toLowerCase();
+  return key === 'w' ? 'log' : key === 'b' ? 'break' : null;
+};
 
 export interface PropertyListRow {
   property: Property;
   depth: number;
   path: ConsolePathSegment[];
   editable: boolean;
+  showWatch: boolean;
 }
 
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
@@ -35,6 +47,11 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable loggable = false;
   @bindable logTarget: ConsoleLogTarget | null = null;
   @bindable logLabel = '';
+  @bindable watchable = false;
+  @bindable detached = false;
+
+  readonly descriptionPrefix = `watch-desc-${++listSeq}`;
+  private readonly retryPairs = new WeakMap<Property, PropertyWatchState>();
 
   copiedProperty: Property | null = null;
   loggedProperty: Property | null = null;
@@ -59,7 +76,11 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   get rows(): PropertyListRow[] {
-    return flattenProperties(this.properties).map((row) => ({ ...row, editable: this.canEdit(row.property) }));
+    return flattenProperties(this.properties).map((row) => ({
+      ...row,
+      editable: this.canEdit(row.property),
+      showWatch: this.watchable && row.depth === 0 && row.property.watchable !== undefined,
+    }));
   }
 
   detaching(): void {
@@ -123,6 +144,8 @@ export class PropertyList implements ICustomElementViewModel {
       if (sibling instanceof HTMLElement && sibling.classList.contains('property-row')) sibling.focus();
     } else if (event.key === 'Enter' || event.key === 'F2') {
       this.beginEdit(row.property);
+    } else if (row.showWatch && watchKeyKind(event) && this.canWatch(row.property)) {
+      void this.toggleWatch(row.property, watchKeyKind(event)!);
     } else {
       return;
     }
@@ -177,6 +200,72 @@ export class PropertyList implements ICustomElementViewModel {
       this.debugHost.updateValues(this.owner, property);
     }
     return { applied: true, value: converted.value };
+  }
+
+  watchOn(watch: PropertyWatchState | null | undefined, kind: WatchKind, detached: boolean): boolean {
+    return !detached && watch?.[kind] === true;
+  }
+
+  watchUnavailable(watchable: boolean | undefined, detached: boolean): boolean {
+    return detached || watchable !== true;
+  }
+
+  watchTitle(kind: WatchKind, name: string, watch: PropertyWatchState | null | undefined, watchable: boolean | undefined, reason: string | undefined, detached: boolean): string {
+    if (detached) return DETACHED_REASON;
+    if (watchable !== true) return reason ?? '';
+    const on = watch?.[kind] === true;
+    if (kind === 'log') return on ? `Stop logging changes of ${name} (W)` : `Log changes of ${name} to the page console (W)`;
+    return on
+      ? `Stop pausing when ${name} changes (B). Does nothing while breakpoints are deactivated in Sources.`
+      : `Pause the debugger when ${name} changes (B)`;
+  }
+
+  watchDescription(watch: PropertyWatchState | null | undefined, detached: boolean): string {
+    const parts = detached ? [] : [watch?.log && 'watched', watch?.break && 'breaks on change'].filter(Boolean);
+    return parts.length ? parts.join(', ') : 'not watched';
+  }
+
+  focusRow(event: MouseEvent): void {
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).closest<HTMLElement>('.property-row')?.focus();
+  }
+
+  canWatch(property: Property): boolean {
+    return property.watchable === true && !this.detached && !property.watchPending && !!this.owner?.instanceId;
+  }
+
+  toggleWatch(property: Property, kind: WatchKind, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (!this.canWatch(property)) return Promise.resolve();
+    const current = property.watch ?? WATCH_OFF;
+    return this.requestWatch(property, { ...current, [kind]: !current[kind] });
+  }
+
+  retryWatch(property: Property): Promise<void> {
+    const pair = this.retryPairs.get(property);
+    return pair && this.canWatch(property) ? this.requestWatch(property, pair) : Promise.resolve();
+  }
+
+  private async requestWatch(property: Property, pair: PropertyWatchState): Promise<void> {
+    const previous = property.watch ?? WATCH_OFF;
+    property.watch = pair;
+    property.watchPending = true;
+    const result = await withinTimeout(this.debugHost.setPropertyWatch(this.owner!.instanceId!, property.name, pair));
+    property.watchPending = false;
+    if (isHookCallError(result)) {
+      property.watch = previous.log || previous.break ? previous : null;
+      property.watchError = `Could not watch ${property.name}: ${result.error}`;
+      this.retryPairs.set(property, pair);
+      return;
+    }
+    property.watch = result.log || result.break ? result : null;
+    property.watchError = null;
+    const label = `${this.owner?.name ?? ''}.${property.name}`;
+    if (result.log !== previous.log) {
+      this.announcer.announce(result.log ? `Watching ${label}. Changes are logged in the page console.` : `Stopped watching ${label}.`);
+    } else if (result.break !== previous.break) {
+      this.announcer.announce(result.break ? `Break on change set for ${label}.` : `Break on change removed from ${label}.`);
+    }
   }
 
   toggleExpand(property: Property): void {

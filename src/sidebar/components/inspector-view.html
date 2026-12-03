@@ -108,10 +108,11 @@
         <button type="button" class="section-header" aria-expanded="${expandedSections.bindables}" click.trigger="toggleSection('bindables')">
           <span class="disclosure ${expandedSections.bindables ? 'open' : ''}"></span>
           <span class="section-title">Bindables</span>
+          <span if.bind="bindablesWatched" class="watched-count" title="${bindablesWatched} watched"><span class="watched-long">${bindablesWatched} watched</span><span class="watched-short">${bindablesWatched} watch</span></span>
           <span class="section-count">${component.bindables.length}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="component.bindables" owner.bind="component" editable.bind="!readonly" loggable.bind="true"></property-list>
+          <property-list properties.bind="component.bindables" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
@@ -119,10 +120,11 @@
         <button type="button" class="section-header" aria-expanded="${expandedSections.properties}" click.trigger="toggleSection('properties')">
           <span class="disclosure ${expandedSections.properties ? 'open' : ''}"></span>
           <span class="section-title">Properties</span>
+          <span if.bind="propertiesWatched" class="watched-count" title="${propertiesWatched} watched"><span class="watched-long">${propertiesWatched} watched</span><span class="watched-short">${propertiesWatched} watch</span></span>
           <span class="section-count">${component.properties.length}</span>
         </button>
         <div if.bind="expandedSections.properties" class="section-body">
-          <property-list properties.bind="component.properties" owner.bind="component" editable.bind="!readonly" loggable.bind="true"></property-list>
+          <property-list properties.bind="component.properties" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
@@ -152,12 +154,13 @@
         <button type="button" class="section-header" aria-expanded="${expandedSections.attributes}" click.trigger="toggleSection('attributes')">
           <span class="disclosure ${expandedSections.attributes ? 'open' : ''}"></span>
           <span class="section-title">Custom attributes</span>
+          <span if.bind="attributesWatched" class="watched-count" title="${attributesWatched} watched"><span class="watched-long">${attributesWatched} watched</span><span class="watched-short">${attributesWatched} watch</span></span>
           <span class="section-count">${attributes.length}</span>
         </button>
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of attributes" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" owner.bind="attr" loggable.bind="true"></property-list>
+            <property-list properties.bind="attr.bindables" owner.bind="attr" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
           </div>
         </div>
       </section>

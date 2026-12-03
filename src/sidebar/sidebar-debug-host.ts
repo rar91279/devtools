@@ -77,7 +77,7 @@ const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError =
 
 const STORE_CALL_TIMEOUT_MS = 2000;
 
-const withinTimeout = <T>(call: Promise<T>): Promise<T | HookCallError> =>
+export const withinTimeout = <T>(call: Promise<T>): Promise<T | HookCallError> =>
   new Promise((resolve) => {
     const timer = setTimeout(() => resolve({ error: 'The page did not answer in time' }), STORE_CALL_TIMEOUT_MS);
     void call.then((result) => {

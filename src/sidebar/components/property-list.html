@@ -3,6 +3,8 @@
   <div class="property-row ${row.property.isEditing ? 'editing' : ''} ${row.property.isChanged ? 'changed' : ''} ${row.property.isPending ? 'pending' : ''}"
        tabindex="${$index === focusIndex ? 0 : -1}"
        style="padding-left: ${row.depth * 12}px"
+       aria-keyshortcuts.bind="row.showWatch ? 'W B' : null"
+       aria-describedby.bind="row.showWatch ? descriptionPrefix + '-' + $index : null"
        focus.trigger="onRowFocus($index)"
        keydown.trigger="onRowKeydown($event, row)">
     <button if.bind="row.property.canExpand"
@@ -31,6 +33,38 @@
           title="${displayValue(row.property.value, row.property.type)}"
           dblclick.trigger="beginEdit(row.property)">${displayValue(row.property.value, row.property.type)}</span>
 
+    <template if.bind="row.showWatch">
+      <span id="${descriptionPrefix}-${$index}" class="sr-only">${watchDescription(row.property.watch, detached)}</span>
+      <button type="button"
+              tabindex="-1"
+              class="row-action watch-toggle ${watchOn(row.property.watch, 'log', detached) ? 'watch-on' : ''}"
+              title="${watchTitle('log', row.property.name, row.property.watch, row.property.watchable, row.property.watchReason, detached)}"
+              aria-label="Watch ${row.property.name}"
+              aria-pressed="${watchOn(row.property.watch, 'log', detached)}"
+              aria-busy="${row.property.watchPending ? 'true' : 'false'}"
+              aria-disabled="${watchUnavailable(row.property.watchable, detached)}"
+              mousedown.trigger="focusRow($event)"
+              click.trigger="toggleWatch(row.property, 'log', $event)">
+        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+          <path d="M1 6s1.8-3.5 5-3.5S11 6 11 6 9.2 9.5 6 9.5 1 6 1 6z" fill="${watchOn(row.property.watch, 'log', detached) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+          <circle cx="6" cy="6" r="1.5" fill="currentColor"/>
+        </svg>
+      </button>
+      <button type="button"
+              tabindex="-1"
+              class="row-action watch-toggle ${watchOn(row.property.watch, 'break', detached) ? 'watch-on' : ''}"
+              title="${watchTitle('break', row.property.name, row.property.watch, row.property.watchable, row.property.watchReason, detached)}"
+              aria-label="Break when ${row.property.name} changes"
+              aria-pressed="${watchOn(row.property.watch, 'break', detached)}"
+              aria-busy="${row.property.watchPending ? 'true' : 'false'}"
+              aria-disabled="${watchUnavailable(row.property.watchable, detached)}"
+              mousedown.trigger="focusRow($event)"
+              click.trigger="toggleWatch(row.property, 'break', $event)">
+        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+          <path d="M1.5 3h6.5l2.5 3-2.5 3H1.5z" fill="${watchOn(row.property.watch, 'break', detached) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </template>
     <button if.bind="copyable"
             type="button"
             tabindex="-1"
@@ -63,5 +97,9 @@
     </button>
   </div>
   <div if.bind="row.property.editError" class="property-error" role="alert">${row.property.editError}</div>
+  <div if.bind="row.property.watchError" class="property-error" role="alert">
+    ${row.property.watchError}
+    <button type="button" class="text-btn" click.trigger="retryWatch(row.property)">Retry</button>
+  </div>
   </template>
 </div>
