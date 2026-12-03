@@ -133,3 +133,17 @@ describe('hook instance registry', () => {
     keys.forEach((key: string) => expect(key).toMatch(/^aui-\d+$/));
   });
 });
+
+describe('hook timeline surface', () => {
+  it('exposes the timeline methods and none of the old interaction recorder', () => {
+    const addEventListener = EventTarget.prototype.addEventListener;
+    const hooks = install(undefined as any).hooks as any;
+    for (const name of ['configureTimeline', 'getTimeline', 'clearTimeline']) expect(typeof hooks[name]).toBe('function');
+    for (const name of ['startInteractionRecording', 'stopInteractionRecording', 'getInteractionLog', 'replayInteraction', 'applyInteractionSnapshot', 'clearInteractionLog']) {
+      expect(hooks[name]).toBeUndefined();
+    }
+    expect(EventTarget.prototype.addEventListener).toBe(addEventListener);
+    expect((EventTarget.prototype as any).__auDevtoolsPatched).toBeUndefined();
+    expect(hooks.configureTimeline()).toEqual({ recording: false, layers: ['events', 'event-bus', 'lifecycle', 'navigation'], bufferSize: 500 });
+  });
+});

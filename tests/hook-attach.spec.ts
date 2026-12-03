@@ -43,10 +43,12 @@ describe('hook index attaches to the pre-hook', () => {
   });
 });
 
-describe('router event tap', () => {
-  it('subscribes to the app root IEventAggregator found by friendlyName', async () => {
-    const subscribers = new Map<string, (msg: unknown) => void>();
-    const ea = { subscribe: (name: string, fn: (msg: unknown) => void) => subscribers.set(name, fn) };
+describe('timeline router channels', () => {
+  it('records a router publish on the app root IEventAggregator found by friendlyName', async () => {
+    class EventAggregator {
+      publish(_channel: string, _msg: unknown) {}
+    }
+    const ea = new EventAggregator();
     const IContainer = { friendlyName: 'IContainer' };
     const IEventAggregator = { friendlyName: 'IEventAggregator' };
     const map = new Map<unknown, any>([
@@ -54,14 +56,15 @@ describe('router event tap', () => {
       [IEventAggregator, { $isResolver: true, _state: ea }],
     ]);
     const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
-    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [{ aurelia: { container }, host: null, startedAt: 1 }], version: 2 });
+    const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [{ aurelia: { container, root }, host: null, startedAt: 1 }], version: 2 });
 
     await importFresh('@/hook/index.ts');
     const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-    hook.startInteractionRecording();
-    subscribers.get('au:router:navigation-end')?.({ url: '/x' });
+    hook.configureTimeline({ recording: true, layers: ['navigation'] });
+    ea.publish('au:router:navigation-end', { id: 1 });
 
-    expect(hook.getInteractionLog().map((e: any) => e.eventName)).toContain('au:router:navigation-end');
+    expect(hook.getTimeline().rows.map((r: any) => r.title)).toEqual(['navigation-end']);
   });
 });
 

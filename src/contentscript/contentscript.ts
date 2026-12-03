@@ -70,18 +70,6 @@ export function getAureliaV1Instance(): any | undefined {
 (window as any).getAureliaV1Instance = getAureliaV1Instance;
 (window as any).getAureliaV2Instance = getAureliaV2Instance;
 
-// Forward interaction events from the injected hook to the extension
-try {
-  window.addEventListener('aurelia-devtools:interaction', (event: any) => {
-    try {
-      chrome.runtime.sendMessage({
-        type: 'au-devtools:interaction',
-        entry: event?.detail,
-      }, ignoreLastError);
-    } catch {}
-  });
-} catch {}
-
 // Forward property change events from the injected hook to the extension
 try {
   window.addEventListener('aurelia-devtools:property-change', (event: any) => {

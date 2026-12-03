@@ -144,22 +144,6 @@ describe('contentscript utilities', () => {
   });
 
   describe('event forwarding', () => {
-    it('forwards interaction events to chrome.runtime', async () => {
-      await importFresh('@/contentscript/contentscript.ts');
-      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
-      sendMessageSpy.mockClear();
-
-      const event = new CustomEvent('aurelia-devtools:interaction', {
-        detail: { id: 'evt-1', type: 'click' }
-      });
-      window.dispatchEvent(event);
-
-      expect(sendMessageSpy).toHaveBeenCalledWith({
-        type: 'au-devtools:interaction',
-        entry: { id: 'evt-1', type: 'click' }
-      }, expect.any(Function));
-    });
-
     it('forwards property-change events to chrome.runtime', async () => {
       await importFresh('@/contentscript/contentscript.ts');
       const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
@@ -198,13 +182,23 @@ describe('contentscript utilities', () => {
       const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
       sendMessageSpy.mockClear();
 
-      const event = new CustomEvent('aurelia-devtools:interaction');
+      const event = new CustomEvent('aurelia-devtools:tree-change');
       window.dispatchEvent(event);
 
       expect(sendMessageSpy).toHaveBeenCalledWith({
-        type: 'au-devtools:interaction',
-        entry: null
+        type: 'au-devtools:tree-change',
+        detail: null
       }, expect.any(Function));
+    });
+
+    it('does not forward the removed interaction events', async () => {
+      await importFresh('@/contentscript/contentscript.ts');
+      const sendMessageSpy = chrome.runtime.sendMessage as Mock<any>;
+      sendMessageSpy.mockClear();
+
+      window.dispatchEvent(new CustomEvent('aurelia-devtools:interaction', { detail: { id: 'evt-1' } }));
+
+      expect(sendMessageSpy).not.toHaveBeenCalled();
     });
   });
 });

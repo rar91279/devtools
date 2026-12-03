@@ -113,7 +113,7 @@ test.describe('Main-world pre-hook', () => {
     await page.close();
   });
 
-  test('full hook attaches to the pre-hook and taps router events', async ({ context }) => {
+  test('full hook attaches to the pre-hook and records router channels in the timeline', async ({ context }) => {
     const page = await context.newPage();
     await page.goto('/');
     await waitForAureliaDetection(page);
@@ -129,12 +129,12 @@ test.describe('Main-world pre-hook', () => {
 
     await page.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      hook.startInteractionRecording();
+      hook.configureTimeline({ recording: true, layers: ['navigation'] });
       (window as any).__fixtureEa.publish('au:router:navigation-end', {});
     });
     await expect
-      .poll(() => page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getInteractionLog().map((e: any) => e.eventName)), { timeout: 1000 })
-      .toContain('au:router:navigation-end');
+      .poll(() => page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows.map((r: any) => `${r.layer}:${r.title}`)), { timeout: 1000 })
+      .toContain('navigation:navigation-end');
 
     const di = await page.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
