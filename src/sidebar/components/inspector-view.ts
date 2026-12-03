@@ -1,9 +1,10 @@
-import { bindable, INode, resolve } from 'aurelia';
+import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { isLogShortcut } from './property-list';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
+import type { TreeBadge, TreeItem, TreeView } from './tree-view';
 import { formatExpandedValue, formatPath, serializeProperties } from '../format';
 import { PREF_SECTIONS, readPref, writePref } from '../preferences';
 import {
@@ -23,6 +24,9 @@ import {
   TemplateControllerInfo,
   TemplateSnapshot,
   Property,
+  ReactivityEntry,
+  ReactivityNode,
+  ReactivitySnapshot,
   isHookCallError,
 } from '../../shared/types';
 
@@ -37,12 +41,13 @@ export type SectionId =
   | 'attributes'
   | 'lifecycle'
   | 'computed'
+  | 'reactivity'
   | 'dependencies'
   | 'route'
   | 'slots'
   | 'template'
   | 'expression';
-export type LoadedSection = 'lifecycle' | 'computed' | 'dependencies' | 'route' | 'slots' | 'template';
+export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'dependencies' | 'route' | 'slots' | 'template';
 
 export interface SnapshotRow {
   key: string;
@@ -67,6 +72,7 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   attributes: true,
   lifecycle: false,
   computed: false,
+  reactivity: false,
   dependencies: false,
   route: false,
   slots: false,
@@ -79,6 +85,7 @@ const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'dependencies
 const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string) => Promise<unknown>> = {
   lifecycle: (host, key) => host.getLifecycleHooks(key),
   computed: (host, key) => host.getComputedProperties(key),
+  reactivity: (host, key) => host.getReactivity(key),
   dependencies: (host, key) => host.getEnhancedDISnapshot(key),
   route: (host, key) => host.getRouteInfo(key),
   slots: (host, key) => host.getSlotInfo(key),
@@ -132,7 +139,81 @@ function restoreSections(): Record<SectionId, boolean> {
 }
 
 function emptyErrors(): Record<LoadedSection, string | null> {
-  return { lifecycle: null, computed: null, dependencies: null, route: null, slots: null, template: null };
+  return { lifecycle: null, computed: null, reactivity: null, dependencies: null, route: null, slots: null, template: null };
+}
+
+export const REACTIVITY_DEBOUNCE_MS = 150;
+const REACTIVITY_COLLAPSE_ABOVE = 8;
+const OPEN_SHORTCUT = 'Alt+Enter';
+const CLASS_HINT_TITLE = 'Class name in this build (may be minified)';
+
+const ENTRY_WORDS: Record<string, string> = {
+  property: 'property binding',
+  attribute: 'attribute binding',
+  interpolation: 'interpolation',
+  listener: 'event listener',
+  ref: 'ref binding',
+  let: 'let binding',
+  watch: 'watcher',
+  get: 'getter',
+  this: 'own property',
+  foreign: 'foreign property',
+};
+
+interface ReactivityItem extends TreeItem {
+  entry?: ReactivityEntry;
+  children: ReactivityItem[];
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+function nodeBadges(node: ReactivityNode): TreeBadge[] {
+  const reads = node.reads.length;
+  const used = node.usedBy.length;
+  const badges: TreeBadge[] = [];
+  if (node.isGetter) badges.push({ text: 'get', word: 'getter' });
+  if (node.foreign?.classHint) badges.push({ text: node.foreign.classHint, word: `class ${node.foreign.classHint}`, className: 'muted', title: CLASS_HINT_TITLE });
+  if (reads) badges.push({ text: `${reads} reads`, word: plural(reads, 'read'), className: 'full-count' });
+  if (used) badges.push({ text: `${used} used by`, word: `${used} used by`, className: 'full-count' });
+  if (reads || used) badges.push({ text: `${reads}·${used}`, word: '', className: 'compact-count', title: `${plural(reads, 'read')}, ${used} used by` });
+  return badges;
+}
+
+const nodeId = (node: ReactivityNode) => (node.foreign ? `foreign:${node.label}` : node.key);
+const isOpenable = (entry: ReactivityEntry) => !!entry.bindingId || ((entry.kind === 'get' || entry.kind === 'this') && !!entry.key);
+
+function reactivityItems(snapshot: ReactivitySnapshot | null): ReactivityItem[] {
+  const nodes = snapshot?.nodes ?? [];
+  const collapsed = nodes.length > REACTIVITY_COLLAPSE_ABOVE;
+  return nodes.map((node) => {
+    const id = nodeId(node);
+    const group = (name: 'reads' | 'usedBy', label: string, entries: ReactivityEntry[]): ReactivityItem => ({
+      id: `${id}:${name}`,
+      label,
+      highlightId: null,
+      children: entries.map((entry, index) => ({
+        id: `${id}:${name}:${entry.bindingId ?? entry.key ?? index}`,
+        label: entry.label,
+        title: entry.label,
+        highlightId: null,
+        badges: [{ text: BINDING_TYPE_LABELS[entry.kind] ?? entry.kind, word: ENTRY_WORDS[entry.kind] ?? entry.kind }],
+        keyshortcuts: isOpenable(entry) ? OPEN_SHORTCUT : undefined,
+        entry,
+        children: [],
+      })),
+    });
+    const groups = [group('reads', 'Reads', node.reads), group('usedBy', 'Used by', node.usedBy)].filter((g) => g.children.length);
+    return { id, label: node.label, title: node.label, highlightId: null, badges: nodeBadges(node), collapsed, children: groups };
+  });
+}
+
+function findItem(items: ReactivityItem[], id: string): ReactivityItem | undefined {
+  for (const item of items) {
+    if (item.id === id) return item;
+    const found = findItem(item.children, id);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 export interface ServiceRowView {
@@ -170,6 +251,10 @@ export class InspectorView {
   routeInfo: RouteSnapshot | null = null;
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
+  reactivity: ReactivitySnapshot | null = null;
+  isReactivityLoading = false;
+  reactivitySelectedId: string | null = null;
+  reactivityTree: TreeView | null = null;
   expandedBindingIds: Record<string, boolean> = {};
   expandedControllerIds: Record<string, boolean> = {};
 
@@ -202,15 +287,23 @@ export class InspectorView {
   private readonly host = resolve(INode) as HTMLElement;
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private logConfirmedTimer: ReturnType<typeof setTimeout> | null = null;
+  private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
 
   componentChanged(): void {
     this.navError = null;
     this.isMoreOpen = false;
+    this.clearReactivityTimer();
+    this.reactivity = null;
+    this.reactivitySelectedId = null;
+    this.sectionErrors.reactivity = null;
     this.loadEnhancedInfo();
+    void this.loadReactivity();
   }
 
   binding(): void {
-    if (this.component) this.loadEnhancedInfo();
+    if (!this.component) return;
+    this.loadEnhancedInfo();
+    void this.loadReactivity();
   }
 
   attached(): void {
@@ -223,6 +316,7 @@ export class InspectorView {
     this.exportCopiedTimer = null;
     if (this.logConfirmedTimer) clearTimeout(this.logConfirmedTimer);
     this.logConfirmedTimer = null;
+    this.clearReactivityTimer();
   }
 
   get componentKey(): string | null {
@@ -240,6 +334,9 @@ export class InspectorView {
   toggleSection(id: SectionId): void {
     this.expandedSections[id] = !this.expandedSections[id];
     writePref(PREF_SECTIONS, JSON.stringify(this.expandedSections));
+    if (id !== 'reactivity') return;
+    if (this.expandedSections.reactivity) void this.loadReactivity();
+    else this.clearReactivityTimer();
   }
 
   toggleMoreActions(): void {
@@ -304,7 +401,111 @@ export class InspectorView {
       case 'template':
         this.templateSnapshot = data as TemplateSnapshot | null;
         break;
+      case 'reactivity':
+        this.reactivity = data as ReactivitySnapshot | null;
+        break;
     }
+  }
+
+  // Reactivity: loaded only while expanded, refreshed after property changes of the selected component
+
+  private get canLoadReactivity(): boolean {
+    return !!this.componentKey && this.expandedSections.reactivity && this.aureliaVersion !== 1 && !this.readonly;
+  }
+
+  private async loadReactivity(): Promise<void> {
+    const componentKey = this.componentKey;
+    if (!componentKey || !this.canLoadReactivity) return;
+    this.isReactivityLoading = true;
+    try {
+      const result = await LOADERS.reactivity(this.debugHost, componentKey);
+      if (componentKey === this.componentKey) this.apply('reactivity', result);
+    } finally {
+      if (componentKey === this.componentKey) this.isReactivityLoading = false;
+    }
+  }
+
+  notifyPropertyChanged(componentKey: string): void {
+    if (componentKey !== this.componentKey || !this.canLoadReactivity) return;
+    this.clearReactivityTimer();
+    this.reactivityTimer = setTimeout(() => {
+      this.reactivityTimer = null;
+      void this.loadReactivity();
+    }, REACTIVITY_DEBOUNCE_MS);
+  }
+
+  private clearReactivityTimer(): void {
+    if (this.reactivityTimer) clearTimeout(this.reactivityTimer);
+    this.reactivityTimer = null;
+  }
+
+  get showReactivity(): boolean {
+    return !!this.component;
+  }
+
+  get reactivityNodes(): TreeItem[] {
+    return reactivityItems(this.reactivity);
+  }
+
+  get reactivityCount(): number | null {
+    if (this.aureliaVersion === 1) return null;
+    return this.reactivity?.nodes.length ?? null;
+  }
+
+  get reactivityUnavailableMessage(): string | null {
+    return this.aureliaVersion === 1 ? 'Not available for Aurelia 1.' : null;
+  }
+
+  get reactivityEmpty(): boolean {
+    return this.aureliaVersion !== 1 && this.reactivity?.nodes.length === 0;
+  }
+
+  get hasReactivityNodes(): boolean {
+    return this.aureliaVersion !== 1 && (this.reactivity?.nodes.length ?? 0) > 0;
+  }
+
+  readonly selectReactivity = (id: string): void => {
+    this.reactivitySelectedId = id;
+  };
+
+  readonly openReactivity = (id: string): void => {
+    if (this.readonly) return;
+    const entry = findItem(reactivityItems(this.reactivity), id)?.entry;
+    if (!entry || !isOpenable(entry)) return;
+    if (entry.bindingId) {
+      void this.showBinding(entry.bindingId);
+      return;
+    }
+    const tree = this.reactivityTree;
+    if (!tree || !entry.key) return;
+    tree.collapsed[entry.key] = false;
+    tree.focusLater(entry.key);
+  };
+
+  private hasTemplateBinding(id: string): boolean {
+    return this.templateBindings.some((binding) => binding.id === id);
+  }
+
+  private async showBinding(id: string): Promise<void> {
+    const componentKey = this.componentKey;
+    if (!componentKey) return;
+    if (!this.hasTemplateBinding(id)) {
+      const result = await LOADERS.template(this.debugHost, componentKey);
+      if (componentKey !== this.componentKey) return;
+      this.apply('template', result);
+    }
+    if (!this.hasTemplateBinding(id)) {
+      this.announcer.announce('Binding is no longer in the template');
+      return;
+    }
+    if (!this.expandedSections.template) this.toggleSection('template');
+    this.expandedBindingIds[id] = true;
+    queueTask(() => {
+      const row = this.host.querySelector<HTMLElement>(`[data-binding-id="${CSS.escape(id)}"]`);
+      row?.scrollIntoView?.({ block: 'nearest' });
+      row?.focus();
+      this.announcer.announce('Showing binding in Template');
+    });
   }
 
   private applyDI(di: EnhancedDISnapshot | DISnapshot | null): void {
@@ -319,7 +520,7 @@ export class InspectorView {
 
   clearEnhancedInfo(): void {
     this.isLoading = false;
-    this.sectionErrors = emptyErrors();
+    this.sectionErrors = { ...emptyErrors(), reactivity: this.sectionErrors.reactivity };
     this.lifecycleHooks = null;
     this.computedProperties = [];
     this.dependencies = null;

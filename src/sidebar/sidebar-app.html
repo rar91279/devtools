@@ -67,7 +67,8 @@
                       aurelia-version.bind="aureliaVersion"
                       live-notice.bind="liveUpdatesNotice"
                       console-slot.bind="selectedConsoleSlot"
-                      compact.bind="true"></inspector-view>
+                      compact.bind="true"
+                      component.ref="inspector"></inspector-view>
 
       <div class="open-panel-bar">
         <a href="#" class="open-panel-link" click.trigger="openPanel($event)">${openPanelLabel}</a>

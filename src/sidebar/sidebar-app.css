@@ -1452,3 +1452,32 @@ settings-popover {
     color: ButtonText;
   }
 }
+
+/* Reactivity */
+
+.reactivity-body {
+  container: reactivity / inline-size;
+  overflow: hidden;
+}
+
+.reactivity-body.busy tree-view {
+  opacity: 0.6;
+}
+
+.reactivity-body .node-kind {
+  white-space: nowrap;
+}
+
+.reactivity-body .node-kind.muted {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.reactivity-body .node-kind.compact-count {
+  display: none;
+}
+
+@container reactivity (max-width: 319.98px) {
+  .reactivity-body .node-kind.full-count { display: none; }
+  .reactivity-body .node-kind.compact-count { display: inline; }
+}

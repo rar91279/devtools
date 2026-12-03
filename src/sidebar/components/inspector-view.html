@@ -207,6 +207,28 @@
         </div>
       </section>
 
+      <section if.bind="showReactivity" class="section reactivity">
+        <button type="button" class="section-header" data-section="reactivity" title="Dependencies as of the last evaluation" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
+          <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
+          <span class="section-title">Reactivity</span>
+          <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
+        </button>
+        <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
+        <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
+          <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
+          <div if.bind="reactivityUnavailableMessage" class="empty small">${reactivityUnavailableMessage}</div>
+          <div if.bind="reactivityEmpty" class="empty small">No reactive dependencies</div>
+          <tree-view show.bind="hasReactivityNodes"
+                     component.ref="reactivityTree"
+                     nodes.bind="reactivityNodes"
+                     label="Reactive dependencies"
+                     busy.bind="isReactivityLoading"
+                     selected-id.bind="reactivitySelectedId"
+                     on-select.bind="selectReactivity"
+                     on-open.bind="openReactivity"></tree-view>
+        </div>
+      </section>
+
       <section if.bind="showDISection" class="section">
         <button type="button" class="section-header" data-section="dependencies" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
           <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
@@ -323,6 +345,8 @@
             <div class="group-title">Bindings <span class="section-count">${templateBindingsCount}</span></div>
             <div repeat.for="binding of templateBindings"
                  class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''}"
+                 tabindex="-1"
+                 data-binding-id="${binding.id}"
                  click.trigger="toggleBindingExpand(binding)">
               <div class="binding-head">
                 <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>

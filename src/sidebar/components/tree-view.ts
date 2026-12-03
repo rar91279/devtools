@@ -155,7 +155,7 @@ export class TreeView {
           matchBefore: at >= 0 ? item.label.slice(0, at) : item.label,
           match: at >= 0 ? item.label.slice(at, at + query.length) : '',
           matchAfter: at >= 0 ? item.label.slice(at + query.length) : '',
-          ariaLabel: [item.label, ...badges.map((b) => b.word)].join(', '),
+          ariaLabel: [item.label, ...badges.map((b) => b.word)].filter(Boolean).join(', '),
           current: item.current,
           describedBy: item.describedBy,
           highlightId: item.highlightId === undefined ? item.id : item.highlightId,

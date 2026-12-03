@@ -18,7 +18,7 @@ import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
-import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
+import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
 import { AureliaInfo, ConsoleSlots, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
@@ -53,6 +53,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly announcer = resolve(IAnnouncer);
 
   selectedElement: IControllerInfo | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -467,6 +468,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private applyPropertyPush(payload: PropertyChangedPayload): void {
     const element = this.selectedElement;
     if (!element || payload.componentId !== this.selectedComponentKey) return;
+    this.inspector?.notifyPropertyChanged(payload.componentId);
     const row = [...(element.bindables ?? []), ...(element.properties ?? [])].find((p) => p.name === payload.propertyName);
     if (row) applyPushedValue(row, payload.newValue);
   }
@@ -476,6 +478,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
     const selectedKey = this.selectedComponentKey;
     if (!selectedKey || snapshot?.componentKey !== selectedKey) return;
+    this.inspector?.notifyPropertyChanged(selectedKey);
 
     for (const change of changes) {
       const bindable = this.selectedElement.bindables?.find((b) => b.name === change.propertyName);

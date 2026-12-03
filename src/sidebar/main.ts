@@ -8,6 +8,7 @@ import { InspectorView } from './components/inspector-view';
 import { ComponentSearch } from './components/component-search';
 import { SettingsPopover } from './components/settings-popover';
 import { HighlightSource } from './components/highlight-source';
+import { TreeView } from './components/tree-view';
 import { SidebarApp } from './sidebar-app';
 
-new Aurelia().register(PropertyList, StateNotice, InspectorView, ComponentSearch, SettingsPopover, HighlightSource).app(SidebarApp).start();
+new Aurelia().register(PropertyList, StateNotice, InspectorView, ComponentSearch, SettingsPopover, HighlightSource, TreeView).app(SidebarApp).start();
