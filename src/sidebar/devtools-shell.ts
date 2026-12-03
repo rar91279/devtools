@@ -66,7 +66,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly onStorage = (event: StorageEvent) => this.syncSetting(event.key);
   private readonly onSurfaceVisibility = (event: Event) => {
     if ((event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false) this.onSurfaceHidden();
-    else void this.refreshConsoleSlots();
+    else {
+      void this.refreshConsoleSlots();
+      void this.refreshSelectedValues();
+    }
   };
   // Capture phase, so Escape cancels the picker before any view's own Escape handling
   private readonly onShortcut = (event: KeyboardEvent) => {
@@ -395,6 +398,19 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
+    }
+  }
+
+  // Pushes stop while the surface is hidden (DevTools shows Sources during a Break pause), so re-read once when shown
+  private async refreshSelectedValues(): Promise<void> {
+    const key = this.selectedComponentKey;
+    if (!key) return;
+    const snapshot = await this.debugHost.getPropertySnapshot(key);
+    if (!snapshot || key !== this.selectedComponentKey || !this.selectedElement) return;
+    const rows = [...(this.selectedElement.bindables ?? []), ...(this.selectedElement.properties ?? [])];
+    for (const { name, value } of [...snapshot.bindables, ...snapshot.properties]) {
+      const row = rows.find((p) => p.name === name);
+      if (row && JSON.stringify(row.value) !== JSON.stringify(value)) applyPushedValue(row, value);
     }
   }
 

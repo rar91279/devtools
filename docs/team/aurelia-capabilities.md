@@ -181,3 +181,8 @@ Every name used here survives the mangled build (verified):
 - `console.timeStamp(label, start, end, track, trackGroup, color)` (Chrome 134+) also works: a `devtools.timeline` `TimeStamp` event with track/trackGroup/color. It is cheaper (no timeline-buffer entry) but invisible to `getEntriesByType`, so the acceptance test could not observe it. **Recommendation: `performance.measure` with numeric times, then `clearMeasures(name)` straight away.**
 - DevTools only draws custom tracks when the Performance panel's capture setting "Show custom tracks" is on. Say so in the setting's help text.
 - No Aurelia-side blocker. Spans come from the existing activate/deactivate patch. The flag-off path stays one check.
+
+### 13.4 A4 `property-watch-and-break`: Q1 answered by the e2e-devtools resume test
+- A `debugger` statement in the built hook pauses the page in real DevTools on the `--mode production` fixture (`e2e/tests/property-watch-devtools.spec.ts`). `dist/build/hook.js` keeps the statement and has no source map, so nothing ignore-lists it.
+- On the pause DevTools switches to Sources, so the Aurelia panel is hidden: `devtools.ts` turns streaming off and pushes queued in the page are dropped. `inspectedWindow.eval` calls made during the pause wait and answer after resume, so the poll in-flight guards keep one queued call per kind.
+- After resume the panel catches up when it is shown again: the shell re-reads the selected component's values on show and flashes the changed rows. No error notice appears.
