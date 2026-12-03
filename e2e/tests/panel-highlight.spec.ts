@@ -3,7 +3,7 @@ import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 
 // Same bridge as panel-components-live: the panel's hook calls run on a real fixture page,
-// and pushed batches come back, with picked events routed the way SidebarDebugHost.onHookBatch does
+// and pushed batches come back, with picked and picker-cancelled events routed the way SidebarDebugHost.onHookBatch does
 async function openBridgedPanel(context: BrowserContext, extensionId: string) {
   const app = await context.newPage();
   await app.goto('/');
@@ -18,7 +18,10 @@ async function openBridgedPanel(context: BrowserContext, extensionId: string) {
     panel.evaluate((b) => {
       const vm = (window as any).__vm;
       vm?.onHookEvents(b.events, b.dropped);
-      for (const event of b.events) if (event.kind === 'picked') vm?.onComponentPicked(event.payload.componentId);
+      for (const event of b.events) {
+        if (event.kind === 'picked') vm?.onComponentPicked(event.payload.componentId);
+        if (event.kind === 'picker-cancelled') vm?.onPickerCancelled();
+      }
     }, batch));
   await app.evaluate(() => {
     window.addEventListener('message', (e) => {
@@ -145,6 +148,22 @@ test.describe('Panel highlight clearing and picker cancel on the real fixture ho
     const start = Number(await value.textContent());
     await app.locator('counter').first().locator('button.increment').click();
     await expect(value).toHaveText(String(start + 1));
+  });
+
+  test('Escape on the page cancels the picker and the next click on pick starts it again', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const pick = panel.locator('button[aria-keyshortcuts="Alt+P"]');
+    await pick.click();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('.picker-strip')).toHaveCount(1);
+
+    await app.bringToFront();
+    await app.keyboard.press('Escape');
+    await expect(pick).toHaveAttribute('aria-pressed', 'false');
+    await expect(panel.locator('.picker-strip')).toHaveCount(0);
+
+    await pick.click();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('Escape in the panel cancels the picker without changing the selection', async ({ context, extensionId }) => {

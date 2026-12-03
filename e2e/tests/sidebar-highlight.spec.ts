@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 
-// The sidebar's real SidebarDebugHost eval strings run on a fixture page; pushed picked events are routed
+// The sidebar's real SidebarDebugHost eval strings run on a fixture page; pushed picked and picker-cancelled events are routed
 // the way SidebarDebugHost.onHookBatch does
 async function openBridgedSidebar(context: BrowserContext, extensionId: string) {
   const app = await context.newPage();
@@ -19,7 +19,10 @@ async function openBridgedSidebar(context: BrowserContext, extensionId: string) 
   await sidebar.exposeFunction('__evalOnApp', (code: string) => app.evaluate((c) => (0, eval)(c), code).catch(() => undefined));
   await app.exposeFunction('__forwardBatch', (batch: { events: Array<{ kind: string; payload: any }> }) =>
     sidebar.evaluate((b) => {
-      for (const event of b.events) if (event.kind === 'picked') (window as any).__vm?.onComponentPicked(event.payload.componentId);
+      for (const event of b.events) {
+        if (event.kind === 'picked') (window as any).__vm?.onComponentPicked(event.payload.componentId);
+        if (event.kind === 'picker-cancelled') (window as any).__vm?.onPickerCancelled();
+      }
     }, batch));
   await app.evaluate(() => {
     window.addEventListener('message', (e) => {
@@ -68,6 +71,22 @@ test.describe('Sidebar highlight and picker on the real fixture hook', () => {
     await input.press('Escape');
     await expect(options).toHaveCount(0);
     await expect(overlay(app)).toHaveCSS('display', 'none');
+  });
+
+  test('Escape on the page cancels the picker and clears the strip', async ({ context, extensionId }) => {
+    const { app, sidebar } = await openBridgedSidebar(context, extensionId);
+    const pick = sidebar.locator('button[aria-keyshortcuts="Alt+P"]');
+    await pick.click();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
+    await expect(sidebar.locator('.picker-strip')).toBeVisible();
+
+    await app.bringToFront();
+    await app.keyboard.press('Escape');
+    await expect(pick).toHaveAttribute('aria-pressed', 'false');
+    await expect(sidebar.locator('.picker-strip')).toHaveCount(0);
+
+    await pick.click();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('picking on the page selects the component; hiding the pane stops the picker', async ({ context, extensionId }) => {
