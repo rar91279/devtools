@@ -174,8 +174,8 @@ test.describe('Aurelia panel', () => {
     await detect(page);
 
     const toolbar = page.getByRole('toolbar', { name: 'Panel actions' });
-    await expect(toolbar.getByRole('button', { name: 'Pick a component on the page' })).toBeDisabled();
-    await expect(toolbar.getByRole('button', { name: 'Highlight on hover' })).toBeDisabled();
+    await expect(toolbar.getByRole('button', { name: 'Pick a component on the page' })).toBeEnabled();
+    await expect(toolbar.getByRole('button', { name: 'Highlight on hover' })).toHaveAttribute('aria-keyshortcuts', 'Alt+H');
     await expect(toolbar.getByRole('button', { name: 'Settings' })).toBeEnabled();
     await page.close();
   });
@@ -731,9 +731,10 @@ test.describe('Panel and sidebar together', () => {
 
     await expect(sidebar.getByRole('button', { name: 'Reveal in Elements panel' })).toBeHidden();
     await expect(sidebar.getByRole('button', { name: 'Copy component as JSON' })).toBeHidden();
+    await expect(sidebar.getByRole('button', { name: 'Open component class in Sources panel' })).toBeHidden();
     await sidebar.getByRole('button', { name: 'More actions' }).click();
     const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');
-    await expect(items).toHaveText(['Reveal in Elements panel', 'Copy component as JSON']);
+    await expect(items).toHaveText(['Reveal in Elements panel', 'Open in Sources', 'Copy component as JSON']);
     expect(await sidebar.getByText('Components', { exact: true }).count()).toBe(0);
     await sidebar.close();
   });
