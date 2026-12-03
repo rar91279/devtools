@@ -186,3 +186,40 @@ Every name used here survives the mangled build (verified):
 - A `debugger` statement in the built hook pauses the page in real DevTools on the `--mode production` fixture (`e2e/tests/property-watch-devtools.spec.ts`). `dist/build/hook.js` keeps the statement and has no source map, so nothing ignore-lists it.
 - On the pause DevTools switches to Sources, so the Aurelia panel is hidden: `devtools.ts` turns streaming off and pushes queued in the page are dropped. `inspectedWindow.eval` calls made during the pause wait and answer after resume, so the poll in-flight guards keep one queued call per kind.
 - After resume the panel catches up when it is shown again: the shell re-reads the selected component's values on show and flashes the changed rows. No error notice appears.
+
+## 14. Spike results (message bus)
+
+Spike for `message-bus-tab` (`docs/team/message-bus-analysis.md`). The PO checked the field names by grepping the bundle only. These results come from a throwaway Playwright probe (not committed) that bundles the real `src/hook/di.ts`, `tree.ts` and `binding-owners.ts` and runs them in Chromium against both fixture builds: `bun run build` (`dist/`, dev Aurelia dist, app-minified) and `bun run build:prod` (`dist-prod/`, mangled, §13.0). Results are identical on both unless noted. The fixture has no signals, `subscribeOnce` or message-class subscriptions today, so the probe added them at runtime: `ea.subscribe`/`subscribeOnce` from `page.evaluate`, a value converter registered through a static `$au`, and an `au.enhance()`d template with `${tick() & signal:'refresh'}`, `title="t ${msg & signal:'refresh'}"`, `${msg | probeLocale}` (`signals = ['locale']`) and `value.bind="msg & debounce:500:'flushit'"`.
+
+### 14.1 M1 channels (`eventLookup`): **go**
+- `getByName(root.controller.container, 'IEventAggregator')` returns the EA on first load (the fixture resolves it in `App`). Own keys are exactly `eventLookup, messageHandlers` in both builds. The class is renamed (`Lm`/`Tv`), so never match it by name.
+- Subscriber functions are listed with `fn.name` (`handleCounterChanged`) or are anonymous (`() => {}`).
+- `dispose()` leaves `eventLookup[channel] = []`: the dimmed "0 subscribers" row works as specified.
+
+### 14.2 M2 message types (`messageHandlers`): **go**
+- Each entry is a `Handler` with own keys `type, cb` (unmangled in prod) and a prototype method `handle`. `type.name` and `cb.name` read fine. With an app-bundled class the type name will be minified (§13.2); label it "class <name>" and do not promise readable names.
+
+### 14.3 M3 `subscribeOnce`: **go as specified (count only)**
+- The entry is Aurelia's wrapper (`(i,r)=>{s.dispose(),e(i,r)}`), anonymous. After one publish the channel drops 1 → 0 and stays as an empty array. No way to label it "once" except by matching the wrapper source text, which is brittle; do not.
+
+### 14.4 M4 router channels: **go, reduced: no names, no source link**
+- On load the fixture has `au:router:navigation-end` ×6 and `au:router:location-change` ×1. **Every router subscriber is `IRouterEvents`' wrapper closure** (`router-events.ts:56-66`: `i=>{e(i)}` in prod, `i=>{I(this._logger,...),e(i)}` in dev), so all show as `anonymous` and "Open in Sources" lands in the router, not in user code. The same holds for an app that subscribes through `IRouterEvents`. The "Framework" grouping by the `au:` prefix is right; the rows can only say "router (n)". The UX should not offer Open in Sources on them, or label the target as the router.
+- **The leak heuristic needs a caveat.** Navigating home ↔ about/users/reports, `navigation-end` grew 6 → 7 → 8 → 9 on the first visit to each route and then stayed at 9 for every later round trip (route contexts are cached and keep their subscription). Growth on a first visit is normal; only growth on a repeated round trip suggests a leak. Say so in the help text and in any e2e that asserts counts.
+- `i18n:locale:changed` is the only i18n EA channel (`i18n/src/utils.ts`); not in the fixture, source only. The `i18n:` prefix rule is correct.
+
+### 14.5 M5 signals (`ISignaler.signals`): **go, with one timing note**
+- **`ISignaler` is JIT-registered**: before the first `& signal`, signal-aware value converter or debounce/throttle with signals is bound, `getByName(..., 'ISignaler')` returns `undefined` (it is absent from the resolver map, §0.3). The tab must show "no signals" for that case, not an error. After the enhance it resolves on the root container (JIT lands in the root, `di.container.ts:390-393`), own key `signals`, `dispatchSignal` on the prototype.
+- `signals[name]` is a `Set` of subscribers:
+  - `& signal` on text `${}`: a `ContentBinding` (`sn`/`Zs`) with public `ast` (`$kind: 'BindingBehavior'`).
+  - `& signal` inside an attribute interpolation: an `InterpolationPartBinding` (`en`/`Xs`) with public `ast` and public `owner` (the `InterpolationBinding`, which has `partBindings`).
+  - Value converter with `signals`: the `ContentBinding` itself, `ast.$kind: 'ValueConverter'`.
+  - debounce/throttle `signals`: a plain `{ handleChange }` object (constructor `Object`, no `ast`), as the analysis says. It has no owner; label it "debounce/throttle flush" and show no component.
+- Owner mapping: `createBindingOwners().ownerOf(b.owner ?? b, rootCtor)` resolved every binding to its custom element in both builds, including bindings outside the indexed tree (the enhanced root), through the constructor-match fallback on the mangled `_controller` (`P` in prod). Then `componentOf()` gives the component. Reuse it as is; for a part binding look up `owner` first. Not covered: a signal binding inside a repeat/`if` view of a routed component in the real tree (the fixture has none); the A3 tests cover that path for other bindings.
+- `dispatchSignal('refresh')` works, but the DOM changes **asynchronously**: `ContentBinding.handleChange` queues a task (`content-binding.ts:102-110`), so text was unchanged synchronously and updated after one task. The panel e2e for Dispatch must wait for the text (`expect.poll`/`toHaveText`), not read it right after the eval.
+
+### 14.6 Not verified here
+- "Open in Sources" (`inspect(fn)`) needs a real DevTools eval context; it belongs in the CDP-driven e2e (`e2e/tests/store-devtools.spec.ts` pattern).
+- Child-container EAs and Aurelia 1 (`M10`) were not probed.
+
+### 14.7 Fixture additions this needs
+The analysis' list is enough, plus: register the signal-aware value converter as a normal resource (no `$au` trick needed in app code), and put one `& signal` binding inside a component that lives in the routed tree so the owner link points at a real component, not at the root.
