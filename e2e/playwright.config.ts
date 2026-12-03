@@ -17,13 +17,22 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
 
-  webServer: {
-    command: 'npm run build && npm run preview',
-    cwd: fixtureAppPath,
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
-  },
+  webServer: [
+    {
+      command: 'npm run build && npm run preview',
+      cwd: fixtureAppPath,
+      url: 'http://localhost:4173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120000,
+    },
+    {
+      command: 'npm run build:prod && npm run preview:prod',
+      cwd: fixtureAppPath,
+      url: 'http://localhost:4174',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120000,
+    },
+  ],
 
   projects: [
     {

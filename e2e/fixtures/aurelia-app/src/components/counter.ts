@@ -3,6 +3,7 @@ import { bindable, IEventAggregator, resolve } from 'aurelia';
 export class Counter {
   @bindable value = 0;
   @bindable label = 'Count';
+  note = '';
 
   private readonly ea = resolve(IEventAggregator);
 
