@@ -168,6 +168,20 @@ describe('update highlighter', () => {
     expect(s.c.raf).not.toHaveBeenCalled();
   });
 
+  it('does not count a binding that feeds a template controller (if.bind, repeat.for)', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const ifAttr = s.app.children[0];
+    const ifBinding: any = new s.B(s.app);
+    ifBinding.target = { $controller: ifAttr };
+    ifBinding.updateTarget(false);
+    expect(s.hl.counts()).toEqual({});
+    const childBinding: any = new s.B(s.app);
+    childBinding.target = { $controller: s.counter };
+    childBinding.updateTarget(1);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.app)]: 1 });
+  });
+
   it('counts a synthetic view on its custom element', () => {
     const s = setup();
     s.hl.enable(true);
