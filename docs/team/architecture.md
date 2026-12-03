@@ -239,7 +239,7 @@ Decisions:
 - Tokens: a unit test parses `tokens.css` and asserts 4.5:1 for text tokens in both themes.
 - Baseline 244 must stay green in every change. Each change adds its tests, and none delete existing ones without replacing them.
 
-**Playwright (`e2e/`, production fixture build, so mangling is exercised by default):**
+**Playwright (`e2e/`):** the default fixture `build` (port 4173) bundles Aurelia's dev imports and is not mangled (capabilities §13.0). Production coverage has one shared setup, owned by `update-highlighting` (design D9): fixture script `build:prod` (`vite build --mode production --outDir dist-prod`) served by a second Playwright `webServer` on port 4174. Tests that claim production coverage open `http://localhost:4174`; no change adds another production switch.
 - Pre-hook tests: open the fixture with no DevTools and assert the global, `apps.length === 1`, the `?hideProp` variant and the opt-out variants.
 - Full-hook tests: add a helper `injectHook(page)` = `page.addScriptTag({ path: 'dist/build/hook.js' })`, which simulates the DevTools eval in the MAIN world. Then call hook methods through `page.evaluate`. This tests the contract of §4.1 without driving DevTools.
 - UI tests: load `chrome-extension://<id>/panel.html` and `sidebar.html` directly (as `sidebar.spec.ts` does) and drive state through the view-model. Roles, focus order, states and both themes are checked with no screenshots.

@@ -4,7 +4,7 @@ Developers cannot see which template bindings, `@watch` watchers and getters dep
 
 Roadmap feature id: **`reactivity-graph`** ("Next: inspired by Angular DevTools" #6, analysis A5). This change is **step 1, the list**. The hand-rolled SVG graph is step 2 and gets its own change, reusing the same hook data.
 
-Dependencies: the shared `<inspector-view>` and its lazy-section lifecycle (`component-inspector`), `<tree-view>` (`component-tree-ui`), the Template section and its binding ids, the id-based component registry (`aui-N`), and the existing `property-changed` push. No dependency on `update-highlighting`; the two only share the "fixture builds in production mode" task, which whichever lands first does.
+Dependencies: the shared `<inspector-view>` and its lazy-section lifecycle (`component-inspector`), `<tree-view>` (`component-tree-ui`), the Template section and its binding ids, the id-based component registry (`aui-N`), and the existing `property-changed` push. No dependency on `update-highlighting` beyond its shared production fixture setup (`build:prod` -> `dist-prod`, Playwright `webServer` on port 4174, its design D9): reuse it, or add it here exactly as specified there if this change lands first.
 
 ## What Changes
 
@@ -14,7 +14,7 @@ Dependencies: the shared `<inspector-view>` and its lazy-section lifecycle (`com
 - `<tree-view>` gains **Alt+Enter = open** for every tree (same as double click). In the Components tree that means Reveal in Elements, matching the existing double click.
 - The section reloads on `property-changed` for the selected component (debounced 150 ms) while expanded.
 - Template binding rows become programmatically focusable (needed for the jump).
-- Fixture: add a bindings-free `<static-badge>` for the empty state, and build the fixture with `vite build --mode production` so the e2e suite runs against a mangled bundle.
+- Fixture: add a bindings-free `<static-badge>` for the empty state, and run the reactivity production scenarios against the shared `build:prod` fixture server (port 4174) so they cover the mangled bundle. The default fixture `build` is unchanged.
 
 Scope reductions against the analysis/UX docs (recorded in design.md):
 - "Used by" lists readers **inside the selected component** (its own bindings, watchers, getters). Readers in other components that observe the same object, and bindings inside its template-controller views (`repeat`, `if`), are not listed, matching what the Template section shows. Consequently no "repeat scope" badge in step 1.
@@ -36,5 +36,5 @@ Aurelia 1: **Not supported in this version.** The section shows "Not available f
 
 - `src/hook/reactivity.ts` (new sibling module), wired from `src/hook/install.ts`; `src/shared/types.ts` (`Reactivity*` types, optional `getReactivity` on `AureliaHooks`); the Template binding id helper shared with `extractTemplateBindings`.
 - `src/sidebar/sidebar-debug-host.ts` (`getReactivity` eval), `src/sidebar/components/inspector-view.{ts,html}`, `src/sidebar/components/tree-view.ts`, `src/sidebar/sidebar-app.css`.
-- `e2e/fixtures/aurelia-app` (`static-badge`, production build script), new unit tests and Playwright specs.
+- `e2e/fixtures/aurelia-app` (`static-badge`; `build:prod` only if this change lands before `update-highlighting`), new unit tests and Playwright specs.
 - No new dependencies.

@@ -42,7 +42,7 @@ The hook SHALL resolve an observer's object and key using only the observer's `o
 - **THEN** the result contains the getter node under its `$observers` key with its reads, and the property nodes with their used-by entries
 
 #### Scenario: Production build of the fixture
-- **WHEN** the Playwright suite runs against the fixture built with `vite build --mode production` and calls `getReactivity` for `user-card`
+- **WHEN** the Playwright suite runs against the shared production fixture (`build:prod`, `vite build --mode production` into `dist-prod`, served on `http://localhost:4174`) and calls `getReactivity` for `user-card`
 - **THEN** the result equals the result expected from the development build for the `name`, `initials`, `role` and `isAdmin` nodes
 
 ### Requirement: Foreign objects are labelled by binding path

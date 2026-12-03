@@ -42,7 +42,7 @@ A level-1 row SHALL show `get` for a getter, `N reads` and `N used by` (zero cou
 - **THEN** the row `name` has the badge "2 used by", and under its "Used by" group the rows `initials` (kind `get`) and `name` (the binding) appear; the row `initials` has badges `get`, "1 reads" and "1 used by", and its "Reads" group contains `name` (kind `this`)
 
 #### Scenario: Foreign node
-- **WHEN** `service-scope` is selected and Reactivity is expanded on the production fixture build
+- **WHEN** `service-scope` is selected and Reactivity is expanded on the shared production fixture (`build:prod`, served on `http://localhost:4174`)
 - **THEN** a level-1 row labelled `counter.count` exists, and its class badge (if any) is muted and titled "Class name in this build (may be minified)"
 
 ### Requirement: Reactivity section states

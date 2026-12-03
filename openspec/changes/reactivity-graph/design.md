@@ -66,7 +66,7 @@ export interface ReactivitySnapshot { nodes: ReactivityNode[] }
 - CSS: a `@container` rule under 320px swaps the full count badge for the compact one; no new tokens.
 
 ### D8. Fixture
-Add `<static-badge>` (plain text, no bindings) to the fixture app for the empty state (resolves UX open question for e2e coverage; cheaper than a unit-only proof of a user-facing state). Change the fixture `build` script to `vite build --mode production` so every e2e test runs against the mangled bundle, as `docs/team/architecture.md` §8 already assumes; add one e2e guard asserting the built bundle contains no `_subs` string. If `update-highlighting` already made this change, skip it.
+Add `<static-badge>` (plain text, no bindings) to the fixture app for the empty state (resolves UX open question for e2e coverage; cheaper than a unit-only proof of a user-facing state). Production coverage uses the one shared production fixture setup owned by `update-highlighting` (design D9): fixture script `build:prod` (`vite build --mode production --outDir dist-prod`), served by a second Playwright `webServer` on `http://localhost:4174`. The default `build` script and the port-4173 server stay unchanged (dev imports, §13.0). Reuse update-highlighting's `build:prod` (add it here if this change lands first). The reactivity production scenarios (tasks 3.4, 7.1) run against port 4174, and one e2e guard asserts that the bundle under `e2e/fixtures/aurelia-app/dist-prod/assets` contains no `_subs` string.
 
 ### D9. Test paths
 - Unit (bun test): all hook logic (fakes), `tree-view` Alt+Enter, inspector states, open/jump, debounce, missing-binding retry, collapse threshold, id stability.
