@@ -46,6 +46,12 @@ interface Box extends UpdateFlash {
   expires: number;
 }
 
+// if.bind / repeat.for write a template controller's value, which renders or removes views (activation), not an update
+const feedsTemplateController = (binding: any): boolean => {
+  const target = binding.target?.$controller;
+  return target?.vmKind === 'customAttribute' && !!target.definition?.isTemplateController;
+};
+
 // The one gate every patched updateTarget checks; null while no highlighter is enabled
 let record: ((binding: object) => void) | null = null;
 
@@ -76,6 +82,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   let root: ShadowRoot | null = null;
 
   function onUpdate(binding: object): void {
+    if (feedsTemplateController(binding)) return;
     const owner = owners.ownerOf(binding, rootCtor);
     if (owner?.state !== ACTIVATED) return;
     const component = owners.componentOf(owner);
