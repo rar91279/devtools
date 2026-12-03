@@ -53,7 +53,8 @@ function methodOwner(obj: any, method: string): any {
   return undefined;
 }
 
-const isListenerBinding = (b: any): boolean => typeof b?.handleEvent === 'function' && typeof b.targetEvent === 'string' && 'ast' in b;
+// ListenerBinding, and @aurelia/state's StateDispatchBinding (click.dispatch), which has no targetEvent
+const isEventBinding = (b: any): boolean => typeof b?.handleEvent === 'function' && 'ast' in b;
 
 function wrapOnce(proto: any, method: string, wrap: (orig: (...args: any[]) => any) => (...args: any[]) => any): void {
   const marks: Set<string> = Object.prototype.hasOwnProperty.call(proto, MARK) ? proto[MARK] : (proto[MARK] = new Set());
@@ -65,7 +66,7 @@ function wrapOnce(proto: any, method: string, wrap: (orig: (...args: any[]) => a
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...ALL_LAYERS], bufferSize: 500 };
   const on = { events: false, bus: false, lifecycle: false, nav: false, busOrNav: false };
-  const patched = { events: false, bus: false, lifecycle: false, nav: false };
+  const patched = { bus: false, lifecycle: false, nav: false };
   let rows: TimelineRow[] = [];
   let seq = 0;
   let dropped = 0;
@@ -165,7 +166,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const patchEvents = () => {
     for (const c of bindingControllers()) {
       for (const b of c.bindings ?? []) {
-        const proto = deps.protoOf(b, 'ListenerBinding') ?? (isListenerBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
+        const proto = deps.protoOf(b, 'ListenerBinding') ?? (isEventBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
         if (!proto) continue;
         wrapOnce(proto, 'handleEvent', (orig) => function (this: any, event: any) {
           if (!on.events) return orig.apply(this, arguments as any);
@@ -178,10 +179,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
             throw error;
           }
         });
-        return true;
       }
     }
-    return false;
   };
 
   const patchBus = () => {
@@ -249,7 +248,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const ensurePatches = (flags: typeof on, version: 1 | 2 | null) => {
     if (version === 2) {
-      if (flags.events && !patched.events) patched.events = patchEvents();
+      // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
+      if (flags.events) patchEvents();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
       if (flags.lifecycle && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1 && flags.nav && !patched.nav) {

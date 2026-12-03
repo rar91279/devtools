@@ -436,3 +436,45 @@ describe('timeline recorder: minified class names', () => {
     expect(s.rows().map((r) => r.layer)).toEqual(['events', 'event-bus', 'lifecycle']);
   });
 });
+
+describe('timeline recorder: click.dispatch', () => {
+  // Shaped like @aurelia/state's StateDispatchBinding: no targetEvent or target, mangled fields
+  const dispatchBinding = (button: HTMLElement) => {
+    class StateDispatchBinding {
+      constructor(public J: any, public ast: any = { name: 'dispatch' }, public N = 'click') {}
+      handleEvent(_event: any) {
+        return 'dispatched';
+      }
+    }
+    return new StateDispatchBinding(button);
+  };
+
+  it('records a click on a state dispatch binding next to a listener binding', () => {
+    const s = setup();
+    const panel = new s.Controller('customElement', 'store-panel', s.root);
+    const button = document.createElement('button');
+    button.className = 'store-add-btn';
+    const dispatch = dispatchBinding(button);
+    panel.bindings = [dispatch];
+    s.controllers.push(panel);
+    s.ids.set(panel, 'aui-9');
+    s.record(['events']);
+    s.binding.handleEvent(click(s.button));
+    expect(dispatch.handleEvent({ ...click(button), currentTarget: button })).toBe('dispatched');
+    expect(s.rows()).toHaveLength(2);
+    expect(s.rows()[1]).toMatchObject({ layer: 'events', title: 'click', componentName: 'store-panel', componentId: 'aui-9' });
+    expect(s.rows()[1].detail).toMatchObject({ target: 'button.store-add-btn', handler: 'dispatch($event)' });
+  });
+
+  it('patches a dispatch binding that appears after recording started', () => {
+    const s = setup();
+    s.record(['events']);
+    const panel = new s.Controller('customElement', 'store-panel', s.root);
+    const dispatch = dispatchBinding(document.createElement('button'));
+    panel.bindings = [dispatch];
+    s.controllers.push(panel);
+    s.timeline.onTreeChanged();
+    dispatch.handleEvent(click());
+    expect(s.rows().map((r) => r.componentName)).toEqual(['store-panel']);
+  });
+});
