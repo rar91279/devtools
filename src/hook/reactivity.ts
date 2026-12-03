@@ -16,9 +16,23 @@ export function templateBindingIds(bindings: unknown[]): Map<unknown, string> {
   return ids;
 }
 
+const isTextNode = (target: unknown): boolean => (target as Node | null)?.nodeType === 3;
+
+/** What a binding writes to: property, attribute (`class.x` / `style.x`), event, text node or ref; falls back to the binding class. */
+export function bindingTarget(binding: Obj, type?: TemplateBinding['type']): string {
+  const { targetAttribute, targetProperty, targetEvent } = binding;
+  if (targetAttribute === 'class' || targetAttribute === 'style') return targetProperty ? `${targetAttribute}.${targetProperty}` : targetAttribute;
+  if (targetEvent) return targetEvent;
+  if (type === 'ref' || targetProperty === '$ref') return 'ref';
+  if (targetProperty || targetAttribute) return targetProperty || targetAttribute;
+  if (isTextNode(binding.target)) return 'text';
+  const name: unknown = binding.constructor?.name;
+  return typeof name === 'string' && name.endsWith('Binding') && name !== 'Binding' ? name.slice(0, -'Binding'.length).toLowerCase() : 'binding';
+}
+
 export function classifyBinding(binding: Obj, ast: Obj): TemplateBinding['type'] {
   const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name) || 'unknown';
-  if (kind === 'Interpolation' || kind === 'InterpolationBinding') return 'interpolation';
+  if (kind === 'Interpolation' || kind === 'InterpolationBinding' || isTextNode(binding.target)) return 'interpolation';
   if (binding.targetEvent || kind === 'ListenerBinding' || kind === 'Listener') return 'listener';
   if (kind === 'RefBinding' || binding.targetProperty === '$ref') return 'ref';
   if (kind === 'LetBinding') return 'let';

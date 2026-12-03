@@ -109,10 +109,10 @@ const BINDING_TYPE_LABELS: Record<string, string> = {
 
 const BINDING_MODE_LABELS: Record<string, string> = {
   oneTime: 'one-time',
-  toView: '→',
-  fromView: '←',
-  twoWay: '↔',
-  default: '→',
+  toView: '←',
+  fromView: '→',
+  twoWay: '⇄',
+  default: '←',
 };
 
 const BINDING_MODE_CLASSES: Record<string, string> = {
@@ -758,7 +758,8 @@ export class InspectorView {
     return BINDING_TYPE_LABELS[type] ?? type;
   }
 
-  bindingModeLabel(mode: string | undefined): string {
+  bindingModeLabel(mode: string | undefined, type?: string): string {
+    if (type === 'listener') return '→';
     return BINDING_MODE_LABELS[mode ?? 'default'] ?? BINDING_MODE_LABELS.default;
   }
 

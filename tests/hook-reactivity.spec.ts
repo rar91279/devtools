@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { install } from '@/hook/install';
-import { buildReactivity, classifyBinding, templateBindingIds } from '@/hook/reactivity';
+import { buildReactivity, bindingTarget, classifyBinding, templateBindingIds } from '@/hook/reactivity';
 import type { ReactivitySnapshot } from '@/shared/types';
 
 const scope = (name: string) => ({ $kind: 'AccessScope', name, ancestor: 0 });
@@ -58,6 +58,20 @@ describe('templateBindingIds', () => {
     expect(classifyBinding({ targetAttribute: 'class' }, scope('a'))).toBe('attribute');
     expect(classifyBinding({ targetProperty: '$ref' }, scope('a'))).toBe('ref');
     expect(classifyBinding({}, scope('a'))).toBe('property');
+    expect(classifyBinding({ target: document.createTextNode('') }, scope('email'))).toBe('interpolation');
+  });
+
+  it('names the target of every binding kind and never says unknown', () => {
+    class SpreadValueBinding {}
+    expect(bindingTarget({ targetProperty: 'email' })).toBe('email');
+    expect(bindingTarget({ targetAttribute: 'aria-label', targetProperty: 'aria-label' })).toBe('aria-label');
+    expect(bindingTarget({ targetAttribute: 'class', targetProperty: 'active' })).toBe('class.active');
+    expect(bindingTarget({ targetAttribute: 'style', targetProperty: 'color' })).toBe('style.color');
+    expect(bindingTarget({ targetEvent: 'click' })).toBe('click');
+    expect(bindingTarget({ target: document.createTextNode('') })).toBe('text');
+    expect(bindingTarget({ target: document.createElement('input') }, 'ref')).toBe('ref');
+    expect(bindingTarget(new SpreadValueBinding())).toBe('spreadvalue');
+    expect(bindingTarget({})).toBe('binding');
   });
 });
 

@@ -5,7 +5,7 @@ import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance } 
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
-import { bindingAst, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
+import { bindingAst, bindingTarget, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import type { ContentToPageMessage, MessagingGroup, RouteSourceTarget } from '../shared/types';
 import { createStream } from './stream';
@@ -1661,7 +1661,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           }
         } catch {}
 
-        const target = binding.targetProperty || binding.targetEvent || binding.targetAttribute || 'unknown';
+        const target = bindingTarget(binding, type);
 
         bindings.push({
           id,

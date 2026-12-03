@@ -80,3 +80,14 @@ The copy button of an object, array, Map or Set row SHALL copy pretty-printed JS
 #### Scenario: Getters are not run
 - **WHEN** a collapsed object has a getter property
 - **THEN** the preview omits that property and the getter is not called
+
+### Requirement: Template binding targets
+Each binding row in the Template section SHALL name the binding's real target and SHALL NOT show `unknown`: the target property (property, interpolation part and let bindings), the attribute (`class.<name>` and `style.<name>` for class and style bindings), the event name for listeners, `text` for a `${…}` content binding in a text node (classified as interpolation), `ref` for ref bindings, and otherwise the binding class name without `Binding`, lowercased, or `binding`. The mode arrow SHALL read from the target's side: `←` to view (also the default), `→` from view, `⇄` two-way, and `→` for listeners (event to handler).
+
+#### Scenario: Content binding
+- **WHEN** `user-card` renders `${email}` in a text node
+- **THEN** its binding row shows kind `${}`, target `text`, arrow `←` and expression `email`
+
+#### Scenario: Fixture has no unknown targets
+- **WHEN** the template snapshot of every fixture component is read on the dev and production builds
+- **THEN** no binding target is `unknown`

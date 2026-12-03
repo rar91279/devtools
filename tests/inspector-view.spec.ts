@@ -229,10 +229,11 @@ describe('InspectorView', () => {
       expect(view.bindingTypeLabel('listener')).toBe('event');
       expect(view.bindingTypeLabel('custom')).toBe('custom');
       expect(view.bindingModeLabel('oneTime')).toBe('one-time');
-      expect(view.bindingModeLabel('toView')).toBe('→');
-      expect(view.bindingModeLabel('fromView')).toBe('←');
-      expect(view.bindingModeLabel('twoWay')).toBe('↔');
-      expect(view.bindingModeLabel(undefined)).toBe('→');
+      expect(view.bindingModeLabel('toView')).toBe('←');
+      expect(view.bindingModeLabel('fromView')).toBe('→');
+      expect(view.bindingModeLabel('twoWay')).toBe('⇄');
+      expect(view.bindingModeLabel(undefined)).toBe('←');
+      expect(view.bindingModeLabel(undefined, 'listener')).toBe('→');
       expect(view.bindingModeClass('twoWay')).toBe('mode-two-way');
       expect(view.bindingModeClass('bogus')).toBe('mode-default');
     });
