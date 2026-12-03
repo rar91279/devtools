@@ -35,7 +35,6 @@ test.describe('Aurelia 1 hook', () => {
   });
 
   test('popup copy also names the Aurelia panel', async ({ context, extensionId }) => {
-    test.fail(true, 'defect: enabled-v1.html names only the Elements side pane, not the Aurelia panel (PO decision 7)');
     const popup = await getExtensionPopup(context, extensionId, 'popups/enabled-v1.html');
     await expect(popup.locator('p')).toContainText('Aurelia panel', { timeout: 1000 });
   });
@@ -60,7 +59,6 @@ test.describe('Aurelia 1 hook', () => {
   });
 
   test('the tree has the app root at the top', async ({ context }) => {
-    test.fail(true, 'defect: the v1 DOM-scan tree has no app root; route-href and router-view become top-level rows');
     const page = await context.newPage();
     await openV1(page);
     const snapshot = (await hook(page, 'getComponentTreeV2')) as ComponentTreeSnapshot;

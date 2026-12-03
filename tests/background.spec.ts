@@ -44,3 +44,11 @@ describe('background action updates', () => {
     expect(chrome.action.setPopup).not.toHaveBeenCalled();
   });
 });
+
+describe('detected popups', () => {
+  it('point Aurelia 1 users to the Aurelia panel as well as the Elements pane', async () => {
+    const html = await Bun.file(`${import.meta.dir}/../src/popups/enabled-v1.html`).text();
+    expect(html).toContain('Aurelia panel');
+    expect(html).toContain('Elements');
+  });
+});
