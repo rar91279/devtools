@@ -116,7 +116,7 @@ describe('StoreTab view model', () => {
       expect(tab.multipleStores).toBe(false);
       expect(tab.storeName).toBe('default');
       expect(tab.logLabel).toBe('Actions for store default');
-      expect(options().map((row) => [row.index, row.label])).toEqual([[0, '@init'], [1, 'increment'], [2, 'increment']]);
+      expect(options().map((row) => [row.index, row.label])).toEqual([[2, 'increment'], [1, 'increment'], [0, '@init']]);
       expect(options()[1].time).toMatch(/^\d\d:\d\d:\d\d\.\d$/);
     });
 
@@ -141,7 +141,7 @@ describe('StoreTab view model', () => {
     it('follows the head when the current row is selected', async () => {
       await start();
       shell.push([rec(3, 'add', { count: 3 })]);
-      expect(options().map((row) => row.index)).toEqual([0, 1, 2, 3]);
+      expect(options().map((row) => row.index)).toEqual([3, 2, 1, 0]);
       expect(tab.selectedIndex).toBe(3);
       expect(tab.currentIndex).toBe(3);
       expect(announcer.message).toBe('2 actions');
@@ -165,7 +165,7 @@ describe('StoreTab view model', () => {
       shell.push([rec(5, 'add', {})]);
       expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['2 actions not recorded']);
       shell.push([rec(6, 'add', {})], 4);
-      expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['2 actions not recorded', '4 actions not recorded']);
+      expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['4 actions not recorded', '2 actions not recorded']);
     });
 
     it('shows a branch divider when a new action arrives after a jump back', async () => {
@@ -175,7 +175,7 @@ describe('StoreTab view model', () => {
       await tab.jump();
       shell.push([rec(3, 'add', {})]);
       const labels = tab.rows.map((row) => row.label);
-      expect(labels).toEqual(['@init', 'increment', 'increment', 'Branch: later actions were on the previous timeline', 'add']);
+      expect(labels).toEqual(['add', 'Branch: later actions were on the previous timeline', 'increment', 'increment', '@init']);
       expect(tab.currentIndex).toBe(3);
     });
   });
@@ -191,7 +191,7 @@ describe('StoreTab view model', () => {
       expect(host.getStoreSnapshot).toHaveBeenCalledTimes(2);
       expect(options().map((row) => row.label)).toEqual(['@init']);
       shell.push([rec(1, 'addItem', { count: 0 })]);
-      expect(options().map((row) => row.label)).toEqual(['@init', 'addItem']);
+      expect(options().map((row) => row.label)).toEqual(['addItem', '@init']);
       expect(tab.rows.some((row) => !row.isOption)).toBe(false);
     });
 
@@ -451,19 +451,19 @@ describe('StoreTab view model', () => {
     it('moves the selection with arrows, Home, End and pages', async () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: Array.from({ length: 30 }, (_, i) => rec(i, i ? 'a' : '@init', { i })), currentIndex: 29 }));
       await start();
-      tab.select(0);
+      tab.select(29);
       tab.onLogKeydown(key('ArrowDown'));
-      expect(tab.selectedIndex).toBe(1);
+      expect(tab.selectedIndex).toBe(28);
       tab.onLogKeydown(key('End'));
-      expect(tab.selectedIndex).toBe(29);
-      tab.onLogKeydown(key('ArrowUp'));
-      expect(tab.selectedIndex).toBe(28);
-      tab.onLogKeydown(key('PageUp'));
-      expect(tab.selectedIndex).toBe(18);
-      tab.onLogKeydown(key('PageDown'));
-      expect(tab.selectedIndex).toBe(28);
-      tab.onLogKeydown(key('Home'));
       expect(tab.selectedIndex).toBe(0);
+      tab.onLogKeydown(key('ArrowUp'));
+      expect(tab.selectedIndex).toBe(1);
+      tab.onLogKeydown(key('PageUp'));
+      expect(tab.selectedIndex).toBe(11);
+      tab.onLogKeydown(key('PageDown'));
+      expect(tab.selectedIndex).toBe(1);
+      tab.onLogKeydown(key('Home'));
+      expect(tab.selectedIndex).toBe(29);
     });
 
     it('jumps on Enter', async () => {
@@ -520,8 +520,8 @@ describe('StoreTab rendered', () => {
     const opts = [...root.querySelectorAll('[role="option"]')];
     expect(opts).toHaveLength(3);
     expect(root.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1);
-    expect(opts.map((o) => o.getAttribute('aria-current'))).toEqual([null, null, 'true']);
-    expect(opts[2].getAttribute('aria-selected')).toBe('true');
+    expect(opts.map((o) => o.getAttribute('aria-current'))).toEqual(['true', null, null]);
+    expect(opts[0].getAttribute('aria-selected')).toBe('true');
     expect(root.textContent).toContain('Store: default');
     expect(root.querySelector('select')).toBeNull();
     await stop(true);

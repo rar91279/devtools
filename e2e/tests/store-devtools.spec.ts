@@ -32,13 +32,13 @@ test.describe('Store tab in real DevTools', () => {
     await expect.poll(() => labels(panel)).toEqual(['@init']);
 
     await app.locator('.store-add-btn').click();
-    await expect.poll(() => labels(panel)).toEqual(['@init', 'addItem']);
+    await expect.poll(() => labels(panel)).toEqual(['addItem', '@init']);
 
     await app.reload();
     await expect(app.locator('.store-count')).toHaveText('0');
     await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
     await app.locator('.store-increment-btn').click();
-    await expect.poll(() => labels(panel)).toEqual(['@init', 'increment']);
+    await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
     panel.close();
   });
 });

@@ -172,7 +172,7 @@ export class StoreTab {
         time: formatTimestamp(record.t).slice(0, 10),
       });
     }
-    return rows;
+    return rows.reverse();
   }
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
@@ -422,7 +422,7 @@ export class StoreTab {
   // Keyboard
 
   onLogKeydown(event: KeyboardEvent): boolean {
-    const indices = this.records.map((record) => record.index);
+    const indices = this.records.map((record) => record.index).reverse();
     const at = indices.indexOf(this.selectedIndex);
     const step = Math.floor((this.log?.clientHeight ?? 0) / ROW_HEIGHT) || PAGE_ROWS;
     const moves: Record<string, number> = {

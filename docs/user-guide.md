@@ -460,7 +460,8 @@ The Store tab shows `@aurelia/state` stores (Aurelia 2).
 
 - Pick a store when the app has more than one.
 - The action log lists every action dispatched since DevTools attached, with
-  its index and time. The right pane shows the state after the selected
+  its index and time. The newest action is on top and the initial state
+  (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
   action, read-only, and the action's payload. The row marked `*` is the
   page's current state.
 - **Jump to state** (button, Enter or double-click on a row) sets the page to

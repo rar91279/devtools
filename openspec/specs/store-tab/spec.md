@@ -29,11 +29,11 @@ The tab SHALL select `default` when present, else the first store. With more tha
 - **THEN** the host is asked for the `cart` snapshot and the log is labelled "Actions for store cart"
 
 ### Requirement: Action log rows
-The log SHALL show one row per recorded action in index order: index, action label and local time (`HH:MM:SS.s`). Row 0 SHALL be `@init`, or `@attached` when `timeTravel` is `false`. The label SHALL be `action.type` when it is a string, else `action.name`, else the action itself when it is a string, else the formatted value.
+The log SHALL show one row per recorded action, newest first, so row 0 is at the bottom: index, action label and local time (`HH:MM:SS.s`). Row 0 SHALL be `@init`, or `@attached` when `timeTravel` is `false`. The label SHALL be `action.type` when it is a string, else `action.name`, else the action itself when it is a string, else the formatted value.
 
 #### Scenario: Two actions in the fixture
 - **WHEN** the snapshot has `@init` and two fixture actions
-- **THEN** the listbox has three `option` rows, in order `@init` and the two action types, each with a time
+- **THEN** the listbox has three `option` rows, in order the second action, the first action and `@init`, each with a time
 
 #### Scenario: Label rules
 - **WHEN** actions are `{ type: 'add' }`, `{ name: 'toggle' }`, `'reset'` and `{ value: 1 }`
@@ -174,11 +174,11 @@ A `{ error }` result SHALL show an inline notice with `role="alert"`, the messag
 - **THEN** the snapshot is requested again
 
 ### Requirement: Keyboard
-The action log SHALL be a single tab stop with roving tabindex. Up/Down SHALL move the selection, Home/End SHALL go to the first/last row, PageUp/PageDown SHALL move by one visible page, and Enter SHALL jump. Shortcuts SHALL apply only while focus is inside the Store tab.
+The action log SHALL be a single tab stop with roving tabindex. Down SHALL move to the next older row and Up to the next newer one, Home SHALL select the newest row and End row 0, PageUp/PageDown SHALL move by one visible page, and Enter SHALL jump. Shortcuts SHALL apply only while focus is inside the Store tab.
 
 #### Scenario: Arrow navigation
-- **WHEN** row 0 is focused and the user presses Down then End
-- **THEN** row 1 and then the last row become selected, and exactly one `option` has `tabindex="0"`
+- **WHEN** the newest row (index 2) is focused and the user presses Down then End
+- **THEN** row 1 and then row 0 become selected, and exactly one `option` has `tabindex="0"`
 
 #### Scenario: Shortcut scope
 - **WHEN** focus is outside the Store tab and the user presses Shift+R

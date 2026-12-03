@@ -123,7 +123,7 @@ test.describe('Store tab', () => {
     await expect(log(panel).getByRole('option')).toHaveCount(2);
     await clickInPage(app, '.store-add-btn');
     await expect(log(panel).getByRole('option')).toHaveCount(3);
-    await expect(log(panel).getByRole('option').nth(2)).toHaveAttribute('aria-current', 'true');
+    await expect(log(panel).getByRole('option').nth(0)).toHaveAttribute('aria-current', 'true');
     await storeTab(panel).getByRole('button', { name: 'Toggle items' }).click();
     await expect(storeTab(panel).locator('.property-row')).toContainText(['items', '0']);
     await app.close();
@@ -143,7 +143,7 @@ test.describe('Store tab', () => {
     await expect(log(panel).getByRole('option').nth(1)).toHaveAttribute('aria-current', 'true');
     await storeTab(panel).getByRole('button', { name: 'Reset' }).click();
     await expect(app.locator('.store-count')).toHaveText('0');
-    await expect(log(panel).getByRole('option').nth(0)).toHaveAttribute('aria-current', 'true');
+    await expect(log(panel).getByRole('option').nth(2)).toHaveAttribute('aria-current', 'true');
     await app.close();
     await panel.close();
   });
@@ -208,18 +208,18 @@ test.describe('Store acceptance on the production fixture', () => {
     await expect(storeTab(panel)).toContainText('No actions yet. Dispatch an action in the page.');
     await dispatchTwo(app, panel);
     await expect(storeTab(panel)).not.toContainText('No actions yet');
-    await expect(log(panel).locator('.store-label')).toHaveText(['@init', 'increment', 'addItem']);
-    await expect(log(panel).locator('.store-index')).toHaveText(['0', '1', '2']);
+    await expect(log(panel).locator('.store-label')).toHaveText(['addItem', 'increment', '@init']);
+    await expect(log(panel).locator('.store-index')).toHaveText(['2', '1', '0']);
     for (const time of await log(panel).locator('.store-time').allTextContents()) {
       expect(time).toMatch(/^\d{2}:\d{2}:\d{2}\.\d$/);
     }
-    await options(panel).nth(0).click();
+    await options(panel).nth(2).click();
     await expect(stateRow(panel, 'count')).toContainText('0');
     await options(panel).nth(1).click();
     await expect(stateRow(panel, 'count')).toContainText('1');
     await expect(storeTab(panel).locator('.property-row input, .property-row [contenteditable="true"]')).toHaveCount(0);
-    await expect(options(panel).nth(2)).toHaveAttribute('aria-current', 'true');
-    await expect(options(panel).nth(2)).toHaveAttribute('aria-label', /current state/);
+    await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
+    await expect(options(panel).nth(0)).toHaveAttribute('aria-label', /current state/);
     await app.close();
     await panel.close();
   });
@@ -228,28 +228,28 @@ test.describe('Store acceptance on the production fixture', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
-    await expect(options(panel).nth(2)).toHaveAttribute('tabindex', '0');
-    await options(panel).nth(2).focus();
-    await panel.keyboard.press('ArrowUp');
+    await expect(options(panel).nth(0)).toHaveAttribute('tabindex', '0');
+    await options(panel).nth(0).focus();
+    await panel.keyboard.press('ArrowDown');
     await expect(options(panel).nth(1)).toBeFocused();
     await expect(log(panel).locator('[role="option"][tabindex="0"]')).toHaveCount(1);
     await panel.keyboard.press('Enter');
     await expect(app.locator('.store-count')).toHaveText('1');
     await expect(app.locator('.store-items li')).toHaveCount(0);
     await expect(options(panel).nth(1)).toHaveAttribute('aria-current', 'true');
-    await expect(options(panel).nth(2)).toHaveAttribute('aria-label', /after current state/);
+    await expect(options(panel).nth(0)).toHaveAttribute('aria-label', /after current state/);
     await expect(storeTab(panel).getByRole('button', { name: 'Jump to state' })).toHaveCount(0);
 
     await clickInPage(app, '.store-increment-btn');
     await expect(options(panel)).toHaveCount(4);
     await expect(app.locator('.store-count')).toHaveText('2');
     await expect(storeTab(panel)).toContainText('Branch: later actions were on the previous timeline');
-    await expect(options(panel).nth(3)).toHaveAttribute('aria-current', 'true');
+    await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
 
-    await options(panel).nth(3).focus();
+    await options(panel).nth(0).focus();
     await panel.keyboard.press('Shift+R');
     await expect(app.locator('.store-count')).toHaveText('0');
-    await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
+    await expect(options(panel).nth(3)).toHaveAttribute('aria-current', 'true');
     await expect(options(panel)).toHaveCount(4);
     await app.close();
     await panel.close();
