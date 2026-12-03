@@ -48,8 +48,8 @@ Prerequisites: `aurelia-panel-shell` and `controller-component-tree` are applied
 
 ## 8. UI: inspector header actions
 
-- [ ] 8.1 Write failing unit tests for `<inspector-view>`: `[<>]` and `[{}]` titles/aria-labels/`aria-keyshortcuts`; click calls `revealInElements(id)` / `openInSources(id)` after `highlight(null)`; in-flight sets `aria-disabled` and blocks a second eval; `false` or a `HookCallError` (checked with `isHookCallError`) render `.notice-error` `role=alert` that clears on next selection; v1 component or missing `getComponentType` -> `[{}]` `aria-disabled` and focusable, no eval on click or Alt+O; stale component -> both `aria-disabled`; narrow layout shows both in a `role=menu` overflow
-- [ ] 8.2 Implement in `src/sidebar/components/inspector-view.{ts,html}` and replace the sidebar's old `revealInElements()` call; verify 8.1 passes (acceptance 5)
+- [x] 8.1 Write failing unit tests for `<inspector-view>`: `[<>]` and `[{}]` titles/aria-labels/`aria-keyshortcuts`; click calls `revealInElements(id)` / `openInSources(id)` after `highlight(null)`; in-flight sets `aria-disabled` and blocks a second eval; `false` or a `HookCallError` (checked with `isHookCallError`) render `.notice-error` `role=alert` that clears on next selection; v1 component or missing `getComponentType` -> `[{}]` `aria-disabled` and focusable, no eval on click or Alt+O; stale component -> both `aria-disabled`; narrow layout shows both in a `role=menu` overflow
+- [x] 8.2 Implement in `src/sidebar/components/inspector-view.{ts,html}` and replace the sidebar's old `revealInElements()` call; verify 8.1 passes (acceptance 5)
 
 ## 9. Integration checks
 

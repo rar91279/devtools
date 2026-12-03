@@ -1,5 +1,6 @@
 import { bindable, INode, resolve } from 'aurelia';
 import { IDebugHost } from '../di';
+import { IHighlightService } from '../highlight-service';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import { formatExpandedValue, serializeProperties } from '../format';
 import { PREF_SECTIONS, readPref, writePref } from '../preferences';
@@ -39,6 +40,9 @@ export interface SnapshotRow {
   key: string;
   value: string;
 }
+
+type NavAction = 'reveal' | 'open';
+const NAV_ERRORS: Record<NavAction, string> = { reveal: 'Could not reveal in Elements', open: 'Could not open in Sources' };
 
 const COPIED_FEEDBACK_MS = 1500;
 const EXPRESSION_HISTORY_LIMIT = 10;
@@ -127,11 +131,15 @@ export class InspectorView {
   @bindable compact = false;
   @bindable liveNotice: string | null = null;
   @bindable readonly = false;
+  @bindable aureliaVersion: number | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   sectionErrors: Record<LoadedSection, string | null> = emptyErrors();
   isLoading = false;
   isMoreOpen = false;
+  navBusy: NavAction | null = null;
+  navError: string | null = null;
+  moreButton: HTMLButtonElement | null = null;
 
   lifecycleHooks: LifecycleHooksSnapshot | null = null;
   computedProperties: ComputedPropertyInfo[] = [];
@@ -153,10 +161,19 @@ export class InspectorView {
   isExportCopied = false;
 
   private readonly debugHost = resolve(IDebugHost);
+  private readonly highlighter = resolve(IHighlightService);
+  private readonly onShortcut = (event: KeyboardEvent) => {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !this.component) return;
+    if (event.code === 'KeyE') void this.revealInElements();
+    else if (event.code === 'KeyO') void this.openInSources();
+    else return;
+    event.preventDefault();
+  };
   private readonly host = resolve(INode) as HTMLElement;
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
 
   componentChanged(): void {
+    this.navError = null;
     this.isMoreOpen = false;
     this.loadEnhancedInfo();
   }
@@ -165,7 +182,12 @@ export class InspectorView {
     if (this.component) this.loadEnhancedInfo();
   }
 
+  attached(): void {
+    window.addEventListener('keydown', this.onShortcut);
+  }
+
   detaching(): void {
+    window.removeEventListener('keydown', this.onShortcut);
     if (this.exportCopiedTimer) clearTimeout(this.exportCopiedTimer);
     this.exportCopiedTimer = null;
   }
@@ -569,10 +591,60 @@ export class InspectorView {
     }, COPIED_FEEDBACK_MS);
   }
 
-  revealInElements(): void {
+  // Source navigation: Reveal in Elements and Open in Sources, both by component id
+
+  get revealUnavailable(): boolean {
+    return this.readonly;
+  }
+
+  get openUnavailable(): boolean {
+    return this.readonly || this.aureliaVersion === 1;
+  }
+
+  get revealDisabled(): 'true' | null {
+    return this.revealUnavailable || this.navBusy === 'reveal' ? 'true' : null;
+  }
+
+  get openDisabled(): 'true' | null {
+    return this.openUnavailable || this.navBusy === 'open' ? 'true' : null;
+  }
+
+  get revealTitle(): string {
+    return this.readonly ? 'Component was detached' : 'Reveal in Elements (Alt+E)';
+  }
+
+  get openTitle(): string {
+    if (this.aureliaVersion === 1) return 'Open in Sources is not available for Aurelia 1';
+    return this.readonly ? 'Component was detached' : 'Open in Sources (Alt+O)';
+  }
+
+  revealInElements(): Promise<void> {
+    return this.navigate('reveal');
+  }
+
+  openInSources(): Promise<void> {
+    return this.navigate('open');
+  }
+
+  onMenuKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    this.isMoreOpen = false;
+    this.moreButton?.focus();
+  }
+
+  private async navigate(action: NavAction): Promise<void> {
     this.isMoreOpen = false;
     const id = this.componentKey;
-    if (!id) return;
-    void this.debugHost.revealInElements(id);
+    const unavailable = action === 'reveal' ? this.revealUnavailable : this.openUnavailable;
+    if (!id || unavailable || this.navBusy) return;
+    this.navBusy = action;
+    this.navError = null;
+    this.highlighter.clear();
+    const result = await (action === 'reveal' ? this.debugHost.revealInElements(id) : this.debugHost.openInSources(id));
+    this.navBusy = null;
+    if (result === true || id !== this.componentKey) return;
+    const label = NAV_ERRORS[action];
+    this.navError = isHookCallError(result) ? `${label}: ${result.error}` : label;
   }
 }

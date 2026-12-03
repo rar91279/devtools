@@ -222,6 +222,13 @@ p {
   background: var(--bg-selected);
 }
 
+.icon-btn[aria-disabled="true"],
+.more-item[aria-disabled="true"] {
+  color: var(--text-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
 .icon-btn.copied,
 .row-action.copied {
   color: var(--ok);
