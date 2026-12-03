@@ -17,8 +17,15 @@
     ></user-card>
   </section>
 
+  <section class="extras">
+    <plain-note></plain-note>
+    <toggled-panel if.bind="showPanel"></toggled-panel>
+    <shadow-card></shadow-card>
+  </section>
+
   <section class="controls">
     <button class="increment-btn" click.trigger="increment()">Increment Main</button>
     <button class="add-user-btn" click.trigger="addUser()">Add User</button>
+    <button class="toggle-panel-btn" click.trigger="togglePanel()">Toggle Panel</button>
   </section>
 </div>

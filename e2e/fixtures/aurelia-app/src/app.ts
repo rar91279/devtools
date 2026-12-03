@@ -7,6 +7,7 @@ export class App {
 
   message = 'Aurelia 2 E2E Test App';
   counter = 0;
+  showPanel = true;
 
   users = [
     { name: 'John Doe', email: 'john@example.com', role: 'admin' },
@@ -19,6 +20,10 @@ export class App {
 
   increment() {
     this.counter++;
+  }
+
+  togglePanel() {
+    this.showPanel = !this.showPanel;
   }
 
   addUser() {
