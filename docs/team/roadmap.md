@@ -108,7 +108,7 @@ Acceptance:
 
 | Item | Decision | Reason |
 |---|---|---|
-| Open component in external editor | Rejected | No source-file metadata at runtime. It would need a dev-server endpoint and plugin, which is outside the extension. "Open in Sources" (feature 4) covers most of the value. |
+| Open component in external editor | Reopened | No source-file metadata at runtime, so it depends on source maps. Now phase 2 of "Next: source navigation" below. |
 | Render/performance profiler (flame chart) | Deferred | Medium feasibility, and the task-queue internals are mangled. Lifecycle durations in the Timeline give a first signal. Revisit with `performance.mark` once the timeline is stable. |
 | Binding-update tracing ("why did this re-render") | Deferred | It patches hot paths (`PropertyBinding.updateTarget`) and needs a profiler-grade overhead budget. |
 | i18n / validation / dialog custom inspector tabs | Deferred | Medium feasibility, small audience. Better delivered through the plugin API than built in. |
@@ -153,3 +153,36 @@ Full analysis, mechanism list and rejections: [message-bus-analysis.md](message-
 7. `message-bus-tab` (P2, M): a "Messaging" panel tab listing, per app, the `IEventAggregator` channels and message types with their subscribers (name, Open in Sources, empty channels dimmed to expose leaks, framework `au:`/`i18n:` channels behind a toggle) and the `ISignaler` signals with their listening bindings, owning component and a Dispatch button. Aurelia 2 only. It reads public fields (`eventLookup`, `messageHandlers`, `signals`) and shares the binding-to-controller map with `update-highlighting`.
 
 Adopt-later: `@aurelia/state` subscriber count in the Store tab, Aurelia 1 `EventAggregator`/`BindingSignaler`, publishing a test message with a JSON payload. Rejected here: `@watch` and observer subscribers (owned by `reactivity-graph`), DOM listener bindings (already in the inspector Template section and the Timeline), lifecycle hooks and app tasks (not a bus).
+
+## Next: source navigation
+
+User feedback: in the Messaging tab, double-clicking a subscriber opens Sources, but it shows compiled code with no reference to the original class. Asked: "add to roadmap if fixable (link to project sources on hard drive maybe?)".
+
+Verdict: **fixable, and mostly not by the extension.** Every Open in Sources action calls the Command Line API `inspect(fn)` (`src/sidebar/sidebar-debug-host.ts`). For a function, DevTools fetches the target function's location and reveals it through its `Revealer` (`RuntimeModel.inspectRequested`, [devtools-frontend](https://github.com/ChromeDevTools/devtools-frontend/blob/main/front_end/core/sdk/RuntimeModel.ts)), and DevTools maps generated locations to original sources whenever a source map is loaded ([Chrome: source maps](https://developer.chrome.com/docs/devtools/javascript/source-maps)). The user saw the bundle because the inspected build ships no source map: Vite's `build.sourcemap` defaults to `false` ([Vite build options](https://vite.dev/config/build-options)), and our fixture is served as a production build. Nothing the extension does can recover an original class from minified code without a map.
+
+Options weighed:
+
+| Option | What it gives | Extension work | Verdict |
+|---|---|---|---|
+| (a) Source maps in the app | Open in Sources lands on the original `.ts` class and method, for every tab, through the existing `inspect()` call | none in product code; fixture `build.sourcemap: true` (in progress in parallel), a CDP probe that asserts the opened file and line, and user-guide text | **adopt now** (phase 1) |
+| (b) Chrome Automatic Workspace Folders | DevTools maps Sources to the project folder on disk and edits persist. The dev server serves `/.well-known/appspecific/com.chrome.devtools.json` with `workspace.root` (absolute path) and `workspace.uuid`; Chrome M135+, localhost origins only ([devtools-frontend docs](https://chromium.googlesource.com/devtools/devtools-frontend/+/main/docs/ecosystem/automatic_workspace_folders.md), [Chrome: automatic workspaces](https://developer.chrome.com/docs/devtools/automatic-workspaces)). For Vite, the `vite-plugin-devtools-json` plugin serves the file ([npm](https://npmjs.com/package/vite-plugin-devtools-json)) | none; it is app-side configuration. Document it, do not add the plugin to the fixture (no new dependencies) | **document** in phase 1 |
+| (c) "Open in editor" links | Jump to the file and line in the user's editor. VS Code documents `vscode://file/{full path}:line:column` ([VS Code CLI](https://code.visualstudio.com/docs/configure/command-line)). JetBrains has no documented stable URL: `localhost:63342/api/file/...` needs the IDE Remote Control plugin and "Allow unsigned requests" (forum reports only, [JetBrains support](https://intellij-support.jetbrains.com/hc/en-us/community/posts/12555740233618/comments/12594788613138)), so it would be a user-supplied URL template | M-L: (1) find the generated location of a function without `chrome.debugger` (no debugger permission): match `fn.toString()` against script contents from `chrome.devtools.inspectedWindow.getResources()`; (2) fetch the script's source map and decode it (hand-rolled VLQ, no dependency); (3) join the original path with a user-configured project root and an editor URL template (VS Code preset plus custom). `chrome.devtools.panels.openResource(url, line, column)` ([Chrome API](https://developer.chrome.com/docs/extensions/reference/api/devtools/panels)) can also open the original source URL in Sources directly | **later** (phase 2), only after phase 1 is verified and a user asks for editor jumps |
+| (d) Aurelia-specific hints | Guess the file from the custom element name (`user-detail` -> `user-detail.ts`) or search source-map `sources` for it | S on top of (c), but a guess: names collide and minified builds lose class names | **fold into phase 2** as a fallback when (c) cannot match a function, never on its own |
+
+`source-navigation` (P2):
+- **Phase 1** (S-M, adopt-next, first item of the deferred batch below). Fixture ships source maps; a new CDP probe in `e2e/helpers/devtools-cdp.ts` reads the file URL and line the Sources panel opened and asserts the original file for Messaging, Router and Components Open in Sources (this also closes the router-route-details backlog item). User guide: a Troubleshooting entry "Open in Sources shows compiled code" covering `build.sourcemap`, the DevTools "JavaScript source maps" setting, and Workspace folders. Product UI: at most a short hint linking that entry.
+- **Phase 2** (M-L, later). "Open in editor" with a setting for project root and editor URL template, source-map resolution in the devtools page, (d) as the fallback.
+- Risks: production apps often ship no maps or `hidden` maps, so phase 1 helps only dev and staging builds; `fn.toString()` matching fails for functions built at runtime and for identical bodies; editor URL schemes are user-configured and can open arbitrary local paths, so phase 2 links only to paths under the configured root; Workspace folders work on localhost only.
+
+## Next: deferred batch
+
+Every deferred, adopt-later and rejected-for-now item, triaged with value, effort, risk and a decision: [deferred-analysis.md](deferred-analysis.md). Build order:
+
+1. `source-navigation` phase 1 (S-M)
+2. `sidebar-search-controller-tree` (S-M)
+3. `tree-search-cycling` (S)
+4. `inspector-property-filter` (S)
+5. `message-bus-publish` (S)
+6. `maintenance-sweep` (S)
+
+Dropped and "later" items with their promotion triggers are listed in that file.
