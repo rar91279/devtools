@@ -113,6 +113,7 @@ export interface AureliaHooks {
     obj: IControllerInfo,
     property: Property
   ) => IControllerInfo;
+  copyValueForId?: (id: number) => string | null;
   getExpandedDebugValueForId?: (
     id: string
   ) => Pick<IControllerInfo, 'properties'>;

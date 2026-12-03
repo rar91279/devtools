@@ -69,7 +69,7 @@
             type="button"
             tabindex="-1"
             class="row-action ${copiedProperty === row.property ? 'copied' : ''}"
-            title="${copiedProperty === row.property ? 'Copied' : 'Copy value'}"
+            title="${copiedProperty === row.property ? copiedTitle : 'Copy value'}"
             aria-label="Copy ${row.property.name}"
             click.trigger="copyValue(row.property, $event)">
       <svg if.bind="copiedProperty !== row.property" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">

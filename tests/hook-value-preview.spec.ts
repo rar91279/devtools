@@ -39,4 +39,29 @@ describe('hook value preview', () => {
     const items = hooks.getExpandedDebugValueForId(row('users').debugId).properties;
     expect(items.find((p: any) => p.name === '1').value).toBe('{name: "User 7", role: "admin"}');
   });
+
+  it('previews Map entries and Set items with their contents', () => {
+    const ann = { name: 'Ann', age: 31 };
+    const el = component({ byName: new Map([['ann', ann]]), people: new Set([ann]) });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const row = (name: string) => info.properties.find((p: any) => p.name === name);
+
+    expect(row('byName').value).toBe('Map(1) {"ann" => {…}}');
+    expect(row('people').value).toBe('Set(1) {{…}}');
+    const entry = hooks.getExpandedDebugValueForId(row('byName').debugId).properties.find((p: any) => p.name === '[0]');
+    expect(entry.value).toBe('"ann" => {name: "Ann", age: 31}');
+    const item = hooks.getExpandedDebugValueForId(row('people').debugId).properties.find((p: any) => p.name === '[0]');
+    expect(item.value).toBe('{name: "Ann", age: 31}');
+  });
+
+  it('copies an object row as JSON with cycles marked', () => {
+    const owner: Record<string, unknown> = { name: 'Ann', tags: new Set(['a']) };
+    owner.self = owner;
+    const el = component({ owner });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const debugId = info.properties.find((p: any) => p.name === 'owner').debugId;
+
+    expect(JSON.parse(hooks.copyValueForId(debugId))).toEqual({ name: 'Ann', tags: ['a'], self: '[Circular]' });
+    expect(hooks.copyValueForId(-1)).toBeNull();
+  });
 });

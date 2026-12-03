@@ -65,11 +65,17 @@ Selecting a component (tree row in the panel, Elements `$0` or search result in 
 - **THEN** the inspector area shows the empty notice "Select a component in the tree or pick one on the page."
 
 ### Requirement: One-line previews of objects and arrays
-A collapsed object or array value SHALL show a console-style one-line preview of its first own data properties instead of a constructor name: class instances keep their class name as prefix, arrays show `Array(n)` before their items, nested objects and arrays show as `{…}` and `[…]`, and previews longer than 80 characters end in `…`. Building the preview SHALL NOT call getters and SHALL skip functions and `_`-prefixed keys, like the expanded view. The preview is display only: object and array rows stay non-editable.
+A collapsed object or array value SHALL show a console-style one-line preview of its first own data properties instead of a constructor name: class instances keep their class name as prefix, arrays show `Array(n)` before their items, nested objects and arrays show as `{…}` and `[…]`, and previews longer than 80 characters end in `…`. Maps show `Map(n) {key => value, …}` and Sets `Set(n) {item, …}`. The same preview SHALL be used at every depth: child rows of an expanded array or Set, and the value side of a Map entry row (`"ann" => {name: "Ann", …}`). Building the preview SHALL NOT call getters and SHALL skip functions and `_`-prefixed keys, like the expanded view; fields that Aurelia 2 (`$observers`) or Aurelia 1 (`__observers__`) turned into observed accessors SHALL be read from their observer, so bound objects do not preview as `{}`. The preview is display only: object and array rows stay non-editable.
+
+The copy button of an object, array, Map or Set row SHALL copy pretty-printed JSON built in the page (Maps as objects of their entries, Sets as arrays, functions as `ƒ name`, repeated objects as `"[Circular]"`, at most 1 MB). If the value cannot be serialised, it SHALL copy the preview and title the button "Copied preview (value cannot be serialised)".
 
 #### Scenario: Array of objects
 - **WHEN** a component has `users = [{ name: 'User 6', role: 'user' }, { name: 'User 7', role: 'admin' }]`
 - **THEN** the `users` row shows `Array(2) [{…}, {…}]` and, after expanding it, row `1` shows `{name: "User 7", role: "admin"}` without string quotes
+
+#### Scenario: Observed array items
+- **WHEN** the fixture `users` array is expanded after its items were bound in a template
+- **THEN** row `0` shows `{name: "…", …}` and copying it writes the user as JSON
 
 #### Scenario: Getters are not run
 - **WHEN** a collapsed object has a getter property

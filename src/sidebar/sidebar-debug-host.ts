@@ -280,6 +280,10 @@ export class SidebarDebugHost {
     );
   }
 
+  copyValue(debugId: number): Promise<string | null> {
+    return this.evalHook<string | null>('copyValueForId', debugId).then((r) => (typeof r === 'string' ? r : null));
+  }
+
   getExpandedValue(debugId: number): Promise<IControllerInfo | null> {
     return this.evalExpression<IControllerInfo | null>(
       `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getExpandedDebugValueForId(${JSON.stringify(debugId)})`,

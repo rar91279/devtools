@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { previewValue } from '@/shared/value-preview';
+import { previewValue, toJson } from '@/shared/value-preview';
 
 describe('previewValue', () => {
   it('lists the own data properties of a plain object', () => {
@@ -44,5 +44,36 @@ describe('previewValue', () => {
   it('survives objects whose reflection throws', () => {
     const hostile = new Proxy({}, { ownKeys() { throw new Error('no'); } });
     expect(previewValue(hostile)).toBe('{…}');
+  });
+
+  it('reads properties that Aurelia turned into observed accessors without running the getter', () => {
+    const get = mock(() => 'Ann');
+    const user: Record<string, unknown> = {};
+    Object.defineProperty(user, '$observers', { value: { name: { getValue: () => 'Ann' } } });
+    Object.defineProperty(user, 'name', { get, enumerable: true, configurable: true });
+    const v1: Record<string, unknown> = {};
+    Object.defineProperty(v1, '__observers__', { value: { age: { getValue: () => 31 } } });
+    Object.defineProperty(v1, 'age', { get, enumerable: true, configurable: true });
+    expect(previewValue(user)).toBe('{name: "Ann"}');
+    expect(previewValue(v1)).toBe('{age: 31}');
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('previews Maps and Sets like the console', () => {
+    expect(previewValue(new Map([['ann', 1]]))).toBe('Map(1) {"ann" => 1}');
+    expect(previewValue(new Set([1, 'a']))).toBe('Set(2) {1, "a"}');
+  });
+});
+
+describe('toJson', () => {
+  it('pretty-prints Maps as objects, Sets as arrays, cycles and functions as markers', () => {
+    const value: Record<string, unknown> = { map: new Map([['a', 1]]), set: new Set([2]), fn: function run() {} };
+    value.self = value;
+    expect(JSON.parse(toJson(value))).toEqual({ map: { a: 1 }, set: [2], fn: 'ƒ run', self: '[Circular]' });
+    expect(toJson([1])).toBe('[\n  1\n]');
+  });
+
+  it('stops at 1 MB', () => {
+    expect(toJson('x'.repeat(2_000_000)).length).toBeLessThanOrEqual(1_000_001);
   });
 });

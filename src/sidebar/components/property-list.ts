@@ -54,6 +54,7 @@ export class PropertyList implements ICustomElementViewModel {
   private readonly retryPairs = new WeakMap<Property, PropertyWatchState>();
 
   copiedProperty: Property | null = null;
+  copiedTitle = 'Copied';
   loggedProperty: Property | null = null;
   focusIndex = 0;
 
@@ -316,11 +317,13 @@ export class PropertyList implements ICustomElementViewModel {
 
   async copyValue(property: Property, event?: Event): Promise<void> {
     event?.stopPropagation();
+    const json = property.canExpand && property.debugId !== undefined ? await this.debugHost.copyValue(property.debugId) : undefined;
     try {
-      await navigator.clipboard.writeText(formatForClipboard(property.value));
+      await navigator.clipboard.writeText(json ?? formatForClipboard(property.value));
     } catch {
       return;
     }
+    this.copiedTitle = json === null ? 'Copied preview (value cannot be serialised)' : 'Copied';
     this.copiedProperty = property;
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.copiedTimer = setTimeout(() => {

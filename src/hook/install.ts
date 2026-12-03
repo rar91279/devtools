@@ -20,7 +20,7 @@ import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
 import * as messaging from './messaging';
-import { previewValue } from '../shared/value-preview';
+import { previewValue, toJson } from '../shared/value-preview';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -455,6 +455,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         customElementInfo,
         customAttributesInfo,
       };
+    },
+
+    copyValueForId(id) {
+      const entry = debugValueLookup[id];
+      if (!entry) return null;
+      try {
+        return toJson(entry.expandableValue ?? entry.value);
+      } catch {
+        return null;
+      }
     },
 
     getExpandedDebugValueForId(id) {
@@ -2472,41 +2482,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   }
 
   function formatPreview(value) {
-    if (value === null) return "null";
-    if (value === undefined) return "undefined";
-    if (value instanceof Node) {
-      return value.constructor?.name || "Node";
-    }
-    if (Array.isArray(value)) {
-      return `Array[${value.length}]`;
-    }
-    if (isMapLike(value)) {
-      return `Map(${value?.size ?? 0})`;
-    }
-    if (isSetLike(value)) {
-      return `Set(${value?.size ?? 0})`;
-    }
-
-    const type = typeof value;
-    switch (type) {
-      case "string":
-        return `"${value}"`;
-      case "number":
-      case "boolean":
-      case "bigint":
-        return String(value);
-      case "symbol":
-        return value.toString();
-      case "function":
-        return value.name ? `function ${value.name}` : "function";
-      case "object":
-        if (value && value.constructor && value.constructor.name) {
-          return value.constructor.name;
-        }
-        return "Object";
-      default:
-        return String(value);
-    }
+    if (value instanceof Node) return value.constructor?.name || "Node";
+    if (typeof value === "function") return value.name ? `function ${value.name}` : "function";
+    return previewValue(value);
   }
 
   function convertMapToDebugInfo(mapValue) {
@@ -2983,12 +2961,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       } else if (isMapLike(value)) {
         debugInfo.canExpand = true;
         debugInfo.type = "map";
-        debugInfo.value = `Map(${value?.size ?? 0})`;
+        debugInfo.value = previewValue(value);
         expandableValue = value;
       } else if (isSetLike(value)) {
         debugInfo.canExpand = true;
         debugInfo.type = "set";
-        debugInfo.value = `Set(${value?.size ?? 0})`;
+        debugInfo.value = previewValue(value);
         expandableValue = value;
       } else {
         debugInfo.type = typeof value;

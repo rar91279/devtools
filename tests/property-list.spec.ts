@@ -245,6 +245,31 @@ describe('PropertyList view model', () => {
     expect(list.isCopied(property)).toBe(false);
   });
 
+  it('copyValue asks the hook for JSON of expandable rows', async () => {
+    const writeText = mock().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    (debugHost as any).copyValue = mock().mockResolvedValue('{\n  "name": "Ann"\n}');
+    const property = prop({ value: '{name: "Ann"}', type: 'object', canExpand: true, debugId: 7 });
+
+    await list.copyValue(property);
+
+    expect((debugHost as any).copyValue).toHaveBeenCalledWith(7);
+    expect(writeText).toHaveBeenCalledWith('{\n  "name": "Ann"\n}');
+    expect(list.copiedTitle).toBe('Copied');
+  });
+
+  it('copyValue falls back to the preview when the value cannot be serialised', async () => {
+    const writeText = mock().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    (debugHost as any).copyValue = mock().mockResolvedValue(null);
+    const property = prop({ value: '{name: "Ann"}', type: 'object', canExpand: true, debugId: 7 });
+
+    await list.copyValue(property);
+
+    expect(writeText).toHaveBeenCalledWith('{name: "Ann"}');
+    expect(list.copiedTitle).toBe('Copied preview (value cannot be serialised)');
+  });
+
   it('copyValue swallows clipboard failures', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('denied')) }, configurable: true });
     const property = prop({ value: 'x', type: 'string' });

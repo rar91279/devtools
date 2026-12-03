@@ -231,9 +231,15 @@ edit.
 Rows with nested values have a disclosure arrow. A collapsed object or array
 shows a one-line preview of its first entries, like the Console does, for
 example `Array(3) [{…}, {…}, {…}]` or `User {name: "User 6", role: "user"}`.
+Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`. Rows inside an
+expanded array, Map or Set use the same preview, for example
+`0: {name: "Ann", age: 31}` or `[0]: "ann" => {name: "Ann", …}`.
 The preview never runs getters and is cut off with `…` after about 80
 characters. Each row has a copy button
-for its value. Up and Down move between rows.
+for its value. On objects, arrays, Maps and Sets it copies the value as
+formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
+If the value cannot be turned into JSON, the preview text is copied instead
+and the button says so. Up and Down move between rows.
 
 ### Watch and Break on change
 
