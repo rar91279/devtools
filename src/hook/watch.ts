@@ -10,6 +10,7 @@ export interface WatcherOptions {
 // Subscribes to the observers Aurelia already created in vm.$observers (bindables and template-bound properties)
 export function createWatcher({ getController, emit, sanitize, now = Date.now }: WatcherOptions) {
   const watched = new Map<string, Array<() => void>>();
+  let selfWrite = false;
 
   const observersOf = (controller: any) => (controller?.definition ? controller.viewModel?.$observers : null);
 
@@ -64,14 +65,17 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
       const controller = getController(componentId);
       if (!controller?.viewModel) return { error: 'Component is detached' };
       const observer = controller.viewModel.$observers?.[name];
+      selfWrite = true;
       // setValue returns void, so the field assignment must be an explicit else branch
       if (observer && typeof observer.setValue === 'function') observer.setValue(value);
       else controller.viewModel[name] = value;
       return { ok: true };
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      selfWrite = false;
     }
   }
 
-  return { watchComponent, unwatchComponent, setPropertyById };
+  return { watchComponent, unwatchComponent, setPropertyById, isSelfWrite: () => selfWrite };
 }

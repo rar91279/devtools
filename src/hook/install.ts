@@ -13,6 +13,7 @@ import { createServices } from './services';
 import { createStoreInspector, timelineBufferSize } from './store';
 import { createPageLog } from './page-console';
 import { createConsoleRefs } from './console-refs';
+import { createPropertyWatch } from './property-watch';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -108,12 +109,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getRoots: v2Roots,
     getId: getInstanceId,
     emit: (kind, payload) => {
+      payload?.removed?.forEach((id) => propertyWatch.dropComponent(id));
       stream.emit(kind, payload);
       timeline.onTreeChanged();
     },
     ...timers,
   });
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
+  const pageLog = createPageLog();
+  const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog });
   const overlay = createOverlay({ getController: getControllerByInstanceId, getInstanceId, emit: stream.emit });
   const services = createServices({
     getAppRecords: () => getAppRecords(window, pre),
@@ -134,7 +138,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const consoleRefs = createConsoleRefs({
     win: window,
     getController: getControllerByInstanceId,
-    pageLog: createPageLog(),
+    pageLog,
     resolveRoot: (target) => {
       switch (target?.kind) {
         case 'component':
@@ -165,6 +169,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     watchComponent: (componentId: string) => watcher.watchComponent(componentId),
     unwatchComponent: (componentId: string) => watcher.unwatchComponent(componentId),
     setPropertyById: (componentId: string, name: string, value: unknown) => watcher.setPropertyById(componentId, name, value),
+    setPropertyWatch: propertyWatch.setPropertyWatch,
     highlight: overlay.highlight,
     startPicker: overlay.startPicker,
     stopPicker: overlay.stopPicker,
@@ -2133,6 +2138,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     const info: any = extractControllerInfoCore(controller);
     if (info) {
       info.instanceId = getInstanceId(controller);
+      if (controller.definition || controller.behavior) [info.bindables, info.properties].forEach((rows) => propertyWatch.annotate(info.instanceId, controller, rows));
     }
     return info;
   }

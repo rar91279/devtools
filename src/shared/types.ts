@@ -13,6 +13,11 @@ export interface Property {
   value: unknown;
   expression?: string;
   expandedValue?: IControllerInfo;
+  watchable?: boolean;
+  watchReason?: string;
+  watch?: PropertyWatchState | null;
+  watchPending?: boolean;
+  watchError?: string | null;
 }
 
 export interface IControllerInfo {
@@ -139,6 +144,7 @@ export interface AureliaHooks {
   selectConsoleReference?(componentId: string): ConsoleSlots;
   getConsoleReferences?(): ConsoleSlots;
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
+  setPropertyWatch?(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult;
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
@@ -444,6 +450,10 @@ export type ConsoleLogTarget =
   | { kind: 'service'; containerId: string; name: string }
   | { kind: 'store'; name: string; index?: number };
 export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
+
+// property-watch-and-break
+export interface PropertyWatchState { log: boolean; break: boolean }
+export type SetPropertyWatchResult = PropertyWatchState | HookCallError;
 
 // overlay-highlight-and-reveal
 export interface HighlightRequest { componentId: string | null }
