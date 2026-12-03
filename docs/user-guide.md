@@ -24,6 +24,7 @@ for what works on Aurelia 1 pages.
 - [Store tab](#store-tab)
 - [Elements pane](#elements-pane)
 - [Settings](#settings)
+  - [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Narrow layouts](#narrow-layouts)
 - [Opting out](#opting-out)
@@ -427,10 +428,52 @@ stored per browser profile, and sync live between the panel and the pane.
 | --- | --- | --- |
 | Follow Elements selection | On | The inspector follows the element selected in Elements. |
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
+| Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Theme | Auto | Auto follows the DevTools theme. Light and Dark override it. |
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 
 Escape or a click outside closes the settings.
+
+### Show Aurelia in the Performance panel
+
+Adds an Aurelia track to Performance recordings, next to Chrome's own tracks,
+so you can see what your app did and what it cost.
+
+1. Turn on **Show Aurelia in the Performance panel** in the settings (either
+   surface).
+2. In Chrome's Performance panel, open the capture settings (the gear) and
+   turn on **Show custom tracks**. Chrome remembers this.
+3. Record, interact with the app, and stop. Expand the **Aurelia** group.
+
+| Track | Entry | Span |
+| --- | --- | --- |
+| Events | `click → increment()` (event and handler) | From the handler call to its return. |
+| Components | `counter activate`, `counter deactivate` | Until the returned promise settles, so children nest under parents. Custom elements only. |
+| Router | The target path, `/users ✕` when it failed or was cancelled | From navigation start to end, cancel or error. |
+| Store | The action type, e.g. `increment` | The `@aurelia/state` dispatch, until it returns or settles. |
+| Messages | The event-aggregator channel or message class | A zero-width mark at publish. |
+
+Select an entry to see its properties (component, id, handler, path, store,
+subscriber count) in the Summary pane. Entries carry names, ids, paths and
+counts only, never values or payloads. The hook clears each entry right after
+creating it, so the page's own `performance.getEntriesByType('measure')` stays
+clean.
+
+Notes:
+
+- Needs Chrome 128 or later. Older Chrome shows the setting disabled with
+  "Needs Chrome 128 or later."
+- The setting is applied again after the page reloads or navigates, and it is
+  switched off in the page while DevTools is closed; the stored setting stays
+  on.
+- A "Reload and record" misses the first app activation: it runs before the
+  extension injects its hook. Interactions after the app has started are
+  recorded.
+- Aurelia 1: only navigation is shown (`pushState`, `replaceState`,
+  `popstate`, as zero-width Router entries).
+- There is no keyboard shortcut.
+- If the page cannot be reached the checkbox reverts and shows "Could not reach
+  the page: …".
 
 ## Keyboard shortcuts
 
@@ -500,6 +543,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Watch and Break | Not available for Aurelia 1. |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
+| Performance panel track | Router entries only (`pushState`, `replaceState`, `popstate`). |
 | Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |
 
 The Router tab also shows "Not supported in this version" for

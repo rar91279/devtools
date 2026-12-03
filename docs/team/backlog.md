@@ -93,6 +93,23 @@ from and why it was not done in that iteration.
 - **Lint `e2e/`** applies here too. The new overlay spec is not linted (see
   aurelia-panel-shell).
 
+## performance-track
+
+- **Manual check in real Chrome** (task 5.2). Load `dist` unpacked, turn on
+  "Show Aurelia in the Performance panel" and Chrome's "Show custom tracks",
+  record a counter click and a route change on the fixture, and confirm the
+  Aurelia group with its Events, Components, Router, Store and Messages
+  tracks, nesting of child activations under their parents, the palette
+  colours (`primary`, `primary-dark`, `primary-light`, `secondary`,
+  `tertiary`, `tertiary-light`, `error`) and the properties in the Summary
+  pane. Record the Chrome version and any colour that fell back to the
+  default. Reason: custom tracks render only inside a Performance recording,
+  which Playwright cannot read; the e2e suites assert the measures themselves.
+- **Early activation on "Reload and record"** (design Open Questions). The
+  first app activation runs before the hook is evaluated and has no entry.
+  Reason: capturing it needs the prehook to patch the framework; team lead's
+  call.
+
 ## app-timeline-tab
 
 - **Manual check in real Chrome DevTools** (task 9.3). On the fixture, confirm:
