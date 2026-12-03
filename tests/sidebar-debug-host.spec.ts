@@ -677,6 +677,44 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('services', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+    const tricky = `a"b'); alert(1); ('`;
+
+    it('listContainers calls the hook', async () => {
+      const list = [{ containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownCount: { app: 1, framework: 0, resource: 0 } }];
+      ChromeTest.setEvalToReturn([{ result: list }]);
+      expect(await host.listContainers()).toEqual(list);
+      expect(lastCode()).toContain('hook.listContainers()');
+    });
+
+    it('embeds every argument only as a JSON literal', async () => {
+      ChromeTest.setEvalToReturn([{ result: [] }]);
+      await host.listRegistrations(tricky);
+      expect(lastCode()).toContain(`hook.listRegistrations(${JSON.stringify(tricky)})`);
+      await host.getServiceState('root:0', tricky);
+      expect(lastCode()).toContain(`hook.getServiceState("root:0", ${JSON.stringify(tricky)})`);
+      ChromeTest.setEvalToReturn([{ result: { ok: true } }]);
+      expect(await host.setServiceProperty('root:0', 'AuthService', tricky, { v: tricky })).toEqual({ ok: true });
+      expect(lastCode()).toContain(`hook.setServiceProperty("root:0", "AuthService", ${JSON.stringify(tricky)}, ${JSON.stringify({ v: tricky })})`);
+      ChromeTest.setEvalToReturn([{ result: { containerId: 'aui-3', own: true } }]);
+      expect(await host.findContainerId(tricky)).toEqual({ containerId: 'aui-3', own: true });
+      expect(lastCode()).toContain(`hook.findContainerId(${JSON.stringify(tricky)})`);
+    });
+
+    it('passes a hook { error } through and maps exceptions and a missing hook', async () => {
+      ChromeTest.setEvalToReturn([{ result: { error: 'container-not-found' } }]);
+      expect(await host.listRegistrations('aui-9')).toEqual({ error: 'container-not-found' });
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
+      expect(await host.getServiceState('root:0', 'X')).toEqual({ error: 'boom' });
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.listContainers()).toEqual({ error: 'DevTools hook not available' });
+    });
+  });
+
   describe('getTemplateSnapshot', () => {
     it('returns template snapshot from hook', async () => {
       const mockSnapshot = {
