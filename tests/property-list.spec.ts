@@ -80,6 +80,21 @@ describe('PropertyList view model', () => {
     jest.useRealTimers();
   });
 
+  it('sends a top-level edit through the setValue binding instead of the component id', async () => {
+    const setValue = mock(async (_name: string, _value: unknown) => ({ error: 'read-only' }));
+    list.setValue = setValue;
+    list.owner = { instanceId: 'aui-4' } as any;
+    (debugHost as any).setPropertyById = mock();
+    const property = prop({ name: 'loggedIn', type: 'boolean', value: true, isEditing: true });
+    list.commitEdit(property, 'false');
+    expect(setValue.mock.calls).toEqual([['loggedIn', false]]);
+    expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(property.value).toBe(true);
+    expect(property.editError).toBe("Couldn't set value: read-only");
+  });
+
   it('displays functions without string quotes', () => {
     expect(list.displayValue('[Function]', 'function')).toBe('[Function]');
     expect(list.displayValue('text', 'string')).toBe('"text"');

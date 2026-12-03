@@ -1,0 +1,458 @@
+import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { ServicesTab, LOADING_DELAY_MS, POLL_MS, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS, PREF_SERVICES_FILTERS, parseFilters } from '@/panel/tabs/services-tab';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { HighlightSource } from '@/sidebar/components/highlight-source';
+import { IHighlightService } from '@/sidebar/highlight-service';
+import { PropertyList } from '@/sidebar/components/property-list';
+import { SplitPane } from '@/sidebar/components/split-pane';
+import { TreeView } from '@/sidebar/components/tree-view';
+import { StateNotice } from '@/sidebar/components/state-notice';
+import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
+import type { ServiceContainerInfo, ServiceRegistration } from '@/shared/types';
+import { defineElement } from './helpers';
+
+const count = (app: number, framework = 0, resource = 0) => ({ app, framework, resource });
+const CONTAINERS: ServiceContainerInfo[] = [
+  { containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownCount: count(3, 2, 1) },
+  { containerId: 'aui-3', label: 'service-scope', componentId: 'aui-3', parentId: 'root:0', ownCount: count(1, 4) },
+];
+const reg = (name: string, extra: Partial<ServiceRegistration> = {}): ServiceRegistration => ({
+  name,
+  keyKind: 'class',
+  lifetime: 'singleton',
+  origin: 'app',
+  instantiated: false,
+  ...extra,
+});
+const ROOT_ROWS = (instantiated = false): ServiceRegistration[] => [
+  reg('IEventAggregator', { keyKind: 'interface', origin: 'framework', instantiated: true }),
+  reg('ApiClient', { lifetime: 'transient', instantiated: null }),
+  reg('AuthService', { instantiated }),
+  reg('IAppConfig', { keyKind: 'interface', lifetime: 'instance', instantiated: true }),
+  reg('IContainer', { keyKind: 'interface', origin: 'framework', lifetime: 'unknown', instantiated: null }),
+  reg('au:resource:custom-element:counter', { keyKind: 'string', origin: 'resource', lifetime: 'alias', instantiated: null, aliasOf: 'Counter' }),
+];
+const SCOPE_ROWS: ServiceRegistration[] = [reg('ScopedCounter'), reg('INode', { origin: 'framework', lifetime: 'unknown', instantiated: null })];
+
+function makeHost() {
+  return {
+    listContainers: mock(async (): Promise<unknown> => CONTAINERS),
+    listRegistrations: mock(async (id: string): Promise<unknown> => (id === 'root:0' ? ROOT_ROWS() : SCOPE_ROWS)),
+    getServiceState: mock(async (_id: string, _name: string): Promise<unknown> => [{ name: 'loggedIn', type: 'boolean', value: true }]),
+    setServiceProperty: mock(async (_id: string, _name: string, _prop: string, _value: unknown): Promise<unknown> => ({ ok: true })),
+    findContainerId: mock(async (): Promise<unknown> => ({ containerId: 'aui-3', own: true })),
+    highlight: mock(async () => true),
+  };
+}
+
+function makeShell(extra: Record<string, unknown> = {}) {
+  let listener: (() => void) | null = null;
+  return {
+    aureliaVersion: 2 as number | null,
+    activeTab: 'services',
+    servicesTab: null as ServicesTab | null,
+    pendingContainer: null as any,
+    onTreeChanged: mock((fn: () => void) => {
+      listener = fn;
+      return mock();
+    }),
+    treeChanged: () => listener?.(),
+    ...extra,
+  };
+}
+
+async function flush() {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+}
+
+const setVisible = (visible: boolean) => window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible } }));
+
+describe('ServicesTab view model', () => {
+  let tab: ServicesTab;
+  let host: ReturnType<typeof makeHost>;
+  let shell: ReturnType<typeof makeShell>;
+  let announcer: Announcer;
+
+  function create(shellExtra: Record<string, unknown> = {}) {
+    shell = makeShell(shellExtra);
+    tab = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer))
+      .get(ServicesTab);
+    tab.activate(shell);
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+    host = makeHost();
+    announcer = new Announcer();
+    create();
+  });
+
+  afterEach(() => {
+    tab.detaching();
+    announcer.dispose();
+    jest.useRealTimers();
+  });
+
+  const start = async () => {
+    tab.attaching();
+    await flush();
+  };
+
+  it('registers itself on the shell and selects the root container by default', async () => {
+    await start();
+    expect(shell.servicesTab).toBe(tab);
+    expect(tab.selectedContainerId).toBe('root:0');
+    expect(host.listRegistrations.mock.calls).toEqual([['root:0']]);
+    expect(tab.listLabel).toBe('Registrations in Root container');
+  });
+
+  it('nests containers by parentId with filtered counts in the accessible words', async () => {
+    await start();
+    const [root] = tab.treeItems;
+    expect(root.label).toBe('Root container');
+    expect(root.highlightId).toBeNull();
+    expect(root.badges).toEqual([{ text: '3', word: '3 services' }]);
+    expect(root.children[0]).toMatchObject({ id: 'aui-3', label: 'service-scope', highlightId: 'aui-3', badges: [{ text: '1', word: '1 services' }] });
+    tab.toggleFilter('framework');
+    expect(tab.treeItems[0].badges[0].text).toBe('5');
+  });
+
+  it('keeps the selected container across refreshes and falls back to the parent when it disappears', async () => {
+    await start();
+    tab.selectContainer('aui-3');
+    await flush();
+    await tab.refresh();
+    expect(tab.selectedContainerId).toBe('aui-3');
+    host.listContainers.mockResolvedValue([CONTAINERS[0]]);
+    await tab.refresh();
+    expect(tab.selectedContainerId).toBe('root:0');
+    expect(announcer.message).toBe('Container removed, showing Root container');
+  });
+
+  it('orders rows app, framework, resource and by name, with state words for singletons only', async () => {
+    await start();
+    tab.toggleFilter('framework');
+    tab.toggleFilter('resource');
+    expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig', 'IContainer', 'IEventAggregator', 'au:resource:custom-element:counter']);
+    const label = (name: string) => tab.visibleRegistrations.find((r) => r.name === name)!;
+    expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not instantiated', marker: '○' });
+    expect(label('ApiClient')).toMatchObject({ ariaLabel: 'ApiClient, transient, app', marker: '' });
+    expect(label('IEventAggregator')).toMatchObject({ marker: '●', originBadge: 'fw' });
+  });
+
+  it('defaults to App only, combines chips with OR and persists them', async () => {
+    await start();
+    expect(tab.chips.map((c) => c.pressed)).toEqual([true, false, false]);
+    expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig']);
+    tab.toggleFilter('resource');
+    expect(tab.visibleRegistrations).toHaveLength(4);
+    expect(JSON.parse(localStorage.getItem(PREF_SERVICES_FILTERS)!)).toEqual({ app: true, framework: false, resource: true });
+    tab.toggleFilter('app');
+    tab.toggleFilter('resource');
+    expect(tab.emptyMessage).toBe('All categories are filtered out. Turn on App, Framework or Resources.');
+  });
+
+  it('falls back to default chips for an invalid stored value', () => {
+    expect(parseFilters('{"app":1}')).toBeUndefined();
+    expect(parseFilters('nope')).toBeUndefined();
+    localStorage.setItem(PREF_SERVICES_FILTERS, '{broken');
+    create();
+    expect(tab.filters).toEqual({ app: true, framework: false, resource: false });
+  });
+
+  it('filters by text after a debounce, ANDed with the chips, and clears on Escape', async () => {
+    await start();
+    tab.filterText = 'AUTH';
+    expect(tab.visibleRegistrations).toHaveLength(3);
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
+    expect(tab.headerSummary).toBe('Root container · 1 of 6');
+    expect(tab.treeItems[0].badges[0].text).toBe('1');
+    tab.filterText = 'zzz';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(tab.emptyMessage).toBe('No services match "zzz".');
+    tab.filterText = 'event';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(tab.showFrameworkButton).toBe(true);
+    tab.showFramework();
+    expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['IEventAggregator']);
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    tab.onFilterKeydown(escape);
+    expect(tab.filterText).toBe('');
+    expect(tab.query).toBe('');
+  });
+
+  it('shows the Registration properties and the state note per lifetime', async () => {
+    await start();
+    tab.selectService('AuthService');
+    expect(tab.showStateSection).toBe(false);
+    expect(tab.stateNote).toBe('Not instantiated yet. It is created the first time something resolves it.');
+    expect(host.getServiceState).not.toHaveBeenCalled();
+    tab.selectService('ApiClient');
+    expect(tab.stateNote).toBe('A new instance is created on every resolve.');
+    tab.toggleFilter('resource');
+    tab.selectService('au:resource:custom-element:counter');
+    expect(tab.registrationProperties.map((p) => [p.name, p.value])).toEqual([
+      ['key', 'au:resource:custom-element:counter (string)'],
+      ['lifetime', 'alias'],
+      ['origin', 'resource'],
+      ['container', 'Root container'],
+      ['aliasOf', 'Counter'],
+    ]);
+  });
+
+  it('loads state for an instantiated service and edits it through setServiceProperty', async () => {
+    await start();
+    tab.selectService('IAppConfig');
+    await flush();
+    expect(host.getServiceState.mock.calls).toEqual([['root:0', 'IAppConfig']]);
+    expect(tab.stateProperties).toEqual([{ name: 'loggedIn', type: 'boolean', value: true }] as any);
+    expect(await tab.setStateValue('apiUrl', '/v2')).toEqual({ ok: true });
+    expect(host.setServiceProperty.mock.calls).toEqual([['root:0', 'IAppConfig', 'apiUrl', '/v2']]);
+    await flush();
+    expect(host.listRegistrations).toHaveBeenCalledTimes(2);
+    expect(host.getServiceState).toHaveBeenCalledTimes(2);
+  });
+
+  it('re-pulls the selected container every 2 s while visible and announces instantiation', async () => {
+    await start();
+    tab.selectService('AuthService');
+    host.listRegistrations.mockResolvedValue(ROOT_ROWS(true));
+    jest.advanceTimersByTime(POLL_MS);
+    await flush();
+    expect(tab.selected?.instantiated).toBe(true);
+    expect(announcer.message).toBe('AuthService instantiated');
+    expect(tab.showStateSection).toBe(true);
+    expect(host.getServiceState).toHaveBeenCalled();
+  });
+
+  it('coalesces tree-changed events into one refresh per 250 ms', async () => {
+    await start();
+    host.listContainers.mockClear();
+    shell.treeChanged();
+    shell.treeChanged();
+    jest.advanceTimersByTime(TREE_COALESCE_MS);
+    await flush();
+    expect(host.listContainers).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls no services method while the panel is hidden', async () => {
+    await start();
+    setVisible(false);
+    const calls = () => host.listContainers.mock.calls.length + host.listRegistrations.mock.calls.length + host.getServiceState.mock.calls.length;
+    const before = calls();
+    shell.treeChanged();
+    jest.advanceTimersByTime(10_000);
+    await flush();
+    expect(calls()).toBe(before);
+    setVisible(true);
+    await flush();
+    expect(calls()).toBeGreaterThan(before);
+  });
+
+  it('stays idle while another panel tab is active', async () => {
+    create({ activeTab: 'components' });
+    await start();
+    jest.advanceTimersByTime(10_000);
+    await flush();
+    expect(host.listContainers).not.toHaveBeenCalled();
+    shell.activeTab = 'services';
+    tab.onTabActive();
+    await flush();
+    expect(host.listContainers).toHaveBeenCalled();
+  });
+
+  it('shows "Loading services..." only after 300 ms of a pending first load', () => {
+    host.listContainers.mockReturnValue(new Promise(() => {}));
+    tab.attaching();
+    jest.advanceTimersByTime(LOADING_DELAY_MS - 1);
+    expect(tab.loadingShown).toBe(false);
+    jest.advanceTimersByTime(1);
+    expect(tab.loadingShown).toBe(true);
+  });
+
+  it('keeps per-zone errors and retries only that zone', async () => {
+    host.listContainers.mockResolvedValue({ error: 'boom' });
+    await start();
+    expect(tab.errors.containers).toBe('boom');
+    host.listContainers.mockResolvedValue(CONTAINERS);
+    host.listRegistrations.mockClear();
+    await tab.loadContainers();
+    expect(tab.errors.containers).toBeNull();
+    expect(host.listRegistrations).not.toHaveBeenCalled();
+  });
+
+  it('is unsupported on Aurelia 1 and calls nothing', async () => {
+    create({ aureliaVersion: 1 });
+    await start();
+    expect(tab.unsupported).toBe(true);
+    expect(host.listContainers).not.toHaveBeenCalled();
+  });
+
+  it('shows a container from a component lookup and announces the fallback', async () => {
+    await start();
+    await tab.showContainer({ containerId: 'aui-3', own: false }, 'leaf-card');
+    await flush();
+    expect(tab.selectedContainerId).toBe('aui-3');
+    expect(announcer.message).toBe('leaf-card has no own registrations, showing service-scope');
+  });
+
+  it('applies a pending Show container once it becomes visible', async () => {
+    create({ activeTab: 'components' });
+    await start();
+    shell.pendingContainer = { lookup: { containerId: 'aui-3', own: true } };
+    shell.activeTab = 'services';
+    tab.onTabActive();
+    await flush();
+    await flush();
+    expect(tab.selectedContainerId).toBe('aui-3');
+    expect(shell.pendingContainer).toBeNull();
+  });
+});
+
+const TabElement = await defineElement('services-tab', ServicesTab, 'src/panel/tabs/services-tab.html');
+const elements = await Promise.all([
+  defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+  defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
+  defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+]);
+
+async function settle() {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  await tasksSettled();
+}
+
+async function render(host = makeHost(), shell = makeShell()) {
+  const highlight = { enter: mock(), leave: mock(), focus: mock(), blur: mock(), register: mock(), unregister: mock(), release: mock() };
+  const fixture = createFixture(
+    '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+    class {
+      tab = TabElement;
+      shell = shell;
+    },
+    [TabElement, ...elements, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer()), Registration.instance(IHighlightService, highlight)]
+  );
+  await fixture.startPromise;
+  await settle();
+  await settle();
+  document.body.appendChild(fixture.appHost);
+  return Object.assign(fixture, { host, shell, root: fixture.appHost as HTMLElement });
+}
+
+const key = async (target: Element, k: string, init: KeyboardEventInit = {}) => {
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
+  await settle();
+};
+
+describe('ServicesTab rendering', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('renders the container tree, the listbox and the chips toolbar', async () => {
+    const { root, tearDown } = await render();
+    expect(root.querySelector('[role="tree"]')!.getAttribute('aria-label')).toBe('Containers');
+    const selected = root.querySelector('[role="treeitem"][aria-selected="true"]')!;
+    expect(selected.getAttribute('aria-label')).toBe('Root container, 3 services');
+    expect(root.querySelector('[role="treeitem"][aria-label="service-scope, 1 services"]')).not.toBeNull();
+    expect(root.querySelector('[role="listbox"]')!.getAttribute('aria-label')).toBe('Registrations in Root container');
+    const options = [...root.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('aria-label'));
+    expect(options).toEqual(['ApiClient, transient, app', 'AuthService, singleton, app, not instantiated', 'IAppConfig, instance, app']);
+    const toolbar = root.querySelector('[role="toolbar"]')!;
+    expect(toolbar.getAttribute('aria-label')).toBe('Service categories');
+    const chips = [...toolbar.querySelectorAll('button')];
+    expect(chips.map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.tabIndex])).toEqual([
+      ['App', 'true', 0],
+      ['Framework', 'false', -1],
+      ['Resources', 'false', -1],
+    ]);
+    expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
+    await tearDown();
+  });
+
+  it('moves chip focus with arrows and toggles with a click', async () => {
+    const { root, tearDown } = await render();
+    const toolbar = root.querySelector('[role="toolbar"]')!;
+    await key(toolbar.querySelector('button')!, 'ArrowRight');
+    const chips = [...toolbar.querySelectorAll('button')];
+    expect(chips.map((b) => b.tabIndex)).toEqual([-1, 0, -1]);
+    chips[1].click();
+    await settle();
+    expect(chips[1].getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('[role="option"][aria-label^="IEventAggregator"]')).not.toBeNull();
+    await tearDown();
+  });
+
+  it('keeps one tab stop in the list, moves with arrows and Enter focuses the detail', async () => {
+    const { root, tearDown } = await render();
+    const options = () => [...root.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options().map((o) => o.tabIndex)).toEqual([0, -1, -1]);
+    options()[0].focus();
+    await key(options()[0], 'ArrowDown');
+    expect(options()[1].getAttribute('aria-selected')).toBe('true');
+    expect(options().map((o) => o.tabIndex)).toEqual([-1, 0, -1]);
+    await key(options()[1], 'End');
+    expect(options()[2].getAttribute('aria-selected')).toBe('true');
+    await key(options()[2], 'a');
+    expect(options()[0].getAttribute('aria-selected')).toBe('true');
+    await key(options()[0], 'Enter');
+    expect(root.querySelector('.services-detail')!.contains(document.activeElement)).toBe(true);
+    await key(document.activeElement!, 'Escape');
+    expect(document.activeElement).toBe(options()[0]);
+    await tearDown();
+  });
+
+  it('shows the State region with an editable property-list for an instantiated service', async () => {
+    const { root, host, tearDown } = await render();
+    (root.querySelector('[role="option"][aria-label^="IAppConfig"]') as HTMLElement).click();
+    await settle();
+    await settle();
+    const state = root.querySelector('[role="region"][aria-label="State"]')!;
+    expect(state.querySelector('property-list')).not.toBeNull();
+    expect(host.getServiceState).toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('shows "Not instantiated yet" without any instantiate or resolve button', async () => {
+    const { root, tearDown } = await render();
+    (root.querySelector('[role="option"][aria-label^="AuthService"]') as HTMLElement).click();
+    await settle();
+    expect(root.textContent).toContain('Not instantiated yet');
+    expect(root.querySelector('[role="region"][aria-label="State"]')).toBeNull();
+    expect([...root.querySelectorAll('button')].some((b) => /instantiate|resolve/i.test(b.textContent ?? '') || /instantiate|resolve/i.test(b.getAttribute('aria-label') ?? ''))).toBe(false);
+    await tearDown();
+  });
+
+  it('shows a per-zone alert with a scoped Retry when containers fail', async () => {
+    const host = makeHost();
+    host.listContainers.mockResolvedValue({ error: 'boom' });
+    const { root, tearDown } = await render(host);
+    const alert = root.querySelector('.services-tree [role="alert"]')!;
+    expect(alert.textContent).toContain('Could not read containers');
+    expect(alert.querySelector('button[aria-label="Retry containers"]')).not.toBeNull();
+    await tearDown();
+  });
+
+  it('shows "Not supported in this version" without a tree on Aurelia 1', async () => {
+    const shell = makeShell({ aureliaVersion: 1 });
+    const { root, host, tearDown } = await render(makeHost(), shell);
+    expect(root.textContent).toContain('Not supported in this version');
+    expect(root.querySelector('[role="tree"]')).toBeNull();
+    expect(root.querySelector('[role="toolbar"]')).toBeNull();
+    expect(host.listContainers).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('focuses the text filter on Ctrl+F', async () => {
+    const { root, tearDown } = await render();
+    await key(root.querySelector('[role="tree"]')!, 'f', { ctrlKey: true });
+    expect(document.activeElement).toBe(root.querySelector('input[aria-label="Filter services"]'));
+    await tearDown();
+  });
+});

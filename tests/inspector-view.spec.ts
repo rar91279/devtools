@@ -585,3 +585,83 @@ describe('InspectorView source navigation (rendered)', () => {
     await tearDown();
   });
 });
+
+describe('InspectorView services links (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const di = {
+    version: 2,
+    dependencies: [],
+    containerHierarchy: null,
+    availableServices: [
+      { name: 'AuthService', key: 'AuthService', type: 'service', isFromAncestor: true, lifetime: 'singleton', origin: 'app', instantiated: false },
+      { name: 'IEventAggregator', key: 'IEventAggregator', type: 'interface', isFromAncestor: true, lifetime: 'singleton', origin: 'framework', instantiated: true },
+      { name: 'ApiClient', key: 'ApiClient', type: 'service', isFromAncestor: true, lifetime: 'transient', origin: 'app', instantiated: null },
+    ],
+  };
+
+  async function render(showContainer: ((id: string, name: string) => void) | null) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ dependencies: true }));
+    const App = class {
+      component = { ...ci('app', 'aui-1'), instanceId: 'aui-1' };
+      show = showContainer;
+    };
+    const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue(di) });
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="2" show-container.bind="show"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+    await fixture.startPromise;
+    document.body.appendChild(fixture.appHost);
+    await settle();
+    const vm = CustomElement.for(fixture.appHost.querySelector('inspector-view')!).viewModel as any;
+    vm.showAvailableServices = true;
+    await settle();
+    return fixture;
+  }
+
+  it('renders lifetime, origin and the singleton marker in the DI rows', async () => {
+    const { appHost, tearDown } = await render(null);
+    const rows = [...appHost.querySelectorAll('.service-row')];
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'AuthService, singleton, app, not instantiated',
+      'IEventAggregator, singleton, framework, instantiated',
+      'ApiClient, transient, app',
+    ]);
+    expect(rows[0].querySelector('.service-lifetime')!.textContent).toBe('singleton');
+    expect(rows[0].querySelector('.service-origin')!.textContent).toBe('app');
+    expect(rows[0].querySelector('.service-marker')!.textContent).toBe('○');
+    expect(rows[2].querySelector('.service-marker')).toBeNull();
+    await tearDown();
+  });
+
+  it('has neither Show container nor Open in Services without a host action (sidebar)', async () => {
+    const { appHost, tearDown } = await render(null);
+    expect(appHost.querySelector('button[aria-label="Show container"]')).toBeNull();
+    expect([...appHost.querySelectorAll('button')].some((b) => b.textContent?.includes('Open in Services'))).toBe(false);
+    await tearDown();
+  });
+
+  it('offers Show container (Alt+S) and Open in Services in the panel', async () => {
+    const show = mock();
+    const { appHost, tearDown } = await render(show);
+    const button = appHost.querySelector<HTMLButtonElement>('button[aria-label="Show container"]')!;
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('Alt+S');
+    button.click();
+    expect(show.mock.calls).toEqual([['aui-1', 'app']]);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
+    expect(show).toHaveBeenCalledTimes(2);
+    [...appHost.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Open in Services'))!.click();
+    expect(show).toHaveBeenCalledTimes(3);
+    await tearDown();
+  });
+});

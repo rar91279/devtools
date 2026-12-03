@@ -30,6 +30,9 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDetectionState: mock().mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } }),
     getInspectedTabId: mock().mockReturnValue(7),
     selectComponentByKey: mock(),
+    listContainers: mock().mockResolvedValue([]),
+    findContainerId: mock(),
+    listRegistrations: mock().mockResolvedValue([]),
     stopPicker: mock(),
     startPicker: mock().mockResolvedValue(true),
     revealInElements: mock().mockResolvedValue(true),
@@ -134,6 +137,34 @@ describe('PanelApp', () => {
     handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'c7' });
     expect(app.activeTab).toBe('components');
     expect(tab.selectComponent.mock.calls).toEqual([['c7']]);
+  });
+
+  it('shows a component container in the Services tab', async () => {
+    debugHost.findContainerId = mock().mockResolvedValue({ containerId: 'aui-3', own: false });
+    const tab = { showContainer: mock(), onTabActive: mock() };
+    app.servicesTab = tab;
+    await app.showContainer('aui-9', 'leaf-card');
+    expect(debugHost.findContainerId.mock.calls).toEqual([['aui-9']]);
+    expect(app.activeTab).toBe('services');
+    expect(tab.showContainer.mock.calls).toEqual([[{ containerId: 'aui-3', own: false }, 'leaf-card']]);
+  });
+
+  it('keeps a Show container request until the Services tab picks it up, and announces a lookup error', async () => {
+    debugHost.findContainerId = mock().mockResolvedValue({ containerId: 'root:0', own: false });
+    await app.showContainer('aui-9', 'leaf-card');
+    expect(app.pendingContainer).toEqual({ lookup: { containerId: 'root:0', own: false }, componentName: 'leaf-card' });
+    debugHost.findContainerId = mock().mockResolvedValue({ error: 'component-not-found' });
+    app.activeTab = 'components';
+    await app.showContainer('aui-9', 'leaf-card');
+    expect(app.activeTab).toBe('components');
+    expect(app.announcer.message).toBe('Could not find the container of leaf-card');
+  });
+
+  it('tells the Services tab when the active tab changes', () => {
+    const tab = { showContainer: mock(), onTabActive: mock() };
+    app.servicesTab = tab;
+    app.activeTabChanged('services');
+    expect(tab.onTabActive).toHaveBeenCalled();
   });
 
   it('keeps a selectComponent request until the Components tab exists', () => {
@@ -302,12 +333,12 @@ describe('PanelApp (rendered)', () => {
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
 
-    vm.activeTab = 'services';
+    vm.activeTab = 'store';
     await tasksSettled();
     expect(panels()).toHaveLength(5);
-    expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-services']);
+    expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
-    expect(appHost.querySelector('#panel-services')!.textContent).toContain('Coming in a later version.');
+    expect(appHost.querySelector('#panel-store')!.textContent).toContain('Coming in a later version.');
     expect(appHost.querySelectorAll('[aria-live]')).toHaveLength(1);
 
     const pick = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]');
