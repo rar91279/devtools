@@ -206,6 +206,13 @@ The overlay root is closed, so tests cannot look inside it. The hook exposes the
   - At most 50 boxes per frame.
   - The `Alt+U` handler toggles the preference, ignores Ctrl/Meta/Shift combinations and does nothing on Aurelia 1.
 
+- Manual, real Chrome (not automatable in Playwright):
+  - [ ] With the setting on, switch from the Aurelia panel to Console and click `+`: the counter still flashes.
+  - [ ] With OS reduced motion on, the box shows for 600 ms without fading.
+  - [ ] With forced colours (Windows High Contrast), the box uses the system Highlight colour.
+  - [ ] With the tree pane under 320 px, rows keep `×N` while kind badges hide, and `Clear counts` collapses to `×0`.
+  - [ ] With the hover box and a flash on the same component, the 1px filled hover box and the 2px unfilled flash look distinct.
+
 ## 8. Open questions
 
 1. Should `×N` also show in the sidebar inspector header ("updated 4×") for the selected element? Proposal: not now. The sidebar has no tree, and the page flash already works there.

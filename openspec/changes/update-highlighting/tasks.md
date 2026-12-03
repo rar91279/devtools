@@ -36,10 +36,10 @@
 
 ## 7. End-to-end acceptance (Playwright)
 
-- [ ] 7.1 `e2e/tests/update-highlighting.spec.ts` (panel-bridge + injected hook): counter `+` flashes `counter` only with rect within 1 px of its host and the list empty after 700 ms; tree shows `×1` then `×2` and `aria-label` "updated 2 times"; idle enable and `if` toggle give no flash and no count; clicking the count badge only selects the row; `Clear counts` resets and the counter host's `className`, `style` and attributes are unchanged; setting off gives no flash and no `au-devtools-updates` element; the settings dialog shows the checkbox with hint and `aria-keyshortcuts`
-- [ ] 7.2 `[e2e-prod]`: run the counter-flash test against `http://localhost:4174` (production fixture build)
-- [ ] 7.3 `[cdp]` in a new `e2e/tests/update-highlighting-devtools.spec.ts` reusing the `store-devtools.spec.ts` launch/CDP helpers: show the Aurelia panel, focus a non-input element, press Alt+U, click `+` in the page and assert a `counter` flash via `getUpdateFlashes()`; close the DevTools frontend target and assert a further click gives no flash
-- [ ] 7.4 Manual checklist in real Chrome (add to the change's notes in `docs/team/ux/update-highlighting.md` §7 if missing): hidden panel keeps flashing (switch to Console), reduced motion has no fade, forced colours use Highlight, narrow tree pane keeps `×N` and collapses `Clear counts`, flashes look distinct from the hover box when both show
+- [x] 7.1 `e2e/tests/update-highlighting.spec.ts` (panel-bridge + injected hook): counter `+` flashes `counter` only with rect within 1 px of its host and the list empty after 700 ms; tree shows `×1` then `×2` and `aria-label` "updated 2 times"; idle enable and `if` toggle give no flash and no count; clicking the count badge only selects the row; `Clear counts` resets and the counter host's `className`, `style` and attributes are unchanged; setting off gives no flash and no `au-devtools-updates` element; the settings dialog shows the checkbox with hint and `aria-keyshortcuts`
+- [x] 7.2 `[e2e-prod]`: run the counter-flash test against `http://localhost:4174` (production fixture build)
+- [x] 7.3 `[cdp]` in a new `e2e/tests/update-highlighting-devtools.spec.ts` reusing the `store-devtools.spec.ts` launch/CDP helpers: show the Aurelia panel, focus a non-input element, press Alt+U, click `+` in the page and assert a `counter` flash via `getUpdateFlashes()`; close the DevTools frontend target and assert a further click gives no flash
+- [x] 7.4 Manual checklist in real Chrome (add to the change's notes in `docs/team/ux/update-highlighting.md` §7 if missing): hidden panel keeps flashing (switch to Console), reduced motion has no fade, forced colours use Highlight, narrow tree pane keeps `×N` and collapses `Clear counts`, flashes look distinct from the hover box when both show
 
 ## 8. Docs and gates
 

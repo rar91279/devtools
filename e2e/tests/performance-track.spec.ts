@@ -81,9 +81,7 @@ test.describe('Performance track', () => {
       await expect(checkbox).not.toBeChecked();
       await expect(checkbox).toHaveAccessibleDescription(/Show custom tracks/);
       const boxes = page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox');
-      // shortcut: "Flash components on update" ships with update-highlighting; once it lands, require it directly before this row
-      const hasFlash = (await page.getByRole('checkbox', { name: 'Flash components on update' }).count()) > 0;
-      const order = ['Follow Elements selection', 'Highlight on hover', ...(hasFlash ? ['Flash components on update'] : []), SETTING];
+      const order = ['Follow Elements selection', 'Highlight on hover', 'Flash components on update', SETTING];
       await expect(boxes).toHaveCount(order.length);
       for (const [i, name] of order.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(name);
       await expect(page.getByRole('dialog', { name: 'Settings' }).locator('.setting-help')).toHaveCount(0);

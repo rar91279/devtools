@@ -19,6 +19,9 @@ const BRIDGED = [
   'storeReset',
   'setPropertyWatch',
   'setPropertyById',
+  'enableUpdateHighlight',
+  'getUpdateCounts',
+  'clearUpdateCounts',
 ];
 
 export interface BridgeOptions {
