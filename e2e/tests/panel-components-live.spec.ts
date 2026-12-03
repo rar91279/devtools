@@ -1,0 +1,129 @@
+import type { BrowserContext, Page } from '@playwright/test';
+import { test, expect } from '../helpers/extension-fixture';
+import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+
+// chrome.devtools cannot run in Playwright, so the panel's hook calls and the hook's batches are
+// bridged to a real fixture page; everything else is the real panel and the real hook.
+async function openBridgedPanel(context: BrowserContext, extensionId: string) {
+  const app = await context.newPage();
+  await app.goto('/');
+  await waitForAureliaDetection(app);
+  await injectHook(app);
+
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 1280, height: 720 });
+  await panel.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
+    app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
+  await app.exposeFunction('__forwardBatch', (batch: { events: unknown[]; dropped: number }) =>
+    panel.evaluate((b) => (window as any).__vm?.onHookEvents(b.events, b.dropped), batch));
+  await app.evaluate(() => {
+    window.addEventListener('message', (e) => {
+      if (e.data?.source === 'aurelia-devtools-hook') void (window as any).__forwardBatch(e.data);
+    });
+    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(true);
+  });
+
+  await panel.goto(`chrome-extension://${extensionId}/panel.html`);
+  await panel.waitForSelector('panel-app', { timeout: 10000 });
+  await panel.evaluate(() => {
+    const w = window as any;
+    const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
+    const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
+    w.__vm = vm;
+    Object.assign(vm.debugHost, {
+      getComponentTreeV2: call('getComponentTreeV2'),
+      watchComponent: (id: string) => call('watchComponent')(id).then((r: unknown) => r === true),
+      unwatchComponent: call('unwatchComponent'),
+      setPropertyById: call('setPropertyById'),
+      selectComponentByKey: (key: string) =>
+        call('getComponentByKey')(key).then((info: unknown) => vm.onElementPicked(info ? { customElementInfo: info, customAttributesInfo: [] } : null)),
+    });
+    vm.detectionState = 'detected';
+  });
+  await panel.waitForSelector('[role=tree][aria-label=Components] [role=treeitem]');
+  return { app, panel };
+}
+
+const idsByName = (app: Page) =>
+  app.evaluate(() => {
+    const ids: Record<string, string[]> = {};
+    const visit = (nodes: any[]) => nodes.forEach((n) => ((ids[n.name] ??= []).push(n.componentId), visit(n.children)));
+    visit((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentTreeV2().apps);
+    return ids;
+  });
+
+const level = (panel: Page, id: string) => panel.locator(`#tree-${id}`).getAttribute('aria-level').then(Number);
+
+test.describe('Panel Components tab on the real fixture hook', () => {
+  test('shows the containerless, if/repeat and shadow-DOM components under their parents', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const ids = await idsByName(app);
+    const appLevel = await level(panel, ids.app[0]);
+
+    for (const name of ['plain-note', 'if', 'repeat', 'shadow-card']) expect(await level(panel, ids[name][0])).toBe(appLevel + 1);
+    expect(await level(panel, ids['toggled-panel'][0])).toBe(appLevel + 2);
+    for (const id of ids['user-card']) expect(await level(panel, id)).toBe(appLevel + 2);
+    expect(await level(panel, ids['shadow-child'][0])).toBe(appLevel + 2);
+    await expect(panel.locator(`#tree-${ids['plain-note'][0]}`)).toHaveAttribute('aria-label', /containerless/);
+    await expect(panel.locator(`#tree-${ids['shadow-child'][0]}`)).toHaveAttribute('aria-label', /shadow/);
+    expect(Object.values(ids).flat().every((id) => /^aui-\d+$/.test(id))).toBe(true);
+  });
+
+  test('the inspector follows the counter live and edits write back to the page', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const counterId = (await idsByName(app)).counter[0];
+    await panel.locator(`#tree-${counterId}`).click();
+    const value = panel.locator('inspector-view .property-row', { hasText: /^\s*value/ }).first();
+    await expect(value.locator('.property-value')).toHaveText('0');
+
+    await app.click('.increment-btn');
+    await expect(value.locator('.property-value')).toHaveText('1', { timeout: 500 });
+    await app.locator('counter').first().locator('.increment').click();
+    await expect(value.locator('.property-value')).toHaveText('2', { timeout: 500 });
+
+    await value.focus();
+    await panel.keyboard.press('Enter');
+    await panel.keyboard.press('Control+a');
+    await panel.keyboard.type('42');
+    await panel.keyboard.press('Enter');
+    await expect(app.locator('counter').first().locator('.counter-value')).toHaveText('42');
+    await expect(value.locator('.property-value')).toHaveText('42');
+  });
+
+  test('the tree follows if toggles and Add User without a refresh and keeps the selection', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const ids = await idsByName(app);
+    const panelRow = () => panel.locator(`[role=treeitem][aria-label^="toggled-panel"]`);
+    const secondUser = panel.locator(`#tree-${ids['user-card'][1]}`);
+    await secondUser.click();
+    await expect(secondUser).toHaveAttribute('aria-selected', 'true');
+
+    await app.click('.toggle-panel-btn');
+    await expect(panelRow()).toHaveCount(0);
+    await app.click('.toggle-panel-btn');
+    await expect(panelRow()).toHaveCount(1);
+
+    await app.click('.add-user-btn');
+    await expect(panel.locator('[role=treeitem][aria-label^="user-card"]')).toHaveCount(3);
+    await expect(secondUser).toHaveAttribute('aria-selected', 'true');
+    await expect(panel.locator('[role=treeitem][tabindex="0"]')).toHaveCount(1);
+  });
+
+  test('a selected component removed by the if shows the stale header and Select parent picks the if', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const ids = await idsByName(app);
+    await panel.locator(`#tree-${ids['toggled-panel'][0]}`).click();
+
+    await app.click('.toggle-panel-btn');
+    await expect(panel.getByText('Component was detached', { exact: true })).toBeVisible();
+    await app.click('.toggle-panel-btn');
+    await expect(panel.locator(`#tree-${ids['toggled-panel'][0]}`)).toHaveAttribute('aria-selected', 'true');
+    await expect(panel.getByText('Component was detached', { exact: true })).toHaveCount(0);
+
+    await app.click('.toggle-panel-btn');
+    await expect(panel.getByText('Component was detached', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Select parent' }).click();
+    await expect(panel.locator(`#tree-${ids.if[0]}`)).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => panel.evaluate(() => document.activeElement?.id)).toBe(`tree-${ids.if[0]}`);
+  });
+});
