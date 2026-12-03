@@ -60,6 +60,8 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 10. Integration checks
 
-- [ ] 10.1 Run `bun test` (≥ 244 plus new tests, all green), `bun run build`, and the Playwright suite (`bunx playwright test --config e2e/playwright.config.ts`). Verify that every A1–A7 check in `panel.spec.ts`/`sidebar.spec.ts` passes.
-- [ ] 10.2 Drift checklist (ARCH §10): `chrome.` appears only in `sidebar-debug-host.ts` and `devtools.ts` (grep `src/panel`, `src/sidebar/components`), there are no literal colours outside `tokens.css` (grep `#[0-9a-f]{3,6}` in component CSS), and there is one inspector element. Verify by recording the grep output in the change notes.
+- [x] 10.1 Run `bun test` (≥ 244 plus new tests, all green), `bun run build`, and the Playwright suite (`bunx playwright test --config e2e/playwright.config.ts`). Verify that every A1–A7 check in `panel.spec.ts`/`sidebar.spec.ts` passes.
+- [x] 10.2 Drift checklist (ARCH §10): `chrome.` appears only in `sidebar-debug-host.ts` and `devtools.ts` (grep `src/panel`, `src/sidebar/components`), there are no literal colours outside `tokens.css` (grep `#[0-9a-f]{3,6}` in component CSS), and there is one inspector element. Verify by recording the grep output in the change notes.
+  - Recorded: `grep -rn "chrome." src/panel src/sidebar/components` has no matches, and only `sidebar-debug-host.ts` uses `chrome.` in `src/sidebar`; `grep -rnE "#[0-9a-fA-F]{3,6}" --include=*.css src/sidebar src/panel` matches only `tokens.css`; `class="sections"` exists only in `components/inspector-view.html`, which `sidebar-app.html` and `components-tab.html` render.
 - [ ] 10.3 Manual checklist in real Chrome (load `dist` unpacked): the Aurelia panel appears, the sidebar link switches panels on Chrome 140+ or shows the fallback, the theme follows DevTools, and the hook gets injected when only the panel is opened. Update the README "Usage" section for the new panel and the slimmer sidebar. Verify that the README describes both surfaces.
+  - README updated (Usage section for both surfaces). The manual Chrome checklist is still open: it needs a person to load `dist` unpacked.

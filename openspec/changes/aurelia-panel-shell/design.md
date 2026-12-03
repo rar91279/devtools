@@ -113,3 +113,17 @@ UI only, with no stored data migration. The existing keys `au-devtools.followChr
 
 - PO confirmation of the Chrome < 140 fallback copy (UX §12.1). Only the copy would change.
 - Roadmap #7 says the Services tab is "added to the panel role=tablist". This change already adds Services as a placeholder (A1 wins), so the #7 change replaces the placeholder entry in `PANEL_TABS` instead of adding a tab. No A1 deviation remains; the #7 change should word its spec accordingly.
+
+## Implementation notes
+
+Deviations made while implementing, kept minimal:
+- Shell logic shared by both surfaces lives in `src/sidebar/devtools-shell.ts` (`DevtoolsShell`, extended by `SidebarApp` and `PanelApp`), and the dropdown search moved into `<component-search>` so the panel reuses it. Neither was named in D1, both avoid forking code.
+- `<inspector-view>` bindables are `component`, `attributes`, `node-type`, `context-tag` and `compact` (D3 named only `component` and `compact`; the others carry what the header and export already needed). Its empty notice is the shared copy on both surfaces.
+- The Dependencies Retry re-runs `getEnhancedDISnapshot`, which is the call that loads that section today (tasks 4.1 said `getDependencies`).
+- The four placeholder tabs share one `placeholder-tab` element; each is still its own `PANEL_TABS` entry.
+- `IDebugHost` lives in `src/sidebar/di.ts` so `sidebar-debug-host.ts` stays free of the `aurelia` import (the e2e suite imports it in Node).
+- The panel gets `tokens.css` and `sidebar-app.css` through CSS `@import` in `panel-app.css`; importing them from `src/panel/main.ts` would make them modules shared by both entries and move their CSS into the shared chunk. The theme is applied by the shell's `attaching`, not by `main.ts`.
+- `devtools.ts` is a classic script and may only import types, so it uses an event-name literal typed as `typeof PANEL_VISIBILITY_EVENT`.
+- The sidebar toolbar stays visible in every detection state (detected-only controls inside it) so the settings gear is always reachable.
+- Known limit: the panel page only exists after the panel was shown once, so an open-panel request that creates it via `show()` brings the panel up without preselecting the component.
+- The settings dialog is non-modal and does not trap Tab.
