@@ -9,7 +9,7 @@ interface Entry {
   name: string;
   start: number;
   end: number;
-  detail: { devtools?: { dataType: string; trackGroup: string; track: string; color: string; properties: [string, string][] } } | null;
+  detail: { devtools?: { dataType: string; trackGroup: string; track: string; color: string; tooltipText: string; properties: [string, string][] } } | null;
 }
 
 // Entries are cleared as soon as they are created, so only an observer installed before acting sees them
@@ -80,6 +80,13 @@ test.describe('Performance track', () => {
       await expect(checkbox).toBeVisible();
       await expect(checkbox).not.toBeChecked();
       await expect(checkbox).toHaveAccessibleDescription(/Show custom tracks/);
+      const boxes = page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox');
+      // shortcut: "Flash components on update" ships with update-highlighting; once it lands, require it directly before this row
+      const hasFlash = (await page.getByRole('checkbox', { name: 'Flash components on update' }).count()) > 0;
+      const order = ['Follow Elements selection', 'Highlight on hover', ...(hasFlash ? ['Flash components on update'] : []), SETTING];
+      await expect(boxes).toHaveCount(order.length);
+      for (const [i, name] of order.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(name);
+      await expect(page.getByRole('dialog', { name: 'Settings' }).locator('.setting-help')).toHaveCount(0);
       await page.close();
     });
   }
@@ -105,9 +112,17 @@ test.describe('Performance track', () => {
     const click = entries.find((e) => e.name === 'click → increment()')!;
     expect(click.detail!.devtools).toMatchObject({ dataType: 'track-entry', trackGroup: 'Aurelia', track: 'Events', color: 'primary' });
     expect(click.end).toBeGreaterThanOrEqual(click.start);
+    const clickProps = Object.fromEntries(click.detail!.devtools!.properties);
+    expect(clickProps).toMatchObject({ handler: 'increment()', component: 'counter' });
+    expect(clickProps.target).toBeTruthy();
+    expect(click.detail!.devtools!.tooltipText).toBe(`click on ${clickProps.target}`);
     const message = entries.find((e) => e.name === 'counter:changed')!;
-    expect(message.detail!.devtools!.track).toBe('Messages');
+    expect(message.detail!.devtools).toMatchObject({ track: 'Messages', color: 'tertiary-light' });
+    expect(Object.fromEntries(message.detail!.devtools!.properties)).toMatchObject({ channel: 'counter:changed', subscribers: expect.stringMatching(/^\d+$/) });
     expect(message.end).toBe(message.start);
+    for (const e of entries) {
+      for (const [, value] of e.detail!.devtools!.properties) expect(typeof value).toBe('string');
+    }
     await app.close();
   });
 
@@ -116,9 +131,13 @@ test.describe('Performance track', () => {
     await clickInPage(app, 'a.nav-about');
     await expect.poll(async () => (await aureliaEntries(app)).map((e) => e.name)).toEqual(expect.arrayContaining(['/about', 'about-page activate', 'home-page deactivate']));
     const entries = await aureliaEntries(app);
-    expect(entries.find((e) => e.name === '/about')!.detail!.devtools).toMatchObject({ track: 'Router', color: 'secondary' });
-    expect(entries.find((e) => e.name === 'about-page activate')!.detail!.devtools!.track).toBe('Components');
-    expect(entries.find((e) => e.name === 'home-page deactivate')!.detail!.devtools!.track).toBe('Components');
+    const router = entries.find((e) => e.name === '/about')!;
+    expect(router.detail!.devtools).toMatchObject({ track: 'Router', color: 'secondary' });
+    expect(Object.fromEntries(router.detail!.devtools!.properties)).toMatchObject({ result: 'end', instructions: expect.stringContaining('about') });
+    const activate = entries.find((e) => e.name === 'about-page activate')!;
+    expect(activate.detail!.devtools).toMatchObject({ track: 'Components', color: 'primary-dark' });
+    expect(Object.fromEntries(activate.detail!.devtools!.properties)).toMatchObject({ component: 'about-page', hook: 'activate', id: expect.stringMatching(/^aui-\d+$/) });
+    expect(entries.find((e) => e.name === 'home-page deactivate')!.detail!.devtools).toMatchObject({ track: 'Components', color: 'primary-light' });
     await app.close();
   });
 
