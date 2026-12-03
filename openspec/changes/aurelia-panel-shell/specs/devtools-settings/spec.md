@@ -51,5 +51,5 @@ Settings SHALL be stored in `localStorage` under `au-devtools.followChromeSelect
 A settings change in one surface SHALL be applied live in the other surface of the same extension origin.
 
 #### Scenario: Storage event updates the other surface
-- **WHEN** a `storage` event for `au-devtools.theme` with new value "dark" is dispatched in `sidebar.html`
+- **WHEN** `au-devtools.theme` is set to "dark" in localStorage and a `storage` event for that key is dispatched in `sidebar.html`
 - **THEN** the sidebar applies class `dark` without reload
