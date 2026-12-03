@@ -27,6 +27,7 @@ import {
   SourceNavResult,
   isHookCallError,
   PerformanceTrackConfig,
+  UpdateHighlightStatus,
   TimelineConfig,
   TimelineSnapshot,
   RouterSnapshot,
@@ -955,6 +956,18 @@ export class SidebarDebugHost {
 
   configurePerformanceTrack(config: { enabled: boolean }): Promise<PerformanceTrackConfig | HookCallError> {
     return this.evalHook<PerformanceTrackConfig>('configurePerformanceTrack', config).then(orUnavailable);
+  }
+
+  enableUpdateHighlight(on: boolean): Promise<UpdateHighlightStatus | HookCallError> {
+    return this.evalHook<UpdateHighlightStatus>('enableUpdateHighlight', on).then(orUnavailable);
+  }
+
+  getUpdateCounts(): Promise<Record<string, number> | HookCallError> {
+    return this.evalHook<Record<string, number>>('getUpdateCounts').then(orUnavailable);
+  }
+
+  clearUpdateCounts(): Promise<true | HookCallError> {
+    return this.evalHook<true>('clearUpdateCounts').then(orUnavailable);
   }
 
   getTimeline(sinceSeq?: number): Promise<TimelineSnapshot | HookCallError> {

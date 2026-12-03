@@ -7,6 +7,7 @@ import {
   PREF_HOVER_HIGHLIGHT,
   PREF_PERFORMANCE_TRACK,
   PREF_THEME,
+  PREF_UPDATE_HIGHLIGHT,
   parseBoolean,
   parseTheme,
   readPref,
@@ -64,6 +65,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   themeSetting: ThemeSetting = 'auto';
   performanceTrack = false;
   performanceTrackError: string | null = null;
+  updateHighlight = false;
+  updateHighlightError: string | null = null;
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   liveUpdatesNotice: string | null = null;
   /** componentId -> N of the page global $auN */
@@ -102,6 +105,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.code === 'KeyP') void this.togglePicker();
     else if (event.code === 'KeyH') this.toggleHoverHighlight();
+    else if (event.code === 'KeyU') this.toggleUpdateHighlight();
     else return;
     event.preventDefault();
   };
@@ -285,6 +289,20 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   toggleHoverHighlight(): void {
     this.applySetting('highlight', !this.hoverHighlight);
+  }
+
+  toggleUpdateHighlight(): void {
+    this.applySetting('updateHighlight', !this.updateHighlight);
+  }
+
+  readonly retryUpdateHighlight = () => {
+    void this.applyUpdateHighlight();
+  };
+
+  // The pref is kept on failure; the status only drives the error and Retry
+  private async applyUpdateHighlight(): Promise<void> {
+    const result = await this.debugHost.enableUpdateHighlight(this.updateHighlight);
+    this.updateHighlightError = isHookCallError(result) ? `Could not attach to bindings: ${result.error}` : null;
   }
 
   // Selection
@@ -487,6 +505,16 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       case 'performanceTrack':
         void this.applyPerformanceTrack(value === true);
         break;
+      case 'updateHighlight':
+        if (this.aureliaVersion === 1) {
+          this.announcer.announce('Not available for Aurelia 1');
+          break;
+        }
+        this.updateHighlight = value === true;
+        writePref(PREF_UPDATE_HIGHLIGHT, String(this.updateHighlight));
+        this.announcer.announce(`Update highlighting ${this.updateHighlight ? 'on' : 'off'}`);
+        void this.applyUpdateHighlight();
+        break;
       case 'theme':
         this.themeSetting = parseTheme(String(value)) ?? 'auto';
         writePref(PREF_THEME, this.themeSetting);
@@ -516,10 +544,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
     this.themeSetting = readPref(PREF_THEME, parseTheme, 'auto');
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
+    this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
   }
 
   private syncSetting(key: string | null): void {
-    if (key !== PREF_FOLLOW_SELECTION && key !== PREF_HOVER_HIGHLIGHT && key !== PREF_THEME && key !== PREF_PERFORMANCE_TRACK) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_THEME, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT].includes(key ?? '')) return;
     this.restoreSettings();
     this.applyTheme();
   }

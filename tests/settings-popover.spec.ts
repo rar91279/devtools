@@ -251,7 +251,7 @@ describe('settings-popover performance track row', () => {
     expect(input.checked).toBe(false);
     expect(input.hasAttribute('aria-disabled')).toBe(false);
     expect(description(appHost)).toBe(HELP);
-    expect(dialog(appHost)!.querySelector('.setting-hint')!.textContent!.trim()).toBe(HELP);
+    expect(dialog(appHost)!.querySelector('#performance-track-help.setting-hint')!.textContent!.trim()).toBe(HELP);
     expect(dialog(appHost)!.querySelector('.setting-help')).toBeNull();
     await tearDown();
   });

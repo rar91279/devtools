@@ -24,9 +24,9 @@
 
 ## 5. Settings and shortcut (UI, TDD)
 
-- [ ] 5.1 Write failing unit tests: `PREF_UPDATE_HIGHLIGHT` defaults off and syncs through `syncSetting`; Alt+U toggles the preference and calls `debugHost.enableUpdateHighlight`, Alt+Ctrl+U / Alt+Shift+U / Alt+Meta+U do nothing; v1 announces "Not available for Aurelia 1" and changes nothing; live region says "Update highlighting on/off"; enable `{ error: 'boom' }` shows "Could not attach to bindings: boom" with Retry that calls enable again; settings popover renders the checkbox after "Highlight on hover" with `aria-keyshortcuts="Alt+U"`, `aria-describedby` hint, and `aria-disabled` + v1 hint on Aurelia 1
-- [ ] 5.2 Add `PREF_UPDATE_HIGHLIGHT` to `src/sidebar/preferences.ts`; add `enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts` eval wrappers to `src/sidebar/sidebar-debug-host.ts` (JSON-stringified args, `{ error }` on failure, `orUnavailable` for a missing method)
-- [ ] 5.3 Implement in `src/sidebar/devtools-shell.ts` (state, `KeyU`, `syncSetting`, status/error) and `settings-popover.html|ts` (checkbox, `.setting-hint`, `.notice-error` + Retry); add `.setting-hint` to `src/sidebar/sidebar-app.css` until 5.1 passes
+- [x] 5.1 Write failing unit tests: `PREF_UPDATE_HIGHLIGHT` defaults off and syncs through `syncSetting`; Alt+U toggles the preference and calls `debugHost.enableUpdateHighlight`, Alt+Ctrl+U / Alt+Shift+U / Alt+Meta+U do nothing; v1 announces "Not available for Aurelia 1" and changes nothing; live region says "Update highlighting on/off"; enable `{ error: 'boom' }` shows "Could not attach to bindings: boom" with Retry that calls enable again; settings popover renders the checkbox after "Highlight on hover" with `aria-keyshortcuts="Alt+U"`, `aria-describedby` hint, and `aria-disabled` + v1 hint on Aurelia 1
+- [x] 5.2 Add `PREF_UPDATE_HIGHLIGHT` to `src/sidebar/preferences.ts`; add `enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts` eval wrappers to `src/sidebar/sidebar-debug-host.ts` (JSON-stringified args, `{ error }` on failure, `orUnavailable` for a missing method)
+- [x] 5.3 Implement in `src/sidebar/devtools-shell.ts` (state, `KeyU`, `syncSetting`, status/error) and `settings-popover.html|ts` (checkbox, `.setting-hint`, `.notice-error` + Retry); add `.setting-hint` to `src/sidebar/sidebar-app.css` until 5.1 passes
 
 ## 6. Tree counts and Clear counts (panel, TDD)
 
