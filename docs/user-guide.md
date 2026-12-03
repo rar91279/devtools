@@ -197,6 +197,48 @@ edit.
 Rows with nested values have a disclosure arrow. Each row has a copy button
 for its value. Up and Down move between rows.
 
+### Watch and Break on change
+
+On Aurelia 2, top-level rows in Bindables, Properties and Custom attributes
+have two toggles before the copy button:
+
+- **Watch** (eye, W) logs every change of the property to the page console
+  as `[Aurelia] <component>.<property>: <old> → <new>`. Old and new values are
+  separate arguments, so objects stay expandable. The prefix is the same as
+  Log to console, so the Console filter `[Aurelia]` finds both.
+- **Break** (tag, B) pauses the page debugger right after the property
+  changes. The Console shows the same line followed by "(paused by Aurelia
+  DevTools, step out (Shift+F11) to see the write)". Press Shift+F11 in
+  Sources to reach the code that wrote the value. Break does nothing while
+  breakpoints are deactivated in Sources (Ctrl+F8).
+
+Focus a row and press W or B (no modifier) to toggle them from the keyboard.
+The keys do nothing while the value editor is open. An active toggle stays
+visible and coloured, and the section header shows "N watched". Edits you
+make in the inspector are logged but never pause.
+
+A property that no binding reads yet has no observer, so its toggles are
+disabled with "&lt;name&gt; is not observed yet. Watch works once a binding
+reads it or it is @observable." The extension never creates observers.
+Watches belong to the component in the page: they survive reselection and
+switching between the panel and the Elements pane, stop when the component is
+removed ("Stopped N watches on &lt;name&gt;: component was detached.") and end
+when the page reloads. Aurelia 1 is not supported.
+
+While the page is paused, DevTools shows Sources. When you return to the
+Aurelia panel it shows the values written during the pause.
+
+Manual checks, once per release in real Chrome:
+
+- [ ] Break on `counter.value`, click +, press Shift+F11: the paused frame is
+  the fixture code that assigned `value`.
+- [ ] W and B toggle on AZERTY and QWERTZ layouts (the printed letter counts).
+- [ ] A screen reader reads "watched, breaks on change" for a row with both on.
+- [ ] Forced colours: active toggles use ButtonText, inactive ones GrayText,
+  and filled and outline shapes stay distinguishable.
+- [ ] Light and dark themes: the active toggle colour (`--accent`) is readable
+  on a plain and on a selected row.
+
 ### Console references
 
 The page keeps the view-models of the last five components you selected, in
@@ -402,6 +444,7 @@ Escape or a click outside closes the settings.
 | Alt+O | Inspector | Open in Sources |
 | Alt+S | Inspector (panel) | Show container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
+| W / B | Focused property row | Toggle Watch / Break on change |
 | Ctrl/Cmd+F | Components, Timeline, Services | Focus the search or filter |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl+L | Timeline | Clear |
@@ -454,6 +497,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Live values | No push updates; the inspector polls every 500 ms. |
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |
 | Show container | Not available. |
+| Watch and Break | Not available for Aurelia 1. |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
 | Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |

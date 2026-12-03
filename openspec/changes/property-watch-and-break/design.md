@@ -94,3 +94,9 @@ Additive. No setting is needed. Rollback means reverting the change. Watches liv
 - Q1 (Architect): answered by the e2e-devtools resume test (D10). The design holds either way.
 - Q2 (PO): instance id in the prefix when ambiguous. Deferred, v1 logs name only.
 - Q3 (PO): closed. Never create observers.
+
+## Implementation notes
+
+- D9: `watchable.bind="!readonly"` would hide the toggles on detach instead of showing them unavailable. `<property-list>` therefore gets a second bindable, `detached`, and the inspector binds `watchable.bind="true" detached.bind="readonly"`.
+- D10 / Q1: on a Break pause DevTools switches to Sources, which hides the panel and turns streaming off in `devtools.ts`, so the push for the paused write is dropped. `DevtoolsShell` now re-reads the selected component's snapshot once whenever a surface becomes visible and applies the values that differ. The e2e resume test shows the Aurelia panel again before it checks the value. The in-flight guard covers the property poll, the picked-id pull and the Services poll.
+- The UI timeout reuses `withinTimeout` from `sidebar-debug-host.ts` (2 s, "The page did not answer in time").
