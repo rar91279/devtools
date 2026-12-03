@@ -22,6 +22,8 @@ import {
   PickedPayload,
   SourceNavResult,
   isHookCallError,
+  TimelineConfig,
+  TimelineSnapshot,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -58,6 +60,7 @@ type RuntimeMessageHandler = (message: RuntimeMessage, sender?: chrome.runtime.M
 
 const INITIAL_SELECTION_DELAY_MS = 500;
 const PICKED_PULL_MS = 250;
+const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError => result ?? { error: 'DevTools hook not available' };
 
 interface PickerStart {
   started: boolean;
@@ -915,66 +918,16 @@ export class SidebarDebugHost {
     });
   }
 
-  // Timeline / Interaction recording
-  startInteractionRecording(): Promise<boolean> {
-    return new Promise(resolve => {
-      if (!chrome?.devtools) {
-        resolve(false);
-        return;
-      }
-
-      const expr = `
-        (function() {
-          try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (!hook || typeof hook.startInteractionRecording !== 'function') return false;
-            return hook.startInteractionRecording();
-          } catch { return false; }
-        })();
-      `;
-
-      chrome.devtools.inspectedWindow.eval(expr, (result: boolean) => {
-        resolve(result === true);
-      });
-    });
+  configureTimeline(config?: Partial<TimelineConfig>): Promise<TimelineConfig | HookCallError> {
+    return this.evalHook<TimelineConfig>('configureTimeline', config).then(orUnavailable);
   }
 
-  stopInteractionRecording(): Promise<boolean> {
-    return new Promise(resolve => {
-      if (!chrome?.devtools) {
-        resolve(false);
-        return;
-      }
-
-      const expr = `
-        (function() {
-          try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (!hook || typeof hook.stopInteractionRecording !== 'function') return false;
-            return hook.stopInteractionRecording();
-          } catch { return false; }
-        })();
-      `;
-
-      chrome.devtools.inspectedWindow.eval(expr, (result: boolean) => {
-        resolve(result === true);
-      });
-    });
+  getTimeline(sinceSeq?: number): Promise<TimelineSnapshot | HookCallError> {
+    return this.evalHook<TimelineSnapshot>('getTimeline', sinceSeq).then(orUnavailable);
   }
 
-  clearInteractionLog(): void {
-    if (!chrome?.devtools) return;
-
-    chrome.devtools.inspectedWindow.eval(`
-      (function() {
-        try {
-          const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-          if (hook && typeof hook.clearInteractionLog === 'function') {
-            hook.clearInteractionLog();
-          }
-        } catch {}
-      })();
-    `);
+  clearTimeline(): Promise<true | HookCallError> {
+    return this.evalHook<true>('clearTimeline').then(orUnavailable);
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {

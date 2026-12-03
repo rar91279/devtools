@@ -593,73 +593,50 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('timeline / interaction recording', () => {
-    it('startInteractionRecording calls hook and returns true on success', async () => {
+  describe('timeline', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+
+    it('configureTimeline embeds its config with JSON.stringify', async () => {
+      const config = { recording: true, layers: ['events'], bufferSize: 50 };
+      ChromeTest.setEvalToReturn([{ result: config }]);
+      expect(await host.configureTimeline(config)).toEqual(config);
+      expect(lastCode()).toContain(`hook.configureTimeline(${JSON.stringify(config)})`);
+    });
+
+    it('getTimeline embeds sinceSeq', async () => {
+      const snapshot = { rows: [], dropped: 0, config: { recording: false, layers: [], bufferSize: 500 } };
+      ChromeTest.setEvalToReturn([{ result: snapshot }]);
+      expect(await host.getTimeline(12)).toEqual(snapshot);
+      expect(lastCode()).toContain('hook.getTimeline(12)');
+    });
+
+    it('clearTimeline calls the hook', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
-
-      const result = await host.startInteractionRecording();
-
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('startInteractionRecording');
-      expect(result).toBe(true);
+      expect(await host.clearTimeline()).toBe(true);
+      expect(lastCode()).toContain('hook.clearTimeline()');
     });
 
-    it('startInteractionRecording returns false on failure', async () => {
-      ChromeTest.setEvalToReturn([{ result: false }]);
-
-      const result = await host.startInteractionRecording();
-
-      expect(result).toBe(false);
+    it.each(['configureTimeline', 'getTimeline', 'clearTimeline'])('%s returns { error } on an eval exception', async (method) => {
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
+      expect(await host[method]()).toEqual({ error: 'boom' });
     });
 
-    it('startInteractionRecording returns false when chrome.devtools unavailable', async () => {
-      const original = (global as any).chrome.devtools;
-      delete (global as any).chrome.devtools;
-
-      const result = await host.startInteractionRecording();
-
-      expect(result).toBe(false);
-
-      (global as any).chrome.devtools = original;
+    it('returns { error } when the hook is missing', async () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.getTimeline(0)).toEqual({ error: 'DevTools hook not available' });
     });
 
-    it('stopInteractionRecording calls hook and returns true on success', async () => {
-      ChromeTest.setEvalToReturn([{ result: true }]);
-
-      const result = await host.stopInteractionRecording();
-
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('stopInteractionRecording');
-      expect(result).toBe(true);
-    });
-
-    it('stopInteractionRecording returns false on failure', async () => {
-      ChromeTest.setEvalToReturn([{ result: false }]);
-
-      const result = await host.stopInteractionRecording();
-
-      expect(result).toBe(false);
-    });
-
-    it('clearInteractionLog calls hook method', () => {
-      ChromeTest.setEvalToReturn([{ result: undefined }]);
-
-      host.clearInteractionLog();
-
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('clearInteractionLog');
-    });
-
-    it('clearInteractionLog does nothing when chrome.devtools unavailable', () => {
-      const original = (global as any).chrome.devtools;
-      delete (global as any).chrome.devtools;
-
-      expect(() => host.clearInteractionLog()).not.toThrow();
-
-      (global as any).chrome.devtools = original;
+    it('hands pushed timeline events to the consumer', () => {
+      (global as any).chrome.devtools.inspectedWindow.tabId = 42;
+      consumer.onHookEvents = mock();
+      host.attach(consumer);
+      const events = [{ kind: 'timeline', seq: 1, t: 0, payload: { id: 'tl-1', layer: 'events', title: 'click', seq: 1, t: 0 } }];
+      ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, events, dropped: 0 } }, { tab: { id: 42 }, frameId: 0 });
+      expect(consumer.onHookEvents.mock.calls).toEqual([[events, 0]]);
+      delete (global as any).chrome.devtools.inspectedWindow.tabId;
     });
   });
 
