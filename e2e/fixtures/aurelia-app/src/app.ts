@@ -4,6 +4,10 @@ import { HomePage } from './pages/home-page';
 import { AboutPage } from './pages/about-page';
 import { UserDetail } from './pages/user-detail';
 
+export class CounterChanged {
+  constructor(readonly value: number) {}
+}
+
 export class App {
   static routes = [
     { path: '', component: HomePage, title: 'Home' },
@@ -31,6 +35,11 @@ export class App {
 
   constructor() {
     (window as any).__fixtureEa = this.ea;
+    (window as any).__fixtureMessages = { CounterChanged };
+    this.ea.subscribe(CounterChanged, function onCounterChanged(message: CounterChanged) {
+      void message;
+    });
+    this.ea.subscribeOnce('wizard:step', () => undefined);
   }
 
   increment() {
