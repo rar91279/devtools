@@ -40,6 +40,10 @@ import {
   StoreSnapshot,
   PropertyWatchState,
   SetPropertyWatchResult,
+  DispatchSignalResult,
+  MessagingGroup,
+  MessagingListeners,
+  MessagingSnapshot,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -101,9 +105,9 @@ const PICKER_START = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_
 const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
-// The page resolves the function; the eval only carries the route id and target as JSON
-const inspectRouteSource = (routeId: string, target?: RouteSourceTarget) =>
-  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.getRouteSource && h.getRouteSource(${JSON.stringify(routeId)}, ${JSON.stringify(target)}); if (!n) return false; if (typeof n !== 'function') return n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+// The page resolves the function; the eval only carries the arguments as JSON
+const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource', ...args: unknown[]) =>
+  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function') return n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 export class SidebarDebugHost {
   consumer: DebugHostConsumer | null = null;
@@ -889,7 +893,11 @@ export class SidebarDebugHost {
   }
 
   openRouteSource(routeId: string, target?: RouteSourceTarget): Promise<SourceNavResult> {
-    return this.navigate(inspectRouteSource(routeId, target));
+    return this.navigate(inspectSource('getRouteSource', routeId, target));
+  }
+
+  openMessagingSource(appIndex: number, group: MessagingGroup, name: string, index: number): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getMessagingSource', appIndex, group, name, index));
   }
 
   private navigate(code: string): Promise<SourceNavResult> {
@@ -1050,6 +1058,18 @@ export class SidebarDebugHost {
 
   setPropertyWatch(instanceId: string, prop: string, state: PropertyWatchState): Promise<SetPropertyWatchResult> {
     return this.evalHook<SetPropertyWatchResult>('setPropertyWatch', instanceId, prop, state).then(orUnavailable);
+  }
+
+  getMessagingSnapshot(): Promise<MessagingSnapshot | HookCallError> {
+    return this.evalHook<MessagingSnapshot>('getMessagingSnapshot').then(orUnavailable);
+  }
+
+  getMessagingListeners(appIndex: number, group: MessagingGroup, name: string): Promise<MessagingListeners | HookCallError> {
+    return this.evalHook<MessagingListeners>('getMessagingListeners', appIndex, group, name).then(orUnavailable);
+  }
+
+  dispatchSignal(appIndex: number, name: string): Promise<DispatchSignalResult> {
+    return this.evalHook<DispatchSignalResult>('dispatchSignal', appIndex, name).then(orUnavailable);
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {

@@ -63,7 +63,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ca
       try {
         const resolved = resolveRoot(target);
         if ('error' in resolved) return resolved;
-        const value = walk(resolved.root, path ?? []);
+        const value = walk(resolved.root, target.kind === 'listener' ? [target.index, ...(path ?? [])] : path ?? []);
         const found = value !== MISSING;
         pageLog(String(label), found ? value : undefined);
         return { ok: true, found };

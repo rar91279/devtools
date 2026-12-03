@@ -151,7 +151,11 @@ export interface AureliaHooks {
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
   setPropertyWatch?(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult;
   getReactivity?(componentId: string): ReactivitySnapshot | HookCallError;
+  getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
+  getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError;
+  dispatchSignal?(appIndex: number, name: string): DispatchSignalResult;
   // page-only: used inside inspect() evals, never transported
+  getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number) => Function | false | HookCallError;
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
   getRouteSource?: (routeId: string, target?: RouteSourceTarget) => Function | HookCallError;
@@ -484,7 +488,8 @@ export type ConsoleLogTarget =
   | { kind: 'component'; componentId: string }
   | { kind: 'context'; componentId: string }
   | { kind: 'service'; containerId: string; name: string }
-  | { kind: 'store'; name: string; index?: number };
+  | { kind: 'store'; name: string; index?: number }
+  | { kind: 'listener'; appIndex: number; group: MessagingGroup; name: string; index: number };
 export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
 
 // property-watch-and-break
@@ -565,3 +570,27 @@ export type StoreCommandResult = { ok: true } | HookCallError;
 export interface UpdateCountsPayload { counts: Record<string, number> }
 export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }
 export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
+
+// message-bus-tab
+export interface MessagingName { name: string; count: number }
+export interface MessagingChannel extends MessagingName { framework: boolean; opaque: boolean }
+// null: the instance is absent (nothing resolved IEventAggregator / no signal binding yet)
+export type MessagingPart<T> = T[] | null | 'unavailable' | HookCallError;
+export interface MessagingApp {
+  appIndex: number;
+  version: 1 | 2;
+  channels: MessagingPart<MessagingChannel>;
+  types: MessagingPart<MessagingName>;
+  signals: MessagingPart<MessagingName>;
+}
+export interface MessagingSnapshot { apps: MessagingApp[] }
+export type MessagingGroup = 'channel' | 'type' | 'signal';
+export interface MessagingListener {
+  label: string;
+  bound?: true;
+  kind?: 'text' | 'interp' | 'vc' | 'flush';
+  ownerId?: string;
+  ownerName?: string;
+}
+export interface MessagingListeners { opaque: boolean; rows: MessagingListener[] }
+export type DispatchSignalResult = { ok: true } | HookCallError;

@@ -7,7 +7,7 @@ import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkController
 import { createTimeline } from './timeline';
 import { bindingAst, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
-import type { ContentToPageMessage, RouteSourceTarget } from '../shared/types';
+import type { ContentToPageMessage, MessagingGroup, RouteSourceTarget } from '../shared/types';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
@@ -19,6 +19,7 @@ import { createConsoleRefs } from './console-refs';
 import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
+import * as messaging from './messaging';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -159,6 +160,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     pre,
     track,
   });
+  const messagingDeps: messaging.MessagingDeps = {
+    getByName,
+    unparse: (ast) => unparseExpression(ast),
+    owners: createBindingOwners({ walk: walkControllers }),
+    getInstanceId,
+  };
+  const appRecords = () => getAppRecords(window, pre);
   const consoleRefs = createConsoleRefs({
     win: window,
     getController: getControllerByInstanceId,
@@ -175,6 +183,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           return services.serviceRoot(target.containerId, target.name);
         case 'store':
           return stores.storeRoot(target.name, target.index);
+        case 'listener':
+          return messaging.messagingList(appRecords(), messagingDeps, target.appIndex, target.group, target.name);
         default:
           return { error: 'not-found' };
       }
@@ -267,6 +277,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     selectConsoleReference: (componentId: string) => consoleRefs.select(componentId),
     getConsoleReferences: () => consoleRefs.slots(),
     logToConsole: (target, path, label) => consoleRefs.log(target, path, label),
+    getMessagingSnapshot: () => messaging.readMessagingSnapshot(appRecords(), messagingDeps),
+    getMessagingListeners: (appIndex: number, group: MessagingGroup, name: string) => messaging.readMessagingListeners(appRecords(), messagingDeps, appIndex, group, name),
+    dispatchSignal: (appIndex: number, name: string) => messaging.dispatchSignal(appRecords(), messagingDeps, appIndex, name),
+    getMessagingSource: (appIndex: number, group: MessagingGroup, name: string, index: number) => messaging.messagingSource(appRecords(), messagingDeps, appIndex, group, name, index),
     getAllInfo: (root) => {
       root = root ?? document.body;
       return [

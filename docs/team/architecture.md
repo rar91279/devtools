@@ -177,6 +177,18 @@ export interface UpdateCountsPayload { counts: Record<string, number> }
 export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }
 export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
 
+// --- message bus tab
+export interface MessagingName { name: string; count: number }
+export interface MessagingChannel extends MessagingName { framework: boolean; opaque: boolean }   // framework: au: or i18n:, opaque: au:router:
+export type MessagingPart<T> = T[] | null | 'unavailable' | { error: string };                  // null: instance absent
+export interface MessagingApp { appIndex: number; version: 1 | 2; channels: MessagingPart<MessagingChannel>; types: MessagingPart<MessagingName>; signals: MessagingPart<MessagingName> }
+export interface MessagingSnapshot { apps: MessagingApp[] }
+export type MessagingGroup = 'channel' | 'type' | 'signal';
+export interface MessagingListener { label: string; bound?: true; kind?: 'text' | 'interp' | 'vc' | 'flush'; ownerId?: string; ownerName?: string }
+export interface MessagingListeners { opaque: boolean; rows: MessagingListener[] }
+export type DispatchSignalResult = { ok: true } | { error: string };
+// ConsoleLogTarget gains { kind: 'listener'; appIndex: number; group: MessagingGroup; name: string; index: number }
+
 // --- DevTools lifetime (page-bound, see §5)
 export const DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';                  // port name: prefix + tabId (devtools page -> background)
 export interface DevtoolsClosedMessage { type: 'au-devtools:devtools-closed' }  // background -> contentscript (tabs.sendMessage)
@@ -201,6 +213,7 @@ Added to `AureliaHooks` as optional members:
 | performance-track | `configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig \| { error: string }` (no argument reads the state; `PerformanceTrackConfig = { enabled: boolean; version: 1 \| 2 \| null }`). Pull only: entries go to Chrome's Performance panel through `performance.measure`, nothing is pushed to the UI |
 | update-highlighting | `enableUpdateHighlight(on: boolean): UpdateHighlightStatus | { error: string }`, `getUpdateCounts(): Record<string, number>`, `clearUpdateCounts(): true`, `getUpdateFlashes(): UpdateFlash[]` (read-only test seam). Counts keyed by `aui-N`; totals pushed as `update-counts` while streaming |
 | reactivity-graph | `getReactivity(componentId: string): ReactivitySnapshot \| { error: string }` (`{ error: 'unsupported' }` for Aurelia 1). Built from the component's own readers (`controller.bindings` incl. interpolation `partBindings`, watchers, getter `ComputedObserver`s in `vm.$observers`) through `obs.o`; keys resolve by reverse lookup in `$observers`, then `o`/`k`. Binding ids come from the same `templateBindingIds` helper as the Template snapshot. Pull only; the UI reloads on the existing `property-changed` push / poll fallback |
+| message-bus-tab | `getMessagingSnapshot(): MessagingSnapshot \| { error: string }` (counts only; `{ error: 'unsupported' }` for Aurelia 1), `getMessagingListeners(appIndex, group, name): MessagingListeners \| { error: string }` (`{ error: 'gone' }` for a vanished name), `dispatchSignal(appIndex, name): DispatchSignalResult`; page-only `getMessagingSource(appIndex, group, name, index): Function \| false \| { error: string }` (`false` for opaque channels and signals). Debug host: `openMessagingSource(...)` runs `inspect()` on it like `openRouteSource`; logging reuses `logToConsole({ kind: 'listener', ... })`. Instances found only through `getByName(root container, 'IEventAggregator' \| 'ISignaler')` |
 
 Eval rules: arguments are always embedded with `JSON.stringify`. Every call is wrapped in `try` and returns a typed error object (`{ error: string }`) rather than throwing, so each section can show its own Retry. UI code never evaluates strings that came from the page.
 
