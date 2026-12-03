@@ -121,7 +121,9 @@ function installHooksIfAllowed() {
   // the presence check just avoids re-evaluating the full script on every call
   chrome.devtools.inspectedWindow.eval<boolean>(HOOK_PRESENCE_CHECK, (installed) => {
     // One install at a time, so the stored settings are applied once per install
-    if (installed === true || installPending) return;
+    if (installPending) return;
+    // A reopened DevTools finds the hook already there, with the track turned off when DevTools closed
+    if (installed === true) return applyPrefs();
     installPending = true;
     getHookSource()
       .then((source) => {

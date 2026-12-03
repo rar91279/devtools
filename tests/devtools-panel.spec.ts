@@ -224,6 +224,18 @@ describe('devtools page: preferences applied to the hook', () => {
     expect(trackCalls(chrome)).toEqual(['{"enabled":true}']);
   });
 
+  it('applies the stored flag when DevTools reopens on a page whose hook is already installed', async () => {
+    localStorage.setItem('au-devtools.performanceTrack', 'true');
+    const { chrome } = installChrome();
+    withPort(chrome);
+    const state = withHookInstall(chrome);
+    state.installed = true;
+    await importFresh('@/devtools/devtools');
+    await tick();
+    expect(trackCalls(chrome)).toContain('{"enabled":true}');
+    expect(chrome.devtools.inspectedWindow.eval.mock.calls.some((call: unknown[]) => call[0] === 'HOOK_SOURCE')).toBe(false);
+  });
+
   it('sends enabled false when the pref is off', async () => {
     const { chrome } = installChrome();
     withPort(chrome);
