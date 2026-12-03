@@ -640,6 +640,43 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('router', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+
+    it('getRouterSnapshot calls the hook', async () => {
+      const snapshot = { status: 'no-router', current: null, tree: null, isNavigating: false };
+      ChromeTest.setEvalToReturn([{ result: snapshot }]);
+      expect(await host.getRouterSnapshot()).toEqual(snapshot);
+      expect(lastCode()).toContain('hook.getRouterSnapshot()');
+    });
+
+    it.each(['/users/2', 'a "quoted" path', "'); alert(1); ('"])('routerLoad embeds %p only as a JSON literal', async (path) => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.routerLoad(path)).toBe(true);
+      expect(lastCode()).toContain(`hook.routerLoad(${JSON.stringify(path)})`);
+    });
+
+    it('passes a hook { error } through', async () => {
+      ChromeTest.setEvalToReturn([{ result: { error: 'boom' } }]);
+      expect(await host.getRouterSnapshot()).toEqual({ error: 'boom' });
+      ChromeTest.setEvalToReturn([{ result: { error: 'bad path' } }]);
+      expect(await host.routerLoad('')).toEqual({ error: 'bad path' });
+    });
+
+    it.each(['getRouterSnapshot', 'routerLoad'])('%s returns { error } on an eval exception', async (method) => {
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
+      expect(await host[method]('/x')).toEqual({ error: 'boom' });
+    });
+
+    it('returns { error } when the hook is missing', async () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.getRouterSnapshot()).toEqual({ error: 'DevTools hook not available' });
+    });
+  });
+
   describe('getTemplateSnapshot', () => {
     it('returns template snapshot from hook', async () => {
       const mockSnapshot = {
