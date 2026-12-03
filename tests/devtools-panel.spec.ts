@@ -274,6 +274,45 @@ describe('devtools page: preferences applied to the hook', () => {
     expect(localStorage.getItem('au-devtools.performanceTrack')).toBe('true');
   });
 
+  const updateCalls = (chrome: any) =>
+    chrome.devtools.inspectedWindow.eval.mock.calls
+      .map((call: unknown[]) => String(call[0]).match(/enableUpdateHighlight\((true|false)\)/)?.[1])
+      .filter(Boolean);
+
+  it('applies the update highlight pref after every hook install, including navigation', async () => {
+    localStorage.setItem('au-devtools.updateHighlight', 'true');
+    const { chrome } = installChrome();
+    withPort(chrome);
+    const state = withHookInstall(chrome);
+    await importFresh('@/devtools/devtools');
+    await tick();
+    expect(updateCalls(chrome)).toEqual(['true']);
+
+    state.installed = false;
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    chrome.devtools.network.onNavigated.fire('http://x/');
+    await tick();
+    expect(updateCalls(chrome)).toEqual(['true']);
+  });
+
+  it('applies an update highlight storage change', async () => {
+    const { chrome } = installChrome();
+    withPort(chrome);
+    withHookInstall(chrome);
+    let onStorage: (event: StorageEvent) => void = () => undefined;
+    const add = spyOn(window, 'addEventListener').mockImplementation(((type: string, fn: any) => {
+      if (type === 'storage') onStorage = fn;
+    }) as any);
+    await importFresh('@/devtools/devtools');
+    add.mockRestore();
+    await tick();
+    expect(updateCalls(chrome)).toEqual(['false']);
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    localStorage.setItem('au-devtools.updateHighlight', 'true');
+    onStorage(new StorageEvent('storage', { key: 'au-devtools.updateHighlight', newValue: 'true' }));
+    expect(updateCalls(chrome)).toEqual(['true']);
+  });
+
   it('opens a lifetime port for the inspected tab and re-applies the prefs after it reconnects', async () => {
     localStorage.setItem('au-devtools.performanceTrack', 'true');
     const { chrome } = installChrome();
