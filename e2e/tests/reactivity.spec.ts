@@ -153,6 +153,98 @@ test.describe('Reactivity section (panel, production build)', () => {
   });
 });
 
+test.describe('Reactivity section placement, loading and open (panel, production build)', () => {
+  async function countReactivityCalls(panel: Page) {
+    await panel.evaluate(() => {
+      const w = window as any;
+      const host = w.__vm.debugHost;
+      const original = host.getReactivity;
+      for (const m of ['getComputedProperties', 'getEnhancedDISnapshot']) host[m] = (...args: unknown[]) => w.__hookCall(m, args);
+      w.__reactivityCalls = 0;
+      host.getReactivity = (...args: unknown[]) => {
+        w.__reactivityCalls++;
+        return original(...args);
+      };
+      w.__reveals = [];
+      host.revealInElements = async (id: string) => {
+        w.__reveals.push(id);
+        return true;
+      };
+    });
+    return () => panel.evaluate(() => (window as any).__reactivityCalls as number);
+  }
+
+  test('sits after Computed and before the DI section, and loads only once expanded', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    const calls = await countReactivityCalls(panel);
+    const header = panel.locator('[data-section="reactivity"]');
+
+    await panel.locator('#panel-components [role="treeitem"][aria-label^="user-card"]').first().click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
+    await expect(header).toHaveAttribute('aria-expanded', 'false');
+    await expect(header).toHaveText(/Reactivity/);
+    await expect(header).toHaveAttribute('title', 'Dependencies as of the last evaluation');
+    await expect(panel.locator('[data-section="dependencies"]')).toBeVisible();
+    await expect(panel.locator('[data-section="computed"]')).toBeVisible();
+    const order = await panel.locator('inspector-view .section-header[data-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')));
+    const at = order.indexOf('reactivity');
+    expect(order.indexOf('computed')).toBe(at - 1);
+    expect(order.indexOf('dependencies')).toBe(at + 1);
+
+    await panel.waitForTimeout(400);
+    expect(await calls()).toBe(0);
+    await header.click();
+    await expect(reactivityRow(panel, 'name')).toBeVisible();
+    expect(await calls()).toBe(1);
+
+    await panel.locator('#panel-components [role="treeitem"][aria-label^="static-badge"]').first().click();
+    await expect(reactivity(panel).locator('.empty.small')).toHaveText('No reactive dependencies');
+    expect(await calls()).toBe(2);
+    await app.close();
+    await panel.close();
+  });
+
+  test('opening a getter entry focuses and expands its node; the service class badge is muted and titled', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await selectAndExpand(panel, 'user-card');
+    const initials = reactivityRow(panel, 'initials');
+    await initials.locator('.node-name').first().click();
+    await panel.keyboard.press('ArrowLeft');
+    await expect(initials).toHaveAttribute('aria-expanded', 'false');
+
+    const entry = reactivityRow(panel, 'name:usedBy:initials');
+    await expect(entry).toHaveAttribute('aria-keyshortcuts', 'Alt+Enter');
+    await entry.dblclick();
+    await expect(initials).toBeFocused();
+    await expect(initials).toHaveAttribute('aria-expanded', 'true');
+
+    await selectAndExpand(panel, 'service-scope');
+    const foreign = reactivity(panel).locator('[role="treeitem"][aria-level="1"]', { has: panel.locator('.node-name', { hasText: /^counter\.count$/ }) });
+    await expect(foreign).toBeVisible();
+    const classBadges = foreign.locator('.node-kind[title="Class name in this build (may be minified)"]');
+    for (const badge of await classBadges.all()) await expect(badge).toHaveClass(/\bmuted\b/);
+    await app.close();
+    await panel.close();
+  });
+
+  test('Alt+Enter in the component search box opens nothing', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await countReactivityCalls(panel);
+    await selectAndExpand(panel, 'user-card');
+    const templateHeader = panel.locator('[data-section="template"]');
+    const before = (await templateHeader.getAttribute('aria-expanded'))!;
+    const search = panel.locator('#panel-components .search-input');
+    await search.focus();
+    await panel.keyboard.press('Alt+Enter');
+    await panel.waitForTimeout(300);
+    expect(await panel.evaluate(() => (window as any).__reveals)).toEqual([]);
+    await expect(templateHeader).toHaveAttribute('aria-expanded', before);
+    await expect(search).toBeFocused();
+    await app.close();
+    await panel.close();
+  });
+});
+
 test.describe('Reactivity section (narrow sidebar)', () => {
   test('shows compact counts at 220px without horizontal scroll', async ({ context, extensionId }) => {
     const app = await openApp(context);
