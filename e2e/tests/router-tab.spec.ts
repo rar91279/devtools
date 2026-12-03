@@ -207,4 +207,132 @@ test.describe('Router tab', () => {
     await app.close();
     await panel.close();
   });
+
+  test('11: Find route filters the tree and counts matches', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    const search = routerTab(panel).getByRole('searchbox', { name: 'Find route' });
+    await search.fill('user');
+    await expect(route(panel, 'users/:id')).toBeVisible();
+    await expect(route(panel, 'about')).toBeHidden();
+    await expect(routerTab(panel).locator('#route-search-count')).toHaveText(/^\d+$/);
+    await search.fill('xyz');
+    await expect(routerTab(panel)).toContainText('No routes match "xyz".');
+    await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toHaveAttribute('aria-disabled', 'true');
+    await app.close();
+    await panel.close();
+  });
+
+  test('12: Enter cycles the matches and wraps without navigating the page', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    const search = routerTab(panel).getByRole('searchbox', { name: 'Find route' });
+    await search.fill('user');
+    const count = routerTab(panel).locator('#route-search-count');
+    await expect(count).toHaveText(/^\d+$/);
+    const total = Number(await count.textContent());
+    expect(total).toBeGreaterThanOrEqual(2);
+    const selected = () => tree(panel).locator('[role="treeitem"][aria-selected="true"]').getAttribute('aria-label');
+    const seen: Array<string | null> = [];
+    for (let i = 0; i <= total; i++) {
+      await search.press('Enter');
+      await expect(count).toHaveText(new RegExp(`^${(i % total) + 1} / ${total}$`));
+      seen.push(await selected());
+    }
+    expect(new Set(seen.slice(0, total)).size).toBe(total);
+    expect(seen[total]).toBe(seen[0]);
+    await expect(search).toBeFocused();
+    await expect(app).toHaveURL(/\/users\/1$/);
+    await app.close();
+    await panel.close();
+  });
+
+  test('13: Full path stays pressed after the panel is opened again', async ({ context, extensionId }) => {
+    const first = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    const toggle = (panel: Page) => routerTab(panel).getByRole('button', { name: 'Full path' });
+    await expect(toggle(first.panel)).toHaveAttribute('aria-pressed', 'false');
+    await toggle(first.panel).click();
+    await expect(toggle(first.panel)).toHaveAttribute('aria-pressed', 'true');
+    await first.app.close();
+    await first.panel.close();
+
+    const second = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await expect(toggle(second.panel)).toHaveAttribute('aria-pressed', 'true');
+    await expect(route(second.panel, 'users/:id')).toHaveCount(1);
+    await toggle(second.panel).click();
+    await second.app.close();
+    await second.panel.close();
+  });
+
+  // @aurelia/router rc.2 resolves a lazy factory while configuring, so the fixture's reports route already knows its component
+  test('14: the lazy reports route keeps its lazy badge before and after a visit', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await expect(route(panel, 'reports')).toHaveAttribute('aria-label', /lazy/);
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/reports'));
+    await expect(route(panel, 'reports')).toHaveAttribute('aria-current', 'location');
+    await expect(route(panel, 'reports')).toHaveAttribute('aria-label', /^reports, lazy, report-page/);
+    await app.close();
+    await panel.close();
+  });
+
+  test('15: the redirect route, Config and Hooks of users/:id', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    const region = (name: string) => routerTab(panel).locator('.router-detail').getByRole('region', { name, exact: true });
+    await expect(route(panel, 'old-users')).toHaveAttribute('aria-label', /redirects to users\/1/);
+    await route(panel, 'users/:id').click();
+    await expect(region('Config')).toContainText('viewport');
+    await expect(region('Config')).toContainText('"default"');
+    await expect(region('Config')).toContainText('transitionPlan');
+    await expect(region('Config')).toContainText('caseSensitive');
+    await expect(region('Config')).toContainText('nav');
+    await expect(region('Config')).not.toContainText('redirectTo');
+    await expect(region('Hooks').locator('.route-hook').filter({ hasText: 'canLoad' })).toContainText('user-detail');
+    await expect(region('Hooks').locator('.route-hook').filter({ hasText: '(lifecycle)' })).toHaveCount(1);
+
+    await route(panel, 'old-users').click();
+    await expect(region('Config')).toContainText('redirectTo');
+    await expect(region('Config')).toContainText('users/1');
+    await expect(region('Route').locator('.property-name', { hasText: 'component' })).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
+  test('16: a single click on a route only selects it', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await panel.evaluate(() => {
+      const host = (window as any).__vm.debugHost;
+      (window as any).__opened = 0;
+      host.openRouteSource = async () => ((window as any).__opened++, true);
+    });
+    await route(panel, 'about').click();
+    await expect(route(panel, 'about')).toHaveAttribute('aria-selected', 'true');
+    await expect(app).toHaveURL(/\/users\/1$/);
+    expect(await panel.evaluate(() => (window as any).__opened)).toBe(0);
+    await app.close();
+    await panel.close();
+  });
+
+  test('17: Ctrl+F on the Router tab button focuses Find route', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
+    await panel.bringToFront();
+    await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
+    await panel.locator('#tab-router').focus();
+    await panel.keyboard.press('Control+f');
+    await expect(routerTab(panel).getByRole('searchbox', { name: 'Find route' })).toBeFocused();
+    await app.close();
+    await panel.close();
+  });
+
+  test('18: 380px keeps the search controls and the lazy badge without horizontal scroll', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', width: 380, tab: 'router' });
+    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
+    const sizes = await routerTab(panel).locator('.router-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+    await expect(routerTab(panel).getByRole('searchbox', { name: 'Find route' })).toBeVisible();
+    await expect(routerTab(panel).getByRole('button', { name: 'Previous match' })).toBeVisible();
+    await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toBeVisible();
+    await expect(route(panel, 'reports').locator('.route-lazy')).toBeVisible();
+    await expect(route(panel, 'reports').locator('.route-component')).toBeHidden();
+    await app.close();
+    await panel.close();
+  });
 });
