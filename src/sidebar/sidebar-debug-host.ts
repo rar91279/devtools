@@ -21,6 +21,7 @@ import {
   PropertySnapshot,
   RouteSnapshot,
   SlotSnapshot,
+  ReactivitySnapshot,
   TemplateSnapshot,
   WatchOptions,
   PickedPayload,
@@ -934,6 +935,10 @@ export class SidebarDebugHost {
 
   getTemplateSnapshot(componentKey: string): Promise<TemplateSnapshot | HookCallError | null> {
     return this.evalHook('getTemplateSnapshot', componentKey);
+  }
+
+  getReactivity(componentId: string): Promise<ReactivitySnapshot | HookCallError> {
+    return this.evalHook<ReactivitySnapshot>('getReactivity', componentId).then(orUnavailable);
   }
 
   getComponentTree(): Promise<ComponentTreeNode[]> {

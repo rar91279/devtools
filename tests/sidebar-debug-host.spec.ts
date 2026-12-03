@@ -949,6 +949,31 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('getReactivity', () => {
+    const w = window as any;
+    afterEach(() => delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__);
+
+    it('embeds the id with JSON.stringify inside a try and returns the snapshot', async () => {
+      ChromeTest.setEvalToReturn([{ result: { nodes: [] } }]);
+      expect(await host.getReactivity('aui-4')).toEqual({ nodes: [] });
+      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
+      expect(code).toContain('getReactivity');
+      expect(code).toContain(JSON.stringify('aui-4'));
+      expect(code).toContain('try');
+    });
+
+    it('returns a typed error when the page call throws', async () => {
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getReactivity: () => { throw new Error('boom'); } };
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+      expect(await host.getReactivity('aui-4')).toEqual({ error: 'Error: boom' });
+    });
+
+    it('returns a typed error when the hook is missing', async () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.getReactivity('aui-4')).toEqual({ error: expect.any(String) });
+    });
+  });
+
   describe('hook call errors', () => {
     const w = window as any;
     afterEach(() => delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__);
