@@ -13,6 +13,7 @@ import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
+import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { defineElement } from './helpers';
 
 const app = (extra: Partial<MessagingApp> = {}, appIndex = 0): MessagingApp => ({
@@ -538,6 +539,46 @@ describe('MessagingTab freshness', () => {
     window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
     await flush();
     expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries after a page navigation until the new page answers, without showing the error', async () => {
+    host.getMessagingSnapshot
+      .mockImplementationOnce(async () => ({ error: 'Operation failed: Inspected target navigated or closed' }))
+      .mockImplementationOnce(async () => ({ apps: [] }));
+    shell.pageNavigated();
+    await flush();
+    expect(tab.snapshotError).toBeNull();
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await flush();
+    expect(tab.snapshotError).toBeNull();
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await flush();
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(3);
+    expect(tab.apps).toHaveLength(1);
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 5);
+    await flush();
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows the error once the retries after a page navigation run out', async () => {
+    host.getMessagingSnapshot.mockImplementation(async () => ({ error: 'gone' }));
+    shell.pageNavigated();
+    for (let i = 0; i <= NAVIGATION_RETRIES; i++) {
+      await flush();
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    }
+    await flush();
+    expect(tab.snapshotError).toBe('gone');
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(NAVIGATION_RETRIES + 1);
+  });
+
+  it('does not retry a plain read that fails', async () => {
+    host.getMessagingSnapshot.mockImplementation(async () => ({ error: 'gone' }));
+    await tab.refresh();
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 3);
+    await flush();
+    expect(tab.snapshotError).toBe('gone');
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the selection by name and reloads its listeners', async () => {

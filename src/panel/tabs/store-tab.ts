@@ -3,6 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { formatTimestamp } from '../../sidebar/format';
 import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
+import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import {
   ConsoleLogTarget,
   HookEvent,
@@ -16,8 +17,6 @@ import {
 } from '../../shared/types';
 
 export const LOADING_DELAY_MS = 300;
-export const NAVIGATION_RETRY_MS = 500;
-const NAVIGATION_RETRIES = 20;
 const PAGE_ROWS = 10;
 const ROW_HEIGHT = 20;
 const BRANCH_TEXT = 'Branch: later actions were on the previous timeline';

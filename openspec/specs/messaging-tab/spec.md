@@ -147,6 +147,17 @@ While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F
 
 ### Requirement: Snapshot freshness
 The tab SHALL read a snapshot on first show, on Refresh, after an inspected-page navigation, and, while the tab is visible, after router `navigation-end` events (coalesced to one read per 250 ms); it SHALL NOT poll or read while hidden. The selection SHALL be kept by name across snapshots and the selected name's listeners reloaded.
+After an inspected-page navigation, a read that fails or finds no app SHALL be retried every 500 ms, up to 20 times, keeping the previous snapshot and showing no error until the page answers or the retries run out.
+
+#### Scenario: Reload while the page is still loading (unit, fake timers)
+- **GIVEN** the tab is visible
+- **WHEN** the page navigates and the first read fails with "Operation failed: Inspected target navigated or closed" and the second finds no app
+- **THEN** no error notice is shown and the third read, 1 s later, shows the new snapshot
+
+#### Scenario: Full page reload in real DevTools (e2e)
+- **GIVEN** the tab shows `counter:changed, 1 subscriber` on /about
+- **WHEN** the page is reloaded at / and then at /about
+- **THEN** the count follows each page without Refresh and no error notice stays
 
 #### Scenario: Navigation-end refresh (unit, fake timers)
 - **GIVEN** the tab is visible

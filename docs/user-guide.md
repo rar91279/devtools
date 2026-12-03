@@ -513,7 +513,9 @@ signals right now (Aurelia 2).
 - Router channels (`au:router:*`) only show a count: their subscribers are the
   router's event wrapper and cannot be named or opened.
 - The tab reads a new snapshot when it is shown, on Refresh, after the page
-  navigates and after router navigations while it is visible.
+  navigates and after router navigations while it is visible. After a page
+  reload it waits until the reloaded app answers (up to 10 seconds) and keeps
+  the old list until then.
 - An Event bus row in the [Timeline tab](#timeline-tab) has a **Show
   listeners** link that opens this tab filtered to that channel and selects
   it.

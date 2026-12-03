@@ -2,6 +2,7 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import {
   ConsoleLogTarget,
@@ -93,6 +94,8 @@ export class MessagingTab {
   private counts = new Map<string, number>();
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private navigationTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retriesLeft = 0;
   private unsubscribers: Array<() => void> = [];
   private readonly onVisibility = (event: Event) => {
     this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
@@ -129,7 +132,7 @@ export class MessagingTab {
     if (shell) {
       this.unsubscribers.push(
         shell.onNavigationEvents((events) => this.onNavigation(events)),
-        shell.onPageNavigated(() => this.syncVisibility()),
+        shell.onPageNavigated(() => this.onPageNavigated()),
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
@@ -142,8 +145,8 @@ export class MessagingTab {
     this.unsubscribers = [];
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onShortcut, true);
-    for (const timer of [this.loadingTimer, this.navigationTimer]) if (timer) clearTimeout(timer);
-    this.loadingTimer = this.navigationTimer = null;
+    for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer]) if (timer) clearTimeout(timer);
+    this.loadingTimer = this.navigationTimer = this.retryTimer = null;
     if (this.shell?.messagingTab === this) this.shell.messagingTab = null;
   }
 
@@ -161,10 +164,18 @@ export class MessagingTab {
 
   private syncVisibility(): void {
     if (this.isVisible && !this.unsupported) void this.refresh();
-    else if (this.navigationTimer) {
-      clearTimeout(this.navigationTimer);
-      this.navigationTimer = null;
-    }
+    else this.clearTimers();
+  }
+
+  private clearTimers(): void {
+    for (const timer of [this.navigationTimer, this.retryTimer]) if (timer) clearTimeout(timer);
+    this.navigationTimer = this.retryTimer = null;
+  }
+
+  // The new page answers only once it has loaded and its app has started, so retry until then
+  private onPageNavigated(): void {
+    this.retriesLeft = NAVIGATION_RETRIES;
+    this.syncVisibility();
   }
 
   private onNavigation(events: HookEvent<RouterNavigationEvent>[]): void {
@@ -405,8 +416,7 @@ export class MessagingTab {
 
   async refresh(): Promise<void> {
     if (this.unsupported) return;
-    if (this.navigationTimer) clearTimeout(this.navigationTimer);
-    this.navigationTimer = null;
+    this.clearTimers();
     this.busy = true;
     if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
     const result = await this.debugHost.getMessagingSnapshot();
@@ -414,6 +424,13 @@ export class MessagingTab {
     if (this.loadingTimer) clearTimeout(this.loadingTimer);
     this.loadingTimer = null;
     this.loadingShown = false;
+    const answered = isHookCallError(result) ? result.error === 'unsupported' : result.apps.length > 0;
+    if (!answered && this.retriesLeft > 0) {
+      this.retriesLeft--;
+      this.retryTimer = setTimeout(() => void this.refresh(), NAVIGATION_RETRY_MS);
+      return;
+    }
+    this.retriesLeft = 0;
     if (isHookCallError(result)) {
       if (result.error === 'unsupported') this.unsupportedByHook = true;
       else this.snapshotError = result.error;
