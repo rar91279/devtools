@@ -23,7 +23,7 @@ All cases in `tests/hook-property-watch.spec.ts` use fake observers `{ subscribe
 
 ## 3. Debug host
 
-- [ ] 3.1 `tests/sidebar-debug-host.spec.ts`: the `setPropertyWatch` eval string uses `JSON.stringify` arguments and the `try` wrapper, and `{ error }` maps through `isHookCallError`. Then an in-flight guard: with a never-resolving `inspectedWindow.eval` mock, three property-poll ticks issue one call (spec "Panel stays usable around a pause", "No call pile-up"; design D10). Implement the wrapper and the guard in `checkForPropertyChanges` and the panel poll timers. Verify: tests pass; `grep -rn "chrome\." src/sidebar/components src/panel` finds nothing new.
+- [x] 3.1 `tests/sidebar-debug-host.spec.ts`: the `setPropertyWatch` eval string uses `JSON.stringify` arguments and the `try` wrapper, and `{ error }` maps through `isHookCallError`. Then an in-flight guard: with a never-resolving `inspectedWindow.eval` mock, three property-poll ticks issue one call (spec "Panel stays usable around a pause", "No call pile-up"; design D10). Implement the wrapper and the guard in `checkForPropertyChanges` and the panel poll timers. Verify: tests pass; `grep -rn "chrome\." src/sidebar/components src/panel` finds nothing new.
 
 ## 4. UI: `<property-list>` and `<inspector-view>`
 

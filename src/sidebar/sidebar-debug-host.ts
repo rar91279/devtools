@@ -34,6 +34,8 @@ import {
   ContainerLookup,
   StoreCommandResult,
   StoreSnapshot,
+  PropertyWatchState,
+  SetPropertyWatchResult,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -99,6 +101,8 @@ export class SidebarDebugHost {
   consumer: DebugHostConsumer | null = null;
   private pickedPullTimer: ReturnType<typeof setInterval> | null = null;
   private picking = false;
+  private pickedPullPending = false;
+  private propertyPollPending = false;
   private navigationListener: (() => void) | null = null;
   private propertyWatchInterval: number | null = null;
   private lastPropertySnapshot: PropertySnapshot | null = null;
@@ -491,7 +495,9 @@ export class SidebarDebugHost {
   }
 
   private async pullPicked(): Promise<void> {
-    const id = await this.evalHook<string | null>('getPickedComponentId');
+    if (this.pickedPullPending) return;
+    this.pickedPullPending = true;
+    const id = await this.evalHook<string | null>('getPickedComponentId').finally(() => { this.pickedPullPending = false; });
     if (typeof id !== 'string' || !this.picking) return;
     this.endPicking();
     this.consumer?.onComponentPicked?.(id);
@@ -599,9 +605,10 @@ export class SidebarDebugHost {
   }
 
   private checkForPropertyChanges() {
-    if (!this.watchingComponentKey) return;
+    if (!this.watchingComponentKey || this.propertyPollPending) return;
+    this.propertyPollPending = true;
 
-    this.getPropertySnapshot(this.watchingComponentKey).then(snapshot => {
+    this.getPropertySnapshot(this.watchingComponentKey).finally(() => { this.propertyPollPending = false; }).then(snapshot => {
       if (!snapshot || !this.lastPropertySnapshot) {
         this.lastPropertySnapshot = snapshot;
         return;
@@ -1007,6 +1014,10 @@ export class SidebarDebugHost {
 
   logToConsole(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): Promise<ConsoleLogResult> {
     return this.evalHook<ConsoleLogResult>('logToConsole', target, path, label).then(orUnavailable);
+  }
+
+  setPropertyWatch(instanceId: string, prop: string, state: PropertyWatchState): Promise<SetPropertyWatchResult> {
+    return this.evalHook<SetPropertyWatchResult>('setPropertyWatch', instanceId, prop, state).then(orUnavailable);
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {

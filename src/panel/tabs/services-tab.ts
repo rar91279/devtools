@@ -114,6 +114,7 @@ export class ServicesTab {
   private stopTree: (() => void) | null = null;
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private pollPending = false;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private filterTimer: ReturnType<typeof setTimeout> | null = null;
   private typed = '';
@@ -400,7 +401,9 @@ export class ServicesTab {
   }
 
   private async poll(): Promise<void> {
-    if (this.isVisible) await this.loadRegistrations();
+    if (!this.isVisible || this.pollPending) return;
+    this.pollPending = true;
+    await this.loadRegistrations().finally(() => { this.pollPending = false; });
   }
 
   private async editState(name: string, value: unknown): Promise<SetPropertyResult> {
