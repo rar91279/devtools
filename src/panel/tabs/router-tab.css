@@ -174,10 +174,57 @@ router-tab {
 }
 
 .router-panel .node-kind {
-  margin-left: auto;
+  flex: 0 0 auto;
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
+}
+
+.router-panel .node-name + .node-kind {
+  margin-left: auto;
+}
+
+.router-search {
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.router-search[hidden] {
+  display: none;
+}
+
+.router-search .tree-search {
+  min-width: 96px;
+}
+
+.full-path-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: var(--font-code);
+}
+
+.full-path-toggle .btn-text {
+  font-family: var(--font-ui);
+}
+
+.route-open-error {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 2px 8px;
+  color: var(--danger);
+  border-bottom: 1px solid var(--divider-soft);
+}
+
+.route-hook .route-hook-owner {
+  color: var(--text-muted);
+}
+
+.route-hook .row-action:focus-visible,
+.router-detail .property-row:hover .route-open {
+  opacity: 1;
 }
 
 .router-history-row:focus-visible {
@@ -229,7 +276,8 @@ router-tab {
 }
 
 @container (max-width: 719.98px) {
-  .router-title { display: none; }
+  .router-title,
+  .full-path-toggle .btn-text { display: none; }
 }
 
 @container (max-width: 479.98px) {
@@ -237,7 +285,8 @@ router-tab {
 }
 
 @container (max-width: 399.98px) {
-  .router-panel .node-kind,
+  .router-panel .node-kind.route-component,
+  .router-search .count-rest,
   .navigate-bar .router-label,
   .extra-start,
   .select-in-components .btn-text { display: none; }

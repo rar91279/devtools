@@ -51,10 +51,40 @@
               <span aria-hidden="true">⊘</span>
             </button>
           </div>
+          <div class="pane-toolbar router-search" hidden.bind="historyShown">
+            <input type="search"
+                   class="search-input tree-search"
+                   placeholder="Find route..."
+                   aria-label="Find route"
+                   aria-describedby="route-search-count"
+                   aria-keyshortcuts="Control+F Meta+F"
+                   ref="searchInput"
+                   value.bind="searchText"
+                   keydown.trigger="onSearchKeydown($event)">
+            <span id="route-search-count" class="tree-count" title.bind="searchCountTitle"><span>${searchCountMain}</span><span class="count-rest">${searchCountRest}</span></span>
+            <button type="button" class="icon-btn" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
+              <span aria-hidden="true">↑</span>
+            </button>
+            <button type="button" class="icon-btn" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
+              <span aria-hidden="true">↓</span>
+            </button>
+            <button type="button"
+                    class="tool-btn full-path-toggle"
+                    aria-label="Full path"
+                    aria-pressed.bind="fullPath"
+                    title="Show the full path of each route"
+                    click.trigger="toggleFullPath()">
+              <span aria-hidden="true">/a/b</span><span class="btn-text" aria-hidden="true">Full path</span>
+            </button>
+          </div>
           <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" hidden.bind="historyShown">
             <state-notice if.bind="error" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
+            <div if.bind="noMatches" class="empty">
+              ${noMatchText}
+              <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
+            </div>
             <div dblclick.trigger="prefill()">
-              <tree-view nodes.bind="items" selected-id.bind="selectedId" label="Routes" busy.bind="busy" on-select.bind="onSelect"></tree-view>
+              <tree-view component.ref="treeView" nodes.bind="items" selected-id.bind="selectedId" filter.bind="filter" label="Routes" busy.bind="busy" on-select.bind="onSelect"></tree-view>
             </div>
           </div>
           <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" class="router-panel" hidden.bind="!historyShown">
@@ -93,7 +123,18 @@
                     click.trigger="selectInComponents()">
               <span class="select-icon" aria-hidden="true">⌖</span><span class="btn-text">Select in Components</span>
             </button>
+            <button if.bind="selected"
+                    type="button"
+                    class="icon-btn open-source"
+                    aria-label.bind="openSourceLabel"
+                    aria-keyshortcuts="Alt+O"
+                    aria-disabled.bind="openSourceDisabled"
+                    title.bind="openSourceTitle"
+                    click.trigger="openSource()">
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </button>
           </div>
+          <p if.bind="openError" class="notice-error route-open-error" role="alert">${openError}</p>
           <p if.bind="!selected" class="empty">Select a route in the tree</p>
           <div else class="${detailClass}">
             <section class="section" role="region" aria-label="Route">
@@ -103,6 +144,40 @@
               </button>
               <div if.bind="expanded.route" class="section-body">
                 <property-list properties.bind="routeProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+              </div>
+            </section>
+            <section class="section" role="region" aria-label="Config">
+              <button type="button" class="section-header" aria-expanded="${expanded.config}" click.trigger="toggleSection('config')">
+                <span class="disclosure ${expanded.config ? 'open' : ''}"></span>
+                <span class="section-title">Config</span>
+              </button>
+              <div if.bind="expanded.config" class="section-body">
+                <state-notice if.bind="configError" state="error" message.bind="configError" retry-label="config" retry.bind="() => refresh()"></state-notice>
+                <property-list properties.bind="configProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+                <div if.bind="fallbackIsFunction" class="property-row">
+                  <span class="disclosure-spacer"></span>
+                  <span class="property-name">fallback</span>
+                  <span class="property-colon">:</span>
+                  <span class="property-value">${fallbackText}</span>
+                  <button type="button" class="row-action route-open" aria-label="Open fallback in Sources" title="Open in Sources" click.trigger="openSource('fallback')"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                </div>
+              </div>
+            </section>
+            <section class="section" role="region" aria-label="Hooks">
+              <button type="button" class="section-header" aria-expanded="${expanded.hooks}" click.trigger="toggleSection('hooks')">
+                <span class="disclosure ${expanded.hooks ? 'open' : ''}"></span>
+                <span class="section-title">Hooks</span>
+                <span if.bind="hooksCount" class="section-count">${hooksCount}</span>
+              </button>
+              <div if.bind="expanded.hooks" class="section-body">
+                <state-notice if.bind="hooksError" state="error" message.bind="hooksError" retry-label="hooks" retry.bind="() => refresh()"></state-notice>
+                <div repeat.for="hook of hookRows" class="property-row route-hook">
+                  <span class="disclosure-spacer"></span>
+                  <span class="property-name">${hook.name}</span>
+                  <span class="property-value route-hook-owner" title.bind="hook.owner">${hook.owner}</span>
+                  <button type="button" class="row-action route-open" aria-label.bind="hook.label" title="Open in Sources" click.trigger="openSource(hook.index)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                </div>
+                <p if.bind="hooksNotice" class="empty small">${hooksNotice}</p>
               </div>
             </section>
             <section repeat.for="part of detailSections" class="section" role="region" aria-label.bind="part.title">

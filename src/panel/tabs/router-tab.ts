@@ -1,8 +1,10 @@
-import { resolve } from 'aurelia';
+import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
-import type { TreeItem } from '../../sidebar/components/tree-view';
+import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import { nextMatch } from '../../sidebar/components/tree-search';
+import { PREF_ROUTER_FULL_PATH, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   HookEvent,
@@ -10,6 +12,7 @@ import {
   PanelVisibilityDetail,
   Property,
   RouteNodeInfo,
+  RouteSourceTarget,
   RouterNavigationEvent,
   RouterSnapshot,
   isHookCallError,
@@ -18,6 +21,9 @@ import {
 export const LOADING_DELAY_MS = 300;
 export const REFRESH_COALESCE_MS = 100;
 export const LOAD_START_TIMEOUT_MS = 5000;
+export const SEARCH_DEBOUNCE_MS = 150;
+const NOT_LOADED = 'Component is not loaded yet';
+const REDIRECT_NO_COMPONENT = 'Redirect routes have no component';
 const CHANNEL_PREFIX = 'au:router:navigation-';
 const ACTIVE_DESC_ID = 'route-active-desc';
 const REFRESH_KINDS = ['end', 'cancel', 'error'];
@@ -40,6 +46,13 @@ export interface HistoryItem {
   extra: string;
   isError: boolean;
   isCancel: boolean;
+}
+
+export interface HookRow {
+  index: number;
+  name: string;
+  owner: string;
+  label: string;
 }
 
 interface DetailSection {
@@ -71,6 +84,27 @@ function deepestActive(root: RouteNodeInfo | null | undefined): RouteNodeInfo | 
 
 const routeLabel = (path: string, isRoot: boolean): string => (path !== '' ? path : isRoot ? '(root)' : '(default)');
 
+// Full path: ancestors' configured paths joined, root and empty segments skipped; an empty own path reads "<parent> (default)"
+function fullLabel(path: string, parentPath: string, isRoot: boolean): string {
+  if (isRoot) return '(root)';
+  if (path === '') return parentPath ? `${parentPath} (default)` : '(default)';
+  return parentPath ? `${parentPath}/${path}` : path;
+}
+
+const isRedirect = (node: RouteNodeInfo | null | undefined): boolean => node?.config?.redirectTo != null;
+const isUnloaded = (node: RouteNodeInfo | null | undefined): boolean => !!node && node.hooks === null;
+
+function badgesOf(node: RouteNodeInfo): TreeBadge[] {
+  const badges: TreeBadge[] = [];
+  if (node.lazy) badges.push({ text: 'lazy', word: 'lazy', className: 'route-lazy' });
+  if (isRedirect(node)) {
+    const target = node.config.redirectTo!;
+    badges.push({ text: `→ ${target}`, word: `redirects to ${target}`, className: 'route-redirect' });
+  } else if (node.component) badges.push({ text: node.component, word: node.component, className: 'route-component' });
+  else if (isUnloaded(node)) badges.push({ text: '(not loaded)', word: 'not loaded', className: 'route-component' });
+  return badges;
+}
+
 export class RouterTab {
   shell: RouterShell | null = null;
   snapshot: RouterSnapshot | null = null;
@@ -86,7 +120,15 @@ export class RouterTab {
   result: NavigateResult | null = null;
   loadPending = false;
   historyFocus = 0;
-  expanded: Record<string, boolean> = { route: true, params: true, query: true, data: true };
+  expanded: Record<string, boolean> = { route: true, config: true, hooks: true, params: true, query: true, data: true };
+  @observable searchText = '';
+  filter = '';
+  matchId: string | null = null;
+  fullPath = readPref(PREF_ROUTER_FULL_PATH, parseBoolean, false);
+  openError: string | null = null;
+  openPending = false;
+  treeView: TreeView | null = null;
+  searchInput: HTMLInputElement | null = null;
 
   input: HTMLInputElement | null = null;
   historyList: HTMLElement | null = null;
@@ -102,10 +144,22 @@ export class RouterTab {
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private loadTimer: ReturnType<typeof setTimeout> | null = null;
   private stopEvents: (() => void) | null = null;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
   readonly onSelect = (id: string) => this.select(id);
+
+  // Window-level so the keys work with focus anywhere in the visible tab, including the panel's tab bar
+  private readonly onShortcut = (event: KeyboardEvent) => {
+    if (this.root?.closest('[hidden]') || !this.isReady) return;
+    const mod = event.ctrlKey || event.metaKey;
+    if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') this.focusSearch();
+    else if (event.altKey && !mod && !event.shiftKey && event.code === 'KeyO') void this.openSource();
+    else if (event.altKey && !mod && !event.shiftKey && event.key.toLowerCase() === 'c') this.selectInComponents();
+    else return;
+    event.preventDefault();
+  };
 
   activate(shell: RouterShell): void {
     this.shell = shell;
@@ -114,6 +168,7 @@ export class RouterTab {
   attaching(): void {
     this.stopEvents = this.shell?.onNavigationEvents((events) => this.onNavigation(events)) ?? null;
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    window.addEventListener('keydown', this.onShortcut);
     void this.refresh();
   }
 
@@ -121,8 +176,9 @@ export class RouterTab {
     this.stopEvents?.();
     this.stopEvents = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer]) if (timer) clearTimeout(timer);
-    this.refreshTimer = this.loadingTimer = this.loadTimer = null;
+    window.removeEventListener('keydown', this.onShortcut);
+    for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.searchTimer]) if (timer) clearTimeout(timer);
+    this.refreshTimer = this.loadingTimer = this.loadTimer = this.searchTimer = null;
   }
 
   // Derived view state
@@ -178,16 +234,17 @@ export class RouterTab {
   get items(): TreeItem[] {
     const tree = this.snapshot?.tree;
     const deepest = this.deepestId;
-    const toItem = (node: RouteNodeInfo, isRoot: boolean): TreeItem => ({
+    const full = this.fullPath;
+    const toItem = (node: RouteNodeInfo, isRoot: boolean, parentPath: string): TreeItem => ({
       id: node.id,
-      label: routeLabel(node.path, isRoot),
-      badges: node.component ? [{ text: node.component, word: node.component }] : [],
-      children: node.children.map((child) => toItem(child, false)),
+      label: full ? fullLabel(node.path, parentPath, isRoot) : routeLabel(node.path, isRoot),
+      badges: badgesOf(node),
+      children: node.children.map((child) => toItem(child, false, isRoot ? '' : [parentPath, node.path].filter(Boolean).join('/'))),
       current: node.id === deepest ? 'location' : undefined,
       describedBy: node.active ? ACTIVE_DESC_ID : undefined,
       highlightId: node.componentId ?? null,
     });
-    return tree ? [toItem(tree, true)] : [];
+    return tree ? [toItem(tree, true, '')] : [];
   }
 
   // Stale: the route was active when it was last seen and is no longer, so its last values stay on screen
@@ -218,8 +275,78 @@ export class RouterTab {
   get routeProperties(): Property[] {
     const node = this.selected;
     if (!node) return [];
-    const component = node.componentId ? `${node.component ?? ''} (${node.componentId})` : node.component;
-    return toProperties({ path: node.path, finalPath: node.finalPath, component, title: node.title });
+    const component = node.componentId ? `${node.component ?? ''} (${node.componentId})` : isUnloaded(node) && node.lazy ? '(lazy, not loaded)' : node.component;
+    const route: Record<string, unknown> = { path: node.path, finalPath: node.finalPath, component, title: node.title };
+    if (isRedirect(node)) delete route.component;
+    return toProperties(route);
+  }
+
+  get fallbackIsFunction(): boolean {
+    return !!this.selected?.config?.fallback?.startsWith('ƒ');
+  }
+
+  get configProperties(): Property[] {
+    const config = this.selected?.config;
+    if (!config) return [];
+    // Observation defines read-but-missing keys as undefined, so optional keys are kept only when set
+    const shown = Object.entries(config).filter(([key, value]) => value !== undefined && !(key === 'fallback' && this.fallbackIsFunction));
+    return toProperties(Object.fromEntries(shown));
+  }
+
+  get fallbackText(): string {
+    return this.selected?.config?.fallback ?? '';
+  }
+
+  get configError(): string | null {
+    return this.selected?.configError ?? null;
+  }
+
+  get hooksError(): string | null {
+    return this.selected?.hooksError ?? null;
+  }
+
+  get hookRows(): HookRow[] {
+    return (this.selected?.hooks ?? []).map((hook, index) => {
+      const owner = hook.source === 'lifecycle' ? `${hook.owner} (lifecycle)` : hook.owner;
+      return { index, name: hook.name, owner, label: `Open ${hook.name} of ${owner} in Sources` };
+    });
+  }
+
+  get hooksCount(): string {
+    const hooks = this.selected?.hooks;
+    return Array.isArray(hooks) ? String(hooks.length) : '';
+  }
+
+  get hooksNotice(): string {
+    const node = this.selected;
+    if (!node || this.hookRows.length || node.hooks === undefined) return '';
+    if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
+    if (node.hooks === null) return 'Hooks are known after the route loads.';
+    return 'None';
+  }
+
+  get sourceName(): string {
+    return this.selected?.component ?? this.selectedLabel;
+  }
+
+  get openSourceLabel(): string {
+    return `Open ${this.sourceName} in Sources`;
+  }
+
+  get openSourceReason(): string | null {
+    const node = this.selected;
+    if (!node) return 'Select a route';
+    if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
+    if (isUnloaded(node) || !node.component) return NOT_LOADED;
+    return null;
+  }
+
+  get openSourceDisabled(): boolean {
+    return this.openPending || !!this.openSourceReason;
+  }
+
+  get openSourceTitle(): string {
+    return this.openSourceReason ?? 'Open in Sources (Alt+O)';
   }
 
   get detailSections(): DetailSection[] {
@@ -268,6 +395,41 @@ export class RouterTab {
 
   get goDisabled(): boolean {
     return !this.canGo;
+  }
+
+  // Search
+
+  get searchMatches(): string[] {
+    return this.filter ? (this.treeView?.matchIds ?? []) : [];
+  }
+
+  get matchPosition(): number {
+    return this.matchId ? this.searchMatches.indexOf(this.matchId) + 1 : 0;
+  }
+
+  get searchCountMain(): string {
+    if (!this.filter) return '';
+    return String(this.matchPosition || this.searchMatches.length);
+  }
+
+  get searchCountRest(): string {
+    return this.filter && this.matchPosition ? ` / ${this.searchMatches.length}` : '';
+  }
+
+  get searchCountTitle(): string {
+    return `${this.searchMatches.length} matching routes`;
+  }
+
+  get noMatches(): boolean {
+    return !!this.filter && this.searchMatches.length === 0;
+  }
+
+  get noMatchText(): string {
+    return `No routes match "${this.filter}".`;
+  }
+
+  get stepDisabled(): boolean {
+    return this.searchMatches.length === 0;
   }
 
   get resultRole(): string | null {
@@ -324,6 +486,7 @@ export class RouterTab {
   }
 
   select(id: string): void {
+    this.openError = null;
     this.manualSelection = true;
     this.selectedId = id;
     this.lastSelected = findNode(this.snapshot?.tree, id) ?? this.lastSelected;
@@ -337,6 +500,80 @@ export class RouterTab {
   selectInComponents(): void {
     const id = this.selected?.componentId;
     if (id && this.canSelectInComponents) this.shell?.selectComponent(id);
+  }
+
+  searchTextChanged(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = null;
+      this.applyFilter(this.searchText.trim());
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  private applyFilter(filter: string): void {
+    this.filter = filter;
+    this.matchId = null;
+    if (this.noMatches) this.announcer.announce(`No routes match ${filter}`);
+  }
+
+  clearSearch(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = null;
+    this.searchText = '';
+    this.applyFilter('');
+  }
+
+  step(direction: 1 | -1): void {
+    const ids = this.searchMatches;
+    const id = nextMatch(ids, this.matchId, direction);
+    if (!id) return;
+    this.matchId = id;
+    this.select(id);
+    this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${this.labelOf(id)}`);
+    queueTask(() => this.treeView?.rowElement(id)?.scrollIntoView?.({ block: 'nearest' }));
+  }
+
+  private labelOf(id: string): string {
+    return this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
+  }
+
+  private focusTree(): void {
+    this.root?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
+  }
+
+  focusSearch(): void {
+    this.subTab = 'routes';
+    queueTask(() => {
+      this.searchInput?.focus();
+      this.searchInput?.select();
+    });
+  }
+
+  onSearchKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Enter') this.step(event.shiftKey ? -1 : 1);
+    else if (event.key === 'Escape' && this.searchText) this.clearSearch();
+    else if (event.key === 'Escape') this.focusTree();
+    else if (event.key === 'ArrowDown') this.treeView?.focusRow(this.matchId ?? this.searchMatches[0] ?? this.treeView.tabbableId);
+    else return true;
+    event.preventDefault();
+    return false;
+  }
+
+  toggleFullPath(): void {
+    this.fullPath = !this.fullPath;
+    writePref(PREF_ROUTER_FULL_PATH, String(this.fullPath));
+  }
+
+  async openSource(target?: RouteSourceTarget): Promise<void> {
+    const node = this.selected;
+    if (!node || this.openSourceDisabled) return;
+    const name = target === undefined ? this.sourceName : target === 'fallback' ? 'fallback' : (this.hookRows[target]?.name ?? 'hook');
+    this.openPending = true;
+    this.openError = null;
+    const result = await (target === undefined ? this.debugHost.openRouteSource(node.id) : this.debugHost.openRouteSource(node.id, target));
+    this.openPending = false;
+    if (result === true) return;
+    this.openError = `Could not open ${name} in Sources: ${isHookCallError(result) ? result.error : 'not found'}`;
   }
 
   toggleSection(name: string): void {
@@ -492,8 +729,7 @@ export class RouterTab {
 
   onKeydown(event: KeyboardEvent): boolean {
     const inTree = !!(event.target as Element | null)?.closest?.('[role="tree"]');
-    if (event.altKey && event.key.toLowerCase() === 'c') this.selectInComponents();
-    else if (inTree && event.shiftKey && event.key === 'Enter') this.prefill();
+    if (inTree && event.shiftKey && event.key === 'Enter') this.prefill();
     else return true;
     event.preventDefault();
     return false;
