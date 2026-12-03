@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+import { openBridgedPanel } from '../helpers/panel-bridge';
 
 const PROD_URL = 'http://localhost:4174/';
 const PROD_ASSETS = path.join(__dirname, '..', 'fixtures', 'aurelia-app', 'dist-prod', 'assets');
@@ -72,5 +73,113 @@ test.describe('Reactivity hook contract', () => {
     expect(await hook(app, 'getReactivity', await idOf(app, 'static-badge'))).toEqual({ nodes: [] });
     expect(await hook(app, 'getReactivity', 'aui-999')).toEqual({ error: expect.any(String) });
     await app.close();
+  });
+});
+
+async function openPanelOn(context: BrowserContext, extensionId: string) {
+  const { app, panel } = await openBridgedPanel(context, extensionId, { url: PROD_URL, tab: 'components' });
+  await panel.evaluate(() => {
+    const w = window as any;
+    const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
+    Object.assign(w.__vm.debugHost, {
+      getReactivity: call('getReactivity'),
+      getTemplateSnapshot: call('getTemplateSnapshot'),
+      selectComponentByKey: async (key: string) => {
+        const info = await w.__hookCall('getComponentByKey', [key]);
+        w.__vm.onElementPicked({ customElementInfo: info, customAttributesInfo: [] });
+      },
+    });
+  });
+  return { app, panel };
+}
+
+const reactivity = (page: Page) => page.locator('section.reactivity');
+const reactivityRow = (page: Page, id: string) => reactivity(page).locator(`[id="tree-${id}"]`);
+
+async function selectAndExpand(panel: Page, name: string) {
+  await panel.locator(`#panel-components [role="treeitem"][aria-label^="${name}"]`).first().click();
+  await expect(panel.locator('inspector-view .component-name')).toHaveText(name);
+  const header = panel.locator('[data-section="reactivity"]');
+  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+}
+
+test.describe('Reactivity section (panel, production build)', () => {
+  test('lists user-card dependencies, the service path and the empty state', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await selectAndExpand(panel, 'user-card');
+    await expect(reactivityRow(panel, 'name')).toHaveAttribute('aria-label', 'name, 2 used by');
+    await expect(reactivityRow(panel, 'name:usedBy:initials')).toBeVisible();
+    await expect(reactivityRow(panel, 'initials')).toHaveAttribute('aria-label', 'initials, getter, 1 read, 1 used by');
+    await expect(reactivityRow(panel, 'initials:reads:name')).toBeVisible();
+
+    await selectAndExpand(panel, 'service-scope');
+    await expect(reactivity(panel).locator('[role="treeitem"][aria-level="1"] .node-name', { hasText: /^counter\.count$/ })).toBeVisible();
+
+    await selectAndExpand(panel, 'static-badge');
+    await expect(reactivity(panel).locator('.empty.small')).toHaveText('No reactive dependencies');
+    await expect(reactivity(panel).locator('.section-count')).toHaveText('0');
+    await app.close();
+    await panel.close();
+  });
+
+  test('a single click selects, a double click or Alt+Enter jumps to the Template binding', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await selectAndExpand(panel, 'user-card');
+    const templateHeader = panel.locator('[data-section="template"]');
+    if ((await templateHeader.getAttribute('aria-expanded')) === 'true') await templateHeader.click();
+    const entry = reactivity(panel).locator('[id^="tree-initials:usedBy:binding-"]');
+
+    await entry.click();
+    await expect(entry).toHaveAttribute('aria-selected', 'true');
+    await expect(templateHeader).toHaveAttribute('aria-expanded', 'false');
+
+    await entry.dblclick();
+    await expect(templateHeader).toHaveAttribute('aria-expanded', 'true');
+    const bindingId = (await entry.getAttribute('id'))!.split(':').at(-1)!;
+    await expect.poll(() => panel.evaluate(() => document.activeElement?.getAttribute('data-binding-id'))).toBe(bindingId);
+
+    await templateHeader.click();
+    await reactivity(panel).locator('[data-section="reactivity"]').focus();
+    await panel.keyboard.press('Tab');
+    await expect(entry).toBeFocused();
+    await panel.keyboard.press('Home');
+    await expect(reactivityRow(panel, 'email')).toBeFocused();
+    for (let i = 0; i < 12 && !(await entry.evaluate((el) => el === document.activeElement)); i++) await panel.keyboard.press('ArrowDown');
+    await expect(entry).toBeFocused();
+    await panel.keyboard.press('Alt+Enter');
+    await expect.poll(() => panel.evaluate(() => document.activeElement?.closest('[data-binding-id]')?.getAttribute('data-binding-id'))).toBe(bindingId);
+    await app.close();
+    await panel.close();
+  });
+});
+
+test.describe('Reactivity section (narrow sidebar)', () => {
+  test('shows compact counts at 220px without horizontal scroll', async ({ context, extensionId }) => {
+    const app = await openApp(context);
+    const id = await idOf(app, 'user-card');
+    const sidebar = await context.newPage();
+    await sidebar.setViewportSize({ width: 220, height: 700 });
+    await sidebar.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
+      app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
+    await sidebar.goto(`chrome-extension://${extensionId}/sidebar.html`);
+    await sidebar.waitForSelector('sidebar-app');
+    await sidebar.evaluate(async (componentId) => {
+      const w = window as any;
+      const vm = (document.querySelector('sidebar-app') as any).$au['au:resource:custom-element'].viewModel;
+      const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
+      for (const m of ['getReactivity', 'getTemplateSnapshot', 'getLifecycleHooks', 'getComputedProperties', 'getEnhancedDISnapshot', 'getRouteInfo', 'getSlotInfo']) vm.debugHost[m] = call(m);
+      vm.debugHost.watchComponent = async () => false;
+      vm.detectionState = 'detected';
+      vm.onElementPicked({ customElementInfo: await w.__hookCall('getComponentByKey', [componentId]), customAttributesInfo: [] });
+    }, id);
+    await sidebar.locator('[data-section="reactivity"]').click();
+    const initials = reactivityRow(sidebar, 'initials');
+    await expect(initials.locator('.node-kind.compact-count')).toHaveText('1·1');
+    await expect(initials.locator('.node-kind.compact-count')).toBeVisible();
+    await expect(initials.locator('.node-kind.full-count').first()).toBeHidden();
+    const fits = await reactivity(sidebar).evaluate((el) => el.scrollWidth <= el.clientWidth);
+    expect(fits).toBe(true);
+    await app.close();
+    await sidebar.close();
   });
 });
