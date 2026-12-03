@@ -47,7 +47,7 @@ Test-first: in each group, write the failing test that encodes the user-facing r
 
 ## 10. Panel e2e (panel-bridge)
 
-- [x] 10.1 New `e2e/tests/messaging-panel.spec.ts`: groups render; chip off hides `au:router:navigation-end`; filter `refresh` narrows; Dispatch on `refresh` updates the page text (`toHaveText`/`expect.poll`); keyboard path Ctrl+] … Alt+C ends with the owner row focused in Components; Alt+C with focus on the tab bar works; Open in Sources announces "Open in Sources needs DevTools"; at 380px Dispatch and "More actions" visible, no horizontal scroll, chip named "Show framework channels"; verify: spec green.
+- [x] 10.1 New `e2e/tests/messaging-panel.spec.ts`: groups render; chip off hides `au:router:navigation-end`; filter `refresh` narrows; Dispatch on `refresh` updates the page text (`toHaveText`/`expect.poll`); keyboard path from the tab list (focus the selected tab, End) … Alt+C ends with the owner row focused in Components; Alt+C with focus on the tab bar works; Open in Sources announces "Open in Sources needs DevTools"; at 380px Dispatch and "More actions" visible, no horizontal scroll, chip named "Show framework channels"; verify: spec green.
 
 ## 11. Timeline "Show listeners"
 

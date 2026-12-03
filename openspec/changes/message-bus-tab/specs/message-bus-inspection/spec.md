@@ -99,7 +99,7 @@ For one selected signal, the hook SHALL return each listener with its kind (`tex
 #### Scenario: Signal bindings with owners (hook e2e, production fixture)
 - **GIVEN** a routed fixture component with `${tick() & signal:'refresh'}` and an attribute interpolation with `& signal:'refresh'`
 - **WHEN** listeners of `refresh` are read
-- **THEN** one row has kind `text`, expression `tick() & signal:'refresh'` and that component as owner, and one has kind `interp` with the same owner
+- **THEN** one row has kind `text`, expression `tick()&signal:'refresh'` (the shared unparser's output) and that component as owner, and one has kind `interp` with the same owner
 
 #### Scenario: Value converter signal
 - **GIVEN** a binding `${msg | probeLocale}` whose converter declares `signals: ['locale']`

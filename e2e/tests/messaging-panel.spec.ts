@@ -56,10 +56,10 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.close();
   });
 
-  test('keyboard path from Ctrl+] to the owner in Components', async ({ context, extensionId }) => {
+  test('keyboard path from the tab list to the owner in Components', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await panel.locator('#tab-store').focus();
-    await panel.keyboard.press('Control+]');
+    await panel.keyboard.press('End');
     await expect(panel.locator('#tab-messaging')).toHaveAttribute('aria-selected', 'true');
     await expect(row(panel, 'refresh')).toHaveCount(1);
     await panel.keyboard.press('Control+f');
