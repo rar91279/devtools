@@ -131,6 +131,10 @@ export interface AureliaHooks {
   getTimeline?(sinceSeq?: number): TimelineSnapshot | HookCallError;
   clearTimeline?(): true | HookCallError;
   configurePerformanceTrack?(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
+  enableUpdateHighlight?(on: boolean): UpdateHighlightStatus | HookCallError;
+  getUpdateCounts?(): Record<string, number>;
+  clearUpdateCounts?(): true;
+  getUpdateFlashes?(): UpdateFlash[];
   getRouterSnapshot?(): RouterSnapshot | HookCallError;
   routerLoad?(path: string): boolean | HookCallError;
   listContainers?(): ServiceContainerInfo[] | HookCallError;
@@ -372,7 +376,8 @@ export type HookEventKind =
   | 'navigation'
   | 'store-action'
   | 'picked'
-  | 'picker-cancelled';
+  | 'picker-cancelled'
+  | 'update-counts';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 
@@ -525,3 +530,8 @@ export interface StoreSnapshot {
   timeTravel: boolean;
 }
 export type StoreCommandResult = { ok: true } | HookCallError;
+
+// update-highlighting
+export interface UpdateCountsPayload { counts: Record<string, number> }
+export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }
+export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }

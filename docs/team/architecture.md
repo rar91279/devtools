@@ -99,7 +99,8 @@ export type HookEventKind =
   | 'navigation'                         // payload: RouterNavigationEvent
   | 'store-action'                       // payload: StoreActionRecord
   | 'picked'                             // payload: PickedPayload (overlay-highlight-and-reveal)
-  | 'picker-cancelled';                  // payload: {} ; emitted when Escape on the page stops the picker (overlay-highlight-and-reveal)
+  | 'picker-cancelled'                   // payload: {} ; emitted when Escape on the page stops the picker (overlay-highlight-and-reveal)
+  | 'update-counts';                     // payload: UpdateCountsPayload, totals of the changed componentIds, at most once per frame (update-highlighting)
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 export interface HookBatchMessage { source: 'aurelia-devtools-hook'; v: 1; events: HookEvent[]; dropped: number }
 export interface RuntimeHookBatch { type: 'au-devtools:events'; batch: HookBatchMessage }   // contentscript -> UI
@@ -164,6 +165,16 @@ export interface StoreSnapshot {
   timeTravel: boolean;      // false when the own DevTools connection failed
 }
 export type StoreCommandResult = { ok: true } | { error: string };
+
+// --- update highlighting
+export interface UpdateCountsPayload { counts: Record<string, number> }
+export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }
+export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
+
+// --- DevTools lifetime (page-bound, see §5)
+export const DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';                  // port name: prefix + tabId (devtools page -> background)
+export interface DevtoolsClosedMessage { type: 'au-devtools:devtools-closed' }  // background -> contentscript (tabs.sendMessage)
+export interface ContentToPageMessage { source: 'aurelia-devtools-content'; type: 'devtools-closed' }   // contentscript -> page (window.postMessage)
 ```
 
 Existing `TimelineEvent`, `EventInteractionRecord`, `RouteSnapshot` and `ComponentTreeNode` stay for the current sidebar paths. Each new tab uses the new types. Old types are deleted only by the change that removes their last user (for example, `app-timeline-tab` removes the per-component timeline and then `EventInteractionRecord` if it is unused).
@@ -181,6 +192,7 @@ Added to `AureliaHooks` as optional members:
 | 6 | `getRouterSnapshot(): RouterSnapshot \| { error: string }`, `routerLoad(path: string): boolean \| { error: string }` (synchronous, because `inspectedWindow.eval` cannot await: `true` means started, `false` means no supported router; the UI correlates the outcome through the next `navigation` start event and its matching end, cancel or error event) |
 | 8 | `getStoreSnapshot(name?: string): StoreSnapshot | { error: string }`, `getStoreState(name: string, index: number): unknown | { error: string }` (full state of one kept record, for `stateOmitted` rows), `storeJumpTo(name: string, index: number): StoreCommandResult`, `storeReset(name: string): StoreCommandResult` |
 | performance-track | `configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig \| { error: string }` (no argument reads the state; `PerformanceTrackConfig = { enabled: boolean; version: 1 \| 2 \| null }`). Pull only: entries go to Chrome's Performance panel through `performance.measure`, nothing is pushed to the UI |
+| update-highlighting | `enableUpdateHighlight(on: boolean): UpdateHighlightStatus | { error: string }`, `getUpdateCounts(): Record<string, number>`, `clearUpdateCounts(): true`, `getUpdateFlashes(): UpdateFlash[]` (read-only test seam). Counts keyed by `aui-N`; totals pushed as `update-counts` while streaming |
 
 Eval rules: arguments are always embedded with `JSON.stringify`. Every call is wrapped in `try` and returns a typed error object (`{ error: string }`) rather than throwing, so each section can show its own Retry. UI code never evaluates strings that came from the page.
 
@@ -201,6 +213,8 @@ Decisions:
 - **Streaming is gated.** The hook only posts when `setStreaming(true)` is set. `devtools.ts` is the only caller: it tracks the panel's and the sidebar pane's `onShown`/`onHidden`, dispatches `au-devtools:visibility` to both windows, and calls `setStreaming(panelVisible || sidebarVisible)` when that value changes and after each hook (re)install (controller-component-tree D0). The panel and sidebar windows never call it. When streaming is off, events stay in the ring buffer and the UI catches up with `getTimeline(sinceSeq)` (pull) when it is shown again. `seq` gaps or `dropped > 0` make the UI show "N events dropped".
 - **Polling that remains:** the detection poll (2 s) runs only until detected, then stops. The picker poll is replaced by a `picked` event (`stream.emit('picked', { componentId })`). Exception: when streaming is unavailable (no `setStreaming`, or it fails), `SidebarDebugHost` pulls `getPickedComponentId()` every 250 ms, only while the picker is active (overlay-highlight-and-reveal D4). The property poll (500 ms) is replaced by `property-changed` push from `$observers` subscriptions, with the poll kept as a fallback when `watchComponent` returns false (v1, plain fields without observers).
 - **Upgrade path, not built now:** if message volume or SW lifetime becomes a problem, switch to a long-lived `runtime.connect` port from the content script, relayed by the background via `tabId`. The envelope (`HookBatchMessage`) stays the same, so only `contentscript.ts` and `onRuntimeMessage` change.
+
+**Page-bound direction (DevTools lifetime).** The page learns that DevTools closed through: devtools page -> background (a `runtime.connect` port named `DEVTOOLS_PAGE_PORT_PREFIX + tabId`, held for the devtools page's life) -> on that port's disconnect the background sends a `DevtoolsClosedMessage` with `tabs.sendMessage(tabId)` -> `contentscript.ts` posts a `ContentToPageMessage` with `window.postMessage` -> the hook's `message` listener (checks `event.source === window`) stops streaming, the performance track and update highlighting. Stored prefs are untouched; `devtools.ts` re-applies them after every hook install.
 
 ### 5.1 Selection sync
 

@@ -2,6 +2,7 @@ import type { HookCallError, PerformanceTrackConfig, TimelineConfig, TimelineLay
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { viewsOf, type WalkedController } from './tree';
+import { methodOwner, wrapOnce } from './patch';
 
 type Controller = any;
 
@@ -34,7 +35,6 @@ const TARGET_MAX = 60;
 const MAX_PENDING_NAVIGATIONS = 20;
 const ROUTER_PREFIX = 'au:router:';
 const NAV_RESULTS: Record<string, string> = { 'navigation-end': 'end', 'navigation-cancel': 'cancel', 'navigation-error': 'error' };
-const MARK = Symbol.for('au-devtools:timeline');
 const EVENT_FIELDS = ['type', 'isTrusted', 'key', 'code', 'button', 'clientX', 'clientY'];
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -50,23 +50,8 @@ function describeTarget(el: any): string | undefined {
   return `${el.tagName.toLowerCase()}${id}${classes}`.slice(0, TARGET_MAX);
 }
 
-// App bundlers usually mangle class names, so a known instance's method owner is the fallback for protoOf
-function methodOwner(obj: any, method: string): any {
-  for (let p = obj && Object.getPrototypeOf(obj); p; p = Object.getPrototypeOf(p)) {
-    if (Object.prototype.hasOwnProperty.call(p, method)) return p;
-  }
-  return undefined;
-}
-
 // ListenerBinding, and @aurelia/state's StateDispatchBinding (click.dispatch), which has no targetEvent
 const isEventBinding = (b: any): boolean => typeof b?.handleEvent === 'function' && 'ast' in b;
-
-function wrapOnce(proto: any, method: string, wrap: (orig: (...args: any[]) => any) => (...args: any[]) => any): void {
-  const marks: Set<string> = Object.prototype.hasOwnProperty.call(proto, MARK) ? proto[MARK] : (proto[MARK] = new Set());
-  if (marks.has(method) || typeof proto[method] !== 'function') return;
-  proto[method] = wrap(proto[method]);
-  marks.add(method);
-}
 
 function subscribersOf(ea: any, channel: any): number {
   if (typeof channel === 'string') return ea.eventLookup?.[channel]?.length ?? 0;

@@ -1,10 +1,10 @@
 ## 1. Contracts and fixtures
 
-- [ ] 1.1 Append the `update-highlighting` block to `src/shared/types.ts`: `'update-counts'` in `HookEventKind`, `UpdateCountsPayload`, `UpdateHighlightStatus`, `UpdateFlash`, the optional `AureliaHooks` members `enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts`, `getUpdateFlashes`, and the D6 envelopes `DEVTOOLS_PAGE_PORT_PREFIX`, `DevtoolsClosedMessage`, `ContentToPageMessage`
-- [ ] 1.2 Export the overlay palette constants and the host/`Range` rect helper from `src/hook/overlay.ts` (no behaviour change; existing overlay tests stay green)
-- [ ] 1.3 Add `build:prod` (`vite build --mode production --outDir dist-prod`) to `e2e/fixtures/aurelia-app/package.json`, a second `webServer` on port 4174 in `e2e/playwright.config.ts`, and ignore `dist-prod`
-- [ ] 1.4 Update `docs/team/architecture.md`: §4 adds `update-counts` and the three D6 envelopes; §4.1 gets an `update-highlighting` row (`enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts`, `getUpdateFlashes`; `performance-track` adds its own row); §5 documents the page-bound direction devtools page -> background (port) -> contentscript (`tabs.sendMessage`) -> page (`postMessage`)
-- [ ] 1.5 Move `wrapOnce` and its `MARK` set from `src/hook/timeline.ts` to a new `src/hook/patch.ts`; `timeline.ts` imports it (no behaviour change; existing timeline tests stay green)
+- [x] 1.1 Append the `update-highlighting` block to `src/shared/types.ts`: `'update-counts'` in `HookEventKind`, `UpdateCountsPayload`, `UpdateHighlightStatus`, `UpdateFlash`, the optional `AureliaHooks` members `enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts`, `getUpdateFlashes`, and the D6 envelopes `DEVTOOLS_PAGE_PORT_PREFIX`, `DevtoolsClosedMessage`, `ContentToPageMessage`
+- [x] 1.2 Export the overlay palette constants and the host/`Range` rect helper from `src/hook/overlay.ts` (no behaviour change; existing overlay tests stay green)
+- [x] 1.3 Add `build:prod` (`vite build --mode production --outDir dist-prod`) to `e2e/fixtures/aurelia-app/package.json`, a second `webServer` on port 4174 in `e2e/playwright.config.ts`, and ignore `dist-prod`
+- [x] 1.4 Update `docs/team/architecture.md`: §4 adds `update-counts` and the three D6 envelopes; §4.1 gets an `update-highlighting` row (`enableUpdateHighlight`, `getUpdateCounts`, `clearUpdateCounts`, `getUpdateFlashes`; `performance-track` adds its own row); §5 documents the page-bound direction devtools page -> background (port) -> contentscript (`tabs.sendMessage`) -> page (`postMessage`)
+- [x] 1.5 Move `wrapOnce` and its `MARK` set from `src/hook/timeline.ts` to a new `src/hook/patch.ts`; `timeline.ts` imports it (no behaviour change; existing timeline tests stay green)
 
 ## 2. Binding owners (hook, TDD)
 

@@ -22,12 +22,17 @@ const LABEL_HEIGHT = 20;
 const ARROWS = { top: '↑', bottom: '↓', left: '←', right: '→' } as const;
 
 // Fixed palette: the page cannot read extension tokens (tokens.css --accent is the same magenta)
+export const ACCENT = '#b6307f';
+export const LABEL_BG = '#202124';
+export const LABEL_TEXT = '#e8eaed';
+export const LABEL_NAME = '#f09ac9';
+
 const CSS = `
-.box { position: absolute; inset: 0; box-sizing: border-box; border: 1px solid #b6307f; background: rgba(182, 48, 127, 0.15); }
+.box { position: absolute; inset: 0; box-sizing: border-box; border: 1px solid ${ACCENT}; background: rgba(182, 48, 127, 0.15); }
 .box[hidden], .label[hidden] { display: none; }
-.label { position: fixed; box-sizing: border-box; max-width: 100vw; padding: 2px 6px; border-radius: 2px; background: #202124; color: #e8eaed;
+.label { position: fixed; box-sizing: border-box; max-width: 100vw; padding: 2px 6px; border-radius: 2px; background: ${LABEL_BG}; color: ${LABEL_TEXT};
   font: 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.name { color: #f09ac9; }
+.name { color: ${LABEL_NAME}; }
 .tag { color: #9aa0a6; }
 .catcher { position: fixed; inset: 0; pointer-events: auto; cursor: crosshair; background: transparent; }
 @media (forced-colors: active) {
@@ -36,6 +41,33 @@ const CSS = `
 }`;
 
 const isElement = (node: unknown): node is Element => !!node && (node as Node).nodeType === 1;
+const isAttribute = (c: Controller) => c.vmKind === 'customAttribute' && !c.definition?.isTemplateController;
+const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || c.vmKind === 'customElement');
+
+// [first, last] rendered nodes for hostless controllers: own nodes, else the template controller's views
+function nodeBounds(c: Controller): [Node, Node] | null {
+  if (c.nodes?.firstChild) return [c.nodes.firstChild, c.nodes.lastChild];
+  const views = viewsOf(c).filter((view) => view.nodes?.firstChild);
+  if (views.length) return [views[0].nodes.firstChild, views[views.length - 1].nodes.lastChild];
+  return null;
+}
+
+// Aurelia 2 controller rect: the host element, else a Range over its rendered nodes (containerless)
+export function controllerRect(c: Controller): DOMRect | null {
+  if (hasElementHost(c)) return c.host.getBoundingClientRect();
+  const range = document.createRange();
+  const bounds = nodeBounds(c);
+  const anchor = c.location ?? c.host;
+  if (bounds) {
+    range.setStartBefore(bounds[0]);
+    range.setEndAfter(bounds[1]);
+  } else if (anchor) {
+    range.selectNode(anchor);
+  } else {
+    return null;
+  }
+  return range.getBoundingClientRect();
+}
 
 export function createOverlay({ getController, getInstanceId, emit }: OverlayDeps) {
   const v1Hosts = new WeakMap<Controller, Element>();
@@ -55,17 +87,6 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
     return getInstanceId(controller);
   }
 
-  const isAttribute = (c: Controller) => c.vmKind === 'customAttribute' && !c.definition?.isTemplateController;
-  const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || c.vmKind === 'customElement');
-
-  // [first, last] rendered nodes for hostless controllers: own nodes, else the template controller's views
-  function nodeBounds(c: Controller): [Node, Node] | null {
-    if (c.nodes?.firstChild) return [c.nodes.firstChild, c.nodes.lastChild];
-    const views = viewsOf(c).filter((view) => view.nodes?.firstChild);
-    if (views.length) return [views[0].nodes.firstChild, views[views.length - 1].nodes.lastChild];
-    return null;
-  }
-
   function hostOf(c: Controller): Node | null {
     if (v1Hosts.has(c)) return v1Hosts.get(c)!;
     if (hasElementHost(c)) return c.host;
@@ -79,19 +100,7 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
 
   function rectOf(c: Controller): DOMRect | null {
     if (v1Hosts.has(c)) return v1Hosts.get(c)!.getBoundingClientRect();
-    if (hasElementHost(c)) return c.host.getBoundingClientRect();
-    const range = document.createRange();
-    const bounds = nodeBounds(c);
-    const anchor = c.location ?? c.host;
-    if (bounds) {
-      range.setStartBefore(bounds[0]);
-      range.setEndAfter(bounds[1]);
-    } else if (anchor) {
-      range.selectNode(anchor);
-    } else {
-      return null;
-    }
-    return range.getBoundingClientRect();
+    return controllerRect(c);
   }
 
   function targetOf(c: Controller): Target | null {
