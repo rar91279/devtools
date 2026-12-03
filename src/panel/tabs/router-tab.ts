@@ -1,0 +1,501 @@
+import { resolve } from 'aurelia';
+import { IDebugHost } from '../../sidebar/di';
+import { IAnnouncer } from '../../sidebar/announcer';
+import { formatTimestamp, toProperties } from '../../sidebar/format';
+import type { TreeItem } from '../../sidebar/components/tree-view';
+import type { TabDefinition } from '../../sidebar/components/tab-bar';
+import {
+  HookEvent,
+  PANEL_VISIBILITY_EVENT,
+  PanelVisibilityDetail,
+  Property,
+  RouteNodeInfo,
+  RouterNavigationEvent,
+  RouterSnapshot,
+  isHookCallError,
+} from '../../shared/types';
+
+export const LOADING_DELAY_MS = 300;
+export const REFRESH_COALESCE_MS = 100;
+export const LOAD_START_TIMEOUT_MS = 5000;
+const CHANNEL_PREFIX = 'au:router:navigation-';
+const ACTIVE_DESC_ID = 'route-active-desc';
+const REFRESH_KINDS = ['end', 'cancel', 'error'];
+
+export interface RouterShell {
+  timelineBufferSize: number;
+  aureliaVersion: number | null;
+  onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void;
+  selectComponent(componentId: string): void;
+}
+
+export interface HistoryItem {
+  key: string;
+  time: string;
+  shortTime: string;
+  id: number | null;
+  kind: string;
+  channel: string;
+  instructions: string;
+  extra: string;
+  isError: boolean;
+  isCancel: boolean;
+}
+
+interface DetailSection {
+  key: string;
+  title: string;
+  properties: Property[];
+}
+
+export interface NavigateResult {
+  kind: 'cancel' | 'error';
+  text: string;
+}
+
+function findNode(node: RouteNodeInfo | null | undefined, id: string | null): RouteNodeInfo | null {
+  if (!node || !id) return null;
+  if (node.id === id) return node;
+  for (const child of node.children) {
+    const found = findNode(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function deepestActive(root: RouteNodeInfo | null | undefined): RouteNodeInfo | null {
+  let node = root?.active ? root : null;
+  for (let next = node?.children.find((c) => c.active); next; next = next.children.find((c) => c.active)) node = next;
+  return node;
+}
+
+const routeLabel = (path: string, isRoot: boolean): string => (path !== '' ? path : isRoot ? '(root)' : '(default)');
+
+export class RouterTab {
+  shell: RouterShell | null = null;
+  snapshot: RouterSnapshot | null = null;
+  error: string | null = null;
+  loadingShown = false;
+  pending = false;
+  selectedId: string | null = null;
+  lastSelected: RouteNodeInfo | null = null;
+  history: HistoryItem[] = [];
+  dropped = 0;
+  subTab = 'routes';
+  navigateValue = '';
+  result: NavigateResult | null = null;
+  loadPending = false;
+  historyFocus = 0;
+  expanded: Record<string, boolean> = { route: true, params: true, query: true, data: true };
+
+  input: HTMLInputElement | null = null;
+  historyList: HTMLElement | null = null;
+  root: HTMLElement | null = null;
+
+  private readonly debugHost = resolve(IDebugHost);
+  private readonly announcer = resolve(IAnnouncer);
+  private manualSelection = false;
+  private visible = true;
+  private load: { path: string; id: number | null } | null = null;
+  private readonly starts = new Map<number, number>();
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadingTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadTimer: ReturnType<typeof setTimeout> | null = null;
+  private stopEvents: (() => void) | null = null;
+  private readonly onVisibility = (event: Event) =>
+    this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
+
+  readonly onSelect = (id: string) => this.select(id);
+
+  activate(shell: RouterShell): void {
+    this.shell = shell;
+  }
+
+  attaching(): void {
+    this.stopEvents = this.shell?.onNavigationEvents((events) => this.onNavigation(events)) ?? null;
+    window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    void this.refresh();
+  }
+
+  detaching(): void {
+    this.stopEvents?.();
+    this.stopEvents = null;
+    window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer]) if (timer) clearTimeout(timer);
+    this.refreshTimer = this.loadingTimer = this.loadTimer = null;
+  }
+
+  // Derived view state
+
+  get isReady(): boolean {
+    return this.snapshot?.status === 'ok';
+  }
+
+  get noticeTitle(): string | null {
+    if (this.snapshot?.status === 'no-router') return 'No router registered';
+    if (this.snapshot?.status === 'unsupported') return 'Not supported in this version';
+    return null;
+  }
+
+  get noticeText(): string {
+    if (this.snapshot?.status === 'no-router') return 'This app does not use @aurelia/router. Register RouterConfiguration to inspect routes.';
+    const timeline = this.shell?.aureliaVersion === 1 ? ' Navigation is still recorded in Timeline > Navigation.' : '';
+    return `The Router tab supports @aurelia/router (Aurelia 2).${timeline}`;
+  }
+
+  get showFirstError(): boolean {
+    return !this.snapshot && !!this.error;
+  }
+
+  get current(): RouterSnapshot['current'] {
+    return this.snapshot?.current ?? null;
+  }
+
+  get currentPath(): string {
+    return `/${this.current?.path ?? ''}`;
+  }
+
+  get currentUrl(): string {
+    return this.current?.url ?? '';
+  }
+
+  get isNavigating(): boolean {
+    return !!this.snapshot?.isNavigating;
+  }
+
+  get currentTitle(): string {
+    return this.current?.title ? `"${this.current.title}"` : '';
+  }
+
+  get busy(): boolean {
+    return this.pending || this.loadPending || !!this.snapshot?.isNavigating;
+  }
+
+  get deepestId(): string | null {
+    return deepestActive(this.snapshot?.tree)?.id ?? null;
+  }
+
+  get items(): TreeItem[] {
+    const tree = this.snapshot?.tree;
+    const deepest = this.deepestId;
+    const toItem = (node: RouteNodeInfo, isRoot: boolean): TreeItem => ({
+      id: node.id,
+      label: routeLabel(node.path, isRoot),
+      badges: node.component ? [{ text: node.component, word: node.component }] : [],
+      children: node.children.map((child) => toItem(child, false)),
+      current: node.id === deepest ? 'location' : undefined,
+      describedBy: node.active ? ACTIVE_DESC_ID : undefined,
+      highlightId: node.componentId ?? null,
+    });
+    return tree ? [toItem(tree, true)] : [];
+  }
+
+  // Stale: the route was active when it was last seen and is no longer, so its last values stay on screen
+  get isStale(): boolean {
+    const last = this.lastSelected;
+    return !!last?.active && last.id === this.selectedId && !findNode(this.snapshot?.tree, this.selectedId)?.active;
+  }
+
+  get selected(): RouteNodeInfo | null {
+    if (this.isStale) return this.lastSelected;
+    return findNode(this.snapshot?.tree, this.selectedId) ?? (this.lastSelected?.id === this.selectedId ? this.lastSelected : null);
+  }
+
+  get selectedLabel(): string {
+    const node = this.selected;
+    return node ? routeLabel(node.path, node.id === this.snapshot?.tree?.id) : '';
+  }
+
+  get canSelectInComponents(): boolean {
+    const node = this.selected;
+    return !!node?.componentId && node.active && !this.isStale;
+  }
+
+  get selectInComponentsTitle(): string {
+    return this.canSelectInComponents ? 'Select in Components (Alt+C)' : 'Route is not active';
+  }
+
+  get routeProperties(): Property[] {
+    const node = this.selected;
+    if (!node) return [];
+    const component = node.componentId ? `${node.component ?? ''} (${node.componentId})` : node.component;
+    return toProperties({ path: node.path, finalPath: node.finalPath, component, title: node.title });
+  }
+
+  get detailSections(): DetailSection[] {
+    const node = this.selected;
+    return [
+      { key: 'params', title: 'Params', properties: toProperties(node?.params) },
+      { key: 'query', title: 'Query params', properties: toProperties(node?.queryParams) },
+      { key: 'data', title: 'Data', properties: toProperties(node?.data) },
+    ];
+  }
+
+  get detailClass(): string {
+    return [this.isStale ? 'router-stale' : '', this.busy ? 'router-dim' : ''].join(' ').trim();
+  }
+
+  get selectDisabled(): boolean {
+    return !this.canSelectInComponents;
+  }
+
+  get historyShown(): boolean {
+    return this.subTab === 'history';
+  }
+
+  get showClear(): boolean {
+    return this.historyShown && (this.history.length > 0 || this.dropped > 0);
+  }
+
+  get subTabs(): TabDefinition[] {
+    return [
+      { id: 'routes', label: 'Routes' },
+      { id: 'history', label: `History ${this.history.length}` },
+    ];
+  }
+
+  get historyEmpty(): boolean {
+    return this.history.length === 0;
+  }
+
+  get droppedText(): string {
+    return `${this.dropped} navigations dropped`;
+  }
+
+  get canGo(): boolean {
+    return this.navigateValue.trim().length > 0;
+  }
+
+  get goDisabled(): boolean {
+    return !this.canGo;
+  }
+
+  get resultRole(): string | null {
+    return this.result?.kind === 'error' ? 'alert' : null;
+  }
+
+  // Snapshot pulls
+
+  async refresh(): Promise<void> {
+    if (!this.visible) return;
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = null;
+    this.pending = true;
+    if (!this.snapshot && !this.loadingTimer) {
+      this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
+    }
+    const result = await this.debugHost.getRouterSnapshot();
+    this.pending = false;
+    if (this.loadingTimer) clearTimeout(this.loadingTimer);
+    this.loadingTimer = null;
+    this.loadingShown = false;
+    if (isHookCallError(result)) {
+      this.error = result.error;
+      return;
+    }
+    this.error = null;
+    this.snapshot = result;
+    this.reconcile();
+  }
+
+  private scheduleRefresh(): void {
+    if (this.refreshTimer) return;
+    this.refreshTimer = setTimeout(() => {
+      this.refreshTimer = null;
+      void this.refresh();
+    }, REFRESH_COALESCE_MS);
+  }
+
+  private setVisible(visible: boolean): void {
+    this.visible = visible;
+    if (visible) void this.refresh();
+    else if (this.refreshTimer) {
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = null;
+    }
+  }
+
+  // Selection
+
+  private reconcile(): void {
+    if (!this.manualSelection) this.selectedId = this.deepestId;
+    const found = findNode(this.snapshot?.tree, this.selectedId);
+    if (found && !this.isStale) this.lastSelected = found;
+  }
+
+  select(id: string): void {
+    this.manualSelection = true;
+    this.selectedId = id;
+    this.lastSelected = findNode(this.snapshot?.tree, id) ?? this.lastSelected;
+  }
+
+  selectCurrentRoute(): void {
+    this.manualSelection = false;
+    this.reconcile();
+  }
+
+  selectInComponents(): void {
+    const id = this.selected?.componentId;
+    if (id && this.canSelectInComponents) this.shell?.selectComponent(id);
+  }
+
+  toggleSection(name: string): void {
+    this.expanded[name] = !this.expanded[name];
+  }
+
+  // History
+
+  private onNavigation(events: HookEvent<RouterNavigationEvent>[]): void {
+    let refresh = false;
+    for (const event of events) {
+      const item = this.addHistory(event);
+      this.correlate(item, event.payload);
+      refresh ||= REFRESH_KINDS.includes(item.kind);
+    }
+    this.evict();
+    if (refresh) this.scheduleRefresh();
+  }
+
+  private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem {
+    const { channel, id, instructions, trigger, error } = event.payload;
+    const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
+    if (kind === 'start' && id != null) this.starts.set(id, event.t);
+    const startedAt = id != null ? this.starts.get(id) : undefined;
+    const extra = kind === 'start' ? (trigger ?? '') : kind === 'end' && startedAt !== undefined ? `${event.t - startedAt} ms` : kind === 'error' ? (error ?? '') : '';
+    const time = formatTimestamp(event.t);
+    const item: HistoryItem = {
+      key: `nav-${event.seq}`,
+      time,
+      shortTime: time.slice(0, 8),
+      id,
+      kind,
+      channel,
+      instructions,
+      extra,
+      isError: kind === 'error',
+      isCancel: kind === 'cancel',
+    };
+    this.history.push(item);
+    return item;
+  }
+
+  private evict(): void {
+    const overflow = this.history.length - (this.shell?.timelineBufferSize ?? 500);
+    if (overflow <= 0) return;
+    this.history.splice(0, overflow);
+    this.dropped += overflow;
+  }
+
+  clearHistory(): void {
+    this.history = [];
+    this.dropped = 0;
+    this.historyFocus = 0;
+    this.starts.clear();
+  }
+
+  selectHistory(item: HistoryItem): void {
+    const match = (node: RouteNodeInfo | null | undefined): RouteNodeInfo | null =>
+      !node ? null : node.active && node.finalPath === item.instructions ? node : node.children.map(match).find(Boolean) ?? null;
+    const found = match(this.snapshot?.tree);
+    if (found) this.select(found.id);
+  }
+
+  onHistoryKeydown(event: KeyboardEvent): boolean {
+    const last = this.history.length - 1;
+    const moves: Record<string, number> = { ArrowDown: this.historyFocus + 1, ArrowUp: this.historyFocus - 1, Home: 0, End: last };
+    if (event.key in moves && last >= 0) {
+      this.historyFocus = Math.max(0, Math.min(last, moves[event.key]));
+      queueMicrotask(() => this.historyList?.querySelectorAll<HTMLElement>('[role="listitem"]')[this.historyFocus]?.focus());
+    } else if (event.key === 'Enter' && this.history[this.historyFocus]) {
+      this.selectHistory(this.history[this.historyFocus]);
+    } else return true;
+    event.preventDefault();
+    return false;
+  }
+
+  // Navigate input
+
+  async go(): Promise<void> {
+    const path = this.navigateValue.trim();
+    if (!path) return;
+    this.result = null;
+    this.clearLoad();
+    this.load = { path, id: null };
+    this.loadPending = true;
+    this.loadTimer = setTimeout(() => {
+      this.loadTimer = null;
+      if (this.load?.path === path && this.load.id === null) this.finishLoad({ kind: 'error', text: `Navigation to ${path} did not start` });
+    }, LOAD_START_TIMEOUT_MS);
+    const started = await this.debugHost.routerLoad(path);
+    if (this.load?.path !== path) return;
+    if (isHookCallError(started)) this.finishLoad({ kind: 'error', text: `Navigation to ${path} failed: ${started.error}` });
+    else if (started === false) this.finishLoad({ kind: 'cancel', text: `Navigation to ${path} was cancelled` });
+  }
+
+  private correlate(item: HistoryItem, payload: RouterNavigationEvent): void {
+    const load = this.load;
+    if (!load) return;
+    if (item.kind === 'start' && load.id === null) {
+      load.id = item.id;
+      if (this.loadTimer) clearTimeout(this.loadTimer);
+      this.loadTimer = null;
+      return;
+    }
+    if (load.id === null || item.id !== load.id) return;
+    if (item.kind === 'end') {
+      this.finishLoad(null);
+      this.announcer.announce(`Navigated to ${load.path}`);
+    } else if (item.kind === 'cancel') {
+      this.finishLoad({ kind: 'cancel', text: `Navigation to ${load.path} was cancelled` });
+      this.announcer.announce('Navigation cancelled');
+    } else if (item.kind === 'error') {
+      this.finishLoad({ kind: 'error', text: `Navigation to ${load.path} failed: ${payload.error ?? ''}` });
+    }
+  }
+
+  private finishLoad(result: NavigateResult | null): void {
+    this.result = result;
+    this.clearLoad();
+  }
+
+  private clearLoad(): void {
+    this.load = null;
+    this.loadPending = false;
+    if (this.loadTimer) clearTimeout(this.loadTimer);
+    this.loadTimer = null;
+  }
+
+  onNavigateInput(): void {
+    this.result = null;
+  }
+
+  onNavigateKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Enter') void this.go();
+    else if (event.key === 'Escape' && this.navigateValue) {
+      this.navigateValue = '';
+      this.result = null;
+    } else if (event.key === 'Escape') {
+      this.input?.blur();
+      this.root?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
+    } else return true;
+    event.preventDefault();
+    return false;
+  }
+
+  prefill(): void {
+    const node = this.selected;
+    if (!node) return;
+    this.navigateValue = `/${node.finalPath || node.path}`;
+    this.result = null;
+    queueMicrotask(() => this.input?.focus());
+  }
+
+  onKeydown(event: KeyboardEvent): boolean {
+    const inTree = !!(event.target as Element | null)?.closest?.('[role="tree"]');
+    if (event.altKey && event.key.toLowerCase() === 'c') this.selectInComponents();
+    else if (inTree && event.shiftKey && event.key === 'Enter') this.prefill();
+    else return true;
+    event.preventDefault();
+    return false;
+  }
+}

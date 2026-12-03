@@ -14,6 +14,7 @@ import { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from 
 import { ComponentsTab } from './tabs/components-tab';
 import { PlaceholderTab } from './tabs/placeholder-tab';
 import { TimelineTab } from './tabs/timeline-tab';
+import { RouterTab } from './tabs/router-tab';
 
 export interface PanelTab {
   id: string;
@@ -25,7 +26,7 @@ export interface PanelTab {
 export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', component: ComponentsTab },
   { id: 'timeline', label: 'Timeline', component: TimelineTab },
-  { id: 'router', label: 'Router', component: PlaceholderTab },
+  { id: 'router', label: 'Router', component: RouterTab },
   { id: 'services', label: 'Services', component: PlaceholderTab },
   { id: 'store', label: 'Store', component: PlaceholderTab },
 ];

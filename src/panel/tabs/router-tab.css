@@ -1,0 +1,244 @@
+router-tab {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.router-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.router-tab > split-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.router-header,
+.navigate-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
+}
+
+.router-label,
+.router-url,
+.router-title {
+  color: var(--text-muted);
+}
+
+.router-url,
+.router-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.router-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.router-current {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.router-spacer {
+  flex: 1 1 auto;
+}
+
+.router-navigating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+}
+
+.navigating-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navigating-dot { animation: blink 1.2s ease-in-out infinite; }
+}
+
+.router-progress {
+  flex: 0 0 auto;
+  height: 2px;
+  background: var(--accent);
+}
+
+.navigate-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.navigate-go {
+  flex: 0 0 auto;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.text-btn.navigate-go:hover:not(:disabled) {
+  background: var(--accent);
+  opacity: 0.9;
+}
+
+.navigate-go:disabled {
+  color: var(--text-muted);
+  background: var(--bg);
+  border-color: var(--divider);
+}
+
+.navigate-result {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--divider-soft);
+}
+
+.navigate-result.cancel { color: var(--text-muted); }
+.navigate-result.error { color: var(--danger); }
+
+.router-pane,
+.router-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  min-width: 0;
+}
+
+.router-subtabs {
+  padding: 0 4px 0 0;
+}
+
+.router-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.router-panel[hidden] {
+  display: none;
+}
+
+.router-dim,
+.router-stale {
+  opacity: 0.6;
+}
+
+.router-panel .tree-body {
+  max-height: none;
+}
+
+/* Route rows: active dot from the hidden "active" description, inactive rows muted, deepest row bold */
+.router-panel .tree-node .node-name::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.router-panel .tree-node[aria-describedby] .node-name::before {
+  background: var(--accent);
+}
+
+.router-panel .tree-node:not([aria-describedby]) .node-name {
+  color: var(--text-muted);
+}
+
+.router-panel .tree-node[aria-current] .node-name {
+  font-weight: 600;
+}
+
+.router-panel .node-kind {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.router-history-row:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.history-id,
+.history-kind {
+  flex: 0 0 auto;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.history-id { color: var(--text-muted); }
+.history-kind { min-width: 40px; }
+.history-kind.cancel { color: var(--text-muted); }
+.history-kind.error,
+.extra-error { color: var(--danger); }
+
+.history-extra {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.router-detail-toolbar {
+  gap: 8px;
+  padding: 0 4px 0 8px;
+}
+
+.router-stale-note {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.select-in-components {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.select-in-components[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+@container (max-width: 719.98px) {
+  .router-title { display: none; }
+}
+
+@container (max-width: 479.98px) {
+  .router-url { display: none; }
+}
+
+@container (max-width: 399.98px) {
+  .router-panel .node-kind,
+  .navigate-bar .router-label,
+  .extra-start,
+  .select-in-components .btn-text { display: none; }
+}

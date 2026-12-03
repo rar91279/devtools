@@ -1,0 +1,124 @@
+<template>
+  <div class="router-tab" ref="root" keydown.trigger="onKeydown($event)">
+    <span id="route-active-desc" class="sr-only">active</span>
+    <div if.bind="loadingShown" class="empty" aria-live="polite">Loading routes...</div>
+    <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
+    <div if.bind="noticeTitle" class="notice">
+      <p class="notice-title">${noticeTitle}</p>
+      <p>${noticeText}</p>
+    </div>
+
+    <template if.bind="isReady">
+      <div class="router-header" title.bind="currentUrl">
+        <span class="router-label">Current</span>
+        <span class="router-path router-current">${currentPath}</span>
+        <span class="router-url">url ${currentUrl}</span>
+        <span if.bind="currentTitle" class="router-title">title ${currentTitle}</span>
+        <span class="router-spacer"></span>
+        <span if.bind="isNavigating" class="router-navigating"><span class="navigating-dot" aria-hidden="true"></span>navigating</span>
+      </div>
+      <div if.bind="busy" class="router-progress" aria-hidden="true"></div>
+      <div class="navigate-bar">
+        <span class="router-label" aria-hidden="true">Navigate</span>
+        <input type="text"
+               class="search-input navigate-input"
+               placeholder="Path, e.g. /users/2"
+               aria-label="Navigate to path"
+               aria-describedby="router-navigate-result"
+               ref="input"
+               value.bind="navigateValue"
+               input.trigger="onNavigateInput()"
+               keydown.trigger="onNavigateKeydown($event)">
+        <button type="button"
+                class="text-btn navigate-go"
+                disabled.bind="goDisabled"
+                aria-busy="${loadPending}"
+                click.trigger="go()">Go</button>
+      </div>
+      <p if.bind="result" id="router-navigate-result" class="navigate-result ${result.kind}" role.attr="resultRole">${result.text}</p>
+
+      <split-pane storage-key="router" label="Resize route tree">
+        <div au-slot="start" class="router-pane">
+          <div class="pane-toolbar router-subtabs">
+            <tab-bar tabs.bind="subTabs" active.two-way="subTab" label="Router views"></tab-bar>
+            <span class="router-spacer"></span>
+            <button if.bind="showClear"
+                    type="button"
+                    class="icon-btn"
+                    aria-label="Clear history"
+                    title="Clear history"
+                    click.trigger="clearHistory()">
+              <span aria-hidden="true">⊘</span>
+            </button>
+          </div>
+          <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" hidden.bind="historyShown">
+            <state-notice if.bind="error" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
+            <div dblclick.trigger="prefill()">
+              <tree-view nodes.bind="items" selected-id.bind="selectedId" label="Routes" busy.bind="busy" on-select.bind="onSelect"></tree-view>
+            </div>
+          </div>
+          <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" class="router-panel" hidden.bind="!historyShown">
+            <p if.bind="historyEmpty" class="empty">No navigations yet. Navigate in the page or use the Navigate field.</p>
+            <p if.bind="dropped" class="empty small">${droppedText}</p>
+            <div role="list" aria-label="Navigation history" ref="historyList" keydown.trigger="onHistoryKeydown($event)">
+              <div repeat.for="item of history"
+                   role="listitem"
+                   class="timeline-row layer-navigation router-history-row"
+                   tabindex="${$index === historyFocus ? 0 : -1}"
+                   title.bind="item.channel"
+                   click.trigger="selectHistory(item)">
+                <span class="timeline-time"><span class="timeline-time-full">${item.time}</span><span class="timeline-time-short">${item.shortTime}</span></span>
+                <span class="history-id">#${item.id}</span>
+                <span class="history-kind ${item.isError ? 'error' : ''} ${item.isCancel ? 'cancel' : ''}">${item.kind}</span>
+                <span class="timeline-title router-path">${item.instructions}</span>
+                <span class="history-extra extra-${item.kind}">${item.extra}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div au-slot="end" class="router-detail">
+          <div class="pane-toolbar router-detail-toolbar">
+            <span class="router-path">${selectedLabel}</span>
+            <span if.bind="isStale" class="router-stale-note">Route is no longer active</span>
+            <span class="router-spacer"></span>
+            <button if.bind="isStale" type="button" class="text-btn" click.trigger="selectCurrentRoute()">Select current route</button>
+            <button if.bind="selected"
+                    type="button"
+                    class="text-btn select-in-components"
+                    aria-label="Select in Components"
+                    aria-disabled="${selectDisabled}"
+                    aria-keyshortcuts="Alt+C"
+                    title.bind="selectInComponentsTitle"
+                    click.trigger="selectInComponents()">
+              <span class="select-icon" aria-hidden="true">⌖</span><span class="btn-text">Select in Components</span>
+            </button>
+          </div>
+          <p if.bind="!selected" class="empty">Select a route in the tree</p>
+          <div else class="${detailClass}">
+            <section class="section" role="region" aria-label="Route">
+              <button type="button" class="section-header" aria-expanded="${expanded.route}" click.trigger="toggleSection('route')">
+                <span class="disclosure ${expanded.route ? 'open' : ''}"></span>
+                <span class="section-title">Route</span>
+              </button>
+              <div if.bind="expanded.route" class="section-body">
+                <property-list properties.bind="routeProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+              </div>
+            </section>
+            <section repeat.for="part of detailSections" class="section" role="region" aria-label.bind="part.title">
+              <button type="button" class="section-header" aria-expanded="${expanded[part.key]}" click.trigger="toggleSection(part.key)">
+                <span class="disclosure ${expanded[part.key] ? 'open' : ''}"></span>
+                <span class="section-title">${part.title}</span>
+                <span class="section-count">${part.properties.length}</span>
+              </button>
+              <div if.bind="expanded[part.key]" class="section-body">
+                <property-list if.bind="part.properties.length" properties.bind="part.properties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+                <p else class="empty small">None</p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </split-pane>
+    </template>
+  </div>
+</template>
