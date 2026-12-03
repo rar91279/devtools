@@ -2,9 +2,7 @@
   <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${announcer.message}</div>
 
   <header class="panel-bar">
-    <svg class="panel-logo" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-    </svg>
+    <img class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
     <tab-bar if.bind="isDetected" tabs.bind="tabs" active.two-way="activeTab"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="isDetected" class="toolbar-version" title="Detected framework version">${versionLabel}</span>

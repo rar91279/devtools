@@ -395,6 +395,8 @@ describe('PanelApp (rendered)', () => {
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
     expect(appHost.querySelectorAll('[aria-live]')).toHaveLength(1);
+    const logo = appHost.querySelector<HTMLImageElement>('.panel-bar img.panel-logo')!;
+    expect([logo.getAttribute('src'), logo.getAttribute('alt')]).toEqual(['images/16.png', '']);
 
     const pick = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]');
     const hl = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+H"]');

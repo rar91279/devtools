@@ -22,7 +22,6 @@ panel-app {
 
 .panel-logo {
   flex: 0 0 auto;
-  color: var(--accent);
 }
 
 .panel-spacer {
