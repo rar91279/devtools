@@ -144,6 +144,11 @@ export interface AureliaHooks {
   replayInteraction?: (id: string) => boolean;
   applyInteractionSnapshot?: (id: string, phase: InteractionPhase) => boolean;
   clearInteractionLog?: () => boolean;
+  setStreaming?: (on: boolean) => void;
+  getComponentTreeV2?: () => ComponentTreeSnapshot | HookCallError;
+  watchComponent?: (componentId: string) => boolean;
+  unwatchComponent?: (componentId: string) => boolean;
+  setPropertyById?: (componentId: string, name: string, value: unknown) => SetPropertyResult;
 }
 
 type DefaultPayload = {
@@ -415,3 +420,26 @@ export interface OpenPanelMessage {
 
 export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility' as const;
 export type PanelVisibilityDetail = { visible: boolean };
+
+// controller-component-tree
+export interface ComponentNode {
+  componentId: string;
+  name: string;
+  kind: 'custom-element' | 'custom-attribute' | 'template-controller' | 'synthetic';
+  containerless: boolean;
+  inShadowRoot: boolean;
+  appIndex: number;
+  children: ComponentNode[];
+}
+
+export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }
+
+export interface HookBatchMessage { source: 'aurelia-devtools-hook'; v: 1; events: HookEvent[]; dropped: number }
+
+export interface RuntimeHookBatch { type: 'au-devtools:events'; batch: HookBatchMessage }
+
+export interface TreeChangedPayload { added: string[]; removed: string[] }
+
+export type PropertyChangedPayload = Omit<PropertyChangeRecord, 'componentKey'> & { componentId: string };
+
+export type SetPropertyResult = { ok: true } | HookCallError;

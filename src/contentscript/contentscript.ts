@@ -106,3 +106,14 @@ try {
     } catch {}
   });
 } catch {}
+
+// Forward hook event batches (HookBatchMessage) from the page's MAIN world
+try {
+  window.addEventListener('message', (event: MessageEvent) => {
+    const data = event.data;
+    if (event.source !== window || data?.source !== 'aurelia-devtools-hook' || data.v !== 1 || !Array.isArray(data.events)) return;
+    try {
+      chrome.runtime.sendMessage({ type: 'au-devtools:events', batch: data }, ignoreLastError);
+    } catch {}
+  });
+} catch {}
