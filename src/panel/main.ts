@@ -7,11 +7,12 @@ import { TreeView } from '../sidebar/components/tree-view';
 import { TabBar } from '../sidebar/components/tab-bar';
 import { SplitPane } from '../sidebar/components/split-pane';
 import { SettingsPopover } from '../sidebar/components/settings-popover';
+import { HighlightSource } from '../sidebar/components/highlight-source';
 import { ComponentsTab } from './tabs/components-tab';
 import { PlaceholderTab } from './tabs/placeholder-tab';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPopover, ComponentsTab, PlaceholderTab)
+  .register(PropertyList, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPopover, HighlightSource, ComponentsTab, PlaceholderTab)
   .app(PanelApp)
   .start();

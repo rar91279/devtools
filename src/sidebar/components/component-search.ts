@@ -1,6 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../di';
 import type { SearchResult } from '../sidebar-debug-host';
+import { IHighlightService } from '../highlight-service';
 
 export class ComponentSearch {
   searchQuery = '';
@@ -9,6 +10,7 @@ export class ComponentSearch {
   activeSearchIndex = -1;
 
   private readonly debugHost = resolve(IDebugHost);
+  private readonly highlighter = resolve(IHighlightService);
   private searchSequence = 0;
 
   onSearchInput(event: Event): void {
@@ -42,6 +44,7 @@ export class ComponentSearch {
   }
 
   closeSearch(): void {
+    this.releaseActive();
     this.isSearchOpen = false;
   }
 
@@ -76,6 +79,12 @@ export class ComponentSearch {
     const count = this.searchResults.length;
     if (!count) return;
     this.activeSearchIndex = (this.activeSearchIndex + delta + count) % count;
+    this.highlighter.focus(this.searchResults[this.activeSearchIndex].key);
+  }
+
+  private releaseActive(): void {
+    const key = this.searchResults[this.activeSearchIndex]?.key;
+    if (key) this.highlighter.release(key);
   }
 
   get isListboxShown(): boolean {
@@ -106,6 +115,7 @@ export class ComponentSearch {
   }
 
   clearSearch(): void {
+    this.releaseActive();
     this.searchSequence++;
     this.searchQuery = '';
     this.searchResults = [];

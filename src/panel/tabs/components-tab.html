@@ -49,8 +49,8 @@
     <div au-slot="end" class="inspector-pane">
       <nav if.bind="breadcrumb.length" class="breadcrumb" aria-label="Component path">
         <template repeat.for="node of breadcrumb">
-          <button if.bind="!$last" type="button" class="crumb" click.trigger="selectComponent(node.id)">${node.name}</button>
-          <span else class="crumb" aria-current="true">${node.name}</span>
+          <button if.bind="!$last" type="button" class="crumb" highlight-source.bind="node.id" click.trigger="selectComponent(node.id)">${node.name}</button>
+          <span else class="crumb" aria-current="true" highlight-source.bind="node.id">${node.name}</span>
           <span if.bind="!$last" class="crumb-separator" aria-hidden="true">›</span>
         </template>
       </nav>

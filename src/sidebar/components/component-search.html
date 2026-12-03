@@ -27,6 +27,7 @@
     <div show.bind="isListboxShown" id="component-search-listbox" class="search-dropdown" role="listbox" aria-label="Components">
       <div repeat.for="result of searchResults"
            id.bind="optionId(result)"
+           highlight-source.bind="result.key"
            class="search-result ${$index === activeSearchIndex ? 'active' : ''}"
            role="option"
            aria-selected="${$index === activeSearchIndex}"

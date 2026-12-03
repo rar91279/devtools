@@ -14,9 +14,10 @@ import {
 import type { SettingKey } from './components/settings-popover';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
+import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, HookEvent, IControllerInfo, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, ThemeSetting, TreeChangedPayload } from '../shared/types';
+import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, ThemeSetting, TreeChangedPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -49,16 +50,21 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
+  protected readonly highlighter = resolve(IHighlightService);
   protected unsubscribers: Array<() => void> = [];
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
   private darkQuery: MediaQueryList | null = null;
   private readonly onColorSchemeChange = () => this.applyTheme();
   private readonly onStorage = (event: StorageEvent) => this.syncSetting(event.key);
+  private readonly onSurfaceVisibility = (event: Event) => {
+    if ((event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false) this.onSurfaceHidden();
+  };
 
   attaching(): void {
     this.darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
     this.darkQuery?.addEventListener('change', this.onColorSchemeChange);
     window.addEventListener('storage', this.onStorage);
+    window.addEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     this.restoreSettings();
     this.applyTheme();
 
@@ -82,6 +88,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.unsubscribers = [];
     this.darkQuery?.removeEventListener('change', this.onColorSchemeChange);
     window.removeEventListener('storage', this.onStorage);
+    window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     this.debugHost.detach();
   }
 
@@ -175,6 +182,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (this.debugHost.isRuntimeAvailable()) return false;
     this.extensionInvalidated = true;
     return true;
+  }
+
+  protected onSurfaceHidden(): void {
+    this.highlighter.clear();
+    this.debugHost.stopPicker();
   }
 
   // Selection
