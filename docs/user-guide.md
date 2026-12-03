@@ -225,7 +225,11 @@ dimmed. If the write fails, the old value comes back with "Couldn't set value:
 &lt;message&gt;". Updates from the page do not overwrite the text while you
 edit.
 
-Rows with nested values have a disclosure arrow. Each row has a copy button
+Rows with nested values have a disclosure arrow. A collapsed object or array
+shows a one-line preview of its first entries, like the Console does, for
+example `Array(3) [{…}, {…}, {…}]` or `User {name: "User 6", role: "user"}`.
+The preview never runs getters and is cut off with `…` after about 80
+characters. Each row has a copy button
 for its value. Up and Down move between rows.
 
 ### Watch and Break on change

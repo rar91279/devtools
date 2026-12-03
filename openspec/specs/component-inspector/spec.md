@@ -63,3 +63,14 @@ Selecting a component (tree row in the panel, Elements `$0` or search result in 
 #### Scenario: Empty selection
 - **WHEN** detection is "detected" and no component is selected
 - **THEN** the inspector area shows the empty notice "Select a component in the tree or pick one on the page."
+
+### Requirement: One-line previews of objects and arrays
+A collapsed object or array value SHALL show a console-style one-line preview of its first own data properties instead of a constructor name: class instances keep their class name as prefix, arrays show `Array(n)` before their items, nested objects and arrays show as `{…}` and `[…]`, and previews longer than 80 characters end in `…`. Building the preview SHALL NOT call getters and SHALL skip functions and `_`-prefixed keys, like the expanded view. The preview is display only: object and array rows stay non-editable.
+
+#### Scenario: Array of objects
+- **WHEN** a component has `users = [{ name: 'User 6', role: 'user' }, { name: 'User 7', role: 'admin' }]`
+- **THEN** the `users` row shows `Array(2) [{…}, {…}]` and, after expanding it, row `1` shows `{name: "User 7", role: "admin"}` without string quotes
+
+#### Scenario: Getters are not run
+- **WHEN** a collapsed object has a getter property
+- **THEN** the preview omits that property and the getter is not called
