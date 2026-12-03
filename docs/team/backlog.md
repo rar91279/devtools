@@ -63,7 +63,9 @@ from and why it was not done in that iteration.
   Reason: there is no toolbar overflow component yet.
 - **Manual DevTools checklist** (task 9.3): `inspect()` jumps in Elements
   and Sources, Alt+P/E/O/H clashes per OS, overlay contrast on white and
-  near-black pages, forced colors. Reason: needs a real DevTools window,
+  near-black pages, forced colors, light and dark DevTools themes, and a
+  shadow-DOM component (UX §6.3). The e2e tests stub `inspect` and only
+  check the node or class it receives. Reason: needs a real DevTools window,
   which the e2e harness cannot drive.
 - **Open in Sources disabled up front for a v2 hook without
   `getComponentType`**. Today the item stays enabled and shows the inline
@@ -77,6 +79,10 @@ from and why it was not done in that iteration.
   search-option highlighting, are covered by unit tests only. Reason: needs
   fixture additions; behaviour is unit-tested in `tests/hook-overlay.spec.ts`
   and the search specs.
+- **E2e coverage for Aurelia v1 overlay and reveal**. The v1 branches
+  (`v1Id`, v1 rects and labels) are unit-tested only. Reason: there is no
+  v1 fixture app; it is the same fixture work listed under
+  main-world-early-hook.
 - **Sidebar search misses containerless and shadow-DOM components**. The
   Elements-sidebar search still uses the `hook.getComponentTree()` DOM scan,
   so `plain-note` (containerless) and `shadow-child` (inside a shadow root)
