@@ -615,10 +615,11 @@ describe('InspectorView services links (rendered)', () => {
     const App = class {
       component = { ...ci('app', 'aui-1'), instanceId: 'aui-1' };
       show = showContainer;
+      hidden = false;
     };
     const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue(di) });
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="2" show-container.bind="show"></inspector-view>',
+      '<div hidden.bind="hidden"><inspector-view component.bind="component" aurelia-version.bind="2" show-container.bind="show"></inspector-view></div>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -665,6 +666,22 @@ describe('InspectorView services links (rendered)', () => {
     [...appHost.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Open in Services'))!.click();
     expect(show).toHaveBeenCalledTimes(3);
     await tearDown();
+  });
+
+  it('ignores Alt+S while its tab is hidden and handles it once shown', async () => {
+    const show = mock();
+    const fixture = await render(show);
+    const app = fixture.component as { hidden: boolean };
+    app.hidden = true;
+    await settle();
+    const altS = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
+    altS();
+    expect(show).not.toHaveBeenCalled();
+    app.hidden = false;
+    await settle();
+    altS();
+    expect(show).toHaveBeenCalledTimes(1);
+    await fixture.tearDown();
   });
 });
 
@@ -868,8 +885,13 @@ describe('InspectorView console references (rendered)', () => {
       app.hidden = false;
       await settle();
       altKey('KeyL');
+      altKey('KeyE');
+      await settle();
+      altKey('KeyO');
       await settle();
       expect(host.logToConsole).toHaveBeenCalledTimes(1);
+      expect(host.revealInElements).toHaveBeenCalledTimes(1);
+      expect(host.openInSources).toHaveBeenCalledTimes(1);
       await tearDown();
     });
   });
