@@ -120,3 +120,18 @@ describe('getApps', () => {
     expect(getApps(window, prehook({ version: 1 }))).toEqual([{ version: 1, host: '', startedAt: 0 }]);
   });
 });
+
+describe('store methods', () => {
+  const STORE_METHODS = ['getStoreSnapshot', 'getStoreState', 'storeJumpTo', 'storeReset'];
+
+  it('exist only once the full hook is installed and connect nothing until the first snapshot', async () => {
+    const shim = {};
+    const pre = prehook({ redux: { connections: [], shim } });
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = pre;
+    for (const method of STORE_METHODS) expect(pre[method]).toBeUndefined();
+    await importFresh('@/hook/index.ts');
+    for (const method of STORE_METHODS) expect(typeof pre[method]).toBe('function');
+    expect(pre.redux.connections).toEqual([]);
+    expect(pre.getStoreSnapshot()).toMatchObject({ status: 'none' });
+  });
+});
