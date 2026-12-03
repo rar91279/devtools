@@ -10,7 +10,7 @@ The Timeline tab of the Aurelia panel. It shows the app-wide event timeline reco
 The Timeline tab SHALL have:
 - a Record toggle (`button[aria-pressed]`, named "Start recording" or "Stop recording")
 - a Clear button named "Clear timeline"
-- a filter input labelled "Filter events"
+- a filter input labelled "Filter events" with placeholder "Filter"
 - a `shown/buffer` count
 - a `toolbar` named "Layers" with four `aria-pressed` buttons: Events, Event bus, Lifecycle and Navigation. Each chip SHALL show the number of rows of its layer in the UI buffer when it is above 0 (for example `Events 42`).
 

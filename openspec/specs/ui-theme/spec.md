@@ -9,6 +9,10 @@ Defines the shared design tokens, how the light or dark theme is chosen, and the
 ### Requirement: One shared token stylesheet
 Both surfaces SHALL take all colours from one token stylesheet with light values on `:root` and a single dark block on `:root.dark`; there SHALL be no second copy of the dark values (for example inside a `prefers-color-scheme` media block).
 
+#### Scenario: Font sizes match DevTools
+- **WHEN** the token stylesheet is parsed in a unit test
+- **THEN** `--size-ui` and `--size-code` are 12px (the size Chrome DevTools uses for its toolbars, Elements tree and Console messages), `--size-small` is 11px for badges and counts, and no other stylesheet of the extension UI sets a font size in px
+
 #### Scenario: Dark block defined once
 - **WHEN** the token stylesheet is parsed in a unit test
 - **THEN** each dark token value is declared in exactly one rule, `:root.dark`, and no `@media (prefers-color-scheme: dark)` rule declares tokens
@@ -55,3 +59,10 @@ Secondary text inside selected rows and labels of pressed toolbar buttons SHALL 
 #### Scenario: Pressed toolbar button
 - **WHEN** a toolbar toggle has `aria-pressed="true"`
 - **THEN** its computed text colour equals the computed `--text`
+
+### Requirement: DevTools-style filter field
+The search and filter inputs of the Components tab, Timeline, Router (Find route), Services, Messaging and the Elements sidebar SHALL share one `filter-input` style that matches the Chrome DevTools Console filter as measured in real DevTools: 20px high pill (`--filter-height`, `--filter-radius`), `--filter-bg` background (light `#edf2fa`, dark `#3c3c3c`), no border (`--filter-border`), a 2px inset focus ring (`--filter-focus`, light `#0b57d0`, dark `#a8c7fa`), and a funnel icon at the left (`--filter-icon`). A clear (×) control SHALL show only while the field has text. Placeholders SHALL be "Filter", except "Find route" in the Router and "Find component" in the Components tab and the sidebar, where Enter steps through matches. Accessible names SHALL stay specific (for example "Filter events").
+
+#### Scenario: Six fields share the style
+- **WHEN** the templates are read in a unit test
+- **THEN** each of the six inputs has class `filter-input`, its placeholder as above and a specific `aria-label`

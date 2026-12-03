@@ -87,6 +87,16 @@ describe('design tokens', () => {
     expect(sidebarCss).not.toMatch(/prefers-color-scheme:\s*dark/);
   });
 
+  it('matches the DevTools font sizes (12px UI and code, measured in Chrome DevTools) and keeps px sizes in tokens', () => {
+    expect(light['--size-ui']).toBe('12px');
+    expect(light['--size-code']).toBe('12px');
+    expect(light['--size-small']).toBe('11px');
+    const styles = ['sidebar/sidebar-app.css', 'sidebar/components/split-pane.css', 'panel/panel-app.css', 'panel/tabs/messaging-tab.css', 'panel/tabs/router-tab.css', 'panel/tabs/services-tab.css', 'panel/tabs/store-tab.css', 'panel/tabs/timeline-tab.css'];
+    for (const file of styles) {
+      expect([file, readFileSync(resolvePath(__dirname, '../src', file), 'utf8').match(/font(-size)?:[^;]*\d+px[^;]*;/g)]).toEqual([file, null]);
+    }
+  });
+
   it('provides the screen reader utility', () => {
     expect(css).toMatch(/\.sr-only\s*\{/);
   });

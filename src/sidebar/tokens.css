@@ -39,9 +39,20 @@
   --font-ui: system-ui, sans-serif;
   --font-code: Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --size-ui: 12px;
-  --size-code: 11px;
+  --size-code: 12px;
+  --size-small: 11px;
+  --size-icon: 14px;
   --row: 20px;
   --radius: 2px;
+
+  /* Console filter field, measured in Chrome DevTools: 20px pill, no border, 2px inset focus ring */
+  --filter-height: 20px;
+  --filter-radius: 100px;
+  --filter-bg: #edf2fa;
+  --filter-border: transparent;
+  --filter-focus: #0b57d0;
+  --filter-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 2h9L7 6.2V10L5 9V6.2z' fill='none' stroke='%235f6368' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --filter-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3l-6 6' stroke='%235f6368' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 :root.dark {
@@ -74,6 +85,11 @@
   --syntax-null: #9aa0a6;
   --syntax-tag: #5db0d7;
   --syntax-attr: #9bbbdc;
+
+  --filter-bg: #3c3c3c;
+  --filter-focus: #a8c7fa;
+  --filter-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 2h9L7 6.2V10L5 9V6.2z' fill='none' stroke='%239aa0a6' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --filter-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3l-6 6' stroke='%239aa0a6' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 .sr-only {
