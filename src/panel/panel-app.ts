@@ -25,6 +25,8 @@ const CYCLE_KEYS: Record<string, number> = { '[': -1, ']': 1 };
 export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly tabs = PANEL_TABS;
   @observable activeTab = readPref(PREF_PANEL_TAB, parseTab, 'components');
+  componentsTab: ComponentsTab | null = null;
+  pendingComponentId: string | null = null;
 
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
@@ -72,9 +74,15 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.debugHost.setActive(visible);
   }
 
+  /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row. */
+  selectComponent(componentId: string): void {
+    this.activeTab = 'components';
+    if (this.componentsTab) this.componentsTab.selectComponent(componentId);
+    else this.pendingComponentId = componentId;
+  }
+
   private onOpenPanel(message: OpenPanelMessage): void {
     if (!message.componentId || message.tabId !== this.debugHost.getInspectedTabId()) return;
-    this.activeTab = 'components';
-    this.debugHost.selectComponentByKey(message.componentId);
+    this.selectComponent(message.componentId);
   }
 }

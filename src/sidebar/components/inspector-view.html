@@ -65,7 +65,7 @@
           <span class="section-count">${component.bindables.length}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="component.bindables" owner.bind="component" editable.bind="true"></property-list>
+          <property-list properties.bind="component.bindables" owner.bind="component" editable.bind="!readonly"></property-list>
         </div>
       </section>
 
@@ -76,7 +76,7 @@
           <span class="section-count">${component.properties.length}</span>
         </button>
         <div if.bind="expandedSections.properties" class="section-body">
-          <property-list properties.bind="component.properties" owner.bind="component" editable.bind="true"></property-list>
+          <property-list properties.bind="component.properties" owner.bind="component" editable.bind="!readonly"></property-list>
         </div>
       </section>
 

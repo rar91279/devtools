@@ -126,6 +126,7 @@ export class InspectorView {
   @bindable contextTag: string | null = null;
   @bindable compact = false;
   @bindable liveNotice: string | null = null;
+  @bindable readonly = false;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   sectionErrors: Record<LoadedSection, string | null> = emptyErrors();
