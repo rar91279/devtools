@@ -10,11 +10,12 @@ import {
   writePref,
 } from '../sidebar/preferences';
 import type { SettingKey, SettingValue, SettingsPopover } from '../sidebar/components/settings-popover';
-import { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
+import { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { PlaceholderTab } from './tabs/placeholder-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { RouterTab } from './tabs/router-tab';
+import { ServicesTab, type PendingContainer } from './tabs/services-tab';
 
 export interface PanelTab {
   id: string;
@@ -27,7 +28,7 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', component: ComponentsTab },
   { id: 'timeline', label: 'Timeline', component: TimelineTab },
   { id: 'router', label: 'Router', component: RouterTab },
-  { id: 'services', label: 'Services', component: PlaceholderTab },
+  { id: 'services', label: 'Services', component: ServicesTab },
   { id: 'store', label: 'Store', component: PlaceholderTab },
 ];
 
@@ -39,6 +40,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   @observable activeTab = readPref(PREF_PANEL_TAB, parseTab, 'components');
   componentsTab: ComponentsTab | null = null;
   pendingComponentId: string | null = null;
+  servicesTab: ServicesTab | null = null;
+  pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
   settings: SettingsPopover | null = null;
@@ -60,7 +63,20 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   activeTabChanged(id: string): void {
     writePref(PREF_PANEL_TAB, id);
+    this.servicesTab?.onTabActive();
   }
+
+  /** Cross-tab entry point from the inspector: shows the Services tab with the component's nearest listed container. */
+  readonly showContainer = async (componentId: string, componentName?: string): Promise<void> => {
+    const lookup = await this.debugHost.findContainerId(componentId);
+    if (isHookCallError(lookup)) {
+      this.announcer.announce(`Could not find the container of ${componentName ?? componentId}`);
+      return;
+    }
+    this.activeTab = 'services';
+    if (this.servicesTab) void this.servicesTab.showContainer(lookup, componentName);
+    else this.pendingContainer = { lookup, componentName };
+  };
 
   override attaching(): void {
     super.attaching();

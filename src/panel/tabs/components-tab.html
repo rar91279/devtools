@@ -59,6 +59,7 @@
         <p><button type="button" class="text-btn" click.trigger="selectParent()">Select parent</button></p>
       </div>
       <inspector-view component.bind="shell.selectedElement"
+                      show-container.bind="shell.showContainer"
                       attributes.bind="shell.selectedElementAttributes"
                       node-type.bind="shell.selectedNodeType"
                       context-tag.bind="shell.bindingContextTag"

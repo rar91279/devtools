@@ -1,0 +1,117 @@
+<template>
+  <div class="services-tab" keydown.trigger="onKeydown($event)">
+    <div if.bind="unsupported" class="notice">
+      <p class="notice-title">Not supported in this version</p>
+      <p>The Services tab supports Aurelia 2. The component inspector still lists dependencies for Aurelia 1.</p>
+    </div>
+
+    <split-pane else storage-key="services" min-start="240" label="Resize service lists">
+      <div au-slot="start" class="services-start">
+        <div class="pane-toolbar services-toolbar">
+          <div class="services-chips" role="toolbar" aria-label="Service categories" keydown.trigger="onChipKeydown($event)">
+            <button repeat.for="chip of chips; key: origin"
+                    type="button"
+                    class="layer-chip services-chip"
+                    aria-pressed="${chip.pressed}"
+                    aria-label.bind="chip.label"
+                    tabindex="${$index === chipFocus ? 0 : -1}"
+                    focus.trigger="chipFocus = $index"
+                    click.trigger="toggleFilter(chip.origin)"><span class="chip-long">${chip.label}</span><span class="chip-short" aria-hidden="true">${chip.short}</span></button>
+          </div>
+          <span class="services-spacer"></span>
+          <button type="button"
+                  class="icon-btn"
+                  title="Refresh services"
+                  aria-label="Refresh services"
+                  click.trigger="refresh()">
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v2.5h-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="pane-toolbar">
+          <input type="search"
+                 class="search-input services-filter"
+                 placeholder="Filter services..."
+                 aria-label="Filter services"
+                 aria-controls="services-list"
+                 ref="filterInput"
+                 value.bind="filterText"
+                 keydown.trigger="onFilterKeydown($event)">
+        </div>
+        <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services...</div>
+
+        <split-pane storage-key="services-start" default-ratio="0.35" min-start="60" min-end="80" label="Resize container tree">
+          <div au-slot="start" class="services-tree ${busy ? 'services-busy' : ''}">
+            <state-notice if.bind="errors.containers" state="error" message.bind="errors.containers" retry-label="containers" retry.bind="() => loadContainers()"></state-notice>
+            <tree-view component.ref="treeView"
+                       nodes.bind="treeItems"
+                       selected-id.bind="selectedContainerId"
+                       label="Containers"
+                       busy.bind="busy"
+                       on-select.bind="onSelectContainer"></tree-view>
+          </div>
+          <div au-slot="end" class="services-list-pane">
+            <div class="services-header">${headerSummary}</div>
+            <state-notice if.bind="errors.registrations" state="error" message.bind="errors.registrations" retry-label="registrations" retry.bind="() => loadRegistrations()"></state-notice>
+            <div role="listbox"
+                 id="services-list"
+                 class="services-options"
+                 aria-label.bind="listLabel"
+                 ref="list"
+                 keydown.trigger="onListKeydown($event)">
+              <div repeat.for="row of visibleRegistrations; key: name"
+                   role="option"
+                   id.bind="row.domId"
+                   class="timeline-row services-row ${row.name === selectedName ? 'selected' : ''}"
+                   aria-selected="${row.name === selectedName}"
+                   aria-label.bind="row.ariaLabel"
+                   title.bind="row.name"
+                   tabindex="${row.name === tabStopName ? 0 : -1}"
+                   click.trigger="selectService(row.name)">
+                <span class="timeline-title services-name">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
+                <span class="services-lifetime" aria-hidden="true">${row.registration.lifetime}</span>
+                <span class="services-origin" aria-hidden="true" title.bind="row.registration.origin">${row.originBadge}</span>
+                <span class="services-marker ${row.registration.instantiated ? 'on' : ''}" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
+              </div>
+            </div>
+            <div if.bind="emptyMessage" class="empty">
+              ${emptyMessage}
+              <button if.bind="showFrameworkButton" type="button" class="text-btn" click.trigger="showFramework()">Show framework services</button>
+            </div>
+          </div>
+        </split-pane>
+      </div>
+
+      <div au-slot="end" class="services-detail" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
+        <p if.bind="!selected" class="empty">Select a service to see its registration and state.</p>
+        <template else>
+          <div class="pane-toolbar services-detail-toolbar">
+            <span class="services-detail-name">${selected.name}</span>
+            <span class="services-lifetime-chip">${selected.lifetime}</span>
+            <span class="services-summary">${stateMarker}</span>
+          </div>
+          <section class="section" role="region" aria-label="Registration">
+            <div class="section-header" tabindex="-1">
+              <span class="section-title">Registration</span>
+            </div>
+            <div class="section-body">
+              <property-list properties.bind="registrationProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+            </div>
+          </section>
+          <section if.bind="showStateSection" class="section" role="region" aria-label="State">
+            <div class="section-header" tabindex="-1">
+              <span class="section-title">State</span>
+              <span class="section-count">${stateCount}</span>
+            </div>
+            <div class="section-body">
+              <state-notice if.bind="errors.state" state="error" message.bind="errors.state" retry-label="service state" retry.bind="() => loadState()"></state-notice>
+              <property-list if.bind="stateProperties" properties.bind="stateProperties" owner.bind="null" editable.bind="true" copyable.bind="true" set-value.bind="setStateValue"></property-list>
+            </div>
+          </section>
+          <p if.bind="stateNote" class="empty small">${stateNote}</p>
+        </template>
+      </div>
+    </split-pane>
+  </div>
+</template>

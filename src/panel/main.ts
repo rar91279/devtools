@@ -12,9 +12,10 @@ import { ComponentsTab } from './tabs/components-tab';
 import { PlaceholderTab } from './tabs/placeholder-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { RouterTab } from './tabs/router-tab';
+import { ServicesTab } from './tabs/services-tab';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPopover, HighlightSource, ComponentsTab, PlaceholderTab, TimelineTab, RouterTab)
+  .register(PropertyList, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPopover, HighlightSource, ComponentsTab, PlaceholderTab, TimelineTab, RouterTab, ServicesTab)
   .app(PanelApp)
   .start();

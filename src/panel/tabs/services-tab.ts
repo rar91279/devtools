@@ -1,0 +1,529 @@
+import { observable, queueTask, resolve } from 'aurelia';
+import { IDebugHost } from '../../sidebar/di';
+import { IAnnouncer } from '../../sidebar/announcer';
+import { toProperties } from '../../sidebar/format';
+import { readPref, writePref } from '../../sidebar/preferences';
+import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import {
+  ContainerLookup,
+  PANEL_VISIBILITY_EVENT,
+  PanelVisibilityDetail,
+  Property,
+  ServiceContainerInfo,
+  ServiceOrigin,
+  ServiceRegistration,
+  SetPropertyResult,
+  isHookCallError,
+} from '../../shared/types';
+
+export const LOADING_DELAY_MS = 300;
+export const TREE_COALESCE_MS = 250;
+export const POLL_MS = 2000;
+export const FILTER_DEBOUNCE_MS = 150;
+export const PREF_SERVICES_FILTERS = 'au-devtools.services.filters';
+const TYPE_AHEAD_RESET_MS = 500;
+
+export type ServiceFilters = Record<ServiceOrigin, boolean>;
+const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false, resource: false };
+const ORIGINS: ServiceOrigin[] = ['app', 'framework', 'resource'];
+const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; short: string; badge: string }> = {
+  app: { label: 'App', short: 'App', badge: 'app' },
+  framework: { label: 'Framework', short: 'Fw', badge: 'fw' },
+  resource: { label: 'Resources', short: 'Res', badge: 'res' },
+};
+const STATE_NOTES: Partial<Record<ServiceRegistration['lifetime'], string>> = {
+  transient: 'A new instance is created on every resolve.',
+  callback: 'Value comes from a factory callback.',
+};
+
+export interface PendingContainer {
+  lookup: ContainerLookup;
+  componentName?: string;
+}
+
+export interface ServicesShell {
+  aureliaVersion: number | null;
+  activeTab?: string;
+  onTreeChanged(listener: () => void): () => void;
+  servicesTab?: ServicesTab | null;
+  pendingContainer?: PendingContainer | null;
+}
+
+export interface ServiceRow {
+  registration: ServiceRegistration;
+  name: string;
+  domId: string;
+  ariaLabel: string;
+  marker: string;
+  markerTitle: string;
+  originBadge: string;
+  matchBefore: string;
+  match: string;
+  matchAfter: string;
+}
+
+export interface FilterChip {
+  origin: ServiceOrigin;
+  label: string;
+  short: string;
+  pressed: boolean;
+}
+
+export function parseFilters(raw: string): ServiceFilters | undefined {
+  try {
+    const value = JSON.parse(raw);
+    return ORIGINS.every((o) => typeof value?.[o] === 'boolean') ? { app: value.app, framework: value.framework, resource: value.resource } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const byGroupThenName = (a: ServiceRegistration, b: ServiceRegistration): number =>
+  ORIGINS.indexOf(a.origin) - ORIGINS.indexOf(b.origin) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+
+const stateWord = (r: ServiceRegistration): string | null => (r.lifetime === 'singleton' ? (r.instantiated ? 'instantiated' : 'not instantiated') : null);
+
+const domIdOf = (name: string): string => `service-${name.replace(/[^\w-]/g, '_')}`;
+
+export class ServicesTab {
+  shell: ServicesShell | null = null;
+  containers: ServiceContainerInfo[] = [];
+  registrations: ServiceRegistration[] = [];
+  selectedContainerId: string | null = null;
+  selectedName: string | null = null;
+  stateProperties: Property[] | null = null;
+  errors: Record<'containers' | 'registrations' | 'state', string | null> = { containers: null, registrations: null, state: null };
+  filters: ServiceFilters = readPref(PREF_SERVICES_FILTERS, parseFilters, DEFAULT_FILTERS);
+  @observable filterText = '';
+  query = '';
+  loadingShown = false;
+  busy = false;
+  chipFocus = 0;
+  focusedName: string | null = null;
+
+  treeView: TreeView | null = null;
+  filterInput: HTMLInputElement | null = null;
+  list: HTMLElement | null = null;
+  detail: HTMLElement | null = null;
+
+  private readonly debugHost = resolve(IDebugHost);
+  private readonly announcer = resolve(IAnnouncer);
+  private panelVisible = true;
+  private loaded = false;
+  private stopTree: (() => void) | null = null;
+  private treeTimer: ReturnType<typeof setTimeout> | null = null;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private loadingTimer: ReturnType<typeof setTimeout> | null = null;
+  private filterTimer: ReturnType<typeof setTimeout> | null = null;
+  private typed = '';
+  private typedTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly onVisibility = (event: Event) => {
+    this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
+    this.syncVisibility();
+  };
+
+  readonly onSelectContainer = (id: string) => this.selectContainer(id);
+  readonly setStateValue = (name: string, value: unknown) => this.editState(name, value);
+
+  activate(shell: ServicesShell): void {
+    this.shell = shell;
+    shell.servicesTab = this;
+  }
+
+  attaching(): void {
+    this.stopTree = this.shell?.onTreeChanged(() => this.scheduleTreeRefresh()) ?? null;
+    window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    this.syncVisibility();
+  }
+
+  detaching(): void {
+    this.stopTree?.();
+    this.stopTree = null;
+    window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    this.stopTimers();
+    for (const timer of [this.filterTimer, this.typedTimer]) if (timer) clearTimeout(timer);
+    this.filterTimer = this.typedTimer = null;
+    if (this.shell?.servicesTab === this) this.shell.servicesTab = null;
+  }
+
+  // Visibility: the panel must be shown and the Services tab active
+
+  get isVisible(): boolean {
+    const active = this.shell?.activeTab;
+    return this.panelVisible && (active === undefined || active === 'services');
+  }
+
+  /** Called by the panel when the active tab changes. */
+  onTabActive(): void {
+    this.syncVisibility();
+  }
+
+  private syncVisibility(): void {
+    if (!this.isVisible || this.unsupported) {
+      this.stopTimers();
+      return;
+    }
+    const pending = this.shell?.pendingContainer;
+    if (pending && this.shell) this.shell.pendingContainer = null;
+    void this.refresh().then(() => (pending ? this.showContainer(pending.lookup, pending.componentName) : undefined));
+    this.pollTimer ??= setInterval(() => void this.poll(), POLL_MS);
+  }
+
+  private stopTimers(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    for (const timer of [this.treeTimer, this.loadingTimer]) if (timer) clearTimeout(timer);
+    this.pollTimer = this.treeTimer = this.loadingTimer = null;
+  }
+
+  private scheduleTreeRefresh(): void {
+    if (this.treeTimer || !this.isVisible) return;
+    this.treeTimer = setTimeout(() => {
+      this.treeTimer = null;
+      void this.refresh();
+    }, TREE_COALESCE_MS);
+  }
+
+  // Derived view state
+
+  get unsupported(): boolean {
+    return this.shell?.aureliaVersion === 1;
+  }
+
+  get chips(): FilterChip[] {
+    return ORIGINS.map((origin) => ({ origin, label: ORIGIN_WORDS[origin].label, short: ORIGIN_WORDS[origin].short, pressed: this.filters[origin] }));
+  }
+
+  get selectedContainer(): ServiceContainerInfo | null {
+    return this.containers.find((c) => c.containerId === this.selectedContainerId) ?? null;
+  }
+
+  get containerLabel(): string {
+    return this.selectedContainer?.label ?? '';
+  }
+
+  get listLabel(): string {
+    return `Registrations in ${this.containerLabel}`;
+  }
+
+  private matches(registration: ServiceRegistration): boolean {
+    return this.filters[registration.origin] && (!this.query || registration.name.toLowerCase().includes(this.query));
+  }
+
+  private countFor(container: ServiceContainerInfo): number {
+    // shortcut: the text filter only refines the selected container's count; other rows count by category from ownCount
+    if (container.containerId === this.selectedContainerId && this.query) return this.registrations.filter((r) => this.matches(r)).length;
+    return ORIGINS.reduce((sum, origin) => sum + (this.filters[origin] ? container.ownCount[origin] : 0), 0);
+  }
+
+  get treeItems(): TreeItem[] {
+    const toItem = (container: ServiceContainerInfo): TreeItem => {
+      const count = this.countFor(container);
+      return {
+        id: container.containerId,
+        label: container.label,
+        badges: [{ text: String(count), word: `${count} services` }],
+        children: this.containers.filter((c) => c.parentId === container.containerId).map(toItem),
+        highlightId: container.componentId,
+      };
+    };
+    return this.containers.filter((c) => c.parentId === null).map(toItem);
+  }
+
+  get visibleRegistrations(): ServiceRow[] {
+    const query = this.query;
+    return this.registrations
+      .filter((r) => this.matches(r))
+      .sort(byGroupThenName)
+      .map((registration) => {
+        const name = registration.name;
+        const at = query ? name.toLowerCase().indexOf(query) : -1;
+        const state = stateWord(registration);
+        return {
+          registration,
+          name,
+          domId: domIdOf(name),
+          ariaLabel: [name, registration.lifetime, registration.origin, state].filter(Boolean).join(', '),
+          marker: state ? (registration.instantiated ? '●' : '○') : '',
+          markerTitle: state ?? '',
+          originBadge: ORIGIN_WORDS[registration.origin].badge,
+          matchBefore: at >= 0 ? name.slice(0, at) : name,
+          match: at >= 0 ? name.slice(at, at + query.length) : '',
+          matchAfter: at >= 0 ? name.slice(at + query.length) : '',
+        };
+      });
+  }
+
+  get headerSummary(): string {
+    return `${this.containerLabel} · ${this.visibleRegistrations.length} of ${this.registrations.length}`;
+  }
+
+  get allCategoriesOff(): boolean {
+    return ORIGINS.every((origin) => !this.filters[origin]);
+  }
+
+  get emptyMessage(): string | null {
+    if (!this.selectedContainer || this.errors.registrations || this.visibleRegistrations.length) return null;
+    if (this.allCategoriesOff) return 'All categories are filtered out. Turn on App, Framework or Resources.';
+    if (!this.registrations.length) return 'No registrations in this container.';
+    if (this.query) return `No services match "${this.filterText.trim()}".`;
+    return 'No services match the filters.';
+  }
+
+  get showFrameworkButton(): boolean {
+    return !!this.emptyMessage && !this.filters.framework && this.registrations.some((r) => r.origin === 'framework' && (!this.query || r.name.toLowerCase().includes(this.query)));
+  }
+
+  get tabStopName(): string | null {
+    const rows = this.visibleRegistrations;
+    const has = (name: string | null) => !!name && rows.some((r) => r.name === name);
+    if (has(this.focusedName)) return this.focusedName;
+    if (has(this.selectedName)) return this.selectedName;
+    return rows[0]?.name ?? null;
+  }
+
+  get selected(): ServiceRegistration | null {
+    return this.registrations.find((r) => r.name === this.selectedName) ?? null;
+  }
+
+  get registrationProperties(): Property[] {
+    const r = this.selected;
+    if (!r) return [];
+    const extra = r.aliasOf !== undefined ? { aliasOf: r.aliasOf } : r.count !== undefined ? { count: r.count } : {};
+    return toProperties({ key: `${r.name} (${r.keyKind})`, lifetime: r.lifetime, origin: r.origin, container: this.containerLabel, ...extra });
+  }
+
+  get showStateSection(): boolean {
+    return this.selected?.instantiated === true;
+  }
+
+  get stateNote(): string | null {
+    const r = this.selected;
+    if (!r || this.showStateSection) return null;
+    if (r.lifetime === 'singleton') return 'Not instantiated yet. It is created the first time something resolves it.';
+    return STATE_NOTES[r.lifetime] ?? null;
+  }
+
+  get stateMarker(): string {
+    const state = this.selected ? stateWord(this.selected) : null;
+    return state ? `${this.selected!.origin} · ${state} · ${this.containerLabel}` : `${this.selected?.origin ?? ''} · ${this.containerLabel}`;
+  }
+
+  get stateCount(): number {
+    return this.stateProperties?.length ?? 0;
+  }
+
+  // Pulls
+
+  async refresh(): Promise<void> {
+    if (this.unsupported) return;
+    if (!this.loaded && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = !this.loaded), LOADING_DELAY_MS);
+    await this.loadContainers();
+    await this.loadRegistrations();
+  }
+
+  async loadContainers(): Promise<void> {
+    this.busy = true;
+    const result = await this.debugHost.listContainers();
+    this.busy = false;
+    this.loaded = true;
+    this.loadingShown = false;
+    if (this.loadingTimer) clearTimeout(this.loadingTimer);
+    this.loadingTimer = null;
+    if (isHookCallError(result)) {
+      this.errors.containers = result.error;
+      return;
+    }
+    this.errors.containers = null;
+    const previous = this.containers;
+    this.containers = result;
+    this.reconcileContainer(previous);
+  }
+
+  private reconcileContainer(previous: ServiceContainerInfo[]): void {
+    const has = (id: string | null) => !!id && this.containers.some((c) => c.containerId === id);
+    if (has(this.selectedContainerId)) return;
+    const removed = this.selectedContainerId;
+    let fallback: string | null = null;
+    for (let id = previous.find((c) => c.containerId === removed)?.parentId ?? null; id && !fallback; id = previous.find((c) => c.containerId === id)?.parentId ?? null) {
+      if (has(id)) fallback = id;
+    }
+    this.selectedContainerId = fallback ?? this.containers[0]?.containerId ?? null;
+    if (removed) {
+      this.selectedName = null;
+      this.registrations = [];
+      if (this.selectedContainer) this.announcer.announce(`Container removed, showing ${this.selectedContainer.label}`);
+    }
+  }
+
+  async loadRegistrations(): Promise<void> {
+    const id = this.selectedContainerId;
+    if (!id) return;
+    const result = await this.debugHost.listRegistrations(id);
+    if (id !== this.selectedContainerId) return;
+    if (isHookCallError(result)) {
+      this.errors.registrations = result.error;
+      return;
+    }
+    this.errors.registrations = null;
+    const before = new Map(this.registrations.map((r) => [r.name, r]));
+    this.registrations = result;
+    const flipped = result.filter((r) => r.lifetime === 'singleton' && r.instantiated && before.get(r.name)?.instantiated === false);
+    for (const r of flipped) this.announcer.announce(`${r.name} instantiated`);
+    if (this.selectedName && !this.selected) this.selectedName = null;
+    if (this.showStateSection) await this.loadState();
+    else this.stateProperties = null;
+  }
+
+  async loadState(): Promise<void> {
+    const id = this.selectedContainerId;
+    const name = this.selectedName;
+    if (!id || !name) return;
+    const result = await this.debugHost.getServiceState(id, name);
+    if (id !== this.selectedContainerId || name !== this.selectedName) return;
+    if (isHookCallError(result)) {
+      this.errors.state = result.error;
+      return;
+    }
+    this.errors.state = null;
+    this.stateProperties = result;
+  }
+
+  private async poll(): Promise<void> {
+    if (this.isVisible) await this.loadRegistrations();
+  }
+
+  private async editState(name: string, value: unknown): Promise<SetPropertyResult> {
+    const id = this.selectedContainerId;
+    const service = this.selectedName;
+    if (!id || !service) return { error: 'No service selected' };
+    const result = await this.debugHost.setServiceProperty(id, service, name, value);
+    void this.loadRegistrations();
+    return result;
+  }
+
+  // Selection
+
+  selectContainer(id: string): void {
+    if (id === this.selectedContainerId) return;
+    this.selectedContainerId = id;
+    this.selectedName = null;
+    this.focusedName = null;
+    this.registrations = [];
+    this.stateProperties = null;
+    this.errors.registrations = this.errors.state = null;
+    void this.loadRegistrations();
+  }
+
+  selectService(name: string): void {
+    this.selectedName = name;
+    this.focusedName = name;
+    this.stateProperties = null;
+    this.errors.state = null;
+    if (this.showStateSection) void this.loadState();
+  }
+
+  /** Entry point for "Show container": selects and focuses the container row, keeping the filters. */
+  async showContainer(lookup: ContainerLookup, componentName?: string): Promise<void> {
+    if (!this.containers.some((c) => c.containerId === lookup.containerId)) await this.loadContainers();
+    this.selectContainer(lookup.containerId);
+    this.treeView?.reveal(lookup.containerId);
+    this.treeView?.focusLater(lookup.containerId);
+    if (!lookup.own && componentName) this.announcer.announce(`${componentName} has no own registrations, showing ${this.containerLabel}`);
+  }
+
+  // Filters
+
+  toggleFilter(origin: ServiceOrigin): void {
+    this.filters = { ...this.filters, [origin]: !this.filters[origin] };
+    writePref(PREF_SERVICES_FILTERS, JSON.stringify(this.filters));
+  }
+
+  showFramework(): void {
+    if (!this.filters.framework) this.toggleFilter('framework');
+  }
+
+  filterTextChanged(): void {
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => {
+      this.filterTimer = null;
+      this.query = this.filterText.trim().toLowerCase();
+      if (this.query) this.announcer.announceThrottled(`${this.visibleRegistrations.length} services match`);
+    }, FILTER_DEBOUNCE_MS);
+  }
+
+  onFilterKeydown(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape') return true;
+    if (this.filterText) {
+      this.filterText = '';
+      this.query = '';
+    } else {
+      this.focusOption(this.tabStopName);
+    }
+    event.preventDefault();
+    return false;
+  }
+
+  // Keyboard
+
+  onChipKeydown(event: KeyboardEvent): boolean {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return true;
+    this.chipFocus = (this.chipFocus + step + ORIGINS.length) % ORIGINS.length;
+    const toolbar = event.currentTarget as HTMLElement;
+    queueTask(() => toolbar.querySelectorAll<HTMLElement>('button')[this.chipFocus]?.focus());
+    event.preventDefault();
+    return false;
+  }
+
+  onListKeydown(event: KeyboardEvent): boolean {
+    const rows = this.visibleRegistrations;
+    const at = rows.findIndex((r) => r.name === this.tabStopName);
+    const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 };
+    let target: string | null | undefined;
+    if (event.key in moves) target = rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))]?.name;
+    else if (event.key === 'Enter' && this.tabStopName) {
+      this.selectService(this.tabStopName);
+      queueTask(() => (this.detail?.querySelector<HTMLElement>('.section-header') ?? this.detail)?.focus());
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) target = this.typeAhead(event.key, rows, at);
+    else return true;
+    if (target) {
+      this.selectService(target);
+      this.focusOption(target);
+    }
+    event.preventDefault();
+    return false;
+  }
+
+  private typeAhead(key: string, rows: ServiceRow[], at: number): string | undefined {
+    this.typed += key.toLowerCase();
+    if (this.typedTimer) clearTimeout(this.typedTimer);
+    this.typedTimer = setTimeout(() => {
+      this.typed = '';
+      this.typedTimer = null;
+    }, TYPE_AHEAD_RESET_MS);
+    const ordered = [...rows.slice(at + 1), ...rows.slice(0, at + 1)];
+    return ordered.find((r) => r.name.toLowerCase().startsWith(this.typed))?.name;
+  }
+
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape' || (event.target as Element | null)?.closest?.('.property-editor')) return true;
+    this.focusOption(this.selectedName);
+    event.preventDefault();
+    return false;
+  }
+
+  onKeydown(event: KeyboardEvent): boolean {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+      this.filterInput?.focus();
+      event.preventDefault();
+      return false;
+    }
+    return true;
+  }
+
+  private focusOption(name: string | null): void {
+    if (!name) return;
+    this.focusedName = name;
+    queueTask(() => this.list?.querySelector<HTMLElement>(`[id="${domIdOf(name)}"]`)?.focus());
+  }
+}
