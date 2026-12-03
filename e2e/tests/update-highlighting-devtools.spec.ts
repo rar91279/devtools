@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, realKey, showPanel, targets } from '../helpers/devtools-cdp';
+import { frontend, launchWithDevTools, realKey, showPanel, targets, SELECTED_PANEL, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path: Alt+U goes through the panel's own key handling and inspectedWindow.eval, and only the
 // real DevTools page holds the lifetime port whose close turns flashing off in the page.
@@ -7,6 +7,20 @@ import { launchWithDevTools, realKey, showPanel, targets } from '../helpers/devt
 const flashNames = (app: Page): Promise<string[]> =>
   app.evaluate(() => ((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getUpdateFlashes?.() ?? []).map((f: { name: string }) => f.name));
 const clickIncrement = (app: Page) => app.evaluate(() => (document.querySelector('counter button.increment') as HTMLButtonElement).click());
+const flashesAfterSettledClick = async (app: Page) => {
+  await app.waitForTimeout(700);
+  await clickIncrement(app);
+  await app.waitForTimeout(100);
+  return flashNames(app);
+};
+
+async function pressAltU(port: string): Promise<Cdp> {
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!document.querySelector('[role=tab]')`), { timeout: 10000 }).toBe(true);
+  await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
+  await realKey(panel, 'KeyU', 'u');
+  return panel;
+}
 
 test.describe('Update highlighting in real DevTools', () => {
   let context: BrowserContext;
@@ -47,5 +61,35 @@ test.describe('Update highlighting in real DevTools', () => {
       await app.waitForTimeout(100);
       return flashNames(app);
     }, { timeout: 10000 }).toEqual([]);
+  });
+
+  test('flashing continues with the Console panel shown and after a reload, and Alt+U turns it off', async () => {
+    const app: Page = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('counter').first()).toBeVisible();
+
+    const panel = await pressAltU(port);
+    await expect.poll(() => panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('true');
+    panel.close();
+
+    const devtools = await frontend(port);
+    await devtools.eval(`(async () => {
+      const UI = await import('./ui/legacy/legacy.js');
+      await UI.InspectorView.InspectorView.instance().showPanel('console');
+      return true;
+    })()`);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('console');
+    devtools.close();
+    await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual(['counter']);
+
+    await app.reload();
+    await expect(app.locator('counter').first()).toBeVisible();
+    await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual(['counter']);
+
+    const again = await pressAltU(port);
+    await expect.poll(() => again.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('false');
+    await expect.poll(() => again.eval<string>(`document.querySelector('[role=status]')?.textContent.trim() ?? ''`)).toBe('Update highlighting off');
+    again.close();
+    await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual([]);
   });
 });
