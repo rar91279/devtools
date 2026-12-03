@@ -63,7 +63,7 @@ While `log` is on, each change notified by the observer SHALL produce exactly on
 
 #### Scenario: One message per change
 - **WHEN** Watch is on for `value` of the Main Counter (value 0) and the user clicks its `+` button once
-- **THEN** the page console receives exactly one `log` call whose text is `[Aurelia] counter.value: 0 → 1` and whose value arguments are `0`, `'→'`, `1`
+- **THEN** the page console receives exactly one `log` call whose arguments are `'%c[Aurelia]%c counter.value:'`, `'color:#c8017f;font-weight:600'`, `''`, `0`, `'→'`, `1`, shown as `[Aurelia] counter.value: 0 → 1`
 
 #### Scenario: Objects stay expandable
 - **WHEN** a watched property changes from one object to another
@@ -74,11 +74,11 @@ While `log` is on, each change notified by the observer SHALL produce exactly on
 - **THEN** no further `[Aurelia] counter.value:` message is logged
 
 ### Requirement: Break on change
-While `break` is on, a change notified by the observer SHALL log one line through the same helper with the `[Aurelia] <name>.<prop>:` label, old value, `'→'`, new value and `'(paused by Aurelia DevTools, step out (Shift+F11) to see the write)'`, and then run a `debugger` statement inside the subscriber. When `log` is also on, only this one line SHALL be logged for the change.
+While `break` is on, a change notified by the observer SHALL log one line through the same helper, so its arguments are `'%c[Aurelia]%c <name>.<prop>:'`, the prefix style, `''`, old value, `'→'`, new value and `'(paused by Aurelia DevTools, step out (Shift+F11) to see the write)'`, and then run a `debugger` statement inside the subscriber. When `log` is also on, only this one line SHALL be logged for the change.
 
 #### Scenario: Page pauses on write
 - **WHEN** Break is on for `counter.value`, `Debugger.enable` is active on the page target and the user clicks `+`
-- **THEN** CDP reports `Debugger.paused` and the console has one `[Aurelia] counter.value:` line ending with the step-out hint
+- **THEN** CDP reports `Debugger.paused` and the console has one `log` call whose arguments are `'%c[Aurelia]%c counter.value:'`, the prefix style, `''`, `0`, `'→'`, `1` and the step-out hint
 
 #### Scenario: Both toggles log once
 - **WHEN** Watch and Break are both on and the property changes once

@@ -100,11 +100,11 @@ Same markup. Row actions overlay the right end of the value (they already do for
 ### 3.2 Watch output (page console)
 - One `console.log` per change, in the page (not the DevTools page): `[Aurelia] counter.count: 1 → 2`.
 - Old and new values are passed as separate arguments, not stringified, so objects and arrays stay expandable in the console: `pageLog('counter.count:', oldValue, '→', newValue)`.
-- Superseded: the line goes through the shared `pageLog` helper from `console-references` (`src/hook/page-console.ts`), with the magenta `%c[Aurelia]%c` prefix. The Console text filter `[Aurelia]` still matches it and finds Watch lines and "Log to console" lines together.
+- The line goes through the shared `pageLog` helper from `console-references` (`src/hook/page-console.ts`), so the page receives `console.log('%c[Aurelia]%c counter.count:', 'color:#c8017f;font-weight:600', '', oldValue, '→', newValue)`. The magenta prefix is the same as "Log to console", and the Console text filter `[Aurelia]` finds both kinds of line.
 - Array/Map/Set mutation in place: the observer reports a change of the collection, so the line shows the same collection twice. Accepted; it is what the observer sees. Shortcut noted for the Architect: a length/size suffix would need a collection observer, out of scope.
 
 ### 3.3 Break output
-- Before `debugger`, the hook logs one line: `[Aurelia] counter.count: 1 → 2 (paused by Aurelia DevTools, step out to see the write)`.
+- Before `debugger`, the hook logs one line through the same `pageLog`: `pageLog('counter.count:', oldValue, '→', newValue, '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)')`, shown as `[Aurelia] counter.count: 1 → 2 (paused by Aurelia DevTools, step out (Shift+F11) to see the write)`.
 - Then `debugger` runs inside the hook's handler. DevTools switches to Sources, paused one frame below the code that wrote the property. The console line tells the user to step out (Shift+F11) to reach it.
 - Chrome's own "Paused in debugger" page overlay is the paused indicator. The extension adds none (the page is frozen, so pushes from it stop anyway).
 - If the user has "Deactivate breakpoints" on (Ctrl+F8 in Sources), `debugger` does nothing. The Break `title` when on adds: "Does nothing while breakpoints are deactivated in Sources." No detection, just the hint.
@@ -234,7 +234,7 @@ Focus: toggles keep `tabindex="-1"` like Copy (one tab stop per row stays the ro
 ## 9. e2e hooks (for the QA spec)
 
 Console output and the debugger pause happen in the inspected page, so A1 and Break **must** run through the real DevTools path (`e2e/tests/store-devtools.spec.ts` pattern over CDP), not `panel-bridge.ts`:
-- Attach CDP to the page target: `Runtime.consoleAPICalled` gets exactly one `[Aurelia] counter.count:` call with args `1`, `→`, `2` after one `+` click.
+- Attach CDP to the page target: `Runtime.consoleAPICalled` gets exactly one `log` call with args `'%c[Aurelia]%c counter.count:'`, the prefix style, `''`, `1`, `'→'`, `2` after one `+` click.
 - Break: `Debugger.enable` on the page target, toggle Break, click `+`, expect `Debugger.paused`; then `Debugger.resume` and expect the panel to answer again (Q1).
 - Inspector edit with Break on: no `Debugger.paused`, one console line (§3.3).
 - Unavailable row: `aria-disabled="true"` and `title` starts with "<prop> is not observed yet".
