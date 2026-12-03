@@ -6,6 +6,12 @@ import { connect, frontend, launchWithDevTools, realKey, SELECTED_PANEL, showPan
 
 const ROW_ID = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${JSON.stringify(name)})?.id.slice(5)`;
 
+const DRAWER = `(async () => {
+  const UI = await import('./ui/legacy/legacy.js');
+  const view = UI.InspectorView.InspectorView.instance();
+  return JSON.stringify({ visible: view.drawerVisible(), tab: view.drawerTabbedPane?.selectedTabId ?? null });
+})()`;
+
 function aureliaLogs(app: Page) {
   const messages: ConsoleMessage[] = [];
   app.on('console', (message) => {
@@ -86,6 +92,34 @@ test.describe('Console references in real DevTools', () => {
     }
     await app.waitForTimeout(500);
     expect(logs).toHaveLength(3);
+    panel.close();
+  });
+
+  test('a log opens the Console drawer under the Aurelia panel and focuses it', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const logs = aureliaLogs(app);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(ROW_ID('counter')), { timeout: 10000 }).toBeTruthy();
+    const counterId = await panel.eval<string>(ROW_ID('counter'));
+    await panel.eval(`(document.getElementById('tree-${counterId}').querySelector('.node-name').click(), true)`);
+    const devtools = await frontend(port);
+    expect(JSON.parse(await devtools.eval<string>(DRAWER)).visible).toBe(false);
+
+    await panel.eval(`(document.getElementById('tree-${counterId}').focus(), true)`);
+    await realKey(panel, 'KeyL', 'l');
+    await expect.poll(() => logs.length).toBe(1);
+    await expect.poll(async () => JSON.parse(await devtools.eval<string>(DRAWER))).toEqual({ visible: true, tab: 'console-view' });
+    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
+    await expect.poll(() => panel.eval<boolean>('document.hasFocus()')).toBe(false);
+
+    await panel.eval(`(document.getElementById('tree-${counterId}').focus(), true)`);
+    await realKey(panel, 'KeyL', 'l');
+    await expect.poll(() => logs.length).toBe(2);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(JSON.parse(await devtools.eval<string>(DRAWER))).toEqual({ visible: true, tab: 'console-view' });
+    devtools.close();
     panel.close();
   });
 

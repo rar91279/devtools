@@ -127,11 +127,16 @@ Logging SHALL NOT throw in the page. A detached component SHALL show the existin
 - **THEN** the console gets the label with `undefined`, and the live region says "count no longer exists"
 
 ### Requirement: Log feedback
-On success the row or header action SHALL briefly show the check-mark confirmed state, as copy does. The polite live region SHALL announce "Logged <name> to console". There SHALL be no toast, and DevTools SHALL NOT switch to the Console panel.
+On success the row or header action SHALL briefly show the check-mark confirmed state, as copy does. The polite live region SHALL announce "Logged <name> to console". There SHALL be no toast. Every successful log, from any surface, SHALL open the Console in the DevTools drawer below the current panel. No extension API selects the Console panel, so the extension dispatches DevTools' own "Show Console" shortcut (Ctrl+`) through the DevTools key forwarder; the active DevTools panel stays the same and focus moves to the Console prompt. A failed log or a path that is gone SHALL NOT open the drawer.
 
 #### Scenario: Confirmation after logging
 - **WHEN** the user logs `count`
 - **THEN** that row's action shows the confirmed state, the live region text is "Logged count to console", and the active DevTools panel is unchanged
+
+#### Scenario: The Console drawer opens
+- **GIVEN** the DevTools drawer is closed
+- **WHEN** the user presses Alt+L on a component row in the Aurelia panel in real DevTools
+- **THEN** the drawer opens on the Console, the Aurelia panel stays selected, and logging again keeps the drawer open on the Console
 
 #### Scenario: Actions stay enabled while loading
 - **GIVEN** the inspector is refreshing (dimmed)

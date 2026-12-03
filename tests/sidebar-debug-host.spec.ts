@@ -67,6 +67,35 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('logToConsole', () => {
+    const keys: KeyboardEvent[] = [];
+    const record = (event: Event) => keys.push(event as KeyboardEvent);
+
+    beforeEach(() => {
+      keys.length = 0;
+      document.addEventListener('keydown', record);
+    });
+
+    afterEach(() => {
+      document.removeEventListener('keydown', record);
+    });
+
+    it('opens the Console drawer through the DevTools Ctrl+` shortcut after a log', async () => {
+      ChromeTest.setEvalImplementation((_expression, callback) => callback({ ok: true, found: true }));
+      expect(await host.logToConsole({ kind: 'component', componentId: 'aui-1' }, [], '<x>')).toEqual({ ok: true, found: true });
+      expect(keys.map((event) => [event.key, event.code, event.keyCode, event.ctrlKey])).toEqual([['`', 'Backquote', 192, true]]);
+    });
+
+    it.each([
+      ['nothing was found', { ok: true, found: false }],
+      ['the hook failed', { error: 'detached' }],
+    ])('leaves the Console closed when %s', async (_label, result) => {
+      ChromeTest.setEvalImplementation((_expression, callback) => callback(result));
+      await host.logToConsole({ kind: 'component', componentId: 'aui-1' }, [], '<x>');
+      expect(keys).toEqual([]);
+    });
+  });
+
   describe('getDetectionState', () => {
     const w = window as any;
     const pageKeys = ['__AURELIA_DEVTOOLS_GLOBAL_HOOK__', '__AURELIA_DEVTOOLS_DETECTION_STATE__', '__AURELIA_DEVTOOLS_VERSION__'];

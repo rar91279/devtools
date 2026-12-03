@@ -114,6 +114,13 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
 const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function') return n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
+// No extension API selects the Console; the DevTools key forwarder runs its Ctrl+` "Show Console" action, which opens the drawer
+function showConsoleDrawer(): void {
+  const event = new KeyboardEvent('keydown', { key: '`', code: 'Backquote', ctrlKey: true, bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'keyCode', { value: 192 });
+  document.dispatchEvent(event);
+}
+
 export class SidebarDebugHost {
   consumer: DebugHostConsumer | null = null;
   private pickedPullTimer: ReturnType<typeof setInterval> | null = null;
@@ -1088,7 +1095,12 @@ export class SidebarDebugHost {
   }
 
   logToConsole(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): Promise<ConsoleLogResult> {
-    return this.evalHook<ConsoleLogResult>('logToConsole', target, path, label).then(orUnavailable);
+    return this.evalHook<ConsoleLogResult>('logToConsole', target, path, label)
+      .then(orUnavailable)
+      .then((result) => {
+        if (!isHookCallError(result) && result.found) showConsoleDrawer();
+        return result;
+      });
   }
 
   setPropertyWatch(instanceId: string, prop: string, state: PropertyWatchState): Promise<SetPropertyWatchResult> {

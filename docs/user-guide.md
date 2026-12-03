@@ -303,7 +303,15 @@ The globals read the component when you use them. A component that was
 removed reads `undefined`, and the other slots keep their numbers.
 
 **Log to console** writes one message to the page console with the live
-value, so you can expand it or use the Console's "Store as global variable":
+value, so you can expand it or use the Console's "Store as global variable".
+After a log, the Console opens in the DevTools drawer below the current panel
+and takes focus, so you can see the message without leaving the Aurelia panel.
+Chrome gives extensions no way to switch to the Console panel itself; the
+extension uses DevTools' own "Show Console" shortcut (Ctrl+`) instead. If you
+changed that shortcut in DevTools' settings, the drawer may not open; press
+Esc to show it.
+
+What each Log action writes:
 
 - the header button (Alt+L) logs the whole view-model as `[Aurelia] <name>`
 - the row button (or Alt+L on a focused row) in Bindables, Properties, Repeat
