@@ -8,8 +8,8 @@
 
 ## 2. Binding owners (hook, TDD)
 
-- [ ] 2.1 Write failing `tests/hook-binding-owners.spec.ts`: WeakMap filled from `controller.bindings` including `viewsOf` views; fallback owner by `constructor === rootCtor` on mangled-shaped fakes, cached after first hit; `componentOf` walks a synthetic view up to its custom element
-- [ ] 2.2 Implement `src/hook/binding-owners.ts` until 2.1 passes
+- [x] 2.1 Write failing `tests/hook-binding-owners.spec.ts`: WeakMap filled from `controller.bindings` including `viewsOf` views; fallback owner by `constructor === rootCtor` on mangled-shaped fakes, cached after first hit; `componentOf` walks a synthetic view up to its custom element
+- [x] 2.2 Implement `src/hook/binding-owners.ts` until 2.1 passes
 
 ## 3. Update highlighter (hook, TDD)
 
