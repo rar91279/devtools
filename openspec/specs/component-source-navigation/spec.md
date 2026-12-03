@@ -1,0 +1,75 @@
+# component-source-navigation Specification
+
+## Purpose
+
+Defines the inspector header's Reveal in Elements and Open in Sources actions: the id-based eval contracts, result and error handling, and when each action is available.
+
+## Requirements
+
+### Requirement: Reveal in Elements
+The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal in Elements (Alt+E)", aria-label "Reveal in Elements panel") on both surfaces. Activating it SHALL evaluate in the inspected page an expression that calls `inspect(hook.getComponentHost(id))`. The same expression SHALL be used for every component kind and for panel -> Elements "follow selection".
+
+#### Scenario: Works for every component kind
+- **WHEN** reveal is invoked for a containerless component
+- **THEN** the same expression is used (the hook resolves the first rendered element)
+
+#### Scenario: Follow selection reuses Reveal
+- **WHEN** a unit test with `au-devtools.followChromeSelection` on selects a component in the panel tree
+- **THEN** `debugHost.revealInElements(id)` is called once with that id, with no `highlight(null)` and no error notice; with the setting off, or when the selection came from Elements `onSelectionChanged`, it is not called
+
+### Requirement: Id-based eval contract
+Reveal and Open evals SHALL embed the component id with `JSON.stringify`, be wrapped in `try`, and return a `SourceNavResult = boolean | HookCallError`: `true` when inspected, `false` when the hook has no host or type, and a `HookCallError` (`{ error: string }`, the `aurelia-panel-shell` type) on exception. The UI SHALL detect errors only with `isHookCallError`. The `findElementByComponentInfo`-based reveal path SHALL be removed.
+
+#### Scenario: Reveal eval string is id-based
+- **WHEN** a unit test calls reveal for id `aui-4` on `SidebarDebugHost` with a mocked `chrome.devtools.inspectedWindow.eval`
+- **THEN** the evaluated string contains `getComponentHost("aui-4")` and `inspect(`, and does not contain `findElementByComponentInfo`
+
+### Requirement: Open in Sources
+The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open in Sources (Alt+O)", aria-label "Open component class in Sources panel"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
+
+#### Scenario: Open eval string uses getComponentType
+- **WHEN** a unit test calls open-in-sources for id `aui-4`
+- **THEN** the evaluated string contains `getComponentType("aui-4")` and `inspect(`
+
+#### Scenario: Hook exposes getComponentType
+- **WHEN** a Playwright test injects the hook on the fixture and evaluates `typeof hook.getComponentType(id)` for a fixture component
+- **THEN** the result is `"function"`
+
+### Requirement: Navigation errors
+A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal or Open SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a message naming the action. The notice SHALL clear on the next selection.
+
+#### Scenario: False result shows an error
+- **WHEN** the mocked eval returns `false` for Open in Sources
+- **THEN** a `.notice-error` with `role=alert` containing "Could not open in Sources" is rendered, and it is gone after selecting another component
+
+#### Scenario: Error object shows its message
+- **WHEN** the mocked eval returns `{ error: "boom" }` for Reveal
+- **THEN** the notice text contains "boom"
+
+### Requirement: In-flight and pre-eval behaviour
+While a Reveal or Open eval is in flight the button SHALL have `aria-disabled="true"` and ignore further activation. Before evaluating, the UI SHALL clear any highlight.
+
+#### Scenario: Double activation
+- **WHEN** the button is clicked twice before the first eval callback runs
+- **THEN** only one eval is sent, preceded by `highlight(null)`
+
+### Requirement: Unavailable actions stay focusable
+Unavailable actions SHALL use `aria-disabled="true"` (not `disabled`) so they stay focusable with a reason in the title, and activating them (click or shortcut) SHALL send no eval. For a stale (detached) component both buttons are unavailable.
+
+#### Scenario: Keyboard shortcut respects availability
+- **WHEN** Alt+O is pressed while `[{}]` is `aria-disabled`
+- **THEN** no eval is sent
+
+### Requirement: Aurelia 1 availability
+For Aurelia 1 components, or a hook without `getComponentType`, Open in Sources SHALL be unavailable with the title "Open in Sources is not available for Aurelia 1". Reveal in Elements SHALL keep working for v1 custom elements that have a host element (see `component-overlay` "Aurelia 1 custom elements").
+
+#### Scenario: Aurelia 1 component
+- **WHEN** the selected component is from an Aurelia 1 app
+- **THEN** `[{}]` has `aria-disabled="true"` and remains focusable, and `[<>]` is enabled
+
+### Requirement: Narrow layout menu
+In narrow layouts (panel under 400px, sidebar at 200px) both actions SHALL move into a `role=menu` overflow under `[⋯]` with `menuitem` entries; Escape closes it and returns focus to `[⋯]`.
+
+#### Scenario: Narrow sidebar
+- **WHEN** the inspector is rendered at 200px width
+- **THEN** Reveal in Elements and Open in Sources are `menuitem`s in the `[⋯]` menu

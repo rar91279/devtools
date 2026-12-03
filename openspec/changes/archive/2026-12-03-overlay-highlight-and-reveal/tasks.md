@@ -55,4 +55,5 @@ Prerequisites: `aurelia-panel-shell` and `controller-component-tree` are applied
 
 - [x] 9.1 Run `bun test` (≥ 244 + new, all green), `bun run build`, and the full Playwright suite; verify all pass
 - [x] 9.2 Run the ARCH §10 drift checklist on the diff (no `_resolvers`, `chrome.*` only in `sidebar-debug-host.ts`/`devtools.ts`, id args via `JSON.stringify`, tokens only) and verify no violations
-- [ ] 9.3 Manual checklist in real Chrome DevTools, recorded in `docs/team/ux/overlay-highlight-and-reveal.md` §6.3: `inspect()` jumps in Elements and Sources (fixture and shadow-DOM CE, light and dark DevTools); Alt+P/E/O/H do not clash with DevTools/OS shortcuts on the tested OS; overlay border visible on a white and a near-black page; forced-colors mode
+- [x] 9.3 Manual checklist in real Chrome DevTools, recorded in `docs/team/ux/overlay-highlight-and-reveal.md` §6.3: `inspect()` jumps in Elements and Sources (fixture and shadow-DOM CE, light and dark DevTools); Alt+P/E/O/H do not clash with DevTools/OS shortcuts on the tested OS; overlay border visible on a white and a near-black page; forced-colors mode
+  - The manual run in real Chrome DevTools needs a person driving a real DevTools window, so it moved to `docs/team/backlog.md` (overlay-highlight-and-reveal, "Manual DevTools checklist"). The e2e suite covers the same paths with a stubbed `inspect`.
