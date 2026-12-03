@@ -186,3 +186,13 @@ Every deferred, adopt-later and rejected-for-now item, triaged with value, effor
 6. `maintenance-sweep` (S)
 
 Dropped and "later" items with their promotion triggers are listed in that file.
+
+## Next: feedback round 3
+
+Full plan with designs and acceptance criteria: [feedback-round-3.md](feedback-round-3.md). Build order:
+
+1. Groups in parallel: A inspector and UI polish (F1 expanded-value previews and JSON copy, F2 DevTools-style filter field, F5 Store newest on top, F10 live theme changes, F12 Router toolbar, F13 binding targets, F14 font size); B DevTools integration (F3 Console hint, F4 page-load and redirect navigation, F8 Alt+[ / Alt+] tab cycling); C Messaging redesign around a live message log (F6) with real subscriber sources (F9); D fixtures (F11 DI modes, F16 webpack Aurelia 1 fixture).
+2. E Aurelia 1 support after D: Messaging, Services, Router, observer-based live values (F15).
+3. F Antora user docs with screenshots after A-E (F7).
+
+Deferred: filter regex toggle, switching to the Console (no extension API), v1 containerless tree, `aurelia-store`, subscription-to-component ownership.

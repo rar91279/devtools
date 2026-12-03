@@ -307,3 +307,24 @@ from and why it was not done in that iteration.
 - **Stale `devtools-background.html` entry** in `manifest.json`
   `web_accessible_resources` (inherited from upstream). The file is not built;
   drop the entry.
+
+## feedback-round-3
+
+Deferred from [feedback-round-3.md](feedback-round-3.md).
+
+- **Regex toggle on filter fields** (F2). Reason: no list is large enough to
+  need regex, and it adds a mode to every filter. Promote when a user asks for
+  it in one specific tab.
+- **Switch DevTools to the Console after Log to console** (F3). Reason: the
+  extension API has no call that shows the Console; a hint is shown instead.
+  Revisit if `chrome.devtools.panels` gains one.
+- **Containerless components in the Aurelia 1 tree** (F15). Reason: needs a
+  `View.controllers`/`children` walk instead of the DOM scan (M-L), low demand.
+- **`aurelia-store` (store-v1) in the Store tab** (F15). Reason: unchanged from
+  deferred-analysis §5.
+- **Owning component of a message subscription** (F6). Reason: no runtime link
+  from a callback to a component; the subscribe site (file:line) is shown.
+- **Manual check: live theme switch** (F10). OS dark, DevTools forced Light
+  with the panel open: panel and Elements pane turn light without reopening.
+  Reason: needs a person in real DevTools if the CDP harness cannot change the
+  DevTools theme.
