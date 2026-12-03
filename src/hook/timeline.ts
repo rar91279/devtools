@@ -74,6 +74,15 @@ function subscribersOf(ea: any, channel: any): number {
   return handlers.filter((h) => typeof h?.type === 'function' && channel instanceof h.type).length;
 }
 
+// ViewportInstructionTree.toString() is debug text; toPath() is the readable route
+function instructionsText(instructions: any): string {
+  if (instructions == null) return '';
+  try {
+    if (typeof instructions.toPath === 'function') return String(instructions.toPath());
+  } catch {}
+  return String(instructions);
+}
+
 const pathOf = (href: string): string => {
   try {
     return new URL(href).pathname;
@@ -204,7 +213,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     if (kind === 'navigation-start') {
       navStarts.set(msg.id, {
         start: track.now(),
-        instructions: msg.instructions != null ? String(msg.instructions) : '',
+        instructions: instructionsText(msg.instructions),
         trigger: msg.trigger != null ? String(msg.trigger) : '',
       });
       if (navStarts.size > MAX_PENDING_NAVIGATIONS) navStarts.delete(navStarts.keys().next().value);
@@ -215,7 +224,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     if (!pending) return;
     navStarts.delete(msg.id);
     const failed = result !== 'end';
-    const instructions = pending.instructions || (msg.instructions != null ? String(msg.instructions) : '');
+    const instructions = pending.instructions || instructionsText(msg.instructions);
     const properties: Record<string, string> = {};
     if (pending.trigger) properties.trigger = pending.trigger;
     properties.instructions = instructions;
