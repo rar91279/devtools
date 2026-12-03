@@ -1,0 +1,135 @@
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
+import { createWatcher } from '@/hook/watch';
+
+function observer() {
+  const subscribers = new Set<{ handleChange(n: unknown, o: unknown): void }>();
+  return {
+    subscribers,
+    subscribe: mock((s: any) => subscribers.add(s)),
+    unsubscribe: mock((s: any) => subscribers.delete(s)),
+    setValue: mock((_v: unknown) => undefined),
+    change(n: unknown, o: unknown) {
+      subscribers.forEach((s) => s.handleChange(n, o));
+    },
+  };
+}
+
+function controller(vm: Record<string, any>, bindables: Record<string, unknown> = {}) {
+  return { vmKind: 'customElement', isActive: true, definition: { name: 'counter', bindables }, viewModel: vm };
+}
+
+describe('hook watch', () => {
+  let registry: Map<string, any>;
+  let emit: ReturnType<typeof mock>;
+  let watcher: ReturnType<typeof createWatcher>;
+  const sanitize = (v: unknown) => (typeof v === 'function' ? '[fn]' : v);
+
+  beforeEach(() => {
+    registry = new Map();
+    emit = mock();
+    watcher = createWatcher({ getController: (id) => registry.get(id) ?? null, emit, sanitize, now: () => 7 });
+  });
+
+  it('subscribes to every $observers entry and emits property-changed', () => {
+    const value = observer();
+    const label = observer();
+    registry.set('aui-1', controller({ $observers: { value, label } }, { value: {} }));
+
+    expect(watcher.watchComponent('aui-1')).toBe(true);
+    expect(value.subscribe).toHaveBeenCalledTimes(1);
+    expect(label.subscribe).toHaveBeenCalledTimes(1);
+
+    value.change(2, 1);
+    label.change(() => 0, 'a');
+
+    expect(emit.mock.calls).toEqual([
+      ['property-changed', { componentId: 'aui-1', propertyName: 'value', propertyType: 'bindable', oldValue: 1, newValue: 2, timestamp: 7 }],
+      ['property-changed', { componentId: 'aui-1', propertyName: 'label', propertyType: 'property', oldValue: 'a', newValue: '[fn]', timestamp: 7 }],
+    ]);
+    expect(emit.mock.calls[0][1]).not.toHaveProperty('componentKey');
+  });
+
+  it('does not duplicate subscriptions on a second watch', () => {
+    const value = observer();
+    registry.set('aui-1', controller({ $observers: { value } }));
+    watcher.watchComponent('aui-1');
+    watcher.watchComponent('aui-1');
+    value.change(2, 1);
+
+    expect(value.subscribe).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('unsubscribes each observer once on unwatch', () => {
+    const value = observer();
+    const label = observer();
+    registry.set('aui-1', controller({ $observers: { value, label } }));
+    watcher.watchComponent('aui-1');
+
+    expect(watcher.unwatchComponent('aui-1')).toBe(true);
+    expect(watcher.unwatchComponent('aui-1')).toBe(false);
+    value.change(2, 1);
+
+    expect(value.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(label.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('keeps other watched components when watching a new one', () => {
+    const a = observer();
+    const b = observer();
+    registry.set('aui-1', controller({ $observers: { a } }));
+    registry.set('aui-2', controller({ $observers: { b } }));
+    watcher.watchComponent('aui-1');
+    watcher.watchComponent('aui-2');
+    a.change(1, 0);
+
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['an unknown id', 'aui-999999', undefined],
+    ['a detached id', 'aui-1', null],
+    ['a v1 controller', 'aui-1', { behavior: {}, viewModel: { $observers: { a: observer() } } }],
+    ['a view model without $observers', 'aui-1', controller({ value: 1 })],
+    ['empty $observers', 'aui-1', controller({ $observers: {} })],
+  ])('returns false for %s', (_label, id, entry) => {
+    if (entry !== undefined) registry.set('aui-1', entry);
+
+    expect(watcher.watchComponent(id)).toBe(false);
+  });
+
+  describe('setPropertyById', () => {
+    it('writes through the observer and not the property setter', () => {
+      const count = observer();
+      const vm: Record<string, any> = { $observers: { count } };
+      const setter = mock();
+      Object.defineProperty(vm, 'count', { get: () => 1, set: setter, configurable: true });
+      registry.set('aui-1', controller(vm));
+
+      expect(watcher.setPropertyById('aui-1', 'count', 42)).toEqual({ ok: true });
+      expect(count.setValue.mock.calls).toEqual([[42]]);
+      expect(setter).not.toHaveBeenCalled();
+    });
+
+    it('assigns the field when there is no observer', () => {
+      const vm: Record<string, any> = { $observers: {}, note: 'a' };
+      registry.set('aui-1', controller(vm));
+
+      expect(watcher.setPropertyById('aui-1', 'note', 'b')).toEqual({ ok: true });
+      expect(vm.note).toBe('b');
+    });
+
+    it('returns { error } for a detached id', () => {
+      expect(watcher.setPropertyById('aui-5', 'x', 1)).toEqual({ error: expect.any(String) });
+    });
+
+    it('returns { error } when the setter throws', () => {
+      const vm: Record<string, any> = {};
+      Object.defineProperty(vm, 'x', { set() { throw new Error('read-only'); } });
+      registry.set('aui-1', controller(vm));
+
+      expect(watcher.setPropertyById('aui-1', 'x', 1)).toEqual({ error: 'read-only' });
+    });
+  });
+});
