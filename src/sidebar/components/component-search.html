@@ -4,7 +4,11 @@
            class="search-input"
            placeholder="Find component"
            aria-label="Find component"
-           aria-expanded="${isSearchOpen}"
+           role="combobox"
+           aria-autocomplete="list"
+           aria-controls="component-search-listbox"
+           aria-expanded="${isListboxShown}"
+           aria-activedescendant.bind="activeOptionId"
            autocomplete="off"
            spellcheck="false"
            value.bind="searchQuery"
@@ -20,8 +24,9 @@
             mousedown.trigger="$event.preventDefault()"
             click.trigger="clearSearch()">×</button>
 
-    <div if.bind="isSearchOpen && searchResults.length" class="search-dropdown" role="listbox">
+    <div show.bind="isListboxShown" id="component-search-listbox" class="search-dropdown" role="listbox" aria-label="Components">
       <div repeat.for="result of searchResults"
+           id.bind="optionId(result)"
            class="search-result ${$index === activeSearchIndex ? 'active' : ''}"
            role="option"
            aria-selected="${$index === activeSearchIndex}"

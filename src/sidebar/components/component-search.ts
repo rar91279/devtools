@@ -66,7 +66,8 @@ export class ComponentSearch {
       }
       case 'Escape':
         event.preventDefault();
-        this.clearSearch();
+        if (this.isSearchOpen) this.closeSearch();
+        else this.clearSearch();
         break;
     }
   }
@@ -75,6 +76,19 @@ export class ComponentSearch {
     const count = this.searchResults.length;
     if (!count) return;
     this.activeSearchIndex = (this.activeSearchIndex + delta + count) % count;
+  }
+
+  get isListboxShown(): boolean {
+    return this.isSearchOpen && this.searchResults.length > 0;
+  }
+
+  get activeOptionId(): string | null {
+    const result = this.isListboxShown ? this.searchResults[this.activeSearchIndex] : undefined;
+    return result ? optionId(result) : null;
+  }
+
+  optionId(result: SearchResult): string {
+    return optionId(result);
   }
 
   setActiveSearchIndex(index: number): void {
@@ -99,3 +113,5 @@ export class ComponentSearch {
     this.activeSearchIndex = -1;
   }
 }
+
+const optionId = (result: SearchResult) => `search-opt-${result.key}`;
