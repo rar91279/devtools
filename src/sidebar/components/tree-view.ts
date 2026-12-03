@@ -276,8 +276,10 @@ export class TreeView {
         }
         break;
       case 'Enter':
-        if (event.altKey) this.open(row.id);
-        else this.activate(row.id);
+        if (event.altKey) {
+          this.open(row.id);
+          event.stopPropagation();
+        } else this.activate(row.id);
         break;
       case ' ':
         this.activate(row.id);

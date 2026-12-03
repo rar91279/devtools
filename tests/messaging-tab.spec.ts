@@ -445,6 +445,35 @@ describe('MessagingTab keyboard', () => {
     expect(host.openMessagingSource).not.toHaveBeenCalled();
     await stop(true);
   });
+
+  it('keeps shortcuts it runs away from the DevTools keyboard forwarder on document', async () => {
+    const forwarded: string[] = [];
+    const forwarder = (event: KeyboardEvent) => forwarded.push(event.code);
+    document.addEventListener('keydown', forwarder);
+    const fixture = await render();
+    const { host, row, options, click, stop } = fixture;
+    try {
+      press(document.body, { key: 'f', code: 'KeyF', ctrlKey: true });
+      await click(row('user:saved'));
+      await click(options()[0]);
+      press(document.body, { key: 'ø', code: 'KeyO', altKey: true });
+      press(document.body, { key: 'l', code: 'KeyL', altKey: true });
+      press(options()[0], { key: 'Enter', code: 'Enter', altKey: true });
+      press(row('user:saved'), { key: 'Enter', code: 'Enter', altKey: true });
+      await settle();
+      expect(host.openMessagingSource).toHaveBeenCalledTimes(2);
+      expect(forwarded).toEqual([]);
+
+      (fixture.component as any).hidden = true;
+      fixture.shell.activeTab = 'timeline';
+      await settle();
+      press(document.body, { key: 'f', code: 'KeyF', ctrlKey: true });
+      expect(forwarded).toEqual(['KeyF']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await stop(true);
+    }
+  });
 });
 
 describe('MessagingTab freshness', () => {

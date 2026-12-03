@@ -123,7 +123,6 @@ test.describe('Messaging tab in real DevTools', () => {
   });
 
   test('Ctrl+F focuses the filter and DevTools does not take focus for its own Find bar', async () => {
-    test.fail(true, 'defect: DevTools receives the forwarded Ctrl+F, opens its Find bar and steals focus from the filter');
     await openApp(context, '/about');
     const panel = await openMessaging(port);
     await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);

@@ -105,7 +105,7 @@ export class MessagingTab {
     void this.select(id).then(() => this.focusFirstListener());
   };
 
-  // Window-level so the keys work with focus anywhere in the visible tab, including the panel's tab bar
+  // Window capture so the keys work with focus anywhere in the visible tab and never reach the DevTools keyboard forwarder on document
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.root?.closest('[hidden]') || !this.isVisible || this.unsupported) return;
     const mod = event.ctrlKey || event.metaKey;
@@ -116,6 +116,7 @@ export class MessagingTab {
     else if (alt && event.code === 'KeyL' && this.canLog) void this.log();
     else return;
     event.preventDefault();
+    event.stopPropagation();
   };
 
   activate(shell: MessagingShell): void {
@@ -132,7 +133,7 @@ export class MessagingTab {
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.addEventListener('keydown', this.onShortcut);
+    window.addEventListener('keydown', this.onShortcut, true);
     this.syncVisibility();
   }
 
@@ -140,7 +141,7 @@ export class MessagingTab {
     this.unsubscribers.forEach((stop) => stop());
     this.unsubscribers = [];
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.removeEventListener('keydown', this.onShortcut);
+    window.removeEventListener('keydown', this.onShortcut, true);
     for (const timer of [this.loadingTimer, this.navigationTimer]) if (timer) clearTimeout(timer);
     this.loadingTimer = this.navigationTimer = null;
     if (this.shell?.messagingTab === this) this.shell.messagingTab = null;
@@ -489,7 +490,10 @@ export class MessagingTab {
     if (event.key in moves && last >= 0) {
       this.rowIndex = Math.max(0, Math.min(last, moves[event.key]));
       queueTask(() => this.list?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
-    } else if (event.key === 'Enter' && event.altKey) this.runPrimary(at);
+    } else if (event.key === 'Enter' && event.altKey) {
+      this.runPrimary(at);
+      event.stopPropagation();
+    }
     else if (event.key === 'Enter' || event.key === ' ') this.rowIndex = at;
     else return true;
     event.preventDefault();
