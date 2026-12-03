@@ -11,13 +11,13 @@ import {
   readPref,
   writePref,
 } from './preferences';
-import type { SettingKey } from './components/settings-popover';
+import type { SettingKey, SettingValue } from './components/settings-popover';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, ThemeSetting, TreeChangedPayload } from '../shared/types';
+import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -50,6 +50,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private watchedId: string | null = null;
   private announcePick = false;
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
+  private readonly timelineListeners = new Set<(rows: TimelineRow[]) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -335,7 +336,14 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.treeListeners.delete(listener);
   }
 
+  onTimelineRows(listener: (rows: TimelineRow[]) => void): () => void {
+    this.timelineListeners.add(listener);
+    return () => this.timelineListeners.delete(listener);
+  }
+
   onHookEvents(events: HookEvent[]): void {
+    const rows = events.filter((event) => event.kind === 'timeline').map((event) => event.payload as TimelineRow);
+    if (rows.length) this.timelineListeners.forEach((listener) => listener(rows));
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
@@ -374,9 +382,9 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.applySetting('follow', !this.followChromeSelection);
   }
 
-  readonly onSettingChange = (key: SettingKey, value: boolean | ThemeSetting) => this.applySetting(key, value);
+  readonly onSettingChange = (key: SettingKey, value: SettingValue) => this.applySetting(key, value);
 
-  applySetting(key: SettingKey, value: boolean | ThemeSetting): void {
+  applySetting(key: SettingKey, value: SettingValue): void {
     switch (key) {
       case 'follow':
         this.followChromeSelection = value === true;

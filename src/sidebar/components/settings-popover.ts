@@ -1,8 +1,10 @@
 import { bindable, INode, resolve } from 'aurelia';
 import type { ThemeSetting } from '../../shared/types';
 
-export type SettingKey = 'follow' | 'highlight' | 'theme';
-export type SettingChange = (key: SettingKey, value: boolean | ThemeSetting) => void;
+export type SettingKey = 'follow' | 'highlight' | 'theme' | 'bufferSize';
+export type SettingValue = boolean | ThemeSetting | number;
+export type SettingChange = (key: SettingKey, value: SettingValue) => void;
+export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 
 export const THEME_OPTIONS: { value: ThemeSetting; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -14,7 +16,10 @@ export class SettingsPopover {
   @bindable follow = true;
   @bindable highlight = true;
   @bindable theme: ThemeSetting = 'auto';
+  @bindable bufferSize: number | null = null;
   @bindable onChange: SettingChange | null = null;
+
+  readonly bufferFieldId = BUFFER_FIELD_ID;
 
   readonly themes = THEME_OPTIONS;
   isOpen = false;
@@ -35,10 +40,14 @@ export class SettingsPopover {
     else this.open();
   }
 
-  open(): void {
+  get hasBufferSize(): boolean {
+    return this.bufferSize !== null;
+  }
+
+  open(fieldId?: string): void {
     this.isOpen = true;
     document.addEventListener('pointerdown', this.onOutsidePointer, true);
-    queueMicrotask(() => this.dialog?.querySelector('input')?.focus());
+    queueMicrotask(() => (this.dialog?.querySelector<HTMLElement>(fieldId ? `#${fieldId}` : 'input'))?.focus());
   }
 
   close(returnFocus: boolean): void {
@@ -53,7 +62,11 @@ export class SettingsPopover {
     this.close(true);
   }
 
-  emit(key: SettingKey, value: boolean | ThemeSetting): void {
+  emitBufferSize(event: Event): void {
+    this.emit('bufferSize', Number((event.target as HTMLInputElement).value));
+  }
+
+  emit(key: SettingKey, value: SettingValue): void {
     this.onChange?.(key, value);
   }
 }

@@ -1,19 +1,30 @@
 import { ICustomElementViewModel, observable } from 'aurelia';
 import { DevtoolsShell } from '../sidebar/devtools-shell';
-import { PREF_PANEL_TAB, readPref, writePref } from '../sidebar/preferences';
+import {
+  DEFAULT_TIMELINE_BUFFER,
+  PREF_PANEL_TAB,
+  PREF_TIMELINE_BUFFER,
+  clampBufferSize,
+  parseBufferSize,
+  readPref,
+  writePref,
+} from '../sidebar/preferences';
+import type { SettingKey, SettingValue, SettingsPopover } from '../sidebar/components/settings-popover';
 import { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { PlaceholderTab } from './tabs/placeholder-tab';
+import { TimelineTab } from './tabs/timeline-tab';
 
 export interface PanelTab {
   id: string;
   label: string;
   component: unknown;
+  recording?: boolean;
 }
 
 export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', component: ComponentsTab },
-  { id: 'timeline', label: 'Timeline', component: PlaceholderTab },
+  { id: 'timeline', label: 'Timeline', component: TimelineTab },
   { id: 'router', label: 'Router', component: PlaceholderTab },
   { id: 'services', label: 'Services', component: PlaceholderTab },
   { id: 'store', label: 'Store', component: PlaceholderTab },
@@ -23,10 +34,13 @@ const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => 
 const CYCLE_KEYS: Record<string, number> = { '[': -1, ']': 1 };
 
 export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
-  readonly tabs = PANEL_TABS;
+  readonly tabs: PanelTab[] = PANEL_TABS.map((tab) => ({ ...tab }));
   @observable activeTab = readPref(PREF_PANEL_TAB, parseTab, 'components');
   componentsTab: ComponentsTab | null = null;
   pendingComponentId: string | null = null;
+  timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
+  timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
+  settings: SettingsPopover | null = null;
 
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
@@ -83,6 +97,27 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.activeTab = 'components';
     if (this.componentsTab) this.componentsTab.selectComponent(componentId);
     else this.pendingComponentId = componentId;
+  }
+
+  override applySetting(key: SettingKey, value: SettingValue): void {
+    if (key !== 'bufferSize') {
+      super.applySetting(key, value);
+      return;
+    }
+    this.timelineBufferSize = clampBufferSize(Number(value), this.timelineBufferSize);
+    writePref(PREF_TIMELINE_BUFFER, String(this.timelineBufferSize));
+    this.announcer.announce(`Timeline buffer size set to ${this.timelineBufferSize}`);
+    this.timelineTab?.onBufferSizeChanged(this.timelineBufferSize);
+  }
+
+  /** Opens the settings with focus on one field, for in-tab links such as "Change buffer size". */
+  openSettings(fieldId: string): void {
+    this.settings?.open(fieldId);
+  }
+
+  setTimelineRecording(recording: boolean): void {
+    const tab = this.tabs.find((t) => t.id === 'timeline');
+    if (tab) tab.recording = recording;
   }
 
   private onOpenPanel(message: OpenPanelMessage): void {

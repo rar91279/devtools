@@ -3,6 +3,7 @@ import { bindable, BindingMode, INode, resolve } from 'aurelia';
 export interface TabDefinition {
   id: string;
   label: string;
+  recording?: boolean;
 }
 
 const KEY_OFFSETS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };

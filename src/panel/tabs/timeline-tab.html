@@ -1,0 +1,126 @@
+<template>
+  <div class="timeline-tab" ref="root" keydown.trigger="onKeydown($event)">
+    <split-pane storage-key="timeline" default-ratio="0.6" min-start="280" label="Resize event list">
+      <div au-slot="start" class="timeline-pane">
+        <div class="pane-toolbar timeline-toolbar">
+          <button type="button"
+                  class="text-btn record-btn ${recording ? 'recording' : ''}"
+                  aria-pressed="${recording}"
+                  aria-label="${recordLabel}"
+                  aria-keyshortcuts="Control+E"
+                  title="${recordLabel} (Ctrl+E)"
+                  click.trigger="toggleRecording()">
+            <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
+            <span class="btn-text">Record</span>
+          </button>
+          <button type="button"
+                  class="text-btn"
+                  aria-label="Clear timeline"
+                  aria-keyshortcuts="Control+L"
+                  title="Clear timeline (Ctrl+L)"
+                  disabled.bind="!canClear"
+                  click.trigger="clear()">
+            <span class="clear-icon" aria-hidden="true">⊘</span>
+            <span class="btn-text">Clear</span>
+          </button>
+          <input type="search"
+                 class="search-input timeline-filter"
+                 placeholder="Filter events"
+                 aria-label="Filter events"
+                 ref="filterInput"
+                 value.bind="filterText">
+          <span class="timeline-count">${countText}</span>
+        </div>
+        <div class="timeline-layers" role="toolbar" aria-label="Layers">
+          <button repeat.for="chip of chips"
+                  type="button"
+                  class="layer-chip layer-${chip.layer}"
+                  aria-pressed="${chip.pressed}"
+                  aria-disabled="${chip.disabled}"
+                  title.bind="chip.title"
+                  click.trigger="toggleLayer(chip.layer)">${chip.text}</button>
+        </div>
+        <p if.bind="isV1" class="empty small">Aurelia 1: only Navigation is recorded.</p>
+        <div if.bind="loading" class="timeline-progress" aria-hidden="true"></div>
+        <div if.bind="error" class="notice notice-error" role="alert">
+          <p class="notice-title">${error}</p>
+          <p><button type="button" class="text-btn" click.trigger="retry()">Retry</button></p>
+        </div>
+        <div class="timeline-list ${loading ? 'loading' : ''}" ref="list" scroll.trigger="onListScroll()">
+          <div if.bind="dropped" class="empty small timeline-dropped">
+            ${droppedText}
+            <button type="button" class="text-btn" click.trigger="openBufferSettings()">Change buffer size</button>
+          </div>
+          <div class="timeline-header" aria-hidden="true">
+            <span class="timeline-time">Time</span>
+            <span class="timeline-tag">Layer</span>
+            <span class="timeline-title">Event</span>
+            <span class="timeline-component">Component</span>
+          </div>
+          <div role="listbox" aria-label="Timeline events" class="timeline-rows">
+            <div repeat.for="item of visibleItems"
+                 role="option"
+                 id.bind="item.domId"
+                 class="timeline-row layer-${item.row.layer} ${item.row.id === selectedId ? 'selected' : ''}"
+                 aria-selected="${item.row.id === selectedId}"
+                 aria-label.bind="item.label"
+                 tabindex="${item.row.id === tabStopId ? 0 : -1}"
+                 highlight-source.bind="item.row.componentId"
+                 click.trigger="select(item)"
+                 dblclick.trigger="goToComponent(item)">
+              <span class="timeline-time" title.bind="item.time"><span class="timeline-time-full">${item.time}</span><span class="timeline-time-short">${item.shortTime}</span></span>
+              <span class="timeline-tag">${item.tag}</span>
+              <span class="timeline-title ${item.isError ? 'error' : ''}"><span if.bind="item.isError" aria-hidden="true">! </span>${item.row.title}</span>
+              <span if.bind="item.durationText" class="timeline-duration ${item.slow ? 'slow' : ''}">${item.durationText}</span>
+              <span class="timeline-component" title.bind="item.component">${item.componentText}</span>
+            </div>
+          </div>
+          <div if.bind="emptyText" class="empty">${emptyText}</div>
+          <div if.bind="allLayersOff" class="empty small">
+            All layers are off.
+            <button type="button" class="text-btn" click.trigger="showAllLayers()">Show all</button>
+          </div>
+          <div if.bind="noMatches" class="empty small">
+            ${noMatchText}
+            <button type="button" class="text-btn" click.trigger="clearFilter()">Clear filter</button>
+          </div>
+        </div>
+        <button if.bind="newCount" type="button" class="text-btn timeline-new" click.trigger="jumpToNewest()">${newText}</button>
+      </div>
+      <div au-slot="end" class="timeline-detail" role="region" aria-label="Event detail" ref="detail">
+        <p if.bind="selectedDropped" class="empty">This event was dropped from the buffer.</p>
+        <p if.bind="!selected" class="empty">Select an event to see its details.</p>
+        <template if.bind="showDetail">
+          <section class="section">
+            <button type="button" class="section-header" aria-expanded="${expanded.event}" click.trigger="toggleSection('event')">
+              <span class="disclosure ${expanded.event ? 'open' : ''}"></span>
+              <span class="section-title">Event</span>
+            </button>
+            <div if.bind="expanded.event" class="section-body">
+              <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+            </div>
+          </section>
+          <section if.bind="hasPayload" class="section">
+            <button type="button" class="section-header" aria-expanded="${expanded.payload}" click.trigger="toggleSection('payload')">
+              <span class="disclosure ${expanded.payload ? 'open' : ''}"></span>
+              <span class="section-title">Payload</span>
+            </button>
+            <div if.bind="expanded.payload" class="section-body">
+              <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+            </div>
+          </section>
+          <section if.bind="hasComponent" class="section">
+            <button type="button" class="section-header" aria-expanded="${expanded.component}" click.trigger="toggleSection('component')">
+              <span class="disclosure ${expanded.component ? 'open' : ''}"></span>
+              <span class="section-title">Component</span>
+            </button>
+            <div if.bind="expanded.component" class="section-body timeline-component-body">
+              <span if.bind="componentDetached" class="timeline-detached">${componentTag} (detached)</span>
+              <button else type="button" class="link-btn timeline-component-link" title="Select in Components (Alt+Enter)" click.trigger="goToComponent()">${componentTag}</button>
+            </div>
+          </section>
+        </template>
+      </div>
+    </split-pane>
+  </div>
+</template>

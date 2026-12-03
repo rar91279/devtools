@@ -32,3 +32,18 @@ export function writePref(key: string, value: string): void {
     /* preferences are optional */
   }
 }
+
+export const PREF_TIMELINE_BUFFER = 'au-devtools.timeline.bufferSize';
+export const PREF_TIMELINE_LAYERS = 'au-devtools.timeline.layers';
+export const DEFAULT_TIMELINE_BUFFER = 500;
+const BUFFER_MIN = 50;
+const BUFFER_MAX = 5000;
+const BUFFER_STEP = 50;
+
+export const clampBufferSize = (value: number, fallback = DEFAULT_TIMELINE_BUFFER): number =>
+  Number.isFinite(value) ? Math.min(BUFFER_MAX, Math.max(BUFFER_MIN, Math.round(value / BUFFER_STEP) * BUFFER_STEP)) : fallback;
+
+export const parseBufferSize: PrefParser<number> = (raw) => {
+  const value = Number(raw);
+  return raw.trim() !== '' && Number.isFinite(value) ? clampBufferSize(value) : undefined;
+};

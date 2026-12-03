@@ -1,0 +1,494 @@
+import { observable, resolve } from 'aurelia';
+import { IDebugHost } from '../../sidebar/di';
+import { IAnnouncer } from '../../sidebar/announcer';
+import { formatTimestamp, toProperties } from '../../sidebar/format';
+import { PREF_TIMELINE_LAYERS, readPref, writePref } from '../../sidebar/preferences';
+import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-popover';
+import { HookCallError, Property, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
+
+export const FILTER_DEBOUNCE_MS = 150;
+const SLOW_MS = 16;
+const PAGE_ROWS = 10;
+const ROW_PX = 20;
+
+const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string }> = [
+  { layer: 'events', label: 'Events', tag: 'EVT' },
+  { layer: 'event-bus', label: 'Event bus', tag: 'BUS' },
+  { layer: 'lifecycle', label: 'Lifecycle', tag: 'LIFE' },
+  { layer: 'navigation', label: 'Navigation', tag: 'NAV' },
+];
+const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
+const ALL_LAYERS = LAYERS.map((info) => info.layer);
+
+const parseLayers = (raw: string): TimelineLayer[] | undefined => {
+  try {
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? ALL_LAYERS.filter((layer) => value.includes(layer)) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const formatDuration = (ms: number): string => (ms < 1 ? '<1 ms' : `${ms.toFixed(1)} ms`);
+
+export interface TimelineShell {
+  timelineBufferSize: number;
+  aureliaVersion: number | null;
+  timelineTab?: unknown;
+  onTimelineRows(listener: (rows: TimelineRow[]) => void): () => void;
+  selectComponent(componentId: string): void;
+  openSettings(fieldId: string): void;
+  setTimelineRecording(recording: boolean): void;
+}
+
+export interface TimelineItem {
+  row: TimelineRow;
+  domId: string;
+  time: string;
+  shortTime: string;
+  layerLabel: string;
+  tag: string;
+  component: string;
+  componentText: string;
+  durationText: string;
+  slow: boolean;
+  isError: boolean;
+  label: string;
+  search: string;
+}
+
+interface Chip {
+  layer: TimelineLayer;
+  text: string;
+  pressed: boolean;
+  disabled: boolean;
+  title: string | null;
+}
+
+function toItem(row: TimelineRow): TimelineItem {
+  const time = formatTimestamp(row.t);
+  const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
+  const component = row.componentName ?? '';
+  return {
+    row,
+    domId: `timeline-row-${row.id}`,
+    time,
+    shortTime: time.slice(6),
+    layerLabel: info.label,
+    tag: info.tag,
+    component,
+    componentText: component || '-',
+    durationText: row.duration === undefined ? '' : formatDuration(row.duration),
+    slow: (row.duration ?? 0) >= SLOW_MS,
+    isError: row.detail?.error != null,
+    label: `${time}, ${info.label}, ${row.title}, ${component || '-'}`,
+    search: [row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
+  };
+}
+
+export class TimelineTab {
+  shell: TimelineShell | null = null;
+
+  items: TimelineItem[] = [];
+  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, lifecycle: true, navigation: true };
+  recording = false;
+  bufferSize = 500;
+  dropped = 0;
+  @observable filterText = '';
+  filter = '';
+  selected: TimelineItem | null = null;
+  selectedDropped = false;
+  focusId: string | null = null;
+  loading = false;
+  error: string | null = null;
+  componentDetached = false;
+  newCount = 0;
+  expanded: Record<string, boolean> = { event: true, payload: true, component: true };
+
+  root: HTMLElement | null = null;
+  list: HTMLElement | null = null;
+  filterInput: HTMLInputElement | null = null;
+  detail: HTMLElement | null = null;
+
+  private readonly debugHost = resolve(IDebugHost);
+  private readonly announcer = resolve(IAnnouncer);
+  private lastSeq = 0;
+  private stick = true;
+  private retryAction: (() => void) | null = null;
+  private filterTimer: ReturnType<typeof setTimeout> | null = null;
+  private stopRows: (() => void) | null = null;
+
+  activate(shell: TimelineShell): void {
+    this.shell = shell;
+    shell.timelineTab = this;
+    this.bufferSize = shell.timelineBufferSize;
+    const persisted = readPref(PREF_TIMELINE_LAYERS, parseLayers, ALL_LAYERS);
+    for (const layer of ALL_LAYERS) this.layerOn[layer] = persisted.includes(layer);
+  }
+
+  attaching(): void {
+    this.stopRows = this.shell?.onTimelineRows((rows) => this.append(rows)) ?? null;
+    void this.syncAndCatchUp();
+  }
+
+  detaching(): void {
+    this.stopRows?.();
+    this.stopRows = null;
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    if (this.shell?.timelineTab === this) this.shell.timelineTab = null;
+  }
+
+  // Derived view state
+
+  get isV1(): boolean {
+    return this.shell?.aureliaVersion === 1;
+  }
+
+  get activeLayers(): TimelineLayer[] {
+    return ALL_LAYERS.filter((layer) => this.layerOn[layer]);
+  }
+
+  get chips(): Chip[] {
+    const counts: Partial<Record<TimelineLayer, number>> = {};
+    for (const item of this.items) counts[item.row.layer] = (counts[item.row.layer] ?? 0) + 1;
+    return LAYERS.map(({ layer, label }) => ({
+      layer,
+      text: counts[layer] ? `${label} ${counts[layer]}` : label,
+      pressed: this.layerOn[layer],
+      disabled: this.isV1 && layer !== 'navigation',
+      title: this.isV1 && layer !== 'navigation' ? 'Not supported in Aurelia 1' : null,
+    }));
+  }
+
+  get visibleItems(): TimelineItem[] {
+    const text = this.filter.toLowerCase();
+    return this.items.filter((item) => this.layerOn[item.row.layer] && (!text || item.search.includes(text)));
+  }
+
+  get countText(): string {
+    return `${this.visibleItems.length}/${this.bufferSize}`;
+  }
+
+  get recordLabel(): string {
+    return this.recording ? 'Stop recording' : 'Start recording';
+  }
+
+  get canClear(): boolean {
+    return this.items.length > 0 || this.dropped > 0;
+  }
+
+  get allLayersOff(): boolean {
+    return this.activeLayers.length === 0;
+  }
+
+  get noMatches(): boolean {
+    return !this.allLayersOff && this.items.length > 0 && this.visibleItems.length === 0;
+  }
+
+  get noMatchText(): string {
+    return `No events match "${this.filter}" in the selected layers.`;
+  }
+
+  get emptyText(): string | null {
+    if (this.items.length || this.allLayersOff) return null;
+    return this.recording ? 'Recording. Interact with the page.' : 'Press Record (Ctrl+E) to capture events, event bus messages, lifecycle and navigation.';
+  }
+
+  get droppedText(): string {
+    return `${this.dropped} older events dropped (buffer ${this.bufferSize}).`;
+  }
+
+  get newText(): string {
+    return `${this.newCount} new`;
+  }
+
+  get showDetail(): boolean {
+    return !!this.selected && !this.selectedDropped;
+  }
+
+  get selectedId(): string | null {
+    return this.selected?.row.id ?? null;
+  }
+
+  get tabStopId(): string | null {
+    const visible = this.visibleItems;
+    const preferred = this.focusId ?? this.selectedId;
+    return visible.some((item) => item.row.id === preferred) ? preferred : (visible[0]?.row.id ?? null);
+  }
+
+  get eventProperties(): Property[] {
+    const item = this.selected;
+    if (!item) return [];
+    const { row } = item;
+    return toProperties({
+      layer: item.layerLabel,
+      type: row.title,
+      time: item.time,
+      ...(row.duration === undefined ? {} : { duration: item.durationText }),
+      ...row.detail,
+    });
+  }
+
+  get payloadProperties(): Property[] {
+    const payload = this.selected?.row.payload;
+    return payload && typeof payload === 'object' ? toProperties(payload) : payload === undefined ? [] : toProperties({ value: payload });
+  }
+
+  get hasPayload(): boolean {
+    return this.payloadProperties.length > 0;
+  }
+
+  get componentTag(): string {
+    return `<${this.selected?.row.componentName ?? ''}>`;
+  }
+
+  get hasComponent(): boolean {
+    return !!this.selected?.row.componentId;
+  }
+
+  // Hook calls
+
+  private async syncAndCatchUp(): Promise<void> {
+    const synced = await this.debugHost.configureTimeline({ layers: this.activeLayers, bufferSize: this.bufferSize });
+    if (isHookCallError(synced)) this.fail(`Could not read the timeline: ${synced.error}`, () => void this.syncAndCatchUp());
+    await this.catchUp();
+  }
+
+  async catchUp(): Promise<void> {
+    this.loading = true;
+    const snapshot = await this.debugHost.getTimeline(this.lastSeq);
+    this.loading = false;
+    if (isHookCallError(snapshot)) {
+      this.fail(`Could not read the timeline: ${snapshot.error}`, () => void this.catchUp());
+      return;
+    }
+    this.adopt(snapshot.config);
+    this.dropped += snapshot.dropped;
+    this.append(snapshot.rows);
+  }
+
+  private adopt(config: TimelineConfig): void {
+    this.recording = config.recording;
+    this.shell?.setTimelineRecording(config.recording);
+    if (!this.isV1) for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
+  }
+
+  private fail(message: string, retry: () => void): void {
+    this.error = message;
+    this.retryAction = retry;
+  }
+
+  private ok<T>(result: T | HookCallError, message: string, retry: () => void): result is T {
+    if (isHookCallError(result)) {
+      this.fail(`${message}: ${result.error}`, retry);
+      return false;
+    }
+    this.error = null;
+    this.retryAction = null;
+    return true;
+  }
+
+  retry(): void {
+    this.retryAction?.();
+  }
+
+  async setRecording(on: boolean): Promise<void> {
+    const result = await this.debugHost.configureTimeline({ recording: on, layers: this.activeLayers, bufferSize: this.bufferSize });
+    if (!this.ok(result, `Could not ${on ? 'start' : 'stop'} recording`, () => void this.setRecording(on))) return;
+    this.recording = result.recording;
+    this.shell?.setTimelineRecording(result.recording);
+    this.announcer.announce(result.recording ? 'Recording started' : 'Recording stopped');
+  }
+
+  toggleRecording(): Promise<void> {
+    return this.setRecording(!this.recording);
+  }
+
+  async clear(): Promise<void> {
+    const result = await this.debugHost.clearTimeline();
+    if (!this.ok(result, 'Could not clear the timeline', () => void this.clear())) return;
+    this.items = [];
+    this.selected = null;
+    this.selectedDropped = false;
+    this.focusId = null;
+    this.dropped = 0;
+    this.newCount = 0;
+    this.announcer.announce('Timeline cleared');
+  }
+
+  private async sendLayers(): Promise<void> {
+    writePref(PREF_TIMELINE_LAYERS, JSON.stringify(this.activeLayers));
+    const result = await this.debugHost.configureTimeline({ layers: this.activeLayers });
+    this.ok(result, 'Could not change the layers', () => void this.sendLayers());
+  }
+
+  toggleLayer(layer: TimelineLayer): void {
+    if (this.isV1 && layer !== 'navigation') return;
+    this.layerOn[layer] = !this.layerOn[layer];
+    void this.sendLayers();
+  }
+
+  showAllLayers(): void {
+    for (const layer of ALL_LAYERS) this.layerOn[layer] = true;
+    void this.sendLayers();
+  }
+
+  onBufferSizeChanged(size: number): void {
+    this.bufferSize = size;
+    this.evict();
+    void this.debugHost.configureTimeline({ bufferSize: size }).then((result) => this.ok(result, 'Could not change the buffer size', () => this.onBufferSizeChanged(size)));
+  }
+
+  openBufferSettings(): void {
+    this.shell?.openSettings(BUFFER_FIELD_ID);
+  }
+
+  // Rows
+
+  private append(rows: TimelineRow[]): void {
+    const fresh = rows.filter((row) => row.seq > this.lastSeq);
+    if (!fresh.length) return;
+    this.lastSeq = fresh[fresh.length - 1].seq;
+    this.items.push(...fresh.map(toItem));
+    this.evict();
+    if (this.stick) queueMicrotask(() => this.scrollToBottom());
+    else this.newCount += fresh.length;
+  }
+
+  private evict(): void {
+    const overflow = this.items.length - this.bufferSize;
+    if (overflow <= 0) return;
+    const removed = this.items.splice(0, overflow);
+    this.dropped += overflow;
+    if (this.selected && removed.includes(this.selected)) this.selectedDropped = true;
+    this.announcer.announceThrottled(`${overflow} events dropped`);
+  }
+
+  private scrollToBottom(): void {
+    if (this.list) this.list.scrollTop = this.list.scrollHeight;
+  }
+
+  onListScroll(): void {
+    const list = this.list;
+    if (!list) return;
+    this.stick = list.scrollTop + list.clientHeight >= list.scrollHeight - ROW_PX;
+    if (this.stick) this.newCount = 0;
+  }
+
+  jumpToNewest(): void {
+    this.stick = true;
+    this.newCount = 0;
+    this.scrollToBottom();
+  }
+
+  select(item: TimelineItem): void {
+    this.selected = item;
+    this.selectedDropped = false;
+    this.focusId = item.row.id;
+    this.stick = false;
+    void this.checkComponent(item);
+  }
+
+  private async checkComponent(item: TimelineItem): Promise<void> {
+    this.componentDetached = false;
+    const id = item.row.componentId;
+    if (!id) return;
+    const tree = await this.debugHost.getComponentTreeV2();
+    if (this.selected !== item || !tree || isHookCallError(tree)) return;
+    const ids = new Set<string>();
+    const visit = (nodes: typeof tree.apps) => nodes.forEach((node) => (ids.add(node.componentId), visit(node.children)));
+    visit(tree.apps);
+    this.componentDetached = !ids.has(id);
+  }
+
+  toggleSection(name: string): void {
+    this.expanded[name] = !this.expanded[name];
+  }
+
+  goToComponent(item: TimelineItem | null = this.selected): void {
+    const id = item?.row.componentId;
+    if (id) this.shell?.selectComponent(id);
+  }
+
+  // Filter
+
+  filterTextChanged(): void {
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => {
+      this.filterTimer = null;
+      this.filter = this.filterText.trim();
+    }, FILTER_DEBOUNCE_MS);
+  }
+
+  clearFilter(): void {
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.filterTimer = null;
+    this.filterText = '';
+    this.filter = '';
+  }
+
+  // Keyboard: one listener on the tab root, so shortcuts never leave the tab
+
+  onKeydown(event: KeyboardEvent): boolean {
+    const mod = event.ctrlKey || event.metaKey;
+    const keyName = event.key.toLowerCase();
+    if (mod && keyName === 'e') void this.toggleRecording();
+    else if (event.ctrlKey && keyName === 'l') void this.clear();
+    else if (mod && keyName === 'f') this.filterInput?.focus();
+    else if (event.target === this.filterInput) return this.onFilterKey(event);
+    else if (this.detail?.contains(event.target as Node)) return this.onDetailKey(event);
+    else if (this.list?.contains(event.target as Node)) return this.onListKey(event, mod);
+    else return true;
+    event.preventDefault();
+    return false;
+  }
+
+  private onFilterKey(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape') return true;
+    if (this.filterText) this.clearFilter();
+    else this.filterInput?.blur();
+    event.preventDefault();
+    return false;
+  }
+
+  private onDetailKey(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape' || !this.selected) return true;
+    this.focusRow(this.selected.row.id);
+    event.preventDefault();
+    return false;
+  }
+
+  private onListKey(event: KeyboardEvent, mod: boolean): boolean {
+    const visible = this.visibleItems;
+    const index = visible.findIndex((item) => item.row.id === this.tabStopId);
+    const moves: Record<string, number> = {
+      ArrowDown: index + 1,
+      ArrowUp: index - 1,
+      Home: 0,
+      End: visible.length - 1,
+      PageDown: index + PAGE_ROWS,
+      PageUp: index - PAGE_ROWS,
+    };
+    const current = visible[index];
+    if (event.key in moves && visible.length) {
+      const target = visible[Math.max(0, Math.min(visible.length - 1, moves[event.key]))];
+      this.select(target);
+      this.focusRow(target.row.id);
+      if (event.key === 'End') this.stick = true;
+    } else if (event.key === 'Enter' && event.altKey) this.goToComponent(current);
+    else if (event.key === 'Enter' && current) {
+      this.select(current);
+      queueMicrotask(() => this.detail?.querySelector<HTMLElement>('button, [tabindex]')?.focus());
+    } else if (mod && event.key.toLowerCase() === 'c' && current) {
+      void navigator.clipboard?.writeText([current.time, current.layerLabel, current.row.title, current.component].join('\t'));
+    } else if (!mod && !event.altKey && ['1', '2', '3', '4'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
+    else return true;
+    event.preventDefault();
+    return false;
+  }
+
+  private focusRow(id: string): void {
+    this.focusId = id;
+    queueMicrotask(() => this.root?.querySelector<HTMLElement>(`#timeline-row-${id}`)?.focus());
+  }
+}
