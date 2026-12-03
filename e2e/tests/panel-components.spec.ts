@@ -26,6 +26,8 @@ async function openPanel(page: Page, extensionId: string) {
     const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
     w.__vm = vm;
     w.__setCalls = [];
+    w.__selectCalls = [];
+    vm.debugHost.getComponentTreeV2 = () => new Promise(() => {});
     vm.debugHost.watchComponent = async () => true;
     vm.debugHost.unwatchComponent = async () => true;
     vm.debugHost.setPropertyById = async (...args: unknown[]) => {
@@ -33,6 +35,7 @@ async function openPanel(page: Page, extensionId: string) {
       return { ok: true };
     };
     vm.debugHost.selectComponentByKey = (key: string) => {
+      w.__selectCalls.push(key);
       vm.onElementPicked({
         customElementInfo: { name: key, key, instanceId: key, aliases: [], bindables: [{ name: 'value', value: 3, type: 'number' }], properties: [] },
         customAttributesInfo: [],
@@ -181,6 +184,230 @@ test.describe('Panel Components tab', () => {
     await row(page, 'aui-2').click();
     const outline = await row(page, 'aui-2').evaluate((el) => getComputedStyle(el).outlineStyle);
     expect(outline).not.toBe('none');
+    await page.close();
+  });
+});
+
+const tabStops = (page: Page) => page.locator('[role=treeitem][tabindex="0"]');
+const selectCalls = (page: Page) => page.evaluate(() => (window as any).__selectCalls as string[]);
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Search components' });
+
+test.describe('Panel Components tab, remaining criteria', () => {
+  test('Right expands then enters, * expands siblings and type-ahead cycles', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setTree(page, fixtureApps());
+
+    for (const id of ['aui-6', 'aui-8']) {
+      await row(page, id).focus();
+      await page.keyboard.press('ArrowLeft');
+      await expect(row(page, id)).toHaveAttribute('aria-expanded', 'false');
+    }
+    await row(page, 'aui-6').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(row(page, 'aui-6')).toHaveAttribute('aria-expanded', 'true');
+    expect(await activeId(page)).toBe('tree-aui-6');
+    await page.keyboard.press('ArrowRight');
+    expect(await activeId(page)).toBe('tree-aui-7');
+
+    await row(page, 'aui-6').focus();
+    await page.keyboard.press('ArrowLeft');
+    await row(page, 'aui-4').focus();
+    await page.keyboard.press('*');
+    for (const id of ['aui-6', 'aui-8']) await expect(row(page, id)).toHaveAttribute('aria-expanded', 'true');
+
+    await row(page, 'aui-1').focus();
+    await page.keyboard.press('u');
+    expect(await activeId(page)).toBe('tree-aui-u1');
+    await page.keyboard.press('u');
+    expect(await activeId(page)).toBe('tree-aui-u2');
+    await page.keyboard.press('Control+p');
+    expect(await activeId(page)).toBe('tree-aui-u2');
+    await page.close();
+  });
+
+  test('arrow keys move focus only; Enter selects and loads the inspector', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setTree(page, fixtureApps());
+
+    await row(page, 'aui-1').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    expect(await activeId(page)).toBe('tree-aui-3');
+    expect(await selectCalls(page)).toEqual([]);
+    await expect(row(page, 'aui-2')).toHaveAttribute('aria-selected', 'false');
+
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'aui-3')).toHaveAttribute('aria-selected', 'true');
+    expect(await selectCalls(page)).toEqual(['aui-3']);
+    await expect(page.locator('inspector-view .component-name')).toHaveText('aui-3');
+    await page.close();
+  });
+
+  test('keeps one tab stop when the focused row is removed and across search and clear', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setTree(page, fixtureApps({ users: 3 }));
+    await expect(tabStops(page)).toHaveCount(1);
+
+    await row(page, 'aui-u3').focus();
+    await setTree(page, fixtureApps({ users: 2 }));
+    await expect(row(page, 'aui-u3')).toHaveCount(0);
+    await expect.poll(() => activeId(page)).toBe('tree-aui-u2');
+    await expect(tabStops(page)).toHaveCount(1);
+
+    await row(page, 'aui-8').focus();
+    await page.keyboard.press('ArrowLeft');
+    await search(page).fill('counter');
+    await expect(row(page, 'aui-4')).toBeHidden();
+    await expect(tabStops(page)).toHaveCount(1);
+    await search(page).press('Escape');
+    await expect(row(page, 'aui-4')).toBeVisible();
+    await expect(tabStops(page)).toHaveCount(1);
+    await expect(row(page, 'aui-8')).toHaveAttribute('aria-expanded', 'false');
+    await expect(row(page, 'aui-4')).toHaveAttribute('aria-expanded', 'true');
+    await page.close();
+  });
+
+  test('search: no-match copy, badge words, keyboard into the tree without selecting', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setTree(page, fixtureApps());
+
+    await search(page).fill('zzz');
+    await expect(page.getByText('No components match "zzz".')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear search' }).click();
+    await expect(search(page)).toHaveValue('');
+    await expect(row(page, 'aui-2')).toBeVisible();
+
+    await search(page).fill('containerless');
+    await expect(row(page, 'aui-5')).toBeVisible();
+    await expect(row(page, 'aui-2')).toBeHidden();
+
+    await search(page).fill('user');
+    await expect(page.locator('.tree-count')).toHaveText('2 / 11');
+    await search(page).press('Enter');
+    expect(await activeId(page)).toBe('tree-aui-u1');
+    await search(page).focus();
+    await search(page).press('Shift+Enter');
+    expect(await activeId(page)).toBe('tree-aui-u2');
+
+    await search(page).focus();
+    await search(page).press('Escape');
+    await expect(search(page)).toHaveValue('');
+    await search(page).press('ArrowDown');
+    expect(await activeId(page)).toBe('tree-aui-1');
+    expect(await selectCalls(page)).toEqual([]);
+    await page.close();
+  });
+
+  test('tree pane states: looking, empty, error with retry, busy refresh', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await expect(page.getByText('Looking for components…')).toBeVisible();
+
+    await setTree(page, []);
+    await expect(page.getByText('No components found in this app.')).toBeVisible();
+    await expect(page.locator('components-tab').getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
+
+    await setTree(page, fixtureApps());
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__treeCalls = 0;
+      w.__vm.componentsTab.debugHost.getComponentTreeV2 = async () => {
+        w.__treeCalls++;
+        return { error: 'TypeError: x is undefined\n    at walk' };
+      };
+    });
+    await page.getByRole('button', { name: 'Refresh component tree' }).click();
+    const alert = page.locator('components-tab [role=alert]');
+    await expect(alert).toContainText("Couldn't read the component tree.");
+    await expect(alert).toContainText('TypeError: x is undefined');
+    await expect(alert).not.toContainText('at walk');
+    await expect(row(page, 'aui-2')).toBeVisible();
+    await alert.getByRole('button', { name: 'Retry' }).click();
+    await expect.poll(() => page.evaluate(() => (window as any).__treeCalls)).toBe(2);
+
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__vm.componentsTab.debugHost.getComponentTreeV2 = () => new Promise((resolve) => (w.__resolveTree = resolve));
+    });
+    await row(page, 'aui-3').focus();
+    await page.evaluate(() => { void (window as any).__vm.componentsTab.loadComponentTree(); });
+    const tree = page.getByRole('tree', { name: 'Components' });
+    await expect(tree).toHaveAttribute('aria-busy', 'true');
+    expect(await activeId(page)).toBe('tree-aui-3');
+    await page.evaluate((apps) => (window as any).__resolveTree({ version: 2, apps, generatedAt: 0 }), fixtureApps());
+    await expect(tree).toHaveAttribute('aria-busy', 'false');
+    expect(await activeId(page)).toBe('tree-aui-3');
+    await page.close();
+  });
+
+  test('announces count changes and keeps a detached selection read-only until it returns', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setTree(page, fixtureApps());
+
+    await setTree(page, fixtureApps({ users: 3 }));
+    await expect(page.locator('panel-app [role=status]')).toHaveText('Tree updated, 12 components.');
+
+    await row(page, 'aui-7').click();
+    await expect(page.locator('inspector-view .property-value.editable')).not.toHaveCount(0);
+    await setTree(page, fixtureApps({ panel: false, users: 3 }));
+    await expect(page.getByText('Component was detached', { exact: true })).toBeVisible();
+    await expect(page.locator('inspector-view .property-value.editable')).toHaveCount(0);
+    await expect(page.locator('inspector-view .property-row', { hasText: 'value' }).first()).toContainText('3');
+
+    await setTree(page, fixtureApps({ users: 3 }));
+    await expect(page.getByText('Component was detached', { exact: true })).toHaveCount(0);
+    await expect(row(page, 'aui-7')).toHaveAttribute('aria-selected', 'true');
+    await page.close();
+  });
+
+  test('an edit error reverts the row and is announced as an alert', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await page.evaluate(() => {
+      (window as any).__vm.debugHost.setPropertyById = async () => ({ error: 'read-only' });
+    });
+    await setTree(page, fixtureApps());
+    await row(page, 'aui-2').click();
+    const value = page.locator('inspector-view .property-row', { hasText: 'value' }).first();
+    await value.focus();
+    await page.keyboard.press('F2');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('42');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('inspector-view [role=alert]')).toHaveText("Couldn't set value: read-only");
+    await expect(value.locator('.property-value')).toHaveText('3');
+    await page.close();
+  });
+
+  test('shows the polling notice, not an alert, when watching is unavailable', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await page.evaluate(() => {
+      (window as any).__vm.debugHost.watchComponent = async () => false;
+    });
+    await setTree(page, fixtureApps());
+    await row(page, 'aui-2').click();
+    await expect(page.getByText('Live updates unavailable; refreshing every 500ms.')).toBeVisible();
+    await expect(page.locator('components-tab [role=alert]')).toHaveCount(0);
+    await page.close();
+  });
+
+  test('selectComponent from another tab switches to Components and focuses the row', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setTree(page, fixtureApps());
+
+    await page.getByRole('tab', { name: 'Timeline' }).click();
+    await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
+    await page.evaluate(() => (window as any).__vm.selectComponent('aui-u2'));
+    await expect(page.getByRole('tab', { name: 'Components' })).toHaveAttribute('aria-selected', 'true');
+    await expect(row(page, 'aui-u2')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => activeId(page)).toBe('tree-aui-u2');
     await page.close();
   });
 });
