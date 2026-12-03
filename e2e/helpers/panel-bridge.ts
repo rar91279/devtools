@@ -8,6 +8,11 @@ const BRIDGED = [
   'clearTimeline',
   'getRouterSnapshot',
   'routerLoad',
+  'listContainers',
+  'listRegistrations',
+  'getServiceState',
+  'setServiceProperty',
+  'findContainerId',
 ];
 
 export interface BridgeOptions {
