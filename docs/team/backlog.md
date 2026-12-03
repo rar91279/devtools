@@ -137,3 +137,13 @@ from and why it was not done in that iteration.
   `au-devtools.store.selected` in `localStorage`). Reason: the openspec spec
   does not require it and the default-store fallback covers the common case of
   a single store.
+
+## cross-cutting
+
+- **Loose expanded-value typing.** `Property.expandedValue` and
+  `getExpandedValue()` are typed as `IControllerInfo` but only ever carry
+  `properties`. Give them a narrower `{ properties: Property[] }` type when the
+  shared types are next touched.
+- **Stale `devtools-background.html` entry** in `manifest.json`
+  `web_accessible_resources` (inherited from upstream). The file is not built;
+  drop the entry.
