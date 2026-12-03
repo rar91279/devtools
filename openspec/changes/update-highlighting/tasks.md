@@ -30,9 +30,9 @@
 
 ## 6. Tree counts and Clear counts (panel, TDD)
 
-- [ ] 6.1 Write failing `tests/components-tab-updates.spec.ts` (`createFixture`, fake host): count badge is last, `×9999+` above 9999 with exact title, `recent` class for 600 ms after a change, row `aria-label` contains "updated 2 times", search for "2" or "×" does not match the count badge, 20 events in 200 ms apply once with the last totals, counts survive a tree refresh, no badges and no `Clear counts` with the setting off or in the error state, `Clear counts` calls `clearUpdateCounts`, announces "Update counts cleared" and is `aria-disabled` when all counts are 0, counts pulled on show
-- [ ] 6.2 Implement in `src/panel/tabs/components-tab.ts|html` and `src/sidebar/components/tree-view.ts|html` (`TreeBadge.count|className|title`, search skip), plus CSS in `src/sidebar/sidebar-app.css`: `.node-kind.recent` (`--accent-text`), container query below 320 px hiding kind badges before the count and collapsing `Clear counts` to `×0`
-- [ ] 6.3 Extend the tokens contrast unit test with `--accent-text` on `--bg-selected` in both themes; adjust the token only if it fails
+- [x] 6.1 Write failing `tests/components-tab-updates.spec.ts` (`createFixture`, fake host): count badge is last, `×9999+` above 9999 with exact title, `recent` class for 600 ms after a change, row `aria-label` contains "updated 2 times", search for "2" or "×" does not match the count badge, 20 events in 200 ms apply once with the last totals, counts survive a tree refresh, no badges and no `Clear counts` with the setting off or in the error state, `Clear counts` calls `clearUpdateCounts`, announces "Update counts cleared" and is `aria-disabled` when all counts are 0, counts pulled on show
+- [x] 6.2 Implement in `src/panel/tabs/components-tab.ts|html` and `src/sidebar/components/tree-view.ts|html` (`TreeBadge.count|className|title`, search skip), plus CSS in `src/sidebar/sidebar-app.css`: `.node-kind.recent` (`--accent-text`), container query below 320 px hiding kind badges before the count and collapsing `Clear counts` to `×0`
+- [x] 6.3 Extend the tokens contrast unit test with `--accent-text` on `--bg-selected` in both themes; adjust the token only if it fails
 
 ## 7. End-to-end acceptance (Playwright)
 

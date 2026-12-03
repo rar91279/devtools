@@ -3,11 +3,19 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
-import { ComponentNode, ComponentTreeSnapshot, isHookCallError } from '../../shared/types';
+import { ComponentNode, ComponentTreeSnapshot, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../../shared/types';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const SEARCH_DEBOUNCE_MS = 150;
 export const LOOKING_DELAY_MS = 300;
+export const COUNTS_FLUSH_MS = 250;
+export const RECENT_MS = 600;
+const COUNT_MAX = 9999;
+
+export interface UpdateCounts {
+  counts: Record<string, number>;
+  recent: Record<string, true>;
+}
 
 export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null };
 
@@ -18,18 +26,31 @@ const BADGE_WORDS: Record<string, TreeBadge> = {
   attr: { text: 'attr', word: 'attribute' },
 };
 
-export function badgesOf(node: ComponentNode): TreeBadge[] {
+function countBadge(count: number, recent: boolean): TreeBadge {
+  const times = `${count} time${count === 1 ? '' : 's'}`;
+  return {
+    text: count > COUNT_MAX ? `×${COUNT_MAX}+` : `×${count}`,
+    word: `updated ${times}`,
+    count: true,
+    className: recent ? 'count recent' : 'count',
+    title: `Updated ${times}`,
+  };
+}
+
+export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (node.kind === 'template-controller') badges.push(BADGE_WORDS.tc);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
   if (node.name === 'repeat') badges.push({ text: `×${node.children.length}`, word: `${node.children.length} items` });
+  const count = updates?.counts[node.componentId];
+  if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId]));
   return badges;
 }
 
-export function toTreeItems(nodes: ComponentNode[]): TreeItem[] {
-  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node), children: toTreeItems(node.children) }));
+export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null): TreeItem[] {
+  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates), children: toTreeItems(node.children, updates) }));
 }
 
 function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>) {
@@ -65,6 +86,18 @@ export class ComponentsTab {
   private pendingSelection: string | null = null;
   private lastCount: number | null = null;
   private staleId: string | null = null;
+  private updateCounts: Record<string, number> = {};
+  private recentIds: Record<string, true> = {};
+  private pendingCounts: Record<string, number> | null = null;
+  private countsTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly recentTimers = new Set<ReturnType<typeof setTimeout>>();
+  private hidden = false;
+  private unsubscribers: Array<() => void> = [];
+  private readonly onVisibility = (event: Event) => {
+    this.hidden = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false;
+    if (this.hidden) this.cancelCountsFlush();
+    else void this.pullUpdateCounts();
+  };
 
   activate(shell: ComponentsShell): void {
     this.shell = shell;
@@ -75,6 +108,14 @@ export class ComponentsTab {
 
   attaching(): void {
     this.stopTreeListener = this.shell?.onTreeChanged(() => this.scheduleReload()) ?? null;
+    if (this.shell) {
+      this.unsubscribers.push(
+        this.shell.onUpdateCounts((counts, replace) => this.onUpdateCounts(counts, replace)),
+        this.shell.onPageNavigated(() => this.onUpdateCounts({}, true)),
+      );
+    }
+    window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    void this.pullUpdateCounts();
     this.lookingTimer = setTimeout(() => (this.looking = !this.snapshot && !this.error), LOOKING_DELAY_MS);
     void this.loadComponentTree();
   }
@@ -82,6 +123,12 @@ export class ComponentsTab {
   detaching(): void {
     this.stopTreeListener?.();
     this.stopTreeListener = null;
+    this.unsubscribers.forEach((unsubscribe) => unsubscribe());
+    this.unsubscribers = [];
+    window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    this.cancelCountsFlush();
+    this.recentTimers.forEach((timer) => clearTimeout(timer));
+    this.recentTimers.clear();
     for (const timer of [this.treeTimer, this.searchTimer, this.lookingTimer]) if (timer) clearTimeout(timer);
     this.treeTimer = this.searchTimer = this.lookingTimer = null;
     if (this.shell?.componentsTab === this) this.shell.componentsTab = null;
@@ -115,7 +162,7 @@ export class ComponentsTab {
 
   private applySnapshot(snapshot: ComponentTreeSnapshot): void {
     this.snapshot = snapshot;
-    this.items = toTreeItems(snapshot.apps);
+    this.rebuildItems();
     this.parents = indexParents(snapshot.apps, null, new Map());
     for (const [id, parent] of this.parents) this.knownParents.set(id, parent);
 
@@ -129,6 +176,77 @@ export class ComponentsTab {
       this.pendingSelection = null;
       this.selectComponent(id);
     }
+  }
+
+  private rebuildItems(): void {
+    this.items = toTreeItems(this.snapshot?.apps ?? [], this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds } : null);
+  }
+
+  // Pushed totals are merged and applied at most every COUNTS_FLUSH_MS, so a 60 Hz component does not re-render the tree per frame
+  private onUpdateCounts(counts: Record<string, number>, replace: boolean): void {
+    if (replace) {
+      this.cancelCountsFlush();
+      this.updateCounts = {};
+      this.recentIds = {};
+      this.rebuildItems();
+      return;
+    }
+    if (this.hidden) return;
+    this.pendingCounts = { ...this.pendingCounts, ...counts };
+    this.countsTimer ??= setTimeout(() => this.flushCounts(), COUNTS_FLUSH_MS);
+  }
+
+  private cancelCountsFlush(): void {
+    if (this.countsTimer) clearTimeout(this.countsTimer);
+    this.countsTimer = null;
+    this.pendingCounts = null;
+  }
+
+  private flushCounts(): void {
+    this.countsTimer = null;
+    const changed = this.pendingCounts ?? {};
+    this.pendingCounts = null;
+    this.applyCounts({ ...this.updateCounts, ...changed }, Object.keys(changed));
+  }
+
+  private applyCounts(counts: Record<string, number>, changedIds: string[]): void {
+    this.updateCounts = counts;
+    const marked = changedIds.filter((id) => counts[id]);
+    if (marked.length) {
+      this.recentIds = { ...this.recentIds, ...Object.fromEntries(marked.map((id) => [id, true as const])) };
+      const timer = setTimeout(() => {
+        this.recentTimers.delete(timer);
+        const recent = { ...this.recentIds };
+        marked.forEach((id) => delete recent[id]);
+        this.recentIds = recent;
+        this.rebuildItems();
+      }, RECENT_MS);
+      this.recentTimers.add(timer);
+    }
+    this.rebuildItems();
+  }
+
+  private async pullUpdateCounts(): Promise<void> {
+    if (!this.shell?.updateHighlight) return;
+    const counts = await this.debugHost.getUpdateCounts();
+    if (isHookCallError(counts) || !counts) return;
+    this.cancelCountsFlush();
+    this.applyCounts(counts, []);
+  }
+
+  get showClearCounts(): boolean {
+    return !!this.shell?.updateHighlight && !this.shell.updateHighlightError;
+  }
+
+  get clearCountsDisabled(): 'true' | null {
+    return Object.values(this.updateCounts).some((n) => n > 0) ? null : 'true';
+  }
+
+  async clearCounts(): Promise<void> {
+    if (this.clearCountsDisabled) return;
+    await this.debugHost.clearUpdateCounts();
+    this.onUpdateCounts({}, true);
+    this.announcer.announce('Update counts cleared');
   }
 
   private trackStale(): void {

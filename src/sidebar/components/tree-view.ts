@@ -3,7 +3,13 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 export interface TreeBadge {
   text: string;
   word: string;
+  /** A live counter: shown and read out, but never matched by search */
+  count?: boolean;
+  className?: string;
+  title?: string;
 }
+
+const searchable = (badges: TreeBadge[], query: string) => badges.some((b) => !b.count && (b.word.includes(query) || b.text.includes(query)));
 
 export interface TreeItem {
   id: string;
@@ -119,7 +125,7 @@ export class TreeView {
         const badges = item.badges ?? [];
         const hasChildren = item.children.length > 0;
         const at = query ? item.label.toLowerCase().indexOf(query) : -1;
-        const matches = !!query && (at >= 0 || badges.some((b) => b.word.includes(query) || b.text.includes(query)));
+        const matches = !!query && (at >= 0 || searchable(badges, query));
         const open = query ? true : !this.collapsed[item.id];
         const row: TreeRow = {
           id: item.id,
@@ -156,7 +162,7 @@ export class TreeView {
   }
 
   get matchCount(): number {
-    return this.query ? this.rows.filter((row) => !row.hidden && (row.match || row.badges.some((b) => b.word.includes(this.query)))).length : 0;
+    return this.query ? this.rows.filter((row) => !row.hidden && (row.match || searchable(row.badges, this.query))).length : 0;
   }
 
   get totalCount(): number {

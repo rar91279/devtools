@@ -223,6 +223,7 @@ p {
 }
 
 .icon-btn[aria-disabled="true"],
+.tool-btn[aria-disabled="true"],
 .more-item[aria-disabled="true"] {
   color: var(--text-muted);
   opacity: 0.5;
@@ -514,6 +515,33 @@ component-search {
 
 @container tree-pane (max-width: 239.98px) {
   .console-hint { display: none; }
+}
+
+.node-kind.count {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.node-kind.recent,
+.tree-node.selected .node-kind.recent {
+  color: var(--accent-text);
+}
+
+.tool-btn.clear-counts {
+  width: auto;
+  flex: none;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.clear-counts-short {
+  display: none;
+}
+
+@container tree-pane (max-width: 319.98px) {
+  .tree-node:has(.count) .node-kind:not(.count) { display: none; }
+  .clear-counts-long { display: none; }
+  .clear-counts-short { display: inline; }
 }
 
 /* Component header */

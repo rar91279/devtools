@@ -27,7 +27,7 @@
             click.trigger="toggle(row.id, $event)"></button>
     <span else class="disclosure-spacer"></span>
     <span class="node-name" title="${row.label}">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
-    <span repeat.for="badge of row.badges" class="node-kind" aria-hidden="true">${badge.text}</span>
+    <span repeat.for="badge of row.badges" class="node-kind ${badge.className}" title="${badge.title}" aria-hidden="true">${badge.text}</span>
     <span if.bind="hints[row.id]" class="console-hint" aria-hidden="true">== ${hints[row.id]}</span>
   </div>
 </div>

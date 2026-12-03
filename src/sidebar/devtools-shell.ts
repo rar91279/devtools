@@ -19,7 +19,7 @@ import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -79,6 +79,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
   private readonly pageListeners = new Set<() => void>();
+  private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -417,6 +418,16 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.storeListeners.delete(listener);
   }
 
+  /** replace: drop every known count first (the setting changed) */
+  onUpdateCounts(listener: (counts: Record<string, number>, replace: boolean) => void): () => void {
+    this.updateCountListeners.add(listener);
+    return () => this.updateCountListeners.delete(listener);
+  }
+
+  private resetUpdateCounts(): void {
+    this.updateCountListeners.forEach((listener) => listener({}, true));
+  }
+
   onPageNavigated(listener: () => void): () => void {
     this.pageListeners.add(listener);
     return () => this.pageListeners.delete(listener);
@@ -436,6 +447,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
+      else if (event.kind === 'update-counts') this.updateCountListeners.forEach((listener) => listener((event.payload as UpdateCountsPayload).counts, false));
     }
   }
 
@@ -513,6 +525,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.updateHighlight = value === true;
         writePref(PREF_UPDATE_HIGHLIGHT, String(this.updateHighlight));
         this.announcer.announce(`Update highlighting ${this.updateHighlight ? 'on' : 'off'}`);
+        this.resetUpdateCounts();
         void this.applyUpdateHighlight();
         break;
       case 'theme':
@@ -549,8 +562,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   private syncSetting(key: string | null): void {
     if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_THEME, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT].includes(key ?? '')) return;
+    const updateHighlight = this.updateHighlight;
     this.restoreSettings();
     this.applyTheme();
+    if (updateHighlight !== this.updateHighlight) this.resetUpdateCounts();
   }
 }
 

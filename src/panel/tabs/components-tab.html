@@ -12,6 +12,16 @@
                keydown.trigger="onSearchKeydown($event)">
         <span if.bind="searchCount" class="tree-count">${searchCount}</span>
         <span else class="tree-count" title="Components">${componentTreeCount}</span>
+        <button if.bind="showClearCounts"
+                type="button"
+                class="tool-btn clear-counts"
+                aria-label="Clear counts"
+                title="Clear update counts"
+                aria-disabled.bind="clearCountsDisabled"
+                click.trigger="clearCounts()">
+          <span class="clear-counts-long">Clear counts</span>
+          <span class="clear-counts-short" aria-hidden="true">×0</span>
+        </button>
         <button type="button"
                 class="icon-btn"
                 title="Refresh component tree"
