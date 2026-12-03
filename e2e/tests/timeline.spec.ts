@@ -132,18 +132,60 @@ test.describe('Timeline tab', () => {
     await app.evaluate((layers) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers }), ALL);
     expect(await app.evaluate(() => (window as any).ListenerBinding)).toBeUndefined();
     expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString())).toContain('[native code]');
+    expect(await app.evaluate(() => 'startInteractionRecording' in (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__)).toBe(false);
     await app.close();
   });
 
-  test('AC4: the hook buffer keeps the newest 50 events', async ({ context }) => {
+  test('AC4: the hook buffer defaults to 500, clamps to 50 and drops the oldest events', async ({ context }) => {
     const app = await openApp(context);
-    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['events'], bufferSize: 50 }));
-    const button = app.locator('counter button.increment').first();
-    for (let i = 0; i < 60; i++) await button.click();
-    const snapshot = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline());
+    const hook = (method: string, ...args: unknown[]) =>
+      app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args });
+    expect(await hook('configureTimeline')).toEqual({ recording: false, layers: ALL, bufferSize: 500 });
+    expect(await hook('configureTimeline', { recording: true, layers: ['events'], bufferSize: 10 }))
+      .toEqual({ recording: true, layers: ['events'], bufferSize: 50 });
+    await clickIncrement(app, 60);
+    const snapshot = await hook('getTimeline');
     expect(snapshot.rows).toHaveLength(50);
-    expect(snapshot.dropped).toBeGreaterThan(0);
+    expect(snapshot.dropped).toBe(10);
+    expect(snapshot.rows[0].seq).toBe(11);
+    expect(snapshot.rows.at(-1).seq).toBe(60);
     await app.close();
+  });
+
+  test('AC1: filter, layer toggles and clear work on recorded fixture events', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    const options = tab.getByRole('option');
+    await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeDisabled();
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await clickIncrement(app);
+    await expect(tab.getByRole('option', { name: /Events, click, counter$/ })).toHaveCount(1);
+    await expect(tab.getByRole('option', { name: /Event bus, counter:changed/ })).toHaveCount(1);
+
+    const filter = tab.getByRole('searchbox', { name: 'Filter events' });
+    await filter.fill('chang');
+    await expect(options).toHaveCount(1);
+    await expect(options.first()).toHaveAccessibleName(/counter:changed/);
+    await expect(tab.locator('.timeline-count')).toHaveText(/^1\//);
+    await filter.fill('nothing-matches');
+    await expect(tab.getByText('No events match "nothing-matches" in the selected layers.')).toBeVisible();
+    await tab.getByRole('button', { name: 'Clear filter' }).click();
+    await expect(filter).toHaveValue('');
+
+    const busChip = tab.getByRole('toolbar', { name: 'Layers' }).getByRole('button', { name: /^Event bus/ });
+    await busChip.click();
+    await expect(busChip).toHaveAttribute('aria-pressed', 'false');
+    await expect(tab.getByRole('option', { name: /Event bus/ })).toHaveCount(0);
+    await expect(tab.getByRole('option', { name: /Events, click, counter$/ })).toHaveCount(1);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().layers)).not.toContain('event-bus');
+
+    await tab.getByRole('button', { name: 'Clear timeline' }).click();
+    await expect(options).toHaveCount(0);
+    await expect(tab.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await rows(app)).toHaveLength(0);
+    expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+    await app.close();
+    await panel.close();
   });
 
   test('AC4: the panel caps its list and shows the dropped banner', async ({ context, extensionId }) => {
