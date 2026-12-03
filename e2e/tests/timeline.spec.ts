@@ -103,6 +103,18 @@ test.describe('Timeline tab', () => {
     await app.close();
   });
 
+  test('a click.dispatch on a store button is recorded as an events row', async ({ context }) => {
+    const app = await openApp(context);
+    await app.evaluate((layers) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers, bufferSize: 500 }), ALL);
+    await app.locator('.store-add-btn').click();
+    await expect.poll(async () => (await rows(app)).find((r) => r.detail?.target === 'button.store-add-btn')).toMatchObject({
+      layer: 'events',
+      title: 'click',
+      componentName: 'store-panel',
+    });
+    await app.close();
+  });
+
   test('AC2: the panel row shows the click, its detail and links to the component', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
