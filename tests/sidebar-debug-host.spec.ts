@@ -659,6 +659,46 @@ describe('SidebarDebugHost', () => {
       expect(evalCount('getComponentByKey("k")')).toBe(snapshots + 1);
     });
 
+    it('starts no property poll while paused and exactly one after resume', async () => {
+      host.attach(consumer);
+      jest.advanceTimersByTime(500);
+      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
+        if (typeof callback === 'function') callback(expression.includes('attachPropertyWatchers') ? false : null);
+      });
+      host.setActive(false);
+      host.startPropertyWatching({ componentKey: 'k', pollInterval: 500 });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(host.propertyWatchInterval).toBeNull();
+
+      const paused = evalCount('getComponentByKey("k")');
+      jest.advanceTimersByTime(5000);
+      expect(evalCount('getComponentByKey("k")')).toBe(paused);
+
+      host.setActive(true);
+      const resumed = evalCount('getComponentByKey("k")');
+      jest.advanceTimersByTime(500);
+      expect(evalCount('getComponentByKey("k")')).toBe(resumed + 1);
+    });
+
+    it('starts no picker poll while paused', () => {
+      host.attach(consumer);
+      host.setActive(false);
+      host.startElementPicker();
+      expect(host.pickerPollingInterval).toBeNull();
+      host.setActive(true);
+      expect(host.pickerPollingInterval).not.toBeNull();
+    });
+
+    it('does not resume a picker stopped while paused', () => {
+      host.attach(consumer);
+      host.startElementPicker();
+      host.setActive(false);
+      host.stopElementPicker();
+      host.setActive(true);
+      expect(host.pickerPollingInterval).toBeNull();
+    });
+
     it('restarts nothing that was not running and is idempotent', () => {
       host.attach(consumer);
       host.setActive(true);

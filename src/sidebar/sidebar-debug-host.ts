@@ -473,6 +473,7 @@ export class SidebarDebugHost {
     if (!chrome?.devtools) return;
 
     this.stopPickerPolling();
+    if (this.pausedPolls) this.pausedPolls.picker = false;
 
     chrome.devtools.inspectedWindow.eval(
       `window.__aureliaDevtoolsStopPicker && window.__aureliaDevtoolsStopPicker();`
@@ -481,6 +482,11 @@ export class SidebarDebugHost {
 
   private startPickerPolling() {
     this.stopPickerPolling();
+    // Hidden UI runs no timers (ARCH §6 / D10): record the poll so setActive(true) starts it.
+    if (this.pausedPolls) {
+      this.pausedPolls.picker = true;
+      return;
+    }
     this.pickerPollingInterval = setInterval(() => {
       this.checkForPickedComponent();
     }, 100) as unknown as number;
@@ -573,6 +579,11 @@ export class SidebarDebugHost {
   }
 
   private startPropertyPoll(): void {
+    this.stopPropertyPoll();
+    if (this.pausedPolls) {
+      this.pausedPolls.properties = true;
+      return;
+    }
     this.propertyWatchInterval = setInterval(() => this.checkForPropertyChanges(), this.propertyPollMs) as unknown as number;
   }
 
