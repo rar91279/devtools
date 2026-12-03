@@ -410,4 +410,80 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await expect.poll(() => activeId(page)).toBe('tree-aui-u2');
     await page.close();
   });
+
+  test.describe('console reference hints', () => {
+    // Mirrors the hook: most recent first, deduped, five slots
+    async function stubConsoleRefs(page: Page) {
+      await page.evaluate(() => {
+        const w = window as any;
+        const host = w.__vm.debugHost;
+        w.__slots = [];
+        w.__reveals = [];
+        const slots = () => Array.from({ length: 5 }, (_, n) => w.__slots[n] ?? null);
+        host.selectConsoleReference = async (id: string) => {
+          w.__slots = [id, ...w.__slots.filter((s: string) => s !== id)].slice(0, 5);
+          return slots();
+        };
+        host.getConsoleReferences = async () => slots();
+        host.revealInElements = async (id: string) => {
+          w.__reveals.push(id);
+          return true;
+        };
+      });
+    }
+    const hint = (page: Page, id: string) => row(page, id).locator('.console-hint');
+
+    test('a single click selects and shows == $au0; only a double click reveals', async ({ context, extensionId }) => {
+      const page = await context.newPage();
+      await openPanel(page, extensionId);
+      await stubConsoleRefs(page);
+      await setTree(page, fixtureApps());
+
+      await row(page, 'aui-2').locator('.node-name').click();
+      await expect(row(page, 'aui-2')).toHaveAttribute('aria-selected', 'true');
+      await expect(hint(page, 'aui-2')).toHaveText('== $au0');
+      await expect(row(page, 'aui-2')).toHaveAttribute('aria-description', 'Console: $au0');
+      await expect(page.locator('inspector-view .console-ref')).toHaveText('== $au0 in the Console');
+      expect(await page.evaluate(() => (window as any).__reveals)).toEqual([]);
+
+      await row(page, 'aui-3').locator('.node-name').dblclick();
+      await expect.poll(() => page.evaluate(() => (window as any).__reveals)).toEqual(['aui-3']);
+      await expect(hint(page, 'aui-3')).toHaveText('== $au0');
+      await page.close();
+    });
+
+    test('a hovered row shows its own older slot and unselected rows show none', async ({ context, extensionId }) => {
+      const page = await context.newPage();
+      await openPanel(page, extensionId);
+      await stubConsoleRefs(page);
+      await setTree(page, fixtureApps());
+
+      for (const id of ['aui-2', 'aui-3', 'aui-5']) {
+        await row(page, id).locator('.node-name').click();
+        await expect(row(page, id)).toHaveAttribute('aria-selected', 'true');
+      }
+      await expect(hint(page, 'aui-2')).toBeHidden();
+      await row(page, 'aui-2').hover();
+      await expect(hint(page, 'aui-2')).toBeVisible();
+      await expect(hint(page, 'aui-2')).toHaveText('== $au2');
+      await expect(hint(page, 'aui-8')).toHaveCount(0);
+      await page.close();
+    });
+
+    test('hides the row hint in a narrow tree pane but keeps the header line', async ({ context, extensionId }) => {
+      const page = await context.newPage();
+      await openPanel(page, extensionId);
+      await stubConsoleRefs(page);
+      await setTree(page, fixtureApps());
+
+      await row(page, 'aui-2').locator('.node-name').click();
+      await expect(hint(page, 'aui-2')).toBeVisible();
+      await page.getByRole('separator', { name: 'Resize component tree' }).focus();
+      await page.keyboard.press('Home');
+      await expect.poll(() => page.locator('.tree-pane').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(240);
+      await expect(hint(page, 'aui-2')).toBeHidden();
+      await expect(page.locator('inspector-view .console-ref')).toBeVisible();
+      await page.close();
+    });
+  });
 });

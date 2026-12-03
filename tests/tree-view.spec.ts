@@ -29,6 +29,8 @@ async function render(nodes = fixtureTree()) {
     nodes = nodes;
     selectedId: string | null = null;
     filter = '';
+    hints: Record<string, string> = {};
+    hintDescriptions: Record<string, string> = {};
     tree!: TreeView;
     select = (id: string) => {
       select(id);
@@ -36,7 +38,7 @@ async function render(nodes = fixtureTree()) {
     };
   };
   const fixture = createFixture(
-    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" on-select.bind="select"></tree-view>',
+    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" on-select.bind="select"></tree-view>',
     App,
     [TreeViewElement, Registration.instance(IPlatform, PLATFORM)],
   );
@@ -187,6 +189,34 @@ describe('tree-view', () => {
     jest.advanceTimersByTime(500);
     await press('c');
     expect(activeId()).toBe('tree-c1');
+    await tearDown();
+  });
+
+  it('shows console hints and descriptions from keyed maps without new items', async () => {
+    const { appHost, app, tearDown } = await render();
+    const nodes = app.nodes;
+    expect(appHost.querySelectorAll('.console-hint')).toHaveLength(0);
+    expect(row(appHost, 'c1').hasAttribute('aria-description')).toBe(false);
+
+    app.hints = { c1: '$au0' };
+    app.hintDescriptions = { c1: 'Console: $au0' };
+    await tasksSettled();
+    const hint = row(appHost, 'c1').querySelector('.console-hint')!;
+    expect(hint.textContent!.trim()).toBe('== $au0');
+    expect(hint.getAttribute('aria-hidden')).toBe('true');
+    expect(row(appHost, 'c1').getAttribute('aria-description')).toBe('Console: $au0');
+    expect(row(appHost, 'c2').querySelector('.console-hint')).toBeNull();
+    expect(row(appHost, 'c2').hasAttribute('aria-description')).toBe(false);
+
+    app.hints = { c2: '$au0', c1: '$au1' };
+    await tasksSettled();
+    expect(row(appHost, 'c1').querySelector('.console-hint')!.textContent!.trim()).toBe('== $au1');
+    expect(row(appHost, 'c2').querySelector('.console-hint')!.textContent!.trim()).toBe('== $au0');
+    expect(app.nodes).toBe(nodes);
+
+    app.filter = 'au0';
+    await tasksSettled();
+    expect((app.tree as TreeView).matchCount).toBe(0);
     await tearDown();
   });
 

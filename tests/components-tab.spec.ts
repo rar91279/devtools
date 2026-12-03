@@ -93,6 +93,12 @@ describe('ComponentsTab', () => {
     expect(shell.componentsTab).toBe(tab);
   });
 
+  it('maps the shell console slots to row hints and descriptions', () => {
+    shell.consoleSlots = { u1: 0, app: 2 };
+    expect(tab.consoleHints).toEqual({ u1: '$au0', app: '$au2' });
+    expect(tab.consoleHintDescriptions).toEqual({ u1: 'Console: $au0', app: 'Console: $au2' });
+  });
+
   it('re-reads the console slots after each tree snapshot load', async () => {
     await tab.loadComponentTree();
     await tab.loadComponentTree();
