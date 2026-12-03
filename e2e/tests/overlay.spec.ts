@@ -66,6 +66,49 @@ test.describe('Component overlay', () => {
     expect(await overlay(page).boundingBox()).toBeNull();
   });
 
+  test('outlines template controllers as the union of their rendered views', async ({ context }) => {
+    const page = await context.newPage();
+    await setup(page);
+
+    expect(await hook(page, 'highlight', { componentId: await idOf(page, 'repeat') })).toBe(true);
+    await expect(overlay(page)).toHaveAttribute('data-component', 'repeat');
+    const cards = await page.locator('user-card').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    const box = (await overlay(page).boundingBox())!;
+    expect(cards.length).toBe(2);
+    expect(Math.abs(box.y - cards[0].y)).toBeLessThanOrEqual(1);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(cards[1].bottom - 1);
+
+    expect(await hook(page, 'highlight', { componentId: await idOf(page, 'if') })).toBe(true);
+    await expect(overlay(page)).toHaveAttribute('data-component', 'if');
+    const panel = await page.locator('toggled-panel').evaluate((el) => el.getBoundingClientRect().toJSON());
+    const ifBox = (await overlay(page).boundingBox())!;
+    expect(Math.abs(ifBox.y - panel.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(ifBox.height - panel.height)).toBeLessThanOrEqual(1);
+  });
+
+  test('the repeat box ends at its last rendered view', async ({ context }) => {
+    // Known defect: viewsOf() counts Repeat's own _parent controller as a view, so the box runs to the end of the app
+    test.fail();
+    const page = await context.newPage();
+    await setup(page);
+    await hook(page, 'highlight', { componentId: await idOf(page, 'repeat') });
+    const last = await page.locator('user-card').last().evaluate((el) => el.getBoundingClientRect().bottom);
+    const box = (await overlay(page).boundingBox())!;
+    expect(Math.abs(box.y + box.height - last)).toBeLessThanOrEqual(1);
+  });
+
+  test('never scrolls the page for an off-screen component', async ({ context }) => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 800, height: 120 });
+    await setup(page);
+    const shadow = await idOf(page, 'shadow-card');
+    expect(await page.locator('shadow-card').evaluate((el) => el.getBoundingClientRect().top > window.innerHeight)).toBe(true);
+
+    expect(await hook(page, 'highlight', { componentId: shadow })).toBe(true);
+    await expect(overlay(page)).toHaveAttribute('data-component', 'shadow-card');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('picker: Escape cancels, click picks counter without running its handler', async ({ context }) => {
     const page = await context.newPage();
     await setup(page);
