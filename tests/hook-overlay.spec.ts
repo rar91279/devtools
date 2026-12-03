@@ -1,0 +1,426 @@
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
+import { createOverlay, type Overlay } from '@/hook/overlay';
+import { install } from '@/hook/install';
+
+type Fake = Record<string, any>;
+
+const rect = (x: number, y: number, width: number, height: number) =>
+  ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON() {} }) as DOMRect;
+
+function stubRect(node: Element, r: DOMRect) {
+  (node as any).getBoundingClientRect = () => r;
+}
+
+let registry: Map<string, Fake>;
+let ids: WeakMap<object, string>;
+let next: number;
+const getInstanceId = (c: object) => {
+  if (!ids.has(c)) {
+    ids.set(c, `aui-${++next}`);
+    registry.set(ids.get(c)!, c);
+  }
+  return ids.get(c)!;
+};
+const getController = (id: string) => registry.get(id) ?? null;
+
+function ce(name: string, opts: Fake = {}): Fake {
+  const host = opts.host === undefined ? document.createElement(name) : opts.host;
+  const c: Fake = {
+    vmKind: 'customElement',
+    definition: { name, containerless: !!opts.containerless, isTemplateController: false, Type: opts.Type ?? class {} },
+    viewModel: {},
+    host,
+    nodes: opts.nodes ?? null,
+    location: opts.location ?? null,
+    isActive: true,
+  };
+  if (host && host.nodeType === 1) {
+    host.$au = { 'au:resource:custom-element': c };
+    document.body.appendChild(host);
+  }
+  return c;
+}
+
+function ca(name: string, host: Element, isTemplateController = false): Fake {
+  const c: Fake = {
+    vmKind: 'customAttribute',
+    definition: { name, isTemplateController, Type: class {} },
+    viewModel: {},
+    host,
+    isActive: true,
+  };
+  (host as any).$au = { ...((host as any).$au ?? {}), [`au:resource:custom-attribute:${name}`]: c };
+  return c;
+}
+
+function containerless(name: string, children: Node[]): Fake {
+  const location = document.createComment('au-end');
+  const start = document.createComment('au-start');
+  document.body.append(start, ...children, location);
+  const nodes = { firstChild: children[0] ?? null, lastChild: children[children.length - 1] ?? null };
+  return ce(name, { host: location, location, nodes, containerless: true });
+}
+
+const overlayHost = () => document.querySelector('au-devtools-overlay') as HTMLElement | null;
+
+describe('hook overlay', () => {
+  let overlay: Overlay;
+  let emit: ReturnType<typeof mock>;
+  let rafQueue: FrameRequestCallback[];
+  let rangeRect: DOMRect;
+
+  beforeEach(() => {
+    registry = new Map();
+    ids = new WeakMap();
+    next = 0;
+    document.body.innerHTML = '';
+    document.querySelectorAll('au-devtools-overlay').forEach((n) => n.remove());
+    rafQueue = [];
+    spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => (rafQueue.push(cb), rafQueue.length));
+    rangeRect = rect(10, 20, 30, 40);
+    spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(() => rangeRect);
+    emit = mock();
+    overlay = createOverlay({ getController, getInstanceId, emit });
+  });
+
+  afterEach(() => {
+    overlay.stopPicker();
+    overlay.highlight({ componentId: null });
+    mock.restore();
+  });
+
+  const style = () => overlayHost()!.style;
+  const box = () => [style().left, style().top, style().width, style().height];
+  const label = () => overlay.root()!.querySelector('.label')!.textContent!.replace(/\s+/g, ' ').trim();
+  const boxShown = () => !(overlay.root()!.querySelector('.box') as HTMLElement).hidden;
+
+  describe('rects', () => {
+    it('uses the host rect for a custom element', () => {
+      const c = ce('user-card');
+      stubRect(c.host, rect(1, 2, 240, 96));
+      expect(overlay.highlight({ componentId: getInstanceId(c) })).toBe(true);
+      expect(box()).toEqual(['1px', '2px', '240px', '96px']);
+    });
+
+    it('spans controller.nodes with a Range for a containerless element', () => {
+      const a = document.createElement('p');
+      const b = document.createElement('p');
+      const c = containerless('plain-note', [a, b]);
+      const setStart = spyOn(Range.prototype, 'setStartBefore');
+      const setEnd = spyOn(Range.prototype, 'setEndAfter');
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(setStart).toHaveBeenCalledWith(a);
+      expect(setEnd).toHaveBeenCalledWith(b);
+      expect(box()).toEqual(['10px', '20px', '30px', '40px']);
+    });
+
+    it('falls back to the location comment when nodes is empty', () => {
+      const c = containerless('empty-note', []);
+      const select = spyOn(Range.prototype, 'selectNode');
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(select).toHaveBeenCalledWith(c.location);
+    });
+
+    it('uses the host rect of a custom attribute and labels it (attr)', () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      stubRect(host, rect(3, 4, 50, 60));
+      const attr = ca('tooltip', host);
+      overlay.highlight({ componentId: getInstanceId(attr) });
+      expect(box()).toEqual(['3px', '4px', '50px', '60px']);
+      expect(label()).toContain('tooltip (attr)');
+    });
+
+    it('spans the views of a template controller', () => {
+      const first = document.createElement('li');
+      const last = document.createElement('li');
+      const host = document.createComment('au-end');
+      document.body.append(first, last, host);
+      const tc: Fake = { vmKind: 'customAttribute', definition: { name: 'repeat', isTemplateController: true }, host, isActive: true };
+      tc.viewModel = { views: [{ vmKind: 'synthetic', nodes: { firstChild: first, lastChild: first } }, { vmKind: 'synthetic', nodes: { firstChild: last, lastChild: last } }] };
+      const setStart = spyOn(Range.prototype, 'setStartBefore');
+      const setEnd = spyOn(Range.prototype, 'setEndAfter');
+      overlay.highlight({ componentId: getInstanceId(tc) });
+      expect(setStart).toHaveBeenCalledWith(first);
+      expect(setEnd).toHaveBeenCalledWith(last);
+      expect(label()).toContain('repeat');
+    });
+  });
+
+  describe('host and type lookup', () => {
+    it('returns the host element of a custom element', () => {
+      const c = ce('user-card');
+      expect(overlay.getComponentHost(getInstanceId(c))).toBe(c.host);
+    });
+
+    it('returns the first element in nodes for a containerless element', () => {
+      const text = document.createTextNode('hi');
+      const p = document.createElement('p');
+      const c = containerless('plain-note', [text, p]);
+      expect(overlay.getComponentHost(getInstanceId(c))).toBe(p);
+    });
+
+    it('falls back to the location comment', () => {
+      const c = containerless('empty-note', []);
+      expect(overlay.getComponentHost(getInstanceId(c))).toBe(c.location);
+    });
+
+    it('returns null for an unknown id', () => {
+      expect(overlay.getComponentHost('aui-99999')).toBeNull();
+      expect(overlay.getComponentType('aui-99999')).toBeNull();
+    });
+
+    it('returns definition.Type', () => {
+      const Type = class UserCard {};
+      const c = ce('user-card', { Type });
+      expect(overlay.getComponentType(getInstanceId(c))).toBe(Type);
+    });
+  });
+
+  describe('Aurelia 1', () => {
+    function v1(tag = 'v1-card') {
+      const el = document.createElement(tag);
+      const controller = { behavior: { elementName: tag }, viewModel: {}, view: {} };
+      (el as any).au = { controller };
+      document.body.appendChild(el);
+      return { el, controller };
+    }
+
+    it('ids, measures and resolves a v1 custom element', () => {
+      const { el, controller } = v1();
+      const id = overlay.v1Id(el);
+      expect(id).toBe(getInstanceId(controller));
+      stubRect(el, rect(5, 6, 70, 80));
+      overlay.highlight({ componentId: id });
+      expect(box()).toEqual(['5px', '6px', '70px', '80px']);
+      expect(label()).toContain('v1-card');
+      expect(overlay.getComponentHost(id)).toBe(el);
+      expect(overlay.getComponentType(id)).toBeNull();
+    });
+
+    it('resolves a v1 tree row id before any pick', () => {
+      const app = document.createElement('div');
+      (app as any).aurelia = { root: {} };
+      document.body.appendChild(app);
+      const el = document.createElement('v1-card');
+      (el as any).au = { controller: { behavior: { elementName: 'v1-card', properties: [] }, viewModel: { a: 1 }, view: {} } };
+      app.appendChild(el);
+      const hooks = install(undefined as any).hooks as any;
+      const tree = hooks.getComponentTreeV2();
+      const id = tree.apps[0].componentId;
+      expect(tree.version).toBe(1);
+      expect(hooks.getComponentHost(id)).toBe(el);
+    });
+
+    it('picks the nearest v1 element', () => {
+      const { el, controller } = v1();
+      const span = document.createElement('span');
+      el.appendChild(span);
+      (document as any).elementsFromPoint = () => [span];
+      overlay.startPicker();
+      const catcher = overlay.root()!.querySelector('.catcher')!;
+      catcher.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1 }));
+      catcher.dispatchEvent(new MouseEvent('click', { clientX: 1, clientY: 1 }));
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(controller) });
+    });
+  });
+
+  describe('rendering', () => {
+    it('keeps one closed host and leaves the page alone', () => {
+      const a = ce('a-card');
+      const b = ce('b-card');
+      a.host.className = 'x';
+      a.host.setAttribute('style', 'color: red');
+      const attrs = a.host.attributes.length;
+      const headChildren = document.head.children.length;
+      overlay.highlight({ componentId: getInstanceId(a) });
+      overlay.highlight({ componentId: getInstanceId(b) });
+      expect(document.querySelectorAll('au-devtools-overlay')).toHaveLength(1);
+      expect(overlayHost()!.shadowRoot).toBeNull();
+      expect(document.head.children.length).toBe(headChildren);
+      expect(a.host.className).toBe('x');
+      expect(a.host.getAttribute('style')).toBe('color: red');
+      expect(a.host.attributes.length).toBe(attrs);
+    });
+
+    it('styles the host as an inert fixed box', () => {
+      const c = ce('a-card');
+      stubRect(c.host, rect(1, 1, 10, 10));
+      const active = document.activeElement;
+      overlay.highlight({ componentId: getInstanceId(c) });
+      const host = overlayHost()!;
+      expect(host.getAttribute('style')!.replace(/\s/g, '')).toStartWith('all:initial');
+      expect(style().position).toBe('fixed');
+      expect(style().pointerEvents).toBe('none');
+      expect(style().zIndex).toBe('2147483647');
+      expect(host.getAttribute('aria-hidden')).toBe('true');
+      expect(host.hasAttribute('tabindex')).toBe(false);
+      expect(host.dataset.component).toBe('a-card');
+      expect(document.activeElement).toBe(active);
+    });
+
+    it('labels name and rounded size, and tags containerless', () => {
+      const c = ce('user-card');
+      stubRect(c.host, rect(0, 50, 239.6, 96.4));
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(label()).toContain('user-card');
+      expect(label()).toContain('240 × 96');
+
+      const cl = containerless('plain-note', [document.createElement('p')]);
+      overlay.highlight({ componentId: getInstanceId(cl) });
+      expect(label()).toContain('containerless');
+    });
+
+    it('draws no box for a zero rect and does not scroll', () => {
+      const c = ce('ghost');
+      stubRect(c.host, rect(0, 0, 0, 0));
+      const scrollTo = spyOn(window, 'scrollTo');
+      expect(overlay.highlight({ componentId: getInstanceId(c) })).toBe(true);
+      expect(boxShown()).toBe(false);
+      expect(label()).toBe('ghost · not rendered');
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('pins an off-screen component to the bottom edge with an arrow', () => {
+      const c = ce('far-away');
+      stubRect(c.host, rect(10, window.innerHeight + 500, 100, 50));
+      const scrollIntoView = mock();
+      (c.host as any).scrollIntoView = scrollIntoView;
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(boxShown()).toBe(false);
+      expect(label()).toContain('↓');
+      const labelEl = overlay.root()!.querySelector('.label') as HTMLElement;
+      expect(labelEl.classList.contains('pin-bottom')).toBe(true);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('hides on null or an unknown id and returns false', () => {
+      const c = ce('a-card');
+      stubRect(c.host, rect(1, 1, 10, 10));
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(overlay.highlight({ componentId: null })).toBe(false);
+      expect(style().display).toBe('none');
+      expect(overlay.highlight({ componentId: 'aui-99999' })).toBe(false);
+      expect(style().display).toBe('none');
+    });
+
+    it('ships forced-colors CSS', () => {
+      const c = ce('a-card');
+      overlay.highlight({ componentId: getInstanceId(c) });
+      const css = overlay.root()!.querySelector('style')!.textContent!;
+      expect(css).toContain('@media (forced-colors: active)');
+      for (const word of ['Highlight', 'Canvas', 'CanvasText']) expect(css).toContain(word);
+    });
+
+    it('listens to scroll and resize only while visible, repositioning once per frame', () => {
+      const add = spyOn(window, 'addEventListener');
+      const remove = spyOn(window, 'removeEventListener');
+      const c = ce('a-card');
+      stubRect(c.host, rect(1, 1, 10, 10));
+      overlay.highlight({ componentId: getInstanceId(c) });
+      overlay.highlight({ componentId: getInstanceId(c) });
+      const scrollAdds = add.mock.calls.filter(([type]) => type === 'scroll');
+      expect(scrollAdds).toHaveLength(1);
+      expect(scrollAdds[0][2]).toEqual({ capture: true, passive: true });
+      expect(add.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1);
+
+      stubRect(c.host, rect(5, 5, 10, 10));
+      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('scroll'));
+      expect(rafQueue).toHaveLength(1);
+      rafQueue.shift()!(0);
+      expect(style().left).toBe('5px');
+
+      overlay.highlight({ componentId: null });
+      expect(remove.mock.calls.filter(([type]) => type === 'scroll')).toHaveLength(1);
+      expect(remove.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1);
+    });
+  });
+
+  describe('picker', () => {
+    let counter: Fake;
+    let link: HTMLAnchorElement;
+
+    beforeEach(() => {
+      counter = ce('counter');
+      stubRect(counter.host, rect(0, 0, 100, 40));
+      link = document.createElement('a');
+      counter.host.appendChild(link);
+      (document as any).elementsFromPoint = () => [overlayHost(), link];
+    });
+
+    const catcher = () => overlay.root()!.querySelector('.catcher') as HTMLElement | null;
+    const move = () => catcher()!.dispatchEvent(new MouseEvent('mousemove', { clientX: 5, clientY: 5 }));
+
+    it('adds a catcher inside the shadow root and no document listeners', () => {
+      const docAdd = spyOn(document, 'addEventListener');
+      expect(overlay.startPicker()).toBe(true);
+      expect(catcher()).not.toBeNull();
+      expect(document.querySelector('.catcher')).toBeNull();
+      expect(docAdd).not.toHaveBeenCalled();
+    });
+
+    it('highlights the nearest component under the pointer', () => {
+      overlay.startPicker();
+      move();
+      expect(label()).toContain('counter');
+      expect(overlayHost()!.dataset.component).toBe('counter');
+    });
+
+    it('walks out of a shadow root to its host component', () => {
+      const shadow = counter.host.attachShadow({ mode: 'open' });
+      const inner = document.createElement('b');
+      shadow.appendChild(inner);
+      (document as any).elementsFromPoint = () => [inner];
+      overlay.startPicker();
+      move();
+      expect(overlayHost()!.dataset.component).toBe('counter');
+    });
+
+    it('click emits picked, stops, and returns the id once', () => {
+      overlay.startPicker();
+      move();
+      catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
+      const id = getInstanceId(counter);
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: id });
+      expect(catcher()).toBeNull();
+      expect(overlay.getPickedComponentId()).toBe(id);
+      expect(overlay.getPickedComponentId()).toBeNull();
+    });
+
+    it('Escape cancels without a pick and removes its key listener', () => {
+      const remove = spyOn(window, 'removeEventListener');
+      overlay.startPicker();
+      move();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(emit).not.toHaveBeenCalled();
+      expect(overlay.getPickedComponentId()).toBeNull();
+      expect(catcher()).toBeNull();
+      expect(style().display).toBe('none');
+      expect(remove.mock.calls.some(([type, , opts]) => type === 'keydown' && opts === true)).toBe(true);
+    });
+
+    it('stopPicker removes catcher and box without a pick', () => {
+      overlay.startPicker();
+      move();
+      overlay.stopPicker();
+      expect(emit).not.toHaveBeenCalled();
+      expect(catcher()).toBeNull();
+      expect(style().display).toBe('none');
+    });
+
+    it('forwards the wheel to window.scrollBy', () => {
+      const scrollBy = spyOn(window, 'scrollBy').mockImplementation(() => {});
+      overlay.startPicker();
+      catcher()!.dispatchEvent(new WheelEvent('wheel', { deltaX: 0, deltaY: 120 }));
+      expect(scrollBy).toHaveBeenCalledWith(0, 120);
+    });
+  });
+
+  it('the installed hook exposes the six overlay methods', () => {
+    const hooks = install(undefined as any).hooks as any;
+    for (const name of ['highlight', 'startPicker', 'stopPicker', 'getPickedComponentId', 'getComponentHost', 'getComponentType']) {
+      expect(typeof hooks[name]).toBe('function');
+    }
+  });
+});
