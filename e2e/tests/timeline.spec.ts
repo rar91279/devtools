@@ -214,6 +214,17 @@ test.describe('Timeline tab', () => {
     await panel.close();
   });
 
+  test('navigation: the Home and About links each record a start and end row', async ({ context }) => {
+    const app = await openApp(context);
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['navigation'], bufferSize: 500 }));
+    await app.locator('a.nav-about').click();
+    await expect(app).toHaveURL(/\/about$/);
+    await app.locator('a.nav-home').click();
+    await expect(app).toHaveURL(/\/$/);
+    await expect.poll(async () => (await rows(app)).filter((r) => r.title === 'navigation-end').length).toBe(2);
+    await app.close();
+  });
+
   test('lifecycle: adding a user records an activate row with a duration', async ({ context }) => {
     const app = await openApp(context);
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['lifecycle'] }));
