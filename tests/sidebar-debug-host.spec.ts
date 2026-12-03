@@ -808,6 +808,67 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('property watch and break', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+
+    it('setPropertyWatch passes JSON arguments inside the try wrapper', async () => {
+      ChromeTest.setEvalToReturn([{ result: { log: true, break: false } }]);
+      expect(await host.setPropertyWatch('aui-3', 'va"lue', { log: true, break: false })).toEqual({ log: true, break: false });
+      expect(lastCode()).toContain('hook.setPropertyWatch("aui-3", "va\\"lue", {"log":true,"break":false})');
+      expect(lastCode()).toContain('try {');
+    });
+
+    it('setPropertyWatch passes hook errors through and maps a missing hook', async () => {
+      ChromeTest.setEvalToReturn([{ result: { error: 'value is not observed yet' } }, { result: null }]);
+      expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'value is not observed yet' });
+      expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'DevTools hook not available' });
+    });
+
+    it('issues one property poll call while the previous one is pending', () => {
+      host.attach(consumer);
+      ChromeTest.setEvalImplementation(() => {});
+      host.watchingComponentKey = 'aui-3';
+      const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
+      evalMock.mockClear();
+
+      host.checkForPropertyChanges();
+      host.checkForPropertyChanges();
+      host.checkForPropertyChanges();
+
+      expect(evalMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('polls again once the pending property call answers', async () => {
+      host.attach(consumer);
+      const callbacks: Function[] = [];
+      ChromeTest.setEvalImplementation((_e, cb) => { callbacks.push(cb); });
+      host.watchingComponentKey = 'aui-3';
+
+      host.checkForPropertyChanges();
+      callbacks[0](null);
+      await Promise.resolve();
+      await Promise.resolve();
+      host.checkForPropertyChanges();
+
+      expect(callbacks.length).toBe(2);
+    });
+
+    it('issues one picked-id pull while the previous one is pending', () => {
+      ChromeTest.setEvalImplementation(() => {});
+      host.picking = true;
+      const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
+      evalMock.mockClear();
+
+      host.pullPicked();
+      host.pullPicked();
+
+      expect(evalMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('getTemplateSnapshot', () => {
     it('returns template snapshot from hook', async () => {
       const mockSnapshot = {

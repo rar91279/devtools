@@ -233,6 +233,15 @@ describe('ServicesTab view model', () => {
     expect(host.getServiceState).toHaveBeenCalled();
   });
 
+  it('skips a poll tick while the previous pull is still pending', async () => {
+    await start();
+    host.listRegistrations.mockClear();
+    host.listRegistrations.mockImplementation(() => new Promise(() => {}));
+    jest.advanceTimersByTime(POLL_MS * 3);
+    await flush();
+    expect(host.listRegistrations).toHaveBeenCalledTimes(1);
+  });
+
   it('coalesces tree-changed events into one refresh per 250 ms', async () => {
     await start();
     host.listContainers.mockClear();
