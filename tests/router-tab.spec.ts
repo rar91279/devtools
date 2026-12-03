@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -14,8 +14,9 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
-import type { HookEvent, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
-import { defineElement } from './helpers';
+import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
+import { InspectorView } from '@/sidebar/components/inspector-view';
+import { defineElement, stubDebugHost } from './helpers';
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
 
@@ -145,7 +146,7 @@ describe('RouterTab view model', () => {
     expect(tab.items[0].label).toBe('(root)');
     const users = tab.items[0].children[0];
     expect(users).toMatchObject({ label: 'users/:id', current: 'location', describedBy: 'route-active-desc', highlightId: 'aui-17' });
-    expect(users.badges).toEqual([{ text: 'user-detail', word: 'user-detail' }]);
+    expect(users.badges).toEqual([{ text: 'user-detail', word: 'user-detail', className: 'route-component' }]);
     expect(tab.items[0].current).toBeUndefined();
     const home = tab.items[0].children[1];
     expect(home).toMatchObject({ label: '(default)', current: undefined, describedBy: undefined, highlightId: null });
@@ -442,6 +443,450 @@ describe('RouterTab rendered', () => {
   it('shows the empty history text', async () => {
     const { root, stop } = await render();
     expect(root.textContent).toContain('No navigations yet. Navigate in the page or use the Navigate field.');
+    await stop(true);
+  });
+});
+
+const InspectorElement = await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html');
+
+const hook = (name: RouteHookInfo['name'], owner: string, source: RouteHookInfo['source'] = 'component'): RouteHookInfo => ({ name, owner, source });
+
+function detailSnapshot(options: { reportsLoaded?: boolean } = {}): RouterSnapshot {
+  const base = snapshot();
+  const users = base.tree!.children[0];
+  Object.assign(users, {
+    hooks: [hook('canLoad', 'user-detail'), hook('loading', 'AuditHooks', 'lifecycle')],
+    children: [node('posts', { id: '//users/:id/posts', component: 'post-list' }), node('', { id: '//users/:id/', component: 'summary-page' })],
+  });
+  const reports = options.reportsLoaded
+    ? node('reports', { component: 'report-page', lazy: true, hooks: [] })
+    : node('reports', { lazy: true, hooks: null });
+  const oldUsers = node('old-users', { config: { ...DEFAULT_CONFIG, redirectTo: 'users/1' } });
+  base.tree!.children.push(reports, oldUsers);
+  return base;
+}
+
+function routeHost(overrides: Record<string, any> = {}) {
+  return {
+    ...stubDebugHost(),
+    ...makeHost(),
+    getRouterSnapshot: mock(async (): Promise<unknown> => detailSnapshot()),
+    openRouteSource: mock(async (..._args: unknown[]): Promise<unknown> => true),
+    ...overrides,
+  };
+}
+
+async function renderDetail(host = routeHost(), options: { withInspector?: boolean } = {}) {
+  const shell = makeShell();
+  const announcer = new Announcer();
+  const highlight = { enter: mock(), leave: mock(), focus: mock(), blur: mock(), register: mock(), unregister: mock(), release: mock() };
+  const inspector = options.withInspector
+    ? '<div class="components-panel" hidden.bind="!componentsShown"><inspector-view component.bind="component" aurelia-version.bind="2"></inspector-view></div>'
+    : '';
+  const fixture = createFixture(
+    `<button class="outside-tab" type="button">Router</button>${inspector}<div class="router-panel-host" hidden.bind="componentsShown"><au-compose component.bind="tab" model.bind="shell"></au-compose></div>`,
+    class {
+      tab = TabElement;
+      shell = shell;
+      componentsShown = false;
+      component = { name: 'counter', key: 'aui-4', instanceId: 'aui-4', bindables: [], properties: [] };
+    },
+    [TabElement, InspectorElement, ...elements, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer), Registration.instance(IHighlightService, highlight)]
+  );
+  await fixture.startPromise;
+  await settle();
+  await settle();
+  const root = fixture.appHost;
+  const search = () => root.querySelector('input[aria-label="Find route"]') as HTMLInputElement;
+  const item = (label: string) => [...root.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((i) => i.querySelector('.node-name')!.textContent === label)!;
+  const selected = () => root.querySelector('[role="treeitem"][aria-selected="true"] .node-name')?.textContent;
+  const region = (name: string) => root.querySelector(`[role="region"][aria-label="${name}"]`) as HTMLElement;
+  const button = (label: string) => root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
+  const count = () => root.querySelector('#route-search-count')!.textContent!.replace(/\s+/g, ' ').trim();
+  const app = fixture.component as { componentsShown: boolean };
+  return Object.assign(fixture, { host, shell, announcer, root, search, item, selected, region, button, count, app });
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function typeInto(input: HTMLInputElement, text: string) {
+  input.focus();
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+  await wait(170);
+  await settle();
+}
+
+const windowKey = (init: KeyboardEventInit) => {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+  (document.activeElement ?? document.body).dispatchEvent(event);
+  return event;
+};
+
+const propertyNames = (region: Element) => [...region.querySelectorAll('.property-name')].map((n) => n.textContent);
+
+describe('RouterTab route search', () => {
+  afterEach(() => {
+    mock.restore();
+    localStorage.clear();
+  });
+
+  it('filters by path, component and badge words with a total count', async () => {
+    const { search, item, root, count, stop } = await renderDetail();
+    expect(search().getAttribute('placeholder')).toBe('Find route...');
+    expect(search().getAttribute('type')).toBe('search');
+    await typeInto(search(), 'user');
+    expect(item('users/:id').hidden).toBe(false);
+    expect(item('about').hidden).toBe(true);
+    expect(item('old-users').hidden).toBe(false);
+    expect(count()).toBe('2');
+    await typeInto(search(), 'not loaded');
+    expect(item('reports').hidden).toBe(false);
+    expect(root.querySelectorAll('[role="treeitem"]:not([hidden])').length).toBeGreaterThan(0);
+    await stop(true);
+  });
+
+  it('cycles matches with Enter and Shift+Enter, wraps, selects without navigating and keeps focus', async () => {
+    const { search, selected, count, host, stop } = await renderDetail();
+    await typeInto(search(), 'user');
+    key(search(), 'Enter');
+    await settle();
+    expect(selected()).toBe('users/:id');
+    expect(count()).toBe('1 / 2');
+    key(search(), 'Enter');
+    await settle();
+    expect(selected()).toBe('old-users');
+    expect(count()).toBe('2 / 2');
+    key(search(), 'Enter');
+    await settle();
+    expect(selected()).toBe('users/:id');
+    key(search(), 'Enter', { shiftKey: true });
+    await settle();
+    expect(selected()).toBe('old-users');
+    expect(document.activeElement).toBe(search());
+    expect(host.routerLoad).not.toHaveBeenCalled();
+    expect(host.openRouteSource).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('moves with the previous and next buttons', async () => {
+    const { search, selected, button, stop } = await renderDetail();
+    await typeInto(search(), 'user');
+    button('Next match').click();
+    await settle();
+    expect(selected()).toBe('users/:id');
+    button('Previous match').click();
+    await settle();
+    expect(selected()).toBe('old-users');
+    await stop(true);
+  });
+
+  it('clears on the first Escape and focuses the tree on the second', async () => {
+    const { search, root, stop } = await renderDetail();
+    await typeInto(search(), 'user');
+    key(search(), 'Escape');
+    await settle();
+    expect(search().value).toBe('');
+    expect(document.activeElement).toBe(search());
+    key(search(), 'Escape');
+    await settle();
+    expect(document.activeElement).toBe(root.querySelector('[role="treeitem"][tabindex="0"]'));
+    await stop(true);
+  });
+
+  it('shows the no-match notice with Clear search, disables previous and next and keeps the detail', async () => {
+    const { search, root, button, region, announcer, stop } = await renderDetail();
+    await typeInto(search(), 'xyz');
+    expect(root.textContent).toContain('No routes match "xyz".');
+    expect(button('Previous match').getAttribute('aria-disabled')).toBe('true');
+    expect(button('Next match').getAttribute('aria-disabled')).toBe('true');
+    expect(region('Route').textContent).toContain('users/2');
+    expect(announcer.message).toBe('No routes match xyz');
+    [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Clear search')!.click();
+    await settle();
+    expect(search().value).toBe('');
+    expect(root.textContent).not.toContain('No routes match');
+    await stop(true);
+  });
+
+  it('keeps the filter across a snapshot refresh and updates the count', async () => {
+    const { search, shell, host, count, item, stop } = await renderDetail();
+    await typeInto(search(), 'user');
+    expect(count()).toBe('2');
+    const next = detailSnapshot();
+    next.tree!.children = next.tree!.children.filter((c) => c.path !== 'old-users');
+    host.getRouterSnapshot.mockResolvedValue(next);
+    shell.push(nav('end', 1, 10));
+    await wait(130);
+    await settle();
+    await settle();
+    expect(search().value).toBe('user');
+    expect(count()).toBe('1');
+    expect(item('about').hidden).toBe(true);
+    await stop(true);
+  });
+
+  it('announces only on a move or on zero matches', async () => {
+    const { search, announcer, stop } = await renderDetail();
+    await typeInto(search(), 'us');
+    expect(announcer.message).toBe('');
+    key(search(), 'Enter');
+    await settle();
+    expect(announcer.message).toMatch(/^Match 1 of \d+: users\/:id$/);
+    await stop(true);
+  });
+});
+
+describe('RouterTab full path and badges', () => {
+  afterEach(() => {
+    mock.restore();
+    localStorage.clear();
+  });
+
+  it('toggles full path labels, keeps the selection and remembers the setting', async () => {
+    const first = await renderDetail();
+    const toggle = () => first.button('Full path');
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
+    expect(first.item('posts')).toBeDefined();
+    toggle().click();
+    await settle();
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(first.item('users/:id/posts')).toBeDefined();
+    expect(first.item('users/:id (default)')).toBeDefined();
+    expect(first.item('(root)')).toBeDefined();
+    expect(first.item('about')).toBeDefined();
+    expect(first.selected()).toBe('users/:id');
+    await first.stop(true);
+
+    const second = await renderDetail();
+    expect(second.button('Full path').getAttribute('aria-pressed')).toBe('true');
+    await second.stop(true);
+  });
+
+  it('starts off and toggles in memory when localStorage throws', async () => {
+    const get = spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    const set = spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    const { button, root, stop } = await renderDetail();
+    expect(button('Full path').getAttribute('aria-pressed')).toBe('false');
+    button('Full path').click();
+    await settle();
+    expect(button('Full path').getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    get.mockRestore();
+    set.mockRestore();
+    await stop(true);
+  });
+
+  it('marks lazy, not loaded and redirect rows with text in the accessible name', async () => {
+    const { item, stop } = await renderDetail();
+    expect(item('reports').getAttribute('aria-label')).toBe('reports, lazy, not loaded');
+    expect(item('old-users').getAttribute('aria-label')).toBe('old-users, redirects to users/1');
+    expect(item('old-users').textContent).toContain('→ users/1');
+    expect(item('reports').querySelector('.route-lazy')!.textContent).toBe('lazy');
+    await stop(true);
+  });
+
+  it('keeps lazy before the component name once the route has loaded', async () => {
+    const { item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => detailSnapshot({ reportsLoaded: true })) }));
+    expect(item('reports').getAttribute('aria-label')).toBe('reports, lazy, report-page');
+    await stop(true);
+  });
+});
+
+describe('RouterTab Config and Hooks', () => {
+  afterEach(() => {
+    mock.restore();
+    localStorage.clear();
+  });
+
+  it('shows the always-present config keys and only the set optional ones', async () => {
+    const { region, stop } = await renderDetail();
+    expect(propertyNames(region('Config'))).toEqual(['viewport', 'transitionPlan', 'caseSensitive', 'nav']);
+    expect(region('Config').textContent).toContain('"default"');
+    await stop(true);
+  });
+
+  it('shows redirectTo and no component row for a redirect route', async () => {
+    const { item, region, stop } = await renderDetail();
+    item('old-users').click();
+    await settle();
+    expect(propertyNames(region('Config'))).toContain('redirectTo');
+    expect(region('Config').textContent).toContain('users/1');
+    expect(propertyNames(region('Route'))).not.toContain('component');
+    expect(region('Hooks').textContent).toContain('Redirect routes have no component');
+    await stop(true);
+  });
+
+  it('lists hooks with owner and count, None for no hooks and the lazy text', async () => {
+    const { item, region, stop } = await renderDetail();
+    const hooks = region('Hooks');
+    expect(hooks.querySelector('.section-count')!.textContent).toBe('2');
+    expect(hooks.textContent).toContain('canLoad');
+    expect(hooks.textContent).toContain('user-detail');
+    expect(hooks.textContent).toContain('AuditHooks (lifecycle)');
+    item('about').click();
+    await settle();
+    expect(region('Hooks').querySelector('.section-count')!.textContent).toBe('0');
+    expect(region('Hooks').textContent).toContain('None');
+    item('reports').click();
+    await settle();
+    expect(region('Hooks').textContent).toContain('Hooks are known after the route loads.');
+    expect(region('Route').textContent).toContain('(lazy, not loaded)');
+    await stop(true);
+  });
+
+  it('opens the route component and each hook in Sources by id and index', async () => {
+    const { host, button, stop } = await renderDetail();
+    const open = button('Open user-detail in Sources');
+    expect(open.getAttribute('aria-keyshortcuts')).toBe('Alt+O');
+    open.click();
+    await settle();
+    button('Open loading of AuditHooks (lifecycle) in Sources').click();
+    await settle();
+    expect(host.openRouteSource.mock.calls).toEqual([['//users/:id'], ['//users/:id', 1]]);
+    await stop(true);
+  });
+
+  it('disables Open in Sources with a reason for lazy and redirect routes', async () => {
+    const { host, item, root, stop } = await renderDetail();
+    const toolbarOpen = () => root.querySelector('.router-detail-toolbar .open-source') as HTMLButtonElement;
+    item('reports').click();
+    await settle();
+    expect(toolbarOpen().getAttribute('aria-disabled')).toBe('true');
+    expect(toolbarOpen().title).toBe('Component is not loaded yet');
+    toolbarOpen().click();
+    item('old-users').click();
+    await settle();
+    expect(toolbarOpen().getAttribute('aria-disabled')).toBe('true');
+    expect(toolbarOpen().title).toBe('Redirect routes have no component');
+    toolbarOpen().click();
+    await settle();
+    expect(host.openRouteSource).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('shows the failure line and clears it on the next selection', async () => {
+    const host = routeHost({ openRouteSource: mock(async () => ({ error: 'boom' })) });
+    const { button, item, root, stop } = await renderDetail(host);
+    button('Open user-detail in Sources').click();
+    await settle();
+    const alert = () => root.querySelector('.router-detail [role="alert"]');
+    expect(alert()!.textContent).toContain('Could not open user-detail in Sources: boom');
+    item('about').click();
+    await settle();
+    expect(alert()).toBeNull();
+    await stop(true);
+  });
+
+  it('shows a hooks error with Retry while Config still renders', async () => {
+    const broken = detailSnapshot();
+    Object.assign(broken.tree!.children[0], { hooks: [], hooksError: 'bad getter' });
+    const host = routeHost({ getRouterSnapshot: mock(async () => broken) });
+    const { region, stop } = await renderDetail(host);
+    const hooks = region('Hooks');
+    expect(hooks.querySelector('[role="alert"]')!.textContent).toContain('bad getter');
+    expect(propertyNames(region('Config'))).toContain('viewport');
+    const calls = host.getRouterSnapshot.mock.calls.length;
+    [...hooks.querySelectorAll('button')].find((b) => /retry/i.test(b.textContent ?? ''))!.click();
+    await settle();
+    expect(host.getRouterSnapshot.mock.calls.length).toBe(calls + 1);
+    await stop(true);
+  });
+
+  it('renders Config and Hooks empty without an error for an old hook', async () => {
+    const old = detailSnapshot();
+    const users = old.tree!.children[0] as any;
+    delete users.config;
+    delete users.hooks;
+    delete users.lazy;
+    const { region, root, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => old) }));
+    expect(region('Config')).not.toBeNull();
+    expect(region('Hooks')).not.toBeNull();
+    expect(root.querySelector('.router-detail [role="alert"]')).toBeNull();
+    await stop(true);
+  });
+});
+
+describe('RouterTab window shortcuts', () => {
+  afterEach(() => {
+    mock.restore();
+    localStorage.clear();
+  });
+
+  it('focuses Find route with Ctrl+F or Cmd+F from outside the tab and switches to Routes', async () => {
+    const { root, search, stop } = await renderDetail();
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    await settle();
+    (root.querySelector('.outside-tab') as HTMLElement).focus();
+    const event = windowKey({ key: 'f', ctrlKey: true });
+    await settle();
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(search());
+    (root.querySelector('.outside-tab') as HTMLElement).focus();
+    windowKey({ key: 'f', metaKey: true });
+    await settle();
+    expect(document.activeElement).toBe(search());
+    await stop(true);
+  });
+
+  it('opens the selected route with Alt+O and leaves the hidden inspector alone', async () => {
+    const { host, root, stop } = await renderDetail(routeHost(), { withInspector: true });
+    (root.querySelector('.outside-tab') as HTMLElement).focus();
+    windowKey({ key: 'o', code: 'KeyO', altKey: true });
+    await settle();
+    expect(host.openRouteSource.mock.calls).toEqual([['//users/:id']]);
+    expect(host.openInSources).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('does nothing while the Router tab is hidden', async () => {
+    const { host, app, root, search, stop } = await renderDetail();
+    app.componentsShown = true;
+    await settle();
+    (root.querySelector('.outside-tab') as HTMLElement).focus();
+    const find = windowKey({ key: 'f', ctrlKey: true });
+    windowKey({ key: 'o', code: 'KeyO', altKey: true });
+    await settle();
+    expect(find.defaultPrevented).toBe(false);
+    expect(document.activeElement).not.toBe(search());
+    expect(host.openRouteSource).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('leaves Alt+F, Ctrl+Shift+F, F3 and Ctrl+G to Chrome', async () => {
+    const { host, search, stop } = await renderDetail();
+    const events = [
+      windowKey({ key: 'f', code: 'KeyF', altKey: true }),
+      windowKey({ key: 'F', code: 'KeyF', ctrlKey: true, shiftKey: true }),
+      windowKey({ key: 'F3', code: 'F3' }),
+      windowKey({ key: 'g', code: 'KeyG', ctrlKey: true }),
+    ];
+    await settle();
+    expect(events.map((e) => e.defaultPrevented)).toEqual([false, false, false, false]);
+    expect(document.activeElement).not.toBe(search());
+    expect(host.openRouteSource).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('selects in Components with Alt+C from outside the tab', async () => {
+    const { shell, root, stop } = await renderDetail();
+    (root.querySelector('.outside-tab') as HTMLElement).focus();
+    windowKey({ key: 'c', code: 'KeyC', altKey: true });
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-17']]);
+    await stop(true);
+  });
+
+  it('a single click on a route only selects it', async () => {
+    const { host, item, selected, stop } = await renderDetail();
+    item('about').click();
+    await settle();
+    expect(selected()).toBe('about');
+    expect(host.routerLoad).not.toHaveBeenCalled();
+    expect(host.openRouteSource).not.toHaveBeenCalled();
     await stop(true);
   });
 });
