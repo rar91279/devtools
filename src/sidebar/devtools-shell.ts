@@ -180,9 +180,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   // Selection
 
   onElementPicked(info: PickedElementInfo | null): void {
-    this.isElementPickerActive = false;
-    this.debugHost.stopElementPicker();
-
     if (!info) {
       this.clearSelection();
       return;

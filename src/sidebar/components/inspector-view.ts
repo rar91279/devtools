@@ -571,12 +571,8 @@ export class InspectorView {
 
   revealInElements(): void {
     this.isMoreOpen = false;
-    if (!this.component) return;
-    this.debugHost.revealInElements({
-      name: this.component.name,
-      type: this.nodeType,
-      customElementInfo: this.nodeType === 'custom-element' ? this.component : null,
-      customAttributesInfo: this.nodeType === 'custom-attribute' ? [this.component] : this.attributes,
-    });
+    const id = this.componentKey;
+    if (!id) return;
+    void this.debugHost.revealInElements(id);
   }
 }

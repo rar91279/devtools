@@ -18,9 +18,9 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
   toggleElementPicker(): void {
     this.isElementPickerActive = !this.isElementPickerActive;
     if (this.isElementPickerActive) {
-      this.debugHost.startElementPicker();
+      void this.debugHost.startPicker();
     } else {
-      this.debugHost.stopElementPicker();
+      this.debugHost.stopPicker();
     }
   }
 

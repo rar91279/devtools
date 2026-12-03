@@ -19,6 +19,8 @@ import {
   SlotSnapshot,
   TemplateSnapshot,
   WatchOptions,
+  PickedPayload,
+  SourceNavResult,
   isHookCallError,
 } from '../shared/types';
 export interface DebugHostConsumer {
@@ -26,6 +28,8 @@ export interface DebugHostConsumer {
   onElementPicked(info: AureliaInfo | null): void;
   onPropertyChanges(changes: PropertyChangeRecord[], snapshot: PropertySnapshot): void;
   onHookEvents?(events: HookEvent[], dropped: number): void;
+  onComponentPicked?(componentId: string): void;
+  onPickerInterrupted?(): void;
 }
 
 export interface SearchResult {
@@ -52,10 +56,24 @@ type RuntimeMessage = { type?: string } & Record<string, any>;
 type RuntimeMessageHandler = (message: RuntimeMessage, sender?: chrome.runtime.MessageSender) => void;
 
 const INITIAL_SELECTION_DELAY_MS = 500;
+const PICKED_PULL_MS = 250;
+
+interface PickerStart {
+  started: boolean;
+  streaming: boolean;
+}
+
+const PICKER_START = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const started = !!(h && typeof h.startPicker === 'function' && h.startPicker()); return { started, streaming: !!h && typeof h.setStreaming === 'function' }; } catch (e) { return { started: false, streaming: false }; } })()`;
+
+// inspect() is the DevTools Command Line API, available to inspectedWindow.eval
+const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string) =>
+  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 export class SidebarDebugHost {
   consumer: DebugHostConsumer | null = null;
-  private pickerPollingInterval: number | null = null;
+  private pickedPullTimer: ReturnType<typeof setInterval> | null = null;
+  private picking = false;
+  private navigationListener: (() => void) | null = null;
   private propertyWatchInterval: number | null = null;
   private lastPropertySnapshot: PropertySnapshot | null = null;
   private watchingComponentKey: string | null = null;
@@ -78,6 +96,8 @@ export class SidebarDebugHost {
     };
     chrome.devtools.panels.elements.onSelectionChanged.addListener(this.selectionListener);
     this.stopHookEvents = this.onRuntimeMessage('au-devtools:events', (message, sender) => this.onHookBatch(message as RuntimeHookBatch, sender));
+    this.navigationListener = () => this.onNavigated();
+    chrome.devtools.network?.onNavigated?.addListener(this.navigationListener);
 
     this.initialSelectionTimer = setTimeout(() => {
       this.initialSelectionTimer = null;
@@ -96,7 +116,9 @@ export class SidebarDebugHost {
       clearTimeout(this.initialSelectionTimer);
       this.initialSelectionTimer = null;
     }
-    this.stopPickerPolling();
+    this.endPicking();
+    if (this.navigationListener) chrome?.devtools?.network?.onNavigated?.removeListener?.(this.navigationListener);
+    this.navigationListener = null;
     this.stopPropertyWatching();
     this.stopHookEvents?.();
     this.stopHookEvents = null;
@@ -178,6 +200,11 @@ export class SidebarDebugHost {
     const batch = message.batch;
     if (!Array.isArray(batch?.events)) return;
     this.consumer?.onHookEvents?.(batch.events, batch.dropped ?? 0);
+    const picked = batch.events.find((event) => event.kind === 'picked');
+    const componentId = (picked?.payload as PickedPayload | undefined)?.componentId;
+    if (typeof componentId !== 'string') return;
+    this.endPicking();
+    this.consumer?.onComponentPicked?.(componentId);
   }
 
   setStreaming(on: boolean): Promise<unknown> {
@@ -389,187 +416,74 @@ export class SidebarDebugHost {
     );
   }
 
-  // Element picker
-  startElementPicker() {
-    if (!chrome?.devtools) return;
+  // Picker and highlight: the page-side overlay owns drawing; picks arrive as pushed 'picked' events
 
-    this.startPickerPolling();
-
-    const pickerCode = `
-      (() => {
-        window.__aureliaDevtoolsStopPicker && window.__aureliaDevtoolsStopPicker();
-
-        let isPickerActive = true;
-        let currentHighlight = null;
-
-        function getDomPath(element) {
-          if (!element || element.nodeType !== 1) return '';
-          const segments = [];
-          let current = element;
-          while (current && current.nodeType === 1 && current !== document) {
-            const tag = current.tagName ? current.tagName.toLowerCase() : 'unknown';
-            let index = 1;
-            let sibling = current;
-            while ((sibling = sibling.previousElementSibling)) {
-              if (sibling.tagName === current.tagName) index++;
-            }
-            segments.push(tag + ':nth-of-type(' + index + ')');
-            current = current.parentElement;
-          }
-          segments.push('html');
-          return segments.reverse().join(' > ');
-        }
-
-        if (!document.getElementById('aurelia-picker-styles')) {
-          const style = document.createElement('style');
-          style.id = 'aurelia-picker-styles';
-          style.textContent = \`
-            .aurelia-picker-highlight {
-              outline: 2px solid #ff6b35 !important;
-              outline-offset: -2px !important;
-              background-color: rgba(255, 107, 53, 0.1) !important;
-              cursor: crosshair !important;
-            }
-            * { cursor: crosshair !important; }
-          \`;
-          document.head.appendChild(style);
-        }
-
-        function highlightElement(element) {
-          if (currentHighlight) currentHighlight.classList.remove('aurelia-picker-highlight');
-          element.classList.add('aurelia-picker-highlight');
-          currentHighlight = element;
-        }
-
-        function unhighlightElement() {
-          if (currentHighlight) {
-            currentHighlight.classList.remove('aurelia-picker-highlight');
-            currentHighlight = null;
-          }
-        }
-
-        function onMouseOver(event) {
-          if (!isPickerActive) return;
-          event.stopPropagation();
-          highlightElement(event.target);
-        }
-
-        function onMouseOut(event) {
-          if (!isPickerActive) return;
-          event.stopPropagation();
-          unhighlightElement();
-        }
-
-        function onClick(event) {
-          if (!isPickerActive) return;
-          event.preventDefault();
-          event.stopPropagation();
-
-          const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-          if (hook) {
-            const info = hook.getCustomElementInfo(event.target, true);
-            if (info) {
-              const domPath = getDomPath(event.target);
-              info.__auDevtoolsDomPath = domPath;
-              if (info.customElementInfo) info.customElementInfo.__auDevtoolsDomPath = domPath;
-              if (info.customAttributesInfo) {
-                info.customAttributesInfo.forEach(attr => {
-                  if (attr) attr.__auDevtoolsDomPath = domPath;
-                });
-              }
-              window.__AURELIA_DEVTOOLS_PICKED_COMPONENT__ = info;
-            } else {
-              window.__AURELIA_DEVTOOLS_PICKED_COMPONENT__ = null;
-            }
-          }
-
-          window.__aureliaDevtoolsStopPicker();
-        }
-
-        document.addEventListener('mouseover', onMouseOver, true);
-        document.addEventListener('mouseout', onMouseOut, true);
-        document.addEventListener('click', onClick, true);
-
-        window.__aureliaDevtoolsStopPicker = function() {
-          isPickerActive = false;
-          unhighlightElement();
-          document.removeEventListener('mouseover', onMouseOver, true);
-          document.removeEventListener('mouseout', onMouseOut, true);
-          document.removeEventListener('click', onClick, true);
-          const styles = document.getElementById('aurelia-picker-styles');
-          if (styles) styles.remove();
-          delete window.__aureliaDevtoolsStopPicker;
-        };
-
-        return true;
-      })();
-    `;
-
-    chrome.devtools.inspectedWindow.eval(pickerCode);
+  highlight(componentId: string | null): Promise<unknown> {
+    return this.evalHook('highlight', { componentId });
   }
 
-  stopElementPicker() {
-    if (!chrome?.devtools) return;
+  async startPicker(): Promise<boolean> {
+    this.picking = true;
+    const result = await this.evalExpression<PickerStart | null>(PICKER_START, null);
+    if (!this.picking) return false;
+    if (!result?.started) {
+      this.picking = false;
+      return false;
+    }
+    // Pull only when the hook cannot push (design D4): the one exception to the event-only picker
+    if (!result.streaming) this.startPickedPull();
+    return true;
+  }
 
-    this.stopPickerPolling();
+  stopPicker(): void {
+    this.endPicking();
+    void this.evalHook('stopPicker');
+  }
+
+  private endPicking(): void {
+    this.picking = false;
+    this.stopPickedPull();
     if (this.pausedPolls) this.pausedPolls.picker = false;
-
-    chrome.devtools.inspectedWindow.eval(
-      `window.__aureliaDevtoolsStopPicker && window.__aureliaDevtoolsStopPicker();`
-    );
   }
 
-  private startPickerPolling() {
-    this.stopPickerPolling();
-    // Hidden UI runs no timers (ARCH §6 / D10): record the poll so setActive(true) starts it.
+  private startPickedPull(): void {
+    this.stopPickedPull();
     if (this.pausedPolls) {
       this.pausedPolls.picker = true;
       return;
     }
-    this.pickerPollingInterval = setInterval(() => {
-      this.checkForPickedComponent();
-    }, 100) as unknown as number;
+    this.pickedPullTimer = setInterval(() => void this.pullPicked(), PICKED_PULL_MS);
   }
 
-  private stopPickerPolling() {
-    if (this.pickerPollingInterval) {
-      clearInterval(this.pickerPollingInterval);
-      this.pickerPollingInterval = null;
-    }
+  private stopPickedPull(): void {
+    if (this.pickedPullTimer) clearInterval(this.pickedPullTimer);
+    this.pickedPullTimer = null;
   }
 
-  private checkForPickedComponent() {
-    if (!chrome?.devtools) return;
+  private async pullPicked(): Promise<void> {
+    const id = await this.evalHook<string | null>('getPickedComponentId');
+    if (typeof id !== 'string' || !this.picking) return;
+    this.endPicking();
+    this.consumer?.onComponentPicked?.(id);
+  }
 
-    chrome.devtools.inspectedWindow.eval(
-      `(() => {
-        const picked = window.__AURELIA_DEVTOOLS_PICKED_COMPONENT__;
-        if (picked) {
-          window.__AURELIA_DEVTOOLS_PICKED_COMPONENT__ = null;
-          return picked;
-        }
-        return null;
-      })();`,
-      (info: AureliaInfo) => {
-        if (info && this.consumer) {
-          this.stopPickerPolling();
-          this.consumer.onElementPicked(info);
-        }
-      }
-    );
+  private onNavigated(): void {
+    if (!this.picking) return;
+    this.endPicking();
+    this.consumer?.onPickerInterrupted?.();
   }
 
   setActive(active: boolean): void {
     if (!active) {
       if (this.pausedPolls) return;
-      this.pausedPolls = { picker: this.pickerPollingInterval !== null, properties: this.propertyWatchInterval !== null };
-      this.stopPickerPolling();
+      this.pausedPolls = { picker: this.pickedPullTimer !== null, properties: this.propertyWatchInterval !== null };
+      this.stopPickedPull();
       this.stopPropertyPoll();
       return;
     }
     const paused = this.pausedPolls;
     this.pausedPolls = null;
-    if (paused?.picker) this.startPickerPolling();
+    if (paused?.picker && this.picking) this.startPickedPull();
     if (paused?.properties && this.watchingComponentKey) this.startPropertyPoll();
   }
 
@@ -907,14 +821,6 @@ export class SidebarDebugHost {
             }
           }
 
-          // If found, also select the element in the Elements panel
-          if (result && hook.findElementByComponentInfo) {
-            const el = hook.findElementByComponentInfo(result);
-            if (el) {
-              inspect(el);
-            }
-          }
-
           return result;
         } catch { return null; }
       })();
@@ -927,24 +833,29 @@ export class SidebarDebugHost {
     });
   }
 
-  // Reveal in Elements
-  revealInElements(componentInfo: any) {
-    if (!chrome?.devtools) return;
+  // Source navigation: id-only evals (design D5)
+  revealInElements(componentId: string): Promise<SourceNavResult> {
+    return this.navigate(inspectVia('getComponentHost', componentId));
+  }
 
-    const code = `(() => {
-      try {
-        const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-        if (!hook || !hook.findElementByComponentInfo) return false;
-        const el = hook.findElementByComponentInfo(${JSON.stringify(componentInfo)});
-        if (el) {
-          inspect(el);
-          return true;
+  openInSources(componentId: string): Promise<SourceNavResult> {
+    return this.navigate(inspectVia('getComponentType', componentId));
+  }
+
+  private navigate(code: string): Promise<SourceNavResult> {
+    return new Promise((resolve) => {
+      if (!chrome?.devtools?.inspectedWindow) {
+        resolve({ error: 'DevTools not available' });
+        return;
+      }
+      chrome.devtools.inspectedWindow.eval<SourceNavResult | undefined>(code, (result, exception) => {
+        if (exception && (exception.isException || exception.isError)) {
+          resolve({ error: String(exception.value || exception.description || 'Evaluation failed') });
+          return;
         }
-        return false;
-      } catch { return false; }
-    })();`;
-
-    chrome.devtools.inspectedWindow.eval(code);
+        resolve(isHookCallError(result) ? result : result === true);
+      });
+    });
   }
 
   // Enhanced info methods
