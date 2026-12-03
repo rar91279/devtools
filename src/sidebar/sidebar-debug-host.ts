@@ -3,6 +3,10 @@ import {
   ComponentTreeNode,
   ComponentTreeSnapshot,
   ComputedPropertyInfo,
+  ConsoleLogResult,
+  ConsoleLogTarget,
+  ConsolePathSegment,
+  ConsoleSlots,
   DISnapshot,
   EnhancedDISnapshot,
   HookCallError,
@@ -991,6 +995,18 @@ export class SidebarDebugHost {
 
   storeReset(name: string): Promise<StoreCommandResult> {
     return withinTimeout(this.evalHook<StoreCommandResult>('storeReset', name).then(orUnavailable));
+  }
+
+  selectConsoleReference(componentId: string): Promise<ConsoleSlots | HookCallError> {
+    return this.evalHook<ConsoleSlots>('selectConsoleReference', componentId).then(orUnavailable);
+  }
+
+  getConsoleReferences(): Promise<ConsoleSlots | HookCallError> {
+    return this.evalHook<ConsoleSlots>('getConsoleReferences').then(orUnavailable);
+  }
+
+  logToConsole(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): Promise<ConsoleLogResult> {
+    return this.evalHook<ConsoleLogResult>('logToConsole', target, path, label).then(orUnavailable);
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {

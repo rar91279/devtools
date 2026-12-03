@@ -54,14 +54,14 @@ E2E paths:
 
 ## 2. Debug host and selection recording
 
-- [ ] 2.1 In `tests/sidebar-debug-host.spec.ts`, assert the eval strings for `selectConsoleReference`, `getConsoleReferences` and `logToConsole`: the args are `JSON.stringify`-embedded, and a label containing quotes or `</script>` stays a literal. Then add the three wrappers to `sidebar-debug-host.ts`. Verify the tests pass.
-- [ ] 2.2 In a `DevtoolsShell` test (`tests/devtools-panel.spec.ts` or `tests/sidebar-app.spec.ts` with a fake host):
+- [x] 2.1 In `tests/sidebar-debug-host.spec.ts`, assert the eval strings for `selectConsoleReference`, `getConsoleReferences` and `logToConsole`: the args are `JSON.stringify`-embedded, and a label containing quotes or `</script>` stays a literal. Then add the three wrappers to `sidebar-debug-host.ts`. Verify the tests pass.
+- [x] 2.2 In a `DevtoolsShell` test (`tests/devtools-panel.spec.ts` or `tests/sidebar-app.spec.ts` with a fake host):
   - picking A then B calls `selectConsoleReference` once each
   - a refresh of B (same id through `onElementPicked`) does not call it again
   - `consoleSlots` maps the returned ids to N, skipping nulls
 
   Then implement in `watchSelected` (design D3). Verify the tests pass.
-- [ ] 2.3 Re-read slots after each tree snapshot load and when the panel becomes visible (D4). Unit test: a fake host returning new slots updates `consoleSlots` after `loadTree`. Verify the test passes.
+- [x] 2.3 Re-read slots after each tree snapshot load and when the panel becomes visible (D4). Unit test: a fake host returning new slots updates `consoleSlots` after `loadTree`. Verify the test passes.
 
 ## 3. Property rows: paths and the log action
 

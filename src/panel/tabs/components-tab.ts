@@ -110,6 +110,7 @@ export class ComponentsTab {
     this.error = null;
     this.looking = false;
     this.applySnapshot(result);
+    void this.shell?.refreshConsoleSlots();
   }
 
   private applySnapshot(snapshot: ComponentTreeSnapshot): void {

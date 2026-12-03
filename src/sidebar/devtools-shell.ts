@@ -17,7 +17,7 @@ import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, HookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -46,6 +46,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   hoverHighlight = true;
   themeSetting: ThemeSetting = 'auto';
   liveUpdatesNotice: string | null = null;
+  /** componentId -> N of the page global $auN */
+  consoleSlots: Record<string, number> = {};
 
   private watchedId: string | null = null;
   private announcePick = false;
@@ -64,6 +66,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly onStorage = (event: StorageEvent) => this.syncSetting(event.key);
   private readonly onSurfaceVisibility = (event: Event) => {
     if ((event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false) this.onSurfaceHidden();
+    else void this.refreshConsoleSlots();
   };
   // Capture phase, so Escape cancels the picker before any view's own Escape handling
   private readonly onShortcut = (event: KeyboardEvent) => {
@@ -325,6 +328,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   private async watchSelected(id: string | null): Promise<void> {
     if (this.watchedId && this.watchedId !== id) void this.debugHost.unwatchComponent(this.watchedId);
+    if (id && id !== this.watchedId) void this.debugHost.selectConsoleReference(id).then((slots) => this.applyConsoleSlots(slots));
     this.watchedId = id;
     this.liveUpdatesNotice = null;
     if (!id) return;
@@ -332,6 +336,19 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (this.watchedId !== id) return;
     if (watching) this.debugHost.stopPropertyWatching();
     else this.liveUpdatesNotice = LIVE_UPDATES_UNAVAILABLE;
+  }
+
+  async refreshConsoleSlots(): Promise<void> {
+    this.applyConsoleSlots(await this.debugHost.getConsoleReferences());
+  }
+
+  private applyConsoleSlots(slots: ConsoleSlots | HookCallError): void {
+    if (!Array.isArray(slots)) return;
+    const mapped: Record<string, number> = {};
+    slots.forEach((id, n) => {
+      if (id) mapped[id] = n;
+    });
+    this.consoleSlots = mapped;
   }
 
   onTreeChanged(listener: (payload: TreeChangedPayload) => void): () => void {
