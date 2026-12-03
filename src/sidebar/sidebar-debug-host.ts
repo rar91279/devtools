@@ -24,6 +24,7 @@ import {
   TemplateSnapshot,
   WatchOptions,
   PickedPayload,
+  RouteSourceTarget,
   SourceNavResult,
   isHookCallError,
   PerformanceTrackConfig,
@@ -98,6 +99,10 @@ const PICKER_START = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_
 // inspect() is the DevTools Command Line API, available to inspectedWindow.eval
 const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+
+// The page resolves the function; the eval only carries the route id and target as JSON
+const inspectRouteSource = (routeId: string, target?: RouteSourceTarget) =>
+  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.getRouteSource && h.getRouteSource(${JSON.stringify(routeId)}, ${JSON.stringify(target)}); if (!n) return false; if (typeof n !== 'function') return n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 export class SidebarDebugHost {
   consumer: DebugHostConsumer | null = null;
@@ -880,6 +885,10 @@ export class SidebarDebugHost {
 
   openInSources(componentId: string): Promise<SourceNavResult> {
     return this.navigate(inspectVia('getComponentType', componentId));
+  }
+
+  openRouteSource(routeId: string, target?: RouteSourceTarget): Promise<SourceNavResult> {
+    return this.navigate(inspectRouteSource(routeId, target));
   }
 
   private navigate(code: string): Promise<SourceNavResult> {

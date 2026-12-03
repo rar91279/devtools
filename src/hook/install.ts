@@ -6,7 +6,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
 import { createPerformanceTrack } from './performance-track';
-import type { ContentToPageMessage } from '../shared/types';
+import type { ContentToPageMessage, RouteSourceTarget } from '../shared/types';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
@@ -202,6 +202,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return result;
   };
 
+  const routerDeps: router.SnapshotDeps = {
+    controllers: () => collectTree(v2Roots(), getInstanceId).controllers,
+    getInstanceId,
+    sanitize: (value) => sanitizeForTransport(value),
+  };
   const hooks = {
     getApps: () => getApps(window, pre),
     setStreaming: (on: boolean) => {
@@ -240,12 +245,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUpdateCounts: updates.counts,
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
-    getRouterSnapshot: () =>
-      router.getRouterSnapshot(getAppRecords(window, pre), {
-        controllers: () => collectTree(v2Roots(), getInstanceId).controllers,
-        getInstanceId,
-        sanitize: (value) => sanitizeForTransport(value),
-      }),
+    getRouterSnapshot: () => router.getRouterSnapshot(getAppRecords(window, pre), routerDeps),
+    getRouteSource: (routeId: string, target?: RouteSourceTarget) => {
+      try {
+        return router.getRouteSource(getAppRecords(window, pre), routerDeps, routeId, target);
+      } catch (error) {
+        return { error: errorMessage(error) };
+      }
+    },
     routerLoad: (path: unknown) => router.routerLoad(getAppRecords(window, pre), path),
     listContainers: services.listContainers,
     listRegistrations: services.listRegistrations,

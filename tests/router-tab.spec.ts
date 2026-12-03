@@ -17,6 +17,8 @@ import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { defineElement } from './helpers';
 
+const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
+
 const node = (path: string, extra: Partial<RouteNodeInfo> = {}): RouteNodeInfo => ({
   id: `//${path}`,
   path,
@@ -28,6 +30,9 @@ const node = (path: string, extra: Partial<RouteNodeInfo> = {}): RouteNodeInfo =
   title: null,
   active: false,
   children: [],
+  config: { ...DEFAULT_CONFIG },
+  lazy: false,
+  hooks: [],
   ...extra,
 });
 
@@ -42,7 +47,7 @@ function snapshot(on: 'users' | 'about' | 'none' = 'users', extra: Partial<Route
   return {
     status: 'ok',
     current: { path, url: `/${path}`, title: 'Fixture' },
-    tree: { id: '/', path: '', finalPath: '', component: 'app', componentId: 'aui-1', params: {}, queryParams: {}, data: {}, title: null, active: true, children },
+    tree: { id: '/', path: '', finalPath: '', component: 'app', componentId: 'aui-1', params: {}, queryParams: {}, data: {}, title: null, active: true, children, config: { ...DEFAULT_CONFIG }, lazy: false, hooks: [] },
     isNavigating: false,
     ...extra,
   };

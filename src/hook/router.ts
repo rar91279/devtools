@@ -1,8 +1,8 @@
-import type { HookCallError, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
+import type { HookCallError, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { getByName } from './di';
 
-// Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, RouteNode fields, routeConfigContext.childRoutes
+// Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
 type Controller = any;
 
@@ -66,24 +66,130 @@ function isActiveEntry(entry: any, children: any[]): boolean {
   return children.some((child) => (component && child.component?.Type === component) || (Array.isArray(paths) && paths.includes(child.path)));
 }
 
-function inactiveNode(entry: any, parentId: string, sanitize: SnapshotDeps['sanitize']): RouteNodeInfo {
-  const resolved = typeof entry?.then !== 'function' && entry && 'component' in entry;
-  const path = resolved ? attempt(() => entry.path[0] ?? '', '') : LAZY;
-  return {
+const HOOK_NAMES: RouteHookName[] = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
+const NOT_LOADED = 'Component is not loaded yet';
+
+interface HookSlot { info: RouteHookInfo; holder: any }
+interface RouteSource { loaded: boolean; redirect: boolean; Type: Function | null; slots: HookSlot[] | null; fallback: unknown }
+type Sources = Map<string, RouteSource>;
+
+interface DetailSource {
+  config: () => any;
+  lazy: boolean;
+  loaded: boolean;
+  Type: () => Function | null;
+  owner: string;
+  lookup: any;
+}
+
+const isPromise = (value: any): boolean => typeof value?.then === 'function';
+const fnLabel = (fn: Function): string => (fn.name ? `ƒ ${fn.name}` : 'ƒ');
+const pathsOf = (entry: any): string[] => (Array.isArray(entry?.path) ? entry.path : typeof entry?.path === 'string' ? [entry.path] : []);
+const typeOf = (component: any): Function | null => (typeof component === 'function' ? component : (component?.Type ?? null));
+// LazyRoute (unreleased after rc.2) has a path but no component member until its factory resolves
+const isUnloaded = (entry: any): boolean => !!entry && !isPromise(entry) && !('component' in entry) && Array.isArray(entry.path);
+
+// config.routes keeps the entries as written, so the lazy fact survives the router replacing a LazyRoute
+function rawEntry(raws: any[], path: string): any {
+  return raws.find((raw) => raw && typeof raw === 'object' && !isPromise(raw) && pathsOf(raw).includes(path));
+}
+
+function isLazyRaw(raw: any): boolean {
+  const component = raw?.component;
+  return isPromise(component) || (typeof component === 'function' && componentName(component) === null);
+}
+
+function configInfo(cfg: any, path: string, router: Router): RouteConfigInfo {
+  const plan = cfg?.transitionPlan ?? router.options?.transitionPlan ?? 'replace';
+  const info: RouteConfigInfo = {
+    viewport: cfg?.viewport || 'default',
+    transitionPlan: typeof plan === 'function' ? 'ƒ' : String(plan),
+    caseSensitive: !!cfg?.caseSensitive,
+    nav: cfg?.nav ?? true,
+  };
+  if (cfg?.id != null && String(cfg.id) !== path) info.id = String(cfg.id);
+  if (cfg?.redirectTo != null) info.redirectTo = String(cfg.redirectTo);
+  if (cfg?.fallback != null) info.fallback = typeof cfg.fallback === 'function' ? fnLabel(cfg.fallback) : String(cfg.fallback);
+  return info;
+}
+
+function hookSlots(Type: Function | null, owner: string, lookup: any): HookSlot[] {
+  const proto = Type?.prototype;
+  const own = HOOK_NAMES.filter((name) => typeof proto?.[name] === 'function').map((name) => ({ info: { name, owner, source: 'component' as const }, holder: proto }));
+  const lifecycle = HOOK_NAMES.flatMap((name) =>
+    ((lookup?.[name] ?? []) as any[]).map((entry) => ({ info: { name, owner: String(entry.instance?.constructor?.name ?? '?'), source: 'lifecycle' as const }, holder: entry.instance })),
+  );
+  return [...own, ...lifecycle];
+}
+
+type BaseInfo = Omit<RouteNodeInfo, 'config' | 'lazy' | 'hooks'>;
+
+function withDetails(base: BaseInfo, src: DetailSource, router: Router, sources?: Sources): RouteNodeInfo {
+  const node = base as RouteNodeInfo;
+  let cfg: any;
+  try {
+    cfg = src.config();
+    node.config = configInfo(cfg, base.path, router);
+  } catch (error) {
+    node.configError = errorOf(error);
+    node.config = configInfo(undefined, base.path, router);
+  }
+  node.lazy = src.lazy;
+  const redirect = node.config.redirectTo !== undefined;
+  let slots: HookSlot[] | null = null;
+  let Type: Function | null = null;
+  if (src.loaded && !redirect) {
+    try {
+      Type = src.Type();
+      slots = hookSlots(Type, src.owner, src.lookup);
+    } catch (error) {
+      node.hooksError = errorOf(error);
+      slots = [];
+    }
+  } else if (redirect) slots = [];
+  node.hooks = slots && slots.map((slot) => slot.info);
+  sources?.set(base.id, { loaded: src.loaded, redirect, Type, slots, fallback: attempt(() => cfg?.fallback, null) });
+  return node;
+}
+
+function inactiveNode(entry: any, parentId: string, scope: { raws: any[]; lookup: any }, deps: SnapshotDeps, router: Router, sources?: Sources): RouteNodeInfo {
+  const pending = isPromise(entry);
+  const unloaded = isUnloaded(entry);
+  const resolved = !pending && !unloaded && !!entry && 'component' in entry;
+  const path = resolved || unloaded ? attempt(() => entry.path[0] ?? '', '') : LAZY;
+  const raw = pending ? undefined : rawEntry(scope.raws, path);
+  const component = resolved ? attempt(() => entry.component, null) : null;
+  const described = resolved || unloaded;
+  const base: BaseInfo = {
     id: `${parentId}/${path}`,
     path,
     finalPath: '',
-    component: resolved ? componentName(attempt(() => entry.component, null)) : null,
+    component: componentName(component),
     params: {},
     queryParams: {},
-    data: resolved ? sanitize(entry.data ?? {}) : {},
-    title: resolved && typeof entry.title === 'string' ? entry.title : null,
+    data: described ? deps.sanitize(entry.data ?? {}) : {},
+    title: described && typeof entry.title === 'string' ? entry.title : null,
     active: false,
     children: [],
   };
+  const lazyConfig = () => ({ ...raw, id: entry.id, nav: entry.nav });
+  return withDetails(
+    base,
+    {
+      config: () => (resolved ? entry : unloaded ? lazyConfig() : undefined),
+      lazy: pending || unloaded || isLazyRaw(raw),
+      loaded: resolved,
+      Type: () => typeOf(component),
+      owner: componentName(component) ?? String(component?.name ?? '?'),
+      // shortcut: inactive routes see the parent's lookup, so component-local @lifecycleHooks show only once the route renders
+      lookup: scope.lookup,
+    },
+    router,
+    sources,
+  );
 }
 
-function componentIds(deps: SnapshotDeps): (node: any) => string | undefined {
+function controllers(deps: SnapshotDeps): (node: any) => Controller | undefined {
   const byDefinition = new Map<unknown, Controller[]>();
   for (const controller of deps.controllers()) {
     if (controller.vmKind !== 'customElement') continue;
@@ -91,10 +197,7 @@ function componentIds(deps: SnapshotDeps): (node: any) => string | undefined {
     list.push(controller);
     byDefinition.set(controller.definition, list);
   }
-  return (node) => {
-    const match = byDefinition.get(node.component)?.find((c) => getByName(c.container, 'IRouteContext') === node.context);
-    return match ? deps.getInstanceId(match) : undefined;
-  };
+  return (node) => byDefinition.get(node.component)?.find((c) => getByName(c.container, 'IRouteContext') === node.context);
 }
 
 function currentOf(router: Router, container: any, win: any): RouterSnapshot['current'] {
@@ -104,16 +207,19 @@ function currentOf(router: Router, container: any, win: any): RouterSnapshot['cu
   return { path: router.currentTr.finalInstructions.toPath(), url: pathname + search + hash, title: win.document.title || null };
 }
 
-export function buildSnapshot(router: Router, container: any, deps: SnapshotDeps): RouterSnapshot {
-  const idOf = componentIds(deps);
-  const walk = (node: any, parentId: string): RouteNodeInfo => {
+function buildTree(router: Router, deps: SnapshotDeps, sources?: Sources): RouteNodeInfo {
+  const controllerOf = controllers(deps);
+  const walk = (node: any, parentId: string, parent: { raws: any[]; lookup: any }): RouteNodeInfo => {
     const id = `${parentId}/${node.path}`;
     const active = node.children ?? [];
+    const configContext = node.context?.routeConfigContext;
     // shortcut: inactive routes only one level below active nodes; walk RouteConfig.routes for deeper ones
-    const configured = node.context?.routeConfigContext?.childRoutes ?? [];
-    const componentId = idOf(node);
+    const configured = configContext?.childRoutes ?? [];
+    const controller = controllerOf(node);
+    const componentId = controller ? deps.getInstanceId(controller) : undefined;
     const params = stringRecord(node.params);
-    return {
+    const scope = { raws: attempt(() => [...(configContext?.config?.routes ?? [])], []), lookup: attempt(() => controller?.lifecycleHooks, undefined) ?? parent.lookup };
+    const base: BaseInfo = {
       id,
       ...(componentId ? { componentId } : {}),
       path: node.path,
@@ -125,17 +231,55 @@ export function buildSnapshot(router: Router, container: any, deps: SnapshotDeps
       title: titleOf(node),
       active: true,
       children: [
-        ...active.map((child: any) => walk(child, id)),
-        ...configured.filter((entry: any) => !isActiveEntry(entry, active)).map((entry: any) => inactiveNode(entry, id, deps.sanitize)),
+        ...active.map((child: any) => walk(child, id, scope)),
+        ...configured.filter((entry: any) => !isActiveEntry(entry, active)).map((entry: any) => inactiveNode(entry, id, scope, deps, router, sources)),
       ],
     };
+    return withDetails(
+      base,
+      {
+        config: () => configContext?.config,
+        lazy: isLazyRaw(rawEntry(parent.raws, node.path)),
+        loaded: true,
+        Type: () => typeOf(node.component),
+        owner: String(node.component?.name ?? '?'),
+        lookup: scope.lookup,
+      },
+      router,
+      sources,
+    );
   };
+  return walk(router.routeTree.root, '', { raws: [], lookup: undefined });
+}
+
+export function buildSnapshot(router: Router, container: any, deps: SnapshotDeps): RouterSnapshot {
   return {
     status: 'ok',
     current: currentOf(router, container, deps.win ?? globalThis.window),
-    tree: walk(router.routeTree.root, ''),
+    tree: buildTree(router, deps),
     isNavigating: !!router.isNavigating,
   };
+}
+
+// Page-only, for inspect(): resolves from the same walk so hook indexes match the snapshot, and never resolves a lazy route
+export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId: unknown, target?: unknown): Function | HookCallError {
+  try {
+    const found = findRouter(records);
+    if ('status' in found) return { error: 'No router found' };
+    const sources: Sources = new Map();
+    buildTree(found.router, deps, sources);
+    const source = sources.get(String(routeId));
+    if (!source) return { error: `Route ${String(routeId)} not found` };
+    if (source.redirect) return { error: 'Redirect routes have no component' };
+    if (!source.loaded) return { error: NOT_LOADED };
+    if (target === 'fallback') return typeof source.fallback === 'function' ? source.fallback : { error: 'Fallback is not a function' };
+    if (target == null) return source.Type ?? { error: 'Component class not found' };
+    const slot = typeof target === 'number' ? source.slots?.[target] : undefined;
+    const fn = slot?.holder?.[slot.info.name];
+    return typeof fn === 'function' ? fn : { error: `Hook ${String(target)} not found` };
+  } catch (error) {
+    return { error: errorOf(error) };
+  }
 }
 
 export function getRouterSnapshot(records: AppRecord[], deps: SnapshotDeps): RouterSnapshot | HookCallError {

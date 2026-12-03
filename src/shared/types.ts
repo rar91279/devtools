@@ -153,6 +153,7 @@ export interface AureliaHooks {
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
+  getRouteSource?: (routeId: string, target?: RouteSourceTarget) => Function | HookCallError;
 }
 
 type DefaultPayload = {
@@ -495,6 +496,7 @@ export interface RouteNodeInfo {
   path: string; finalPath: string; component: string | null;
   params: Record<string, string>; queryParams: Record<string, string>;
   data: unknown; title: string | null; active: boolean; children: RouteNodeInfo[];
+  config: RouteConfigInfo; lazy: boolean; hooks: RouteHookInfo[] | null; configError?: string; hooksError?: string;
 }
 export interface RouterSnapshot {
   status: 'ok' | 'no-router' | 'unsupported';
@@ -502,6 +504,11 @@ export interface RouterSnapshot {
   tree: RouteNodeInfo | null;
   isNavigating: boolean;
 }
+// router-route-details
+export interface RouteConfigInfo { viewport: string; transitionPlan: string; caseSensitive: boolean; nav: boolean; id?: string; redirectTo?: string; fallback?: string }
+export type RouteHookName = 'canLoad' | 'loading' | 'loaded' | 'canUnload' | 'unloading';
+export interface RouteHookInfo { name: RouteHookName; owner: string; source: 'component' | 'lifecycle' }
+export type RouteSourceTarget = number | 'fallback';
 export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string }
 
 // services-tab
