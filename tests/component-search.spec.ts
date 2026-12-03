@@ -74,10 +74,13 @@ describe('ComponentSearch', () => {
     expect(app.isSearchOpen).toBe(false);
   });
 
-  it('Escape clears the search', () => {
+  it('Escape closes the listbox first, then clears the search', () => {
     app.searchQuery = 'x';
     app.searchResults = [{ key: 'a', name: 'a', type: 'custom-element' }];
     app.isSearchOpen = true;
+    app.onSearchKeydown({ key: 'Escape', preventDefault: mock() } as any);
+    expect(app.isSearchOpen).toBe(false);
+    expect(app.searchQuery).toBe('x');
     app.onSearchKeydown({ key: 'Escape', preventDefault: mock() } as any);
     expect(app.searchQuery).toBe('');
     expect(app.searchResults).toEqual([]);
@@ -104,5 +107,52 @@ describe('ComponentSearch', () => {
   it('setActiveSearchIndex updates the highlighted row', () => {
     app.setActiveSearchIndex(2);
     expect(app.activeSearchIndex).toBe(2);
+  });
+});
+
+describe('ComponentSearch combobox (rendered)', () => {
+  it('exposes the combobox pattern and moves the active descendant with ArrowDown', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { IPlatform, PLATFORM } = await import('aurelia');
+    const { defineElement } = await import('./helpers');
+    const element = await defineElement('component-search', ComponentSearch, 'src/sidebar/components/component-search.html');
+    const host = {
+      searchComponents: mock().mockResolvedValue([
+        { key: 'aui-1', name: 'user-card', type: 'custom-element' },
+        { key: 'aui-2', name: 'user-card', type: 'custom-element' },
+      ]),
+      selectComponentByKey: mock(),
+    };
+    const { appHost, startPromise, tearDown } = createFixture('<component-search></component-search>', class {}, [
+      element,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    document.body.appendChild(appHost);
+    const input = appHost.querySelector('input')!;
+    expect(input.getAttribute('role')).toBe('combobox');
+    expect(input.getAttribute('aria-autocomplete')).toBe('list');
+
+    input.focus();
+    input.value = 'user';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await flush();
+    await tasksSettled();
+    const listbox = appHost.querySelector('[role="listbox"]')!;
+    expect(input.getAttribute('aria-controls')).toBe(listbox.id);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    await tasksSettled();
+    const active = input.getAttribute('aria-activedescendant')!;
+    expect(active).toBe('search-opt-aui-2');
+    expect(appHost.querySelector(`#${active}`)!.getAttribute('role')).toBe('option');
+    expect(document.activeElement).toBe(input);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(host.selectComponentByKey.mock.calls).toEqual([['aui-2']]);
+    await tearDown();
   });
 });
