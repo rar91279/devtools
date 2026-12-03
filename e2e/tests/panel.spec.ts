@@ -27,14 +27,19 @@ function setPanel(page: Page, state: Record<string, unknown>) {
 async function detect(page: Page, withSelection = false) {
   await setPanel(page, { detectionState: 'detected', ...(withSelection ? { selectedElement: component } : {}) });
   await page.waitForSelector('components-tab', { state: 'attached' });
-  await page.evaluate(() => {
+  await setTree(page, [node('aui-1', 'my-app', [node('aui-3', 'user-card')])]);
+}
+
+const node = (componentId: string, name: string, children: unknown[] = [], kind = 'custom-element') =>
+  ({ componentId, name, kind, containerless: false, inShadowRoot: false, appIndex: 0, children });
+
+// panel.html has no inspected window, so the tab's debug host gets a fixed snapshot
+async function setTree(page: Page, apps: unknown[]) {
+  await page.evaluate(async (roots) => {
     const tab = (document.querySelector('components-tab') as any).$au['au:resource:custom-element'].viewModel;
-    tab.componentTree = [
-      { key: 'aui-1', name: 'my-app', tagName: 'my-app', type: 'custom-element', hasChildren: true, childCount: 1, children: [
-        { key: 'aui-3', name: 'user-card', tagName: 'user-card', type: 'custom-element', hasChildren: false, childCount: 0 },
-      ] },
-    ];
-  });
+    tab.debugHost.getComponentTreeV2 = async () => ({ version: 2, apps: roots, generatedAt: 0 });
+    await tab.loadComponentTree();
+  }, apps);
   await page.waitForTimeout(100);
 }
 
@@ -405,12 +410,10 @@ test.describe('Aurelia panel shell acceptance', () => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await detect(page);
-    await page.evaluate(() => {
-      (document.querySelector('components-tab') as any).$au['au:resource:custom-element'].viewModel.componentTree = [];
-    });
+    await setTree(page, []);
 
-    await expect(componentsPanel(page).getByText('No components rendered yet.')).toBeVisible();
-    await expect(page.getByRole('tree')).toHaveCount(0);
+    await expect(componentsPanel(page).getByText('No components found in this app.')).toBeVisible();
+    await expect(page.getByRole('tree')).toBeHidden();
     await page.close();
   });
 
@@ -421,9 +424,8 @@ test.describe('Aurelia panel shell acceptance', () => {
     for (const theme of ['light', 'dark']) {
       await page.evaluate((cls) => {
         document.documentElement.className = cls;
-        const tab = (document.querySelector('components-tab') as any).$au['au:resource:custom-element'].viewModel;
-        tab.componentTree = [{ key: 'attr-1', name: 'tooltip', tagName: 'div', type: 'custom-attribute', hasChildren: false, childCount: 0 }];
       }, theme);
+      await setTree(page, [node('attr-1', 'tooltip', [], 'custom-attribute')]);
       const row = page.getByRole('treeitem', { name: /tooltip/ });
       await row.click();
       await expect(row).toHaveAttribute('aria-selected', 'true');

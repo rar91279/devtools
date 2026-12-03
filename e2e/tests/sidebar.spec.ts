@@ -93,6 +93,31 @@ test.describe('Sidebar Panel', () => {
     await page.close();
   });
 
+  test('sidebar search is a combobox with an active descendant', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
+    await page.waitForSelector('sidebar-app', { timeout: 10000 });
+    await page.evaluate(() => {
+      const app = (document.querySelector('sidebar-app') as any).$au['au:resource:custom-element'].viewModel;
+      app.debugHost.searchComponents = async () => [
+        { key: 'aui-1', name: 'user-card', type: 'custom-element' },
+        { key: 'aui-2', name: 'user-card', type: 'custom-element' },
+      ];
+      app.detectionState = 'detected';
+    });
+
+    const input = page.getByRole('combobox', { name: 'Find component' });
+    await input.fill('user');
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await input.press('ArrowDown');
+
+    await expect(input).toBeFocused();
+    const active = await input.getAttribute('aria-activedescendant');
+    expect(active).toBe('search-opt-aui-2');
+    await expect(page.locator(`#${active}`)).toHaveAttribute('role', 'option');
+    await page.close();
+  });
+
   test('sidebar shows empty state when no element selected', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
