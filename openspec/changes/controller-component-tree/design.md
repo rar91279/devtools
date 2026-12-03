@@ -103,3 +103,13 @@ Additive. The old sidebar tree path (`getComponentTree`) keeps working until the
 - UX §8.2: the "Show template controllers" setting is deferred until users give feedback.
 - Virtualisation for trees over 500 rows (roadmap "Rejected or deferred"): follow-up of this change. Trigger: the 1,000-controller perf smoke (task 2.5) or user reports of slow scrolling. `tree-view` already renders a flat row list, so a windowed `repeat` can replace it without changing the row model.
 - UX §8.3: v1 copy is limited to the existing "Live updates unavailable" line. This needs Architect confirmation, and confirming it does not change the specs.
+
+## Implementation notes
+
+- D0 size flush: the 50-event flush runs on a 0 ms timer instead of inside `emit`, so a synchronous burst still queues and can overflow the 500-event ring (the "501 events before a flush" scenario). Latency is unchanged in practice.
+- D0 visibility: `devtools.ts` evaluates `hook.setStreaming(<JSON>)` itself instead of going through a `SidebarDebugHost` instance, because `devtools.js` is a classic script that may only import types.
+- D5 debounce: the first mutation starts a 100 ms timer and later mutations inside that window join it (leading-edge window, not trailing reset), which keeps the 300 ms budget under constant DOM churn.
+- D8 routing: `DevtoolsShell.onHookEvents` routes `property-changed` to the selected component's rows and `tree-changed` to listeners registered with `onTreeChanged` (the Components tab).
+- Inspector polling fallback: the notice line renders at the top of the inspector sections rather than under the Properties header, so it also shows for components that only have bindables. "No timers while hidden" relies on the existing `SidebarDebugHost.setActive` poll pause.
+- Selection does not keep its viewport position on sibling insertion beyond what the keyed `repeat` gives; no scroll anchoring code was added.
+- Task 7.2's rendered test lives in `tests/component-search.spec.ts`, because the sidebar search is the extracted `component-search` element.

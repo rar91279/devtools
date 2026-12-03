@@ -53,4 +53,4 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 8. Integration
 
-- [ ] 8.1 Run `bun test` (≥ 244 + new tests green), `bun run build`, and the Playwright suite; verify all green and walk the architecture §10 drift checklist for the touched files
+- [x] 8.1 Run `bun test` (≥ 244 + new tests green), `bun run build`, and the Playwright suite; verify all green and walk the architecture §10 drift checklist for the touched files

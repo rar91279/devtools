@@ -276,6 +276,14 @@ Stable selectors, no screenshots:
 - Sidebar: search input has `role=combobox`; after ArrowDown `aria-activedescendant` equals the id of an element with `role=option`.
 - Keyboard: Down/Up/Right/Left/Home/End/type-ahead each asserted via `document.activeElement.id`.
 
+Manual checklist (real DevTools on the fixture app; the DevTools-to-page wiring cannot run in Playwright):
+- [ ] Select the first `counter` in the Components tab and click its `+` button on the page: the inspector's `value` updates within 500 ms without pressing refresh.
+- [ ] Edit `value` in the inspector (Enter, type, Enter): the counter on the page shows the new number.
+- [ ] Click "Toggle Panel" on the page: the `toggled-panel` row under `if` disappears, and reappears on the next click.
+- [ ] Select the same `counter` in the Elements panel: the Elements sidebar inspector also updates live when `+` is clicked.
+- [ ] Open DevTools on a second tab with the fixture: clicking `+` in the first tab changes nothing in the second tab's DevTools.
+- [ ] With the Aurelia panel and the Elements sidebar both open, switch away from the Aurelia panel: the sidebar keeps updating live.
+
 ## 8. Open questions
 
 1. Should arrow-focus also select after a short idle (e.g. 300ms) like the Elements panel? Proposal: no for now; revisit with the overlay change, which gives focus a visible effect on the page.
