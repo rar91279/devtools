@@ -1,0 +1,61 @@
+# component-inspector Specification
+
+## Purpose
+
+Defines the single component inspector element that every DevTools surface renders, so the Elements sidebar and the Aurelia panel show the same sections with the same behavior.
+
+## Requirements
+
+### Requirement: One inspector element on every surface
+The extension SHALL render the component inspector as one custom element, `<inspector-view>`, in both `sidebar.html` and `panel.html`; neither surface SHALL contain its own copy of the inspector sections markup.
+
+#### Scenario: Same tag on both pages
+- **WHEN** Playwright loads `sidebar.html` and `panel.html` (Components tab) with detection state "detected" and a selected component
+- **THEN** `page.locator('inspector-view')` has a count of at least 1 on both pages
+
+#### Scenario: Same sections on both pages
+- **WHEN** the same component info is set on both pages
+- **THEN** both render the same section header labels in the same order
+
+### Requirement: Inspector sections
+The inspector SHALL keep today's component sections (Bindables, Properties, Context, Controller, Custom attributes, Lifecycle, Computed, Dependencies, Route, Slots, Template, Evaluate) with their `aria-expanded` headers, counts, editing and expression evaluation, and SHALL render all key/value lists through `<property-list>`.
+
+#### Scenario: Section toggle
+- **WHEN** the user focuses a section header in the inspector and presses Space
+- **THEN** the section body becomes visible and the header has `aria-expanded="true"`
+
+#### Scenario: Existing inspector unit tests
+- **WHEN** the unit suite runs
+- **THEN** the inspector behaviors previously covered in `sidebar-app.spec.ts` pass against the inspector element
+
+### Requirement: Timeline is not part of the inspector
+The inspector SHALL NOT render the per-component Timeline section; event timelines belong to the panel's Timeline tab.
+
+#### Scenario: No timeline section
+- **WHEN** a component is selected on either surface
+- **THEN** no section header named "Timeline" exists inside `inspector-view`
+
+### Requirement: Shared section expansion state
+Section expanded/collapsed state SHALL be stored under the existing `au-devtools.sections` key and SHALL be shared by both surfaces.
+
+#### Scenario: Expansion carries across surfaces
+- **WHEN** the user collapses Bindables in the panel and then opens `sidebar.html`
+- **THEN** Bindables is collapsed in the sidebar
+
+### Requirement: Compact header actions
+When the inspector is narrower than 260px (sidebar) or the panel is narrower than 400px, the header actions SHALL collapse into one labelled overflow menu button.
+
+#### Scenario: Actions collapse at 200px
+- **WHEN** `sidebar.html` is shown at 200px wide with a selected component
+- **THEN** the inspector header shows one "More actions" button instead of the separate action buttons, and its menu contains the same actions
+
+### Requirement: Selection updates the inspector
+Selecting a component (tree row in the panel, Elements `$0` or search result in either surface) SHALL show that component in the inspector, with a breadcrumb in the panel whose last crumb has `aria-current="true"`.
+
+#### Scenario: Tree selection in the panel
+- **WHEN** the user presses Enter on a tree row in the Components tab
+- **THEN** the inspector header shows that component's name and the last breadcrumb crumb has `aria-current="true"`
+
+#### Scenario: Empty selection
+- **WHEN** detection is "detected" and no component is selected
+- **THEN** the inspector area shows the empty notice "Select a component in the tree or pick one on the page."

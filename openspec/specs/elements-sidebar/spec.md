@@ -1,0 +1,44 @@
+# elements-sidebar Specification
+
+## Purpose
+
+Defines the Elements-panel sidebar as a narrow quick inspector for the selected element (`$0`) that hands global features off to the Aurelia panel.
+
+## Requirements
+
+### Requirement: Quick inspector only
+The Elements sidebar SHALL render its toolbar (picker, search, follow-selection toggle), the shared inspector and state notices, and SHALL NOT render the component tree block or any timeline.
+
+#### Scenario: No tree or timeline in the sidebar
+- **WHEN** `sidebar.html` loads with detection state "detected" and a component tree in the view-model
+- **THEN** the page has no `role=tree` element, no "Components" tree header and no element whose text is "Timeline"
+- **AND** the page has an `inspector-view` element
+
+### Requirement: Open in Aurelia panel link
+The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends an open-panel request for the inspected tab, including the selected component id when one is selected.
+
+#### Scenario: Link is visible and focusable
+- **WHEN** `sidebar.html` is detected and shown at 200px wide
+- **THEN** `getByRole('link', { name: 'Open in Aurelia panel' })` is visible and keyboard focusable
+
+#### Scenario: Link sends the request
+- **WHEN** the user activates the link with a component selected (unit test with a `chrome` mock)
+- **THEN** one runtime message `{ type: 'au-devtools:open-panel', tabId, componentId }` is sent with the inspected tab id
+
+#### Scenario: Fallback without panel.show
+- **WHEN** the open-panel request reports that the panel was not shown (no `panel.show` support)
+- **THEN** after activation the link text changes to "Switch to the Aurelia tab" and the live region announces "Switch to the Aurelia tab to see the component"
+
+### Requirement: Fits 200px without horizontal scroll
+At 200px width every sidebar row SHALL fit its container (shrinking inputs, ellipsizing names and values with the full text in `title`) so that no scroller overflows horizontally, without relying on `overflow-x: hidden` on the body.
+
+#### Scenario: No horizontal overflow at 200px
+- **WHEN** `sidebar.html` is set to a 200px wide viewport with a selected component that has long names and values
+- **THEN** for `document.scrollingElement` and every element with `overflow` auto or scroll, `scrollWidth <= clientWidth`
+
+### Requirement: Follow-selection toggle stays in the toolbar
+The sidebar SHALL keep its toolbar follow-selection toggle, reading and writing the same stored setting as the settings dialog.
+
+#### Scenario: Toggle and setting agree
+- **WHEN** the user turns follow selection off in the sidebar toolbar
+- **THEN** the panel's settings dialog shows "Follow Elements selection" unchecked

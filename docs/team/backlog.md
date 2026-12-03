@@ -31,3 +31,9 @@ from and why it was not done in that iteration.
   `e2e/tests/*.spec.ts` is never linted (Playwright still transpiles and runs it
   cleanly). Reason: tooling chore, not a feature blocker. Extending the lint
   scope may surface existing warnings, which would then need fixing.
+- **Manual check in real Chrome** (task 10.3). Load `dist` unpacked and
+  confirm: the Aurelia panel appears, the sidebar "Open in Aurelia panel" link
+  switches panels on Chrome 140+ or shows the fallback, the theme follows
+  DevTools, and the hook gets injected when only the panel is opened. Reason:
+  needs a person driving a real DevTools window; each check is covered by unit
+  or Playwright tests against extension pages.

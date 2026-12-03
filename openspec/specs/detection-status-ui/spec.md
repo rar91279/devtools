@@ -48,11 +48,11 @@ The "Looking for Aurelia…" notice SHALL become visible only when the state is 
 - **THEN** the detecting notice is rendered
 
 ### Requirement: Detection changes are announced once through one live region
-All detection notices SHALL be rendered inside a single element with `aria-live="polite"` that stays in the DOM in every state. A state SHALL be announced once when it changes, not on every poll. `role="alert"` SHALL be used only for the extension-reloaded notice and section errors.
+Detection changes SHALL be announced through the single shell-owned `role="status"` `aria-live="polite"` region (ui-states "Single polite live region"), which stays in the DOM in every state. The detection notices themselves SHALL NOT carry `aria-live`. A state SHALL be announced once when it changes, not on every poll. `role="alert"` SHALL be used only for the extension-reloaded notice and section errors.
 
 #### Scenario: Live region persists
 - **WHEN** the state changes from `checking` to `detected`
-- **THEN** the same `aria-live="polite"` element is present before and after the change
+- **THEN** the same `role="status"` `aria-live="polite"` element is present before and after the change, and the notice elements have no `aria-live` attribute
 
 #### Scenario: No alert role on non-errors
 - **WHEN** the sidebar shows variant A, variant B or disabled

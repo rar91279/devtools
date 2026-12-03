@@ -1,0 +1,52 @@
+# ui-theme Specification
+
+## Purpose
+
+Defines the shared design tokens, how the light or dark theme is chosen, and the contrast rules every DevTools surface must meet.
+
+## Requirements
+
+### Requirement: One shared token stylesheet
+Both surfaces SHALL take all colours from one token stylesheet with light values on `:root` and a single dark block on `:root.dark`; there SHALL be no second copy of the dark values (for example inside a `prefers-color-scheme` media block).
+
+#### Scenario: Dark block defined once
+- **WHEN** the token stylesheet is parsed in a unit test
+- **THEN** each dark token value is declared in exactly one rule, `:root.dark`, and no `@media (prefers-color-scheme: dark)` rule declares tokens
+
+#### Scenario: Both pages use the tokens
+- **WHEN** `sidebar.html` and `panel.html` load with `.dark` on `<html>`
+- **THEN** the computed `--bg` and `--text` of both pages are equal
+
+### Requirement: Theme resolution
+The theme class on `<html>` SHALL be chosen in this order: the theme setting when it is Light or Dark; otherwise the DevTools theme name; otherwise the OS `prefers-color-scheme`, updated live when it changes.
+
+#### Scenario: Setting wins
+- **WHEN** the theme setting is "light" and the DevTools theme is "dark"
+- **THEN** `<html>` has class `light` and not `dark`
+
+#### Scenario: Auto follows DevTools, then OS
+- **WHEN** the theme setting is "auto" and the DevTools theme is unavailable and `matchMedia('(prefers-color-scheme: dark)')` matches
+- **THEN** `<html>` has class `dark`
+- **AND** when the media query change event reports light, `<html>` switches to `light`
+
+### Requirement: Text contrast meets WCAG AA
+In both themes every text token (`--text`, `--text-muted`, `--text-faint`, `--accent-text`, `--danger`, `--ok`) SHALL have a contrast ratio of at least 4.5:1 against `--bg`, `--bg-toolbar` and `--bg-inset`; `--text` SHALL reach 4.5:1 on the selected-row background composited over `--bg`, and `--on-accent` on `--accent`.
+
+#### Scenario: Token contrast unit test
+- **WHEN** the unit token test parses the stylesheet, resolves light and dark values and alpha-composites translucent backgrounds over `--bg`
+- **THEN** every listed pair has a ratio >= 4.5 in both themes
+
+#### Scenario: Faint text fixed
+- **WHEN** the test reads `--text-faint`
+- **THEN** it is `#6b7075` in light and `#8f949a` in dark, and both pass against `--bg-toolbar`
+
+### Requirement: High-emphasis text on selected and pressed states
+Secondary text inside selected rows and labels of pressed toolbar buttons SHALL use the primary text colour, because muted and faint tokens fall below 4.5:1 on those backgrounds.
+
+#### Scenario: Selected row secondary text
+- **WHEN** a tree row is selected in either theme
+- **THEN** the computed colour of its secondary text equals the computed `--text`
+
+#### Scenario: Pressed toolbar button
+- **WHEN** a toolbar toggle has `aria-pressed="true"`
+- **THEN** its computed text colour equals the computed `--text`
