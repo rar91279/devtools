@@ -122,4 +122,89 @@ test.describe('Router tab', () => {
       await panel.close();
     });
   }
+
+  test('7: keyboard navigation keeps one tab stop in the route tree', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
+    const labels = await tree(panel).getByRole('treeitem').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+    const focused = () => panel.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+    const tabStops = tree(panel).locator('[role="treeitem"][tabindex="0"]');
+    await tabStops.focus();
+    const before = await focused();
+    await panel.keyboard.press('ArrowDown');
+    await expect.poll(focused).not.toBe(before);
+    await expect(tabStops).toHaveCount(1);
+    await panel.keyboard.press('End');
+    await expect.poll(focused).toBe(labels[labels.length - 1]);
+    await expect(tabStops).toHaveCount(1);
+    await panel.keyboard.press('Home');
+    await expect.poll(focused).toBe(labels[0]);
+    await expect(tabStops).toHaveCount(1);
+    await app.close();
+    await panel.close();
+  });
+
+  test('8: inactive route, read-only detail, stale selection and Select current route', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await route(panel, 'about').click();
+    const select = routerTab(panel).getByRole('button', { name: 'Select in Components' });
+    await expect(select).toHaveAttribute('aria-disabled', 'true');
+    await expect(select).toHaveAttribute('title', 'Route is not active');
+
+    await route(panel, 'users/:id').click();
+    const detail = routerTab(panel).locator('.router-detail');
+    const region = (name: string) => detail.getByRole('region', { name, exact: true });
+    await expect(region('Params')).toContainText('"1"');
+    await expect(detail.locator('input, textarea, select, [contenteditable="true"]')).toHaveCount(0);
+
+    await clickInPage(app, 'a.nav-about');
+    await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location');
+    await expect(detail).toContainText('Route is no longer active');
+    await expect(region('Params')).toContainText('"1"');
+    await routerTab(panel).getByRole('button', { name: 'Select current route' }).click();
+    await expect(route(panel, 'about')).toHaveAttribute('aria-selected', 'true');
+    await expect(detail).not.toContainText('Route is no longer active');
+    await expect(region('Route')).toContainText('about');
+    await app.close();
+    await panel.close();
+  });
+
+  test('9: an empty input disables Go and a cancelled navigation shows a muted line', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/', tab: 'router' });
+    const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
+    const go = routerTab(panel).getByRole('button', { name: 'Go', exact: true });
+    const line = routerTab(panel).locator('.navigate-result');
+    await expect(go).toBeDisabled();
+    await input.fill('   ');
+    await expect(go).toBeDisabled();
+    await input.press('Enter');
+    await expect(line).toHaveCount(0);
+    await expect(app).toHaveURL(/:4173\/$/);
+
+    await input.fill('/nope');
+    await go.click();
+    await expect(line).toHaveText('Navigation to /nope was cancelled');
+    await expect(line).not.toHaveAttribute('role', 'alert');
+    await app.close();
+    await panel.close();
+  });
+
+  test('10: empty history text and the navigating indicator', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/', tab: 'router' });
+    await expect(tree(panel)).toBeVisible();
+    await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
+    await expect(routerTab(panel)).toContainText('No navigations yet. Navigate in the page or use the Navigate field.');
+
+    await panel.evaluate(async () => {
+      const host = (window as any).__vm.debugHost;
+      const real = host.getRouterSnapshot;
+      host.getRouterSnapshot = async () => ({ ...(await real()), isNavigating: true });
+      const tab = (document.querySelector('router-tab') as any).$au['au:resource:custom-element'].viewModel;
+      await tab.refresh();
+    });
+    await expect(header(panel)).toContainText('navigating');
+    await expect(header(panel).locator('.navigating-dot')).toHaveAttribute('aria-hidden', 'true');
+    await app.close();
+    await panel.close();
+  });
 });
