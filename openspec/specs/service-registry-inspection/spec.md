@@ -1,0 +1,160 @@
+# service-registry-inspection Specification
+
+## Purpose
+
+Lets the page-side hook describe Aurelia 2 DI containers and their registrations (lifetime, origin, instantiation, cached instance state) in a way that survives production name mangling and never resolves a service.
+
+## Requirements
+
+### Requirement: Container list
+The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root entry with id `root:<appIndex>` and one entry per custom-element component whose own container holds at least one `app` registration or a `resource` registration other than the component's own definition key (every element container holds `au:resource:custom-element:<name>` for itself), with id equal to the component's `aui-N` id.
+
+#### Scenario: Root and component container
+- **WHEN** an app's root container holds app registrations and one custom element registers a dependency on its own container
+- **THEN** `listContainers()` returns `root:0` labelled "Root container" and an entry with that component's `aui-N` id labelled with its definition name
+
+#### Scenario: Components with only framework registrations are not listed
+- **WHEN** a component's own container holds only framework keys such as `IController` and `INode`
+- **THEN** that component has no entry
+
+#### Scenario: Second app
+- **WHEN** two Aurelia 2 apps are running
+- **THEN** the second root entry has id `root:1` and label "Root container (app 2)"
+
+### Requirement: Container nesting and counts
+Each container entry SHALL carry `componentId` (null for roots), `parentId` (the nearest listed ancestor by component ancestry, or the app root) and `ownCount` with the number of own registrations per origin.
+
+#### Scenario: Nested component containers
+- **WHEN** listed component B is a descendant of listed component A, with an unlisted component between them
+- **THEN** B's `parentId` is A's id and A's `parentId` is `root:0`
+
+#### Scenario: Own counts
+- **WHEN** a container holds two app, one resource and five framework registrations
+- **THEN** its `ownCount` is `{ app: 2, framework: 5, resource: 1 }`
+
+### Requirement: Own registrations of a container
+The hook SHALL expose `listRegistrations(containerId)` returning one row per own registration of that container (not inherited ones), each with `name`, `keyKind`, `lifetime`, `origin` and `instantiated`. An unknown id SHALL return `{ error }`.
+
+#### Scenario: Rows of the root container
+- **WHEN** the root container has `AuthService` registered as a singleton class, `ApiClient` as transient and `IAppConfig` as an instance
+- **THEN** the rows include `{ name: 'AuthService', keyKind: 'class', lifetime: 'singleton' }`, `{ name: 'ApiClient', lifetime: 'transient' }` and `{ name: 'IAppConfig', keyKind: 'interface', lifetime: 'instance' }`
+
+#### Scenario: Inherited registrations are excluded
+- **WHEN** `listRegistrations` is called with a component container id
+- **THEN** no row comes from the root container
+
+#### Scenario: Unknown container
+- **WHEN** `listRegistrations('aui-999')` is called and no such component exists
+- **THEN** the result is `{ error: 'container-not-found' }` and nothing throws
+
+#### Scenario: Duplicate names
+- **WHEN** two keys in one container have the same display name
+- **THEN** the second row's name gets the suffix `#2`
+
+### Requirement: Registration names and key kinds
+A row's name SHALL be the key's `friendlyName` when present, else its class `name`, else the string key, else `String(key)`. `keyKind` SHALL be `interface`, `class`, `string` or `other` in that order of checks.
+
+#### Scenario: Interface key
+- **WHEN** the key is a DI interface whose `friendlyName` is `IAppConfig`
+- **THEN** the row's name is `IAppConfig` and `keyKind` is `interface`
+
+#### Scenario: String key
+- **WHEN** the key is the string `au:resource:custom-element:counter`
+- **THEN** the name is that string and `keyKind` is `string`
+
+### Requirement: Lifetime is read without mangled names
+The hook SHALL read a resolver's lifetime from `_strategy` when present, else from its single own integer property in the range 0 to 5, mapping 0..5 to `instance`, `singleton`, `transient`, `callback`, `array`, `alias`. A resolver is read only when it has the reserved own `_state` field, which only Aurelia's `Resolver` has; `_state` is never a strategy candidate. Other resolvers, or resolvers with no readable strategy, SHALL get `unknown`.
+
+#### Scenario: Mangled resolver
+- **WHEN** a fake resolver of class `Resolver` stores its strategy under a short name such as `$` with value 2 and has no `_strategy`
+- **THEN** its row's lifetime is `transient`
+
+#### Scenario: Other resolver class
+- **WHEN** a registration's resolver is an `InstanceProvider`
+- **THEN** its lifetime is `unknown` and `instantiated` is null
+
+#### Scenario: Alias and array details
+- **WHEN** one resolver has strategy alias pointing to key `IAuth` and another has strategy array with three resolvers
+- **THEN** the alias row has `aliasOf: 'IAuth'` and the array row has `count: 3`
+
+### Requirement: Singleton instantiation state
+A singleton row SHALL report `instantiated: false` while its strategy is singleton. A resolver with strategy instance that also holds a cached factory (an own property whose value has a `construct` function) SHALL be reported as lifetime `singleton` with `instantiated: true`. Other lifetimes SHALL report `instantiated: null`, except `instance`, which reports `true`.
+
+#### Scenario: Before and after first resolve
+- **WHEN** `AuthService` is registered as a singleton and has not been resolved
+- **THEN** its row has `lifetime: 'singleton'` and `instantiated: false`
+- **AND** after the page resolves it once, its row has `lifetime: 'singleton'` and `instantiated: true`
+
+#### Scenario: Registered instance stays an instance
+- **WHEN** a resolver has strategy instance and no cached factory
+- **THEN** its row has `lifetime: 'instance'` and `instantiated: true`
+
+### Requirement: Registration origin
+Each row's `origin` SHALL be `resource` for string keys starting `au:resource:` and for aliases to such keys, `framework` for other string keys starting `au:`, for registrations whose resolver is not a `Resolver` (such as `InstanceProvider`) and for names in the checked-in Aurelia framework name list, and `app` otherwise. An `app` row whose key or `_state` equals the `_state` of a `framework` or `resource` row in the same container SHALL take that row's origin (minified framework classes).
+
+#### Scenario: Origins of fixture keys
+- **WHEN** a container holds `IEventAggregator`, `au:resource:custom-element:counter` and `AuthService`
+- **THEN** their origins are `framework`, `resource` and `app`
+
+#### Scenario: Minified framework classes
+- **WHEN** `ITemplateCompiler` aliases a class whose minified name is `gf`, and `au:resource:binding-behavior:debounce` aliases a class `Kf`
+- **THEN** `gf` has origin `framework` and `Kf` has origin `resource`
+
+#### Scenario: Framework list covers Aurelia interfaces and classes
+- **WHEN** the generated framework name list is loaded
+- **THEN** it contains `IEventAggregator`, `IRouter`, `IContainer` and `EventAggregator`, and does not contain `AuthService`
+
+### Requirement: Inspection never resolves services
+Listing containers, listing registrations and reading service state SHALL NOT call `container.get`, `resolve` or any factory, and SHALL read cached instances only through the resolver's reserved `_state`.
+
+#### Scenario: Not-instantiated singleton stays unresolved
+- **WHEN** `listRegistrations` and `getServiceState` are called for an unresolved singleton whose constructor counts its calls
+- **THEN** the constructor count stays 0 and its row stays `instantiated: false`
+
+### Requirement: Service state read and edit
+`getServiceState(containerId, name)` SHALL return the cached instance's properties in the same shape the component inspector receives, for instantiated singletons and instances; otherwise `{ error: 'not-instantiated' }`. `setServiceProperty(containerId, name, property, value)` SHALL assign through the property's observer when one exists, else directly.
+
+#### Scenario: State of an instantiated singleton
+- **WHEN** `AuthService` was resolved and has `loggedIn: true`
+- **THEN** `getServiceState('root:0', 'AuthService')` returns a property list containing `loggedIn` with value `true`
+
+#### Scenario: Edit a service property
+- **WHEN** `setServiceProperty('root:0', 'AuthService', 'loggedIn', false)` is called
+- **THEN** it returns `{ ok: true }` and the page instance's `loggedIn` is `false`
+
+#### Scenario: State of a not-instantiated singleton
+- **WHEN** `getServiceState` is called for an unresolved singleton
+- **THEN** the result is `{ error: 'not-instantiated' }`
+
+### Requirement: Container of a component
+`findContainerId(componentId)` SHALL return the id of the nearest listed container at or above that component, and whether it is the component's own.
+
+#### Scenario: Component with own registrations
+- **WHEN** it is called with the id of a listed component
+- **THEN** it returns `{ containerId: <that id>, own: true }`
+
+#### Scenario: Component without own registrations
+- **WHEN** it is called with the id of an unlisted child of a listed component
+- **THEN** it returns `{ containerId: <parent's id>, own: false }`
+
+### Requirement: Inspector services share the registration helper
+The inspector's available-services data SHALL be built from the same per-container description `listRegistrations` uses, walking the component's container and its ancestors, excluding `resource` rows, marking ancestor rows `isFromAncestor`, and adding `lifetime`, `origin` and `instantiated`.
+
+#### Scenario: One resolver walk
+- **WHEN** a unit test spies on the per-container description and requests inspector DI data for a component two containers deep
+- **THEN** the description is called once per container in the chain and no other code reads a registration map
+
+#### Scenario: Works on the production fixture
+- **WHEN** the full hook is injected into the production-built fixture and DI data for `<app>` is requested
+- **THEN** the available services include `AuthService` with `origin: 'app'` and `IEventAggregator` with `origin: 'framework'`
+
+### Requirement: Aurelia 1 and errors
+For Aurelia 1 apps the hook SHALL list no containers. Every services method SHALL catch page errors and return `{ error: <message> }` instead of throwing.
+
+#### Scenario: Aurelia 1 only
+- **WHEN** the only app record has version 1
+- **THEN** `listContainers()` returns an empty array
+
+#### Scenario: Throwing container
+- **WHEN** reading a container's registration map throws
+- **THEN** `listRegistrations` returns `{ error }` with the message

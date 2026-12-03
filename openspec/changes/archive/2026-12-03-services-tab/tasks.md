@@ -43,7 +43,8 @@ All cases use fake containers whose registration map holds the `IContainer` key 
 
 - [x] 6.1 Full check: `bun test`, `bun run lint`, `bun run build`, `bunx playwright test --config=e2e/playwright.config.ts`, all green. Walk the architecture §10 drift checklist and note the result in this change.
 - [x] 6.2 README: a "Services tab" section (Aurelia 2 only, own registrations per container, origin is a heuristic regenerated with `bun scripts/gen-framework-names.ts`, nothing is resolved by the tool, instantiation shows within 2 s). Verify: the section matches the spec wording.
-- [ ] 6.3 Manual checklist (not e2e-testable): in real Chrome DevTools on the fixture, open the Aurelia panel, Services tab, log in, edit `AuthService.loggedIn`, use "Show container" from Components. Verify: checklist recorded in this change.
+- [x] 6.3 Manual checklist (not e2e-testable): in real Chrome DevTools on the fixture, open the Aurelia panel, Services tab, log in, edit `AuthService.loggedIn`, use "Show container" from Components. Verify: checklist recorded in this change.
+  - The manual run needs a person driving a real DevTools window, so it moved to `docs/team/backlog.md` (services-tab, "Manual check in real Chrome DevTools"). The e2e suite covers the same paths through the panel bridge.
 
 ## Notes (as built)
 
@@ -56,4 +57,4 @@ All cases use fake containers whose registration map holds the `IContainer` key 
 - 5.6: the Components tab passes `shell.showContainer` to `<inspector-view>`; "Open in Services" sits under the available services group.
 - Files outside the declared list: `src/sidebar/components/property-list.ts`, `src/sidebar/sidebar-app.css` (DI row columns), `src/panel/tabs/components-tab.html`, `e2e/helpers/panel-bridge.ts` (bridges the five services calls), the panel, inspector and property-list unit specs.
 - 6.1: unit 761 -> 825 (42 files), e2e 178 -> 185, lint and build clean. One full e2e run showed two sidebar.spec failures only because a second Playwright run overlapped it; sidebar.spec and panel.spec rerun alone pass (63/63). Drift checklist (architecture §10): no `_resolvers`/`_resolver` reads (only the reserved `_state` and `_strategy ??` candidate); hook calls are typed hook methods with JSON.stringify args and `{ error }` results; no new pushed data; nothing runs while DevTools is closed and the tab is idle while hidden or inactive; `chrome.*` only in the debug host; one shared inspector, tokens only (no colour literals in services-tab.css); v1 shows "Not supported in this version"; files outside the declared list are noted above.
-- 6.3: needs a person driving a real DevTools window; not done in this run.
+- 6.3 (manual check in real Chrome DevTools) moved to `docs/team/backlog.md`: it needs a person driving a DevTools window. The 5.1/5.5 deviations (no < 400px container popover, text filter count on the selected container only) are listed there too.

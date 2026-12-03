@@ -1,0 +1,144 @@
+# services-tab Specification
+
+## Purpose
+
+Provides the Services tab in the Aurelia panel, where users browse DI containers and their registrations, see lifetime, origin and instantiation, inspect and edit service state, and jump there from a component.
+
+## Requirements
+
+### Requirement: Services tab content
+The Services tab of the panel `role=tablist` SHALL replace its placeholder with a split layout: a container tree (`role=tree`, name "Containers") above a registration list (`role=listbox`, name starting "Registrations in"), and a registration detail pane.
+
+#### Scenario: Tab shows the root container
+- **WHEN** the panel is connected to the fixture and the user selects the Services tab
+- **THEN** a tree named "Containers" has a selected item "Root container" and the listbox is named "Registrations in Root container"
+
+### Requirement: Container tree
+The tree SHALL show the containers from the hook nested by `parentId`, label component containers with the component name, show per row the count of own registrations that match the active filters, expand to depth 2, and select the root by default.
+
+#### Scenario: Component container appears
+- **WHEN** the fixture's `service-scope` element owns a registration
+- **THEN** the tree contains an item named "service-scope, 1 services" under "Root container"
+
+#### Scenario: Selection kept across refresh
+- **WHEN** the user selects the `service-scope` container and the tab refreshes
+- **THEN** the same tree item stays selected
+
+#### Scenario: Selected container removed
+- **WHEN** the selected container is no longer returned by the hook
+- **THEN** its nearest listed ancestor is selected and the live region says "Container removed, showing <parent>"
+
+### Requirement: Registration rows
+Class keys show their real, possibly minified names. The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.
+
+#### Scenario: Singleton row before first use
+- **WHEN** the fixture has not used `AuthService`
+- **THEN** the root list has an option whose name is "AuthService, singleton, app, not instantiated"
+
+#### Scenario: Singleton row after first use
+- **WHEN** Playwright clicks the fixture button that uses `AuthService`
+- **THEN** within 3 seconds that option's name is "AuthService, singleton, app, instantiated"
+
+#### Scenario: No marker on transients
+- **WHEN** the `ApiClient` transient row is rendered
+- **THEN** its accessible name is "ApiClient, transient, app" and it shows no state marker
+
+### Requirement: Category filters
+The tab SHALL offer toggle buttons App (default pressed), Framework and Resources (default not pressed) in a toolbar named "Service categories". Categories combine with OR. Chip state SHALL persist and fall back to the defaults when the stored value is invalid.
+
+#### Scenario: Defaults hide framework rows
+- **WHEN** the Services tab opens with default filters on the fixture
+- **THEN** the root list contains `AuthService`, `ApiClient` and `IAppConfig` and no option named starting "IEventAggregator"
+
+#### Scenario: Framework toggle
+- **WHEN** the user presses the Framework button
+- **THEN** it has `aria-pressed="true"` and an option starting "IEventAggregator" appears
+
+#### Scenario: All categories off
+- **WHEN** all three buttons are not pressed
+- **THEN** the list shows "All categories are filtered out. Turn on App, Framework or Resources."
+
+### Requirement: Text filter
+A search input named "Filter services" SHALL filter rows by case-insensitive substring of name or string key, combined with the categories by AND, update tree counts and the "N of M" header, and clear on Escape.
+
+#### Scenario: Filter by name
+- **WHEN** the user types "auth"
+- **THEN** only the `AuthService` option remains and the header reads "1 of" the container's total
+
+#### Scenario: No match
+- **WHEN** the filter matches no row
+- **THEN** the list shows `No services match "<text>".`
+
+### Requirement: Registration detail
+Selecting a row SHALL show a read-only Registration section (key, key kind, lifetime, origin, container, and `aliasOf` or `count` where present). Instantiated singletons and instances SHALL also show a State section with the shared `<property-list>`, expandable and editable.
+
+#### Scenario: Instantiated service state
+- **WHEN** `AuthService` is instantiated and the user selects it
+- **THEN** a region named "State" contains a `property-list` with its properties
+
+#### Scenario: Edit service state
+- **WHEN** the user edits a State value of `AuthService`
+- **THEN** the hook receives `setServiceProperty` with JSON-encoded arguments and the list is re-read
+
+#### Scenario: Not instantiated
+- **WHEN** the user selects `AuthService` before first use
+- **THEN** the detail shows "Not instantiated yet" and no button matches `/instantiate|resolve/i`
+
+#### Scenario: Transient detail
+- **WHEN** the user selects `ApiClient`
+- **THEN** the detail shows "A new instance is created on every resolve." and no State section
+
+### Requirement: Show container from a component
+The panel's component inspector SHALL offer a "Show container" action for custom elements. It SHALL switch to the Services tab, select the component's nearest listed container and focus its tree row, keeping the filters.
+
+#### Scenario: Component with own registrations
+- **WHEN** the user selects `service-scope` in Components and activates "Show container"
+- **THEN** the Services tab has `aria-selected="true"` and the "service-scope" tree item has `aria-selected="true"`
+
+#### Scenario: Component without own registrations
+- **WHEN** the user activates "Show container" on a component without own registrations
+- **THEN** the nearest listed container is selected and the live region says "<component> has no own registrations, showing <container>"
+
+#### Scenario: Not in the Elements sidebar
+- **WHEN** the inspector renders in `sidebar.html`
+- **THEN** it has no "Show container" action and no "Open in Services" link
+
+### Requirement: Inspector DI rows
+The inspector's available-services rows SHALL show name, lifetime, origin badge and the singleton state marker from the shared helper data, and in the panel a footer link "Open in Services" that performs "Show container".
+
+#### Scenario: Lifetime in inspector rows
+- **WHEN** the inspector shows DI data for `<app>` on the fixture
+- **THEN** the `AuthService` row shows lifetime "singleton" and origin "app"
+
+### Requirement: Refresh
+The tab SHALL pull containers and the selected container's registrations when shown, on Refresh, on `tree-changed` events (at most once per 250 ms) and after an edit, and SHALL re-pull the selected container every 2 s while visible. It SHALL run no timers while hidden.
+
+#### Scenario: Hidden tab is idle
+- **WHEN** the panel is hidden (unit test, fake host, fake timers) and 10 s pass
+- **THEN** no services hook method is called
+
+#### Scenario: Instantiation detected while visible
+- **WHEN** a selected not-instantiated singleton becomes instantiated in the page
+- **THEN** within one 2 s re-pull its marker flips and the live region says "<name> instantiated"
+
+### Requirement: Loading, error and unsupported states
+The tab SHALL show "Loading services..." after 300 ms on first load, per-zone `role=alert` errors with a Retry that re-runs only that zone's call, and "Not supported in this version" without tree or chips when every app is Aurelia 1.
+
+#### Scenario: Container list error
+- **WHEN** `listContainers` returns `{ error: 'boom' }`
+- **THEN** the tree zone shows an alert with "Could not read containers" and a "Retry containers" button, and the detail zone keeps its content
+
+#### Scenario: Aurelia 1
+- **WHEN** the shell's detected Aurelia version is 1
+- **THEN** the tab shows "Not supported in this version" and no `role=tree`
+
+### Requirement: Keyboard and narrow layout
+The chips SHALL form one tab stop with Left/Right movement, the tree and list SHALL each be one tab stop with arrow, Home/End and type-ahead navigation, Enter on a row SHALL move focus into the detail, and Ctrl/Cmd+F SHALL focus the text filter. At a 380px pane width the tab SHALL have no horizontal scroll.
+
+#### Scenario: Keyboard path
+- **WHEN** the user tabs to the chips, toggles Framework twice with Space, types "auth" in the filter, tabs to the list and presses Enter on `AuthService` after it was instantiated
+- **THEN** focus lands in the detail and the State region is visible
+
+#### Scenario: Narrow pane
+- **WHEN** the panel is 380px wide
+- **THEN** `scrollWidth <= clientWidth` for the tab panel and the chips keep the accessible names Framework and Resources

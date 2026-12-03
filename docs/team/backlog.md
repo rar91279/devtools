@@ -110,3 +110,17 @@ from and why it was not done in that iteration.
   Navigation layer shows `navigation-*` rows. Reason: needs a person driving
   a real DevTools window; the e2e suite covers the same paths through the
   panel bridge.
+
+## services-tab
+
+- **Manual check in real Chrome DevTools** (task 6.3). Load `dist` unpacked,
+  open the fixture and the Aurelia panel's Services tab, log in, edit
+  `AuthService.loggedIn` in the State section, and use "Show container" from
+  the Components tab. Reason: needs a person driving a real DevTools window;
+  the e2e suite covers the same paths through the panel bridge.
+- **Container popover below 400px** (task 5.5). The narrow layout shortens the
+  chips to Fw/Res and hides the origin column, but the container popover
+  button is not built. Reason: the list stays usable at 380px without it.
+- **Tree counts with a text filter** (task 5.5). Only the selected container's
+  tree count reflects the text filter (`shortcut:` in `services-tab.ts`).
+  Reason: counting every container needs a registration pull per container.
