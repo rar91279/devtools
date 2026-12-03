@@ -150,6 +150,7 @@ export interface AureliaHooks {
   getConsoleReferences?(): ConsoleSlots;
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
   setPropertyWatch?(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult;
+  getReactivity?(componentId: string): ReactivitySnapshot | HookCallError;
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
@@ -325,6 +326,28 @@ export interface TemplateBinding {
   valueType: string;
   mode?: BindingMode;
   isBound: boolean;
+}
+
+export type ReactivityEntryKind = TemplateBinding['type'] | 'watch' | 'get' | 'this' | 'foreign';
+
+export interface ReactivityEntry {
+  kind: ReactivityEntryKind;
+  label: string;
+  bindingId?: string;
+  key?: string;
+}
+
+export interface ReactivityNode {
+  key: string;
+  label: string;
+  isGetter: boolean;
+  foreign?: { path: string; classHint: string | null };
+  reads: ReactivityEntry[];
+  usedBy: ReactivityEntry[];
+}
+
+export interface ReactivitySnapshot {
+  nodes: ReactivityNode[];
 }
 
 export interface RepeatItem {

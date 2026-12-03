@@ -5,6 +5,7 @@ import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance } 
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
+import { bindingAst, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import type { ContentToPageMessage, RouteSourceTarget } from '../shared/types';
 import { createStream } from './stream';
@@ -768,6 +769,17 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getSlotInfo: (componentKey) => {
       const controller = findControllerByKey(componentKey);
       return extractSlotInfo(controller);
+    },
+
+    getReactivity: (componentId: string) => {
+      try {
+        const controller = getControllerByInstanceId(componentId);
+        if (!controller) return { error: `Unknown component ${componentId}` };
+        if (detectControllerVersion(controller) === 1) return { error: 'unsupported' };
+        return buildReactivity(controller, { unparse: (ast) => unparseExpression(ast) });
+      } catch (error) {
+        return { error: errorMessage(error) };
+      }
     },
 
     getTemplateSnapshot: (componentKey) => {
@@ -1566,7 +1578,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
   function extractTemplateBindings(controller, version) {
     const bindings = [];
-    let bindingId = 0;
 
     try {
       let bindingList = [];
@@ -1578,27 +1589,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         bindingList = view?.bindings || [];
       }
 
+      const ids = templateBindingIds(bindingList);
       for (const binding of bindingList) {
-        if (!binding) continue;
+        const id = ids.get(binding);
+        if (!id) continue;
 
-        const ast = binding.ast || binding.sourceExpression || binding.expression;
-        if (!ast) continue;
-
-        const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name) || 'unknown';
+        const ast = bindingAst(binding);
         const expr = unparseExpression(ast);
-
-        let type = 'property';
-        if (kind === 'Interpolation' || kind === 'InterpolationBinding') {
-          type = 'interpolation';
-        } else if (binding.targetEvent || kind === 'ListenerBinding' || kind === 'Listener') {
-          type = 'listener';
-        } else if (kind === 'RefBinding' || binding.targetProperty === '$ref') {
-          type = 'ref';
-        } else if (kind === 'LetBinding') {
-          type = 'let';
-        } else if (binding.targetAttribute || kind === 'AttributeBinding') {
-          type = 'attribute';
-        }
+        const type = classifyBinding(binding, ast);
 
         let mode = 'default';
         if (binding.mode !== undefined) {
@@ -1638,7 +1636,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         const target = binding.targetProperty || binding.targetEvent || binding.targetAttribute || 'unknown';
 
         bindings.push({
-          id: `binding-${bindingId++}`,
+          id,
           type,
           expression: expr,
           target,
