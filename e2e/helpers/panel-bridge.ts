@@ -1,0 +1,69 @@
+import type { BrowserContext, Page } from '@playwright/test';
+import { injectHook, waitForAureliaDetection } from './extension-utils';
+
+const BRIDGED = [
+  'getComponentTreeV2',
+  'configureTimeline',
+  'getTimeline',
+  'clearTimeline',
+  'getRouterSnapshot',
+  'routerLoad',
+];
+
+export interface BridgeOptions {
+  url?: string;
+  width?: number;
+  tab?: string;
+}
+
+/**
+ * Opens panel.html as a page whose debug host forwards hook calls to the real fixture page,
+ * and forwards the page's pushed hook batches back to the panel (real inspectedWindow wiring
+ * cannot run outside DevTools). Streaming is turned on in the page, as devtools.ts would.
+ */
+export async function openBridgedPanel(context: BrowserContext, extensionId: string, options: BridgeOptions = {}) {
+  const app = await context.newPage();
+  await app.goto(options.url ?? '/');
+  await waitForAureliaDetection(app);
+  await injectHook(app);
+
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: options.width ?? 1280, height: 720 });
+  await panel.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
+    app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
+  await app.exposeFunction('__forwardBatch', (batch: { events: unknown[]; dropped: number }) =>
+    panel.evaluate((b) => (window as any).__vm?.onHookEvents(b.events, b.dropped), batch));
+  await app.evaluate(() => {
+    window.addEventListener('message', (e) => {
+      if (e.data?.source === 'aurelia-devtools-hook') void (window as any).__forwardBatch(e.data);
+    });
+    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(true);
+  });
+
+  await panel.goto(`chrome-extension://${extensionId}/panel.html`);
+  await panel.waitForSelector('panel-app', { timeout: 10000 });
+  await panel.evaluate((methods) => {
+    const w = window as any;
+    const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
+    const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
+    w.__vm = vm;
+    Object.assign(vm.debugHost, Object.fromEntries(methods.map((m: string) => [m, call(m)])), {
+      watchComponent: async () => false,
+      unwatchComponent: async () => true,
+      revealInElements: async () => true,
+      highlight: async () => true,
+      selectComponentByKey: async () => undefined,
+    });
+    vm.detectionState = 'detected';
+  }, BRIDGED);
+  await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
+  if (options.tab) {
+    // Below 400px the tab bar collapses into a menu, so the tab is selected through the view model
+    await panel.evaluate((tab) => ((window as any).__vm.activeTab = tab), options.tab);
+  }
+  return { app, panel };
+}
+
+/** Clicks in the page itself: Playwright clicks on a background page wait for frames that never come. */
+export const clickInPage = (app: Page, selector: string) =>
+  app.evaluate((s) => (document.querySelector(s) as HTMLElement).click(), selector);

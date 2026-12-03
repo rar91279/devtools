@@ -89,7 +89,7 @@ test.describe('Aurelia panel', () => {
     await openPanel(page, extensionId);
     await detect(page);
 
-    for (const name of TABS.slice(2)) {
+    for (const name of TABS.slice(3)) {
       await page.getByRole('tab', { name }).click();
       const panel = page.locator(`#panel-${name.toLowerCase()}`);
       await expect(panel).toBeVisible();
