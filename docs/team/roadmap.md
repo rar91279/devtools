@@ -132,3 +132,16 @@ Features 1 and 2 can be built in parallel.
 - The e2e fixture is served as a **production build** (`vite build && vite preview`, `e2e/playwright.config.ts`), so mangling-safety is exercised by default.
 - Panel UI tests load `panel.html` directly with a debug host, as `sidebar.spec.ts` does today. Hook tests use `page.evaluate` on the fixture page.
 - Fixture additions needed: a containerless CE, `if`/`repeat`, a shadow-DOM CE, `@aurelia/router` routes, an `@aurelia/state` store, and app DI registrations (singleton, transient, instance, component-level).
+
+## Next: inspired by Angular DevTools
+
+Full analysis, feature matrix and rejections: [angular-devtools-analysis.md](angular-devtools-analysis.md). Each id is the future OpenSpec change name. Build order:
+
+1. `console-references` (P1, S): `$au0..$au4` for recent selections, plus "Log to console" on property, service and state rows.
+2. `property-watch-and-break` (P1, S): per-property "Watch" (console log of changes) and "Break on change" through `$observers[prop].subscribe`.
+3. `performance-track` (P1, S-M): an opt-in "Aurelia" track in the Chrome Performance panel through `performance.measure` with `detail.devtools`. It covers most of the deferred render profiler.
+4. `update-highlighting` (P2, M): an opt-in flash on components whose bindings update, plus `×N` update counts in the tree. Gated by the setting, the way the deferred binding-update tracing was meant to be.
+5. `router-route-details` (P2, S-M): route config fields, lazy marker, component router hooks, Open in Sources, route search and a full-path toggle.
+6. `reactivity-graph` (P2, M): "used by" and "reads" per property and getter, built from `obs.o`. The SVG graph comes later.
+
+Adopt-later: `profiler-tab` (hand-rolled flame graph and bar chart, after 3 and 4), `services-resolution-path`, `tree-search-cycling`, `hide-synthetic-rows`, `inspector-property-filter`, `definition-metadata`, `about-menu`, `iframe-apps`. Rejected: hydration overlay and Transfer State, OnPush/CD-strategy views, `@defer` view, cycle source, per-dependency DI flags, tree map, dual injector graphs.
