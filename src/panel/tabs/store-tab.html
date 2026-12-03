@@ -36,6 +36,10 @@
           </button>
         </div>
         <state-notice if.bind="error" state="error" message.bind="error" retry-label="store" retry.bind="() => refresh()"></state-notice>
+        <p if.bind="needsReload" class="empty small">
+          The extension was not active when this page loaded, so new actions are not shown and time travel is off.
+          <button type="button" class="text-btn" click.trigger="reloadPage()">Reload page</button>
+        </p>
         <p if.bind="showTimeTravelNote" class="empty small">Time travel unavailable on this page</p>
         <div class="store-log"
              role="listbox"

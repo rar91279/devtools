@@ -24,6 +24,8 @@ const BRANCH_TEXT = 'Branch: later actions were on the previous timeline';
 export interface StoreShell {
   aureliaVersion: number | null;
   timelineBufferSize: number;
+  hasPreHook: boolean;
+  reloadPage(): void;
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
 }
@@ -139,8 +141,17 @@ export class StoreTab {
     return !!this.snapshot?.timeTravel;
   }
 
+  // Without the document_start scripts the page posts actions to no content script and has no Redux DevTools shim
+  get needsReload(): boolean {
+    return this.isReady && this.shell?.hasPreHook === false;
+  }
+
   get showTimeTravelNote(): boolean {
-    return this.isReady && !this.timeTravel;
+    return this.isReady && !this.timeTravel && !this.needsReload;
+  }
+
+  reloadPage(): void {
+    this.shell?.reloadPage();
   }
 
   get noActions(): boolean {
