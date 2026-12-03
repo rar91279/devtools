@@ -111,6 +111,10 @@ On click the picker SHALL record the picked `componentId`, call the injected pus
 - **WHEN** a Playwright test calls `startPicker()` and presses Escape on the page
 - **THEN** no `picked` event is emitted, `getPickedComponentId()` returns `null`, and `au-devtools-overlay` is hidden
 
+#### Scenario: Escape tells the UI the picker stopped
+- **WHEN** the UI picker is active and Escape is pressed on the page
+- **THEN** the picker stops, a `picker-cancelled` event with an empty payload is emitted, and the UI un-presses its pick button
+
 #### Scenario: stopPicker hides everything
 - **WHEN** `stopPicker()` is called while picking
 - **THEN** the catcher is gone, `au-devtools-overlay` has no bounding box, and pointer events reach the page again
