@@ -98,7 +98,7 @@ Preconditions: `router-tab` and `overlay-highlight-and-reveal` are archived. Ord
 
   Verify they pass against the production build.
 - [x] 8.2 Add `e2e/tests/router-devtools.spec.ts`, which drives the real DevTools over CDP like `store-devtools.spec.ts`. Open the Aurelia panel and the Router tab, select `users/:id` and activate Open in Sources, then assert that DevTools' selected panel is Sources. Press Ctrl+F in the Router tab and assert that "Find route" is focused. Verify that the test passes.
-- [ ] 8.3 Manual check in real Chrome, recording the result in the change's verify notes:
+- [x] 8.3 (Moved to `docs/team/backlog.md` "router-route-details" as a QA manual check.) Manual check in real Chrome, recording the result in the change's verify notes:
   - Open in Sources on the `AuditHooks (lifecycle)` row opens the class method;
   - Alt+F opens the Chrome menu;
   - Ctrl+Shift+F opens DevTools search;
@@ -116,4 +116,4 @@ Preconditions: `router-tab` and `overlay-highlight-and-reveal` are archived. Ord
 
 - Deviation (1.1, 3.3, 8.1): the fixture runs `@aurelia/router` 2.0.0-rc.2, which calls a `() => import(...)` component factory while it configures the routes (`TypedNavigationInstruction.create`). `LazyRoute`, which keeps the factory uncalled, exists only in the unreleased router source (`tmp/aurelia`, af62886). So the fixture's `reports` route is already resolved before a visit: the e2e cases assert `lazy: true` and the `lazy` badge before and after `/reports`, and `report-page` after. The not-loaded state (`component: null`, `hooks: null`, `(not loaded)`, disabled Open in Sources, factory never called) is covered by the unit tests in `tests/hook-router.spec.ts` and `tests/router-tab.spec.ts`.
 - 6.2: the hidden-tab guard was already in `inspector-view.ts` from `console-references`; only the Alt+E, Alt+O and Alt+S cases were added.
-- Open: 8.3 is a manual check in real Chrome. 2.2 is done: `docs/team/architecture.md` §4 and §4.1 mirror D1.
+- 8.3 is a manual check in real Chrome and moved to `docs/team/backlog.md` under "router-route-details". 2.2 is done: `docs/team/architecture.md` §4 and §4.1 mirror D1.

@@ -228,12 +228,23 @@ from and why it was not done in that iteration.
   fixture route can stay unloaded without a custom router build).
   Reason: blocked by router behaviour, already noted in the change's tasks.md;
   fake-host unit tests cover the rendering.
-- **Full path on nested routes is unit-only.** The fixture has no nested child
-  routes, so e2e checks only the `aria-pressed` persistence. Add a nested route
-  to `e2e/fixtures/aurelia-app` together with updating the sibling lists that
-  `router-hook.spec` and the component-tree specs assert.
+- **Full path e2e uses an injected nested child.** The fixture has no nested
+  child routes, so `e2e/tests/router-tab.spec.ts` adds one to the snapshot.
+  Add a real nested route to `e2e/fixtures/aurelia-app` together with updating
+  the sibling lists that `router-hook.spec` and the component-tree specs assert.
   Reason: the fixture change ripples into unrelated specs; the joined-label
-  logic is unit tested.
+  rendering is covered.
+- **Manual checks in real Chrome (QA, task 8.3).** Not run yet; record the
+  outcomes in `docs/team/ux/router-route-details.md`:
+  - Open in Sources on the `AuditHooks (lifecycle)` row opens the class method;
+  - Alt+F opens the Chrome menu;
+  - Ctrl+Shift+F opens DevTools search;
+  - F3 and Ctrl+G behave as in Chrome;
+  - Alt+O on the Router tab does not open the Components selection.
+
+  Reason: these depend on Chrome's own menu, search and Sources panel, which
+  the e2e suites do not assert; `preventDefault` is not called for these keys
+  (unit tested) and the switch to Sources is covered over CDP.
 - **Open in Sources does not check the file or line.** The real-DevTools tests
   only assert that DevTools switches to Sources. Read the selected source
   (URL and line) from the DevTools frontend over CDP and assert the
