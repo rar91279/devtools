@@ -131,8 +131,8 @@ selected component is removed from the page, the inspector keeps its last
 values read-only and shows **Component was detached** with a **Select parent**
 button.
 
-When **Follow Elements selection** is on, selecting a row in the tree also
-selects the component's element in the Elements panel.
+Double-click a row in the tree to select the component's element in the Elements
+panel. A single click only selects the row and keeps you in the Aurelia panel.
 
 ### Inspector
 
@@ -353,7 +353,7 @@ stored per browser profile, and sync live between the panel and the pane.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| Follow Elements selection | On | The inspector follows the element selected in Elements, and selecting a tree row selects its element in Elements. |
+| Follow Elements selection | On | The inspector follows the element selected in Elements. |
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
 | Theme | Auto | Auto follows the DevTools theme. Light and Dark override it. |
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |

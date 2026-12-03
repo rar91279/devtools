@@ -60,6 +60,7 @@ export class TreeView {
   @bindable busy = false;
   @bindable onSelect: ((id: string) => void) | null = null;
   @bindable onFocus: ((id: string) => void) | null = null;
+  @bindable onOpen: ((id: string) => void) | null = null;
 
   collapsed: Record<string, boolean> = {};
   focusedId: string | null = null;
@@ -192,6 +193,10 @@ export class TreeView {
   activate(id: string): void {
     this.focusedId = id;
     this.onSelect?.(id);
+  }
+
+  open(id: string): void {
+    this.onOpen?.(id);
   }
 
   onRowFocus(id: string): void {

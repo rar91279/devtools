@@ -70,17 +70,18 @@ describe('ComponentsTab', () => {
     jest.useRealTimers();
   });
 
-  it('follow selection reveals a tree selection in Elements once, without clearing the highlight', () => {
+  it('a single click selects without leaving the panel; a double click reveals in Elements', () => {
     debugHost.revealInElements = mock().mockResolvedValue(true);
     debugHost.highlight = mock();
     shell.followChromeSelection = true;
     tab.selectTreeNode('u1');
-    expect(debugHost.revealInElements.mock.calls).toEqual([['u1']]);
-    expect(debugHost.highlight).not.toHaveBeenCalled();
+    expect(debugHost.revealInElements).not.toHaveBeenCalled();
 
     shell.followChromeSelection = false;
-    tab.selectTreeNode('u2');
-    expect(debugHost.revealInElements).toHaveBeenCalledTimes(1);
+    tab.openTreeNode('u2');
+    expect(tab.selectedId).toBe('u2');
+    expect(debugHost.revealInElements.mock.calls).toEqual([['u2']]);
+    expect(debugHost.highlight).not.toHaveBeenCalled();
   });
 
   it('loads the snapshot on attach and maps it to tree items', async () => {

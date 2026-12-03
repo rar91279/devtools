@@ -186,12 +186,16 @@ export class ComponentsTab {
   }
 
   readonly onSelect = (id: string) => this.selectTreeNode(id);
+  readonly onOpen = (id: string) => this.openTreeNode(id);
 
   selectTreeNode(id: string): void {
     this.selectedId = id;
     this.debugHost.selectComponentByKey(id);
-    // Panel to Elements only: selections that came from Elements arrive through onElementPicked, not here
-    if (this.shell?.followChromeSelection) void this.debugHost.revealInElements(id);
+  }
+
+  openTreeNode(id: string): void {
+    this.selectTreeNode(id);
+    void this.debugHost.revealInElements(id);
   }
 
   /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. */

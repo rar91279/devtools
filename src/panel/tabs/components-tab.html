@@ -44,7 +44,8 @@
                  selected-id.bind="selectedKey"
                  filter.bind="filter"
                  busy.bind="busy"
-                 on-select.bind="onSelect"></tree-view>
+                 on-select.bind="onSelect"
+                 on-open.bind="onOpen"></tree-view>
     </div>
     <div au-slot="end" class="inspector-pane">
       <nav if.bind="breadcrumb.length" class="breadcrumb" aria-label="Component path">

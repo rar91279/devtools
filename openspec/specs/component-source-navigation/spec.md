@@ -7,15 +7,15 @@ Defines the inspector header's Reveal in Elements and Open in Sources actions: t
 ## Requirements
 
 ### Requirement: Reveal in Elements
-The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal in Elements (Alt+E)", aria-label "Reveal in Elements panel") on both surfaces. Activating it SHALL evaluate in the inspected page an expression that calls `inspect(hook.getComponentHost(id))`. The same expression SHALL be used for every component kind and for panel -> Elements "follow selection".
+The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal in Elements (Alt+E)", aria-label "Reveal in Elements panel") on both surfaces. Activating it SHALL evaluate in the inspected page an expression that calls `inspect(hook.getComponentHost(id))`. The same expression SHALL be used for every component kind and for double-clicking a panel tree row. A single click on a tree row SHALL only select it and SHALL NOT switch to the Elements panel.
 
 #### Scenario: Works for every component kind
 - **WHEN** reveal is invoked for a containerless component
 - **THEN** the same expression is used (the hook resolves the first rendered element)
 
-#### Scenario: Follow selection reuses Reveal
-- **WHEN** a unit test with `au-devtools.followChromeSelection` on selects a component in the panel tree
-- **THEN** `debugHost.revealInElements(id)` is called once with that id, with no `highlight(null)` and no error notice; with the setting off, or when the selection came from Elements `onSelectionChanged`, it is not called
+#### Scenario: Double click reuses Reveal
+- **WHEN** a component row in the panel tree is double-clicked
+- **THEN** the row is selected and `debugHost.revealInElements(id)` is called once with that id, with no `highlight(null)`, whatever the follow-selection setting; a single click selects without calling it
 
 ### Requirement: Id-based eval contract
 Reveal and Open evals SHALL embed the component id with `JSON.stringify`, be wrapped in `try`, and return a `SourceNavResult = boolean | HookCallError`: `true` when inspected, `false` when the hook has no host or type, and a `HookCallError` (`{ error: string }`, the `aurelia-panel-shell` type) on exception. The UI SHALL detect errors only with `isHookCallError`. The `findElementByComponentInfo`-based reveal path SHALL be removed.
