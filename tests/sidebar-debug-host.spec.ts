@@ -747,4 +747,78 @@ describe('SidebarDebugHost', () => {
       expect(await host.openPanel('x')).toBe(false);
     });
   });
+
+  describe('controller-component-tree calls', () => {
+    let expressions: string[];
+    const reply = (result: unknown, exception?: unknown) =>
+      ChromeTest.setEvalImplementation((expression, callback) => {
+        expressions.push(expression);
+        callback?.(result, exception);
+      });
+
+    beforeEach(() => {
+      expressions = [];
+    });
+
+    it.each([
+      ['setStreaming', [true], 'hook.setStreaming(true)'],
+      ['getComponentTreeV2', [], 'hook.getComponentTreeV2()'],
+      ['watchComponent', ['aui-"1'], 'hook.watchComponent("aui-\\"1")'],
+      ['unwatchComponent', ['aui-2'], 'hook.unwatchComponent("aui-2")'],
+      ['setPropertyById', ['aui-3', 'value', { n: "4'" }], 'hook.setPropertyById("aui-3", "value", {"n":"4\'"})'],
+    ])('%s embeds its arguments with JSON.stringify', async (method, args, call) => {
+      reply({ ok: true });
+      await host[method](...args);
+      expect(expressions[0]).toContain(call);
+    });
+
+    it('maps results and errors', async () => {
+      reply(true);
+      expect(await host.watchComponent('aui-1')).toBe(true);
+      reply(null);
+      expect(await host.watchComponent('aui-1')).toBe(false);
+      reply({ version: 2, apps: [], generatedAt: 1 });
+      expect(await host.getComponentTreeV2()).toEqual({ version: 2, apps: [], generatedAt: 1 });
+      reply({ error: 'boom' });
+      expect(await host.getComponentTreeV2()).toEqual({ error: 'boom' });
+      reply(undefined, { isException: true, value: 'ReferenceError: x' });
+      expect(await host.setPropertyById('aui-1', 'a', 1)).toEqual({ error: 'ReferenceError: x' });
+      reply(null);
+      expect(await host.setPropertyById('aui-1', 'a', 1)).toEqual({ error: expect.any(String) });
+    });
+  });
+
+  describe('hook event batches', () => {
+    const chromeMock = () => (global as any).chrome;
+    const batch = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'tree-changed', seq: 1, t: 0, payload: { added: [], removed: [] } }], dropped: 2 };
+
+    beforeEach(() => {
+      chromeMock().devtools.inspectedWindow.tabId = 42;
+      consumer.onHookEvents = mock();
+      host.attach(consumer);
+    });
+    afterEach(() => {
+      delete chromeMock().devtools.inspectedWindow.tabId;
+    });
+
+    it('hands batches from the inspected tab top frame to the consumer', () => {
+      ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, { tab: { id: 42 }, frameId: 0 });
+      expect(consumer.onHookEvents.mock.calls).toEqual([[batch.events, 2]]);
+    });
+
+    it.each([
+      ['another tab', { tab: { id: 7 }, frameId: 0 }],
+      ['an iframe', { tab: { id: 42 }, frameId: 1 }],
+      ['a missing sender', undefined],
+    ])('drops batches from %s', (_label, sender) => {
+      ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, sender);
+      expect(consumer.onHookEvents).not.toHaveBeenCalled();
+    });
+
+    it('stops handing batches after detach', () => {
+      host.detach();
+      ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, { tab: { id: 42 }, frameId: 0 });
+      expect(consumer.onHookEvents).not.toHaveBeenCalled();
+    });
+  });
 });
