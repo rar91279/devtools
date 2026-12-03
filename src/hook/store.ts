@@ -1,5 +1,6 @@
 import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
+import { storeLabel, type PerformanceTrack } from './performance-track';
 import type { Timeline } from './timeline';
 
 // Public @aurelia/state members only: registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore
@@ -14,6 +15,7 @@ export interface StoreDeps {
   pre?: any;
   win?: any;
   now?: () => number;
+  track?: PerformanceTrack;
 }
 
 export interface StoreInspector {
@@ -22,6 +24,7 @@ export interface StoreInspector {
   storeRoot(name: string, index?: number): { root: unknown } | HookCallError;
   storeJumpTo(name: string, index: number): StoreCommandResult;
   storeReset(name: string): StoreCommandResult;
+  attachAll(): void;
 }
 
 interface Kept extends StoreActionRecord {
@@ -127,6 +130,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     } else {
       push(entry, { type: '@attached' }, store.getState());
     }
+    if (deps.track) trackDispatch(name, store, deps.track);
     store.registerMiddleware((state: unknown, action: unknown) => {
       try {
         const { json, ...record } = push(entry, action, state);
@@ -136,6 +140,28 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       }
       return undefined;
     }, 'after');
+  }
+
+  // The instance's own dispatch: @aurelia/state stays untouched and mangled builds keep the public name
+  function trackDispatch(name: string, store: Store, track: PerformanceTrack): void {
+    const orig = store.dispatch;
+    store.dispatch = function (this: unknown, action: unknown) {
+      if (!track.on) return orig.apply(this, arguments as any);
+      const label = storeLabel(action);
+      const start = track.now();
+      const end = () =>
+        track.span('Store', label, start, track.now(), { color: 'tertiary', tooltip: `dispatch ${label}`, properties: { store: name, action: label } });
+      let result: any;
+      try {
+        result = orig.apply(this, arguments as any);
+      } catch (error) {
+        end();
+        throw error;
+      }
+      if (result && typeof result.then === 'function') result.then(end, end);
+      else end();
+      return result;
+    };
   }
 
   const omitState = ({ state: _state, ...rest }: StoreActionRecord): StoreActionRecord => ({ ...rest, stateOmitted: true });
@@ -158,6 +184,13 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   }
 
   return {
+    attachAll() {
+      try {
+        for (const [n, store] of discover()) attach(n, store);
+      } catch {
+        // discovery failures only mean no Store entries
+      }
+    },
     getStoreSnapshot(name) {
       try {
         let stores: Array<[string, Store]> = [];

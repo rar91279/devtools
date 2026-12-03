@@ -180,6 +180,7 @@ Added to `AureliaHooks` as optional members:
 | 5 | `configureTimeline(cfg?: Partial<TimelineConfig>): TimelineConfig` (no argument reads the config), `getTimeline(sinceSeq?: number): TimelineSnapshot`, `clearTimeline(): true` |
 | 6 | `getRouterSnapshot(): RouterSnapshot \| { error: string }`, `routerLoad(path: string): boolean \| { error: string }` (synchronous, because `inspectedWindow.eval` cannot await: `true` means started, `false` means no supported router; the UI correlates the outcome through the next `navigation` start event and its matching end, cancel or error event) |
 | 8 | `getStoreSnapshot(name?: string): StoreSnapshot | { error: string }`, `getStoreState(name: string, index: number): unknown | { error: string }` (full state of one kept record, for `stateOmitted` rows), `storeJumpTo(name: string, index: number): StoreCommandResult`, `storeReset(name: string): StoreCommandResult` |
+| performance-track | `configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig \| { error: string }` (no argument reads the state; `PerformanceTrackConfig = { enabled: boolean; version: 1 \| 2 \| null }`). Pull only: entries go to Chrome's Performance panel through `performance.measure`, nothing is pushed to the UI |
 
 Eval rules: arguments are always embedded with `JSON.stringify`. Every call is wrapped in `try` and returns a typed error object (`{ error: string }`) rather than throwing, so each section can show its own Retry. UI code never evaluates strings that came from the page.
 

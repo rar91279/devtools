@@ -130,6 +130,7 @@ export interface AureliaHooks {
   configureTimeline?(cfg?: Partial<TimelineConfig>): TimelineConfig | HookCallError;
   getTimeline?(sinceSeq?: number): TimelineSnapshot | HookCallError;
   clearTimeline?(): true | HookCallError;
+  configurePerformanceTrack?(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
   getRouterSnapshot?(): RouterSnapshot | HookCallError;
   routerLoad?(path: string): boolean | HookCallError;
   listContainers?(): ServiceContainerInfo[] | HookCallError;
@@ -472,6 +473,9 @@ export interface TimelineRow {
 }
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
 export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig }
+
+// performance-track
+export interface PerformanceTrackConfig { enabled: boolean; version: 1 | 2 | null }
 
 // router-tab
 export interface RouteNodeInfo {

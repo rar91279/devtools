@@ -5,6 +5,7 @@ import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance } 
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
+import { createPerformanceTrack } from './performance-track';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
@@ -94,6 +95,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     clearTimeout: (handle: number) => window.clearTimeout(handle),
   };
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
+  const track = createPerformanceTrack({ perf: performance });
   const timeline = createTimeline({
     getAppRecords: () => getAppRecords(window, pre),
     walkControllers,
@@ -104,6 +106,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     protoOf,
     getByName,
     now: () => performance.timeOrigin + performance.now(),
+    track,
   });
   const treeObserver = createTreeObserver({
     getRoots: v2Roots,
@@ -134,6 +137,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     bufferSize: timelineBufferSize(timeline),
     sanitize: (value) => sanitizeForTransport(value),
     pre,
+    track,
   });
   const consoleRefs = createConsoleRefs({
     win: window,
@@ -159,6 +163,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
+  const applyPerformanceTrack = () => {
+    timeline.onTreeChanged();
+    if (track.on) stores.attachAll();
+  };
+  document.addEventListener('au-started', applyPerformanceTrack, true);
+  const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
+    const result = timeline.configurePerformanceTrack(cfg);
+    if (track.on) stores.attachAll();
+    return result;
+  };
 
   const hooks = {
     getApps: () => getApps(window, pre),
@@ -187,6 +201,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     configureTimeline: timeline.configure,
     getTimeline: timeline.get,
     clearTimeline: timeline.clear,
+    configurePerformanceTrack,
     getRouterSnapshot: () =>
       router.getRouterSnapshot(getAppRecords(window, pre), {
         controllers: () => collectTree(v2Roots(), getInstanceId).controllers,

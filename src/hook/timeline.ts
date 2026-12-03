@@ -1,5 +1,6 @@
-import type { HookCallError, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
+import type { HookCallError, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
+import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { viewsOf, type WalkedController } from './tree';
 
 type Controller = any;
@@ -15,6 +16,7 @@ export interface TimelineDeps {
   getByName: (container: unknown, name: string) => any;
   now: () => number;
   win?: any;
+  track?: PerformanceTrack;
 }
 
 export interface Timeline {
@@ -22,13 +24,16 @@ export interface Timeline {
   get(sinceSeq?: number): TimelineSnapshot | HookCallError;
   clear(): true | HookCallError;
   onTreeChanged(): void;
+  configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
 }
 
 const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
 const MIN_BUFFER = 50;
 const MAX_BUFFER = 5000;
 const TARGET_MAX = 60;
+const MAX_PENDING_NAVIGATIONS = 20;
 const ROUTER_PREFIX = 'au:router:';
+const NAV_RESULTS: Record<string, string> = { 'navigation-end': 'end', 'navigation-cancel': 'cancel', 'navigation-error': 'error' };
 const MARK = Symbol.for('au-devtools:timeline');
 const EVENT_FIELDS = ['type', 'isTrusted', 'key', 'code', 'button', 'clientX', 'clientY'];
 
@@ -63,10 +68,38 @@ function wrapOnce(proto: any, method: string, wrap: (orig: (...args: any[]) => a
   marks.add(method);
 }
 
+function subscribersOf(ea: any, channel: any): number {
+  if (typeof channel === 'string') return ea.eventLookup?.[channel]?.length ?? 0;
+  const handlers: any[] = Array.isArray(ea.messageHandlers) ? ea.messageHandlers : [];
+  return handlers.filter((h) => typeof h?.type === 'function' && channel instanceof h.type).length;
+}
+
+const pathOf = (href: string): string => {
+  try {
+    return new URL(href).pathname;
+  } catch {
+    return href;
+  }
+};
+
+type Flags = { events: boolean; bus: boolean; lifecycle: boolean; nav: boolean };
+type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
+
+const gateFor = (rec: Flags, tracking: boolean): Gate => ({
+  events: rec.events || tracking,
+  busOrNav: rec.bus || rec.nav || tracking,
+  lifecycle: rec.lifecycle || tracking,
+  nav: rec.nav || tracking,
+});
+
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...ALL_LAYERS], bufferSize: 500 };
-  const on = { events: false, bus: false, lifecycle: false, nav: false, busOrNav: false };
+  const track = deps.track ?? createPerformanceTrack({ perf: performance });
+  const rec: Flags = { events: false, bus: false, lifecycle: false, nav: false };
+  // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
+  const gate: Gate = gateFor(rec, false);
   const patched = { bus: false, lifecycle: false, nav: false };
+  const navStarts = new Map<unknown, { start: number; instructions: string; trigger: string }>();
   let rows: TimelineRow[] = [];
   let seq = 0;
   let dropped = 0;
@@ -121,14 +154,22 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const componentOf = (controller: Controller) =>
     controller ? { componentId: deps.getInstanceId(controller), componentName: String(controller.definition?.name ?? '') } : {};
 
+  const handlerOf = (binding: any): string | undefined => {
+    try {
+      return deps.unparse?.(binding.ast) || undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const eventType = (binding: any, event: any): string => String(event?.type ?? binding.targetEvent ?? 'event');
+
   function recordEvent(binding: any, event: any): TimelineRow {
     const detail: Record<string, string> = {};
     const target = describeTarget(binding.target ?? event?.currentTarget);
     if (target) detail.target = target;
-    try {
-      const handler = deps.unparse?.(binding.ast);
-      if (handler) detail.handler = handler;
-    } catch {}
+    const handler = handlerOf(binding);
+    if (handler) detail.handler = handler;
     const payload: Record<string, unknown> = {};
     for (const key of EVENT_FIELDS) if (event?.[key] !== undefined) payload[key] = event[key];
     if (event?.target?.value !== undefined) payload['target.value'] = event.target.value;
@@ -136,27 +177,82 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return push({
       layer: 'events',
       t: deps.now(),
-      title: String(event?.type ?? binding.targetEvent ?? 'event'),
+      title: eventType(binding, event),
       ...componentOf(ownerOf(binding)),
       payload: deps.sanitize(payload),
       detail,
     });
   }
 
+  function spanEvent(binding: any, event: any, start: number): void {
+    const type = eventType(binding, event);
+    const target = describeTarget(binding.target ?? event?.currentTarget);
+    const handler = handlerOf(binding);
+    const component = ownerOf(binding)?.definition?.name;
+    const properties: Record<string, string> = {};
+    if (target) properties.target = target;
+    if (handler) properties.handler = handler;
+    if (component) properties.component = String(component);
+    track.span('Events', eventLabel(type, handler ?? '?'), start, track.now(), {
+      color: 'primary',
+      tooltip: target ? `${type} on ${target}` : type,
+      properties,
+    });
+  }
+
+  function spanNavigation(kind: string, msg: any): void {
+    if (kind === 'navigation-start') {
+      navStarts.set(msg.id, {
+        start: track.now(),
+        instructions: msg.instructions != null ? String(msg.instructions) : '',
+        trigger: msg.trigger != null ? String(msg.trigger) : '',
+      });
+      if (navStarts.size > MAX_PENDING_NAVIGATIONS) navStarts.delete(navStarts.keys().next().value);
+      return;
+    }
+    const result = NAV_RESULTS[kind];
+    const pending = result ? navStarts.get(msg.id) : undefined;
+    if (!pending) return;
+    navStarts.delete(msg.id);
+    const failed = result !== 'end';
+    const instructions = pending.instructions || (msg.instructions != null ? String(msg.instructions) : '');
+    const properties: Record<string, string> = {};
+    if (pending.trigger) properties.trigger = pending.trigger;
+    properties.instructions = instructions;
+    properties.result = result;
+    const path = routerLabel(instructions, false);
+    track.span('Router', routerLabel(instructions, failed), pending.start, track.now(), {
+      color: failed ? 'error' : 'secondary',
+      tooltip: pending.trigger ? `navigation ${path} (${pending.trigger})` : `navigation ${path}`,
+      properties,
+    });
+  }
+
   function recordPublish(ea: any, channel: any, message: unknown): void {
     const isString = typeof channel === 'string';
     if (isString && channel.startsWith(ROUTER_PREFIX)) {
-      if (!on.nav) return;
+      const kind = channel.slice(ROUTER_PREFIX.length);
       const msg: any = message ?? {};
+      if (track.on) spanNavigation(kind, msg);
+      if (!rec.nav) return;
       const detail: Record<string, string | number | null> = {};
       if (msg.instructions != null) detail.instructions = String(msg.instructions);
       if (msg.trigger != null) detail.trigger = String(msg.trigger);
       if (msg.id != null) detail.id = msg.id;
       if (msg.error != null) detail.error = errorOf(msg.error);
-      push({ layer: 'navigation', t: deps.now(), title: channel.slice(ROUTER_PREFIX.length), payload: deps.sanitize(message), detail });
+      push({ layer: 'navigation', t: deps.now(), title: kind, payload: deps.sanitize(message), detail });
       return;
     }
-    if (!on.bus) return;
+    if (track.on) {
+      const label = messageLabel(channel);
+      const t = track.now();
+      track.span('Messages', label, t, t, {
+        color: 'tertiary-light',
+        tooltip: `publish ${label}`,
+        properties: { channel: label, subscribers: String(subscribersOf(ea, channel)) },
+      });
+    }
+    if (!rec.bus) return;
     const detail: Record<string, string | number> = isString
       ? { channel, subscribers: ea.eventLookup?.[channel]?.length ?? 0 }
       : { channel: String(channel?.constructor?.name ?? typeof channel) };
@@ -169,14 +265,18 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const proto = deps.protoOf(b, 'ListenerBinding') ?? (isEventBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
         if (!proto) continue;
         wrapOnce(proto, 'handleEvent', (orig) => function (this: any, event: any) {
-          if (!on.events) return orig.apply(this, arguments as any);
+          if (!gate.events) return orig.apply(this, arguments as any);
           // Pushed before the handler runs, so rows it causes (a publish) come after it
-          const row = recordEvent(this, event);
+          const row = rec.events ? recordEvent(this, event) : undefined;
+          const tracking = track.on;
+          const start = tracking ? track.now() : 0;
           try {
             return orig.apply(this, arguments as any);
           } catch (error) {
-            row.detail!.error = errorOf(error);
+            if (row) row.detail!.error = errorOf(error);
             throw error;
+          } finally {
+            if (tracking) spanEvent(this, event, start);
           }
         });
       }
@@ -191,7 +291,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (!proto) continue;
       found = true;
       wrapOnce(proto, 'publish', (orig) => function (this: any, channel: any, message: unknown) {
-        if (!on.busOrNav) return orig.apply(this, arguments as any);
+        if (!gate.busOrNav) return orig.apply(this, arguments as any);
         recordPublish(this, channel, message);
         return orig.apply(this, arguments as any);
       });
@@ -199,18 +299,41 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return found;
   };
 
+  const parentName = (controller: Controller): string => {
+    let parent = controller.parent;
+    while (parent && parent.vmKind !== 'customElement') parent = parent.parent;
+    return parent ? String(parent.definition?.name ?? '') : '';
+  };
+
   const lifecycleWrapper = (title: 'activate' | 'deactivate') => (orig: (...args: any[]) => any) =>
     function (this: any) {
-      if (!on.lifecycle || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
-      const t = deps.now();
+      if (!gate.lifecycle || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
+      const recording = rec.lifecycle;
+      const tracking = track.on;
+      const t = recording ? deps.now() : 0;
+      const start = tracking ? track.now() : 0;
       const result = orig.apply(this, arguments as any);
       const end = () => {
-        push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
+        if (recording) push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
+        if (tracking) spanLifecycle(this, title, start);
       };
       if (result && typeof result.then === 'function') result.then(end, end);
       else end();
       return result;
     };
+
+  function spanLifecycle(controller: Controller, hook: 'activate' | 'deactivate', start: number): void {
+    const name = String(controller.definition?.name ?? '');
+    const end = track.now();
+    const properties: Record<string, string> = { component: name, hook, id: deps.getInstanceId(controller) };
+    const parent = parentName(controller);
+    if (parent) properties.parent = parent;
+    track.span('Components', componentLabel(name, hook), start, end, {
+      color: hook === 'activate' ? 'primary-dark' : 'primary-light',
+      tooltip: `<${name}> ${hook} ${(end - start).toFixed(1)} ms`,
+      properties,
+    });
+  }
 
   const patchLifecycle = () => {
     for (const record of v2Records()) {
@@ -233,7 +356,16 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (to === lastHref) return;
       const from = lastHref;
       lastHref = to;
-      if (on.nav) push({ layer: 'navigation', t: deps.now(), title: source, detail: { from, to } });
+      if (rec.nav) push({ layer: 'navigation', t: deps.now(), title: source, detail: { from, to } });
+      if (track.on) {
+        const path = pathOf(to);
+        const t = track.now();
+        track.span('Router', routerLabel(path, false), t, t, {
+          color: 'secondary',
+          tooltip: `navigation ${routerLabel(path, false)} (${source})`,
+          properties: { trigger: source, instructions: path, result: 'end' },
+        });
+      }
     };
     for (const method of ['pushState', 'replaceState']) {
       wrapOnce(win.history, method, (orig) => function (this: any) {
@@ -246,7 +378,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return true;
   };
 
-  const ensurePatches = (flags: typeof on, version: 1 | 2 | null) => {
+  const ensurePatches = (flags: Gate, version: 1 | 2 | null) => {
     if (version === 2) {
       // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
       if (flags.events) patchEvents();
@@ -257,11 +389,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
   };
 
-  const flagsFor = (cfg: TimelineConfig) => {
+  const flagsFor = (cfg: TimelineConfig): Flags => {
     const has = (layer: TimelineLayer) => cfg.recording && cfg.layers.includes(layer);
-    const flags = { events: has('events'), bus: has('event-bus'), lifecycle: has('lifecycle'), nav: has('navigation'), busOrNav: false };
-    flags.busOrNav = flags.bus || flags.nav;
-    return flags;
+    return { events: has('events'), bus: has('event-bus'), lifecycle: has('lifecycle'), nav: has('navigation') };
   };
 
   return {
@@ -274,9 +404,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (Array.isArray(cfg?.layers)) next.layers = ALL_LAYERS.filter((layer) => cfg.layers!.includes(layer));
         if (version === 1) next.layers = next.layers.filter((layer) => layer === 'navigation');
         const flags = flagsFor(next);
-        ensurePatches(flags, version);
+        ensurePatches(gateFor(flags, track.on), version);
         config = next;
-        Object.assign(on, flags);
+        Object.assign(rec, flags);
+        Object.assign(gate, gateFor(rec, track.on));
         trim();
         return { ...config, layers: [...config.layers] };
       } catch (error) {
@@ -298,8 +429,21 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     },
     onTreeChanged() {
       try {
-        ensurePatches(on, versionOf());
+        ensurePatches(gate, versionOf());
       } catch {}
+    },
+    configurePerformanceTrack(cfg) {
+      try {
+        const version = versionOf();
+        if (cfg && typeof cfg.enabled === 'boolean') {
+          ensurePatches(gateFor(rec, cfg.enabled), version);
+          track.on = cfg.enabled;
+          Object.assign(gate, gateFor(rec, track.on));
+        }
+        return { enabled: track.on, version };
+      } catch (error) {
+        return { error: errorOf(error) };
+      }
     },
   };
 }

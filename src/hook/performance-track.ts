@@ -1,0 +1,51 @@
+export type TrackName = 'Events' | 'Components' | 'Router' | 'Store' | 'Messages';
+
+export interface SpanExtra {
+  color: string;
+  tooltip: string;
+  properties: Record<string, string>;
+}
+
+export interface PerformanceTrack {
+  on: boolean;
+  now(): number;
+  span(track: TrackName, name: string, start: number, end: number, extra: SpanExtra): void;
+}
+
+const LABEL_MAX = 60;
+
+export const eventLabel = (type: string, handler: string): string => `${type} → ${handler}`.slice(0, LABEL_MAX);
+export const componentLabel = (name: string, hook: string): string => `${name} ${hook}`;
+export const routerLabel = (path: string, failed: boolean): string => `/${path.replace(/^\/+/, '')}${failed ? ' ✕' : ''}`;
+export const storeLabel = (action: any): string => String(action?.type ?? action);
+export const messageLabel = (channel: any): string =>
+  typeof channel === 'string' ? channel : String(channel?.constructor?.name ?? typeof channel);
+
+export function createPerformanceTrack(deps: { perf: Pick<Performance, 'measure' | 'clearMeasures' | 'now'> }): PerformanceTrack {
+  const { perf } = deps;
+  return {
+    on: false,
+    now: () => perf.now(),
+    span(track, name, start, end, { color, tooltip, properties }) {
+      try {
+        perf.measure(name, {
+          start,
+          end,
+          detail: {
+            devtools: {
+              dataType: 'track-entry',
+              trackGroup: 'Aurelia',
+              track,
+              color,
+              tooltipText: tooltip,
+              properties: Object.entries(properties),
+            },
+          },
+        });
+        perf.clearMeasures(name);
+      } catch {
+        // a failing measure must never break the app
+      }
+    },
+  };
+}

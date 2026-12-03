@@ -4,8 +4,8 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 1. Contract and emitter (hook)
 
-- [ ] 1.1 Add `PerformanceTrackConfig` and the optional `AureliaHooks.configurePerformanceTrack` to `src/shared/types.ts`, and add the `performance-track` row to the §4.1 table in `docs/team/architecture.md`. Verify with `bun run lint` (type check).
-- [ ] 1.2 Write `tests/hook-performance-track.spec.ts` against an injected `perf` spy:
+- [x] 1.1 Add `PerformanceTrackConfig` and the optional `AureliaHooks.configurePerformanceTrack` to `src/shared/types.ts`, and add the `performance-track` row to the §4.1 table in `docs/team/architecture.md`. Verify with `bun run lint` (type check).
+- [x] 1.2 Write `tests/hook-performance-track.spec.ts` against an injected `perf` spy:
   - `span` calls `measure` with numeric `start`/`end`, then `detail.devtools` with `dataType: 'track-entry'`, `trackGroup: 'Aurelia'`, track, colour, tooltip and `[key, value]` properties.
   - `clearMeasures(name)` is called right after `measure`.
   - A throwing `measure` is swallowed.
@@ -15,31 +15,31 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 2. Timeline gating and the tracks (hook)
 
-- [ ] 2.1 Extend `tests/hook-timeline.spec.ts` with failing tests for these cases, then split the Timeline flags into recording flags and the combined patch gate in `src/hook/timeline.ts`, and add `configurePerformanceTrack` (spec: Hook contract, Flag-only cost, Independence):
+- [x] 2.1 Extend `tests/hook-timeline.spec.ts` with failing tests for these cases, then split the Timeline flags into recording flags and the combined patch gate in `src/hook/timeline.ts`, and add `configurePerformanceTrack` (spec: Hook contract, Flag-only cost, Independence):
   - With both off, 1,000 calls per wrapper never call `measure`.
   - With the track on and recording off, there is a measure but no row.
   - With recording on and the track off, there is a row but no measure.
   - `configurePerformanceTrack()` returns `{ enabled, version }`.
   - A flag set before any app exists is applied on `onTreeChanged`.
-- [ ] 2.2 Events track: write failing tests for these cases, then emit spans in the `handleEvent` wrapper with a `finally`:
+- [x] 2.2 Events track: write failing tests for these cases, then emit spans in the `handleEvent` wrapper with a `finally`:
   - A click on a fake `ListenerBinding` and on a `click.dispatch`-shaped binding gives a `click → increment()` entry with target, handler and component properties.
   - A throwing handler still gets its entry and rethrows.
-- [ ] 2.3 Components track: write failing tests for these cases, then emit spans from `lifecycleWrapper`:
+- [x] 2.3 Components track: write failing tests for these cases, then emit spans from `lifecycleWrapper`:
   - `counter activate`/`deactivate` entries have the `primary-dark`/`primary-light` colours.
   - A child span nests inside the parent span when the parent's promise settles later.
   - Synthetic and custom-attribute controllers get no entries.
   - Properties carry component, hook, id and parent.
-- [ ] 2.4 Router and Messages tracks: write failing tests for these cases, then emit spans from `recordPublish`:
+- [x] 2.4 Router and Messages tracks: write failing tests for these cases, then emit spans from `recordPublish`:
   - `navigation-start`/`-end` with the same id give a `/about` entry coloured `secondary`.
   - `-error`/`-cancel` give `… ✕` coloured `error`.
   - A missing end message does not leak beyond 20 pending entries.
   - A `counter:changed` publish gives a zero-width Messages entry with subscriber count and no payload value (spec: No values in entries).
-- [ ] 2.5 Aurelia 1: write a failing test that a v1-only page with the track on emits a zero-width Router entry for `pushState('/about')` and no other track, then emit from `patchHistory`'s `record`.
-- [ ] 2.6 Store track: in `tests/hook-store.spec.ts`, write failing tests for these cases, then wrap the instance `dispatch` in `attach` in `src/hook/store.ts` and pass the `track` dep from `src/hook/install.ts`:
+- [x] 2.5 Aurelia 1: write a failing test that a v1-only page with the track on emits a zero-width Router entry for `pushState('/about')` and no other track, then emit from `patchHistory`'s `record`.
+- [x] 2.6 Store track: in `tests/hook-store.spec.ts`, write failing tests for these cases, then wrap the instance `dispatch` in `attach` in `src/hook/store.ts` and pass the `track` dep from `src/hook/install.ts`:
   - A sync and an async (`Promise`) `dispatch` each give an `increment` entry coloured `tertiary`, ending on return or settle.
   - Properties hold the store name and action type, with no state.
   - With the flag off, there is no `measure` call.
-- [ ] 2.7 Expose `configurePerformanceTrack` on the hook in `src/hook/install.ts` and verify with a `tests/hook-attach.spec.ts` (or nearest) assertion that the method exists and round-trips the flag.
+- [x] 2.7 Expose `configurePerformanceTrack` on the hook in `src/hook/install.ts` and verify with a `tests/hook-attach.spec.ts` (or nearest) assertion that the method exists and round-trips the flag.
 
 ## 3. Settings UI (both surfaces)
 
