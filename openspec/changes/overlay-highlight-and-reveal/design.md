@@ -113,3 +113,11 @@ export type SourceNavResult = boolean | HookCallError;   // aurelia-panel-shell 
 ## Migration Plan
 
 Internal only. The old picker and reveal paths are removed in the same change; no stored data changes (the hover key is the shell's existing `au-devtools.hoverHighlight`). Rollback is reverting the change.
+
+## Implementation notes (apply)
+
+- Alt+E / Alt+O are handled by `<inspector-view>` (window `keydown` while attached), not by the shell's root handler, so availability (in flight, stale, Aurelia 1) stays in one place. The shell's capture-phase handler owns Alt+P, Alt+H and the picker Escape.
+- Reveal/Open availability: "stale" is the inspector's existing `readonly` binding (the panel binds it to `isStale`); Aurelia 1 comes from a new `aurelia-version` bindable. A v2 hook without `getComponentType` is not detected up front; Open then returns `false` and shows the inline error.
+- `selectComponentByKey` no longer calls `inspect()`; panel -> Elements follow selection is `ComponentsTab.selectTreeNode` calling `revealInElements(id)` when `followChromeSelection` is on.
+- Template controllers are measured over their views' `nodes` (`viewsOf` is exported from `tree.ts`), since a TC controller has no `nodes` of its own.
+- Not done: the panel tree row under the picker pointer getting the hover background (needs a page -> UI hover push), and moving `[hl]` into an overflow in narrow panel layouts. Both are in `docs/team/backlog.md`.

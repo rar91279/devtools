@@ -47,3 +47,21 @@ from and why it was not done in that iteration.
   sidebar staying live while the panel is hidden. Reason: needs a person
   driving a real DevTools window; each item is covered by unit or Playwright
   tests against extension pages.
+
+## overlay-highlight-and-reveal
+
+- **Timeline and route rows use `highlight-source`** (task 6.3). The
+  Timeline and Router tabs are still placeholders, so no rows were wired.
+  `app-timeline-tab` and `router-tab` already specify
+  `highlight-source.bind="componentId"` on their rows; keep it that way and
+  do not call the shell's `highlight` directly (design D6).
+- **Tree row follows the picker pointer**. While picking, the panel should
+  give the tree row under the page pointer the hover background. Reason:
+  needs a new page -> UI hover push from the picker; picking itself works.
+- **`[hl]` in a narrow panel overflow**. The UX asks for `[hl]` to move
+  into an overflow in narrow panel layouts; it stays in the toolbar today.
+  Reason: there is no toolbar overflow component yet.
+- **Manual DevTools checklist** (task 9.3): `inspect()` jumps in Elements
+  and Sources, Alt+P/E/O/H clashes per OS, overlay contrast on white and
+  near-black pages, forced colors. Reason: needs a real DevTools window,
+  which the e2e harness cannot drive.
