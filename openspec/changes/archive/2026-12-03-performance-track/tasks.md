@@ -94,5 +94,4 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## Workflow follow-up
 
-- Team lead decides whether to extend the prehook to capture early activation (design Open Questions).
-- Archive the change after review.
+- Moved to `docs/team/backlog.md` under `performance-track`: the manual checks in real Chrome, the prehook decision on early activation, the settings row order that depends on update-highlighting, and the missing Aurelia 1 e2e fixture.

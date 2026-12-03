@@ -7,7 +7,7 @@ Provides the user settings of the DevTools UI (follow selection, hover highlight
 ## Requirements
 
 ### Requirement: Settings dialog from the gear
-A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expanded` SHALL open a non-modal `role=dialog` labelled "Settings" that contains a "Follow Elements selection" checkbox, a "Highlight on hover" checkbox and a "Theme" radio group (Auto, Light, Dark).
+A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expanded` SHALL open a non-modal `role=dialog` labelled "Settings" that contains, in this order, a "Follow Elements selection" checkbox, a "Highlight on hover" checkbox, a "Show Aurelia in the Performance panel" checkbox (`performance-track`) and a "Theme" radio group (Auto, Light, Dark).
 
 #### Scenario: Gear opens the dialog
 - **WHEN** the user activates the Settings button in `panel.html`
@@ -20,6 +20,14 @@ A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expand
 #### Scenario: Outside click closes
 - **WHEN** the user clicks outside the open dialog
 - **THEN** the dialog closes
+
+#### Scenario: Performance track row order
+- **WHEN** the dialog is open
+- **THEN** "Show Aurelia in the Performance panel" is the last checkbox, after "Follow Elements selection" and "Highlight on hover", and comes before the Theme group
+
+#### Scenario: Help lines share one class
+- **WHEN** the dialog is open
+- **THEN** the help line under "Show Aurelia in the Performance panel" carries the `.setting-hint` class and no `.setting-help` element exists
 
 ### Requirement: Settings apply immediately
 Each control SHALL take effect when changed, without a Save button, and the change SHALL be announced in the live region.

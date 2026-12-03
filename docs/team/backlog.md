@@ -105,18 +105,23 @@ from and why it was not done in that iteration.
   pane. Record the Chrome version and any colour that fell back to the
   default. Reason: custom tracks render only inside a Performance recording,
   which Playwright cannot read; the e2e suites assert the measures themselves.
+- **Manual check: "Reload and record"** (spec: Spans before the hook are
+  lost). With the setting on, start a "Reload and record" on the fixture and
+  confirm the first app activation has no Components entry while a later
+  counter click shows `click → increment()` on Events. Reason: the e2e-cdp
+  suite asserts the missing `app activate` measure, but only a real recording
+  shows what the user sees in the Aurelia group.
 - **Early activation on "Reload and record"** (design Open Questions). The
   first app activation runs before the hook is evaluated and has no entry.
   Reason: capturing it needs the prehook to patch the framework; team lead's
   call. Real DevTools confirmed it: an observer added before reload sees no
   `app activate` entry. Documented in the spec and user guide as a known limit.
-- **Settings row order depends on update-highlighting.** The
-  devtools-settings delta places the new row directly after "Flash components
-  on update", which update-highlighting has not landed yet; the dialog now
-  shows Follow, Highlight, Show Aurelia, Theme. Archive performance-track
-  after update-highlighting, or reword the delta to "after Highlight" if
-  update-highlighting is dropped. Reason: the e2e order check already accepts
-  both states, so nothing is broken today; this is only spec sequencing.
+- **Settings row order after update-highlighting.** The delta was reworded
+  at archive time to the shipped order (Follow, Highlight, Show Aurelia,
+  Theme). When update-highlighting lands, its devtools-settings delta must
+  keep "Show Aurelia in the Performance panel" as the last checkbox and add
+  "Flash components on update" to the shared `.setting-hint` scenario.
+  Reason: the main spec only describes rows that ship.
 - **No Aurelia 1 e2e fixture.** v1 navigation-only emission, the "Needs
   Chrome 128" disabled state, error revert, sidebar/panel storage sync and
   child-span nesting are covered only by unit tests. Reason: a v1 fixture app
