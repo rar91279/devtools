@@ -19,8 +19,8 @@
 
 ## 4. DevTools lifetime (extension scripts, TDD)
 
-- [ ] 4.1 Write failing tests: `devtools.ts` applies every row of its pref-to-hook table (D5), here `enableUpdateHighlight(true)`, after (re)install when the preference is on and on a `storage` event for the key; it opens a `au-devtools-page:<tabId>` port and reconnects on disconnect; `background.ts` sends `au-devtools:devtools-closed` to the tab on that port's disconnect; `contentscript.ts` relays it to `window.postMessage`
-- [ ] 4.2 Implement in `src/devtools/devtools.ts`, `src/background/background.ts`, `src/contentscript/contentscript.ts` until 4.1 passes, importing `DEVTOOLS_PAGE_PORT_PREFIX`, `DevtoolsClosedMessage` and `ContentToPageMessage` from `src/shared/types.ts`
+- [x] 4.1 Write failing tests: `devtools.ts` applies every row of its pref-to-hook table (D5), here `enableUpdateHighlight(true)`, after (re)install when the preference is on and on a `storage` event for the key; it opens a `au-devtools-page:<tabId>` port and reconnects on disconnect; `background.ts` sends `au-devtools:devtools-closed` to the tab on that port's disconnect; `contentscript.ts` relays it to `window.postMessage`
+- [x] 4.2 Implement in `src/devtools/devtools.ts`, `src/background/background.ts`, `src/contentscript/contentscript.ts` until 4.1 passes, importing `DEVTOOLS_PAGE_PORT_PREFIX`, `DevtoolsClosedMessage` and `ContentToPageMessage` from `src/shared/types.ts`
 
 ## 5. Settings and shortcut (UI, TDD)
 

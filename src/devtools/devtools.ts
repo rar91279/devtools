@@ -1,14 +1,16 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
-import type { PREF_PERFORMANCE_TRACK } from '../sidebar/preferences';
+import type { PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 
 // devtools.js is a classic script, so it may only import types; the literal is checked against the shared constant
 const VISIBILITY_EVENT: typeof PANEL_VISIBILITY_EVENT = 'au-devtools:visibility';
 const PORT_PREFIX: typeof DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';
 const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
+const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
 
 // Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
 const PREF_HOOK_CALLS: Array<{ key: string; method: string; args: (on: boolean) => unknown }> = [
   { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => ({ enabled: on }) },
+  { key: UPDATE_HIGHLIGHT_PREF, method: 'enableUpdateHighlight', args: (on) => on },
 ];
 
 function readFlag(key: string): boolean {
