@@ -365,3 +365,20 @@ describe('services: inspector available services', () => {
     expect(list.find((s) => s.name === 'IEventAggregator')).toMatchObject({ origin: 'framework', type: 'interface' });
   });
 });
+
+describe('services: console log root', () => {
+  it('resolves the live instance and gives not-found for an uninstantiated or unknown service', () => {
+    const auth = new AuthService();
+    const c = container([
+      [AuthService, resolver(0, auth, { _cachedFactory: countingFactory })],
+      [ScopedCounter, resolver(1, ScopedCounter)],
+    ]);
+    const { services } = setup(() => [record(c)]);
+
+    expect(services.serviceRoot('root:0', 'AuthService')).toEqual({ root: auth });
+    expect((services.serviceRoot('root:0', 'AuthService') as { root: unknown }).root).toBe(auth);
+    expect(services.serviceRoot('root:0', 'ScopedCounter')).toEqual({ error: 'not-found' });
+    expect(services.serviceRoot('root:0', 'Nope')).toEqual({ error: 'not-found' });
+    expect(services.serviceRoot('root:9', 'AuthService')).toEqual({ error: 'not-found' });
+  });
+});

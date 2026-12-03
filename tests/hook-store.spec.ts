@@ -518,3 +518,23 @@ describe('store recorder cost', () => {
     expect(elapsed).toBeLessThan(2000);
   });
 });
+
+describe('store console log root', () => {
+  it('resolves the live current state and the kept state of a past record', () => {
+    const { snapshot, store, inspector } = setup();
+    snapshot();
+    store.dispatch({ type: 'increment' });
+    store.dispatch({ type: 'increment' });
+
+    expect((inspector.storeRoot('default') as { root: unknown }).root).toBe(store.getState());
+    expect(inspector.storeRoot('default', 1)).toEqual({ root: { count: 1, items: [] } });
+    expect(inspector.storeRoot('default', 99)).toEqual({ error: 'not-found' });
+    expect(inspector.storeRoot('nope')).toEqual({ error: 'not-found' });
+  });
+
+  it('resolves the current state before the Store tab attached', () => {
+    const { store, inspector } = setup();
+
+    expect((inspector.storeRoot('default') as { root: unknown }).root).toBe(store.getState());
+  });
+});
