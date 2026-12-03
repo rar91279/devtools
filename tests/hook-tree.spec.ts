@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { walkControllers, buildTree, adaptV1Tree, viewsOf } from '@/hook/tree';
+import { walkControllers, buildTree, collectTree, adaptV1Tree, viewsOf } from '@/hook/tree';
 import type { ComponentNode, ComponentTreeSnapshot } from '@/shared/types';
 
 type Fake = Record<string, any>;
@@ -137,6 +137,15 @@ describe('hook tree builder', () => {
     expect(byName(tree, 'plain-note')[0].parent).toBe(getId(root));
     expect(byName(tree, 'plain-note')[0].node.containerless).toBe(true);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+  });
+
+  it('lists controllers found by the DOM scan, such as routed components', () => {
+    const root = ce('app');
+    document.body.appendChild(root.host);
+    const routed = ce('user-detail');
+    routed.parent = root;
+    root.host.appendChild(routed.host);
+    expect(collectTree([root], getId).controllers).toEqual([root, routed]);
   });
 
   it('skips an inactive controller found only through a $au ref', () => {
