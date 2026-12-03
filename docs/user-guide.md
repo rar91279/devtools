@@ -1,0 +1,482 @@
+# Aurelia DevTools user guide
+
+Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
+Aurelia 1 applications. It adds two things to DevTools:
+
+- the **Aurelia panel**, a top-level DevTools tab with the Components,
+  Timeline, Router, Services and Store tabs
+- the **Aurelia pane** in the Elements panel, a quick inspector for the element
+  selected in Elements (`$0`)
+
+Most features need Aurelia 2. See [Aurelia 1 limitations](#aurelia-1-limitations)
+for what works on Aurelia 1 pages.
+
+## Contents
+
+- [Install](#install)
+- [Open the inspector](#open-the-inspector)
+- [Detection notices](#detection-notices)
+- [Components tab](#components-tab)
+- [Highlight, picker and reveal](#highlight-picker-and-reveal)
+- [Timeline tab](#timeline-tab)
+- [Router tab](#router-tab)
+- [Services tab](#services-tab)
+- [Store tab](#store-tab)
+- [Elements pane](#elements-pane)
+- [Settings](#settings)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Narrow layouts](#narrow-layouts)
+- [Opting out](#opting-out)
+- [Aurelia 1 limitations](#aurelia-1-limitations)
+- [Known limitations](#known-limitations)
+- [Troubleshooting](#troubleshooting)
+
+## Install
+
+The extension is not on the Chrome Web Store yet. Build it and load it
+unpacked. You need Chrome 111 or newer, [Bun](https://bun.sh) 1.4 or newer and
+Node.js 22.12 or newer.
+
+```bash
+git clone https://github.com/aurelia/devtools.git
+cd devtools
+bun install
+bun run build
+```
+
+Then load the build:
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and select the `dist` folder.
+
+The extension is listed as "Aurelia Inspector". Pin it to the toolbar if you
+want to see detection at a glance: its icon lights up on pages that run
+Aurelia, and its popup says "Aurelia 2 detected on this page." (or the
+Aurelia 1 equivalent).
+
+After you rebuild, reload the extension in `chrome://extensions`, then close
+and reopen DevTools.
+
+## Open the inspector
+
+Open DevTools (F12 or Ctrl+Shift+I, Cmd+Opt+I on macOS) on a page that runs
+Aurelia.
+
+- **Aurelia panel**: the **Aurelia** tab in the DevTools tab strip (it may be
+  behind the `>>` overflow). Use it for the full component tree and the
+  app-wide tabs.
+- **Elements pane**: in the **Elements** panel, open the **Aurelia** pane next
+  to Styles, Computed and the other side panes. It shows the Aurelia component
+  of the selected element.
+
+Both surfaces use the same inspector and the same settings.
+
+The panel header holds the tab list, the detected version (for example
+`Aurelia 2`), and the **Panel actions** toolbar: the picker, the hover
+highlight toggle and the settings gear.
+
+The panel remembers the last tab you used. Ctrl+[ and Ctrl+] switch to the
+previous and next tab from anywhere in the panel. In the tab list itself, the
+arrow keys, Home and End move between tabs.
+
+## Detection notices
+
+Until an app is found, both surfaces show one notice instead of the tabs. The
+settings gear stays available.
+
+| Notice | Meaning |
+| --- | --- |
+| Looking for Aurelia… | Detection is still running (shown after 300 ms). |
+| No Aurelia application detected. This page has not started an Aurelia app. Apps started later are picked up automatically. | The extension is active but no app has started. An app that starts later appears without a reload. |
+| No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach. | The page was loaded before the extension (for example, right after installing it). Use **Reload page**. |
+| Aurelia DevTools is disabled on this page | The app [opted out](#opting-out). |
+| Extension was reloaded | The extension was reloaded or updated. Close and reopen DevTools. |
+
+The extension never reloads the page on its own.
+
+## Components tab
+
+The Components tab has the component tree on the left and the inspector on the
+right. Drag the divider between them to resize, or focus it and use the arrow
+keys (Shift for bigger steps, Home and End for the limits, Enter or
+double-click to reset). The size is remembered.
+
+### Component tree
+
+The tree is built from the app's controllers, so it includes custom elements,
+custom attributes, template controllers (`if`, `repeat` and so on), synthetic
+views, containerless components and components inside shadow roots. Badges
+after a name show the kind: `attr` (custom attribute), `tc` (template
+controller), `containerless` and `#shadow`.
+
+The tree updates by itself when components are added or removed. The count
+next to the search box shows the number of components. The refresh button
+re-reads the tree by hand.
+
+- **Search**: type in **Search components** (Ctrl/Cmd+F focuses it). Matching
+  rows are marked, their ancestors stay visible, other rows are hidden, and the
+  count shows matches. You can also search by badge words such as
+  `containerless`, `shadow` or `attribute`. Enter moves focus to the first
+  match, Shift+Enter to the last, and Escape clears the search. Clearing restores the expanded rows you had.
+- **Keyboard**: Up and Down move between rows, Right expands or moves to the
+  first child, Left collapses or moves to the parent, Home and End go to the
+  first and last row, `*` expands all siblings, and Enter or Space selects.
+  Typing letters jumps to the next row whose name starts with them.
+- **Breadcrumb**: above the inspector, the path from the root to the selected
+  component. Click an ancestor to select it.
+
+Selection is kept by component id, so it survives tree updates. When the
+selected component is removed from the page, the inspector keeps its last
+values read-only and shows **Component was detached** with a **Select parent**
+button.
+
+When **Follow Elements selection** is on, selecting a row in the tree also
+selects the component's element in the Elements panel.
+
+### Inspector
+
+The inspector header shows the component name and kind, plus these actions:
+
+- **Reveal in Elements** (Alt+E) selects the component's host element in the
+  Elements panel. For containerless components and template controllers it
+  selects the first element they render.
+- **Open in Sources** (Alt+O) opens the component class in the Sources panel
+  (Aurelia 2 only).
+- **Copy component as JSON** copies the inspected data to the clipboard.
+- **Show container** (Alt+S) opens the Services tab on the component's nearest
+  DI container (Aurelia 2 custom elements, panel only).
+- **More actions** (`⋯`) holds Reveal, Open in Sources and Copy as a menu in
+  narrow layouts.
+
+If Reveal or Open fails, a short error appears under the header until you
+select another component.
+
+The sections below the header appear when the component has data for them.
+Each can be collapsed, and the open or closed state is shared by both
+surfaces.
+
+| Section | Contents |
+| --- | --- |
+| Bindables | The component's bindable properties. |
+| Properties | Other view-model properties. |
+| Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
+| Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
+| Custom attributes | Custom attributes on the element, with their bindables. |
+| Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. |
+| Computed | Getters and setters, marked `get` and `set`. |
+| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). **Open in Services** jumps to the Services tab. |
+| Route | The current route and its parameters, for routed components. |
+| Slots | Each slot and whether content is projected into it. |
+| Template | The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
+| Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. |
+
+If one section cannot be read, only that section shows "Could not read
+&lt;section&gt;." with a **Retry** button.
+
+### Live values and editing
+
+On Aurelia 2 the inspector watches the selected component, so property values
+update as the app changes them. A changed value is briefly marked. When live
+updates are not possible (for example on Aurelia 1), the inspector says "Live
+updates unavailable; refreshing every 500ms." and polls instead, only while it
+is visible.
+
+To edit a value, double-click it, or focus its row and press Enter or F2.
+Enter commits, Escape cancels. The text is converted to the property's
+current type: a number field accepts only a number, a boolean only `true` or
+`false`, and a `null` or `undefined` value becomes a string when you type
+other text. The edit goes through Aurelia's
+observers, so bindings update. Until the page confirms the new value, it shows
+dimmed. If the write fails, the old value comes back with "Couldn't set value:
+&lt;message&gt;". Updates from the page do not overwrite the text while you
+edit.
+
+Rows with nested values have a disclosure arrow. Each row has a copy button
+for its value. Up and Down move between rows.
+
+## Highlight, picker and reveal
+
+- **Hover highlight**: when **Highlight on hover** is on (Alt+H or the dashed
+  square button in the panel), hovering or focusing a component anywhere in the
+  UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows)
+  draws a box over it in the page. The label shows the name and size in CSS
+  pixels. Containerless components are marked `containerless`; a component
+  that renders nothing shows `<name> · not rendered`; a component outside the
+  viewport gets a label at the nearest edge with an arrow. The overlay never
+  changes page elements and never scrolls the page.
+- **Picker**: click the arrow button or press Alt+P, then click a component in
+  the page. The page does not receive the click. The picked component is
+  selected in the tree (or in the Elements pane). Press Escape or **Cancel** to
+  stop. Scrolling with the wheel still works while picking.
+- **Reveal**: see **Reveal in Elements** and **Open in Sources** in the
+  [inspector](#inspector).
+
+## Timeline tab
+
+The Timeline tab records app-wide events. Nothing is recorded until you press
+**Record**, and recording has almost no cost while it is off.
+
+- **Record** (Ctrl/Cmd+E) starts and stops recording. While recording, the
+  Timeline tab label shows a red dot. Recording keeps running in the page when
+  you switch tabs or close the panel; when you come back, the missed rows are
+  loaded.
+- **Clear** (Ctrl+L) empties the list. Recording state does not change.
+- **Layers** choose what is captured and shown. Each chip shows its row
+  count. Keys 1 to 4 toggle them while the list has focus. The choice is
+  remembered.
+
+| Layer | Tag | What creates a row |
+| --- | --- | --- |
+| Events | EVT | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. |
+| Event bus | BUS | `EventAggregator.publish`. The title is the channel (or the message class name); detail shows the subscriber count. |
+| Lifecycle | LIFE | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
+| Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. |
+
+- **Filter events** filters by title, component, target and channel. It only
+  changes what is shown, not what is recorded.
+- Select a row to see its **Event**, **Payload** and **Component** sections.
+  The component link (or Alt+Enter on a row, or a double-click) selects the
+  component in the Components tab. Hovering a row highlights its component.
+- Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
+  [Settings](#settings)). When older rows are dropped, a banner says how many,
+  with a **Change buffer size** button.
+- When you scroll up, the list stays put and an "N new" button jumps back to
+  the newest row.
+
+Keyboard: Up, Down, Home, End, PageUp and PageDown move through rows, Enter
+moves focus to the detail and Escape comes back, Ctrl/Cmd+C copies the row as
+one tab-separated line, and Escape in the filter clears it.
+
+Events that happened before you pressed Record are not shown.
+
+## Router tab
+
+The Router tab shows `@aurelia/router` state (Aurelia 2).
+
+- The header shows the current path, URL and title, and "navigating" while a
+  navigation runs.
+- **Navigate**: type a path (for example `/users/2`) and press Enter or
+  **Go**. A cancelled or failed navigation shows a message under the field.
+  Double-click a route, or press Shift+Enter on it, to copy its path into the
+  field.
+- **Routes** shows the configured route tree. Active routes are marked, and
+  the deepest active route is selected after each navigation unless you chose
+  one. The detail shows the route (path, final path, component, title), its
+  params, query params and data.
+- **Select in Components** (Alt+C) selects the route's component in the
+  Components tab. It is disabled for routes that are not active.
+- **History** lists the navigations since the panel attached: time, id, kind
+  (`start`, `end`, `cancel`, `error`) and instructions. `end` rows show the
+  duration, `error` rows the message. The clear button empties the list.
+
+The tab updates itself after every navigation. An app without a router shows
+"No router registered". Navigations also appear in the Timeline Navigation
+layer when it is recording.
+
+## Services tab
+
+The Services tab shows the app's dependency injection containers (Aurelia 2).
+
+- The container tree lists each app's root container, then the containers of
+  components that have their own registrations (for example through
+  `dependencies`), nested by component ancestry.
+- The list shows the selected container's **own** registrations, with lifetime
+  (singleton, transient, instance, callback, alias, array) and origin.
+- The **App**, **Framework** and **Resources** chips filter by origin (only App
+  is on at first), and **Filter services** filters by name. Ctrl/Cmd+F focuses
+  the filter. The chips are remembered.
+- A singleton shows ○ until something resolves it and ● afterwards. The tab
+  re-reads the selected container every 2 seconds while it is visible.
+- Select an instantiated singleton or an instance to see its **State**. Values
+  can be edited like in the inspector. A singleton nobody used yet says it is
+  not instantiated yet: the tool never resolves or creates a service.
+- **Show container** (Alt+S) in the Components inspector, or **Open in
+  Services** under its available services, jumps to the component's nearest
+  container.
+
+Origin is a best guess. Production builds minify class names, so class keys
+show their minified names; interface keys keep their friendly name.
+
+## Store tab
+
+The Store tab shows `@aurelia/state` stores (Aurelia 2).
+
+- Pick a store when the app has more than one.
+- The action log lists every action dispatched since DevTools attached, with
+  its index and time. The right pane shows the state after the selected
+  action, read-only, and the action's payload. The row marked `*` is the
+  page's current state.
+- **Jump to state** (button, Enter or double-click on a row) sets the page to
+  that row's state. **Reset** (Shift+R) restores the initial state. Rows after
+  the current one stay, so you can jump forward again.
+- **Clear action log** (Ctrl/Cmd+K) only clears the tab.
+
+Notes:
+
+- Time travel restores a JSON copy of the state, like Redux DevTools: class
+  instances, Maps and other non-JSON values come back as plain data.
+- Actions dispatched before DevTools attached are not recorded. The log then
+  starts with an `@attached` row holding the state at that moment.
+- Time travel needs the extension's early page hook. On a page where it did
+  not run (for example a tab opened before the extension was installed), the
+  log still works but Jump and Reset are disabled and the tab says "Time travel
+  unavailable on this page". Reload the page to enable it.
+- The log keeps as many actions as the Timeline buffer size.
+- A Redux DevTools extension on the same page keeps working.
+- An app without `@aurelia/state` shows "No store found".
+
+## Elements pane
+
+The Aurelia pane in the Elements panel is a quick inspector, built to fit
+narrow widths (down to 200px). Its toolbar has:
+
+- the **picker** (Alt+P)
+- **Find component**, a search box with a drop-down list of components. Up and
+  Down move through results, Enter selects. Hovering a result highlights it.
+- the **Follow Elements selection** toggle
+- the detected version and the settings gear
+
+Below is the same [inspector](#inspector) as in the panel, without Show
+container. If the page buffered events before DevTools opened, a muted note
+shows their count.
+
+**Open in Aurelia panel** at the bottom switches to the Aurelia panel and
+selects the same component. On Chrome versions that cannot switch panels from
+an extension, the link changes to "Switch to the Aurelia tab"; click the
+Aurelia tab yourself.
+
+## Settings
+
+The gear in either surface opens the settings. Changes apply at once, are
+stored per browser profile, and sync live between the panel and the pane.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Follow Elements selection | On | The inspector follows the element selected in Elements, and selecting a tree row selects its element in Elements. |
+| Highlight on hover | On | Hovering components in the UI highlights them in the page. |
+| Theme | Auto | Auto follows the DevTools theme. Light and Dark override it. |
+| Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
+
+Escape or a click outside closes the settings.
+
+## Keyboard shortcuts
+
+| Keys | Where | Action |
+| --- | --- | --- |
+| Ctrl+[ / Ctrl+] | Panel | Previous / next tab |
+| Alt+P | Panel, pane | Start or stop the picker |
+| Escape | While picking | Cancel the picker |
+| Alt+H | Panel, pane | Toggle hover highlight |
+| Alt+E | Inspector | Reveal in Elements |
+| Alt+O | Inspector | Open in Sources |
+| Alt+S | Inspector (panel) | Show container in Services |
+| Ctrl/Cmd+F | Components, Timeline, Services | Focus the search or filter |
+| Ctrl/Cmd+E | Timeline | Start or stop recording |
+| Ctrl+L | Timeline | Clear |
+| 1 to 4 | Timeline list | Toggle a layer |
+| Alt+Enter | Timeline list | Select the row's component |
+| Ctrl/Cmd+C | Timeline list | Copy the row |
+| Alt+C | Router | Select in Components |
+| Shift+Enter | Router tree | Copy the route path into Navigate |
+| Enter | Store log | Jump to state |
+| Shift+R | Store | Reset |
+| Ctrl/Cmd+K | Store | Clear action log |
+
+Shortcuts work only while focus is inside the panel or pane, and tab-specific
+ones only inside their tab.
+
+## Narrow layouts
+
+When DevTools is docked to the side, the panel adapts:
+
+- below 720px wide, split panes stack vertically
+- below 400px, the tab list becomes a menu button showing the active tab, and
+  some columns (Timeline component, Router component, Services origin) are
+  hidden; their data stays in the detail panes
+
+## Opting out
+
+An app can stop the extension from inspecting it. Set any of these before
+Aurelia starts:
+
+- `window.__AURELIA_DEVTOOLS_DISABLED__ = true;` (also
+  `__AURELIA_DEVTOOLS_DISABLE__` and `AURELIA_DEVTOOLS_DISABLE`)
+- `<meta name="aurelia-devtools" content="disable">`
+- `data-aurelia-devtools="disable"` on the `<html>` element
+
+The extension then installs no hooks and shows "Aurelia DevTools is disabled
+on this page". The extension's early page hook runs before the markup is
+parsed, so on an opted-out page `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__`
+exists briefly and is removed at `DOMContentLoaded` (or at the first
+`au-started`, if that comes first).
+
+## Aurelia 1 limitations
+
+Aurelia 1 apps are detected and inspected, with these limits:
+
+| Feature | Aurelia 1 |
+| --- | --- |
+| Component tree | Built from a DOM scan. Containerless and shadow-DOM components are not marked. |
+| Highlight, picker, Reveal in Elements | Custom elements with a host element only. |
+| Open in Sources | Not available. |
+| Live values | No push updates; the inspector polls every 500 ms. |
+| Dependencies | Container details are not available ("Not available for Aurelia 1."). |
+| Show container | Not available. |
+| Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
+| Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |
+
+The Router tab also shows "Not supported in this version" for
+`@aurelia/router-direct` apps.
+
+## Known limitations
+
+- The Elements-pane search does not find containerless components or
+  components inside shadow roots. The panel's tree does.
+- While picking, the tree row under the pointer is not highlighted.
+- Open in Sources stays enabled for an Aurelia 2 hook that cannot report the
+  component class, and shows "Could not open in Sources" when used.
+- In the Services tab, only the selected container's count follows the text
+  filter.
+- The Store tab does not remember the selected store between sessions.
+- Map and Set changes inside a property are not pushed live.
+- The hook still accepts the `aurelia-devtools-panel-data` events described in
+  older docs, but the panel does not show custom panels.
+
+## Troubleshooting
+
+**The Aurelia tab or pane does not appear.** Check that the extension is
+enabled in `chrome://extensions` and has no errors, then close and reopen
+DevTools. The panel may be behind the `>>` overflow in the DevTools tab strip.
+
+**"No Aurelia application detected" with a Reload page button.** The page was
+loaded before the extension was active. Reload the page.
+
+**"No Aurelia application detected" without a button.** No app has started
+yet. If the app starts later it is picked up. Check that the page really runs
+Aurelia and has not [opted out](#opting-out).
+
+**"Extension was reloaded".** Close and reopen DevTools.
+
+**The picker stopped with "Picker stopped: page reloaded".** The page
+navigated during picking. Start the picker again.
+
+**Values do not update and the inspector says "Live updates unavailable".**
+The component cannot be watched (for example on Aurelia 1). Values refresh
+every 500 ms while the inspector is visible.
+
+**The Dependencies section says "Not available for this build."** The DI data
+of this build could not be read. The component still works in the other
+sections.
+
+**Store Jump and Reset are disabled.** The early page hook did not run on this
+page. Reload the page with the extension active.
+
+**Timeline is empty.** Press Record and use the page. Check that the layers
+you need are on and that the filter is empty.
+
+**Class names look like `t` or `e` in Services or Timeline.** Production
+bundles minify class names. Inspect a development build for readable names.
+
+**Something else is wrong.** Right-click inside the panel or pane, choose
+**Inspect**, and check the console of that DevTools window for errors.
