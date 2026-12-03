@@ -48,14 +48,14 @@ test.describe('Reactivity hook contract', () => {
     const name = nodeOf(result, 'name');
     expect(name.usedBy).toEqual(expect.arrayContaining([
       { kind: 'get', label: 'initials', key: 'initials' },
-      expect.objectContaining({ kind: 'property', label: 'name' }),
+      expect.objectContaining({ kind: 'interpolation', label: 'name' }),
     ]));
     expect(nodeOf(result, 'initials')).toMatchObject({ isGetter: true, reads: [{ kind: 'this', label: 'name', key: 'name' }] });
     expect(nodeOf(result, 'role').usedBy).toEqual(expect.arrayContaining([{ kind: 'get', label: 'isAdmin', key: 'isAdmin' }]));
     expect(nodeOf(result, 'isAdmin').usedBy).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'interpolation' })]));
 
     const template = (await hook(app, 'getTemplateSnapshot', id)) as any;
-    const nameBinding = name.usedBy.find((e: any) => e.kind === 'property');
+    const nameBinding = name.usedBy.find((e: any) => e.kind === 'interpolation');
     expect(nameBinding.bindingId).toBe(template.bindings.find((b: any) => b.expression === 'name').id);
     await app.close();
   });
