@@ -5,7 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PanelApp, PANEL_TABS } from '@/panel/panel-app';
 import { ComponentsTab } from '@/panel/tabs/components-tab';
-import { PlaceholderTab } from '@/panel/tabs/placeholder-tab';
+import { StoreTab } from '@/panel/tabs/store-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
@@ -21,6 +21,7 @@ import { defineElement } from './helpers';
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
     attach: mock(),
+    getStoreSnapshot: mock().mockResolvedValue({ status: 'none', stores: [], state: null, actions: [], currentIndex: 0, timeTravel: false }),
     detach: mock(),
     setActive: mock(),
     isRuntimeAvailable: mock().mockReturnValue(true),
@@ -306,7 +307,7 @@ describe('PanelApp (rendered)', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
-      defineElement('placeholder-tab', PlaceholderTab, 'src/panel/tabs/placeholder-tab.html'),
+      defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
@@ -338,7 +339,7 @@ describe('PanelApp (rendered)', () => {
     expect(panels()).toHaveLength(5);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
-    expect(appHost.querySelector('#panel-store')!.textContent).toContain('Coming in a later version.');
+    expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
     expect(appHost.querySelectorAll('[aria-live]')).toHaveLength(1);
 
     const pick = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]');
@@ -363,7 +364,7 @@ describe('PanelApp (rendered)', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
-      defineElement('placeholder-tab', PlaceholderTab, 'src/panel/tabs/placeholder-tab.html'),
+      defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),

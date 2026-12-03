@@ -352,6 +352,17 @@ describe('SidebarApp', () => {
       app.onHookEvents([start], 0);
       expect(listener.mock.calls).toEqual([[[start, end]]]);
     });
+
+    it('hands store-action events and the dropped count to store listeners', () => {
+      const listener = mock();
+      const stop = app.onStoreActions(listener);
+      const action = { kind: 'store-action', seq: 1, t: 5, payload: { store: 'default', index: 1, t: 5, action: { type: 'a' } } };
+      app.onHookEvents([action, { kind: 'timeline', seq: 2, t: 0, payload: {} }], 3);
+      app.onHookEvents([{ kind: 'timeline', seq: 4, t: 0, payload: {} }], 0);
+      stop();
+      app.onHookEvents([action], 0);
+      expect(listener.mock.calls).toEqual([[[action], 3]]);
+    });
   });
 
   describe('clearSelection', () => {

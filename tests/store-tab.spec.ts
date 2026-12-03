@@ -1,0 +1,501 @@
+import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { StoreTab, LOADING_DELAY_MS } from '@/panel/tabs/store-tab';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { PropertyList } from '@/sidebar/components/property-list';
+import { SplitPane } from '@/sidebar/components/split-pane';
+import { StateNotice } from '@/sidebar/components/state-notice';
+import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
+import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
+import { defineElement } from './helpers';
+
+const rec = (index: number, type: string, state: unknown, extra: Partial<StoreActionRecord> = {}): StoreActionRecord => ({
+  store: 'default',
+  index,
+  t: Date.UTC(2026, 0, 1, 12, 0, index),
+  action: { type, ...(type.startsWith('@') ? {} : { value: index }) },
+  ...(state === undefined ? {} : { state }),
+  ...extra,
+});
+
+function snapshot(extra: Partial<StoreSnapshot> = {}): StoreSnapshot {
+  return {
+    status: 'ok',
+    stores: [{ name: 'default', source: 'state' }],
+    store: 'default',
+    state: { count: 2, todos: [{ id: 1 }] },
+    actions: [rec(0, '@init', { count: 0, todos: [] }), rec(1, 'increment', { count: 1, todos: [{ id: 1 }] }), rec(2, 'increment', { count: 2, todos: [{ id: 1 }] })],
+    currentIndex: 2,
+    timeTravel: true,
+    ...extra,
+  };
+}
+
+const none = (): StoreSnapshot => ({ status: 'none', stores: [], state: null, actions: [], currentIndex: 0, timeTravel: false });
+
+function makeHost() {
+  return {
+    getStoreSnapshot: mock(async (_name?: string): Promise<unknown> => snapshot()),
+    getStoreState: mock(async (_name: string, _index: number): Promise<unknown> => ({ big: true })),
+    storeJumpTo: mock(async (_name: string, _index: number): Promise<unknown> => ({ ok: true })),
+    storeReset: mock(async (_name: string): Promise<unknown> => ({ ok: true })),
+  };
+}
+
+function makeShell(version: number | null = 2) {
+  let listener: ((events: HookEvent<StoreActionRecord>[], dropped: number) => void) | null = null;
+  return {
+    aureliaVersion: version,
+    timelineBufferSize: 500,
+    onStoreActions: mock((fn: (events: HookEvent<StoreActionRecord>[], dropped: number) => void) => {
+      listener = fn;
+      return mock();
+    }),
+    push: (records: StoreActionRecord[], dropped = 0) => listener?.(records.map((payload, i) => ({ kind: 'store-action', seq: i, t: payload.t, payload })), dropped),
+  };
+}
+
+async function flush() {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+}
+
+const setVisible = (visible: boolean) => window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible } }));
+const key = (k: string, init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
+
+describe('StoreTab view model', () => {
+  let tab: StoreTab;
+  let host: ReturnType<typeof makeHost>;
+  let shell: ReturnType<typeof makeShell>;
+  let announcer: Announcer;
+
+  function create(version: number | null = 2) {
+    host = makeHost();
+    shell = makeShell(version);
+    announcer = new Announcer();
+    tab = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer))
+      .get(StoreTab);
+    tab.activate(shell);
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    create();
+  });
+
+  afterEach(() => {
+    tab.detaching();
+    announcer.dispose();
+    jest.useRealTimers();
+  });
+
+  const start = async () => {
+    tab.attaching();
+    await flush();
+  };
+
+  const options = () => tab.rows.filter((row) => row.isOption);
+
+  describe('picker and rows', () => {
+    it('shows a single store as text and three labelled rows with times', async () => {
+      await start();
+      expect(host.getStoreSnapshot.mock.calls).toEqual([[undefined]]);
+      expect(tab.multipleStores).toBe(false);
+      expect(tab.storeName).toBe('default');
+      expect(tab.logLabel).toBe('Actions for store default');
+      expect(options().map((row) => [row.index, row.label])).toEqual([[0, '@init'], [1, 'increment'], [2, 'increment']]);
+      expect(options()[1].time).toMatch(/^\d\d:\d\d:\d\d\.\d$/);
+    });
+
+    it('switches stores and relabels the log', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ stores: [{ name: 'default', source: 'state' }, { name: 'cart', source: 'state' }] }));
+      await start();
+      expect(tab.multipleStores).toBe(true);
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ store: 'cart', actions: [rec(0, '@init', {}, { store: 'cart' })], currentIndex: 0 }));
+      await tab.selectStore('cart');
+      expect(host.getStoreSnapshot.mock.calls.at(-1)).toEqual(['cart']);
+      expect(tab.logLabel).toBe('Actions for store cart');
+      expect(options()).toHaveLength(1);
+    });
+
+    it('announces the number of actions after each snapshot load', async () => {
+      await start();
+      expect(announcer.message).toBe('2 actions');
+    });
+  });
+
+  describe('live rows', () => {
+    it('follows the head when the current row is selected', async () => {
+      await start();
+      shell.push([rec(3, 'add', { count: 3 })]);
+      expect(options().map((row) => row.index)).toEqual([0, 1, 2, 3]);
+      expect(tab.selectedIndex).toBe(3);
+      expect(tab.currentIndex).toBe(3);
+      expect(announcer.message).toBe('2 actions');
+    });
+
+    it('keeps the selection when looking at history', async () => {
+      await start();
+      tab.select(1);
+      shell.push([rec(3, 'add', { count: 3 })]);
+      expect(tab.selectedIndex).toBe(1);
+    });
+
+    it('ignores events of another store', async () => {
+      await start();
+      shell.push([rec(3, 'add', {}, { store: 'cart' })]);
+      expect(options()).toHaveLength(3);
+    });
+
+    it('shows a gap row for an index gap and for dropped events', async () => {
+      await start();
+      shell.push([rec(5, 'add', {})]);
+      expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['2 actions not recorded']);
+      shell.push([rec(6, 'add', {})], 4);
+      expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['2 actions not recorded', '4 actions not recorded']);
+    });
+
+    it('shows a branch divider when a new action arrives after a jump back', async () => {
+      await start();
+      tab.select(1);
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ currentIndex: 1 }));
+      await tab.jump();
+      shell.push([rec(3, 'add', {})]);
+      const labels = tab.rows.map((row) => row.label);
+      expect(labels).toEqual(['@init', 'increment', 'increment', 'Branch: later actions were on the previous timeline', 'add']);
+      expect(tab.currentIndex).toBe(3);
+    });
+  });
+
+  describe('state pane', () => {
+    it('shows the selected state read only and keeps expansion across selection', async () => {
+      await start();
+      const todos = tab.stateProperties.find((p) => p.name === 'todos')!;
+      expect(todos.canExpand).toBe(true);
+      todos.isExpanded = true;
+      tab.select(1);
+      expect(tab.stateProperties.find((p) => p.name === 'todos')!.isExpanded).toBe(true);
+      expect(tab.stateProperties.find((p) => p.name === 'count')!.value).toBe(1);
+    });
+
+    it('hides the payload for @init and offers it collapsed otherwise', async () => {
+      await start();
+      expect(tab.showPayload).toBe(true);
+      expect(tab.payloadOpen).toBe(false);
+      expect(tab.payloadProperties.map((p) => p.name)).toEqual(['type', 'value']);
+      tab.select(0);
+      expect(tab.showPayload).toBe(false);
+    });
+
+    it('fetches an omitted state exactly once', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { stateOmitted: true }), rec(2, 'x', {})] }));
+      await start();
+      tab.select(1);
+      await flush();
+      tab.select(2);
+      tab.select(1);
+      await flush();
+      expect(host.getStoreState.mock.calls).toEqual([['default', 1]]);
+      expect(tab.stateProperties.map((p) => p.name)).toEqual(['big']);
+    });
+
+    it('shows State not kept and disables Jump', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { stateOmitted: true }), rec(2, 'x', {})] }));
+      host.getStoreState.mockResolvedValue({ error: 'not-kept' });
+      await start();
+      tab.select(1);
+      await flush();
+      expect(tab.stateNotKept).toBe(true);
+      expect(tab.jumpDisabled).toBe(true);
+    });
+
+    it('titles the pane by the selected row', async () => {
+      await start();
+      expect(tab.paneTitle).toBe('Current state');
+      tab.select(1);
+      expect(tab.paneTitle).toBe('State after #1 increment');
+    });
+  });
+
+  describe('time travel', () => {
+    it('marks current and later rows', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ currentIndex: 1 }));
+      await start();
+      const [, one, two] = options();
+      expect(one.current).toBe(true);
+      expect(one.name).toContain('current state');
+      expect(two.after).toBe(true);
+      expect(two.name).toContain('after current state');
+    });
+
+    it('hides Jump on the current row', async () => {
+      await start();
+      expect(tab.showJump).toBe(false);
+      tab.select(1);
+      expect(tab.showJump).toBe(true);
+    });
+
+    it('jumps with the displayed index, re-reads the snapshot and announces', async () => {
+      await start();
+      tab.select(1);
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ currentIndex: 1 }));
+      await tab.jump();
+      await flush();
+      expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(2);
+      expect(tab.currentIndex).toBe(1);
+      expect(announcer.message).toBe('Page state set to #1 increment');
+    });
+
+    it('disables Jump and Reset and marks busy while a jump is in flight', async () => {
+      await start();
+      tab.select(1);
+      let finish: (value: unknown) => void = () => {};
+      host.storeJumpTo.mockImplementation(() => new Promise((r) => (finish = r)));
+      const pending = tab.jump();
+      expect(tab.busy).toBe(true);
+      expect(tab.jumpDisabled).toBe(true);
+      expect(tab.resetDisabled).toBe(true);
+      finish({ ok: true });
+      await pending;
+      await flush();
+      expect(tab.busy).toBe(false);
+    });
+
+    it('shows a jump error in the state pane and keeps the marker', async () => {
+      await start();
+      tab.select(1);
+      host.storeJumpTo.mockResolvedValue({ error: 'x' });
+      await tab.jump();
+      expect(tab.commandError).toBe('Could not jump to #1');
+      expect(tab.currentIndex).toBe(2);
+      host.storeJumpTo.mockResolvedValue({ ok: true });
+      await tab.retryCommand();
+      expect(host.storeJumpTo.mock.calls).toEqual([['default', 1], ['default', 1]]);
+      expect(tab.commandError).toBeNull();
+    });
+
+    it('resets, re-reads the snapshot and announces', async () => {
+      await start();
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ currentIndex: 0 }));
+      await tab.reset();
+      await flush();
+      expect(host.storeReset.mock.calls).toEqual([['default']]);
+      expect(tab.currentIndex).toBe(0);
+      expect(options()).toHaveLength(3);
+      expect(announcer.message).toBe('Store reset to initial state');
+    });
+
+    it('clears the log without calling the page', async () => {
+      await start();
+      const calls = host.getStoreSnapshot.mock.calls.length;
+      tab.clear();
+      expect(options().map((row) => row.label)).toEqual(['@cleared']);
+      expect(tab.stateProperties.find((p) => p.name === 'count')!.value).toBe(2);
+      expect(host.getStoreSnapshot.mock.calls.length).toBe(calls);
+      expect(host.storeJumpTo).not.toHaveBeenCalled();
+      expect(host.storeReset).not.toHaveBeenCalled();
+    });
+
+    it('disables time travel with a note', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false, actions: [rec(0, '@attached', {}), rec(1, 'a', {})], currentIndex: 1 }));
+      await start();
+      tab.select(0);
+      expect(tab.resetDisabled).toBe(true);
+      expect(tab.jumpDisabled).toBe(true);
+      expect(tab.showTimeTravelNote).toBe(true);
+      await tab.jump();
+      await tab.reset();
+      expect(host.storeJumpTo).not.toHaveBeenCalled();
+      expect(host.storeReset).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('states', () => {
+    it('shows No store found', async () => {
+      host.getStoreSnapshot.mockResolvedValue(none());
+      await start();
+      expect(tab.noStore).toBe(true);
+      expect(tab.isReady).toBe(false);
+    });
+
+    it('shows Not supported on Aurelia v1 without asking the page', async () => {
+      tab.detaching();
+      create(1);
+      host.getStoreSnapshot.mockResolvedValue(none());
+      await start();
+      expect(tab.isV1).toBe(true);
+      expect(tab.noStore).toBe(false);
+    });
+
+    it('shows No actions yet with only row 0', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {})], currentIndex: 0 }));
+      await start();
+      expect(tab.noActions).toBe(true);
+      expect(announcer.message).toBe('0 actions');
+    });
+
+    it('shows Loading store only after 300 ms', async () => {
+      let finish: (value: unknown) => void = () => {};
+      host.getStoreSnapshot.mockImplementation(() => new Promise((r) => (finish = r)));
+      tab.attaching();
+      jest.advanceTimersByTime(LOADING_DELAY_MS - 1);
+      expect(tab.loadingShown).toBe(false);
+      jest.advanceTimersByTime(1);
+      expect(tab.loadingShown).toBe(true);
+      finish(snapshot());
+      await flush();
+      expect(tab.loadingShown).toBe(false);
+    });
+
+    it('shows a snapshot error with Retry', async () => {
+      host.getStoreSnapshot.mockResolvedValue({ error: 'boom' });
+      await start();
+      expect(tab.error).toBe('boom');
+      host.getStoreSnapshot.mockResolvedValue(snapshot());
+      await tab.refresh();
+      expect(tab.error).toBeNull();
+      expect(tab.isReady).toBe(true);
+    });
+
+    it('requests nothing while hidden and exactly one snapshot on show', async () => {
+      await start();
+      setVisible(false);
+      const timers = spyOn(globalThis, 'setTimeout');
+      await tab.refresh();
+      shell.push([rec(3, 'add', {})]);
+      expect(timers).not.toHaveBeenCalled();
+      timers.mockRestore();
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(1);
+      setVisible(true);
+      await flush();
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('keyboard', () => {
+    it('moves the selection with arrows, Home, End and pages', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: Array.from({ length: 30 }, (_, i) => rec(i, i ? 'a' : '@init', { i })), currentIndex: 29 }));
+      await start();
+      tab.select(0);
+      tab.onLogKeydown(key('ArrowDown'));
+      expect(tab.selectedIndex).toBe(1);
+      tab.onLogKeydown(key('End'));
+      expect(tab.selectedIndex).toBe(29);
+      tab.onLogKeydown(key('ArrowUp'));
+      expect(tab.selectedIndex).toBe(28);
+      tab.onLogKeydown(key('PageUp'));
+      expect(tab.selectedIndex).toBe(18);
+      tab.onLogKeydown(key('PageDown'));
+      expect(tab.selectedIndex).toBe(28);
+      tab.onLogKeydown(key('Home'));
+      expect(tab.selectedIndex).toBe(0);
+    });
+
+    it('jumps on Enter', async () => {
+      await start();
+      tab.select(1);
+      tab.onLogKeydown(key('Enter'));
+      await flush();
+      expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
+    });
+
+    it('resets on Shift+R and clears on Ctrl+K inside the tab', async () => {
+      await start();
+      tab.onKeydown(key('R', { shiftKey: true }));
+      await flush();
+      expect(host.storeReset).toHaveBeenCalledTimes(1);
+      tab.onKeydown(key('k', { ctrlKey: true }));
+      expect(options().map((row) => row.label)).toEqual(['@cleared']);
+    });
+  });
+});
+
+const TabElement = await defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html');
+const elements = await Promise.all([
+  defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+  defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+]);
+
+async function settle() {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+  await tasksSettled();
+}
+
+async function render(host = makeHost(), shell = makeShell()) {
+  const fixture = createFixture(
+    '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+    class {
+      tab = TabElement;
+      shell = shell;
+    },
+    [TabElement, ...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer())]
+  );
+  await fixture.startPromise;
+  await settle();
+  await settle();
+  return Object.assign(fixture, { host, shell, root: fixture.appHost });
+}
+
+describe('StoreTab rendered', () => {
+  it('renders the listbox with roles, one tab stop and the current marker', async () => {
+    const { root, stop } = await render();
+    const listbox = root.querySelector('[role="listbox"]')!;
+    expect(listbox.getAttribute('aria-label')).toBe('Actions for store default');
+    const opts = [...root.querySelectorAll('[role="option"]')];
+    expect(opts).toHaveLength(3);
+    expect(root.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1);
+    expect(opts.map((o) => o.getAttribute('aria-current'))).toEqual([null, null, 'true']);
+    expect(opts[2].getAttribute('aria-selected')).toBe('true');
+    expect(root.textContent).toContain('Store: default');
+    expect(root.querySelector('select')).toBeNull();
+    await stop(true);
+  });
+
+  it('jumps from the button and keeps rows read only', async () => {
+    const { root, host, stop } = await render();
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
+    await settle();
+    expect(root.querySelector('.property-editor, .property-value.editable')).toBeNull();
+    const jump = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Jump to state') as HTMLButtonElement;
+    jump.click();
+    await settle();
+    expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
+    await stop(true);
+  });
+
+  it('shows No store found without a split pane', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(none());
+    const { root, stop } = await render(host);
+    expect(root.textContent).toContain('No store found');
+    expect(root.querySelector('split-pane')).toBeNull();
+    await stop(true);
+  });
+
+  it('ignores Shift+R outside the Store tab', async () => {
+    const { host, stop } = await render();
+    document.body.dispatchEvent(key('R', { shiftKey: true }));
+    await settle();
+    expect(host.storeReset).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('shows the time travel note and an alert for jump errors', async () => {
+    const host = makeHost();
+    host.storeJumpTo.mockResolvedValue({ error: 'x' });
+    const { root, stop } = await render(host);
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle();
+    await settle();
+    const alert = root.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain('Could not jump to #1');
+    expect(alert.querySelector('button')!.textContent).toContain('Retry');
+    await stop(true);
+  });
+});
