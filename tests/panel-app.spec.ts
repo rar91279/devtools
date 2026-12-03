@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PanelApp, PANEL_TABS } from '@/panel/panel-app';
+import { chromeMajorVersion, isPerformanceTrackSupported } from '@/sidebar/devtools-shell';
 import { ComponentsTab } from '@/panel/tabs/components-tab';
 import { StoreTab } from '@/panel/tabs/store-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -58,6 +59,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     configureTimeline: mock().mockResolvedValue({ recording: false, layers: [], bufferSize: 500 }),
     getTimeline: mock().mockResolvedValue({ rows: [], dropped: 0, config: { recording: false, layers: [], bufferSize: 500 } }),
     clearTimeline: mock().mockResolvedValue(true),
+    configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
     ...overrides,
   };
 }
@@ -501,5 +503,102 @@ describe('PanelApp timeline hooks', () => {
     app.applySetting('bufferSize', 250);
     expect(app.settings.open).toHaveBeenCalledWith('timeline-buffer-size');
     expect(app.timelineTab.onBufferSizeChanged).toHaveBeenCalledWith(250);
+  });
+});
+
+describe('chromeMajorVersion', () => {
+  it('reads the Chrome brand first', () => {
+    expect(chromeMajorVersion({ userAgentData: { brands: [{ brand: 'Not)A;Brand', version: '99' }, { brand: 'Google Chrome', version: '127' }] }, userAgent: 'Chrome/140.0' })).toBe(127);
+    expect(chromeMajorVersion({ userAgentData: { brands: [{ brand: 'Chromium', version: '131' }] } })).toBe(131);
+  });
+
+  it('falls back to the Chrome/NNN token, then null', () => {
+    expect(chromeMajorVersion({ userAgent: 'Mozilla/5.0 AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36' })).toBe(126);
+    expect(chromeMajorVersion({ userAgent: 'Mozilla/5.0 Firefox/130.0' })).toBeNull();
+    expect(chromeMajorVersion(undefined)).toBeNull();
+  });
+
+  it('supports 128 and later and an unknown version', () => {
+    expect(isPerformanceTrackSupported(127)).toBe(false);
+    expect(isPerformanceTrackSupported(128)).toBe(true);
+    expect(isPerformanceTrackSupported(null)).toBe(true);
+  });
+});
+
+describe('PanelApp performance track setting', () => {
+  let app: any;
+  let debugHost: ReturnType<typeof stubDebugHost>;
+  const flushAsync = async () => {
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    debugHost = stubDebugHost({ configurePerformanceTrack: mock().mockResolvedValue({ enabled: true, version: 2 }) });
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
+    app.attaching();
+    app.announcer.announce = mock();
+  });
+
+  afterEach(() => app.detaching());
+
+  it('is off by default and sends nothing on attach', () => {
+    expect(app.performanceTrack).toBe(false);
+    expect(app.performanceTrackError).toBeNull();
+    expect(debugHost.configurePerformanceTrack).not.toHaveBeenCalled();
+  });
+
+  it('sends the flag, stores it and announces it when the page accepts it', async () => {
+    app.applySetting('performanceTrack', true);
+    expect(app.performanceTrack).toBe(true);
+    await flushAsync();
+    expect(debugHost.configurePerformanceTrack).toHaveBeenCalledWith({ enabled: true });
+    expect(localStorage.getItem('au-devtools.performanceTrack')).toBe('true');
+    expect(app.announcer.announce).toHaveBeenCalledWith('Aurelia performance track on');
+  });
+
+  it('reverts, shows the error and leaves the pref alone when the hook rejects', async () => {
+    debugHost.configurePerformanceTrack.mockResolvedValue({ error: 'DevTools hook not available' });
+    app.applySetting('performanceTrack', true);
+    await flushAsync();
+    expect(app.performanceTrack).toBe(false);
+    expect(app.performanceTrackError).toBe('Could not reach the page: DevTools hook not available');
+    expect(localStorage.getItem('au-devtools.performanceTrack')).toBeNull();
+  });
+
+  it('clears the error on the next successful toggle and when the dialog closes', async () => {
+    debugHost.configurePerformanceTrack.mockResolvedValue({ error: 'boom' });
+    app.applySetting('performanceTrack', true);
+    await flushAsync();
+    app.onSettingsClose();
+    expect(app.performanceTrackError).toBeNull();
+    app.applySetting('performanceTrack', true);
+    await flushAsync();
+    debugHost.configurePerformanceTrack.mockResolvedValue({ enabled: false, version: 2 });
+    app.applySetting('performanceTrack', false);
+    await flushAsync();
+    expect(app.performanceTrackError).toBeNull();
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Aurelia performance track off');
+  });
+
+  it('restores the stored flag without sending it', () => {
+    localStorage.setItem('au-devtools.performanceTrack', 'true');
+    const fresh = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp) as any;
+    fresh.attaching();
+    expect(fresh.performanceTrack).toBe(true);
+    expect(debugHost.configurePerformanceTrack).not.toHaveBeenCalled();
+    fresh.detaching();
+  });
+
+  it('has no keyboard shortcut', async () => {
+    for (let c = 65; c <= 90; c++) {
+      const code = `Key${String.fromCharCode(c)}`;
+      for (const mods of [{ altKey: true }, { ctrlKey: true }, { altKey: true, shiftKey: true }, { ctrlKey: true, shiftKey: true }]) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...mods }));
+      }
+    }
+    await flushAsync();
+    expect(app.performanceTrack).toBe(false);
+    expect(debugHost.configurePerformanceTrack).not.toHaveBeenCalled();
   });
 });

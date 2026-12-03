@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import {
   PREF_FOLLOW_SELECTION,
   PREF_HOVER_HIGHLIGHT,
+  PREF_PERFORMANCE_TRACK,
   PREF_THEME,
   parseBoolean,
   parseTheme,
@@ -18,6 +19,15 @@ describe('preferences', () => {
     expect(readPref(PREF_FOLLOW_SELECTION, parseBoolean, true)).toBe(false);
     writePref(PREF_THEME, 'dark');
     expect(readPref(PREF_THEME, parseTheme, 'auto')).toBe('dark');
+  });
+
+  it('stores the performance track flag under its own key and falls back to off', () => {
+    expect(PREF_PERFORMANCE_TRACK).toBe('au-devtools.performanceTrack');
+    expect(readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false)).toBe(false);
+    localStorage.setItem(PREF_PERFORMANCE_TRACK, 'yes');
+    expect(readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false)).toBe(false);
+    writePref(PREF_PERFORMANCE_TRACK, 'true');
+    expect(readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false)).toBe(true);
   });
 
   it('returns the fallback for missing or invalid values', () => {

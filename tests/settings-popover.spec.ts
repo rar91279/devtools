@@ -42,7 +42,7 @@ describe('settings-popover', () => {
     expect(gear(appHost).getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(dialog(appHost)!.querySelector('input'));
     const labels = [...dialog(appHost)!.querySelectorAll('label')].map((label) => label.textContent!.trim());
-    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Auto', 'Light', 'Dark']);
+    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Show Aurelia in the Performance panel', 'Auto', 'Light', 'Dark']);
     expect(dialog(appHost)!.querySelector('legend')!.textContent).toBe('Theme');
     await tearDown();
   });
@@ -74,9 +74,11 @@ describe('settings-popover', () => {
     await tasksSettled();
     const inputs = [...dialog(appHost)!.querySelectorAll('input')] as HTMLInputElement[];
     inputs[1].click();
-    inputs[4].click();
+    inputs[2].click();
+    inputs[5].click();
     expect(onChange.mock.calls).toEqual([
       ['highlight', false],
+      ['performanceTrack', true],
       ['theme', 'dark'],
     ]);
     await tearDown();
@@ -206,6 +208,102 @@ describe('settings-popover timeline buffer size', () => {
     await tasksSettled();
     await Promise.resolve();
     expect(document.activeElement).toBe(field(appHost));
+    await tearDown();
+  });
+});
+
+describe('settings-popover performance track row', () => {
+  async function renderTrack(state: { supported?: boolean; error?: string | null; version?: number | null } = {}) {
+    const onChange = mock();
+    const onClose = mock();
+    const App = class {
+      performanceTrack = false;
+      supported = state.supported ?? true;
+      error = state.error ?? null;
+      version = state.version ?? 2;
+      onChange = onChange;
+      onClose = onClose;
+    };
+    const fixture = createFixture(
+      '<settings-popover performance-track.bind="performanceTrack" performance-track-supported.bind="supported" performance-track-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-close.bind="onClose"></settings-popover>',
+      App,
+      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    gear(fixture.appHost).click();
+    await tasksSettled();
+    return Object.assign(fixture, { onChange, onClose });
+  }
+
+  const checkbox = (root: Element) =>
+    [...dialog(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Performance panel'))!.querySelector('input') as HTMLInputElement;
+  const description = (root: Element) => {
+    const ids = checkbox(root).getAttribute('aria-describedby')!.split(' ');
+    return ids.map((id) => root.querySelector(`#${id}`)!.textContent!.trim()).join(' ');
+  };
+  const HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
+
+  it('is unchecked by default and described by the custom tracks help', async () => {
+    const { appHost, tearDown } = await renderTrack();
+    const input = checkbox(appHost);
+    expect(input.checked).toBe(false);
+    expect(input.hasAttribute('aria-disabled')).toBe(false);
+    expect(description(appHost)).toBe(HELP);
+    expect(dialog(appHost)!.querySelector('.setting-hint')!.textContent!.trim()).toBe(HELP);
+    expect(dialog(appHost)!.querySelector('.setting-help')).toBeNull();
+    await tearDown();
+  });
+
+  it('comes after the hover row and before the Theme group', async () => {
+    const { appHost, tearDown } = await renderTrack();
+    const inputs = [...dialog(appHost)!.querySelectorAll('input')];
+    expect(inputs.indexOf(checkbox(appHost))).toBe(2);
+    expect(checkbox(appHost).compareDocumentPosition(dialog(appHost)!.querySelector('fieldset')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await tearDown();
+  });
+
+  it('emits the flag on toggle', async () => {
+    const { appHost, onChange, tearDown } = await renderTrack();
+    checkbox(appHost).click();
+    expect(onChange).toHaveBeenCalledWith('performanceTrack', true);
+    await tearDown();
+  });
+
+  it('stays focusable but ignores activation in Chrome older than 128', async () => {
+    const { appHost, onChange, tearDown } = await renderTrack({ supported: false });
+    const input = checkbox(appHost);
+    expect(input.getAttribute('aria-disabled')).toBe('true');
+    expect(input.disabled).toBe(false);
+    expect(input.tabIndex).not.toBe(-1);
+    input.click();
+    await tasksSettled();
+    expect(input.checked).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(description(appHost)).toBe('Needs Chrome 128 or later.');
+    await tearDown();
+  });
+
+  it('adds the Aurelia 1 note and stays usable', async () => {
+    const { appHost, tearDown } = await renderTrack({ version: 1 });
+    expect(description(appHost)).toBe(`${HELP} Aurelia 1: only navigation is shown.`);
+    expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
+    await tearDown();
+  });
+
+  it('replaces the help line with an alert on error', async () => {
+    const { appHost, tearDown } = await renderTrack({ error: 'Could not reach the page: DevTools hook not available' });
+    const alert = dialog(appHost)!.querySelector('[role="alert"]')!;
+    expect(alert.textContent!.trim()).toBe('Could not reach the page: DevTools hook not available');
+    expect(description(appHost)).toBe('Could not reach the page: DevTools hook not available');
+    expect(dialog(appHost)!.textContent).not.toContain('Show custom tracks');
+    await tearDown();
+  });
+
+  it('calls onClose when the dialog closes', async () => {
+    const { appHost, onClose, tearDown } = await renderTrack();
+    checkbox(appHost).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await tasksSettled();
+    expect(onClose).toHaveBeenCalledTimes(1);
     await tearDown();
   });
 });

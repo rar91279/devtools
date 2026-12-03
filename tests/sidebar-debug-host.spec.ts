@@ -612,6 +612,17 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain(`hook.configureTimeline(${JSON.stringify(config)})`);
     });
 
+    it('configurePerformanceTrack embeds its config', async () => {
+      ChromeTest.setEvalToReturn([{ result: { enabled: true, version: 2 } }]);
+      expect(await host.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: 2 });
+      expect(lastCode()).toContain('hook.configurePerformanceTrack({"enabled":true})');
+    });
+
+    it('configurePerformanceTrack reports a missing hook', async () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.configurePerformanceTrack({ enabled: true })).toEqual({ error: 'DevTools hook not available' });
+    });
+
     it('getTimeline embeds sinceSeq', async () => {
       const snapshot = { rows: [], dropped: 0, config: { recording: false, layers: [], bufferSize: 500 } };
       ChromeTest.setEvalToReturn([{ result: snapshot }]);

@@ -42,6 +42,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getComponentTree: mock().mockResolvedValue([]),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     getExpandedValue: mock().mockResolvedValue(null),
+    configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
     ...overrides,
   };
 }
@@ -700,5 +701,48 @@ describe('SidebarApp without the per-component timeline', () => {
     expect(css).not.toMatch(/\.timeline-|\.recording-dot|\.text-btn\.recording/);
     const template = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.html'), 'utf8');
     expect(template).not.toMatch(/Timeline|Start recording/);
+  });
+});
+
+describe('SidebarApp performance track sync (rendered)', () => {
+  it('checks the box when the other surface stores the flag, without sending it', async () => {
+    localStorage.clear();
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { IPlatform, PLATFORM, Registration } = await import('aurelia');
+    const { SidebarDebugHost } = await import('@/sidebar/sidebar-debug-host');
+    const { StateNotice } = await import('@/sidebar/components/state-notice');
+    const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { InspectorView } = await import('@/sidebar/components/inspector-view');
+    const { SettingsPopover } = await import('@/sidebar/components/settings-popover');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      await defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+    ];
+    const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null), configurePerformanceTrack: mock() });
+    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    (appHost.querySelector('button[aria-label="Settings"]') as HTMLButtonElement).click();
+    await tasksSettled();
+    const checkbox = () =>
+      [...appHost.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent!.includes('Performance panel'))!.querySelector('input') as HTMLInputElement;
+    expect(checkbox().checked).toBe(false);
+
+    localStorage.setItem('au-devtools.performanceTrack', 'true');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.performanceTrack', newValue: 'true' }));
+    await tasksSettled();
+    expect(checkbox().checked).toBe(true);
+    expect(host.configurePerformanceTrack).not.toHaveBeenCalled();
+
+    await tearDown();
+    localStorage.clear();
   });
 });
