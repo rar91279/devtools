@@ -129,7 +129,7 @@ E2E paths:
 
 ## 7. Real DevTools e2e and manual checks
 
-- [ ] 7.1 Add **[CDP]** tests in `e2e/tests/console-references-devtools.spec.ts`:
+- [x] 7.1 Add **[CDP]** tests in `e2e/tests/console-references-devtools.spec.ts`:
   - in the Aurelia panel, select `counter` and then `app`: the page evaluates `[$au0, $au1]` to the two view-models (check `$au0.count === undefined` and `typeof $au1.count === 'number'`, or compare with the hook's resolved view-models)
   - re-select `counter`: `$au0` is counter and `$au2` is undefined
   - log the `count` row from the panel: `page.on('console')` receives exactly one message whose text starts with `[Aurelia] <counter>.count`, with argument value `3` (or the current count)
