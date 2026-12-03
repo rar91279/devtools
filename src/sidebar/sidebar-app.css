@@ -1351,3 +1351,31 @@ settings-popover {
     outline-offset: -1px;
   }
 }
+
+/* property-list live state */
+
+.property-row:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.property-row.changed .property-value {
+  background: var(--bg-selected);
+  transition: background-color 600ms ease-out;
+}
+
+.property-row.pending .property-value {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .property-row.changed .property-value {
+    transition: none;
+  }
+}
+
+.property-error {
+  padding: 0 8px 2px 24px;
+  color: var(--danger);
+  font-size: 11px;
+}

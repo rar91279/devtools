@@ -1,9 +1,13 @@
 <div class="property-list">
-  <div repeat.for="row of rows"
-       class="property-row ${row.property.isEditing ? 'editing' : ''}"
-       style="padding-left: ${row.depth * 12}px">
+  <template repeat.for="row of rows">
+  <div class="property-row ${row.property.isEditing ? 'editing' : ''} ${row.property.isChanged ? 'changed' : ''} ${row.property.isPending ? 'pending' : ''}"
+       tabindex="${$index === focusIndex ? 0 : -1}"
+       style="padding-left: ${row.depth * 12}px"
+       focus.trigger="onRowFocus($index)"
+       keydown.trigger="onRowKeydown($event, row)">
     <button if.bind="row.property.canExpand"
             type="button"
+            tabindex="-1"
             class="disclosure ${row.property.isExpanded ? 'open' : ''}"
             aria-label="Toggle ${row.property.name}"
             aria-expanded="${row.property.isExpanded ? 'true' : 'false'}"
@@ -21,7 +25,7 @@
            focus.bind="true"
            focus.trigger="onEditorFocus($event)"
            keydown.trigger="onEditorKeydown($event, row.property)"
-           blur.trigger="commitEdit(row.property, $event.target.value)">
+           blur.trigger="commitEdit(row.property, $event.target.value, row.depth)">
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
           title="${displayValue(row.property.value, row.property.type)}"
@@ -29,6 +33,7 @@
 
     <button if.bind="copyable"
             type="button"
+            tabindex="-1"
             class="row-action ${copiedProperty === row.property ? 'copied' : ''}"
             title="${copiedProperty === row.property ? 'Copied' : 'Copy value'}"
             aria-label="Copy ${row.property.name}"
@@ -42,4 +47,6 @@
       </svg>
     </button>
   </div>
+  <div if.bind="row.property.editError" class="property-error" role="alert">${row.property.editError}</div>
+  </template>
 </div>

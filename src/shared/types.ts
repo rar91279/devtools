@@ -5,6 +5,10 @@ export interface Property {
   canEdit?: boolean;
   isEditing?: boolean;
   isExpanded?: boolean;
+  isChanged?: boolean;
+  isPending?: boolean;
+  editError?: string | null;
+  heldValue?: { value: unknown } | null;
   name: string;
   value: unknown;
   expression?: string;
@@ -293,6 +297,10 @@ export interface ComponentTreeNode {
   hasChildren: boolean;
   childCount: number;
   isExpanded?: boolean;
+  isChanged?: boolean;
+  isPending?: boolean;
+  editError?: string | null;
+  heldValue?: { value: unknown } | null;
   children?: ComponentTreeNode[];
 }
 

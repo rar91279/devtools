@@ -1,10 +1,12 @@
-import { bindable, resolve, ICustomElementViewModel } from 'aurelia';
+import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'aurelia';
 import { SidebarDebugHost } from '../sidebar-debug-host';
-import { IControllerInfo, Property } from '../../shared/types';
+import { IControllerInfo, Property, isHookCallError } from '../../shared/types';
 import { flattenProperties, formatForClipboard, formatValue, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const COPIED_FEEDBACK_MS = 1500;
+export const CHANGED_MARK_MS = 600;
+const changedTimers = new WeakMap<Property, ReturnType<typeof setTimeout>>();
 
 export interface PropertyListRow {
   property: Property;
@@ -24,9 +26,11 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable copyable = true;
 
   copiedProperty: Property | null = null;
+  focusIndex = 0;
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
+  private readonly host = resolve(INode) as HTMLElement;
 
   get rows(): PropertyListRow[] {
     return flattenProperties(this.properties).map((row) => ({ ...row, editable: this.canEdit(row.property) }));
@@ -70,8 +74,30 @@ export class PropertyList implements ICustomElementViewModel {
     property.isEditing = true;
   }
 
-  cancelEdit(property: Property): void {
+  cancelEdit(property: Property, event?: Event): void {
     property.isEditing = false;
+    applyHeldValue(property);
+    if (!event) return;
+    const index = this.rows.findIndex((row) => row.property === property);
+    queueTask(() => this.host?.querySelectorAll<HTMLElement>('.property-row')[index]?.focus());
+  }
+
+  onRowFocus(index: number): void {
+    this.focusIndex = index;
+  }
+
+  onRowKeydown(event: KeyboardEvent, row: PropertyListRow): void {
+    if (event.target !== event.currentTarget) return;
+    const current = event.currentTarget as HTMLElement;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const sibling = event.key === 'ArrowDown' ? current.nextElementSibling : current.previousElementSibling;
+      if (sibling instanceof HTMLElement && sibling.classList.contains('property-row')) sibling.focus();
+    } else if (event.key === 'Enter' || event.key === 'F2') {
+      this.beginEdit(row.property);
+    } else {
+      return;
+    }
+    event.preventDefault();
   }
 
   onEditorFocus(event: FocusEvent): void {
@@ -84,21 +110,38 @@ export class PropertyList implements ICustomElementViewModel {
       this.commitEdit(property, (event.target as HTMLInputElement).value);
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      this.cancelEdit(property);
+      this.cancelEdit(property, event);
     }
   }
 
-  commitEdit(property: Property, rawValue: string): CommitResult {
+  commitEdit(property: Property, rawValue: string, depth = 0): CommitResult {
     if (!property.isEditing) return { applied: false };
     property.isEditing = false;
 
     const converted = convertEditedValue(property.type, rawValue);
-    if (!converted.applied) return converted;
+    if (!converted.applied) {
+      applyHeldValue(property);
+      return converted;
+    }
 
+    const previous = { value: property.value, type: property.type };
+    property.heldValue = null;
     property.value = converted.value;
     property.type = converted.type;
+    property.editError = null;
 
-    if (this.owner) {
+    const instanceId = this.owner?.instanceId;
+    if (instanceId && depth === 0 && typeof this.debugHost.setPropertyById === 'function') {
+      property.isPending = true;
+      this.debugHost.setPropertyById(instanceId, property.name, converted.value).then((result) => {
+        property.isPending = false;
+        if (isHookCallError(result)) {
+          property.value = previous.value;
+          property.type = previous.type;
+          property.editError = `Couldn't set value: ${result.error}`;
+        }
+      });
+    } else if (this.owner) {
       this.debugHost.updateValues(this.owner, property);
     }
     return { applied: true, value: converted.value };
@@ -169,4 +212,28 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
     default:
       return { applied: true, value: rawValue, type: 'string' };
   }
+}
+
+/** Applies a pushed value in place: held while the row is being edited, otherwise shown with a 600 ms change mark. */
+export function applyPushedValue(property: Property, value: unknown): void {
+  if (property.isEditing) {
+    property.heldValue = { value };
+    return;
+  }
+  property.value = value;
+  property.isPending = false;
+  property.isChanged = true;
+  const previous = changedTimers.get(property);
+  if (previous) clearTimeout(previous);
+  changedTimers.set(property, setTimeout(() => {
+    property.isChanged = false;
+    changedTimers.delete(property);
+  }, CHANGED_MARK_MS));
+}
+
+function applyHeldValue(property: Property): void {
+  if (!property.heldValue) return;
+  const { value } = property.heldValue;
+  property.heldValue = null;
+  applyPushedValue(property, value);
 }

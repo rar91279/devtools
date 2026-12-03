@@ -39,7 +39,7 @@ TDD order in every group: write the failing test first, then implement until it 
 
 ## 6. Inspector live state (`property-list`, `inspector-view`)
 
-- [ ] 6.1 Write unit tests in `tests/property-list.spec.ts`: rows focusable with Up/Down; Enter and F2 start editing; Escape cancels and refocuses row; `changed` marks a row for 600 ms (fake timers) and is instant under reduced motion; a push during edit is held and applied on commit/cancel; committed value shown pending until confirm (≤ 500 ms) then confirmed; `{ error }` reverts and renders `role=alert` "Couldn't set value: <msg>" — verify they fail, then implement and make them pass
+- [x] 6.1 Write unit tests in `tests/property-list.spec.ts`: rows focusable with Up/Down; Enter and F2 start editing; Escape cancels and refocuses row; `changed` marks a row for 600 ms (fake timers) and is instant under reduced motion; a push during edit is held and applied on commit/cancel; committed value shown pending until confirm (≤ 500 ms) then confirmed; `{ error }` reverts and renders `role=alert` "Couldn't set value: <msg>" — verify they fail, then implement and make them pass
 - [ ] 6.2 Write unit tests for the shared inspector: on select it calls `watchComponent(id)` and `unwatchComponent(prevId)`; `property-changed` for the selected id updates only that row without re-render or focus change; other ids ignored; `watchComponent` false → notice "Live updates unavailable; refreshing every 500ms." and 500 ms poll; no timers while hidden or after reselect — verify they fail, then implement and make them pass
 
 ## 7. Components tab and sidebar search
