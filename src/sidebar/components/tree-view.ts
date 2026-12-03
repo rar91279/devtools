@@ -10,6 +10,9 @@ export interface TreeItem {
   label: string;
   badges?: TreeBadge[];
   children: TreeItem[];
+  current?: string;
+  describedBy?: string;
+  highlightId?: string | null;
 }
 
 export interface TreeRow {
@@ -27,6 +30,9 @@ export interface TreeRow {
   match: string;
   matchAfter: string;
   ariaLabel: string;
+  current: string | undefined;
+  describedBy: string | undefined;
+  highlightId: string | null;
 }
 
 interface Place {
@@ -126,6 +132,9 @@ export class TreeView {
           match: at >= 0 ? item.label.slice(at, at + query.length) : '',
           matchAfter: at >= 0 ? item.label.slice(at + query.length) : '',
           ariaLabel: [item.label, ...badges.map((b) => b.word)].join(', '),
+          current: item.current,
+          describedBy: item.describedBy,
+          highlightId: item.highlightId === undefined ? item.id : item.highlightId,
         };
         rows.push(row);
         const childVisible = hasChildren && open ? visit(item.children, level + 1, item.id) : false;

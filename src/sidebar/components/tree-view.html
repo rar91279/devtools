@@ -1,7 +1,7 @@
 <div class="tree-body" role="tree" aria-label.bind="label" aria-busy.bind="busy" keydown.trigger="onKeydown($event)">
   <div repeat.for="row of rows; key: id"
        id="tree-${row.id}"
-       highlight-source.bind="row.id"
+       highlight-source.bind="row.highlightId"
        class="tree-node ${row.id === selectedId ? 'selected' : ''}"
        role="treeitem"
        aria-level.bind="row.level"
@@ -10,6 +10,8 @@
        aria-selected="${row.id === selectedId}"
        aria-expanded.bind="row.expanded"
        aria-label.bind="row.ariaLabel"
+       aria-current.bind="row.current"
+       aria-describedby.bind="row.describedBy"
        tabindex="${row.id === tabbableId ? 0 : -1}"
        hidden.bind="row.hidden"
        style="padding-left: ${row.level * 14 - 8}px"

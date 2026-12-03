@@ -17,7 +17,7 @@ import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
+import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -51,6 +51,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private announcePick = false;
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
   private readonly timelineListeners = new Set<(rows: TimelineRow[]) => void>();
+  private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -341,9 +342,16 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.timelineListeners.delete(listener);
   }
 
+  onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void {
+    this.navigationListeners.add(listener);
+    return () => this.navigationListeners.delete(listener);
+  }
+
   onHookEvents(events: HookEvent[]): void {
     const rows = events.filter((event) => event.kind === 'timeline').map((event) => event.payload as TimelineRow);
     if (rows.length) this.timelineListeners.forEach((listener) => listener(rows));
+    const navigations = events.filter((event): event is HookEvent<RouterNavigationEvent> => event.kind === 'navigation');
+    if (navigations.length) this.navigationListeners.forEach((listener) => listener(navigations));
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);

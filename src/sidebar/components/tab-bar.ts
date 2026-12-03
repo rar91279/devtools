@@ -11,6 +11,7 @@ const KEY_OFFSETS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 export class TabBar {
   @bindable tabs: TabDefinition[] = [];
   @bindable({ mode: BindingMode.twoWay }) active = '';
+  @bindable label = 'Aurelia panel';
 
   isMenuOpen = false;
 
