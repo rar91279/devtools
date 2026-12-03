@@ -28,6 +28,8 @@ import {
   ServiceContainerInfo,
   ServiceRegistration,
   ContainerLookup,
+  StoreCommandResult,
+  StoreSnapshot,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -65,6 +67,17 @@ type RuntimeMessageHandler = (message: RuntimeMessage, sender?: chrome.runtime.M
 const INITIAL_SELECTION_DELAY_MS = 500;
 const PICKED_PULL_MS = 250;
 const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError => result ?? { error: 'DevTools hook not available' };
+
+const STORE_CALL_TIMEOUT_MS = 2000;
+
+const withinTimeout = <T>(call: Promise<T>): Promise<T | HookCallError> =>
+  new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ error: 'The page did not answer in time' }), STORE_CALL_TIMEOUT_MS);
+    void call.then((result) => {
+      clearTimeout(timer);
+      resolve(result);
+    });
+  });
 
 interface PickerStart {
   started: boolean;
@@ -960,6 +973,22 @@ export class SidebarDebugHost {
 
   findContainerId(componentId: string): Promise<ContainerLookup | HookCallError> {
     return this.evalHook<ContainerLookup>('findContainerId', componentId).then(orUnavailable);
+  }
+
+  getStoreSnapshot(name?: string): Promise<StoreSnapshot | HookCallError> {
+    return withinTimeout(this.evalHook<StoreSnapshot>('getStoreSnapshot', ...(name === undefined ? [] : [name])).then(orUnavailable));
+  }
+
+  getStoreState(name: string, index: number): Promise<unknown> {
+    return withinTimeout(this.evalHook<unknown>('getStoreState', name, index).then(orUnavailable));
+  }
+
+  storeJumpTo(name: string, index: number): Promise<StoreCommandResult> {
+    return withinTimeout(this.evalHook<StoreCommandResult>('storeJumpTo', name, index).then(orUnavailable));
+  }
+
+  storeReset(name: string): Promise<StoreCommandResult> {
+    return withinTimeout(this.evalHook<StoreCommandResult>('storeReset', name).then(orUnavailable));
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
