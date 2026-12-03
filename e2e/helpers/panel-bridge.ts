@@ -22,6 +22,9 @@ const BRIDGED = [
   'enableUpdateHighlight',
   'getUpdateCounts',
   'clearUpdateCounts',
+  'getMessagingSnapshot',
+  'getMessagingListeners',
+  'dispatchSignal',
 ];
 
 export interface BridgeOptions {

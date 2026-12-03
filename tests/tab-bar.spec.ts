@@ -7,7 +7,7 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { defineElement } from './helpers';
 
 const TabBarElement = await defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html');
-const TABS = ['Components', 'Timeline', 'Router', 'Services', 'Store'].map((label) => ({ id: label.toLowerCase(), label }));
+const TABS = ['Components', 'Timeline', 'Router', 'Services', 'Store', 'Messaging'].map((label) => ({ id: label.toLowerCase(), label }));
 
 async function render(active = 'components') {
   const App = class {
@@ -38,7 +38,7 @@ describe('tab-bar', () => {
     expect(tabs(appHost)[1].id).toBe('tab-timeline');
     expect(tabs(appHost)[1].getAttribute('aria-controls')).toBe('panel-timeline');
     expect(selected(appHost).id).toBe('tab-components');
-    expect(tabs(appHost).map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1']);
+    expect(tabs(appHost).map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
     await tearDown();
   });
 
@@ -59,15 +59,15 @@ describe('tab-bar', () => {
   });
 
   it('wraps and supports Home and End', async () => {
-    const { appHost, tearDown } = await render('store');
-    await press(tabs(appHost)[4], 'ArrowRight');
+    const { appHost, tearDown } = await render('messaging');
+    await press(tabs(appHost)[5], 'ArrowRight');
     expect(selected(appHost).id).toBe('tab-components');
     await press(tabs(appHost)[0], 'ArrowLeft');
-    expect(selected(appHost).id).toBe('tab-store');
-    await press(tabs(appHost)[4], 'Home');
+    expect(selected(appHost).id).toBe('tab-messaging');
+    await press(tabs(appHost)[5], 'Home');
     expect(selected(appHost).id).toBe('tab-components');
     await press(tabs(appHost)[0], 'End');
-    expect(selected(appHost).id).toBe('tab-store');
+    expect(selected(appHost).id).toBe('tab-messaging');
     await tearDown();
   });
 
@@ -78,7 +78,7 @@ describe('tab-bar', () => {
     button.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[];
-    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false', 'false']);
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
     items[2].click();
     await tasksSettled();
     expect((component as any).active).toBe('router');

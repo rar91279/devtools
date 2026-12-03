@@ -1,0 +1,102 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../helpers/extension-fixture';
+import { openBridgedPanel } from '../helpers/panel-bridge';
+
+const tab = (panel: Page) => panel.locator('#panel-messaging');
+const tree = (panel: Page) => tab(panel).getByRole('tree', { name: 'Channels and signals' });
+const row = (panel: Page, name: string) => tree(panel).locator(`[role="treeitem"][aria-label^="${name},"], [role="treeitem"][aria-label="${name}"]`);
+const live = (panel: Page) => panel.locator('.sr-only[role="status"]');
+const listeners = (panel: Page) => tab(panel).getByRole('option');
+
+test.describe('Messaging tab (panel bridge)', () => {
+  test('renders the groups and the framework chip hides router channels', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    for (const group of ['Channels', 'Message types', 'Framework channels', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
+    await expect(tab(panel)).toContainText('Select a channel or signal to see who is listening.');
+    await row(panel, 'Framework channels').locator('.disclosure').click();
+    await expect(row(panel, 'au:router:navigation-end')).toHaveCount(1);
+    const chip = tab(panel).getByRole('button', { name: 'Show framework channels' });
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+    await expect(tree(panel).locator('[role="treeitem"][aria-label^="au:router:"]')).toHaveCount(0);
+    await chip.click();
+    await expect(row(panel, 'Framework channels')).toHaveCount(1);
+    await app.close();
+    await panel.close();
+  });
+
+  test('the filter narrows to refresh and Dispatch updates the page', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    await tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' }).fill('refresh');
+    await expect(row(panel, 'refresh')).toBeVisible();
+    await expect(row(panel, 'wizard:step')).toBeHidden();
+    await row(panel, 'refresh').click();
+    await expect(listeners(panel).first()).toBeVisible();
+    const before = await app.locator('.signal-tick').textContent();
+    await tab(panel).getByRole('button', { name: 'Dispatch signal refresh' }).click();
+    await expect(live(panel)).toHaveText('Dispatched refresh');
+    await expect.poll(() => app.locator('.signal-tick').textContent()).not.toBe(before);
+    await app.close();
+    await panel.close();
+  });
+
+  test('keyboard path from Ctrl+] to the owner in Components', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await panel.locator('#tab-store').focus();
+    await panel.keyboard.press('Control+]');
+    await expect(panel.locator('#tab-messaging')).toHaveAttribute('aria-selected', 'true');
+    await expect(row(panel, 'refresh')).toHaveCount(1);
+    await panel.keyboard.press('Control+f');
+    const filter = tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' });
+    await expect(filter).toBeFocused();
+    await panel.keyboard.type('refresh');
+    await panel.keyboard.press('Escape');
+    await expect(filter).toHaveValue('');
+    await panel.keyboard.press('Escape');
+    for (let i = 0; i < 30; i++) {
+      const label = await panel.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
+      if (label.startsWith('refresh,')) break;
+      await panel.keyboard.press('ArrowDown');
+    }
+    await expect(row(panel, 'refresh')).toBeFocused();
+    await panel.keyboard.press('Enter');
+    await panel.keyboard.press('Alt+Enter');
+    await expect(listeners(panel).first()).toBeFocused();
+    await panel.keyboard.press('Alt+c');
+    await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
+    await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^home-page/);
+    await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toBeFocused();
+    await app.close();
+    await panel.close();
+  });
+
+  test('Alt+C works with focus on the tab bar, and Open in Sources needs DevTools', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    await row(panel, 'wizard:step').click();
+    await listeners(panel).first().click();
+    await tab(panel).getByRole('button', { name: 'Open anonymous in Sources' }).click();
+    await expect(live(panel)).toHaveText('Open in Sources needs DevTools');
+
+    await row(panel, 'refresh').click();
+    await listeners(panel).first().click();
+    await panel.locator('#tab-messaging').focus();
+    await panel.keyboard.press('Alt+c');
+    await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
+    await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^home-page/);
+    await app.close();
+    await panel.close();
+  });
+
+  test('380px keeps Dispatch and More actions without horizontal scroll', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging', width: 380 });
+    await row(panel, 'refresh').click();
+    await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
+    await expect(tab(panel).getByRole('button', { name: 'More actions' })).toBeVisible();
+    await expect(tab(panel).getByRole('button', { name: /^Select .* in Components$|^Select component$/ })).toBeHidden();
+    await expect(tab(panel).getByRole('button', { name: 'Show framework channels' })).toHaveText(/Fw/);
+    const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+    await app.close();
+    await panel.close();
+  });
+});

@@ -93,7 +93,7 @@ describe('PanelApp', () => {
   });
 
   it('declares the five tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Router', 'Services', 'Store']);
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Router', 'Services', 'Store', 'Messaging']);
   });
 
   it('falls back to Components for an invalid stored tab', () => {
@@ -201,6 +201,16 @@ describe('PanelApp', () => {
     expect(tab.onTabActive).toHaveBeenCalled();
   });
 
+  it('shows a Timeline channel in the Messaging tab and tells it when tabs change', () => {
+    const tab = { showChannel: mock(async (_name: string) => undefined), onTabActive: mock() };
+    app.messagingTab = tab as any;
+    app.showMessagingChannel('counter:changed');
+    expect(app.activeTab).toBe('messaging');
+    expect(tab.showChannel.mock.calls).toEqual([['counter:changed']]);
+    app.activeTabChanged('messaging');
+    expect(tab.onTabActive).toHaveBeenCalled();
+  });
+
   it('keeps a selectComponent request until the Components tab exists', () => {
     app.activeTab = 'router';
     app.selectComponent('aui-2');
@@ -230,7 +240,7 @@ describe('PanelApp', () => {
     expect(app.activeTab).toBe('timeline');
     press('[');
     press('[');
-    expect(app.activeTab).toBe('store');
+    expect(app.activeTab).toBe('messaging');
   });
 
   describe('picker, hover setting and shortcuts', () => {
@@ -363,13 +373,13 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('[role="tabpanel"]')] as HTMLElement[];
-    expect(panels()).toHaveLength(5);
+    expect(panels()).toHaveLength(6);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
 
     vm.activeTab = 'store';
     await tasksSettled();
-    expect(panels()).toHaveLength(5);
+    expect(panels()).toHaveLength(6);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
