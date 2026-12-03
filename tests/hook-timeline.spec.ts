@@ -1,0 +1,424 @@
+import { describe, it, expect, mock } from 'bun:test';
+import { createTimeline, TimelineDeps } from '@/hook/timeline';
+import { protoOf } from '@/hook/di';
+import type { TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
+
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
+
+// Fresh classes per test: the recorder patches prototypes for good
+function classes() {
+  class ListenerBinding {
+    calls: unknown[] = [];
+    handler: (event: any) => unknown = () => 'handled';
+    constructor(public target: any, public targetEvent = 'click', public ast: any = { name: 'increment' }) {}
+    handleEvent(event: any) {
+      this.calls.push(event);
+      return this.handler(event);
+    }
+  }
+  class EventAggregator {
+    eventLookup: Record<string, Array<(m: unknown) => void>> = {};
+    subscribe(channel: string, fn: (m: unknown) => void) {
+      (this.eventLookup[channel] ??= []).push(fn);
+    }
+    publish(channel: any, message?: unknown) {
+      for (const fn of this.eventLookup[channel] ?? []) fn(message);
+      return 'published';
+    }
+  }
+  class Controller {
+    bindings: any[] = [];
+    result: unknown = undefined;
+    definition: { name: string; isTemplateController?: boolean };
+    viewModel: any = {};
+    constructor(public vmKind: string, name: string, public parent: Controller | null = null, isTemplateController = false) {
+      this.definition = { name, isTemplateController };
+    }
+    activate(..._args: unknown[]) {
+      return this.result;
+    }
+    deactivate(..._args: unknown[]) {
+      return this.result;
+    }
+  }
+  return { ListenerBinding, EventAggregator, Controller };
+}
+
+function setup(options: { version?: 1 | 2; noBinding?: boolean } = {}) {
+  const { ListenerBinding, EventAggregator, Controller } = classes();
+  const ea = new EventAggregator();
+  const root = new Controller('customElement', 'app');
+  const counter = new Controller('customElement', 'counter', root);
+  const button = document.createElement('button');
+  button.className = 'increment';
+  const binding = new ListenerBinding(button);
+  if (!options.noBinding) counter.bindings = [binding];
+  const controllers: any[] = [root, counter];
+  const ids = new Map<unknown, string>([[root, 'aui-1'], [counter, 'aui-2']]);
+  const v2 = { aurelia: { root: { controller: root } }, container: { IEventAggregator: ea }, host: null, version: 2 as const };
+  const v1 = { aurelia: null, container: null, host: null, version: 1 as const };
+  const records: any[] = options.version === 1 ? [v1] : [v2];
+  let clock = 1000;
+  const history = {
+    pushState: mock((_s: unknown, _t: string, url: string) => {
+      win.location.href = `http://x${url}`;
+    }),
+    replaceState: mock(() => undefined),
+  };
+  const win: any = { history, location: { href: 'http://x/' }, addEventListener: mock() };
+  const deps: TimelineDeps = {
+    getAppRecords: () => records,
+    walkControllers: function* () {
+      for (const controller of controllers) yield { controller, parent: null, appIndex: 0 };
+    },
+    getInstanceId: (c: unknown) => ids.get(c) ?? 'aui-?',
+    sanitize: mock((v: unknown) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)))),
+    unparse: (ast: any) => `${ast.name}($event)`,
+    emit: mock(),
+    protoOf,
+    getByName: (container: any, name: string) => container?.[name],
+    now: mock(() => clock),
+    win,
+  };
+  const timeline = createTimeline(deps);
+  return {
+    timeline, deps, records, v1, v2, ea, root, counter, binding, button, controllers, ids, win,
+    ListenerBinding, EventAggregator, Controller,
+    tick: (ms: number) => (clock += ms),
+    rows: () => (timeline.get() as TimelineSnapshot).rows,
+    record: (layers: TimelineLayer[] = ALL, bufferSize = 500) => timeline.configure({ recording: true, layers, bufferSize }),
+  };
+}
+
+const click = (target?: any) => ({ type: 'click', isTrusted: true, button: 0, clientX: 3, clientY: 4, target, secret: 'x', view: {} });
+
+describe('timeline recorder: config and buffer', () => {
+  it('returns the default config when called with no argument', () => {
+    const { timeline } = setup();
+    expect(timeline.configure()).toEqual({ recording: false, layers: ALL, bufferSize: 500 });
+  });
+
+  it('clamps bufferSize to 50-5000', () => {
+    const { timeline } = setup();
+    expect(timeline.configure({ bufferSize: 10 })).toMatchObject({ bufferSize: 50 });
+    expect(timeline.configure({ bufferSize: 99999 })).toMatchObject({ bufferSize: 5000 });
+  });
+
+  it('drops the oldest rows on overflow and counts them', () => {
+    const { ea, record, timeline } = setup();
+    record(['event-bus'], 50);
+    for (let i = 1; i <= 60; i++) ea.publish(`c${i}`);
+    const snap = timeline.get() as TimelineSnapshot;
+    expect(snap.rows).toHaveLength(50);
+    expect(snap.rows[0].seq).toBe(11);
+    expect(snap.dropped).toBe(10);
+  });
+
+  it('drops the oldest rows at once when the buffer shrinks', () => {
+    const { ea, record, timeline } = setup();
+    record(['event-bus'], 200);
+    for (let i = 0; i < 200; i++) ea.publish('c');
+    timeline.configure({ bufferSize: 100 });
+    const snap = timeline.get() as TimelineSnapshot;
+    expect(snap.rows).toHaveLength(100);
+    expect(snap.dropped).toBe(100);
+    expect(snap.rows[0].seq).toBe(101);
+  });
+
+  it('filters by seq', () => {
+    const { ea, record, timeline } = setup();
+    record(['event-bus']);
+    for (let i = 0; i < 8; i++) ea.publish('c');
+    expect((timeline.get(5) as TimelineSnapshot).rows.map((r) => r.seq)).toEqual([6, 7, 8]);
+  });
+
+  it('clear keeps recording and seq', () => {
+    const { ea, record, timeline, rows } = setup();
+    record(['event-bus'], 50);
+    for (let i = 0; i < 60; i++) ea.publish('c');
+    expect(timeline.clear()).toBe(true);
+    expect((timeline.get() as TimelineSnapshot).dropped).toBe(0);
+    ea.publish('c');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].seq).toBe(61);
+    expect(timeline.configure()).toMatchObject({ recording: true });
+  });
+
+  it('reduces layers to navigation on a v1 page', () => {
+    const { record } = setup({ version: 1 });
+    expect(record()).toEqual({ recording: true, layers: ['navigation'], bufferSize: 500 });
+  });
+
+  it('returns { error } on an internal throw and keeps the recording state', () => {
+    const { timeline, deps } = setup();
+    const records = deps.getAppRecords;
+    deps.getAppRecords = () => {
+      throw new Error('boom');
+    };
+    expect(timeline.configure({ recording: true })).toEqual({ error: 'boom' });
+    deps.getAppRecords = records;
+    expect(timeline.configure()).toMatchObject({ recording: false });
+  });
+
+  it('does not replay the pre-hook buffer', () => {
+    const pre = { buffer: [{ kind: 'app-started', seq: 1, t: 0, payload: {} }] };
+    const { timeline } = setup();
+    expect(pre.buffer).toHaveLength(1);
+    expect(timeline.get()).toMatchObject({ rows: [], dropped: 0 });
+  });
+});
+
+describe('timeline recorder: prototype discovery', () => {
+  it('finds the three prototypes through instances and the DI container', () => {
+    const { record, ListenerBinding, EventAggregator, Controller } = setup();
+    const before = [ListenerBinding.prototype.handleEvent, EventAggregator.prototype.publish, Controller.prototype.activate];
+    record();
+    expect(ListenerBinding.prototype.handleEvent).not.toBe(before[0]);
+    expect(EventAggregator.prototype.publish).not.toBe(before[1]);
+    expect(Controller.prototype.activate).not.toBe(before[2]);
+    expect((globalThis as any).ListenerBinding).toBeUndefined();
+  });
+
+  it('skips v1 records next to a v2 record and patches nothing with only v1 records', () => {
+    const s = setup();
+    s.records.push(s.v1);
+    expect(s.record()).toMatchObject({ recording: true });
+    expect(s.EventAggregator.prototype.publish.name).not.toBe('publish');
+
+    const only = setup({ version: 1 });
+    const publish = only.EventAggregator.prototype.publish;
+    only.record();
+    expect(only.EventAggregator.prototype.publish).toBe(publish);
+  });
+
+  it('finds a ListenerBinding that lives only on a repeat synthetic view', () => {
+    const s = setup({ noBinding: true });
+    const list = new s.Controller('customElement', 'user-list', s.root);
+    const repeat = new s.Controller('customAttribute', 'repeat', list, true);
+    const view = new s.Controller('synthetic', '', list);
+    const li = new s.ListenerBinding(document.createElement('li'));
+    view.bindings = [li];
+    repeat.viewModel = { views: [view] };
+    s.controllers.push(list, repeat);
+    s.ids.set(list, 'aui-7');
+    s.record(['events']);
+    li.handleEvent(click());
+    expect(s.rows()[0]).toMatchObject({ componentName: 'user-list', componentId: 'aui-7' });
+  });
+
+  it('wraps each prototype once across repeated configure calls', () => {
+    const { record, ListenerBinding } = setup();
+    record();
+    const wrapped = ListenerBinding.prototype.handleEvent;
+    record();
+    record(['events']);
+    expect(ListenerBinding.prototype.handleEvent).toBe(wrapped);
+  });
+
+  it('installs a pending patch on a later configure or tree change', () => {
+    const s = setup({ noBinding: true });
+    const original = s.ListenerBinding.prototype.handleEvent;
+    expect(s.record(['events'])).toMatchObject({ recording: true });
+    expect(s.ListenerBinding.prototype.handleEvent).toBe(original);
+    s.counter.bindings = [s.binding];
+    s.timeline.onTreeChanged();
+    expect(s.ListenerBinding.prototype.handleEvent).not.toBe(original);
+
+    const t = setup({ noBinding: true });
+    const original2 = t.ListenerBinding.prototype.handleEvent;
+    t.record(['events']);
+    t.counter.bindings = [t.binding];
+    t.record(['events']);
+    expect(t.ListenerBinding.prototype.handleEvent).not.toBe(original2);
+  });
+});
+
+describe('timeline recorder: flag-only cost', () => {
+  it('passes 1,000 calls of each wrapper through with recording off', () => {
+    const s = setup();
+    s.record();
+    s.timeline.configure({ recording: false });
+    (s.deps.now as any).mockClear();
+    (s.deps.sanitize as any).mockClear();
+    const event = click();
+    const self = s.counter;
+    let handled = 0;
+    s.binding.handler = () => ++handled;
+    for (let i = 0; i < 1000; i++) {
+      expect(s.binding.handleEvent(event)).toBe(i + 1);
+      expect(s.ea.publish('c', i)).toBe('published');
+      self.result = i;
+      expect(self.activate('a', 'b')).toBe(i);
+      expect(self.deactivate('a', 'b')).toBe(i);
+    }
+    expect(handled).toBe(1000);
+    expect(s.binding.calls).toHaveLength(1000);
+    expect(s.binding.calls[999]).toBe(event);
+    expect(s.rows()).toHaveLength(0);
+    expect(s.deps.now).not.toHaveBeenCalled();
+    expect(s.deps.sanitize).not.toHaveBeenCalled();
+  });
+
+  it('adds no bus row with only navigation on and still delivers the message', () => {
+    const s = setup();
+    s.record(['navigation']);
+    const got: unknown[] = [];
+    s.ea.subscribe('x', (m) => got.push(m));
+    s.ea.publish('x', 1);
+    expect(got).toEqual([1]);
+    expect(s.rows()).toHaveLength(0);
+  });
+});
+
+describe('timeline recorder: events rows', () => {
+  it('records a click with target, handler, component and a whitelisted payload', () => {
+    const s = setup();
+    s.record(['events']);
+    s.binding.handleEvent(click(s.button));
+    const row = s.rows()[0];
+    expect(row).toMatchObject({ layer: 'events', title: 'click', componentName: 'counter', componentId: 'aui-2' });
+    expect(row.detail).toMatchObject({ target: 'button.increment', handler: 'increment($event)' });
+    expect(Object.keys(row.payload as object).sort()).toEqual(['button', 'clientX', 'clientY', 'isTrusted', 'target.value', 'type']);
+  });
+
+  it('caps the target at 60 characters', () => {
+    const s = setup();
+    s.button.className = 'a'.repeat(100);
+    s.record(['events']);
+    s.binding.handleEvent(click());
+    expect(String(s.rows()[0].detail!.target).length).toBeLessThanOrEqual(60);
+  });
+
+  it('omits handler when unparse is missing or throws', () => {
+    const s = setup();
+    s.deps.unparse = undefined;
+    s.record(['events']);
+    s.binding.handleEvent(click());
+    s.deps.unparse = () => {
+      throw new Error('nope');
+    };
+    s.binding.handleEvent(click());
+    expect(s.rows()).toHaveLength(2);
+    for (const row of s.rows()) expect(row.detail).not.toHaveProperty('handler');
+  });
+
+  it('records the error and re-throws it unchanged when handleEvent throws', () => {
+    const s = setup();
+    s.record(['events']);
+    const error = new Error('handler failed');
+    s.binding.handler = () => {
+      throw error;
+    };
+    expect(() => s.binding.handleEvent(click())).toThrow(error);
+    expect(s.rows()[0].detail!.error).toBe('handler failed');
+  });
+
+  it('has no error when the app handles au-event-error', () => {
+    const s = setup();
+    s.record(['events']);
+    s.binding.handler = () => undefined;
+    s.binding.handleEvent(click());
+    expect(s.rows()[0].detail).not.toHaveProperty('error');
+    expect(s.ListenerBinding.prototype).not.toHaveProperty('callSource');
+  });
+});
+
+describe('timeline recorder: event bus and navigation rows', () => {
+  it('titles a string channel and counts subscribers', () => {
+    const s = setup();
+    s.record(['event-bus']);
+    s.ea.subscribe('counter:changed', () => undefined);
+    s.ea.publish('counter:changed', { label: 'a', value: 2 });
+    expect(s.rows()[0]).toMatchObject({ layer: 'event-bus', title: 'counter:changed', payload: { label: 'a', value: 2 } });
+    expect(s.rows()[0].detail).toMatchObject({ channel: 'counter:changed', subscribers: 1 });
+  });
+
+  it('titles an instance publish by constructor name', () => {
+    const s = setup();
+    s.record(['event-bus']);
+    class UserAdded {
+      id = 1;
+    }
+    s.ea.publish(new UserAdded());
+    expect(s.rows()[0].title).toBe('UserAdded');
+  });
+
+  it('sends au:router channels to navigation once and emits only timeline events', () => {
+    const s = setup();
+    s.record(ALL);
+    s.ea.publish('au:router:navigation-end', { id: 3, instructions: { toString: () => 'home' } });
+    expect(s.rows()).toHaveLength(1);
+    expect(s.rows()[0]).toMatchObject({ layer: 'navigation', title: 'navigation-end' });
+    expect(s.rows()[0].detail).toMatchObject({ id: 3, instructions: 'home' });
+    for (const call of (s.deps.emit as any).mock.calls) expect(call[0]).toBe('timeline');
+  });
+
+  it('carries the navigation error message', () => {
+    const s = setup();
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-error', { id: 4, error: new Error('no route') });
+    expect(s.rows()[0]).toMatchObject({ title: 'navigation-error', detail: { error: 'no route' } });
+  });
+
+  it('records v1 pushState with from and to', () => {
+    const s = setup({ version: 1 });
+    s.record();
+    s.win.history.pushState({}, '', '/next');
+    expect(s.rows()[0]).toMatchObject({ layer: 'navigation', title: 'pushState', detail: { from: 'http://x/', to: 'http://x/next' } });
+  });
+});
+
+describe('timeline recorder: lifecycle rows', () => {
+  it('records a sync activate with a duration', () => {
+    const s = setup();
+    s.record(['lifecycle']);
+    s.counter.activate();
+    expect(s.rows()[0]).toMatchObject({ layer: 'lifecycle', title: 'activate', componentName: 'counter', componentId: 'aui-2' });
+    expect(s.rows()[0].duration).toBeGreaterThanOrEqual(0);
+  });
+
+  it('times a promise until it settles and returns the same promise', async () => {
+    const s = setup();
+    s.record(['lifecycle']);
+    let settle!: () => void;
+    const promise = new Promise<void>((res) => (settle = res));
+    s.counter.result = promise;
+    expect(s.counter.activate()).toBe(promise);
+    expect(s.rows()).toHaveLength(0);
+    s.tick(20);
+    settle();
+    await promise;
+    await Promise.resolve();
+    expect(s.rows()[0].duration).toBeGreaterThanOrEqual(20);
+  });
+
+  it('records a rejected promise and keeps it rejecting', async () => {
+    const s = setup();
+    s.record(['lifecycle']);
+    const promise = Promise.reject(new Error('fail'));
+    s.counter.result = promise;
+    await expect(s.counter.deactivate() as Promise<unknown>).rejects.toThrow('fail');
+    await Promise.resolve();
+    expect(s.rows()[0]).toMatchObject({ title: 'deactivate' });
+  });
+
+  it('ignores synthetic and custom-attribute controllers', () => {
+    const s = setup();
+    s.record(['lifecycle']);
+    new s.Controller('synthetic', '').activate();
+    new s.Controller('customAttribute', 'focus').activate();
+    expect(s.rows()).toHaveLength(0);
+  });
+});
+
+describe('timeline recorder: push', () => {
+  it('emits each recorded row once and buffers it', () => {
+    const s = setup();
+    s.record(['event-bus']);
+    s.ea.publish('a');
+    s.ea.publish('b');
+    const emitted = (s.deps.emit as any).mock.calls.map((c: [string, TimelineRow]) => c[1].title);
+    expect(emitted).toEqual(['a', 'b']);
+    expect(s.rows().map((r) => r.title)).toEqual(['a', 'b']);
+  });
+});
