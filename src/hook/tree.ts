@@ -13,7 +13,7 @@ const isActive = (c: Controller) => c?.isActive !== false;
 const isControllerLike = (v: unknown) => typeof v === 'object' && v !== null && 'vmKind' in v;
 
 // Template controllers keep their views in own fields (If.view/ifView/elseView, Repeat.views, ...)
-function viewsOf(controller: Controller): Controller[] {
+export function viewsOf(controller: Controller): Controller[] {
   const vm = controller.viewModel;
   if (controller.vmKind !== 'customAttribute' || !controller.definition?.isTemplateController || !vm) return [];
   const views: Controller[] = [];

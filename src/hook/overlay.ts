@@ -1,0 +1,308 @@
+import type { HighlightRequest, PickedPayload } from '../shared/types';
+import { viewsOf } from './tree';
+
+// Public Aurelia controller members only (capabilities §1): host, nodes, location, definition, vmKind, viewModel
+type Controller = any;
+
+export interface OverlayDeps {
+  getController: (id: string) => Controller | null;
+  getInstanceId: (controller: Controller) => string;
+  emit: (kind: 'picked', payload: PickedPayload) => void;
+}
+
+export type Overlay = ReturnType<typeof createOverlay>;
+
+interface Target {
+  rect: DOMRect;
+  name: string;
+  containerless: boolean;
+}
+
+const LABEL_HEIGHT = 20;
+const ARROWS = { top: '↑', bottom: '↓', left: '←', right: '→' } as const;
+
+// Fixed palette: the page cannot read extension tokens (tokens.css --accent is the same magenta)
+const CSS = `
+.box { position: absolute; inset: 0; box-sizing: border-box; border: 1px solid #b6307f; background: rgba(182, 48, 127, 0.15); }
+.box[hidden], .label[hidden] { display: none; }
+.label { position: fixed; box-sizing: border-box; max-width: 100vw; padding: 2px 6px; border-radius: 2px; background: #202124; color: #e8eaed;
+  font: 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name { color: #f09ac9; }
+.tag { color: #9aa0a6; }
+.catcher { position: fixed; inset: 0; pointer-events: auto; cursor: crosshair; background: transparent; }
+@media (forced-colors: active) {
+  .box { border-color: Highlight; background: transparent; }
+  .label, .name, .tag { background: Canvas; color: CanvasText; }
+}`;
+
+const isElement = (node: unknown): node is Element => !!node && (node as Node).nodeType === 1;
+
+export function createOverlay({ getController, getInstanceId, emit }: OverlayDeps) {
+  const v1Hosts = new WeakMap<Controller, Element>();
+  let host: HTMLElement | null = null;
+  let root: ShadowRoot | null = null;
+  let box: HTMLElement;
+  let label: HTMLElement;
+  let catcher: HTMLElement | null = null;
+  let current: Controller | null = null;
+  let frame = 0;
+  let listening = false;
+  let picked: string | null = null;
+
+  function v1Id(el: Element): string {
+    const controller = (el as any).au.controller;
+    v1Hosts.set(controller, el);
+    return getInstanceId(controller);
+  }
+
+  const isAttribute = (c: Controller) => c.vmKind === 'customAttribute' && !c.definition?.isTemplateController;
+  const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || c.vmKind === 'customElement');
+
+  // [first, last] rendered nodes for hostless controllers: own nodes, else the template controller's views
+  function nodeBounds(c: Controller): [Node, Node] | null {
+    if (c.nodes?.firstChild) return [c.nodes.firstChild, c.nodes.lastChild];
+    const views = viewsOf(c).filter((view) => view.nodes?.firstChild);
+    if (views.length) return [views[0].nodes.firstChild, views[views.length - 1].nodes.lastChild];
+    return null;
+  }
+
+  function hostOf(c: Controller): Node | null {
+    if (v1Hosts.has(c)) return v1Hosts.get(c)!;
+    if (hasElementHost(c)) return c.host;
+    const bounds = nodeBounds(c);
+    for (let node: Node | null = bounds?.[0] ?? null; node; node = node.nextSibling) {
+      if (isElement(node)) return node;
+      if (node === bounds![1]) break;
+    }
+    return c.location ?? c.host ?? null;
+  }
+
+  function rectOf(c: Controller): DOMRect | null {
+    if (v1Hosts.has(c)) return v1Hosts.get(c)!.getBoundingClientRect();
+    if (hasElementHost(c)) return c.host.getBoundingClientRect();
+    const range = document.createRange();
+    const bounds = nodeBounds(c);
+    const anchor = c.location ?? c.host;
+    if (bounds) {
+      range.setStartBefore(bounds[0]);
+      range.setEndAfter(bounds[1]);
+    } else if (anchor) {
+      range.selectNode(anchor);
+    } else {
+      return null;
+    }
+    return range.getBoundingClientRect();
+  }
+
+  function targetOf(c: Controller): Target | null {
+    const rect = rectOf(c);
+    if (!rect) return null;
+    if (v1Hosts.has(c)) return { rect, name: c.behavior?.elementName ?? v1Hosts.get(c)!.tagName.toLowerCase(), containerless: false };
+    const name = String(c.definition?.name ?? '');
+    return { rect, name: isAttribute(c) ? `${name} (attr)` : name, containerless: !!c.definition?.containerless };
+  }
+
+  function ensureHost(): void {
+    if (host?.isConnected) return;
+    host = document.createElement('au-devtools-overlay');
+    host.setAttribute('aria-hidden', 'true');
+    root = host.attachShadow({ mode: 'closed' });
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    box = document.createElement('div');
+    box.className = 'box';
+    label = document.createElement('div');
+    label.className = 'label';
+    root.append(style, box, label);
+    document.documentElement.appendChild(host);
+  }
+
+  function setHostStyle(r: { left: number; top: number; width: number; height: number } | null): void {
+    const geometry = r ? `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;display:block` : 'display:none';
+    host!.setAttribute('style', `all:initial;position:fixed;pointer-events:none;z-index:2147483647;${geometry}`);
+  }
+
+  function placeLabel(rect: DOMRect, name: string, tag: string): void {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let pin: keyof typeof ARROWS | null = null;
+    if (rect.bottom < 0) pin = 'top';
+    else if (rect.top > vh) pin = 'bottom';
+    else if (rect.right < 0) pin = 'left';
+    else if (rect.left > vw) pin = 'right';
+    const zero = rect.width === 0 && rect.height === 0;
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'name';
+    nameEl.textContent = pin ? `${ARROWS[pin]} ${name}` : name;
+    const sizeEl = document.createElement('span');
+    sizeEl.className = 'size';
+    sizeEl.textContent = zero ? '· not rendered' : `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
+    const tagEl = document.createElement('span');
+    tagEl.className = 'tag';
+    tagEl.textContent = tag;
+    label.replaceChildren(nameEl, ' ', sizeEl, ' ', tagEl);
+    label.className = pin ? `label pin-${pin}` : 'label';
+
+    const width = label.getBoundingClientRect().width;
+    const clampX = (x: number) => Math.max(0, Math.min(x, vw - width));
+    const clampY = (y: number) => Math.max(0, Math.min(y, vh - LABEL_HEIGHT));
+    let left = clampX(rect.left);
+    let top = rect.top - LABEL_HEIGHT >= 0 ? rect.top - LABEL_HEIGHT : rect.top;
+    if (zero) left = top = 0;
+    else if (pin === 'top') top = 0;
+    else if (pin === 'bottom') top = vh - LABEL_HEIGHT;
+    else if (pin === 'left') (left = 0), (top = clampY(rect.top));
+    else if (pin === 'right') (left = clampX(vw)), (top = clampY(rect.top));
+    else top = clampY(top);
+    label.style.left = `${left}px`;
+    label.style.top = `${top}px`;
+    box.hidden = zero || !!pin;
+  }
+
+  function show(c: Controller | null): boolean {
+    const target = c ? targetOf(c) : null;
+    if (!target) {
+      hide();
+      return false;
+    }
+    ensureHost();
+    current = c;
+    const { rect, name, containerless } = target;
+    setHostStyle(rect);
+    host!.dataset.component = name.replace(/ \(attr\)$/, '');
+    label.hidden = false;
+    placeLabel(rect, name, containerless ? 'containerless' : '');
+    listen(true);
+    return true;
+  }
+
+  function hide(): void {
+    current = null;
+    listen(false);
+    if (!host) return;
+    setHostStyle(null);
+    delete host.dataset.component;
+  }
+
+  const reposition = () => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      if (current) show(current);
+    });
+  };
+
+  function listen(on: boolean): void {
+    if (on === listening) return;
+    listening = on;
+    if (on) {
+      window.addEventListener('scroll', reposition, { capture: true, passive: true });
+      window.addEventListener('resize', reposition);
+    } else {
+      window.removeEventListener('scroll', reposition, { capture: true });
+      window.removeEventListener('resize', reposition);
+    }
+  }
+
+  function highlight(req: HighlightRequest): boolean {
+    try {
+      return show(req?.componentId ? getController(req.componentId) : null);
+    } catch {
+      hide();
+      return false;
+    }
+  }
+
+  // Nearest component: own $au refs (element first), v1 el.au.controller, then parentNode / shadow host
+  function controllerAt(x: number, y: number): { controller: Controller; id: string } | null {
+    for (const start of document.elementsFromPoint(x, y)) {
+      if (start === host) continue;
+      for (let node: any = start; node && node !== document; node = node.parentNode ?? null) {
+        if (node instanceof ShadowRoot) node = node.host;
+        const refs = node.$au;
+        if (refs) {
+          const found = refs['au:resource:custom-element'] ?? Object.values(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
+          if (found) return { controller: found, id: getInstanceId(found) };
+        }
+        if (node.au?.controller) return { controller: node.au.controller, id: v1Id(node) };
+      }
+      return null;
+    }
+    return null;
+  }
+
+  const onMove = (event: MouseEvent) => {
+    const hit = controllerAt(event.clientX, event.clientY);
+    if (hit) show(hit.controller);
+    else if (current) hide();
+  };
+
+  const onClick = (event: MouseEvent) => {
+    event.preventDefault();
+    const hit = controllerAt(event.clientX, event.clientY);
+    if (!hit) return;
+    picked = hit.id;
+    stopPicker();
+    emit('picked', { componentId: hit.id });
+  };
+
+  const onWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    window.scrollBy(event.deltaX, event.deltaY);
+  };
+
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    stopPicker();
+  };
+
+  function startPicker(): boolean {
+    if (catcher) return true;
+    ensureHost();
+    if (!current) setHostStyle({ left: 0, top: 0, width: 0, height: 0 });
+    box.hidden = true;
+    label.hidden = !current;
+    catcher = document.createElement('div');
+    catcher.className = 'catcher';
+    catcher.addEventListener('mousemove', onMove);
+    catcher.addEventListener('click', onClick);
+    catcher.addEventListener('wheel', onWheel, { passive: false });
+    root!.appendChild(catcher);
+    window.addEventListener('keydown', onKeydown, true);
+    return true;
+  }
+
+  function stopPicker(): void {
+    if (!catcher) return;
+    catcher.remove();
+    catcher = null;
+    window.removeEventListener('keydown', onKeydown, true);
+    hide();
+  }
+
+  return {
+    highlight,
+    startPicker,
+    stopPicker,
+    getPickedComponentId(): string | null {
+      const id = picked;
+      picked = null;
+      return id;
+    },
+    getComponentHost(id: string): Node | null {
+      const c = getController(id);
+      return c ? hostOf(c) : null;
+    },
+    getComponentType(id: string): Function | null {
+      const c = getController(id);
+      if (!c || v1Hosts.has(c)) return null;
+      return typeof c.definition?.Type === 'function' ? c.definition.Type : null;
+    },
+    v1Id,
+    /** Test seam: the closed shadow root is otherwise unreachable. */
+    root: () => root,
+  };
+}

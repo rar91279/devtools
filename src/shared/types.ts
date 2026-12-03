@@ -153,6 +153,13 @@ export interface AureliaHooks {
   watchComponent?: (componentId: string) => boolean;
   unwatchComponent?: (componentId: string) => boolean;
   setPropertyById?: (componentId: string, name: string, value: unknown) => SetPropertyResult;
+  highlight?: (req: HighlightRequest) => boolean;
+  startPicker?: () => boolean;
+  stopPicker?: () => void;
+  getPickedComponentId?: () => string | null;
+  // page-only: used inside inspect() evals, never transported
+  getComponentHost?: (id: string) => Node | null;
+  getComponentType?: (id: string) => Function | null;
 }
 
 type DefaultPayload = {
@@ -451,3 +458,8 @@ export interface TreeChangedPayload { added: string[]; removed: string[] }
 export type PropertyChangedPayload = Omit<PropertyChangeRecord, 'componentKey'> & { componentId: string };
 
 export type SetPropertyResult = { ok: true } | HookCallError;
+
+// overlay-highlight-and-reveal
+export interface HighlightRequest { componentId: string | null }
+export interface PickedPayload { componentId: string }
+export type SourceNavResult = boolean | HookCallError;

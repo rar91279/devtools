@@ -6,6 +6,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, createTreeObserver } from './tree';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
+import { createOverlay } from './overlay';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -95,6 +96,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
   const treeObserver = createTreeObserver({ getRoots: v2Roots, getId: getInstanceId, emit: stream.emit, ...timers });
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
+  const overlay = createOverlay({ getController: getControllerByInstanceId, getInstanceId, emit: stream.emit });
 
   const hooks = {
     getApps: () => getApps(window, pre),
@@ -105,6 +107,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     watchComponent: (componentId: string) => watcher.watchComponent(componentId),
     unwatchComponent: (componentId: string) => watcher.unwatchComponent(componentId),
     setPropertyById: (componentId: string, name: string, value: unknown) => watcher.setPropertyById(componentId, name, value),
+    highlight: overlay.highlight,
+    startPicker: overlay.startPicker,
+    stopPicker: overlay.stopPicker,
+    getPickedComponentId: overlay.getPickedComponentId,
+    getComponentHost: overlay.getComponentHost,
+    getComponentType: overlay.getComponentType,
     currentElement: undefined,
     currentAttributes: [],
     getExternalPanelsSnapshot: () => ({
@@ -249,6 +257,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             if (auV1) {
               if (auV1.controller) {
                 customElement = auV1.controller;
+                overlay.v1Id(element);
               }
               // Get v1 custom attributes
               const tagName = element.tagName ? element.tagName.toLowerCase() : null;
