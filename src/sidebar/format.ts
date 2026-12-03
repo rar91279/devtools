@@ -91,3 +91,11 @@ export function flattenProperties(properties: Property[] | undefined, depth = 0)
   }
   return rows;
 }
+
+const typeOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
+
+/** Top-level keys of an already sanitized value as read-only rows; nested values render through formatValue. */
+export function toProperties(value: unknown): Property[] {
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).map(([name, v]) => ({ name, value: v, type: typeOf(v), canExpand: false }));
+}

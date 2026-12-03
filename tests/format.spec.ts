@@ -6,6 +6,7 @@ import {
   formatTimestamp,
   formatValue,
   serializeProperties,
+  toProperties,
   typeClass,
 } from '@/sidebar/format';
 
@@ -148,5 +149,20 @@ describe('format helpers', () => {
       ]);
       expect(rows).toHaveLength(1);
     });
+  });
+});
+
+describe('toProperties', () => {
+  it('maps top-level keys to read-only, non-expandable properties', () => {
+    expect(toProperties({ a: 1, b: { c: 2 }, d: null })).toEqual([
+      { name: 'a', value: 1, type: 'number', canExpand: false },
+      { name: 'b', value: { c: 2 }, type: 'object', canExpand: false },
+      { name: 'd', value: null, type: 'null', canExpand: false },
+    ]);
+  });
+
+  it('returns no properties for a primitive or missing value', () => {
+    expect(toProperties(undefined)).toEqual([]);
+    expect(toProperties(3)).toEqual([]);
   });
 });
