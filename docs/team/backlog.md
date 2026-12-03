@@ -124,3 +124,16 @@ from and why it was not done in that iteration.
 - **Tree counts with a text filter** (task 5.5). Only the selected container's
   tree count reflects the text filter (`shortcut:` in `services-tab.ts`).
   Reason: counting every container needs a registration pull per container.
+
+## state-store-tab
+
+- **Manual check in real Chrome DevTools** (task 6.3). Load `dist` unpacked,
+  open the fixture and the Aurelia panel's Store tab, dispatch, jump and
+  reset, then repeat with the Redux DevTools extension installed and confirm
+  it still shows the app's actions. Reason: needs a person driving a real
+  DevTools window; coexistence with a fake `__REDUX_DEVTOOLS_EXTENSION__` is
+  covered by unit tests.
+- **Remember the selected store per origin** (UX §3.1,
+  `au-devtools.store.selected` in `localStorage`). Reason: the openspec spec
+  does not require it and the default-store fallback covers the common case of
+  a single store.
