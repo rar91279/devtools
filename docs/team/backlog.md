@@ -108,7 +108,20 @@ from and why it was not done in that iteration.
 - **Early activation on "Reload and record"** (design Open Questions). The
   first app activation runs before the hook is evaluated and has no entry.
   Reason: capturing it needs the prehook to patch the framework; team lead's
-  call.
+  call. Real DevTools confirmed it: an observer added before reload sees no
+  `app activate` entry. Documented in the spec and user guide as a known limit.
+- **Settings row order depends on update-highlighting.** The
+  devtools-settings delta places the new row directly after "Flash components
+  on update", which update-highlighting has not landed yet; the dialog now
+  shows Follow, Highlight, Show Aurelia, Theme. Archive performance-track
+  after update-highlighting, or reword the delta to "after Highlight" if
+  update-highlighting is dropped. Reason: the e2e order check already accepts
+  both states, so nothing is broken today; this is only spec sequencing.
+- **No Aurelia 1 e2e fixture.** v1 navigation-only emission, the "Needs
+  Chrome 128" disabled state, error revert, sidebar/panel storage sync and
+  child-span nesting are covered only by unit tests. Reason: a v1 fixture app
+  is a cross-cutting change shared by every tab, not this feature's scope; the
+  unit tests encode the requirements.
 
 ## app-timeline-tab
 
