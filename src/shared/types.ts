@@ -45,37 +45,6 @@ export interface AureliaComponentSnapshot {
   flat: AureliaInfo[];
 }
 
-export type InteractionPhase = 'before' | 'after';
-
-export interface EventInteractionRecord {
-  id: string;
-  eventName: string;
-  domPath?: string | null;
-  mode: 'delegate' | 'trigger' | 'capture' | 'navigation' | 'unknown';
-  timestamp: number;
-  duration?: number;
-  vmName?: string;
-  handlerName?: string;
-  before?: Record<string, unknown> | null;
-  after?: Record<string, unknown> | null;
-  error?: string | null;
-  replayable?: boolean;
-  canApplySnapshot?: boolean;
-  target?: InteractionTargetHint;
-  eventInit?: Record<string, unknown>;
-  detail?: unknown;
-  stale?: boolean;
-}
-
-export interface InteractionTargetHint {
-  domPath?: string | null;
-  tagName?: string | null;
-  componentName?: string | null;
-  componentKey?: string | null;
-  componentType?: 'custom-element' | 'custom-attribute' | 'unknown';
-  href?: string | null;
-}
-
 export interface PluginDevtoolsTable {
   columns?: string[];
   rows?: unknown[][];
@@ -144,10 +113,6 @@ export interface AureliaHooks {
   ) => Pick<IControllerInfo, 'properties'>;
   getExternalPanelsSnapshot?: () => ExternalPanelSnapshot;
   emitDevtoolsEvent?: (eventName: string, payload?: unknown) => boolean;
-  getInteractionLog?: () => EventInteractionRecord[];
-  replayInteraction?: (id: string) => boolean;
-  applyInteractionSnapshot?: (id: string, phase: InteractionPhase) => boolean;
-  clearInteractionLog?: () => boolean;
   setStreaming?: (on: boolean) => void;
   getComponentTreeV2?: () => ComponentTreeSnapshot | HookCallError;
   watchComponent?: (componentId: string) => boolean;
@@ -317,16 +282,6 @@ export interface ComponentTreeNode {
 export interface ComponentTreeRow {
   node: ComponentTreeNode;
   depth: number;
-}
-
-export interface TimelineEvent {
-  id: string;
-  type: 'property-change' | 'lifecycle' | 'interaction';
-  componentKey: string;
-  componentName: string;
-  timestamp: number;
-  detail: string;
-  data?: Record<string, unknown>;
 }
 
 // Template Debugger Types

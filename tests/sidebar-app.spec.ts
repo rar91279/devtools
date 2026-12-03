@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { DI, Registration } from 'aurelia';
 import type { AureliaInfo, IControllerInfo } from '@/shared/types';
 import { SidebarApp } from '@/sidebar/sidebar-app';
@@ -34,9 +36,6 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getSlotInfo: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     getComponentTree: mock().mockResolvedValue([]),
-    startInteractionRecording: mock().mockResolvedValue(true),
-    stopInteractionRecording: mock().mockResolvedValue(true),
-    clearInteractionLog: mock(),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     getExpandedValue: mock().mockResolvedValue(null),
     ...overrides,
@@ -600,5 +599,18 @@ describe('SidebarApp picker (rendered)', () => {
     const error = appHost.querySelector('.notice-error')!;
     expect(error.textContent).toContain('Picker stopped: page reloaded');
     await tearDown();
+  });
+});
+
+describe('SidebarApp without the per-component timeline', () => {
+  it('has no timeline state, handlers or styles', () => {
+    const app = DI.createContainer().get(SidebarApp) as any;
+    for (const name of ['isRecording', 'timelineEvents', 'expandedTimelineIds', 'startRecording', 'stopRecording', 'onInteraction', 'clearTimeline', 'toggleTimelineEvent']) {
+      expect(name in app).toBe(false);
+    }
+    const css = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.css'), 'utf8');
+    expect(css).not.toMatch(/\.timeline-|\.recording-dot|\.text-btn\.recording/);
+    const template = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.html'), 'utf8');
+    expect(template).not.toMatch(/Timeline|Start recording/);
   });
 });
