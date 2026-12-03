@@ -125,6 +125,7 @@ export class InspectorView {
   @bindable nodeType: SelectedNodeType = 'custom-element';
   @bindable contextTag: string | null = null;
   @bindable compact = false;
+  @bindable liveNotice: string | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   sectionErrors: Record<LoadedSection, string | null> = emptyErrors();

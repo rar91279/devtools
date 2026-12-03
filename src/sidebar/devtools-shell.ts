@@ -16,7 +16,8 @@ import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, IControllerInfo, PropertyChangeRecord, PropertySnapshot, ThemeSetting } from '../shared/types';
+import { AureliaInfo, HookEvent, IControllerInfo, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, ThemeSetting, TreeChangedPayload } from '../shared/types';
+import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
@@ -25,6 +26,7 @@ export interface PickedElementInfo extends AureliaInfo {
 
 const DETECTION_POLL_MS = 2000;
 const PROPERTY_POLL_MS = 500;
+export const LIVE_UPDATES_UNAVAILABLE = 'Live updates unavailable; refreshing every 500ms.';
 
 /** State and wiring shared by the Elements sidebar and the Aurelia panel: detection, selection, theme and the live region. */
 export abstract class DevtoolsShell implements DebugHostConsumer {
@@ -41,6 +43,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   followChromeSelection = true;
   hoverHighlight = true;
   themeSetting: ThemeSetting = 'auto';
+  liveUpdatesNotice: string | null = null;
+
+  private watchedId: string | null = null;
+  private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected unsubscribers: Array<() => void> = [];
@@ -204,6 +210,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const componentKey = this.selectedComponentKey;
     if (componentKey) {
       this.debugHost.startPropertyWatching({ componentKey, pollInterval: PROPERTY_POLL_MS });
+      this.watchSelected(componentKey);
     }
   }
 
@@ -220,11 +227,44 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   clearSelection(): void {
+    this.watchSelected(null);
     this.debugHost.stopPropertyWatching();
     this.selectedElement = null;
     this.selectedElementAttributes = [];
     this.selectedElementTagName = null;
     this.isShowingBindingContext = false;
+  }
+
+  // Live state: pushes through vm.$observers when the hook can watch, else the 500 ms poll stays on
+
+  private async watchSelected(id: string | null): Promise<void> {
+    if (this.watchedId && this.watchedId !== id) void this.debugHost.unwatchComponent(this.watchedId);
+    this.watchedId = id;
+    this.liveUpdatesNotice = null;
+    if (!id) return;
+    const watching = await this.debugHost.watchComponent(id);
+    if (this.watchedId !== id) return;
+    if (watching) this.debugHost.stopPropertyWatching();
+    else this.liveUpdatesNotice = LIVE_UPDATES_UNAVAILABLE;
+  }
+
+  onTreeChanged(listener: (payload: TreeChangedPayload) => void): () => void {
+    this.treeListeners.add(listener);
+    return () => this.treeListeners.delete(listener);
+  }
+
+  onHookEvents(events: HookEvent[]): void {
+    for (const event of events) {
+      if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
+      else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
+    }
+  }
+
+  private applyPropertyPush(payload: PropertyChangedPayload): void {
+    const element = this.selectedElement;
+    if (!element || payload.componentId !== this.selectedComponentKey) return;
+    const row = [...(element.bindables ?? []), ...(element.properties ?? [])].find((p) => p.name === payload.propertyName);
+    if (row) applyPushedValue(row, payload.newValue);
   }
 
   onPropertyChanges(changes: PropertyChangeRecord[] | undefined, snapshot: PropertySnapshot | undefined): void {

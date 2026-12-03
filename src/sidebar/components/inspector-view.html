@@ -57,6 +57,7 @@
     <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
 
     <div class="sections">
+      <p if.bind="liveNotice" class="live-notice">${liveNotice}</p>
       <section if.bind="hasBindables" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.bindables}" click.trigger="toggleSection('bindables')">
           <span class="disclosure ${expandedSections.bindables ? 'open' : ''}"></span>
