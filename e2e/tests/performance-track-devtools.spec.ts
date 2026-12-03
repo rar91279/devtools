@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path: only devtools.ts re-installs the hook after a reload and applies the stored setting to it,
 // and only the real DevTools page holds the lifetime port whose close turns the track off.
@@ -27,6 +27,56 @@ const clickIncrement = (app: Page) => app.evaluate(() => (document.querySelector
 const announced = (panel: Cdp) => panel.eval<string>(`document.querySelector('[role=status]')?.textContent.trim() ?? ''`);
 const toggle = (panel: Cdp) => panel.eval(`(${CHECKBOX}.click(), true)`);
 const stored = (panel: Cdp) => panel.eval<string | null>(`localStorage.getItem('au-devtools.performanceTrack')`);
+
+// Counts the calls that set the flag (not the reads) on every hook object the page gets, from its first line
+const countApplies = (app: Page) =>
+  app.addInitScript(() => {
+    const w = window as any;
+    w.__auApplies = [];
+    const wrap = (v: any) => {
+      if (v?.configurePerformanceTrack && !v.__auCounted) {
+        const original = v.configurePerformanceTrack;
+        v.configurePerformanceTrack = function (...args: unknown[]) {
+          if (args.length) w.__auApplies.push(JSON.stringify(args[0]));
+          return original.apply(this, args);
+        };
+        v.__auCounted = true;
+      }
+      return v;
+    };
+    let hook = wrap(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__);
+    Object.defineProperty(w, '__AURELIA_DEVTOOLS_GLOBAL_HOOK__', { configurable: true, get: () => hook, set: (v) => { hook = wrap(v); } });
+  });
+const applies = (app: Page): Promise<string[]> => app.evaluate(() => (window as any).__auApplies);
+
+async function openSidebarSettings(port: string): Promise<Cdp> {
+  const devtools = await frontend(port);
+  await expect.poll(() => devtools.eval<boolean>(`(async () => {
+    const SDK = await import('./core/sdk/sdk.js');
+    const Common = await import('./core/common/common.js');
+    const model = SDK.TargetManager.TargetManager.instance().models(SDK.DOMModel.DOMModel)[0];
+    const doc = await model.requestDocument();
+    await Common.Revealer.reveal(model.nodeForId(await model.querySelector(doc.id, 'counter')));
+    return true;
+  })()`)).toBe(true);
+  // The extension pane is the one Elements sidebar tab that is not built in
+  await expect.poll(() => devtools.eval<number>(`(async () => {
+    const Elements = await import('./panels/elements/elements.js');
+    const pane = Elements.ElementsPanel.ElementsPanel.instance().sidebarPaneView.tabbedPane();
+    const builtIn = ['styles', 'computed', 'elements.layout', 'elements.event-listeners', 'elements.dom-breakpoints', 'elements.dom-properties', 'accessibility.view'];
+    const ids = pane.tabIds().filter((id) => !builtIn.includes(id));
+    if (ids.length) pane.selectTab(ids[0]);
+    return ids.length;
+  })()`), { timeout: 10000 }).toBe(1);
+  devtools.close();
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sidebar.html')))).toBeTruthy();
+  const sidebar = await connect(target!.webSocketDebuggerUrl);
+  await expect.poll(() => sidebar.eval<boolean>(`!!document.querySelector('sidebar-app')?.$au`), { timeout: 10000 }).toBe(true);
+  await sidebar.eval(`(${CHECKBOX} || document.querySelector('button[aria-label="Settings"]').click(), true)`);
+  await expect.poll(() => sidebar.eval<boolean>(`!!${CHECKBOX}`)).toBe(true);
+  return sidebar;
+}
 
 async function openSettings(port: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -93,5 +143,46 @@ test.describe('Performance track in real DevTools (production build)', () => {
     await clickIncrement(app);
     await app.waitForTimeout(200);
     expect(await entries(app)).toEqual([]);
+  });
+
+  test('the panel and the sidebar stay in sync and the flag is applied once per hook install', async () => {
+    const app: Page = context.pages()[0] ?? (await context.newPage());
+    await countApplies(app);
+    await app.goto(PROD_URL);
+    await expect(app.locator('counter').first()).toBeVisible();
+
+    const sidebar = await openSidebarSettings(port);
+    const sidebarChecked = () => sidebar.eval<boolean>(`${CHECKBOX}.checked`);
+    expect(await sidebarChecked()).toBe(false);
+    const panel = await openSettings(port);
+    const panelChecked = () => panel.eval<boolean>(`${CHECKBOX}.checked`);
+    await expect.poll(() => trackState(app)).toEqual({ enabled: false, version: 2 });
+    await app.evaluate(() => ((window as any).__auApplies = []));
+
+    await toggle(panel);
+    await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 2 });
+    await expect.poll(sidebarChecked).toBe(true);
+    // The panel sends on toggle and devtools.ts applies the storage change; the sidebar only follows and sends nothing
+    await app.waitForTimeout(500);
+    expect(await applies(app)).toEqual(['{"enabled":true}', '{"enabled":true}']);
+
+    await toggle(sidebar);
+    await expect.poll(() => trackState(app)).toEqual({ enabled: false, version: 2 });
+    await expect.poll(panelChecked).toBe(false);
+    expect(await stored(panel)).toBe('false');
+
+    await toggle(panel);
+    await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 2 });
+    await expect.poll(sidebarChecked).toBe(true);
+
+    await app.reload();
+    await expect(app.locator('counter').first()).toBeVisible();
+    await expect.poll(() => trackState(app), { timeout: 10000 }).toEqual({ enabled: true, version: 2 });
+    await app.waitForTimeout(1000);
+    expect(await applies(app)).toEqual(['{"enabled":true}']);
+    expect(await sidebarChecked()).toBe(true);
+    expect(await panelChecked()).toBe(true);
+    panel.close();
+    sidebar.close();
   });
 });
