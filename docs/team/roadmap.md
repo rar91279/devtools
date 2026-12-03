@@ -145,3 +145,11 @@ Full analysis, feature matrix and rejections: [angular-devtools-analysis.md](ang
 6. `reactivity-graph` (P2, M): "used by" and "reads" per property and getter, built from `obs.o`. The SVG graph comes later.
 
 Adopt-later: `profiler-tab` (hand-rolled flame graph and bar chart, after 3 and 4), `services-resolution-path`, `tree-search-cycling`, `hide-synthetic-rows`, `inspector-property-filter`, `definition-metadata`, `about-menu`, `iframe-apps`. Rejected: hydration overlay and Transfer State, OnPush/CD-strategy views, `@defer` view, cycle source, per-dependency DI flags, tree map, dual injector graphs.
+
+## Next: message bus listeners
+
+Full analysis, mechanism list and rejections: [message-bus-analysis.md](message-bus-analysis.md).
+
+7. `message-bus-tab` (P2, M): a "Messaging" panel tab listing, per app, the `IEventAggregator` channels and message types with their subscribers (name, Open in Sources, empty channels dimmed to expose leaks, framework `au:`/`i18n:` channels behind a toggle) and the `ISignaler` signals with their listening bindings, owning component and a Dispatch button. Aurelia 2 only. It reads public fields (`eventLookup`, `messageHandlers`, `signals`) and shares the binding-to-controller map with `update-highlighting`.
+
+Adopt-later: `@aurelia/state` subscriber count in the Store tab, Aurelia 1 `EventAggregator`/`BindingSignaler`, publishing a test message with a JSON payload. Rejected here: `@watch` and observer subscribers (owned by `reactivity-graph`), DOM listener bindings (already in the inspector Template section and the Timeline), lifecycle hooks and app tasks (not a bus).
