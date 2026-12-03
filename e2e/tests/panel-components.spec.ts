@@ -449,6 +449,10 @@ test.describe('Panel Components tab, remaining criteria', () => {
       await row(page, 'aui-3').locator('.node-name').dblclick();
       await expect.poll(() => page.evaluate(() => (window as any).__reveals)).toEqual(['aui-3']);
       await expect(hint(page, 'aui-3')).toHaveText('== $au0');
+
+      await row(page, 'aui-2').focus();
+      await page.keyboard.press('Alt+Enter');
+      await expect.poll(() => page.evaluate(() => (window as any).__reveals)).toEqual(['aui-3', 'aui-2']);
       await page.close();
     });
 

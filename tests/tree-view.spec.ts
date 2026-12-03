@@ -26,6 +26,7 @@ function fixtureTree(extraUsers: TreeItem[] = []): TreeItem[] {
 
 async function render(nodes = fixtureTree()) {
   const select = mock();
+  const open = mock();
   const App = class {
     nodes = nodes;
     selectedId: string | null = null;
@@ -33,20 +34,21 @@ async function render(nodes = fixtureTree()) {
     hints: Record<string, string> = {};
     hintDescriptions: Record<string, string> = {};
     tree!: TreeView;
+    open = open;
     select = (id: string) => {
       select(id);
       this.selectedId = id;
     };
   };
   const fixture = createFixture(
-    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" on-select.bind="select"></tree-view>',
+    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" on-select.bind="select" on-open.bind="open"></tree-view>',
     App,
     [TreeViewElement, Registration.instance(IPlatform, PLATFORM)],
   );
   await fixture.startPromise;
   document.body.appendChild(fixture.appHost);
   const { appHost } = fixture;
-  return { appHost, tearDown: () => fixture.tearDown(), select, app: fixture.component as InstanceType<typeof App> };
+  return { appHost, tearDown: () => fixture.tearDown(), select, open, app: fixture.component as InstanceType<typeof App> };
 }
 
 const rows = (root: Element) => [...root.querySelectorAll('[role="treeitem"]')] as HTMLElement[];
@@ -159,6 +161,60 @@ describe('tree-view', () => {
     await press('ArrowDown');
     await press(' ');
     expect(select.mock.calls.at(-1)).toEqual(['if']);
+    await tearDown();
+  });
+
+  it('opens with Alt+Enter, like a double click, without selecting', async () => {
+    const { appHost, select, open, tearDown } = await render();
+    row(appHost, 'app').focus();
+    await press('ArrowDown');
+    await press('Enter', { altKey: true });
+    expect(open.mock.calls).toEqual([['c1']]);
+    expect(select).not.toHaveBeenCalled();
+    row(appHost, 'c2').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(open.mock.calls.at(-1)).toEqual(['c2']);
+    await tearDown();
+  });
+
+  it('selects on plain Enter without opening', async () => {
+    const { appHost, select, open, tearDown } = await render();
+    row(appHost, 'app').focus();
+    await press('Enter');
+    expect(select.mock.calls).toEqual([['app']]);
+    expect(open).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('ignores Alt+Enter when focus is outside the tree', async () => {
+    const { open, select, tearDown } = await render();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+    await press('Enter', { altKey: true });
+    expect(open).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    input.remove();
+    await tearDown();
+  });
+
+  it('renders optional keyshortcuts and title on the row', async () => {
+    const { appHost, tearDown } = await render([{ id: 'x', label: 'x', keyshortcuts: 'Alt+Enter', title: 'Open x', children: [] }, leaf('y')]);
+    expect(row(appHost, 'x').getAttribute('aria-keyshortcuts')).toBe('Alt+Enter');
+    expect(row(appHost, 'x').getAttribute('title')).toBe('Open x');
+    expect(row(appHost, 'y').hasAttribute('aria-keyshortcuts')).toBe(false);
+    expect(row(appHost, 'y').hasAttribute('title')).toBe(false);
+    await tearDown();
+  });
+
+  it('starts a row collapsed when its item asks for it, and keeps the user state for known rows', async () => {
+    const collapsedApp = () => fixtureTree().map((item) => ({ ...item, collapsed: true }));
+    const { appHost, app, tearDown } = await render(collapsedApp());
+    expect(row(appHost, 'app').getAttribute('aria-expanded')).toBe('false');
+    app.tree.toggle('app');
+    await tasksSettled();
+    app.nodes = collapsedApp();
+    await tasksSettled();
+    expect(row(appHost, 'app').getAttribute('aria-expanded')).toBe('true');
     await tearDown();
   });
 
