@@ -13,6 +13,8 @@
        aria-current.bind="row.current"
        aria-describedby.bind="row.describedBy"
        aria-description.bind="hintDescriptions[row.id]"
+       aria-keyshortcuts.bind="row.keyshortcuts"
+       title.bind="row.title"
        tabindex="${row.id === tabbableId ? 0 : -1}"
        hidden.bind="row.hidden"
        style="padding-left: ${row.level * 14 - 8}px"

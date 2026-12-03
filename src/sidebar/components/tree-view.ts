@@ -19,6 +19,10 @@ export interface TreeItem {
   current?: string;
   describedBy?: string;
   highlightId?: string | null;
+  keyshortcuts?: string;
+  title?: string;
+  /** Initial state the first time this id appears; the user's toggles win afterwards */
+  collapsed?: boolean;
 }
 
 export interface TreeRow {
@@ -39,6 +43,8 @@ export interface TreeRow {
   current: string | undefined;
   describedBy: string | undefined;
   highlightId: string | null;
+  keyshortcuts: string | undefined;
+  title: string | undefined;
 }
 
 interface Place {
@@ -81,6 +87,13 @@ export class TreeView {
 
   binding(): void {
     this.index = indexTree(this.nodes ?? []);
+    this.applyInitialCollapse(new Map());
+  }
+
+  private applyInitialCollapse(previous: Map<string, Place>): void {
+    for (const [id, { item }] of this.index) {
+      if (item.collapsed !== undefined && !previous.has(id) && !(id in this.collapsed)) this.collapsed[id] = item.collapsed;
+    }
   }
 
   detaching(): void {
@@ -91,6 +104,7 @@ export class TreeView {
   nodesChanged(nodes: TreeItem[]): void {
     const previous = this.index;
     this.index = indexTree(nodes ?? []);
+    this.applyInitialCollapse(previous);
     const focused = this.focusedId;
     if (!focused || this.index.has(focused)) return;
     const hadFocus = this.host.contains(document.activeElement);
@@ -145,6 +159,8 @@ export class TreeView {
           current: item.current,
           describedBy: item.describedBy,
           highlightId: item.highlightId === undefined ? item.id : item.highlightId,
+          keyshortcuts: item.keyshortcuts,
+          title: item.title,
         };
         rows.push(row);
         const childVisible = hasChildren && open ? visit(item.children, level + 1, item.id) : false;
@@ -257,6 +273,9 @@ export class TreeView {
         }
         break;
       case 'Enter':
+        if (event.altKey) this.open(row.id);
+        else this.activate(row.id);
+        break;
       case ' ':
         this.activate(row.id);
         break;
