@@ -1,0 +1,139 @@
+import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError } from '../shared/types';
+
+// Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
+type Controller = any;
+
+export interface WalkedController {
+  controller: Controller;
+  parent: Controller | null;
+  appIndex: number;
+}
+
+const isActive = (c: Controller) => c?.isActive !== false;
+const isControllerLike = (v: unknown) => typeof v === 'object' && v !== null && 'vmKind' in v;
+
+// Template controllers keep their views in own fields (If.view/ifView/elseView, Repeat.views, ...)
+function viewsOf(controller: Controller): Controller[] {
+  const vm = controller.viewModel;
+  if (controller.vmKind !== 'customAttribute' || !controller.definition?.isTemplateController || !vm) return [];
+  const views: Controller[] = [];
+  for (const key of Object.keys(vm)) {
+    const value = vm[key];
+    if (value === controller) continue;
+    if (isControllerLike(value)) views.push(value);
+    else if (Array.isArray(value)) views.push(...value.filter(isControllerLike));
+  }
+  return views;
+}
+
+function* walk(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>): Generator<WalkedController> {
+  if (!controller || seen.has(controller) || !isActive(controller)) return;
+  seen.add(controller);
+  const synthetic = controller.vmKind === 'synthetic';
+  if (!synthetic) yield { controller, parent, appIndex };
+  const logicalParent = synthetic ? parent : controller;
+  for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) {
+    yield* walk(child, logicalParent, appIndex, seen);
+  }
+}
+
+export function* walkControllers(roots: Controller[], seen = new Set<Controller>()): Generator<WalkedController> {
+  for (let i = 0; i < roots.length; i++) yield* walk(roots[i], null, i, seen);
+}
+
+function kindOf(controller: Controller): ComponentNode['kind'] {
+  if (controller.vmKind === 'customElement') return 'custom-element';
+  if (controller.vmKind === 'customAttribute') return controller.definition?.isTemplateController ? 'template-controller' : 'custom-attribute';
+  return 'synthetic';
+}
+
+function inShadowRoot(controller: Controller): boolean {
+  const node = controller.host ?? controller.location;
+  return typeof ShadowRoot !== 'undefined' && node?.getRootNode?.() instanceof ShadowRoot;
+}
+
+// Calls visit for every element and comment under root, descending into attached shadow roots
+function scanDom(root: Node, visit: (node: any) => void, shadowRoots: ShadowRoot[]) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT);
+  for (let node: Node | null = root; node; node = walker.nextNode()) {
+    visit(node);
+    const shadow = (node as Element).shadowRoot;
+    if (shadow) {
+      shadowRoots.push(shadow);
+      scanDom(shadow, visit, shadowRoots);
+    }
+  }
+}
+
+export interface CollectedTree {
+  apps: ComponentNode[];
+  ids: string[];
+  shadowRoots: ShadowRoot[];
+}
+
+export function collectTree(roots: Controller[], getId: (c: Controller) => string): CollectedTree {
+  const seen = new Set<Controller>();
+  const nodes = new Map<Controller, ComponentNode>();
+  const apps: ComponentNode[] = [];
+  const ids: string[] = [];
+  const shadowRoots: ShadowRoot[] = [];
+
+  const add = ({ controller, parent, appIndex }: WalkedController) => {
+    const node: ComponentNode = {
+      componentId: getId(controller),
+      name: String(controller.definition?.name ?? ''),
+      kind: kindOf(controller),
+      containerless: !!controller.definition?.containerless,
+      inShadowRoot: inShadowRoot(controller),
+      appIndex,
+      children: [],
+    };
+    nodes.set(controller, node);
+    ids.push(node.componentId);
+    (parent && nodes.get(parent) ? nodes.get(parent)!.children : apps).push(node);
+  };
+
+  for (const walked of walkControllers(roots, seen)) add(walked);
+
+  roots.forEach((root, appIndex) => {
+    const host = root?.host;
+    if (!host) return;
+    scanDom(host, (domNode) => {
+      const refs = domNode.$au;
+      if (!refs) return;
+      for (const key of Object.keys(refs)) {
+        const found = refs[key];
+        if (!isControllerLike(found) || seen.has(found) || !isActive(found)) continue;
+        let parent = found.parent;
+        while (parent && !nodes.has(parent)) parent = parent.parent;
+        for (const walked of walk(found, parent ?? root, appIndex, seen)) add(walked);
+      }
+    }, shadowRoots);
+  });
+
+  return { apps, ids, shadowRoots };
+}
+
+export function buildTree(roots: Controller[], getId: (c: Controller) => string): ComponentTreeSnapshot | HookCallError {
+  try {
+    return { version: 2, apps: collectTree(roots, getId).apps, generatedAt: Date.now() };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+export function adaptV1Tree(roots: AureliaComponentTreeNode[], fallbackId: (node: AureliaComponentTreeNode) => string): ComponentTreeSnapshot {
+  const convert = (node: AureliaComponentTreeNode, appIndex: number): ComponentNode => {
+    const info = node.customElementInfo ?? node.customAttributesInfo[0];
+    return {
+      componentId: info?.instanceId ?? fallbackId(node),
+      name: info?.name ?? node.tagName ?? '',
+      kind: node.customElementInfo ? 'custom-element' : 'custom-attribute',
+      containerless: false,
+      inShadowRoot: false,
+      appIndex,
+      children: node.children.map((child) => convert(child, appIndex)),
+    };
+  };
+  return { version: 1, apps: roots.map(convert), generatedAt: Date.now() };
+}

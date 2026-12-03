@@ -3,6 +3,7 @@
 // anything outside the page environment.
 import { resolverMap, listRegistrations, getByName } from './di';
 import { getAppRecords, getApps } from './apps';
+import { adaptV1Tree, buildTree } from './tree';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -53,6 +54,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (!controller) {
       instanceRegistry.delete(instanceId);
       return null;
+    }
+    if ('isActive' in controller) {
+      return controller.isActive ? controller : null;
     }
     const host = getControllerHost(controller);
     if (host && host.isConnected === false) {
@@ -147,6 +151,19 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         return roots;
       } catch {
         return [];
+      }
+    },
+    getComponentTreeV2: () => {
+      try {
+        const records = getAppRecords(window, pre);
+        const v2 = records.filter((record) => record.version === 2);
+        if (!v2.length && records.length) {
+          // shortcut: v1 nodes without an instanceId get a fresh id per snapshot; stamp v1 infos if v1 selection by id is needed
+          return adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
+        }
+        return buildTree(v2.map((record) => record.aurelia?.root?.controller).filter(Boolean), getInstanceId);
+      } catch (e) {
+        return { error: errorMessage(e) };
       }
     },
     updateValues: (info, property) => {
