@@ -4,15 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Important
 - The project is a Chrome DevTools extension for inspecting Aurelia v1 and v2 applications.
-- The extension integrates as a sidebar pane in Chrome's Elements panel (not a top-level tab)
+- The extension has two surfaces: a top-level "Aurelia" DevTools panel (`panel.html`, `src/panel/`) and a quick-inspector sidebar pane in the Elements panel (`sidebar.html`); both are thin shells (`DevtoolsShell`) over the shared components in `src/sidebar/components/`
 - The codebase uses Aurelia 2 for the sidebar UI and Vite for building the extension
 - The extension scripts include detector, background, content script, and devtools sidebar creation
 - Avoid complex expressions in the HTML templates and opt for getters in the ViewModel for clarity instead
 - The project uses TypeScript, modern JavaScript features, and follows best practices for Chrome extensions
 - Avoid using comments in code unless absolutely necessary; prefer clear and self-explanatory code
 - Aurelia only observes what a template expression touches directly. State read inside a view-model method called from a template (for example `isSelected(node)` reading `this.selectedKey`) is not tracked, so either compare in the template (`node.key === selectedKey`), use keyed maps (`expandedIds[item.id]`), or expose a getter that reads the state itself
-- New sidebar components must be registered in `src/sidebar/main.ts`; the Vite plugin pairs `foo.ts` with `foo.html` by convention
-- Styling is plain CSS with custom properties in `src/sidebar/sidebar-app.css`; the palette follows Chrome DevTools with the Aurelia magenta as the only accent. No Tailwind
+- New shared components must be registered in `src/sidebar/main.ts` and `src/panel/main.ts` (wherever they are used); the Vite plugin pairs `foo.ts` with `foo.html` (and `foo.css`) by convention
+- Styling is plain CSS; colours are custom properties in `src/sidebar/tokens.css` (light on `:root`, dark only on `:root.dark`) and component styles live in `src/sidebar/sidebar-app.css`; layout breakpoints use container queries, never viewport media queries; the palette follows Chrome DevTools with the Aurelia magenta as the only accent. No Tailwind
 - `bun run lint` fails on any ESLint warning; keep it at zero
 - If you need to reference the Aurelia 2 codebase itself, you can find it at `~/Code/aurelia-core` or going back one level from the root of this repo and into `aurelia-core`.
 
@@ -93,8 +93,10 @@ The extension uses Chrome's message passing system:
 ### Build Output
 Vite outputs to `dist/` directory:
 - `build/sidebar.js` - Sidebar panel application
+- `build/panel.js`, `build/panel.css` - Aurelia panel application
 - `build/detector.js`, `build/background.js`, `build/contentscript.js`, `build/devtools.js` - Extension scripts
 - `build/hook.js` - Page-side hook IIFE, fetched by the devtools page and evaluated in the inspected page
 - `build/prehook.js` - MAIN-world `document_start` pre-hook content script (early app capture and Redux DevTools shim)
 - `sidebar.html` - Sidebar pane HTML entry point
+- `panel.html` - Aurelia panel HTML entry point
 - Static assets copied from `src/popups/`, `images/`, `manifest.json`, etc.

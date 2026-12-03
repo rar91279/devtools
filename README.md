@@ -12,7 +12,7 @@ This project is a work in progress. The current version is not yet available on 
 
 ----
 
-A browser extension for debugging Aurelia 1 and 2 applications. Integrates as a sidebar pane in Chrome's Elements panel for seamless component inspection.
+A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-level **Aurelia** panel to Chrome DevTools and a quick inspector pane in the Elements panel.
 
 ## Features
 
@@ -24,6 +24,15 @@ A browser extension for debugging Aurelia 1 and 2 applications. Integrates as a 
 - **Dark/Light Theme Support**: Adapts to Chrome DevTools theme preferences
  - **Elements Sidebar Integration**: Optional Aurelia sidebar in the Elements panel showing the selected node's Aurelia info
  - **Selection Sync**: Toggle to auto-sync the Aurelia panel selection with the Elements panel ($0). Includes a "Reveal in Elements" action
+
+## Usage
+
+Open Chrome DevTools on a page that runs Aurelia. The extension gives you two surfaces that share one inspector:
+
+- **Aurelia panel** (top-level DevTools tab): a wide, tabbed view. The **Components** tab shows the component tree with search on the left and the inspector with a breadcrumb on the right; drag or focus the divider and use the arrow keys to resize it (Enter resets). **Timeline**, **Router**, **Services** and **Store** are placeholders for upcoming versions. Below 720px the panes stack, below 400px the tabs collapse into a menu. Ctrl+[ and Ctrl+] switch tabs.
+- **Elements sidebar** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. The **Open in Aurelia panel** link at the bottom switches to the panel and selects the same component (on Chrome versions without `panel.show()` it tells you to switch to the Aurelia tab).
+
+Both surfaces have a settings gear (follow Elements selection, highlight on hover, theme Auto/Light/Dark). Settings are stored per browser profile and stay in sync between the panel and the sidebar.
 
 ### Binding expressions (Aurelia 1 & 2)
 - Every bindable/property row now shows an `expr: ...` badge when the value comes from a binding; this works for both Aurelia 1 and 2.
@@ -172,12 +181,13 @@ This event-first approach keeps the surface area tiny (just listen and dispatch)
 ## Architecture
 
 ### Core Components
-- **Sidebar Application** (`src/sidebar/`) - Aurelia 2 app rendering the Elements panel sidebar
+- **Sidebar Application** (`src/sidebar/`) - Aurelia 2 app rendering the Elements panel sidebar, plus the shared components and shell logic
+- **Panel Application** (`src/panel/`) - Aurelia 2 app rendering the top-level Aurelia panel
 - **Extension Scripts**:
   - `detector.ts` - Detects Aurelia versions on web pages
   - `background.ts` - Service worker managing extension state
   - `contentscript.ts` - Finds Aurelia instances in DOM
-  - `devtools.js` - Creates the Elements sidebar pane
+  - `devtools.js` - Creates the Aurelia panel and the Elements sidebar pane
 
 ### Build System
 - **Vite** - Modern build tool
@@ -191,15 +201,18 @@ src/
 │   ├── main.ts             # Entry point
 │   ├── sidebar-app.ts      # Main ViewModel
 │   ├── sidebar-app.html    # Template
-│   ├── sidebar-app.css     # Design tokens and styles (matches Chrome DevTools)
+│   ├── tokens.css          # Design tokens (light and dark)
+│   ├── sidebar-app.css     # Shared component styles (matches Chrome DevTools)
+│   ├── devtools-shell.ts   # Detection, selection, theme and settings shared by both surfaces
 │   ├── sidebar-debug-host.ts # Communication layer with the inspected page
 │   ├── format.ts           # Value formatting helpers shared by the sidebar components
-│   └── components/         # Reusable sidebar components (property-list)
+│   └── components/         # Shared elements (inspector-view, property-list, state-notice, tab-bar, split-pane, settings-popover, component-search)
+├── panel/                  # Aurelia panel (panel-app, tabs/)
 ├── hook/                   # Page-side hook evaluated inside the inspected page
 ├── background/             # Service worker
 ├── contentscript/          # Page content interaction
 ├── detector/               # Aurelia version detection
-├── devtools/               # Sidebar pane creation
+├── devtools/               # Panel and sidebar pane creation
 ├── shared/                 # Common types and utilities
 └── popups/                 # Extension popup pages
 ```
