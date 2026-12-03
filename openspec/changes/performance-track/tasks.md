@@ -90,7 +90,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 - [x] 5.1 Document the setting in `docs/user-guide.md`: what it does, the "Show custom tracks" step, Chrome 128+, the Aurelia 1 limit and the "Reload and record" gap. Verify the text matches the UX spec wording.
 - [x] 5.2 Add the manual check to the change's manual checklist (the architecture known gap): in Chrome, enable "Show custom tracks", record a counter click and a route change, then confirm the Aurelia group with its five tracks, nesting, the palette colours (`primary-dark`, `tertiary-light`, `error` and the rest) and the Summary-pane properties. Record the Chrome version and any colour that fell back to the default.
-- [ ] 5.3 Integration check: `bun test`, `bun run lint` (zero warnings), `bun run build`, and both e2e specs pass together.
+- [x] 5.3 Integration check: `bun test`, `bun run lint` (zero warnings), `bun run build`, and both e2e specs pass together.
 
 ## Workflow follow-up
 
