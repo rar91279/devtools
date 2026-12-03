@@ -55,6 +55,10 @@ describe('design tokens', () => {
       expect(contrast(color('--text'), color('--bg-selected'))).toBeGreaterThanOrEqual(4.5);
     });
 
+    it(`${name}: --accent-text on the selected row is at least 4.5:1`, () => {
+      expect(contrast(color('--accent-text'), color('--bg-selected'))).toBeGreaterThanOrEqual(4.5);
+    });
+
     it(`${name}: --on-accent on --accent is at least 4.5:1`, () => {
       expect(contrast(color('--on-accent'), color('--accent'))).toBeGreaterThanOrEqual(4.5);
     });
