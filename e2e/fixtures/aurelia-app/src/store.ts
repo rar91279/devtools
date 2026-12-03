@@ -1,0 +1,24 @@
+import { StateDefaultConfiguration } from '@aurelia/state';
+
+export interface FixtureState {
+  count: number;
+  items: string[];
+}
+
+type FixtureAction = { type: 'increment' } | { type: 'addItem'; text: string };
+
+export const initialState: FixtureState = { count: 0, items: [] };
+
+export function fixtureHandler(state: FixtureState, action: unknown): FixtureState {
+  const act = action as FixtureAction;
+  switch (act.type) {
+    case 'increment':
+      return { ...state, count: state.count + 1 };
+    case 'addItem':
+      return { ...state, items: [...state.items, act.text] };
+    default:
+      return state;
+  }
+}
+
+export const StoreConfiguration = StateDefaultConfiguration.init(initialState, fixtureHandler);
