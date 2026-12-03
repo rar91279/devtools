@@ -27,6 +27,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     setActive: mock(),
     isRuntimeAvailable: mock().mockReturnValue(true),
     getThemeName: mock().mockReturnValue('default'),
+    onThemeChange: mock().mockReturnValue(mock()),
     onRuntimeMessage: mock().mockReturnValue(mock()),
     refreshSelection: mock(),
     getDetectionState: mock().mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } }),

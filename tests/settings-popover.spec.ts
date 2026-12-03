@@ -94,6 +94,7 @@ function stubHost() {
     setActive: mock(),
     isRuntimeAvailable: mock().mockReturnValue(true),
     getThemeName: mock().mockReturnValue('default'),
+    onThemeChange: mock().mockReturnValue(mock()),
     onRuntimeMessage: mock().mockReturnValue(mock()),
     refreshSelection: mock(),
     getDetectionState: mock().mockResolvedValue(null),

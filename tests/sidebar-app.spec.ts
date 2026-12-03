@@ -14,6 +14,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     detach: mock(),
     isRuntimeAvailable: mock().mockReturnValue(true),
     getThemeName: mock().mockReturnValue('default'),
+    onThemeChange: mock().mockReturnValue(mock()),
     onRuntimeMessage: mock().mockReturnValue(mock()),
     refreshSelection: mock(),
     getDetectionState: mock().mockResolvedValue({ state: 'detected', version: 2 }),
@@ -95,6 +96,32 @@ describe('SidebarApp', () => {
       app.attaching();
       expect(document.documentElement.classList.contains('dark')).toBe(false);
       expect(document.documentElement.classList.contains('light')).toBe(true);
+    });
+
+    it('follows a live DevTools theme change unless the setting forces a theme', () => {
+      let onTheme: () => void = () => undefined;
+      debugHost.onThemeChange.mockImplementation((cb: () => void) => ((onTheme = cb), mock()));
+      debugHost.getThemeName.mockReturnValue('dark');
+      app.attaching();
+      expect(document.documentElement.className).toBe('dark');
+
+      debugHost.getThemeName.mockReturnValue('default');
+      onTheme();
+      expect(document.documentElement.className).toBe('light');
+
+      app.themeSetting = 'dark';
+      debugHost.getThemeName.mockReturnValue('default');
+      onTheme();
+      expect(document.documentElement.className).toBe('dark');
+    });
+
+    it('rereads the DevTools theme when the panel becomes visible', () => {
+      debugHost.getThemeName.mockReturnValue('dark');
+      app.attaching();
+      debugHost.getThemeName.mockReturnValue('default');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(document.documentElement.className).toBe('light');
+      app.detaching();
     });
 
     it('follows the OS preference outside DevTools and updates on change', () => {

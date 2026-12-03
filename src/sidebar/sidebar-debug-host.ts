@@ -180,9 +180,28 @@ export class SidebarDebugHost {
     }
   }
 
+  private liveThemeName: string | null = null;
+
+  /** DevTools' `setThemeChangeHandler` (not in @types/chrome) reports Settings > Appearance changes while open; `themeName` alone is fixed at load. */
+  onThemeChange(listener: () => void): () => void {
+    let active = true;
+    try {
+      const panels = chrome?.devtools?.panels as { setThemeChangeHandler?: (cb: (name: string) => void) => void } | undefined;
+      panels?.setThemeChangeHandler?.((name) => {
+        this.liveThemeName = name;
+        if (active) listener();
+      });
+    } catch {
+      // Older DevTools: the shell rereads themeName when the panel is shown
+    }
+    return () => {
+      active = false;
+    };
+  }
+
   getThemeName(): string | null {
     try {
-      return (chrome?.devtools?.panels as { themeName?: string } | undefined)?.themeName ?? null;
+      return this.liveThemeName ?? (chrome?.devtools?.panels as { themeName?: string } | undefined)?.themeName ?? null;
     } catch {
       return null;
     }

@@ -562,7 +562,7 @@ stored per browser profile, and sync live between the panel and the pane.
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
 | Flash components on update | Off | Outlines a component in the page when a binding in its template updates the DOM, and counts updates in the Components tree. Alt+U. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
-| Theme | Auto | Auto follows the DevTools theme. Light and Dark override it. |
+| Theme | Auto | Auto follows the DevTools theme, also when you change it in DevTools Settings > Appearance while DevTools is open. Light and Dark override it. |
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 
 Escape or a click outside closes the settings.

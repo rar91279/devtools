@@ -88,10 +88,14 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
   private darkQuery: MediaQueryList | null = null;
   private readonly onColorSchemeChange = () => this.applyTheme();
+  private readonly onDocumentVisibility = () => {
+    if (document.visibilityState !== 'hidden') this.applyTheme();
+  };
   private readonly onStorage = (event: StorageEvent) => this.syncSetting(event.key);
   private readonly onSurfaceVisibility = (event: Event) => {
     if ((event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false) this.onSurfaceHidden();
     else {
+      this.applyTheme();
       void this.refreshConsoleSlots();
       void this.refreshSelectedValues();
     }
@@ -118,8 +122,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     window.addEventListener('storage', this.onStorage);
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     window.addEventListener('keydown', this.onShortcut, true);
+    document.addEventListener('visibilitychange', this.onDocumentVisibility);
     this.restoreSettings();
     this.applyTheme();
+    this.unsubscribers.push(this.debugHost.onThemeChange(this.onColorSchemeChange));
 
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:property-change', (message) =>
@@ -143,6 +149,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     window.removeEventListener('storage', this.onStorage);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     window.removeEventListener('keydown', this.onShortcut, true);
+    document.removeEventListener('visibilitychange', this.onDocumentVisibility);
     this.debugHost.detach();
   }
 

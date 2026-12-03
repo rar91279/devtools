@@ -45,6 +45,28 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('onThemeChange', () => {
+    const panels = () => (global as any).chrome.devtools.panels;
+
+    afterEach(() => {
+      delete panels().setThemeChangeHandler;
+    });
+
+    it('follows DevTools theme changes through setThemeChangeHandler', () => {
+      let handler: (name: string) => void = () => undefined;
+      panels().setThemeChangeHandler = mock((cb: (name: string) => void) => (handler = cb));
+      const listener = mock();
+      host.onThemeChange(listener);
+      handler('default');
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(host.getThemeName()).toBe('default');
+    });
+
+    it('does nothing without the DevTools API', () => {
+      expect(() => host.onThemeChange(mock())()).not.toThrow();
+    });
+  });
+
   describe('getDetectionState', () => {
     const w = window as any;
     const pageKeys = ['__AURELIA_DEVTOOLS_GLOBAL_HOOK__', '__AURELIA_DEVTOOLS_DETECTION_STATE__', '__AURELIA_DEVTOOLS_VERSION__'];
