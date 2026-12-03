@@ -37,3 +37,13 @@ from and why it was not done in that iteration.
   DevTools, and the hook gets injected when only the panel is opened. Reason:
   needs a person driving a real DevTools window; each check is covered by unit
   or Playwright tests against extension pages.
+
+## controller-component-tree
+
+- **Manual check in real DevTools** (task 7.5). Walk the checklist in
+  `docs/team/ux/controller-component-tree.md` §7 once on the fixture app: live
+  inspector update on counter `+`, editing `value`, the `if` row toggling, the
+  live sidebar inspector, no batches reaching a second tab's DevTools, and the
+  sidebar staying live while the panel is hidden. Reason: needs a person
+  driving a real DevTools window; each item is covered by unit or Playwright
+  tests against extension pages.

@@ -1,0 +1,149 @@
+# component-tree-ui Specification
+
+## Purpose
+
+Defines how the Aurelia panel's Components tab presents the component tree: an accessible keyboard-operable tree with in-place search, persistent selection, stale and error states, plus the accessible search combobox in the Elements sidebar.
+
+## Requirements
+
+### Requirement: Tree renders as a WAI-ARIA tree
+The Components tab SHALL render the snapshot in an element with `role=tree` and `aria-label="Components"`, one `role=treeitem` per visible node with id `tree-<componentId>`, `aria-level`, `aria-setsize`, `aria-posinset`, explicit `aria-selected` on every row, and `aria-expanded` only on rows that have children.
+
+#### Scenario: Fixture tree in the panel
+- **WHEN** `panel.html` is loaded with the debug host and the fixture's snapshot
+- **THEN** rows exist for the containerless CE, `if`, `repeat` and the shadow-DOM CE, each with `aria-level` one greater than its parent's row, and leaf rows have no `aria-expanded` attribute
+
+#### Scenario: Badge words in accessible name
+- **WHEN** the tree shows the shadow-DOM child and the containerless CE
+- **THEN** their `aria-label`s include "shadow" and "containerless" respectively, and template controller rows include "template controller"
+
+### Requirement: Exactly one row is tabbable
+The tree SHALL keep exactly one `treeitem` with `tabindex="0"` (all others `-1`) after first load, refresh, sibling insertion, node removal, search and clearing search. On first entry the tabbable row SHALL be the selected row, else the first row.
+
+#### Scenario: Roving tabindex after updates
+- **WHEN** the tree is loaded, then a snapshot with an added sibling is applied, then one with the focused row removed, then a search is typed and cleared
+- **THEN** after each step `[role=treeitem][tabindex="0"]` has count 1
+
+#### Scenario: Focus moves off a removed row
+- **WHEN** the focused (not selected) row is removed by a new snapshot
+- **THEN** focus moves to its next sibling, else previous sibling, else parent, and never to `document.body`
+
+### Requirement: Tree keyboard navigation
+With focus on a row, Down/Up SHALL move to the next/previous visible row, Right SHALL expand a collapsed row or move to the first child of an expanded one, Left SHALL collapse an expanded row or move to the parent, Home/End SHALL move to the first/last visible row, `*` SHALL expand all siblings, and Enter/Space SHALL select. Arrow keys SHALL move focus only, not selection.
+
+#### Scenario: Arrow and Home/End keys
+- **WHEN** the first row is focused and the user presses Down, Right, Left, End, Home
+- **THEN** `document.activeElement.id` after each key is respectively the second row, the expected child or expanded row, its parent, the last visible row, and the first row
+
+#### Scenario: Focus is not selection
+- **WHEN** the user presses Down twice and then Enter
+- **THEN** no `select` occurs for the intermediate row, and after Enter the focused row has `aria-selected="true"` and the inspector loads it
+
+### Requirement: Type-ahead
+Printable characters typed on a focused row SHALL move focus to the next visible row whose name starts with the typed buffer, searching from the row after focus and wrapping. The buffer SHALL reset after 500 ms. Keys with Ctrl, Alt or Meta SHALL be ignored.
+
+#### Scenario: Type-ahead to user-card
+- **WHEN** the first row is focused and the user types `u`
+- **THEN** focus is on the first `user-card` row, and typing `u` again focuses the next `user-card` row
+
+### Requirement: Selection persists by component id
+Selection, focus and expanded state SHALL be keyed by `componentId` and SHALL survive refresh and sibling insertion. The selected row SHALL keep its position in the viewport when siblings are inserted above it.
+
+#### Scenario: Add user keeps selection
+- **WHEN** the second `user-card` is selected and a snapshot with a third `user-card` is applied
+- **THEN** the same `tree-<id>` row is still `aria-selected="true"` and the inspector still shows it
+
+#### Scenario: Refresh keeps expanded state
+- **WHEN** the user collapses `repeat` and presses the refresh button
+- **THEN** `repeat` is still collapsed after the new snapshot is applied
+
+### Requirement: Shell selects a component by id
+The panel shell SHALL expose `selectComponent(componentId)` for other tabs. It SHALL switch to the Components tab and select, reveal and focus the tree row with that `componentId`. For an unknown id it SHALL switch tabs and keep the current selection. The Router and Timeline tabs SHALL use only this method to link to a component, and the panel's `au-devtools:open-panel` handler SHALL call it with the message's `componentId`.
+
+#### Scenario: Another tab selects a component
+- **WHEN** the Timeline tab is shown and `selectComponent(id)` is called with the id of the second `user-card`
+- **THEN** the Components tab has `aria-selected="true"` and the row `tree-<id>` is `aria-selected="true"` and focused
+
+#### Scenario: Open in Aurelia panel selects the tree row
+- **WHEN** `panel-app` receives `{ type: 'au-devtools:open-panel', tabId: <inspected tab>, componentId: 'aui-N' }` (unit test with a fake debug host whose snapshot contains `aui-N`)
+- **THEN** the handler calls `selectComponent('aui-N')`, row `tree-aui-N` has `aria-selected="true"` with its ancestors expanded, `document.activeElement.id` is `tree-aui-N`, and `selectComponentByKey` is called once with `'aui-N'`
+
+### Requirement: Tree follows page changes without manual refresh
+On a `tree-changed` push the tab SHALL re-read the tree (100 ms trailing debounce) and apply it by id. When the count changed, the polite live region SHALL announce "Tree updated, N components." at most once per 2 s.
+
+#### Scenario: if toggle updates the panel tree
+- **WHEN** the panel shows the fixture tree and the host delivers a `tree-changed` batch followed by a snapshot without the `if` child
+- **THEN** the `if` row loses its child row without the refresh button being pressed
+
+#### Scenario: Manual end-to-end check
+- **WHEN** a tester opens real DevTools on the fixture, opens the Aurelia panel and clicks the fixture's panel toggle button
+- **THEN** the `if` child row disappears and reappears on the next click (manual checklist item)
+
+### Requirement: Detached selection shows a stale header
+When the selected component is listed in a `tree-changed` `removed` list or is absent from a new snapshot, the inspector SHALL keep its last values read-only, call `unwatchComponent`, show "Component was detached" with a "Select parent" button, and announce "Selected component was detached." If the same id reappears, the header SHALL clear and watching SHALL resume.
+
+#### Scenario: Toggle off selected if child
+- **WHEN** the `if`-guarded CE is selected and a snapshot without it is applied
+- **THEN** the text "Component was detached" is visible and values are not editable
+
+#### Scenario: Select parent
+- **WHEN** the stale header is shown and the user activates "Select parent"
+- **THEN** the nearest ancestor still present (the `if` row) becomes selected and focused
+
+### Requirement: Panel search filters the tree in place
+The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-controls` pointing at the tree. After a 150 ms debounce it SHALL filter case-insensitively by name and badge words: matching rows get a `<mark>` around the match, their ancestors stay visible, all other rows get the `hidden` attribute, and a "M / N" count is shown. Clearing SHALL restore the previous expanded state.
+
+#### Scenario: Search for user
+- **WHEN** the user types `user` into the panel search and waits 150 ms
+- **THEN** `user-card` rows contain `mark`, the `repeat` and `app` rows are visible, the `counter` rows have `hidden`, and the count reads "2 / N" for the two fixture users
+
+#### Scenario: No matches
+- **WHEN** the user searches for `zzz`
+- **THEN** the text `No components match "zzz".` and a "Clear search" button are shown
+
+#### Scenario: Keyboard from search
+- **WHEN** the search has matches and the user presses Enter, or presses Down in the empty search
+- **THEN** focus moves to the first match row, or to the first visible row, without changing selection
+
+### Requirement: Ctrl/Cmd+F focuses panel search
+Pressing Ctrl+F (Cmd+F on macOS) anywhere in the Components tab SHALL focus the panel search and prevent the default action.
+
+#### Scenario: Ctrl+F from a row
+- **WHEN** a tree row is focused and the user presses Ctrl+F
+- **THEN** the search input is `document.activeElement` and the keydown event was default-prevented
+
+### Requirement: Tree pane states
+The tree pane SHALL show "Looking for components…" when no tree arrived within 300 ms, "No components found in this app." with a Refresh button for an empty app, and on `{ error }` a `role=alert` notice "Couldn't read the component tree." with the error's first line and a Retry button, keeping the last good tree dimmed. During refresh it SHALL set `aria-busy="true"` on the tree without moving focus or selection.
+
+#### Scenario: Error with retry
+- **WHEN** the host returns `{ error: 'TypeError: x' }` for the tree and the user activates Retry
+- **THEN** the alert shows "Couldn't read the component tree." and the tree is requested again
+
+#### Scenario: Busy during refresh
+- **WHEN** a refresh is in flight
+- **THEN** the tree has `aria-busy="true"` and the focused row keeps focus
+
+### Requirement: Sidebar search is an accessible combobox
+The Elements-sidebar search input SHALL have `role=combobox`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` pointing at a `role=listbox`, and `aria-activedescendant` set to the active option. Options SHALL have `role=option` and stable ids `search-opt-<componentId>`. Up/Down SHALL change the active option while focus stays in the input.
+
+#### Scenario: Arrow down sets active descendant
+- **WHEN** `sidebar.html` is loaded with search results and the user presses ArrowDown in the search input
+- **THEN** the input is still focused and its `aria-activedescendant` equals the id of an element with `role=option`
+
+### Requirement: Selection stays visible in forced colors
+The selected row SHALL remain visually distinguishable when `forced-colors: active` is on, using an outline rather than background alone.
+
+#### Scenario: Forced colors outline
+- **WHEN** the panel is rendered with Playwright `forcedColors: 'active'` and a row is selected
+- **THEN** the selected row's computed `outline-style` is not `none`
+
+### Requirement: Streaming follows DevTools visibility
+The extension SHALL turn hook streaming on while the Aurelia panel or the Elements sidebar pane is visible, SHALL turn it off only when both are hidden, and SHALL turn it on again after the hook is reinstalled while either is visible.
+
+#### Scenario: Hiding the panel keeps the sidebar live
+- **WHEN** the panel and the sidebar pane are both shown and then the panel is hidden
+- **THEN** `setStreaming(false)` is not evaluated, and it is evaluated once the sidebar pane is hidden too
+
+#### Scenario: Reload while visible
+- **WHEN** the panel is shown and the inspected page reloads, so the hook is installed again
+- **THEN** `setStreaming(true)` is evaluated again after the install

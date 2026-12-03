@@ -1,0 +1,54 @@
+# hook-event-stream Specification
+
+## Purpose
+
+Pushes `HookEvent`s from the page hook to the DevTools UI in batches, only while streaming is on, and only to the DevTools of the inspected tab.
+
+## Requirements
+
+### Requirement: Events are pushed in batches
+While streaming is on, the hook SHALL post emitted events with `window.postMessage` as a `HookBatchMessage` (`source: 'aurelia-devtools-hook'`, `v: 1`, `events`, `dropped`). A batch SHALL be posted at most 100 ms after its first event, or as soon as 50 events are queued. Each event SHALL carry a `seq` that increases by 1 and is never reset.
+
+#### Scenario: Time-based flush
+- **WHEN** streaming is on and one event is emitted
+- **THEN** exactly one batch containing that event is posted 100 ms later (fake timers), and none before
+
+#### Scenario: Size-based flush
+- **WHEN** streaming is on and 50 events are emitted within 10 ms
+- **THEN** one batch with 50 events is posted without waiting for the timer
+
+### Requirement: Queue is capped and drops are counted
+The hook SHALL queue at most 500 unposted events. Above that, the oldest event SHALL be dropped and counted, and the next posted batch SHALL report the count in `dropped`, after which the count resets to 0.
+
+#### Scenario: Overflow
+- **WHEN** streaming is on and 501 events are emitted before a flush can run
+- **THEN** the oldest event is not posted and the first posted batch has `dropped: 1`
+
+### Requirement: Nothing is posted while streaming is off
+`setStreaming(false)` SHALL clear the queue and the flush timer. While streaming is off, `emit` SHALL neither queue nor post.
+
+#### Scenario: Streaming off
+- **WHEN** streaming is off and events are emitted
+- **THEN** no `message` with `source: 'aurelia-devtools-hook'` is posted to the window, and turning streaming on later posts none of them
+
+### Requirement: Content script forwards batches unchanged
+The content script SHALL forward each window message from the same window whose `data.source` is `aurelia-devtools-hook`, `data.v` is `1` and `data.events` is an array as `chrome.runtime.sendMessage({ type: 'au-devtools:events', batch })` with the batch unchanged, and SHALL ignore every other message.
+
+#### Scenario: Valid batch forwarded
+- **WHEN** the page posts a `HookBatchMessage`
+- **THEN** `chrome.runtime.sendMessage` is called once with `type: 'au-devtools:events'` and the same batch
+
+#### Scenario: Foreign message ignored
+- **WHEN** the page posts a message with another `source` or another `v`
+- **THEN** nothing is forwarded
+
+### Requirement: UI accepts batches only from the inspected tab's top frame
+`SidebarDebugHost` SHALL pass `au-devtools:events` batches to its consumer only when `sender.tab.id` equals `chrome.devtools.inspectedWindow.tabId` and `sender.frameId` is `0`.
+
+#### Scenario: Other tab dropped
+- **WHEN** a batch arrives whose sender tab id differs from the inspected tab id
+- **THEN** the consumer receives nothing
+
+#### Scenario: Iframe dropped
+- **WHEN** a batch arrives from the inspected tab with `frameId: 1`
+- **THEN** the consumer receives nothing
