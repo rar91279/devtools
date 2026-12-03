@@ -803,6 +803,10 @@ export class SidebarDebugHost {
 
   selectComponentByKey(key: string): void {
     if (!chrome?.devtools) return;
+    if (this.initialSelectionTimer) {
+      clearTimeout(this.initialSelectionTimer);
+      this.initialSelectionTimer = null;
+    }
 
     const expr = `
       (function() {
@@ -817,7 +821,10 @@ export class SidebarDebugHost {
           if (hook.getComponentByKey) {
             const info = hook.getComponentByKey(targetKey);
             if (info) {
-              result = { customElementInfo: info, customAttributesInfo: [] };
+              const hostNode = hook.getComponentHost?.(targetKey);
+              const onHost = hostNode && hook.getCustomElementInfo?.(hostNode, false);
+              const sameElement = onHost?.customElementInfo?.instanceId === info.instanceId;
+              result = { customElementInfo: info, customAttributesInfo: sameElement ? onHost.customAttributesInfo : [] };
             }
           }
 

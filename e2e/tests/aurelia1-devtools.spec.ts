@@ -129,7 +129,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
   });
 
   test('the Components tree shows the app root', async () => {
-    test.fail(true, 'defect: the v1 tree has no app row; route-href and router-view are the top-level rows');
     await openV1(context);
     const panel = await openPanel(port);
     expect(await panel.eval<string>(`document.querySelector('[role=treeitem][aria-level="1"] .node-name')?.textContent.trim()`)).toBe('app');
@@ -187,7 +186,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
   });
 
   test('panel inspector lists the custom attribute on the selected element', async () => {
-    test.fail(true, 'defect: selecting counter-card in the panel tree shows no Custom attributes section (highlight is missing)');
     await openV1(context);
     const panel = await openPanel(port);
     await selectRow(panel, 'counter-card');
@@ -356,7 +354,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
   });
 
   test('Performance track: navigation is still measured after a reload', async () => {
-    test.fail(true, 'defect: after a reload the v1 history patch is not installed, so no Router measures are emitted');
     const app = await openV1(context);
     const panel = await openPanel(port);
     await turnTrackOn(panel, app);

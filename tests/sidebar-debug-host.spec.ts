@@ -364,6 +364,37 @@ describe('SidebarDebugHost', () => {
 
       expect(consumer.onElementPicked).toHaveBeenCalledWith(componentInfo);
     });
+
+    it('keeps an explicit selection made before the initial Elements selection runs', () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      host.selectComponentByKey('aui-1');
+      const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
+      const before = evalMock.mock.calls.length;
+
+      jest.advanceTimersByTime(500);
+
+      expect(evalMock.mock.calls.length).toBe(before);
+    });
+
+    it('includes the custom attributes on the selected element host', () => {
+      const w = window as any;
+      const card = { name: 'counter-card', instanceId: 'aui-1' };
+      const highlight = { name: 'highlight', instanceId: 'aui-2' };
+      const el = document.createElement('counter-card');
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
+        getComponentByKey: (key: string) => (key === 'aui-1' ? card : null),
+        getComponentHost: (key: string) => (key === 'aui-1' ? el : null),
+        getCustomElementInfo: (node: Element) => (node === el ? { customElementInfo: card, customAttributesInfo: [highlight] } : undefined),
+      };
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+
+      try {
+        host.selectComponentByKey('aui-1');
+        expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: card, customAttributesInfo: [highlight] });
+      } finally {
+        delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      }
+    });
   });
 
   describe('source navigation', () => {
