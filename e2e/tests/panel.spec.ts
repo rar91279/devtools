@@ -766,7 +766,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
     await page.close();
   });
 
-  test('Ctrl+] and Ctrl+[ cycle the tabs from anywhere in the panel', async ({ context, extensionId }) => {
+  test('Alt+] and Alt+[ cycle the tabs from anywhere in the panel', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await detect(page);
@@ -774,10 +774,10 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
     await page.getByRole('tab', { name: 'Components' }).click();
     await page.locator('body').click({ position: { x: 5, y: 700 } });
 
-    await page.keyboard.press('Control+]');
+    await page.keyboard.press('Alt+BracketRight');
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('Control+[');
-    await page.keyboard.press('Control+[');
+    await page.keyboard.press('Alt+BracketLeft');
+    await page.keyboard.press('Alt+BracketLeft');
     await expect(page.getByRole('tab', { name: 'Messaging' })).toHaveAttribute('aria-selected', 'true');
     await page.close();
   });

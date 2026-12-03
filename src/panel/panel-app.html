@@ -3,7 +3,7 @@
 
   <header class="panel-bar">
     <img class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
-    <tab-bar if.bind="isDetected" tabs.bind="tabs" active.two-way="activeTab"></tab-bar>
+    <tab-bar if.bind="isDetected" tabs.bind="tabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="isDetected" class="toolbar-version" title="Detected framework version">${versionLabel}</span>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">

@@ -1,5 +1,5 @@
 <template>
-  <div class="tablist" role="tablist" aria-label.bind="label" keydown.trigger="onKeydown($event)">
+  <div class="tablist" role="tablist" aria-label.bind="label" aria-keyshortcuts.bind="keyshortcuts" title.bind="hint" keydown.trigger="onKeydown($event)">
     <button repeat.for="tab of tabs"
             type="button"
             role="tab"

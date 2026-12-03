@@ -39,16 +39,16 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **THEN** Components is focused and selected
 - **AND** End selects Messaging and Home selects Components
 
-#### Scenario: Ctrl+] and Ctrl+[ cycle tabs without switching DevTools panels
-- **WHEN** focus is anywhere in the panel in real DevTools, Store is selected and the user presses Ctrl+] and then Ctrl+[
-- **THEN** Messaging is selected and then Store again
-- **AND** DevTools still shows the Aurelia panel, because the panel stops both keys before the DevTools keyboard forwarder sees them
-
-#### Scenario: Ctrl+´ and Ctrl+ß cycle tabs on a de-DE layout
-- **GIVEN** a German layout, where ß and ´ carry the key codes 219 and 221 that DevTools binds to Ctrl+[ and Ctrl+]
-- **WHEN** Store is selected and the user presses Ctrl+´ and then Ctrl+ß
+#### Scenario: Alt+] and Alt+[ cycle tabs by physical key
+- **WHEN** focus is anywhere in the panel in real DevTools outside a text field, Store is selected and the user presses Alt+] and then Alt+[
 - **THEN** Messaging is selected and then Store again, and DevTools still shows the Aurelia panel
-- **AND** a key that types [ or ] on another key (AltGr+8/9) cycles too, while Ctrl+Ü and Ctrl++ do nothing
+- **AND** the keys are matched by `event.code` BracketRight / BracketLeft, so on a de-DE layout Alt++ and Alt+Ü do the same
+- **AND** the tab list has `aria-keyshortcuts="Alt+BracketLeft Alt+BracketRight"` and the title "Previous / next tab: Alt+[ / Alt+]"
+
+#### Scenario: Ctrl+[ and Ctrl+] stay with DevTools
+- **WHEN** the user presses Ctrl+] in the Aurelia panel in real DevTools
+- **THEN** the panel does not handle or stop the key, and DevTools switches to the next DevTools panel
+- **AND** AltGr (Ctrl+Alt), Alt+Shift, Alt+Meta, and Alt+[ / Alt+] typed in an input or textarea do not cycle tabs
 
 #### Scenario: Single tab stop
 - **WHEN** the tab list is rendered

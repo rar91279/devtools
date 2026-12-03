@@ -79,13 +79,14 @@ The panel header holds the tab list, the detected version (for example
 `Aurelia 2`), and the **Panel actions** toolbar: the picker, the hover
 highlight toggle and the settings gear.
 
-The panel remembers the last tab you used. Ctrl+[ and Ctrl+] switch to the
-previous and next tab from anywhere in the panel; DevTools does not see
-them, so it stays on the Aurelia panel. They are matched by key code, like the
-DevTools panel switching they replace: Ctrl+[ and Ctrl+] on a US keyboard,
-Ctrl+ß and Ctrl+´ on a German one. A combination that types [ or ] (such as
-Ctrl+AltGr+8 and 9) works too. In the tab list itself, the arrow
-keys, Home and End move between tabs.
+The panel remembers the last tab you used. Alt+[ and Alt+] switch to the
+previous and next tab from anywhere in the panel except text fields. They are
+matched by the physical key, so on a German keyboard they are Alt+Ü and Alt++.
+Ctrl+[ and Ctrl+] are left to DevTools, which uses them to switch DevTools
+panels. Alt+[ and Alt+] are not bound in DevTools or Chrome; Ctrl+Shift+[ and ]
+were not used because they switch browser tabs on macOS. AltGr combinations
+are ignored. In the tab list itself, the arrow keys, Home and End move between
+tabs.
 
 ## Detection notices
 
@@ -644,7 +645,7 @@ Notes:
 
 | Keys | Where | Action |
 | --- | --- | --- |
-| Ctrl+[ / Ctrl+] (de-DE: Ctrl+ß / Ctrl+´) | Panel | Previous / next tab |
+| Alt+[ / Alt+] (de-DE: Alt+Ü / Alt++) | Panel | Previous / next tab |
 | Alt+P | Panel, pane | Start or stop the picker |
 | Escape | While picking | Cancel the picker |
 | Alt+H | Panel, pane | Toggle hover highlight |

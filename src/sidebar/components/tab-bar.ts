@@ -12,6 +12,8 @@ export class TabBar {
   @bindable tabs: TabDefinition[] = [];
   @bindable({ mode: BindingMode.twoWay }) active = '';
   @bindable label = 'Aurelia panel';
+  @bindable keyshortcuts: string | null = null;
+  @bindable hint: string | null = null;
 
   isMenuOpen = false;
 

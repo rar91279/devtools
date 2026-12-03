@@ -133,36 +133,6 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Ctrl+] and Ctrl+[ cycle panel tabs without DevTools switching panels', async () => {
-    await openApp(context, '/about');
-    const panel = await openMessaging(port);
-    await panel.eval(`(document.querySelector('#tab-store').click(), document.querySelector('#tab-store').focus(), true)`);
-    for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'BracketRight', key: ']', windowsVirtualKeyCode: 221 });
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-messaging').getAttribute('aria-selected')`)).toBe('true');
-    for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'BracketLeft', key: '[', windowsVirtualKeyCode: 219 });
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-store').getAttribute('aria-selected')`)).toBe('true');
-    await settle();
-    const devtools = await frontend(port);
-    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
-    devtools.close();
-    panel.close();
-  });
-
-  test('on a de-DE layout Ctrl+´ and Ctrl+ß (the bracket key codes) cycle panel tabs, not DevTools panels', async () => {
-    await openApp(context, '/about');
-    const panel = await openMessaging(port);
-    await panel.eval(`(document.querySelector('#tab-store').click(), document.querySelector('#tab-store').focus(), true)`);
-    for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'Equal', key: '´', windowsVirtualKeyCode: 221 });
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-messaging').getAttribute('aria-selected')`)).toBe('true');
-    for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'Minus', key: 'ß', windowsVirtualKeyCode: 219 });
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-store').getAttribute('aria-selected')`)).toBe('true');
-    await settle();
-    const devtools = await frontend(port);
-    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
-    devtools.close();
-    panel.close();
-  });
-
   test('Alt+L logs the selected subscriber function to the page console', async () => {
     const app = await openApp(context, '/about');
     const logs: ConsoleMessage[] = [];

@@ -234,51 +234,56 @@ describe('PanelApp', () => {
     expect(debugHost.revealInElements).not.toHaveBeenCalled();
   });
 
-  it('cycles tabs with Ctrl+[ and Ctrl+]', () => {
+  const pressOn = (target: EventTarget, init: KeyboardEventInit) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  it('cycles tabs with Alt+[ and Alt+] matched by the physical key', () => {
     app.attaching();
-    const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true }));
-    press(']');
+    pressOn(document.body, { key: ']', code: 'BracketRight', altKey: true });
     expect(app.activeTab).toBe('timeline');
-    press('[');
-    press('[');
+    pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
+    pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     expect(app.activeTab).toBe('messaging');
   });
 
-  it.each([
-    ['a de-DE layout (ß and ´ carry the bracket key codes)', { key: 'ß', code: 'Minus', keyCode: 219 }, { key: '´', code: 'Equal', keyCode: 221 }],
-    ['the physical bracket keys with other characters', { key: 'ß', code: 'BracketLeft', keyCode: 219 }, { key: '´', code: 'BracketRight', keyCode: 221 }],
-    ['brackets typed on other keys (AltGr+8/9)', { key: '[', code: 'Digit8', keyCode: 56 }, { key: ']', code: 'Digit9', keyCode: 57 }],
-  ])('cycles tabs on %s and keeps the keys from DevTools', (_label, previous, next) => {
+  it('cycles on a de-DE layout, where the bracket keys type Ü and +', () => {
     app.attaching();
-    const forwarded = mock();
-    document.addEventListener('keydown', forwarded);
-    const press = (init: { key: string; code: string; keyCode: number }) =>
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { ...init, ctrlKey: true, bubbles: true, cancelable: true }));
-    press(next);
+    const event = pressOn(document.body, { key: '+', code: 'BracketRight', altKey: true });
     expect(app.activeTab).toBe('timeline');
-    press(previous);
-    press(previous);
-    document.removeEventListener('keydown', forwarded);
-    expect(app.activeTab).toBe('messaging');
-    expect(forwarded).not.toHaveBeenCalled();
-  });
-
-  it('ignores Ctrl with keys DevTools does not bind to panel switching', () => {
-    app.attaching();
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ü', code: 'BracketLeft', keyCode: 186, ctrlKey: true, bubbles: true }));
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '+', code: 'BracketRight', keyCode: 187, ctrlKey: true, bubbles: true }));
+    expect(event.defaultPrevented).toBe(true);
+    pressOn(document.body, { key: 'ü', code: 'BracketLeft', altKey: true });
     expect(app.activeTab).toBe('components');
   });
 
-  it('keeps Ctrl+] from the DevTools key forwarder listening on document', () => {
+  it.each([
+    ['Ctrl+]', { key: ']', code: 'BracketRight', keyCode: 221, ctrlKey: true }],
+    ['Ctrl+´ (de-DE key code 221)', { key: '´', code: 'Equal', keyCode: 221, ctrlKey: true }],
+    ['AltGr (Ctrl+Alt)', { key: ']', code: 'BracketRight', ctrlKey: true, altKey: true }],
+    ['Alt+Shift', { key: '}', code: 'BracketRight', altKey: true, shiftKey: true }],
+    ['Alt+Meta', { key: ']', code: 'BracketRight', altKey: true, metaKey: true }],
+  ])('leaves %s to DevTools', (_label, init) => {
     app.attaching();
     const forwarded = mock();
     document.addEventListener('keydown', forwarded);
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ']', ctrlKey: true, bubbles: true, cancelable: true }));
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', ctrlKey: true, bubbles: true, cancelable: true }));
+    const event = pressOn(document.body, init);
     document.removeEventListener('keydown', forwarded);
-    expect(app.activeTab).toBe('timeline');
+    expect(app.activeTab).toBe('components');
+    expect(event.defaultPrevented).toBe(false);
     expect(forwarded).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores Alt+] while typing in an input or textarea', () => {
+    app.attaching();
+    for (const tag of ['input', 'textarea']) {
+      const field = document.body.appendChild(document.createElement(tag));
+      const event = pressOn(field, { key: ']', code: 'BracketRight', altKey: true });
+      field.remove();
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(app.activeTab).toBe('components');
   });
 
   describe('picker, hover setting and shortcuts', () => {
