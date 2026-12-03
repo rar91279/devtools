@@ -16,16 +16,21 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 
 ## Features
 
-- **Dual Version Support**: Works with both Aurelia v1 and v2 applications
-- **Component Discovery**: Automatically finds and displays all Aurelia components on the page
-- **Interactive Property Inspector**: View and edit component properties, bindables, and custom attributes
-- **Professional Interface**: Clean, modern design matching Chrome DevTools aesthetics
-- **Real-time Updates**: Refresh functionality to re-scan components
-- **Dark/Light Theme Support**: Adapts to Chrome DevTools theme preferences
- - **Elements Sidebar Integration**: Optional Aurelia sidebar in the Elements panel showing the selected node's Aurelia info
- - **Selection Sync**: Toggle to auto-sync the Aurelia panel selection with the Elements panel ($0). Includes a "Reveal in Elements" action
+- **Aurelia panel** with five tabs: Components, Timeline, Router, Services and Store
+- **Component tree** built from Aurelia controllers, including custom attributes, template controllers, containerless and shadow-DOM components; it updates as the page changes and has in-place search
+- **Inspector** for bindables, properties, controller, custom attributes, lifecycle hooks, computed properties, DI, route, slots and template bindings, with live values, inline editing and an Evaluate box
+- **Highlight, picker and reveal**: page overlay on hover, click-to-pick (Alt+P), Reveal in Elements (Alt+E) and Open in Sources (Alt+O)
+- **Timeline** of DOM events, event-bus messages, lifecycle activation and navigation
+- **Router**: current route, route tree, navigation history and a Navigate field
+- **Services**: DI containers and their registrations, with service state
+- **Store**: action log and time travel for `@aurelia/state`
+- **Elements sidebar pane** for the selected element, with follow-selection and an "Open in Aurelia panel" link
+- **Dark and light themes** following DevTools
+- **Aurelia 1 and 2**: Aurelia 1 supports a subset; see [Aurelia 1 limitations](docs/user-guide.md#aurelia-1-limitations)
 
 ## Usage
+
+The [user guide](docs/user-guide.md) covers every tab, setting and shortcut. In short:
 
 Open Chrome DevTools on a page that runs Aurelia. The extension gives you two surfaces that share one inspector:
 
@@ -56,9 +61,8 @@ The **Store** tab shows `@aurelia/state` stores (Aurelia 2 only). Pick a store w
 - Aurelia 1 and `aurelia-store` are not supported: the tab says "Not supported in this version".
 
 ### Binding expressions (Aurelia 1 & 2)
-- Every bindable/property row now shows an `expr: ...` badge when the value comes from a binding; this works for both Aurelia 1 and 2.
-- In the Inspector > Controller section you’ll see `bindings` (and `instructions` for v1) collections. Expand an item to inspect the binding record, including the original expression and, for member access, the resolved object so you can drill further.
-- If you don’t see expressions, expand the selected component’s `Controller` > `bindings` entry; each binding/instruction item carries the expression even when the property is a computed object.
+- The inspector's **Template** section lists the component's bindings (kind, target, mode and expression; click a row for its current value) and its template controllers.
+- The **Controller** section has the raw `bindings` collection (and `instructions` for v1). Expand an item to inspect the binding record.
 
 ## Opting Out Of DevTools
 
@@ -100,14 +104,16 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 - `bun run lint` - Run ESLint (zero warnings allowed), HTMLHint and the TypeScript typecheck
 - `bun run typecheck` - Run the TypeScript compiler without emitting
 - `bun run test` - Run the unit tests with `bun test`
-- `bun run test:e2e` - Build the extension and run the Playwright suite against the fixture app
+- `bun run test:watch` - Run the unit tests in watch mode
+- `bun run e2e:fixture:install` - Install the e2e fixture app's dependencies (once, before the first e2e run)
+- `bun run test:e2e` - Build the extension and run the Playwright suite against the fixture app (`test:e2e:headed`, `test:e2e:debug` and `test:e2e:ui` for the other Playwright modes)
 - `bun run reload` - Open Chrome extension reload URL
 
 ### Development Workflow
 1. Run `bun run start` to start development mode
 2. Load the extension in Chrome (see Installation > Manual Installation)
 3. Pin the Aurelia Extension in the toolbar to verify detection: "Aurelia 2 detected on this page."
-4. Open Developer Tools, go to the Elements panel, and find the "Aurelia" sidebar pane
+4. Open Developer Tools and select the "Aurelia" panel, or the "Aurelia" pane in the Elements panel
 5. For code changes:
    - Reload the extension in `chrome://extensions`
    - Close and reopen Developer Tools (or Ctrl+R in the DevTools inspect window)
@@ -115,81 +121,7 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 
 ## Event-Driven DevTools Panels
 
-Extension authors can surface custom diagnostics by listening for (and dispatching) browser events. No registration helpers are required—just emit the right events from the inspected page.
-
-### 1. Publish Data
-
-Dispatch `aurelia-devtools-panel-data` with a detail payload whenever you have information to show. Each `id` becomes its own tab.
-
-```ts
-type DevtoolsPanelDetail = {
-  id: string;
-  label?: string;
-  icon?: string; // emoji or short text (<=4 chars)
-  description?: string;
-  order?: number;
-  summary?: string;
-  sections?: Array<{
-    title?: string;
-    description?: string;
-    rows?: Array<{ label?: string; value: unknown; format?: 'text' | 'code' | 'json'; hint?: string }>;
-    table?: { columns?: string[]; rows?: unknown[][] };
-  }>;
-  data?: unknown;
-  status?: 'ok' | 'empty' | 'error';
-  error?: string;
-};
-
-window.addEventListener('aurelia-devtools-ready', () => {
-  window.dispatchEvent(
-    new CustomEvent<DevtoolsPanelDetail>('aurelia-devtools-panel-data', {
-      detail: {
-        id: 'aurelia-store',
-        label: 'Store',
-        icon: '🧠',
-        summary: `Last action: ${window.store?.lastAction ?? 'n/a'}`,
-        sections: [
-          {
-            title: 'State',
-            rows: [{ label: 'snapshot', value: window.store?.state, format: 'json' }],
-          },
-        ],
-        data: window.store,
-      },
-    })
-  );
-});
-```
-
-### 2. Refresh On Demand
-
-When the DevTools user clicks the refresh button, the panel dispatches `aurelia-devtools:request-panel` with `{ id, context }`. Listen for that event to push updated data:
-
-```ts
-window.addEventListener('aurelia-devtools:request-panel', (event: CustomEvent<{ id: string; context: any }>) => {
-  if (event.detail.id !== 'aurelia-store') return;
-  const ctx = event.detail.context; // contains selection + Aurelia version info
-  // recompute payload (maybe using ctx.selectedDomPath)
-  window.dispatchEvent(new CustomEvent('aurelia-devtools-panel-data', { detail: buildStorePayload(ctx) }));
-});
-```
-
-### 3. Track Selection Changes
-
-DevTools emits `aurelia-devtools:selection-changed` with the same context object whenever the inspected component changes. Use it to correlate diagnostics with the current view-model:
-
-```ts
-window.addEventListener('aurelia-devtools:selection-changed', (event: CustomEvent<any>) => {
-  const { selectedComponentId, selectedDomPath } = event.detail;
-  // optional: update internal state or eagerly re-publish panel data
-});
-```
-
-### 4. Clean Up
-
-If your panel should disappear, dispatch `aurelia-devtools-panel-remove` with `{ id }`.
-
-This event-first approach keeps the surface area tiny (just listen and dispatch) while still giving DevTools everything it needs to render a rich tab per integration.
+The page hook still accepts the `aurelia-devtools-panel-data`, `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` window events and dispatches `aurelia-devtools-ready`, but the current panel does not render custom panels from them, and it does not dispatch `aurelia-devtools:request-panel` or `aurelia-devtools:selection-changed`.
 
 ### Troubleshooting Development Issues
 - If you encounter "File not found" errors:
@@ -248,8 +180,8 @@ src/
 ## Current Limitations
 
 - Map and Set changes don't live update automatically
-- V1 and V2 feature parity is still in development
-- Some advanced Aurelia features may not be fully supported yet
+- Aurelia 1 supports a subset of the features; see the [user guide](docs/user-guide.md#aurelia-1-limitations)
+- More known limitations are listed in the [user guide](docs/user-guide.md#known-limitations)
 
 ## Release Process
 
