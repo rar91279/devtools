@@ -17,6 +17,8 @@ const BRIDGED = [
   'getStoreState',
   'storeJumpTo',
   'storeReset',
+  'setPropertyWatch',
+  'setPropertyById',
 ];
 
 export interface BridgeOptions {
