@@ -13,6 +13,10 @@ const BRIDGED = [
   'getServiceState',
   'setServiceProperty',
   'findContainerId',
+  'getStoreSnapshot',
+  'getStoreState',
+  'storeJumpTo',
+  'storeReset',
 ];
 
 export interface BridgeOptions {

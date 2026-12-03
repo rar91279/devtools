@@ -84,22 +84,6 @@ test.describe('Aurelia panel', () => {
     await page.close();
   });
 
-  test('shows placeholders with a split layout on the other tabs', async ({ context, extensionId }) => {
-    const page = await context.newPage();
-    await openPanel(page, extensionId);
-    await detect(page);
-
-    for (const name of TABS.slice(4)) {
-      await page.getByRole('tab', { name }).click();
-      const panel = page.locator(`#panel-${name.toLowerCase()}`);
-      await expect(panel).toBeVisible();
-      await expect(panel).toContainText('Coming in a later version.');
-      expect(await panel.getByRole('separator').count()).toBe(1);
-    }
-    expect(await page.locator('[role="tabpanel"]').count()).toBe(5);
-    await page.close();
-  });
-
   test('restores the last active tab after a reload', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
@@ -348,18 +332,6 @@ test.describe('Aurelia panel shell acceptance', () => {
 
     await expect(page.getByRole('tab', { selected: true })).toHaveText('Components');
     expect(errors).toEqual([]);
-    await page.close();
-  });
-
-  test('placeholder tab has a separator and the coming-later text', async ({ context, extensionId }) => {
-    const page = await context.newPage();
-    await openPanel(page, extensionId);
-    await detect(page);
-    await page.getByRole('tab', { name: 'Store' }).click();
-
-    const panel = page.getByRole('tabpanel', { name: 'Store' });
-    await expect(panel.getByRole('separator')).toHaveCount(1);
-    await expect(panel).toContainText('Coming in a later version.');
     await page.close();
   });
 

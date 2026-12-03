@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 import type { StoreSnapshot } from '../../src/shared/types';
 
 async function openFixture(context: BrowserContext, url = '/'): Promise<Page> {
@@ -107,5 +108,60 @@ test.describe('Store hook contract', () => {
     const snap = await snapshot(page);
     expect(snap).toMatchObject({ status: 'none', stores: [] });
     await page.close();
+  });
+});
+
+test.describe('Store tab', () => {
+  const storeTab = (panel: Page) => panel.locator('#panel-store');
+  const log = (panel: Page) => storeTab(panel).getByRole('listbox', { name: 'Actions for store default' });
+
+  test('lists the store, its live actions and the state tree', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(storeTab(panel)).toContainText('Store: default');
+    await expect(log(panel).getByRole('option')).toHaveCount(1);
+    await clickInPage(app, '.store-increment-btn');
+    await expect(log(panel).getByRole('option')).toHaveCount(2);
+    await clickInPage(app, '.store-add-btn');
+    await expect(log(panel).getByRole('option')).toHaveCount(3);
+    await expect(log(panel).getByRole('option').nth(2)).toHaveAttribute('aria-current', 'true');
+    await storeTab(panel).getByRole('button', { name: 'Toggle items' }).click();
+    await expect(storeTab(panel).locator('.property-row')).toContainText(['items', '0']);
+    await app.close();
+    await panel.close();
+  });
+
+  test('jumps to a row and resets the page', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(log(panel).getByRole('option')).toHaveCount(1);
+    await clickInPage(app, '.store-increment-btn');
+    await clickInPage(app, '.store-add-btn');
+    await expect(log(panel).getByRole('option')).toHaveCount(3);
+    await log(panel).getByRole('option').nth(1).click();
+    await storeTab(panel).getByRole('button', { name: 'Jump to state' }).click();
+    await expect(app.locator('.store-count')).toHaveText('1');
+    await expect(app.locator('.store-items li')).toHaveCount(0);
+    await expect(log(panel).getByRole('option').nth(1)).toHaveAttribute('aria-current', 'true');
+    await storeTab(panel).getByRole('button', { name: 'Reset' }).click();
+    await expect(app.locator('.store-count')).toHaveText('0');
+    await expect(log(panel).getByRole('option').nth(0)).toHaveAttribute('aria-current', 'true');
+    await app.close();
+    await panel.close();
+  });
+
+  test('shows No store found without @aurelia/state', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/?nostore', tab: 'store' });
+    await expect(storeTab(panel)).toContainText('No store found');
+    await app.close();
+    await panel.close();
+  });
+
+  test('stacks the panes at 600px without horizontal scroll', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { width: 600, tab: 'store' });
+    await expect(log(panel).getByRole('option')).toHaveCount(1);
+    await expect(storeTab(panel).getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal');
+    const sizes = await storeTab(panel).locator('.store-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+    await app.close();
+    await panel.close();
   });
 });
