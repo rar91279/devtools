@@ -85,7 +85,7 @@ E2E paths:
 
 ## 4. Inspector: header line, header button, Computed, fallback shortcut
 
-- [ ] 4.1 In `tests/inspector-view.spec.ts`:
+- [x] 4.1 In `tests/inspector-view.spec.ts`:
   - with `consoleSlot` 0, the header shows "== $au0 in the Console" in `--text-muted`
   - with no slot (or no component), there is no line and no button
   - the header button has `aria-label="Log component to console"` and `aria-keyshortcuts="Alt+L"`, and logs `{ kind: 'component' }` with path `[]` and label `<counter>`
@@ -94,7 +94,7 @@ E2E paths:
   - Computed rows have a log button logging `[name]`
 
   Implement the `consoleSlot` bindable fed from the shell's `consoleSlots[componentKey]`. Verify the tests pass.
-- [ ] 4.2 Alt+L fallback. In `inspector-view.spec.ts`:
+- [x] 4.2 Alt+L fallback. In `inspector-view.spec.ts`:
   - with focus on `document.body` (or the tree), Alt+L logs the component
   - with focus on a `.property-row`, the inspector does not log a second time
   - with focus in an `input`, `textarea` or `[contenteditable]`, nothing happens
@@ -103,7 +103,7 @@ E2E paths:
   - Alt+E and Alt+O inside the `[hidden]` container do nothing (the shared guard covers every key)
 
   Implement in `onShortcut` (D8), including the `host.closest('[hidden]')` guard shared with `router-route-details` D8. If that change already added the guard, keep it and add only these cases. Verify the tests pass.
-- [ ] 4.3 Detached handling. In a test: `logToConsole` returning `{ error: 'detached' }` shows the header `notice-error` "Component is no longer attached. Select it again." Implement. Verify the test passes.
+- [x] 4.3 Detached handling. In a test: `logToConsole` returning `{ error: 'detached' }` shows the header `notice-error` "Component is no longer attached. Select it again." Implement. Verify the test passes.
 
 ## 5. Panel tree hint
 

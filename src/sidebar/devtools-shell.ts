@@ -307,6 +307,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return componentKeyOf(this.selectedElement);
   }
 
+  get selectedConsoleSlot(): number | null {
+    const key = this.selectedComponentKey;
+    return key ? this.consoleSlots[key] ?? null : null;
+  }
+
   get selectedKindLabel(): string {
     return this.selectedNodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
   }

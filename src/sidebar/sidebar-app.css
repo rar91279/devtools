@@ -230,6 +230,7 @@ p {
 }
 
 .icon-btn.copied,
+.icon-btn.confirmed,
 .row-action.copied,
 .row-action.confirmed {
   color: var(--ok);
@@ -537,7 +538,8 @@ component-search {
   font-size: 11px;
 }
 
-.context-note {
+.context-note,
+.console-ref {
   margin-top: 2px;
   color: var(--text-muted);
   font-size: 11px;
@@ -741,6 +743,7 @@ inspector-view {
 }
 
 .property-row:hover .row-action,
+.computed-row:hover .row-action,
 .row-action:focus-visible,
 .row-action.copied,
 .row-action.confirmed {

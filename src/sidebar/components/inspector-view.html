@@ -11,6 +11,7 @@
         <div if.bind="contextTag" class="context-note">
           Binding context for <span class="context-tag">&lt;${contextTag}&gt;</span>
         </div>
+        <div if.bind="consoleHint" class="console-ref">${consoleHint}</div>
       </div>
       <div class="header-actions">
         <button type="button"
@@ -48,6 +49,20 @@
             <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
+        <button if.bind="canLog"
+                type="button"
+                class="icon-btn ${isLogConfirmed ? 'confirmed' : ''}"
+                title="${isLogConfirmed ? 'Logged to console' : 'Log component to console (Alt+L)'}"
+                aria-label="Log component to console"
+                aria-keyshortcuts="Alt+L"
+                click.trigger="logComponent()">
+          <svg if.bind="!isLogConfirmed" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path d="M3 4l4 4-4 4M8.5 12.5h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg else viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
         <button if.bind="canShowContainer"
                 type="button"
                 class="icon-btn"
@@ -78,6 +93,7 @@
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
           <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy component as JSON</button>
+          <button if.bind="canLog" type="button" role="menuitem" class="more-item" click.trigger="logComponent()">Log to console</button>
         </div>
       </div>
     </div>
@@ -86,7 +102,7 @@
     </div>
     <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
 
-    <div class="sections">
+    <div class="sections" console-detached.trigger="onConsoleDetached()">
       <p if.bind="liveNotice" class="live-notice">${liveNotice}</p>
       <section if.bind="hasBindables" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.bindables}" click.trigger="toggleSection('bindables')">
@@ -95,7 +111,7 @@
           <span class="section-count">${component.bindables.length}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="component.bindables" owner.bind="component" editable.bind="!readonly"></property-list>
+          <property-list properties.bind="component.bindables" owner.bind="component" editable.bind="!readonly" loggable.bind="true"></property-list>
         </div>
       </section>
 
@@ -106,7 +122,7 @@
           <span class="section-count">${component.properties.length}</span>
         </button>
         <div if.bind="expandedSections.properties" class="section-body">
-          <property-list properties.bind="component.properties" owner.bind="component" editable.bind="!readonly"></property-list>
+          <property-list properties.bind="component.properties" owner.bind="component" editable.bind="!readonly" loggable.bind="true"></property-list>
         </div>
       </section>
 
@@ -117,7 +133,7 @@
           <span class="section-count">${component.overrideContext.length}</span>
         </button>
         <div if.bind="expandedSections.context" class="section-body">
-          <property-list properties.bind="component.overrideContext" owner.bind="component"></property-list>
+          <property-list properties.bind="component.overrideContext" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
         </div>
       </section>
 
@@ -141,7 +157,7 @@
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of attributes" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" owner.bind="attr"></property-list>
+            <property-list properties.bind="attr.bindables" owner.bind="attr" loggable.bind="true"></property-list>
           </div>
         </div>
       </section>
@@ -173,6 +189,17 @@
           <div repeat.for="computed of computedProperties" class="computed-row">
             <span class="property-name">${computed.name}</span>
             <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
+            <button if.bind="canLog"
+                    type="button"
+                    tabindex="-1"
+                    class="row-action log-action"
+                    title="Log to console"
+                    aria-label="Log ${computed.name} to console"
+                    click.trigger="logComputed(computed)">
+              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                <path d="M2 3l3 3-3 3M6.5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
           </div>
         </div>
       </section>

@@ -1,12 +1,16 @@
 import { bindable, INode, resolve } from 'aurelia';
 import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
+import { IAnnouncer } from '../announcer';
+import { isLogShortcut } from './property-list';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
-import { formatExpandedValue, serializeProperties } from '../format';
+import { formatExpandedValue, formatPath, serializeProperties } from '../format';
 import { PREF_SECTIONS, readPref, writePref } from '../preferences';
 import {
   AvailableService,
   ComputedPropertyInfo,
+  ConsoleLogTarget,
+  ConsolePathSegment,
   ContainerInfo,
   DISnapshot,
   DIUnavailableReason,
@@ -46,6 +50,10 @@ type NavAction = 'reveal' | 'open';
 const NAV_ERRORS: Record<NavAction, string> = { reveal: 'Could not reveal in Elements', open: 'Could not open in Sources' };
 
 const COPIED_FEEDBACK_MS = 1500;
+export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
+
+const isEditable = (element: Element | null): boolean =>
+  !!element && (element.matches('input, textarea, select') || (element as HTMLElement).isContentEditable || element.closest('[contenteditable="true"], [contenteditable=""]') !== null);
 const EXPRESSION_HISTORY_LIMIT = 10;
 
 const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
@@ -141,6 +149,7 @@ export class InspectorView {
   @bindable readonly = false;
   @bindable aureliaVersion: number | null = null;
   @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
+  @bindable consoleSlot: number | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   sectionErrors: Record<LoadedSection, string | null> = emptyErrors();
@@ -168,12 +177,20 @@ export class InspectorView {
   expressionHistory: string[] = [];
 
   isExportCopied = false;
+  isLogConfirmed = false;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly highlighter = resolve(IHighlightService);
+  private readonly announcer = resolve(IAnnouncer);
+  // A window listener: the Components tab stays attached while another tab is shown
   private readonly onShortcut = (event: KeyboardEvent) => {
+    if (this.host.closest('[hidden]')) return;
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !this.component) return;
-    if (event.code === 'KeyE') void this.revealInElements();
+    if (isLogShortcut(event)) {
+      const active = document.activeElement;
+      if (event.defaultPrevented || active?.closest('.property-row') || isEditable(active)) return;
+      void this.logComponent();
+    } else if (event.code === 'KeyE') void this.revealInElements();
     else if (event.code === 'KeyO') void this.openInSources();
     else if (event.code === 'KeyS' && this.canShowContainer) this.showOwnContainer();
     else return;
@@ -181,6 +198,7 @@ export class InspectorView {
   };
   private readonly host = resolve(INode) as HTMLElement;
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
+  private logConfirmedTimer: ReturnType<typeof setTimeout> | null = null;
 
   componentChanged(): void {
     this.navError = null;
@@ -200,6 +218,8 @@ export class InspectorView {
     window.removeEventListener('keydown', this.onShortcut);
     if (this.exportCopiedTimer) clearTimeout(this.exportCopiedTimer);
     this.exportCopiedTimer = null;
+    if (this.logConfirmedTimer) clearTimeout(this.logConfirmedTimer);
+    this.logConfirmedTimer = null;
   }
 
   get componentKey(): string | null {
@@ -583,6 +603,63 @@ export class InspectorView {
     this.expressionResult = '';
     this.expressionResultType = '';
     this.expressionError = '';
+  }
+
+  // Console references
+
+  get consoleHint(): string | null {
+    return this.consoleSlot === null || this.consoleSlot === undefined ? null : `== $au${this.consoleSlot} in the Console`;
+  }
+
+  get canLog(): boolean {
+    return !!this.component?.instanceId;
+  }
+
+  get componentLogTarget(): ConsoleLogTarget | null {
+    const id = this.component?.instanceId;
+    return id ? { kind: 'component', componentId: id } : null;
+  }
+
+  get contextLogTarget(): ConsoleLogTarget | null {
+    const id = this.component?.instanceId;
+    return id ? { kind: 'context', componentId: id } : null;
+  }
+
+  logComponent(): Promise<void> {
+    this.isMoreOpen = false;
+    return this.log([], this.component?.name ?? '', () => {
+      this.isLogConfirmed = true;
+      if (this.logConfirmedTimer) clearTimeout(this.logConfirmedTimer);
+      this.logConfirmedTimer = setTimeout(() => {
+        this.isLogConfirmed = false;
+        this.logConfirmedTimer = null;
+      }, COPIED_FEEDBACK_MS);
+    });
+  }
+
+  logComputed(computed: ComputedPropertyInfo): Promise<void> {
+    return this.log([computed.name], computed.name);
+  }
+
+  onConsoleDetached(): void {
+    this.navError = DETACHED_NOTICE;
+  }
+
+  private async log(path: ConsolePathSegment[], name: string, confirm?: () => void): Promise<void> {
+    const target = this.componentLogTarget;
+    if (!target) return;
+    const result = await this.debugHost.logToConsole(target, path, formatPath(`<${this.component?.name ?? ''}>`, path));
+    if (isHookCallError(result)) {
+      if (result.error === 'detached') this.onConsoleDetached();
+      else this.announcer.announce(`Couldn't log ${name}: ${result.error}`);
+      return;
+    }
+    if (!result.found) {
+      this.announcer.announce(`${name} no longer exists`);
+      return;
+    }
+    this.announcer.announce(`Logged ${name} to console`);
+    confirm?.();
   }
 
   // Export and reveal
