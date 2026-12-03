@@ -174,6 +174,11 @@ While focus is inside the Timeline tab, these keys SHALL work:
 - **WHEN** Ctrl+E is pressed while focus is in the Components tab
 - **THEN** no `configureTimeline` call is made
 
+#### Scenario: Record shortcut wins over the browser while the tab is shown
+- **GIVEN** the Timeline tab is shown and focus is outside its root (tab bar or document body)
+- **WHEN** Ctrl/Cmd+E or Ctrl+L is pressed
+- **THEN** the tab handles it and calls `preventDefault()`, so Chrome does not focus the address bar
+
 ### Requirement: Copy a row
 Ctrl/Cmd+C on a focused row SHALL copy its time, layer, title and component as one tab-separated line.
 

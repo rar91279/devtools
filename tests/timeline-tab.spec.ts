@@ -502,6 +502,23 @@ describe('timeline-tab keyboard', () => {
     await tearDown();
   });
 
+  it('Ctrl+E records while focus is outside the tab, but not while the tab is hidden', async () => {
+    const { appHost, host, tearDown } = await withRows(1);
+    (document.activeElement as HTMLElement | null)?.blur();
+    const event = new KeyboardEvent('keydown', { key: 'e', ctrlKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(event);
+    await settle();
+    expect(event.defaultPrevented).toBe(true);
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
+
+    const calls = host.configureTimeline.mock.calls.length;
+    appHost.hidden = true;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', ctrlKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(host.configureTimeline.mock.calls.length).toBe(calls);
+    await tearDown();
+  });
+
   it('Ctrl+E records, Ctrl+L clears, Ctrl+F focuses the filter and Escape clears it', async () => {
     const { appHost, host, tab, tearDown } = await withRows(1);
     const list = q(appHost, '[role="listbox"]')!;
@@ -526,15 +543,6 @@ describe('timeline-tab keyboard', () => {
     const { appHost, tearDown } = await withRows(1);
     key(options(appHost)[0], 'c', { ctrlKey: true });
     expect(writeText).toHaveBeenCalledWith(`${formatTimestamp(T0)}\tEvents\tclick\tcounter`);
-    await tearDown();
-  });
-
-  it('ignores shortcuts outside the tab', async () => {
-    const { host, tearDown } = await withRows(1);
-    const calls = host.configureTimeline.mock.calls.length;
-    key(document.body, 'e', { ctrlKey: true });
-    await settle();
-    expect(host.configureTimeline.mock.calls.length).toBe(calls);
     await tearDown();
   });
 

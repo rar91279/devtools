@@ -128,10 +128,12 @@ export class TimelineTab {
 
   attaching(): void {
     this.stopRows = this.shell?.onTimelineRows((rows) => this.append(rows)) ?? null;
+    window.addEventListener('keydown', this.onWindowKeydown);
     void this.syncAndCatchUp();
   }
 
   detaching(): void {
+    window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopRows?.();
     this.stopRows = null;
     if (this.filterTimer) clearTimeout(this.filterTimer);
@@ -428,6 +430,15 @@ export class TimelineTab {
   }
 
   // Keyboard: one listener on the tab root, so shortcuts never leave the tab
+
+  // Focus outside the tab root (tab bar, body) would hand Ctrl+E to Chrome's address bar
+  private readonly onWindowKeydown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
+    if (this.root.contains(event.target as Node)) return;
+    const keyName = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || (keyName !== 'e' && keyName !== 'l')) return;
+    this.onKeydown(event);
+  };
 
   onKeydown(event: KeyboardEvent): boolean {
     const mod = event.ctrlKey || event.metaKey;
