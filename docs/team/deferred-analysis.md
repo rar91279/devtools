@@ -54,7 +54,7 @@ Manual "check in real Chrome" items in `backlog.md` are QA work, not features. T
 | Item (feature) | Value | Effort | Risk | Depends on | Decision | Reason |
 |---|---|---|---|---|---|---|
 | `globalThis.Aurelia.ListenerBinding` lookup (early hook) | low (correctness) | S | low | - | **adopt-next** (maintenance) | Dead path from upstream; remove with the other chores. |
-| E2E for unit-only paths: v1, `au-stopped`, Redux shim, buffer cap | med (confidence) | M | fixture variants | Aurelia 1 fixture (part) | later | Split: the non-v1 variants (stop, Redux) can ride on any change that touches them. |
+| E2E for unit-only paths: v1, `au-stopped`, Redux shim, buffer cap | med (confidence) | M | fixture variants | Aurelia 1 fixture (part) | split | The v1 part is **adopt-next** with the Aurelia 1 fixture (§5). The non-v1 variants (stop, Redux) stay later and can ride on any change that touches them. |
 | E2E tooling under bun (`webServer` uses npm) | low | S | low | - | **adopt-next** (maintenance) | Chore; fold into the maintenance sweep. |
 | Lint `e2e/` | low-med | S | may surface warnings to fix | - | **adopt-next** (maintenance) | Specs are code too; the lint gate should cover them. |
 | Tree row follows the picker pointer | low-med | S-M | a new page-to-panel hover push | - | later | Picking works; this is polish. |
@@ -64,7 +64,7 @@ Manual "check in real Chrome" items in `backlog.md` are QA work, not features. T
 | Sidebar search misses containerless and shadow-DOM components | med-high | S-M | sidebar search UX must not regress at 200px | - | **adopt-next** | A user-visible gap: the pane cannot find components the panel shows. |
 | Performance track misses the first activation of "Reload and record" | low-med | M | the prehook would patch the framework before it loads | - | later | Documented limit; patching at `document_start` is invasive. Team lead's call. |
 | Settings row order after `update-highlighting` | - | - | - | - | drop (done) | `update-highlighting` has shipped; verify once in the QA pass. |
-| No Aurelia 1 e2e fixture (perf track, overlay, others) | med | L | fixture dependencies | - | later | The single prerequisite for all Aurelia 1 items; schedule as its own change when v1 work is promoted. |
+| No Aurelia 1 e2e fixture (perf track, overlay, others) | med | M | fixture dependencies | - | **adopt-next** | Promoted: the user approved Aurelia 1 packages in the fixture's own `package.json` only. See §5. |
 | Services container popover below 400px | low | S | - | - | drop | The list is usable at 380px without it. |
 | Services tree counts with a text filter | low | M | one registration pull per container | - | later | Keep the `shortcut:`; promote if large apps complain. |
 | Store: remember the selected store | low | S | - | - | drop | Most apps have one store; the default-store fallback covers it. |
@@ -103,3 +103,16 @@ Render profiler as its own item (covered by `performance-track`), binding-update
 - A user asking for an in-panel profiler: `profiler-tab`.
 - An app with iframe-hosted Aurelia apps or child-container event aggregators: `iframe-apps`, child-container EAs.
 - `source-navigation` phase 1 verified: open-in-editor (phase 2).
+
+## 5. Aurelia 1 fixture: Project Owner decisions
+
+Decided 2026-12-03 with the Aurelia inspector. The user approved Aurelia 1 packages in the fixture only, never in the extension's `package.json`.
+
+1. **Scope.** The change `aurelia1-fixture` adds `e2e/fixtures/aurelia1-app` and e2e coverage for what the extension already claims for Aurelia 1: the "Aurelia 1 limitations" table in `docs/user-guide.md`, the `enabled-v1` popup and the "Not supported" states. A bug the new specs find is fixed in the same change, test first. Parity features (Router, Store, Services and Messaging for v1, the store-v1 UI, M10 `EventAggregator`/`BindingSignaler`) stay **later**. The fixture removes their gate, and they are triaged again after the e2e pass.
+2. **Dependencies.** One package: `aurelia-script` (1.5.x, no dependencies of its own), using `dist/aurelia_router.esm.js`, which holds the framework, templating resources, event aggregator, router and script loader in one file. No Vite and no build step: a small Bun static server serves the fixture on port 4175 as a third Playwright `webServer` entry. Components are plain ES modules with `static $resource` and an `.html` view next to them. The lockfile is normalised so that it holds no private registry URLs.
+3. **Included:** custom elements with bindables, a custom attribute with a bindable, `repeat.for`, `if.bind`, a containerless element, an `EventAggregator` publisher and subscriber, and the router with two routes (it costs no extra package). **Excluded:** `aurelia-store` (adds packages and RxJS, and the Store tab's v1 notice does not need a store), shadow DOM (rare in v1 apps, and nothing in the guide depends on it) and a production build variant (there is no build).
+4. **Copy stays as shipped.** Router, Services, Store and Messaging keep "Not supported in this version". The inspector keeps "Not available for Aurelia 1.". Timeline keeps its disabled chips and "Aurelia 1: only Navigation is recorded.". No copy unification in this change.
+5. **Containerless.** The v1 tree comes from a DOM scan, so a containerless element has no host to find. If the e2e confirms it is missing from the tree, the user guide row changes from "not marked" to "not listed". No product fix.
+6. **Console references must work from both surfaces.** The guide says `$au0` and Log to console work on v1. If the per-snapshot v1 ids (the `shortcut:` in `getComponentTreeV2`) break `$au0` after selecting in the panel tree, stamp stable v1 ids, test first.
+7. **Popup.** `enabled-v1.html` points to the Aurelia panel as well as the Elements pane, matching what ships. A small copy change with its popup spec.
+8. **Performance track.** v1 is covered by the same CDP measure read as v2: a route change on the fixture produces router entries only.
