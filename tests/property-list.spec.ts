@@ -7,6 +7,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PropertyList, convertEditedValue, applyPushedValue, CHANGED_MARK_MS } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { toProperties as stateProperties } from '@/sidebar/store-format';
 import type { Property } from '@/shared/types';
 
 const template = readFileSync(resolvePath(__dirname, '../src/sidebar/components/property-list.html'), 'utf8');
@@ -246,6 +247,19 @@ describe('PropertyList view model', () => {
 });
 
 describe('PropertyList rendering', () => {
+  it('expands prebuilt store state rows without calling the host', async () => {
+    const host = stubDebugHost();
+    const { appHost, startPromise, tearDown } = render(host, stateProperties({ todos: [{ id: 1 }, { id: 2 }] }), false);
+    await startPromise;
+    (appHost.querySelector('.disclosure') as HTMLButtonElement).click();
+    await tasksSettled();
+    expect(appHost.querySelectorAll('.property-row')).toHaveLength(3);
+    expect(host.getExpandedValue).not.toHaveBeenCalled();
+    expect(host.updateValues).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+
   function render(host: any, properties: Property[], editable = true) {
     class App {
       properties = properties;
