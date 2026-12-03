@@ -48,6 +48,18 @@
             <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
+        <button if.bind="canShowContainer"
+                type="button"
+                class="icon-btn"
+                title="Show container (Alt+S)"
+                aria-label="Show container"
+                aria-keyshortcuts="Alt+S"
+                click.trigger="showOwnContainer()">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>
+            <rect x="5.5" y="5.5" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
       </div>
       <div class="more-actions">
         <button type="button"
@@ -213,13 +225,17 @@
                 Available services
                 <span class="section-count">${availableServicesCount}</span>
               </button>
-              <div if.bind="showAvailableServices" class="services-list">
-                <div repeat.for="svc of enhancedDI.availableServices" class="service-row">
-                  <span class="dep-glyph ${svc.type}" aria-hidden="true"></span>
-                  <span class="service-name">${svc.name}</span>
-                  <span if.bind="svc.isFromAncestor" class="inherited" title="Registered on an ancestor container">inherited</span>
+              <div if.bind="showAvailableServices" class="services-list" role="list" aria-label="Available services">
+                <div repeat.for="row of serviceRows" class="service-row" role="listitem" aria-label.bind="row.ariaLabel">
+                  <span class="dep-glyph ${row.service.type}" aria-hidden="true"></span>
+                  <span class="service-name">${row.service.name}</span>
+                  <span if.bind="row.service.isFromAncestor" class="inherited" title="Registered on an ancestor container">inherited</span>
+                  <span if.bind="row.service.lifetime" class="service-lifetime" aria-hidden="true">${row.service.lifetime}</span>
+                  <span if.bind="row.service.origin" class="service-origin" aria-hidden="true">${row.service.origin}</span>
+                  <span if.bind="row.marker" class="service-marker" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
                 </div>
               </div>
+              <button if.bind="canShowContainer" type="button" class="text-btn" click.trigger="showOwnContainer()">Open in Services</button>
             </div>
           </template>
           <template else>

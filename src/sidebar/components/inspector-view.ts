@@ -5,6 +5,7 @@ import type { SidebarDebugHost } from '../sidebar-debug-host';
 import { formatExpandedValue, serializeProperties } from '../format';
 import { PREF_SECTIONS, readPref, writePref } from '../preferences';
 import {
+  AvailableService,
   ComputedPropertyInfo,
   ContainerInfo,
   DISnapshot,
@@ -123,6 +124,13 @@ function emptyErrors(): Record<LoadedSection, string | null> {
   return { lifecycle: null, computed: null, dependencies: null, route: null, slots: null, template: null };
 }
 
+export interface ServiceRowView {
+  service: AvailableService;
+  ariaLabel: string;
+  marker: string | null;
+  markerTitle: string;
+}
+
 export class InspectorView {
   @bindable component: IControllerInfo | null = null;
   @bindable attributes: IControllerInfo[] = [];
@@ -132,6 +140,7 @@ export class InspectorView {
   @bindable liveNotice: string | null = null;
   @bindable readonly = false;
   @bindable aureliaVersion: number | null = null;
+  @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   sectionErrors: Record<LoadedSection, string | null> = emptyErrors();
@@ -166,6 +175,7 @@ export class InspectorView {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !this.component) return;
     if (event.code === 'KeyE') void this.revealInElements();
     else if (event.code === 'KeyO') void this.openInSources();
+    else if (event.code === 'KeyS' && this.canShowContainer) this.showOwnContainer();
     else return;
     event.preventDefault();
   };
@@ -359,6 +369,27 @@ export class InspectorView {
 
   get hasContainerHierarchy(): boolean {
     return !!this.enhancedDI?.containerHierarchy;
+  }
+
+  get canShowContainer(): boolean {
+    return !!this.showContainer && this.nodeType === 'custom-element' && this.aureliaVersion !== 1 && !this.readonly && !!this.componentKey;
+  }
+
+  get serviceRows(): ServiceRowView[] {
+    return (this.enhancedDI?.availableServices ?? []).map((service) => {
+      const state = service.lifetime === 'singleton' ? (service.instantiated ? 'instantiated' : 'not instantiated') : null;
+      return {
+        service,
+        ariaLabel: [service.name, service.lifetime, service.origin, state].filter(Boolean).join(', '),
+        marker: state ? (service.instantiated ? '●' : '○') : null,
+        markerTitle: state ?? '',
+      };
+    });
+  }
+
+  showOwnContainer(): void {
+    const id = this.componentKey;
+    if (id && this.canShowContainer) this.showContainer!(id, this.component?.name ?? id);
   }
 
   get availableServicesCount(): number {

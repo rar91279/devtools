@@ -1,6 +1,6 @@
 import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'aurelia';
 import { SidebarDebugHost } from '../sidebar-debug-host';
-import { IControllerInfo, Property, isHookCallError } from '../../shared/types';
+import { IControllerInfo, Property, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { flattenProperties, formatForClipboard, formatValue, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
@@ -24,6 +24,7 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable owner: IControllerInfo | null = null;
   @bindable editable = false;
   @bindable copyable = true;
+  @bindable setValue: ((name: string, value: unknown) => Promise<SetPropertyResult>) | null = null;
 
   copiedProperty: Property | null = null;
   focusIndex = 0;
@@ -131,9 +132,12 @@ export class PropertyList implements ICustomElementViewModel {
     property.editError = null;
 
     const instanceId = this.owner?.instanceId;
-    if (instanceId && depth === 0 && typeof this.debugHost.setPropertyById === 'function') {
+    const setValue =
+      this.setValue ??
+      (instanceId && typeof this.debugHost.setPropertyById === 'function' ? (name: string, value: unknown) => this.debugHost.setPropertyById(instanceId, name, value) : null);
+    if (setValue && depth === 0) {
       property.isPending = true;
-      this.debugHost.setPropertyById(instanceId, property.name, converted.value).then((result) => {
+      setValue(property.name, converted.value).then((result) => {
         property.isPending = false;
         if (isHookCallError(result)) {
           property.value = previous.value;

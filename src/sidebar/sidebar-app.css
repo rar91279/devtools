@@ -926,6 +926,25 @@ inspector-view {
   font-size: 10px;
 }
 
+.service-row .service-name { flex: 0 1 auto; min-width: 0; }
+
+.service-lifetime,
+.service-origin,
+.service-marker {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--size-code);
+}
+
+.service-lifetime { margin-left: auto; }
+.inherited + .service-lifetime { margin-left: 0; }
+
+.service-origin {
+  padding: 0 3px;
+  border: 1px solid var(--divider-soft);
+  border-radius: var(--radius);
+}
+
 /* Route */
 
 .route {
