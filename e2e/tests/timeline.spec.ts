@@ -1,0 +1,199 @@
+import type { BrowserContext, Page } from '@playwright/test';
+import { test, expect } from '../helpers/extension-fixture';
+import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+
+// The flag-only cost of the patches when not recording (AC3) is a unit test: tests/hook-timeline.spec.ts, "flag-only cost".
+
+const ALL = ['events', 'event-bus', 'lifecycle', 'navigation'];
+
+async function openApp(context: BrowserContext) {
+  const app = await context.newPage();
+  await app.goto('/');
+  await waitForAureliaDetection(app);
+  await injectHook(app);
+  return app;
+}
+
+// Same bridge as panel-highlight: hook calls run on the real fixture page and pushed batches come back to the panel
+async function openBridgedPanel(context: BrowserContext, extensionId: string, width = 1280) {
+  const app = await openApp(context);
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width, height: 720 });
+  await panel.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
+    app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
+  await app.exposeFunction('__forwardBatch', (batch: { events: unknown[]; dropped: number }) =>
+    panel.evaluate((b) => (window as any).__vm?.onHookEvents(b.events, b.dropped), batch));
+  await app.evaluate(() => {
+    window.addEventListener('message', (e) => {
+      if (e.data?.source === 'aurelia-devtools-hook') void (window as any).__forwardBatch(e.data);
+    });
+    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(true);
+  });
+
+  await panel.goto(`chrome-extension://${extensionId}/panel.html`);
+  await panel.waitForSelector('panel-app', { timeout: 10000 });
+  await panel.evaluate(() => {
+    const w = window as any;
+    const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
+    const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
+    w.__vm = vm;
+    Object.assign(vm.debugHost, {
+      getComponentTreeV2: call('getComponentTreeV2'),
+      watchComponent: async () => false,
+      unwatchComponent: async () => true,
+      revealInElements: async () => true,
+      highlight: async () => true,
+      configureTimeline: call('configureTimeline'),
+      getTimeline: call('getTimeline'),
+      clearTimeline: call('clearTimeline'),
+      selectComponentByKey: async () => undefined,
+    });
+    vm.detectionState = 'detected';
+  });
+  await panel.waitForSelector('timeline-tab', { state: 'attached' });
+  // Below 480px the tab bar collapses into a menu, so the tab is selected through the view model
+  await panel.evaluate(() => ((window as any).__vm.activeTab = 'timeline'));
+  return { app, panel };
+}
+
+// Clicks in the page itself: Playwright clicks on a background page wait for frames that never come
+const clickIncrement = (app: Page, times = 1) =>
+  app.evaluate((n) => {
+    const button = document.querySelector('counter button.increment') as HTMLButtonElement;
+    for (let i = 0; i < n; i++) button.click();
+  }, times);
+
+const timelinePanel = (panel: Page) => panel.locator('#panel-timeline');
+const rows = (app: Page): Promise<any[]> => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows);
+
+test.describe('Timeline tab', () => {
+  test('AC1: record, clear, filter and the four layer toggles are reachable by role', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    await expect(tab.getByRole('button', { name: 'Start recording' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
+    await expect(tab.getByRole('searchbox', { name: 'Filter events' })).toBeVisible();
+    const layers = tab.getByRole('toolbar', { name: 'Layers' });
+    for (const name of ['Events', 'Event bus', 'Lifecycle', 'Navigation']) {
+      await expect(layers.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    }
+    await expect(tab.locator('.timeline-count')).toHaveText('0/500');
+    await app.close();
+    await panel.close();
+  });
+
+  test('AC2: a counter click is recorded with its component on the production build', async ({ context }) => {
+    const app = await openApp(context);
+    await app.evaluate((layers) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers, bufferSize: 500 }), ALL);
+    await app.locator('counter button.increment').first().click();
+
+    await expect.poll(async () => (await rows(app)).some((r) => r.layer === 'events' && r.title === 'click' && r.componentName === 'counter')).toBe(true);
+    const all = await rows(app);
+    const click = all.find((r) => r.layer === 'events' && r.title === 'click')!;
+    expect(click.detail.target).toBe('button.increment');
+    const ids = await app.evaluate(() => {
+      const h = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const out: string[] = [];
+      const visit = (nodes: any[]) => nodes.forEach((n) => (out.push(n.componentId), visit(n.children)));
+      visit(h.getComponentTreeV2().apps);
+      return out;
+    });
+    expect(ids).toContain(click.componentId);
+    expect(all.some((r) => r.layer === 'event-bus' && r.title === 'counter:changed')).toBe(true);
+    await app.close();
+  });
+
+  test('AC2: the panel row shows the click, its detail and links to the component', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await expect(tab.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
+    await clickIncrement(app);
+
+    const option = tab.getByRole('option', { name: /Events, click, counter$/ }).first();
+    await expect(option).toBeVisible();
+    await option.click();
+    const detail = tab.getByRole('region', { name: 'Event detail' });
+    await expect(detail).toContainText('type');
+    await expect(detail).toContainText('button.increment');
+    await expect(detail).toContainText('isTrusted');
+
+    await detail.getByRole('button', { name: '<counter>' }).click();
+    await expect(panel.getByRole('tab', { name: 'Components' })).toHaveAttribute('aria-selected', 'true');
+    const treeitem = panel.getByRole('treeitem', { name: /counter/ }).first();
+    await expect(treeitem).toHaveAttribute('aria-selected', 'true');
+    await expect(treeitem).toBeFocused();
+    await app.close();
+    await panel.close();
+  });
+
+  test('AC3: patches reach prototypes through instances, not globals', async ({ context }) => {
+    const app = await openApp(context);
+    await app.evaluate((layers) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers }), ALL);
+    expect(await app.evaluate(() => (window as any).ListenerBinding)).toBeUndefined();
+    expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString())).toContain('[native code]');
+    await app.close();
+  });
+
+  test('AC4: the hook buffer keeps the newest 50 events', async ({ context }) => {
+    const app = await openApp(context);
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['events'], bufferSize: 50 }));
+    const button = app.locator('counter button.increment').first();
+    for (let i = 0; i < 60; i++) await button.click();
+    const snapshot = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline());
+    expect(snapshot.rows).toHaveLength(50);
+    expect(snapshot.dropped).toBeGreaterThan(0);
+    await app.close();
+  });
+
+  test('AC4: the panel caps its list and shows the dropped banner', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    await panel.evaluate(() => (window as any).__vm.applySetting('bufferSize', 50));
+    const tab = timelinePanel(panel);
+    await tab.getByRole('toolbar', { name: 'Layers' }).getByRole('button', { name: 'Event bus', exact: true }).click();
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await clickIncrement(app, 60);
+    await expect(tab.locator('.timeline-count')).toHaveText('50/50');
+    await expect(tab.getByText(/older events dropped \(buffer 50\)\./)).toBeVisible();
+    await expect(tab.getByRole('button', { name: 'Change buffer size' })).toBeVisible();
+    await app.close();
+    await panel.close();
+  });
+
+  test('lifecycle: adding a user records an activate row with a duration', async ({ context }) => {
+    const app = await openApp(context);
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['lifecycle'] }));
+    await app.getByRole('button', { name: 'Add User' }).click();
+    await expect
+      .poll(async () => (await rows(app)).find((r) => r.title === 'activate' && r.componentName === 'user-card')?.duration)
+      .toEqual(expect.any(Number));
+    await app.close();
+  });
+
+  for (const width of [600, 380]) {
+    test(`narrow layout at ${width}px has no horizontal scroll`, async ({ context, extensionId }) => {
+      const { app, panel } = await openBridgedPanel(context, extensionId, width);
+      const tab = timelinePanel(panel);
+      await tab.getByRole('button', { name: 'Start recording' }).click();
+      await clickIncrement(app);
+      const option = tab.getByRole('option', { name: /Events, click, counter$/ }).first();
+      await expect(option).toBeVisible();
+      await option.click();
+
+      const list = await tab.locator('.timeline-list').boundingBox();
+      const detail = await tab.getByRole('region', { name: 'Event detail' }).boundingBox();
+      expect(detail!.y).toBeGreaterThanOrEqual(list!.y + list!.height - 1);
+      if (width === 380) {
+        await expect(option.locator('.timeline-component')).toBeHidden();
+        const time = option.locator('.timeline-time');
+        const full = await time.getAttribute('title');
+        await expect(option.locator('.timeline-time-short')).toHaveText(full!.slice(6));
+        await expect(option.locator('.timeline-time-full')).toBeHidden();
+      }
+      const overflow = await tab.locator('.timeline-tab').evaluate((el) => el.scrollWidth <= el.clientWidth);
+      expect(overflow).toBe(true);
+      await app.close();
+      await panel.close();
+    });
+  }
+});
