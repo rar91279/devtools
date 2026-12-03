@@ -23,6 +23,21 @@ describe('background action updates', () => {
     expect(chrome.action.setPopup).toHaveBeenCalledWith({ tabId: 42, popup: 'popups/enabled-v2.html' });
   });
 
+  it('tells the inspected tab when its DevTools page port closes', () => {
+    const port = { name: 'au-devtools-page:42', onDisconnect: ChromeTest.mkEvent() };
+    ChromeTest.triggerConnect(port);
+    expect((chrome as any).tabs.sendMessage).not.toHaveBeenCalled();
+    port.onDisconnect._trigger();
+    expect((chrome as any).tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'au-devtools:devtools-closed' }, expect.any(Function));
+  });
+
+  it('ignores other ports', () => {
+    const port = { name: 'content-connection', onDisconnect: ChromeTest.mkEvent() };
+    ChromeTest.triggerConnect(port);
+    port.onDisconnect._trigger();
+    expect((chrome as any).tabs.sendMessage).not.toHaveBeenCalled();
+  });
+
   it('does nothing when no sender.tab or not detected', () => {
     ChromeTest.triggerRuntimeMessage({ aureliaDetected: false, version: 2 }, {});
     expect(chrome.action.setIcon).not.toHaveBeenCalled();

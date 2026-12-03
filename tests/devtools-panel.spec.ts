@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
 import './setup';
 import { importFresh } from './helpers';
 
@@ -159,5 +159,120 @@ describe('devtools page: streaming follows visibility', () => {
     const sourceAt = expressions.indexOf('HOOK_SOURCE');
     expect(sourceAt).toBeGreaterThan(-1);
     expect(expressions.slice(sourceAt + 1).some((e: string) => e.includes('setStreaming(true)'))).toBe(true);
+  });
+});
+
+describe('devtools page: preferences applied to the hook', () => {
+  let original: unknown;
+  let originalFetch: typeof fetch;
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+    originalFetch = globalThis.fetch;
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    (globalThis as any).chrome = original;
+    globalThis.fetch = originalFetch;
+    localStorage.clear();
+  });
+
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const trackCalls = (chrome: any) =>
+    chrome.devtools.inspectedWindow.eval.mock.calls
+      .map((call: unknown[]) => String(call[0]).match(/configurePerformanceTrack\((\{[^)]*\})\)/)?.[1])
+      .filter(Boolean);
+
+  function withHookInstall(chrome: any, evalResult: (expression: string) => [unknown, unknown?] = () => [undefined]) {
+    globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
+    const state = { installed: false };
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown, e?: unknown) => void) => {
+      if (expression.includes('__au_devtools_installed__')) callback?.(state.installed);
+      else if (expression === 'HOOK_SOURCE') {
+        state.installed = true;
+        callback?.(undefined);
+      } else callback?.(...evalResult(expression));
+    });
+    return state;
+  }
+
+  function withPort(chrome: any) {
+    const ports: any[] = [];
+    chrome.runtime.connect = mock((info: { name: string }) => {
+      const listeners: Array<() => void> = [];
+      const port = { name: info.name, onDisconnect: { addListener: (fn: () => void) => listeners.push(fn) }, disconnect: () => listeners.forEach((fn) => fn()) };
+      ports.push(port);
+      return port;
+    });
+    return ports;
+  }
+
+  it('applies the stored flag once per hook install, also after navigation with no surface open', async () => {
+    localStorage.setItem('au-devtools.performanceTrack', 'true');
+    const { chrome } = installChrome();
+    withPort(chrome);
+    const state = withHookInstall(chrome);
+    await importFresh('@/devtools/devtools');
+    await tick();
+    expect(trackCalls(chrome)).toEqual(['{"enabled":true}']);
+
+    state.installed = false;
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    chrome.devtools.network.onNavigated.fire('http://x/');
+    await tick();
+    expect(trackCalls(chrome)).toEqual(['{"enabled":true}']);
+  });
+
+  it('sends enabled false when the pref is off', async () => {
+    const { chrome } = installChrome();
+    withPort(chrome);
+    withHookInstall(chrome);
+    await importFresh('@/devtools/devtools');
+    await tick();
+    expect(trackCalls(chrome)).toEqual(['{"enabled":false}']);
+  });
+
+  it('applies a storage change for the key', async () => {
+    const { chrome } = installChrome();
+    withPort(chrome);
+    withHookInstall(chrome);
+    // Earlier imports of the module keep their window listeners, so take this import's listener directly
+    let onStorage: (event: StorageEvent) => void = () => undefined;
+    const add = spyOn(window, 'addEventListener').mockImplementation(((type: string, fn: any) => {
+      if (type === 'storage') onStorage = fn;
+    }) as any);
+    await importFresh('@/devtools/devtools');
+    add.mockRestore();
+    await tick();
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    onStorage(new StorageEvent('storage', { key: 'au-devtools.performanceTrack', newValue: 'false' }));
+    onStorage(new StorageEvent('storage', { key: 'au-devtools.theme', newValue: 'dark' }));
+    expect(trackCalls(chrome)).toEqual(['{"enabled":false}']);
+  });
+
+  it('ignores a failing evaluation and keeps the pref', async () => {
+    localStorage.setItem('au-devtools.performanceTrack', 'true');
+    const { chrome } = installChrome();
+    withPort(chrome);
+    withHookInstall(chrome, () => [undefined, { isException: true, value: 'boom' }]);
+    await importFresh('@/devtools/devtools');
+    await tick();
+    expect(trackCalls(chrome)).toEqual(['{"enabled":true}']);
+    expect(localStorage.getItem('au-devtools.performanceTrack')).toBe('true');
+  });
+
+  it('opens a lifetime port for the inspected tab and re-applies the prefs after it reconnects', async () => {
+    localStorage.setItem('au-devtools.performanceTrack', 'true');
+    const { chrome } = installChrome();
+    const ports = withPort(chrome);
+    withHookInstall(chrome);
+    await importFresh('@/devtools/devtools');
+    await tick();
+    expect(ports.map((p) => p.name)).toEqual(['au-devtools-page:7']);
+    chrome.devtools.inspectedWindow.eval.mockClear();
+    ports[0].disconnect();
+    expect(ports.map((p) => p.name)).toEqual(['au-devtools-page:7', 'au-devtools-page:7']);
+    expect(trackCalls(chrome)).toEqual(['{"enabled":true}']);
   });
 });

@@ -96,6 +96,30 @@ describe('performance track on the hook', () => {
     expect(hook.configurePerformanceTrack({ enabled: false })).toEqual({ enabled: false, version: 2 });
   });
 
+  it('turns the track off when DevTools closes and emits nothing afterwards', async () => {
+    const { ea, app } = v2App();
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [app], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    hook.configurePerformanceTrack({ enabled: true });
+    const closed = { source: 'aurelia-devtools-content', type: 'devtools-closed' };
+    window.dispatchEvent(new MessageEvent('message', { data: closed, source: {} as any }));
+    expect(hook.configurePerformanceTrack()).toMatchObject({ enabled: true });
+    window.dispatchEvent(new MessageEvent('message', { data: closed, source: window }));
+    expect(hook.configurePerformanceTrack()).toEqual({ enabled: false, version: 2 });
+    const measure = performance.measure;
+    let calls = 0;
+    (performance as any).measure = () => {
+      calls++;
+    };
+    try {
+      ea.publish('counter:changed', { value: 1 });
+    } finally {
+      (performance as any).measure = measure;
+    }
+    expect(calls).toBe(0);
+  });
+
   it('applies a flag set before the app starts once au-started fires', async () => {
     const pre = prehook();
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = pre;

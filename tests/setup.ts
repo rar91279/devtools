@@ -34,6 +34,7 @@ const mkEvent = () => {
 const onMessage = mkEvent();
 const onSelectionChanged = mkEvent();
 const onNavigated = mkEvent();
+const onConnect = mkEvent();
 
 const inspectedWindowEval = mock();
 
@@ -41,6 +42,7 @@ const createChromeMock = () => ({
   runtime: {
     id: 'test-extension-id',
     onMessage,
+    onConnect,
     sendMessage: mock(),
     connect: mock(() => ({ postMessage: mock(), onMessage: mkEvent(), disconnect: mock() }))
   },
@@ -58,6 +60,9 @@ const createChromeMock = () => ({
     network: {
       onNavigated
     }
+  },
+  tabs: {
+    sendMessage: mock()
   },
   action: {
     setIcon: mock(),
@@ -77,6 +82,8 @@ export const ChromeTest = {
   },
   triggerSelectionChanged: () => onSelectionChanged._trigger(),
   triggerNavigated: (url: string = 'http://localhost/') => onNavigated._trigger(url),
+  triggerConnect: (port: any) => onConnect._trigger(port),
+  mkEvent,
   setEvalImplementation: (impl: (expression: string, callback: (result: any, exception?: any) => void) => void) => {
     if ((global as any).chrome?.devtools?.inspectedWindow?.eval) {
       (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(impl);
@@ -99,6 +106,7 @@ export const ChromeTest = {
     onMessage._clear();
     onSelectionChanged._clear();
     onNavigated._clear();
+    onConnect._clear();
     if ((global as any).chrome?.devtools?.inspectedWindow?.eval?.mockReset) {
       (global as any).chrome.devtools.inspectedWindow.eval.mockReset();
     }

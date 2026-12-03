@@ -40,6 +40,15 @@ describe('contentscript hook batch forwarder', () => {
     expect(sent()).toEqual([]);
   });
 
+  it('relays the DevTools-closed message to the page', async () => {
+    const { ChromeTest } = await import('./setup');
+    const post = spyOn(window, 'postMessage').mockImplementation((() => undefined) as any);
+    ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:devtools-closed' }, {});
+    ChromeTest.triggerRuntimeMessage({ type: 'something-else' }, {});
+    expect(post.mock.calls as unknown[]).toEqual([[{ source: 'aurelia-devtools-content', type: 'devtools-closed' }, '*']]);
+    post.mockRestore();
+  });
+
   it('keeps the aurelia-devtools CustomEvent forwarders', () => {
     listeners['aurelia-devtools:tree-change']({ detail: { a: 1 } });
 
