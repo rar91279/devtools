@@ -123,6 +123,7 @@ describe('ComponentSearch combobox (rendered)', () => {
         { key: 'aui-2', name: 'user-card', type: 'custom-element' },
       ]),
       selectComponentByKey: mock(),
+      highlight: mock().mockResolvedValue(true),
     };
     const { appHost, startPromise, tearDown } = createFixture('<component-search></component-search>', class {}, [
       element,
