@@ -701,7 +701,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 
 | Feature | Aurelia 1 |
 | --- | --- |
-| Component tree | Built from a DOM scan. Containerless components are not listed, and shadow-DOM components are not marked. |
+| Component tree | Built from a DOM scan, with the app root (for example the `app` component on `<body>`) as the top row. Containerless components are not listed, and shadow-DOM components are not marked. |
 | Highlight, picker, Reveal in Elements | Custom elements with a host element only. |
 | Open in Sources | Not available. |
 | Live values | No push updates; the inspector polls every 500 ms. |

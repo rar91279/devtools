@@ -63,6 +63,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return controller.host || controller.element || (controller.view && controller.view.firstChild) || null;
   }
 
+  // A v1 app root has no `au` on its host; its controller is `host.aurelia.root`
+  const v1Refs = (element) => element.au ?? (element.aurelia?.root?.behavior ? { controller: element.aurelia.root } : undefined);
+
   function getControllerByInstanceId(instanceId) {
     if (!instanceId) return null;
     const ref = instanceRegistry.get(instanceId);
@@ -199,6 +202,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (track.on) stores.attachAll();
   };
   document.addEventListener('au-started', applyPerformanceTrack, true);
+  document.addEventListener('aurelia-composed', applyPerformanceTrack, true);
   document.addEventListener('au-started', () => updates.onTreeChanged(), true);
   window.addEventListener('message', (event: MessageEvent) => {
     const data = event.data as Partial<ContentToPageMessage> | null;
@@ -372,8 +376,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       let customAttributes = [];
 
       try {
-        while (!customElement && element !== document.body) {
-          if (!element) return;
+        while (!customElement && element) {
 
           // Try Aurelia v2 first
           const auV2 = element["$au"];
@@ -408,7 +411,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           }
           // Try Aurelia v1
           else {
-            const auV1 = (element as any).au;
+            const auV1 = v1Refs(element);
             if (auV1) {
               if (auV1.controller) {
                 customElement = auV1.controller;
@@ -433,8 +436,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             }
           }
 
+          if (!traverse || element === document.body) break;
           element = element.parentElement;
-          if (!traverse) break;
         }
       } catch {
         // Silent error handling
@@ -588,7 +591,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           }
 
           // Check Aurelia v1
-          const auV1 = (element as any).au;
+          const auV1 = v1Refs(element);
           if (auV1 && auV1.controller) {
             controller = auV1.controller;
             view = controller.view;
@@ -720,7 +723,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         }
         // Try Aurelia v1
         else {
-          const auV1 = (element as any).au;
+          const auV1 = v1Refs(element);
           if (auV1) {
             // Check custom element
             if (auV1.controller && componentInfo.customElementInfo) {
@@ -945,7 +948,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         }
       }
 
-      const auV1 = (element as any).au;
+      const auV1 = v1Refs(element);
       if (auV1) {
         if (auV1.controller) {
           const ctrl = auV1.controller;

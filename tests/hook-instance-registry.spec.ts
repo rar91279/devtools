@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, jest, spyOn } from 'bun:test';
 import { install } from '@/hook/install';
 
 type Hooks = ReturnType<typeof install>['hooks'];
@@ -132,6 +132,21 @@ describe('hook instance registry', () => {
     expect(new Set(keys).size).toBe(2);
     keys.forEach((key: string) => expect(key).toMatch(/^aui-\d+$/));
   });
+
+  it('puts a v1 app hosted on body at the root of the component tree', () => {
+    (document.body as any).aurelia = { root: { behavior: { elementName: 'app', properties: [] }, viewModel: {}, view: {} } };
+    const card = document.createElement('v1-card');
+    (card as any).au = { controller: { behavior: { elementName: 'v1-card', properties: [] }, viewModel: {}, view: {} } };
+    document.body.appendChild(card);
+
+    try {
+      const tree = hooks.getComponentTree();
+      expect(tree.map((node: any) => node.customElementInfo?.name)).toEqual(['app']);
+      expect(tree[0].children.map((node: any) => node.customElementInfo?.name)).toEqual(['v1-card']);
+    } finally {
+      delete (document.body as any).aurelia;
+    }
+  });
 });
 
 describe('hook timeline surface', () => {
@@ -145,5 +160,23 @@ describe('hook timeline surface', () => {
     expect(EventTarget.prototype.addEventListener).toBe(addEventListener);
     expect((EventTarget.prototype as any).__auDevtoolsPatched).toBeUndefined();
     expect(hooks.configureTimeline()).toEqual({ recording: false, layers: ['events', 'event-bus', 'lifecycle', 'navigation'], bufferSize: 500 });
+  });
+
+  it('installs the v1 navigation patch when an Aurelia 1 app composes after the track was turned on', () => {
+    const hooks = install(undefined as any).hooks as any;
+    const measure = spyOn(performance, 'measure').mockImplementation(() => undefined as any);
+    try {
+      expect(hooks.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: null });
+      (document.body as any).aurelia = { root: {} };
+      document.dispatchEvent(new CustomEvent('aurelia-composed', { bubbles: true }));
+      history.pushState({}, '', '/v1-composed');
+      const tracks = measure.mock.calls.map((call: any[]) => call[1]?.detail?.devtools?.track);
+      expect(tracks).toContain('Router');
+    } finally {
+      hooks.configurePerformanceTrack({ enabled: false });
+      measure.mockRestore();
+      delete (document.body as any).aurelia;
+      history.replaceState({}, '', '/');
+    }
   });
 });
