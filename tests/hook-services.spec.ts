@@ -1,0 +1,367 @@
+import { describe, it, expect, spyOn } from 'bun:test';
+import { FRAMEWORK_NAMES } from '@/hook/framework-names';
+import { createServices } from '@/hook/services';
+import { listRegistrations, resolverInstance } from '@/hook/di';
+import { walkControllers } from '@/hook/tree';
+import type { AppRecord } from '@/hook/apps';
+
+const iface = (friendlyName: string) => Object.assign(function Interface() {}, { $isInterface: true, friendlyName });
+const IContainer = iface('IContainer');
+const IEventAggregator = iface('IEventAggregator');
+const IAppConfig = iface('IAppConfig');
+const INode = iface('INode');
+const IController = iface('IController');
+const IPlatform = iface('IPlatform');
+const IAuth = iface('IAuth');
+
+// Stands in for Aurelia's Resolver after production mangling: class name and private fields renamed, _state reserved
+class Be {
+  _resolving = false;
+  constructor(strategy: number, public _state: unknown, extra: Record<string, unknown> = {}, mangled = false) {
+    Object.assign(this, mangled ? { $: strategy } : { _strategy: strategy }, extra);
+  }
+  get $isResolver() {
+    return true;
+  }
+}
+const resolver = (strategy: number, state: unknown, extra?: Record<string, unknown>) => new Be(strategy, state, extra);
+const mangled = (strategy: number, state: unknown, extra?: Record<string, unknown>) => new Be(strategy, state, extra, true);
+
+class InstanceProvider {
+  $isResolver = true;
+  _instance = {};
+}
+
+class AuthService {
+  loggedIn = false;
+}
+class ApiClient {}
+class ScopedCounter {}
+
+function container(entries: Array<[unknown, unknown]>, parent: any = null) {
+  const c: any = { parent };
+  c.u = new Map<unknown, unknown>([[IContainer, { $isResolver: true }], ...entries]);
+  return c;
+}
+
+let constructed = 0;
+const countingFactory = { Type: AuthService, construct: () => (constructed++, new AuthService()) };
+
+function element(name: string, own: any, children: any[] = [], parentContainer?: any) {
+  const c: any = { vmKind: 'customElement', definition: { name }, container: own, children, isActive: true, parent: null };
+  for (const child of children) child.parent = c;
+  if (parentContainer && own) own.parent = parentContainer;
+  return c;
+}
+
+function setup(records: (ids: Map<any, string>) => AppRecord[]) {
+  const ids = new Map<any, string>();
+  let next = 0;
+  const getInstanceId = (c: any) => ids.get(c) ?? (ids.set(c, `aui-${++next}`), ids.get(c)!);
+  const recs = records(ids);
+  const services = createServices({
+    getAppRecords: () => recs,
+    walkControllers,
+    getInstanceId,
+    getControllerByInstanceId: (id: string) => [...ids].find(([, v]) => v === id)?.[0] ?? null,
+    toProperties: (value: any) => Object.keys(value).map((name) => ({ name, value: value[name], type: typeof value[name] })),
+    di: { listRegistrations, resolverInstance },
+  });
+  return { services, getInstanceId, records: recs };
+}
+
+const record = (root: any, controller: any = null, version: 1 | 2 = 2): AppRecord =>
+  ({ aurelia: { root: { controller } }, container: root, host: null, version }) as AppRecord;
+
+describe('framework name list', () => {
+  it('covers Aurelia interfaces and classes and nothing from the app', () => {
+    for (const name of ['IEventAggregator', 'IRouter', 'IContainer', 'EventAggregator']) expect(FRAMEWORK_NAMES.has(name)).toBe(true);
+    expect(FRAMEWORK_NAMES.has('AuthService')).toBe(false);
+  });
+
+  it('is sorted without duplicates', () => {
+    const names = [...FRAMEWORK_NAMES];
+    expect(names).toEqual([...new Set(names)].sort());
+  });
+});
+
+describe('services: registration rows', () => {
+  const root = container([
+    [AuthService, resolver(1, AuthService)],
+    [ApiClient, resolver(2, ApiClient)],
+    [IAppConfig, resolver(0, { apiUrl: '/api' })],
+    [IEventAggregator, resolver(1, class EventAggregator {})],
+    ['au:resource:custom-element:counter', resolver(2, class Counter {})],
+    ['au:annotation:x', resolver(0, 1)],
+    [Symbol('token'), resolver(0, 'x')],
+  ]);
+  const { services } = setup(() => [record(root)]);
+  const rows = () => services.listRegistrations('root:0') as any[];
+  const row = (name: string) => rows().find((r) => r.name === name);
+
+  it('names keys and their kinds', () => {
+    expect(row('AuthService')).toMatchObject({ keyKind: 'class', lifetime: 'singleton', origin: 'app' });
+    expect(row('ApiClient')).toMatchObject({ keyKind: 'class', lifetime: 'transient' });
+    expect(row('IAppConfig')).toMatchObject({ keyKind: 'interface', lifetime: 'instance' });
+    expect(row('au:resource:custom-element:counter')).toMatchObject({ keyKind: 'string' });
+    expect(row('Symbol(token)')).toMatchObject({ keyKind: 'other' });
+  });
+
+  it('classifies origins', () => {
+    expect(row('IEventAggregator')!.origin).toBe('framework');
+    expect(row('au:resource:custom-element:counter')!.origin).toBe('resource');
+    expect(row('au:annotation:x')!.origin).toBe('framework');
+    expect(row('AuthService')!.origin).toBe('app');
+  });
+
+  it('classifies a class aliased to a resource key as a resource', () => {
+    class Counter {}
+    const c = container([[Counter, resolver(5, 'au:resource:custom-element:counter')]]);
+    const { services: s } = setup(() => [record(c)]);
+    expect((s.listRegistrations('root:0') as any[])[1]).toMatchObject({ name: 'Counter', origin: 'resource', lifetime: 'alias' });
+  });
+
+  it('gives minified classes the origin of the framework or resource key aliasing them', () => {
+    class Kf {}
+    class Gf {}
+    const c = container([
+      ['au:resource:binding-behavior:debounce', resolver(5, Kf)],
+      [Kf, resolver(1, Kf)],
+      [iface('ITemplateCompiler'), resolver(5, Gf)],
+      [Gf, resolver(1, Gf)],
+    ]);
+    const { services: s } = setup(() => [record(c)]);
+    const origins = (s.listRegistrations('root:0') as any[]).map((r) => [r.name, r.origin]);
+    expect(origins).toContainEqual(['Kf', 'resource']);
+    expect(origins).toContainEqual(['Gf', 'framework']);
+  });
+
+  it('gives classes the origin of the framework row they implement or share an instance with', () => {
+    class Cl {}
+    class Do {}
+    const aurelia = new Do();
+    const c = container([
+      [iface('IAttributeParser'), resolver(1, Cl)],
+      [Cl, resolver(1, Cl)],
+      [iface('IAurelia'), resolver(0, aurelia)],
+      [Do, resolver(0, aurelia)],
+      [AuthService, resolver(1, AuthService)],
+    ]);
+    const { services: s } = setup(() => [record(c)]);
+    const origins = Object.fromEntries((s.listRegistrations('root:0') as any[]).map((r) => [r.name, r.origin]));
+    expect(origins).toMatchObject({ Cl: 'framework', Do: 'framework', AuthService: 'app' });
+  });
+
+  it('treats non-Resolver registrations such as InstanceProvider as framework', () => {
+    class Counter {}
+    const c = container([[Counter, new InstanceProvider()], [HTMLElement, new InstanceProvider()]]);
+    const { services: s } = setup(() => [record(c)]);
+    expect((s.listRegistrations('root:0') as any[]).map((r) => r.origin)).toEqual(['framework', 'framework', 'framework']);
+  });
+
+  it('suffixes duplicate names in map order', () => {
+    const c = container([[iface('IDup'), resolver(0, 1)], [iface('IDup'), resolver(0, 2)], [iface('IDup'), resolver(0, 3)]]);
+    const { services: s } = setup(() => [record(c)]);
+    expect((s.listRegistrations('root:0') as any[]).map((r) => r.name)).toEqual(['IContainer', 'IDup', 'IDup#2', 'IDup#3']);
+  });
+
+  it('lists own registrations only', () => {
+    const child = container([[ScopedCounter, resolver(1, ScopedCounter)]], root);
+    const ce = element('service-scope', child);
+    const { services: s, getInstanceId } = setup(() => [record(root, element('app', container([]), [ce], root))]);
+    expect((s.listRegistrations(getInstanceId(ce)) as any[]).map((r) => r.name)).toEqual(['IContainer', 'ScopedCounter']);
+  });
+
+  it('returns container-not-found for an unknown id', () => {
+    expect(services.listRegistrations('aui-999')).toEqual({ error: 'container-not-found' });
+    expect(services.listRegistrations('root:7')).toEqual({ error: 'container-not-found' });
+  });
+
+  it('returns { error } when reading the map throws', () => {
+    const c: any = { parent: null };
+    Object.defineProperty(c, 'boom', { enumerable: true, get: () => { throw new Error('kaboom'); } });
+    const { services: s } = setup(() => [record(c)]);
+    expect(s.listRegistrations('root:0')).toEqual({ error: 'kaboom' });
+  });
+});
+
+describe('services: lifetime and instantiation', () => {
+  const lifetimes = ['instance', 'singleton', 'transient', 'callback', 'array', 'alias'];
+  const stateFor = (s: number) => (s === 4 ? [{}, {}, {}] : s === 5 ? IAuth : s === 1 ? AuthService : {});
+
+  for (const make of [resolver, mangled]) {
+    it(`maps strategies 0..5 (${make === resolver ? '_strategy' : 'mangled'})`, () => {
+      const c = container(lifetimes.map((_, s) => [iface(`IS${s}`), make(s, stateFor(s))]));
+      const { services } = setup(() => [record(c)]);
+      const rows = (services.listRegistrations('root:0') as any[]).slice(1);
+      expect(rows.map((r) => r.lifetime)).toEqual(lifetimes);
+      expect(rows.map((r) => r.instantiated)).toEqual([true, false, null, null, null, null]);
+      expect(rows[4].count).toBe(3);
+      expect(rows[5].aliasOf).toBe('IAuth');
+    });
+  }
+
+  it('reports unknown for other resolver classes and ambiguous strategies', () => {
+    const c = container([
+      [INode, new InstanceProvider()],
+      [IController, mangled(2, {}, { q: 3 })],
+    ]);
+    const { services } = setup(() => [record(c)]);
+    const rows = (services.listRegistrations('root:0') as any[]).slice(1);
+    expect(rows.map((r) => [r.lifetime, r.instantiated])).toEqual([['unknown', null], ['unknown', null]]);
+  });
+
+  it('reads a resolved singleton as singleton/instantiated and a registered instance as instance', () => {
+    const c = container([
+      [AuthService, mangled(0, new AuthService(), { c: countingFactory })],
+      [IAppConfig, mangled(0, { apiUrl: '/api' }, { c: null })],
+    ]);
+    const { services } = setup(() => [record(c)]);
+    const rows = (services.listRegistrations('root:0') as any[]).slice(1);
+    expect(rows.map((r) => [r.lifetime, r.instantiated])).toEqual([['singleton', true], ['instance', true]]);
+  });
+
+  it('never constructs a service while listing or reading state', () => {
+    constructed = 0;
+    const c = container([[AuthService, resolver(1, AuthService, { _cachedFactory: null, factory: countingFactory })]]);
+    (c as any).get = () => { throw new Error('container.get called'); };
+    const { services } = setup(() => [record(c)]);
+    services.listContainers();
+    expect((services.listRegistrations('root:0') as any[])[1].instantiated).toBe(false);
+    expect(services.getServiceState('root:0', 'AuthService')).toEqual({ error: 'not-instantiated' });
+    expect(constructed).toBe(0);
+  });
+});
+
+describe('services: containers', () => {
+  const appRegs = () => container([[AuthService, resolver(1, AuthService)], [ApiClient, resolver(2, ApiClient)]]);
+
+  it('lists roots per v2 app, skipping v1 records but keeping the index', () => {
+    const { services } = setup(() => [record(appRegs()), record(null, null, 1), record(appRegs())]);
+    const list = services.listContainers() as any[];
+    expect(list.map((c) => [c.containerId, c.label, c.parentId, c.componentId])).toEqual([
+      ['root:0', 'Root container', null, null],
+      ['root:2', 'Root container (app 3)', null, null],
+    ]);
+  });
+
+  it('returns an empty list for Aurelia 1 only', () => {
+    const { services } = setup(() => [record(null, null, 1)]);
+    expect(services.listContainers()).toEqual([]);
+  });
+
+  it('counts own registrations per origin', () => {
+    const c = container([
+      [AuthService, resolver(1, AuthService)],
+      [ApiClient, resolver(2, ApiClient)],
+      ['au:resource:custom-element:counter', resolver(2, {})],
+      [IEventAggregator, resolver(1, {})],
+      [INode, new InstanceProvider()],
+      [IController, new InstanceProvider()],
+      [IPlatform, resolver(0, {})],
+    ]);
+    const { services } = setup(() => [record(c)]);
+    expect((services.listContainers() as any[])[0].ownCount).toEqual({ app: 2, framework: 5, resource: 1 });
+  });
+
+  it('lists component containers with app or resource registrations, nested by ancestry', () => {
+    const root = appRegs();
+    const fwOnly = () => container([[INode, new InstanceProvider()], [IController, new InstanceProvider()]]);
+    const b = element('inner-scope', container([[ScopedCounter, resolver(1, ScopedCounter)]]));
+    const between = element('plain', fwOnly(), [b]);
+    const a = element('outer-scope', container([['au:resource:custom-element:x', resolver(2, {})]]), [between]);
+    const app = element('app', fwOnly(), [a]);
+    const { services, getInstanceId } = setup(() => [record(root, app)]);
+    const list = services.listContainers() as any[];
+    expect(list.map((c) => [c.label, c.parentId])).toEqual([
+      ['Root container', null],
+      ['outer-scope', 'root:0'],
+      ['inner-scope', getInstanceId(a)],
+    ]);
+    expect(list[2]).toMatchObject({ containerId: getInstanceId(b), componentId: getInstanceId(b) });
+    expect(list.some((c) => c.label === 'plain' || c.label === 'app')).toBe(false);
+  });
+
+  it('does not list a component whose only resource is its own definition key', () => {
+    const counter = element('counter', container([[INode, new InstanceProvider()], ['au:resource:custom-element:counter', resolver(1, {})]]));
+    counter.definition.key = 'au:resource:custom-element:counter';
+    const { services } = setup(() => [record(appRegs(), element('app', container([]), [counter]))]);
+    expect((services.listContainers() as any[]).map((c) => c.label)).toEqual(['Root container']);
+  });
+
+  it('finds the own container or the nearest listed ancestor', () => {
+    const root = appRegs();
+    const leaf = element('leaf', container([[INode, new InstanceProvider()]]));
+    const scope = element('service-scope', container([[ScopedCounter, resolver(1, ScopedCounter)]]), [leaf]);
+    const other = element('other', container([[INode, new InstanceProvider()]]));
+    const app = element('app', container([]), [scope, other]);
+    const { services, getInstanceId } = setup(() => [record(root, app)]);
+    expect(services.findContainerId(getInstanceId(scope))).toEqual({ containerId: getInstanceId(scope), own: true });
+    expect(services.findContainerId(getInstanceId(leaf))).toEqual({ containerId: getInstanceId(scope), own: false });
+    expect(services.findContainerId(getInstanceId(other))).toEqual({ containerId: 'root:0', own: false });
+    expect(services.findContainerId('aui-999')).toEqual({ error: 'component-not-found' });
+  });
+
+  it('returns { error } when a container throws', () => {
+    const c: any = { parent: null };
+    Object.defineProperty(c, 'boom', { enumerable: true, get: () => { throw new Error('kaboom'); } });
+    const { services } = setup(() => [record(c)]);
+    expect(services.listContainers()).toEqual({ error: 'kaboom' });
+  });
+});
+
+describe('services: state', () => {
+  const auth = Object.assign(new AuthService(), { loggedIn: true });
+  const setup2 = () => {
+    const c = container([
+      [AuthService, resolver(0, auth, { _cachedFactory: countingFactory })],
+      [IAppConfig, resolver(0, { apiUrl: '/api' })],
+      [ApiClient, resolver(2, ApiClient)],
+      [ScopedCounter, resolver(1, ScopedCounter)],
+    ]);
+    return setup(() => [record(c)]).services;
+  };
+
+  it('reads the cached instance of a singleton and an instance', () => {
+    const services = setup2();
+    expect(services.getServiceState('root:0', 'AuthService')).toEqual([{ name: 'loggedIn', value: true, type: 'boolean' }]);
+    expect(services.getServiceState('root:0', 'IAppConfig')).toEqual([{ name: 'apiUrl', value: '/api', type: 'string' }]);
+  });
+
+  it('refuses state for not instantiated or unknown services', () => {
+    const services = setup2();
+    expect(services.getServiceState('root:0', 'ScopedCounter')).toEqual({ error: 'not-instantiated' });
+    expect(services.getServiceState('root:0', 'ApiClient')).toEqual({ error: 'not-instantiated' });
+    expect(services.getServiceState('root:0', 'Nope')).toEqual({ error: 'service-not-found' });
+    expect(services.setServiceProperty('root:0', 'ScopedCounter', 'count', 1)).toEqual({ error: 'not-instantiated' });
+  });
+
+  it('edits through an observer when present, else assigns', () => {
+    const services = setup2();
+    expect(services.setServiceProperty('root:0', 'AuthService', 'loggedIn', false)).toEqual({ ok: true });
+    expect(auth.loggedIn).toBe(false);
+    const setValue = (v: unknown) => ((auth as any).observed = `via observer ${v}`);
+    (auth as any).$observers = { loggedIn: { setValue } };
+    services.setServiceProperty('root:0', 'AuthService', 'loggedIn', true);
+    expect((auth as any).observed).toBe('via observer true');
+    expect(auth.loggedIn).toBe(false);
+  });
+});
+
+describe('services: inspector available services', () => {
+  it('describes each container in the chain once and maps rows', () => {
+    const root = container([[AuthService, resolver(1, AuthService)], [IEventAggregator, resolver(1, {})], ['au:resource:custom-element:x', resolver(2, {})]]);
+    const middle = container([[ScopedCounter, resolver(0, new ScopedCounter(), { _cachedFactory: countingFactory })]], root);
+    const own = container([[INode, new InstanceProvider()]], middle);
+    const { services } = setup(() => [record(root)]);
+    const spy = spyOn(services, 'describeContainer');
+    const list = services.availableServices(own);
+    expect(spy.mock.calls.map(([c]) => c)).toEqual([own, middle, root]);
+    expect(list.find((s) => s.name === 'au:resource:custom-element:x')).toBeUndefined();
+    expect(list.filter((s) => s.name === 'IContainer')).toHaveLength(1);
+    expect(list.find((s) => s.name === 'INode')).toMatchObject({ isFromAncestor: false, lifetime: 'unknown', origin: 'framework' });
+    expect(list.find((s) => s.name === 'ScopedCounter')).toMatchObject({ isFromAncestor: true, lifetime: 'singleton', instantiated: true, type: 'service' });
+    expect(list.find((s) => s.name === 'AuthService')).toMatchObject({ origin: 'app', instantiated: false, key: String(AuthService) });
+    expect(list.find((s) => s.name === 'IEventAggregator')).toMatchObject({ origin: 'framework', type: 'interface' });
+  });
+});
