@@ -80,8 +80,10 @@ The panel header holds the tab list, the detected version (for example
 highlight toggle and the settings gear.
 
 The panel remembers the last tab you used. Ctrl+[ and Ctrl+] switch to the
-previous and next tab from anywhere in the panel. In the tab list itself, the
-arrow keys, Home and End move between tabs.
+previous and next tab from anywhere in the panel, but in Chrome DevTools
+Ctrl+] also switches DevTools to its next panel (see
+[Known limitations](#known-limitations)). In the tab list itself, the arrow
+keys, Home and End move between tabs.
 
 ## Detection notices
 
@@ -480,15 +482,23 @@ signals right now (Aurelia 2).
   with `signals`). Each name shows its subscriber or listener count. With
   several apps on the page each app gets its own top level.
 - Only the root container's event aggregator is read; child-container event
-  aggregators are not listed.
+  aggregators are not listed (the Channels group's tooltip says "Root
+  container only").
+- An empty group explains why, for example "No event aggregator. Nothing in
+  this app has resolved IEventAggregator." or "No signals. ISignaler is
+  created by the first & signal binding."
 - A channel whose subscribers were all disposed stays in the list, muted, as
   "0 subscribers, disposed".
 - A `+N` badge means the count is higher than in the previous snapshot. Growth
   on a first visit to a route is normal; only growth on every repeated visit
   suggests a leak.
 - **Show framework channels** (the Framework chip) hides or shows the
-  framework group and is remembered. The filter matches names in every group.
-- Select a name to load its listeners. Channel and type subscribers show the
+  framework group and is remembered. The filter matches names in every
+  shown group. In the filter, Escape clears it (or, when empty, moves focus
+  to the tree) and Down arrow moves focus to the tree.
+- A single click selects a name and loads its listeners; double click or
+  Alt+Enter on a name also moves focus to its first listener. In the
+  listener list, the arrow keys, Home and End move between rows. Channel and type subscribers show the
   function name (`anonymous` for arrows and `subscribeOnce`, `bound` for
   bound functions); signal listeners show the binding expression, its kind and
   the owning component.
@@ -501,6 +511,9 @@ signals right now (Aurelia 2).
   router's event wrapper and cannot be named or opened.
 - The tab reads a new snapshot when it is shown, on Refresh, after the page
   navigates and after router navigations while it is visible.
+- An Event bus row in the [Timeline tab](#timeline-tab) has a **Show
+  listeners** link that opens this tab filtered to that channel and selects
+  it.
 - Message type names come from the build and may be minified.
 
 ## Elements pane
@@ -644,7 +657,8 @@ Notes:
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
 ones only while their tab is shown. The Router and Messaging tabs' Ctrl/Cmd+F,
 Alt+O, Alt+C (and Alt+L in Messaging) work with focus anywhere in the panel,
-including the tab bar, and the
+including the tab bar. The Messaging tab keeps its shortcuts from DevTools,
+so Ctrl/Cmd+F focuses its filter instead of opening the DevTools Find bar. The
 inspector's Alt+E, Alt+O and Alt+S do nothing while the Components tab is
 hidden.
 
@@ -715,6 +729,11 @@ The Router tab also shows "Not supported in this version" for
   and record".
 - In the Router tab, hooks of a lazy route are listed only after the route
   has loaded, and Open in Sources is unavailable until then.
+- In Chrome DevTools, Ctrl+] also switches DevTools to its next panel, so
+  cycling the panel's tabs with Ctrl+[ / Ctrl+] is unreliable. Use the tab
+  list (arrow keys, Home, End) instead.
+- The Messaging tab reads only the root container's event aggregator and
+  shows router channels as a count only.
 - The hook still accepts the `aurelia-devtools-panel-data` events described in
   older docs, but the panel does not show custom panels.
 
