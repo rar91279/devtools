@@ -217,6 +217,11 @@ export function createServices(deps: ServicesDeps) {
       }
     },
 
+    serviceRoot(containerId: string, name: string): { root: unknown } | HookCallError {
+      const found = findRegistration(containerId, name);
+      return 'error' in found ? { error: 'not-found' } : { root: deps.di.resolverInstance(found.resolver) };
+    },
+
     setServiceProperty(containerId: string, name: string, property: string, value: unknown): SetPropertyResult {
       try {
         const found = findRegistration(containerId, name);

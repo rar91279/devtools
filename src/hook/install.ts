@@ -11,6 +11,8 @@ import { createOverlay } from './overlay';
 import * as router from './router';
 import { createServices } from './services';
 import { createStoreInspector, timelineBufferSize } from './store';
+import { createPageLog } from './page-console';
+import { createConsoleRefs } from './console-refs';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -129,6 +131,27 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     sanitize: (value) => sanitizeForTransport(value),
     pre,
   });
+  const consoleRefs = createConsoleRefs({
+    win: window,
+    getController: getControllerByInstanceId,
+    pageLog: createPageLog(),
+    resolveRoot: (target) => {
+      switch (target?.kind) {
+        case 'component':
+        case 'context': {
+          const controller = getControllerByInstanceId(target.componentId);
+          if (!controller) return { error: 'detached' };
+          return { root: target.kind === 'component' ? controller.viewModel : overrideContextOf(controller) };
+        }
+        case 'service':
+          return services.serviceRoot(target.containerId, target.name);
+        case 'store':
+          return stores.storeRoot(target.name, target.index);
+        default:
+          return { error: 'not-found' };
+      }
+    },
+  });
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
@@ -175,6 +198,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getStoreState: stores.getStoreState,
     storeJumpTo: stores.storeJumpTo,
     storeReset: stores.storeReset,
+    selectConsoleReference: (componentId: string) => consoleRefs.select(componentId),
+    getConsoleReferences: () => consoleRefs.slots(),
+    logToConsole: (target, path, label) => consoleRefs.log(target, path, label),
     getAllInfo: (root) => {
       root = root ?? document.body;
       return [
@@ -2061,23 +2087,27 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return null;
   }
 
+  function overrideContextOf(controller) {
+    let scope =
+      (controller && (controller.scope || controller.$scope || controller.$context || controller.context)) ||
+      (controller && controller.view && (controller.view.scope || controller.view.$scope)) ||
+      null;
+
+    if (!scope && controller && controller.viewModel && controller.viewModel.$controller) {
+      const childController = controller.viewModel.$controller;
+      scope = childController.scope || childController.$scope || null;
+    }
+
+    return (
+      (scope && scope.overrideContext) ||
+      (controller && controller.view && controller.view.overrideContext) ||
+      null
+    );
+  }
+
   function extractOverrideContext(controller) {
     try {
-      let scope =
-        (controller && (controller.scope || controller.$scope || controller.$context || controller.context)) ||
-        (controller && controller.view && (controller.view.scope || controller.view.$scope)) ||
-        null;
-
-      if (!scope && controller && controller.viewModel && controller.viewModel.$controller) {
-        const childController = controller.viewModel.$controller;
-        scope = childController.scope || childController.$scope || null;
-      }
-
-      const overrideContext =
-        (scope && scope.overrideContext) ||
-        (controller && controller.view && controller.view.overrideContext) ||
-        null;
-
+      const overrideContext = overrideContextOf(controller);
       if (!overrideContext) return null;
 
       const ctxInfo = convertObjectToDebugInfo(

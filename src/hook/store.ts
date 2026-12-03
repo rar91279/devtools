@@ -19,6 +19,7 @@ export interface StoreDeps {
 export interface StoreInspector {
   getStoreSnapshot(name?: string): StoreSnapshot | HookCallError;
   getStoreState(name: string, index: number): unknown;
+  storeRoot(name: string, index?: number): { root: unknown } | HookCallError;
   storeJumpTo(name: string, index: number): StoreCommandResult;
   storeReset(name: string): StoreCommandResult;
 }
@@ -189,6 +190,14 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       if (!entry) return unknownStore(name);
       const record = entry.records.find((r) => r.index === Number(index));
       return record ? record.state : { error: 'not-kept' };
+    },
+    storeRoot(name, index) {
+      if (index !== undefined) {
+        const record = entries.get(name)?.records.find((r) => r.index === Number(index));
+        return record ? { root: record.state } : { error: 'not-found' };
+      }
+      const found = discover().find(([n]) => n === name);
+      return found ? { root: found[1].getState() } : { error: 'not-found' };
     },
     storeJumpTo(name, index) {
       return command(name, (entry, listener) => {

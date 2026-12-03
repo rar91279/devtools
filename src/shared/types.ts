@@ -136,6 +136,9 @@ export interface AureliaHooks {
   getStoreState?(name: string, index: number): unknown;
   storeJumpTo?(name: string, index: number): StoreCommandResult;
   storeReset?(name: string): StoreCommandResult;
+  selectConsoleReference?(componentId: string): ConsoleSlots;
+  getConsoleReferences?(): ConsoleSlots;
+  logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
@@ -431,6 +434,16 @@ export interface TreeChangedPayload { added: string[]; removed: string[] }
 export type PropertyChangedPayload = Omit<PropertyChangeRecord, 'componentKey'> & { componentId: string };
 
 export type SetPropertyResult = { ok: true } | HookCallError;
+
+// console-references
+export type ConsoleSlots = Array<string | null>;
+export type ConsolePathSegment = string | number;
+export type ConsoleLogTarget =
+  | { kind: 'component'; componentId: string }
+  | { kind: 'context'; componentId: string }
+  | { kind: 'service'; containerId: string; name: string }
+  | { kind: 'store'; name: string; index?: number };
+export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
 
 // overlay-highlight-and-reveal
 export interface HighlightRequest { componentId: string | null }

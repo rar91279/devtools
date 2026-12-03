@@ -9,8 +9,8 @@ E2E paths:
 
 ## 1. Shared types and page module
 
-- [ ] 1.1 Add `ConsoleSlots`, `ConsolePathSegment`, `ConsoleLogTarget`, `ConsoleLogResult` and the optional `AureliaHooks` members `selectConsoleReference`, `getConsoleReferences` and `logToConsole` to `src/shared/types.ts`. Verify with `bun run lint`.
-- [ ] 1.2 Write `tests/hook-console-refs.spec.ts` against `createConsoleRefs` with a fake window and fake controllers. Cover:
+- [x] 1.1 Add `ConsoleSlots`, `ConsolePathSegment`, `ConsoleLogTarget`, `ConsoleLogResult` and the optional `AureliaHooks` members `selectConsoleReference`, `getConsoleReferences` and `logToConsole` to `src/shared/types.ts`. Verify with `bun run lint`.
+- [x] 1.2 Write `tests/hook-console-refs.spec.ts` against `createConsoleRefs` with a fake window and fake controllers. Cover:
   - select A then B gives `$au0 === B.viewModel` and `$au1 === A.viewModel`
   - re-selecting A moves it to front with no duplicate
   - the sixth selection drops the first, so the capacity is 5
@@ -21,7 +21,7 @@ E2E paths:
   - a v1-shaped controller (`{ viewModel }`, no `definition`) works
 
   Verify the test fails.
-- [ ] 1.3 Write `tests/hook-page-console.spec.ts` against `createPageLog` with a fake console:
+- [x] 1.3 Write `tests/hook-page-console.spec.ts` against `createPageLog` with a fake console:
   - `pageLog('<counter>.count', 3)` makes one `log` call with args `['%c[Aurelia]%c <counter>.count', 'color:#c8017f;font-weight:600', '', 3]`
   - several values are passed through in order and by reference
   - a `%` in the label is escaped to `%%`
@@ -36,15 +36,15 @@ E2E paths:
   - a throwing getter in the path returns `found: false` and does not throw
 
   Verify the test fails.
-- [ ] 1.4 Implement `src/hook/page-console.ts` (`createPageLog`, design D1) and `src/hook/console-refs.ts` taking `pageLog` as an injected dependency (design D1, D2, D7). Nothing in `console-refs.ts` calls `console` directly. Verify `bun test tests/hook-page-console.spec.ts tests/hook-console-refs.spec.ts` passes.
-- [ ] 1.5 Wire it in `install.ts`:
+- [x] 1.4 Implement `src/hook/page-console.ts` (`createPageLog`, design D1) and `src/hook/console-refs.ts` taking `pageLog` as an injected dependency (design D1, D2, D7). Nothing in `console-refs.ts` calls `console` directly. Verify `bun test tests/hook-page-console.spec.ts tests/hook-console-refs.spec.ts` passes.
+- [x] 1.5 Wire it in `install.ts`:
   - create one `pageLog` with `createPageLog()` at install and inject it into `createConsoleRefs`
   - factor `overrideContextOf(controller)` out of `extractOverrideContext`
   - add `resolveRoot` for `component`, `context`, `service` (through `services` `findRegistration` + `resolverInstance`) and `store` (current `getState()` or the kept record)
   - expose the three hook methods
 
   Add `resolveRoot` cases to `tests/hook-services.spec.ts` and `tests/hook-store.spec.ts`: an uninstantiated service gives `not-found`, a past store index gives the kept state. Verify the full `bun test` passes and `bun run build` produces `build/hook.js`.
-- [ ] 1.6 Add **[page]** e2e checks in `e2e/tests/hook-console-refs.spec.ts`:
+- [x] 1.6 Add **[page]** e2e checks in `e2e/tests/hook-console-refs.spec.ts`:
   - `injectHook`, then `selectConsoleReference` for the `counter` id and then the `app` id: `page.evaluate(() => [$au0?.constructor.name, $au1?.constructor.name])` returns the two class names (production build, so mangled names are what the page reports)
   - `?hideProp`: `$au0` works
   - `?optout=meta`: `'$au0' in window` is false after `injectHook`
