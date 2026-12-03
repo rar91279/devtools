@@ -1,14 +1,20 @@
 <div id="app-root">
-  <h1>${message}</h1>
+  <header class="intro card">
+    <h1>${message}</h1>
+    <p class="hint">Manual test bench for Aurelia DevTools. Open DevTools, go to the <b>Aurelia</b> panel, press <b>Record</b> in the Timeline, then follow the hint on each card. Turn on <b>Flash components on update</b> (Alt+U) to see which component re-renders.</p>
+  </header>
 
-  <section class="counters">
+  <section class="counters card">
     <h2>Counter Components</h2>
+    <p class="hint">Click <b>+</b> &rarr; Timeline: <code>click &rarr; increment()</code> and a BUS <code>counter:changed</code> row (0 subscribers on Home, 1 on About). <b>&minus;</b> changes the value without publishing. Flash outlines only the clicked counter.</p>
+    <p class="hint">Inspect <b>Main Counter</b>: Watch (W) or Break (B) on <code>value</code>, then click + to log or pause. <code>note</code> is never bound, so its toggles stay disabled ("not observed yet").</p>
     <counter value.bind="counter" label="Main Counter"></counter>
     <counter value="10" label="Static Counter"></counter>
   </section>
 
-  <section class="users">
+  <section class="users card">
     <h2>User Cards</h2>
+    <p class="hint">A <code>repeat</code> (tc badge) of <code>user-card</code>. Inspect a card: Repeat context (<code>$index</code>), Computed and Reactivity show the getters <code>initials</code> (reads <code>name</code>) and <code>isAdmin</code> (reads <code>role</code>). <b>Add User</b> below adds a tree row and a LIFE <code>activate</code> row in the Timeline.</p>
     <user-card
       repeat.for="user of users"
       name.bind="user.name"
@@ -17,7 +23,10 @@
     ></user-card>
   </section>
 
-  <section class="extras">
+  <section class="extras card">
+    <h2>Tree Shapes</h2>
+    <p class="hint"><code>plain-note</code> is containerless (badge, Reveal selects its span). <code>toggled-panel</code> sits under an <code>if</code>: <b>Toggle Panel</b> removes it, and a selected panel shows "Component was detached". <code>shadow-card</code> has the #shadow badge with <code>shadow-child</code> inside. <code>service-scope</code> registers its own <code>ScopedCounter</code>: Services tab lists its container, Reactivity labels <code>counter.count</code>. <code>static-badge</code> has no bindings, so Reactivity is empty.</p>
+    <p class="hint">Store: <b>Store increment</b> and <b>Store add item</b> &rarr; Store tab action log (<code>increment</code>, <code>addItem</code>), Jump to state and Reset (Shift+R) change the numbers here; Timeline records the <code>click.dispatch</code>.</p>
     <plain-note></plain-note>
     <toggled-panel if.bind="showPanel"></toggled-panel>
     <shadow-card></shadow-card>
@@ -26,7 +35,9 @@
     <static-badge></static-badge>
   </section>
 
-  <section class="controls">
+  <section class="controls card">
+    <h2>App Controls</h2>
+    <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>: Main Counter's <code>value</code> updates live, and both <code>app</code> and the counter flash. <b>Log in</b> resolves the <code>AuthService</code> singleton: Services tab turns &#9675; into &#9679; and its State shows <code>loggedIn: true</code>.</p>
     <button class="increment-btn" click.trigger="increment()">Increment Main</button>
     <button class="add-user-btn" click.trigger="addUser()">Add User</button>
     <button class="toggle-panel-btn" click.trigger="togglePanel()">Toggle Panel</button>
@@ -34,7 +45,10 @@
     <span class="login-state">${loggedIn ? 'Logged in' : 'Logged out'}</span>
   </section>
 
-  <section class="routing">
+  <section class="routing card">
+    <h2>Router</h2>
+    <p class="hint">Each link &rarr; Router tab history and a NAV row. <b>About</b> subscribes to <code>counter:changed</code> (Messaging: 1 subscriber; leaving shows "0 subscribers, disposed"). <b>Home</b> has signals <code>refresh</code> and <code>locale</code>: Messaging &rsaquo; Signals &rsaquo; Dispatch refreshes the tick. In Router &rsaquo; Navigate try <code>/reports</code> (lazy), <code>/old-users</code> (redirect) and <code>/users/fail</code> (error). <code>user-detail</code> lists <code>canLoad</code>, <code>loading</code> and the <code>AuditHooks</code> lifecycle hook.</p>
+    <p class="hint">Messaging also lists <code>class CounterChanged</code> (1 subscriber) and <code>wizard:step</code> (subscribeOnce). Publish from the Console: <code>__fixtureEa.publish(new __fixtureMessages.CounterChanged(1))</code>.</p>
     <nav-bar></nav-bar>
     <au-viewport></au-viewport>
   </section>
