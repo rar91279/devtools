@@ -146,8 +146,10 @@ The inspector header shows the component name and kind, plus these actions:
 - **Copy component as JSON** copies the inspected data to the clipboard.
 - **Show container** (Alt+S) opens the Services tab on the component's nearest
   DI container (Aurelia 2 custom elements, panel only).
-- **More actions** (`⋯`) holds Reveal, Open in Sources and Copy as a menu in
-  narrow layouts.
+- **Log component to console** (Alt+L) logs the live view-model in the page
+  console. See [Console references](#console-references).
+- **More actions** (`⋯`) holds Reveal, Open in Sources, Copy and Log to
+  console as a menu in narrow layouts.
 
 If Reveal or Open fails, a short error appears under the header until you
 select another component.
@@ -194,6 +196,34 @@ edit.
 
 Rows with nested values have a disclosure arrow. Each row has a copy button
 for its value. Up and Down move between rows.
+
+### Console references
+
+The page keeps the view-models of the last five components you selected, in
+the panel or the Elements pane, as `$au0` to `$au4` in the Console. `$au0`
+is the most recent. Selecting a component again moves it to `$au0`. The
+inspector header shows "== $au0 in the Console" for the inspected component,
+and in the panel tree the selected or hovered row shows its own `== $auN`.
+`$au` without a number is never defined, and a `$auN` name the page already
+uses is left alone.
+
+The globals read the component when you use them. A component that was
+removed reads `undefined`, and the other slots keep their numbers.
+
+**Log to console** writes one message to the page console with the live
+value, so you can expand it or use the Console's "Store as global variable":
+
+- the header button (Alt+L) logs the whole view-model as `[Aurelia] <name>`
+- the row button (or Alt+L on a focused row) in Bindables, Properties, Repeat
+  context, Custom attributes, Computed, Services State and Store state logs
+  that value as `[Aurelia] <name>.path`, `[Aurelia] Services › Name.path` or
+  `[Aurelia] Store name › path`; array items print as `[i]`
+
+The value is read in the page when you log it, not copied from the panel. If
+the component was removed, the inspector shows "Component is no longer
+attached. Select it again." and nothing is logged. If the logged property is
+gone, the Console shows `undefined` and the live region says "&lt;name&gt; no
+longer exists". DevTools stays on the current panel.
 
 ## Highlight, picker and reveal
 
@@ -371,6 +401,7 @@ Escape or a click outside closes the settings.
 | Alt+E | Inspector | Reveal in Elements |
 | Alt+O | Inspector | Open in Sources |
 | Alt+S | Inspector (panel) | Show container in Services |
+| Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Ctrl/Cmd+F | Components, Timeline, Services | Focus the search or filter |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl+L | Timeline | Clear |
@@ -423,6 +454,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Live values | No push updates; the inspector polls every 500 ms. |
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |
 | Show container | Not available. |
+| Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
 | Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |
 

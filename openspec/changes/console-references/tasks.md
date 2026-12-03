@@ -145,7 +145,7 @@ E2E paths:
   - the 200px Elements sidebar `⋯` menu has "Log to console"
   - the hint is readable in both themes
   - the Services State and Store state rows log live values
-- [ ] 7.3 Update `docs/user-guide.md`:
+- [x] 7.3 Update `docs/user-guide.md`:
   - a "Console references" subsection under Inspector covering `$au0..$au4`, Log to console, the label format and detached behaviour
   - the shortcut row `Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console`
   - a line in "Aurelia 1 limitations" saying it is supported
