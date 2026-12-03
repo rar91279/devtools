@@ -668,6 +668,17 @@ describe('performance track: router and messages', () => {
     ]);
   });
 
+  it('labels the route by its path, not the instruction tree debug text', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    const tree = { toPath: () => 'users/fail', toString: () => "[VPI(c:'users',children:[VPI(c:'fail')])]" };
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: tree, trigger: 'api' });
+    s.ea.publish('au:router:navigation-error', { id: 1, instructions: tree, error: new Error('x') });
+    expect(s.measures()).toEqual([
+      expect.objectContaining({ name: '/users/fail ✕', properties: [['trigger', 'api'], ['instructions', 'users/fail'], ['result', 'error']] }),
+    ]);
+  });
+
   it('marks errored and cancelled navigations', () => {
     const s = setup();
     s.timeline.configurePerformanceTrack({ enabled: true });
