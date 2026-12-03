@@ -1,0 +1,215 @@
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
+import { createPropertyWatch } from '@/hook/property-watch';
+import type { Property } from '@/shared/types';
+
+const HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)';
+
+function observer() {
+  const subscribers = new Set<{ handleChange(n: unknown, o: unknown): void }>();
+  return {
+    subscribers,
+    subs: { get count() { return subscribers.size; } },
+    subscribe: mock((s: any) => subscribers.add(s)),
+    unsubscribe: mock((s: any) => subscribers.delete(s)),
+    change(n: unknown, o: unknown) {
+      [...subscribers].forEach((s) => s.handleChange(n, o));
+    },
+  };
+}
+
+function v2(vm: Record<string, any>) {
+  return { isActive: true, definition: { name: 'counter' }, viewModel: vm };
+}
+
+describe('hook property watch', () => {
+  let registry: Map<string, any>;
+  let pageLog: ReturnType<typeof mock>;
+  let pause: ReturnType<typeof mock>;
+  let selfWrite: boolean;
+  let pw: ReturnType<typeof createPropertyWatch>;
+  let value: ReturnType<typeof observer>;
+  let vm: Record<string, any>;
+
+  beforeEach(() => {
+    registry = new Map();
+    pageLog = mock();
+    pause = mock();
+    selfWrite = false;
+    value = observer();
+    vm = { value: 0, note: '', $observers: { value } };
+    registry.set('aui-3', v2(vm));
+    pw = createPropertyWatch({
+      getController: (id) => {
+        const c = registry.get(id);
+        return c?.isActive ? c : null;
+      },
+      isSelfWrite: () => selfWrite,
+      pageLog,
+      pause,
+    });
+  });
+
+  describe('subscription', () => {
+    it('subscribes once for two on-calls', () => {
+      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ log: true, break: false });
+      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ log: true, break: false });
+      expect(value.subs.count).toBe(1);
+    });
+
+    it('unsubscribes when both flags are off', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      expect(pw.setPropertyWatch('aui-3', 'value', { log: false, break: false })).toEqual({ log: false, break: false });
+      expect(value.subs.count).toBe(0);
+      expect(pw.getWatchState('aui-3', 'value')).toBeNull();
+    });
+
+    it('keeps one subscriber when switching modes and follows the new mode', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      pw.setPropertyWatch('aui-3', 'value', { log: false, break: true });
+      expect(value.subs.count).toBe(1);
+      value.change(1, 0);
+      expect(pause).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports an unobserved property without touching the view-model', () => {
+      const before = Object.getOwnPropertyDescriptor(vm, 'note');
+      expect(pw.setPropertyWatch('aui-3', 'note', { log: true, break: false })).toEqual({ error: 'note is not observed yet' });
+      expect(Object.getOwnPropertyDescriptor(vm, 'note')).toEqual(before!);
+    });
+
+    it('reports a non-subscribable observer as not observed', () => {
+      vm.$observers.odd = {};
+      expect(pw.setPropertyWatch('aui-3', 'odd', { log: true, break: false })).toEqual({ error: 'odd is not observed yet' });
+    });
+
+    it('reports unknown and inactive ids as detached', () => {
+      expect(pw.setPropertyWatch('aui-99', 'value', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+      registry.get('aui-3').isActive = false;
+      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+    });
+
+    it('rejects Aurelia 1 controllers', () => {
+      registry.set('aui-4', { isActive: true, behavior: {}, viewModel: { value: 1 } });
+      expect(pw.setPropertyWatch('aui-4', 'value', { log: true, break: false })).toEqual({ error: 'Not available for Aurelia 1' });
+    });
+  });
+
+  describe('log output', () => {
+    it('logs one line per change with old and new values as separate arguments', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      value.change(1, 0);
+      expect(pageLog.mock.calls).toEqual([['counter.value:', 0, '→', 1]]);
+      expect(pause).not.toHaveBeenCalled();
+    });
+
+    it('passes object references through', () => {
+      const a = { x: 1 };
+      const b = { x: 2 };
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      value.change(b, a);
+      expect(pageLog.mock.calls[0][1]).toBe(a);
+      expect(pageLog.mock.calls[0][3]).toBe(b);
+    });
+
+    it('stops logging after off', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      pw.setPropertyWatch('aui-3', 'value', { log: false, break: false });
+      value.change(1, 0);
+      expect(pageLog).not.toHaveBeenCalled();
+    });
+
+    it('never calls console directly', async () => {
+      const source = await Bun.file(new URL('../src/hook/property-watch.ts', import.meta.url)).text();
+      expect(source).not.toMatch(/\bconsole\./);
+    });
+  });
+
+  describe('break on change', () => {
+    it('logs the hint line once and pauses', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: false, break: true });
+      value.change(1, 0);
+      expect(pageLog.mock.calls).toEqual([['counter.value:', 0, '→', 1, HINT]]);
+      expect(pause).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs one line when both toggles are on', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: true });
+      value.change(1, 0);
+      expect(pageLog).toHaveBeenCalledTimes(1);
+      expect(pause).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs but never pauses on the inspector\'s own writes', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: false, break: true });
+      selfWrite = true;
+      value.change(5, 0);
+      expect(pageLog.mock.calls).toEqual([['counter.value:', 0, '→', 5]]);
+      expect(pause).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('cleanup on detach', () => {
+    it('unsubscribes silently when the controller is no longer active', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: true });
+      registry.get('aui-3').isActive = false;
+      value.change(1, 0);
+      expect(pageLog).not.toHaveBeenCalled();
+      expect(pause).not.toHaveBeenCalled();
+      expect(value.subs.count).toBe(0);
+      expect(pw.getWatchState('aui-3', 'value')).toBeNull();
+    });
+
+    it('dropComponent releases every subscription of the component', () => {
+      const label = observer();
+      vm.$observers.label = label;
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      pw.setPropertyWatch('aui-3', 'label', { log: false, break: true });
+      registry.get('aui-3').isActive = false;
+      pw.dropComponent('aui-3');
+      expect(value.subs.count).toBe(0);
+      expect(label.subs.count).toBe(0);
+      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+    });
+
+    it('dropComponent ignores ids it does not know', () => {
+      expect(() => pw.dropComponent('aui-42')).not.toThrow();
+    });
+  });
+
+  describe('snapshot annotation', () => {
+    const row = (name: string, extra: Partial<Property> = {}): Property => ({ name, type: 'number', value: 0, ...extra });
+
+    it('marks observed rows watchable with their current state', () => {
+      const rows = [row('value'), row('note')];
+      pw.annotate('aui-3', registry.get('aui-3'), rows);
+      expect(rows[0]).toMatchObject({ watchable: true, watch: null });
+      expect(rows[0].watchReason).toBeUndefined();
+      expect(rows[1]).toMatchObject({
+        watchable: false,
+        watch: null,
+        watchReason: 'note is not observed yet. Watch works once a binding reads it or it is @observable.',
+      });
+    });
+
+    it('reflects an active watch', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      const rows = [row('value')];
+      pw.annotate('aui-3', registry.get('aui-3'), rows);
+      expect(rows[0].watch).toEqual({ log: true, break: false });
+    });
+
+    it('leaves nested values and rows that are not view-model fields alone', () => {
+      const nested = row('inner');
+      const rows = [row('value', { expandedValue: { name: '', aliases: [], key: '', bindables: [], properties: [nested] } }), row('bindings')];
+      pw.annotate('aui-3', registry.get('aui-3'), rows);
+      expect(nested.watchable).toBeUndefined();
+      expect(rows[1].watchable).toBeUndefined();
+    });
+
+    it('marks Aurelia 1 rows unavailable', () => {
+      const rows = [row('value')];
+      pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: { value: 1 } }, rows);
+      expect(rows[0]).toMatchObject({ watchable: false, watchReason: 'Not available for Aurelia 1', watch: null });
+    });
+  });
+});

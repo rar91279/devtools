@@ -131,5 +131,25 @@ describe('hook watch', () => {
 
       expect(watcher.setPropertyById('aui-1', 'x', 1)).toEqual({ error: 'read-only' });
     });
+
+    it('marks its own write while the observer notifies', () => {
+      const count = observer();
+      let during: boolean | undefined;
+      count.setValue.mockImplementation(() => { during = watcher.isSelfWrite(); });
+      registry.set('aui-1', controller({ $observers: { count } }));
+
+      watcher.setPropertyById('aui-1', 'count', 1);
+      expect(during).toBe(true);
+      expect(watcher.isSelfWrite()).toBe(false);
+    });
+
+    it('clears the self-write mark after a throwing setValue', () => {
+      const count = observer();
+      count.setValue.mockImplementation(() => { throw new Error('boom'); });
+      registry.set('aui-1', controller({ $observers: { count } }));
+
+      expect(watcher.setPropertyById('aui-1', 'count', 1)).toEqual({ error: 'boom' });
+      expect(watcher.isSelfWrite()).toBe(false);
+    });
   });
 });
