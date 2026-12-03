@@ -130,7 +130,8 @@ test.describe('Main-world pre-hook', () => {
     await page.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       hook.configureTimeline({ recording: true, layers: ['navigation'] });
-      (window as any).__fixtureEa.publish('au:router:navigation-end', {});
+      // The fixture's real router handles its own channels, so a real navigation publishes them
+      (document.querySelector('a.nav-about') as HTMLElement).click();
     });
     await expect
       .poll(() => page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows.map((r: any) => `${r.layer}:${r.title}`)), { timeout: 1000 })

@@ -1,6 +1,15 @@
 import { IEventAggregator, resolve } from 'aurelia';
+import { HomePage } from './pages/home-page';
+import { AboutPage } from './pages/about-page';
+import { UserDetail } from './pages/user-detail';
 
 export class App {
+  static routes = [
+    { path: '', component: HomePage, title: 'Home' },
+    { path: 'about', component: AboutPage, title: 'About' },
+    { path: 'users/:id', component: UserDetail, title: 'User', data: { section: 'users' } },
+  ];
+
   // Resolving IEventAggregator JIT-registers it on the root container, and the
   // e2e suite publishes router events through this instance
   readonly ea = resolve(IEventAggregator);
