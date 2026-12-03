@@ -44,6 +44,19 @@ for (const [build, url] of [['default build', 'http://localhost:4173/'], ['produ
       expect(await subsCount(page, counterId, 'value')).toBe(before);
     });
 
+    test('switching from Watch to Break keeps exactly one subscriber', async ({ context }) => {
+      const page = await context.newPage();
+      const ids = await setup(page, url);
+      const counterId = ids.counter[0];
+      const before = await subsCount(page, counterId, 'value');
+
+      await setWatch(page, counterId, 'value', { log: true, break: false });
+      expect(await setWatch(page, counterId, 'value', { log: false, break: true })).toEqual({ log: false, break: true });
+      expect(await subsCount(page, counterId, 'value')).toBe(before + 1);
+      expect(await setWatch(page, counterId, 'value', { log: false, break: false })).toEqual({ log: false, break: false });
+      expect(await subsCount(page, counterId, 'value')).toBe(before);
+    });
+
     test('an unobserved field is reported and left a data property', async ({ context }) => {
       const page = await context.newPage();
       const ids = await setup(page, url);
@@ -89,6 +102,12 @@ for (const [build, url] of [['default build', 'http://localhost:4173/'], ['produ
 
       await expect.poll(() => page.evaluate(() => (window as any).__panelVm.$observers.title.subs.count), { timeout: 1000, intervals: [25] }).toBe(0);
       expect(await setWatch(page, panelId, 'title', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+
+      const logs: string[] = [];
+      page.on('console', (m) => logs.push(m.text()));
+      await page.evaluate(() => { (window as any).__panelVm.title = 'written after detach'; });
+      await page.waitForTimeout(200);
+      expect(logs.filter((l) => l.includes('[Aurelia]'))).toEqual([]);
     });
   });
 }
@@ -171,6 +190,50 @@ test.describe('Watch toggles in the inspector (panel bridge)', () => {
     const note = propertyRow(panel, 'note').getByRole('button', { name: 'Watch note' });
     await expect(note).toHaveAttribute('aria-disabled', 'true');
     await expect(note).toHaveAttribute('title', /^note is not observed yet/);
+  });
+
+  test('watch state survives reselection, the header reads "1 watched" and the count disappears when off', async ({ context, extensionId }) => {
+    const { panel, ids } = await openPanel(context, extensionId);
+    await panel.locator(`#tree-${ids.counter[0]}`).click();
+    const watch = propertyRow(panel, 'value').getByRole('button', { name: 'Watch value' });
+    await watch.click();
+    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    const count = panel.locator('.section-header', { hasText: 'Bindables' }).locator('.watched-count');
+    await expect(count.locator('.watched-long')).toHaveText('1 watched');
+
+    await panel.locator(`#tree-${ids['toggled-panel'][0]}`).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('toggled-panel');
+    await panel.locator(`#tree-${ids.counter[0]}`).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('counter');
+    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await expect(count).toHaveCount(1);
+
+    await watch.click();
+    await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    await expect(panel.locator('.watched-count')).toHaveCount(0);
+  });
+
+  test('clicking or keying an unavailable toggle makes no hook call', async ({ context, extensionId }) => {
+    const { app, panel, ids } = await openPanel(context, extensionId);
+    await app.evaluate(() => {
+      const w = window as any;
+      const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      const original = hook.setPropertyWatch;
+      w.__watchCalls = 0;
+      hook.setPropertyWatch = (...args: unknown[]) => (w.__watchCalls++, original.apply(hook, args));
+    });
+    await panel.locator(`#tree-${ids.counter[0]}`).click();
+    const row = propertyRow(panel, 'note');
+    const watch = row.getByRole('button', { name: 'Watch note' });
+    await expect(watch).toHaveAttribute('aria-disabled', 'true');
+    await watch.click({ force: true });
+    await row.focus();
+    await panel.keyboard.press('w');
+    await panel.keyboard.press('b');
+    await panel.waitForTimeout(300);
+    await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    await expect(row.getByRole('button', { name: 'Break when note changes' })).toHaveAttribute('aria-pressed', 'false');
+    expect(await app.evaluate(() => (window as any).__watchCalls)).toBe(0);
   });
 
   test('detaching a watched component shows unavailable toggles and announces the stop', async ({ context, extensionId }) => {

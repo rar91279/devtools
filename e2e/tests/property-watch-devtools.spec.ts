@@ -82,6 +82,39 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     expect(lines).toHaveLength(1);
   });
 
+  test('B on the focused row sets Break inside real DevTools; Ctrl+B and Alt+W change nothing', async () => {
+    const { panel, pressed } = await openCounter(context, port);
+    await panel.eval(`(${row('value')}.focus(), true)`);
+    await realKey(panel, 'KeyB', 'b', 2);
+    await realKey(panel, 'KeyW', 'w', 1);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(await pressed('Break when value changes')).toBe('false');
+    expect(await pressed('Watch value')).toBe('false');
+
+    await panel.eval(`(${row('value')}.focus(), true)`);
+    await realKey(panel, 'KeyB', 'b', 0);
+    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+    const devtools = await frontend(port);
+    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
+    devtools.close();
+  });
+
+  test('with Watch and Break both on, one line is logged before the pause', async () => {
+    const { page, lines, panel, pressed } = await openCounter(context, port);
+    await page.send('Debugger.enable');
+    const paused = new Promise((resolve) => page.on('Debugger.paused', resolve));
+    await panel.eval(`(${toggle('value', 'Watch value')}.click(), true)`);
+    await expect.poll(() => pressed('Watch value')).toBe('true');
+    await panel.eval(`(${toggle('value', 'Break when value changes')}.click(), true)`);
+    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+
+    // not awaited: the evaluation only answers once the page resumes
+    void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
+    await paused;
+    expect(lines).toEqual([['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+    await page.send('Debugger.resume');
+  });
+
   test('Break pauses the page on the write, and the panel catches up after resume', async () => {
     const { page, lines, panel, pressed, shown } = await openCounter(context, port);
     await page.send('Debugger.enable');
