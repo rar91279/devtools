@@ -9,14 +9,15 @@ export class Announcer {
   private pending: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
+  // Opens the throttle window too, so a tree refresh right after cannot overwrite this message.
   announce(text: string): void {
     this.message = text;
+    this.windowEndsAt = Date.now() + THROTTLE_MS;
   }
 
   announceThrottled(text: string): void {
     const now = Date.now();
     if (now >= this.windowEndsAt) {
-      this.windowEndsAt = now + THROTTLE_MS;
       this.announce(text);
       return;
     }

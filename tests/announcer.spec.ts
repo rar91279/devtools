@@ -39,6 +39,18 @@ describe('Announcer', () => {
     expect(announcer.message).toBe('Component tree updated, 3 components');
   });
 
+  it('keeps an immediate announcement for the throttle window', () => {
+    announcer.announce('Aurelia 2 app detected');
+    jest.advanceTimersByTime(1);
+    announcer.announceThrottled('Component tree updated, 3 components');
+    expect(announcer.message).toBe('Aurelia 2 app detected');
+
+    jest.advanceTimersByTime(1998);
+    expect(announcer.message).toBe('Aurelia 2 app detected');
+    jest.advanceTimersByTime(1);
+    expect(announcer.message).toBe('Component tree updated, 3 components');
+  });
+
   it('dispose cancels a pending announcement', () => {
     announcer.announceThrottled('a');
     announcer.announceThrottled('b');

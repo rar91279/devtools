@@ -585,8 +585,10 @@ test.describe('Aurelia panel states', () => {
       await vm.refreshDetectionState();
     });
 
-    // The tree load right after detection replaces the text, so check what was announced, not what is left.
     await expect.poll(() => page.evaluate(() => (window as any).announced[0])).toBe('Aurelia 2 app detected');
+    // The tree load right after detection must queue behind the 2s window, not replace the message.
+    await page.waitForTimeout(500);
+    await expect(page.locator('[aria-live]')).toHaveText('Aurelia 2 app detected');
     await expect(page.locator('[aria-live]')).toHaveCount(1);
     expect(await before!.evaluate((el) => el.isConnected)).toBe(true);
     await expect(page.locator('state-notice [aria-live]')).toHaveCount(0);
