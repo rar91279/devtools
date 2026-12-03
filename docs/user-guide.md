@@ -24,6 +24,7 @@ for what works on Aurelia 1 pages.
 - [Store tab](#store-tab)
 - [Elements pane](#elements-pane)
 - [Settings](#settings)
+  - [Flash components on update](#flash-components-on-update)
   - [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Narrow layouts](#narrow-layouts)
@@ -428,11 +429,40 @@ stored per browser profile, and sync live between the panel and the pane.
 | --- | --- | --- |
 | Follow Elements selection | On | The inspector follows the element selected in Elements. |
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
+| Flash components on update | Off | Outlines a component in the page when a binding in its template updates the DOM, and counts updates in the Components tree. Alt+U. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Theme | Auto | Auto follows the DevTools theme. Light and Dark override it. |
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 
 Escape or a click outside closes the settings.
+
+### Flash components on update
+
+Shows which components re-render. While it is on, a component whose template
+writes to the DOM gets a short magenta outline in the page (with its name and
+count when the box is large enough), and its row in the Components tree shows
+how many times that happened, for example `×3`.
+
+- Turn it on in the settings or with **Alt+U** in the panel or the Elements
+  pane.
+- What counts: one update each time a binding in the component's own template
+  writes to the DOM after the component has finished activating. The first
+  render, an `if` turning on and new `repeat` items do not count.
+- Updates inside `if`, `repeat`, `with`, `switch` and `au-slot` count on the
+  nearest custom element. A `value.bind` from a parent to a child is a binding
+  in the parent's template, so the **parent** flashes; the child flashes only
+  when its own template then changes.
+- Several writes in one frame give one flash; each write still adds to the
+  count. At most 50 outlines are drawn per frame; counts stay exact.
+- **Clear counts** in the Components tree toolbar resets every count. The count
+  badge is not a button: clicking it selects the row.
+- Flashing keeps working while you are in another DevTools panel, stops when
+  DevTools closes, and is applied again after a reload. Counts reset on
+  navigation.
+- Aurelia 1: not available. The checkbox is disabled with "Not available for
+  Aurelia 1." and Alt+U only announces it.
+- If the extension cannot attach to the page's bindings, the setting shows
+  "Could not attach to bindings: …" with **Retry**.
 
 ### Show Aurelia in the Performance panel
 
@@ -483,6 +513,7 @@ Notes:
 | Alt+P | Panel, pane | Start or stop the picker |
 | Escape | While picking | Cancel the picker |
 | Alt+H | Panel, pane | Toggle hover highlight |
+| Alt+U | Panel, pane | Toggle Flash components on update |
 | Alt+E | Inspector | Reveal in Elements |
 | Alt+O | Inspector | Open in Sources |
 | Alt+S | Inspector (panel) | Show container in Services |
@@ -544,6 +575,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
 | Performance panel track | Router entries only (`pushState`, `replaceState`, `popstate`). |
+| Flash components on update | Not available for Aurelia 1. |
 | Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |
 
 The Router tab also shows "Not supported in this version" for
