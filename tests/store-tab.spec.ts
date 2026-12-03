@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { StoreTab, LOADING_DELAY_MS } from '@/panel/tabs/store-tab';
+import { StoreTab, LOADING_DELAY_MS, NAVIGATION_RETRY_MS } from '@/panel/tabs/store-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { PropertyList } from '@/sidebar/components/property-list';
@@ -48,6 +48,7 @@ function makeHost() {
 
 function makeShell(version: number | null = 2) {
   let listener: ((events: HookEvent<StoreActionRecord>[], dropped: number) => void) | null = null;
+  let navigated: (() => void) | null = null;
   return {
     aureliaVersion: version,
     timelineBufferSize: 500,
@@ -55,6 +56,11 @@ function makeShell(version: number | null = 2) {
       listener = fn;
       return mock();
     }),
+    onPageNavigated: mock((fn: () => void) => {
+      navigated = fn;
+      return mock();
+    }),
+    navigate: () => navigated?.(),
     push: (records: StoreActionRecord[], dropped = 0) => listener?.(records.map((payload, i) => ({ kind: 'store-action', seq: i, t: payload.t, payload })), dropped),
   };
 }
@@ -168,6 +174,54 @@ describe('StoreTab view model', () => {
       const labels = tab.rows.map((row) => row.label);
       expect(labels).toEqual(['@init', 'increment', 'increment', 'Branch: later actions were on the previous timeline', 'add']);
       expect(tab.currentIndex).toBe(3);
+    });
+  });
+
+  describe('page navigation', () => {
+    const reloaded = () => snapshot({ actions: [rec(0, '@init', { count: 0 })], currentIndex: 0, state: { count: 0 } });
+
+    it('drops the previous page log and asks the new page, which attaches its store', async () => {
+      await start();
+      host.getStoreSnapshot.mockResolvedValue(reloaded());
+      shell.navigate();
+      await flush();
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(2);
+      expect(options().map((row) => row.label)).toEqual(['@init']);
+      shell.push([rec(1, 'addItem', { count: 0 })]);
+      expect(options().map((row) => row.label)).toEqual(['@init', 'addItem']);
+      expect(tab.rows.some((row) => !row.isOption)).toBe(false);
+    });
+
+    it('keeps asking while the new page has no hook or no app yet', async () => {
+      await start();
+      host.getStoreSnapshot.mockResolvedValueOnce({ error: 'DevTools hook not available' }).mockResolvedValueOnce(none()).mockResolvedValue(reloaded());
+      shell.navigate();
+      await flush();
+      expect(tab.error).toBeNull();
+      expect(tab.records).toEqual([]);
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+      expect(tab.isReady).toBe(true);
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 5);
+      await flush();
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(4);
+    });
+
+    it('settles on No store found when the new page never shows a store', async () => {
+      await start();
+      host.getStoreSnapshot.mockResolvedValue(none());
+      shell.navigate();
+      for (let i = 0; i < 60; i++) {
+        jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+        await flush();
+      }
+      expect(tab.noStore).toBe(true);
+      const calls = host.getStoreSnapshot.mock.calls.length;
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 10);
+      await flush();
+      expect(host.getStoreSnapshot.mock.calls.length).toBe(calls);
     });
   });
 

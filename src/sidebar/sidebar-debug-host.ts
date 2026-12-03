@@ -38,6 +38,7 @@ export interface DebugHostConsumer {
   onHookEvents?(events: HookEvent[], dropped: number): void;
   onComponentPicked?(componentId: string): void;
   onPickerInterrupted?(): void;
+  onInspectedPageNavigated?(): void;
   onPickerCancelled?(): void;
 }
 
@@ -493,6 +494,7 @@ export class SidebarDebugHost {
   }
 
   private onNavigated(): void {
+    this.consumer?.onInspectedPageNavigated?.();
     if (!this.picking) return;
     this.endPicking();
     this.consumer?.onPickerInterrupted?.();

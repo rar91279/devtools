@@ -363,6 +363,15 @@ describe('SidebarApp', () => {
       app.onHookEvents([action], 0);
       expect(listener.mock.calls).toEqual([[[action], 3]]);
     });
+
+    it('tells page listeners when the inspected page navigates', () => {
+      const listener = mock();
+      const stop = app.onPageNavigated(listener);
+      app.onInspectedPageNavigated();
+      stop();
+      app.onInspectedPageNavigated();
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('clearSelection', () => {

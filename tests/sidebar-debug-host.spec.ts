@@ -164,6 +164,12 @@ describe('SidebarDebugHost', () => {
       expect(codes().some((c: string) => c.includes('hook.stopPicker()'))).toBe(true);
     });
 
+    it('navigation is passed to the consumer without a picker', () => {
+      consumer.onInspectedPageNavigated = mock();
+      ChromeTest.triggerNavigated();
+      expect(consumer.onInspectedPageNavigated).toHaveBeenCalledTimes(1);
+    });
+
     it('navigation ends the pull loop and tells the consumer', async () => {
       consumer.onPickerInterrupted = mock();
       replyStart({ started: true, streaming: false });

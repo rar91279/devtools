@@ -15,6 +15,8 @@ import {
 } from '../../shared/types';
 
 export const LOADING_DELAY_MS = 300;
+export const NAVIGATION_RETRY_MS = 500;
+const NAVIGATION_RETRIES = 20;
 const PAGE_ROWS = 10;
 const ROW_HEIGHT = 20;
 const BRANCH_TEXT = 'Branch: later actions were on the previous timeline';
@@ -23,6 +25,7 @@ export interface StoreShell {
   aureliaVersion: number | null;
   timelineBufferSize: number;
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
+  onPageNavigated(listener: () => void): () => void;
 }
 
 export interface LogRow {
@@ -75,6 +78,9 @@ export class StoreTab {
   private retry: (() => Promise<void>) | null = null;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private stopEvents: (() => void) | null = null;
+  private stopNavigation: (() => void) | null = null;
+  private retriesLeft = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
@@ -84,6 +90,7 @@ export class StoreTab {
 
   attaching(): void {
     this.stopEvents = this.shell?.onStoreActions((events, dropped) => this.onActions(events, dropped)) ?? null;
+    this.stopNavigation = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     void this.refresh();
   }
@@ -91,6 +98,9 @@ export class StoreTab {
   detaching(): void {
     this.stopEvents?.();
     this.stopEvents = null;
+    this.stopNavigation?.();
+    this.stopNavigation = null;
+    this.clearRetry();
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     this.clearLoadingTimer();
   }
@@ -214,9 +224,17 @@ export class StoreTab {
   async refresh(announce = true): Promise<void> {
     if (!this.visible) return;
     if (this.isV1) return;
+    this.clearRetry();
     this.pending = true;
     if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
     const result = await this.debugHost.getStoreSnapshot(this.storeName ?? undefined);
+    if (this.retriesLeft > 0 && (isHookCallError(result) || result.status !== 'ok')) {
+      this.retriesLeft--;
+      this.retryTimer = setTimeout(() => void this.refresh(announce), NAVIGATION_RETRY_MS);
+      if (isHookCallError(result)) return;
+    } else {
+      this.retriesLeft = 0;
+    }
     this.pending = false;
     this.clearLoadingTimer();
     this.loadingShown = false;
@@ -246,6 +264,24 @@ export class StoreTab {
     this.fetched.clear();
     this.currentIndex = snapshot.currentIndex;
     this.select(keep ? this.selectedIndex : snapshot.currentIndex);
+  }
+
+  // The new page has neither the store middleware (attached by the first snapshot) nor, at first, the hook or the app
+  private onPageNavigated(): void {
+    this.snapshot = null;
+    this.storeName = null;
+    this.records = [];
+    this.notes = [];
+    this.fetched.clear();
+    this.error = null;
+    this.commandError = null;
+    this.retriesLeft = NAVIGATION_RETRIES;
+    void this.refresh(false);
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
   }
 
   private setVisible(visible: boolean): void {

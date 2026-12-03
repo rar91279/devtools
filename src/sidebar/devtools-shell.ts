@@ -53,6 +53,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly timelineListeners = new Set<(rows: TimelineRow[]) => void>();
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
+  private readonly pageListeners = new Set<() => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -351,6 +352,15 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void {
     this.storeListeners.add(listener);
     return () => this.storeListeners.delete(listener);
+  }
+
+  onPageNavigated(listener: () => void): () => void {
+    this.pageListeners.add(listener);
+    return () => this.pageListeners.delete(listener);
+  }
+
+  onInspectedPageNavigated(): void {
+    this.pageListeners.forEach((listener) => listener());
   }
 
   onHookEvents(events: HookEvent[], dropped = 0): void {
