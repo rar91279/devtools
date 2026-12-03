@@ -736,3 +736,74 @@ test.describe('Panel and sidebar together', () => {
     await sidebar.close();
   });
 });
+
+test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
+  test('shows the detecting notice only after 300ms', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
+    await openPanel(page, extensionId);
+
+    // Without a DevTools window the detection snapshot is null, so the panel stays in "checking".
+    await page.clock.runFor(299);
+    await expect(page.getByText('Looking for Aurelia…')).toHaveCount(0);
+    await page.clock.runFor(1);
+    await expect(page.getByText('Looking for Aurelia…')).toBeVisible();
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
+    await page.close();
+  });
+
+  test('a failing section shows an inline error and Retry reloads only that section', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await page.evaluate(() => {
+      const host = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel.debugHost;
+      const w = window as any;
+      w.calls = [] as string[];
+      for (const name of ['getLifecycleHooks', 'getComputedProperties', 'getEnhancedDISnapshot', 'getRouteInfo', 'getSlotInfo', 'getTemplateSnapshot']) {
+        host[name] = async () => {
+          w.calls.push(name);
+          if (name === 'getEnhancedDISnapshot' && w.calls.filter((c: string) => c === name).length === 1) {
+            return { error: 'TypeError: container is undefined' };
+          }
+          return name === 'getEnhancedDISnapshot'
+            ? { version: 2, dependencies: [{ name: 'HttpClient', type: 'service' }], containerHierarchy: null, availableServices: [] }
+            : null;
+        };
+      }
+    });
+    await detect(page, true);
+
+    const inspector = page.locator('inspector-view');
+    await expect(inspector.getByRole('alert')).toContainText('Could not read dependencies.');
+    await expect(inspector).toContainText('TypeError: container is undefined');
+    await expect(inspector.getByText('Ana')).toBeVisible();
+    const retry = inspector.getByRole('button', { name: 'Retry Dependencies' });
+    await expect(retry).toHaveText('Retry');
+
+    const before = await page.evaluate(() => (window as any).calls.length);
+    await retry.click();
+    await expect(retry).toHaveCount(0);
+    expect(await page.evaluate((n) => (window as any).calls.slice(n), before)).toEqual(['getEnhancedDISnapshot']);
+    await expect(inspector.getByRole('alert')).toHaveCount(0);
+    await expect(inspector.locator('[data-section="dependencies"]')).toBeFocused();
+    await page.close();
+  });
+
+  test('Ctrl+] and Ctrl+[ cycle the tabs from anywhere in the panel', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await page.evaluate(() => localStorage.removeItem('au-devtools.panel.tab'));
+    await page.getByRole('tab', { name: 'Components' }).click();
+    await page.locator('body').click({ position: { x: 5, y: 700 } });
+
+    await page.keyboard.press('Control+]');
+    await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Control+[');
+    await page.keyboard.press('Control+[');
+    await expect(page.getByRole('tab', { name: 'Store' })).toHaveAttribute('aria-selected', 'true');
+    await page.close();
+  });
+});
