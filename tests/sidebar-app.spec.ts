@@ -340,6 +340,18 @@ describe('SidebarApp', () => {
       app.onHookEvents([{ kind: 'tree-changed', seq: 3, t: 0, payload: { added: [], removed: [] } }], 0);
       expect(listener.mock.calls).toEqual([[{ added: ['a'], removed: [] }]]);
     });
+
+    it('hands navigation events with their t to navigation listeners in one call per batch', () => {
+      const listener = mock();
+      const stop = app.onNavigationEvents(listener);
+      const start = { kind: 'navigation', seq: 1, t: 5, payload: { channel: 'au:router:navigation-start', id: 1, instructions: 'a', trigger: 'api' } };
+      const end = { kind: 'navigation', seq: 3, t: 9, payload: { channel: 'au:router:navigation-end', id: 1, instructions: 'a', trigger: null } };
+      app.onHookEvents([start, { kind: 'timeline', seq: 2, t: 0, payload: {} }, end], 0);
+      app.onHookEvents([{ kind: 'timeline', seq: 4, t: 0, payload: {} }], 0);
+      stop();
+      app.onHookEvents([start], 0);
+      expect(listener.mock.calls).toEqual([[[start, end]]]);
+    });
   });
 
   describe('clearSelection', () => {

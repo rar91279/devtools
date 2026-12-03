@@ -302,12 +302,12 @@ describe('PanelApp (rendered)', () => {
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
 
-    vm.activeTab = 'router';
+    vm.activeTab = 'services';
     await tasksSettled();
     expect(panels()).toHaveLength(5);
-    expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-router']);
+    expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-services']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
-    expect(appHost.querySelector('#panel-router')!.textContent).toContain('Coming in a later version.');
+    expect(appHost.querySelector('#panel-services')!.textContent).toContain('Coming in a later version.');
     expect(appHost.querySelectorAll('[aria-live]')).toHaveLength(1);
 
     const pick = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]');
