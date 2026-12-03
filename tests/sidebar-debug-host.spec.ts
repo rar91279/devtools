@@ -677,6 +677,64 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('store', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+
+    it('getStoreSnapshot embeds the store name as a JSON literal inside the try wrapper', async () => {
+      const snapshot = { status: 'none', stores: [], state: null, actions: [], currentIndex: 0, timeTravel: false };
+      ChromeTest.setEvalToReturn([{ result: snapshot }]);
+      expect(await host.getStoreSnapshot('a "b"')).toEqual(snapshot);
+      expect(lastCode()).toContain(`hook.getStoreSnapshot(${JSON.stringify('a "b"')})`);
+      expect(lastCode()).toContain('try {');
+    });
+
+    it('getStoreSnapshot without a name calls the hook without arguments', async () => {
+      ChromeTest.setEvalToReturn([{ result: { status: 'none' } }]);
+      await host.getStoreSnapshot();
+      expect(lastCode()).toContain('hook.getStoreSnapshot()');
+    });
+
+    it('getStoreState, storeJumpTo and storeReset embed their arguments', async () => {
+      ChromeTest.setEvalToReturn([{ result: { count: 1 } }, { result: { ok: true } }, { result: { ok: true } }]);
+      expect(await host.getStoreState('default', 2)).toEqual({ count: 1 });
+      expect(lastCode()).toContain('hook.getStoreState("default", 2)');
+      expect(await host.storeJumpTo('default', 1)).toEqual({ ok: true });
+      expect(lastCode()).toContain('hook.storeJumpTo("default", 1)');
+      expect(await host.storeReset("x'); alert(1); ('")).toEqual({ ok: true });
+      expect(lastCode()).toContain(`hook.storeReset(${JSON.stringify("x'); alert(1); ('")})`);
+    });
+
+    it.each(['getStoreSnapshot', 'getStoreState', 'storeJumpTo', 'storeReset'])('%s returns { error } after 2 s without an answer', async (method) => {
+      (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(() => undefined);
+      const pending = host[method]('default', 1);
+      jest.advanceTimersByTime(2000);
+      expect(await pending).toEqual({ error: 'The page did not answer in time' });
+    });
+
+    it.each(['getStoreSnapshot', 'storeJumpTo'])('%s returns { error } when the hook is missing', async (method) => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host[method]('default', 1)).toEqual({ error: 'DevTools hook not available' });
+    });
+
+    it.each([
+      ['another tab', { tab: { id: 7 }, frameId: 0 }],
+      ['an iframe', { tab: { id: 42 }, frameId: 1 }],
+    ])('drops store-action events from %s', (_label, sender) => {
+      (global as any).chrome.devtools.inspectedWindow.tabId = 42;
+      consumer.onHookEvents = mock();
+      host.attach(consumer);
+      const events = [{ kind: 'store-action', seq: 1, t: 0, payload: { store: 'default', index: 1, t: 0, action: { type: 'a' } } }];
+      ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, events, dropped: 0 } }, sender);
+      expect(consumer.onHookEvents).not.toHaveBeenCalled();
+      ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, events, dropped: 0 } }, { tab: { id: 42 }, frameId: 0 });
+      expect(consumer.onHookEvents.mock.calls).toEqual([[events, 0]]);
+      delete (global as any).chrome.devtools.inspectedWindow.tabId;
+    });
+  });
+
   describe('services', () => {
     const lastCode = () => {
       const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
