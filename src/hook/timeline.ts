@@ -45,6 +45,16 @@ function describeTarget(el: any): string | undefined {
   return `${el.tagName.toLowerCase()}${id}${classes}`.slice(0, TARGET_MAX);
 }
 
+// App bundlers usually mangle class names, so a known instance's method owner is the fallback for protoOf
+function methodOwner(obj: any, method: string): any {
+  for (let p = obj && Object.getPrototypeOf(obj); p; p = Object.getPrototypeOf(p)) {
+    if (Object.prototype.hasOwnProperty.call(p, method)) return p;
+  }
+  return undefined;
+}
+
+const isListenerBinding = (b: any): boolean => typeof b?.handleEvent === 'function' && typeof b.targetEvent === 'string' && 'ast' in b;
+
 function wrapOnce(proto: any, method: string, wrap: (orig: (...args: any[]) => any) => (...args: any[]) => any): void {
   const marks: Set<string> = Object.prototype.hasOwnProperty.call(proto, MARK) ? proto[MARK] : (proto[MARK] = new Set());
   if (marks.has(method) || typeof proto[method] !== 'function') return;
@@ -155,7 +165,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const patchEvents = () => {
     for (const c of bindingControllers()) {
       for (const b of c.bindings ?? []) {
-        const proto = deps.protoOf(b, 'ListenerBinding');
+        const proto = deps.protoOf(b, 'ListenerBinding') ?? (isListenerBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
         if (!proto) continue;
         wrapOnce(proto, 'handleEvent', (orig) => function (this: any, event: any) {
           if (!on.events) return orig.apply(this, arguments as any);
@@ -177,7 +187,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const patchBus = () => {
     let found = false;
     for (const record of v2Records()) {
-      const proto = deps.protoOf(deps.getByName(record.container, 'IEventAggregator'), 'EventAggregator');
+      const ea = deps.getByName(record.container, 'IEventAggregator');
+      const proto = deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'publish');
       if (!proto) continue;
       found = true;
       wrapOnce(proto, 'publish', (orig) => function (this: any, channel: any, message: unknown) {
@@ -204,7 +215,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const patchLifecycle = () => {
     for (const record of v2Records()) {
-      const proto = deps.protoOf(record.aurelia.root.controller, 'Controller');
+      const root = record.aurelia.root.controller;
+      const proto = deps.protoOf(root, 'Controller') ?? methodOwner(root, 'activate');
       if (!proto) continue;
       wrapOnce(proto, 'activate', lifecycleWrapper('activate'));
       wrapOnce(proto, 'deactivate', lifecycleWrapper('deactivate'));
