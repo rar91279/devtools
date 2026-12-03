@@ -29,6 +29,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getInspectedTabId: mock().mockReturnValue(7),
     selectComponentByKey: mock(),
     stopPicker: mock(),
+    highlight: mock().mockResolvedValue(true),
     startPropertyWatching: mock(),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
@@ -88,6 +89,13 @@ describe('PanelApp', () => {
     app.activeTab = 'store';
     app.activeTabChanged('store');
     expect(localStorage.getItem('au-devtools.panel.tab')).toBe('store');
+  });
+
+  it('clears the highlight and stops the picker when hidden', () => {
+    app.attaching();
+    visibility(false);
+    expect(debugHost.highlight).toHaveBeenCalledWith(null);
+    expect(debugHost.stopPicker).toHaveBeenCalled();
   });
 
   it('pauses every timer while hidden and resumes when shown', async () => {

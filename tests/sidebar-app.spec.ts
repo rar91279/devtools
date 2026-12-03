@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
-import { DI } from 'aurelia';
+import { DI, Registration } from 'aurelia';
 import type { AureliaInfo, IControllerInfo } from '@/shared/types';
 import { SidebarApp } from '@/sidebar/sidebar-app';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 
 function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -468,6 +470,20 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
     });
   });
 
+});
+
+describe('SidebarApp surface hide', () => {
+  it('clears the highlight and stops the picker when the sidebar hides', () => {
+    jest.useFakeTimers();
+    const debugHost = stubSidebarDebugHost();
+    const app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(SidebarApp) as any;
+    app.attaching();
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: false } }));
+    expect(debugHost.highlight).toHaveBeenCalledWith(null);
+    expect(debugHost.stopPicker).toHaveBeenCalled();
+    app.detaching();
+    jest.useRealTimers();
+  });
 });
 
 describe('SidebarApp live region (rendered)', () => {
