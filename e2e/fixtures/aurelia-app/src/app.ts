@@ -1,4 +1,5 @@
-import { IEventAggregator, resolve } from 'aurelia';
+import { IContainer, IEventAggregator, resolve } from 'aurelia';
+import { AuthService } from './services';
 import { HomePage } from './pages/home-page';
 import { AboutPage } from './pages/about-page';
 import { UserDetail } from './pages/user-detail';
@@ -13,10 +14,13 @@ export class App {
   // Resolving IEventAggregator JIT-registers it on the root container, and the
   // e2e suite publishes router events through this instance
   readonly ea = resolve(IEventAggregator);
+  // IContainer rather than AuthService, so the singleton stays unresolved until the login click
+  private readonly container = resolve(IContainer);
 
   message = 'Aurelia 2 E2E Test App';
   counter = 0;
   showPanel = true;
+  loggedIn = false;
 
   users = [
     { name: 'John Doe', email: 'john@example.com', role: 'admin' },
@@ -29,6 +33,12 @@ export class App {
 
   increment() {
     this.counter++;
+  }
+
+  login() {
+    const auth = this.container.get(AuthService);
+    auth.login();
+    this.loggedIn = auth.loggedIn;
   }
 
   togglePanel() {

@@ -1,4 +1,4 @@
-import Aurelia, { refs } from 'aurelia';
+import Aurelia, { refs, Registration } from 'aurelia';
 import { RouterConfiguration } from '@aurelia/router';
 import { App } from './app';
 import { Counter } from './components/counter';
@@ -8,6 +8,8 @@ import { ToggledPanel } from './components/toggled-panel';
 import { ShadowCard } from './components/shadow-card';
 import { ShadowChild } from './components/shadow-child';
 import { NavBar } from './components/nav-bar';
+import { ServiceScope } from './components/service-scope';
+import { ApiClient, AuthService, IAppConfig, ScopedCounter } from './services';
 
 const params = new URLSearchParams(location.search);
 
@@ -17,8 +19,16 @@ if (params.has('hideProp')) {
 
 const delayStart = Number(params.get('delayStart') ?? 0);
 
+// The production build minifies class names; e2e tests read the names the DI keys really have
+(window as any).__fixtureServiceNames = { AuthService: AuthService.name, ApiClient: ApiClient.name, ScopedCounter: ScopedCounter.name };
+
 function start() {
-  const au = new Aurelia().register(Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild);
+  const au = new Aurelia().register(
+    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, ServiceScope,
+    Registration.singleton(AuthService, AuthService),
+    Registration.transient(ApiClient, ApiClient),
+    Registration.instance(IAppConfig, { apiUrl: '/api' }),
+  );
   // ?noRouter leaves <nav-bar> and <au-viewport> as unknown, inert elements
   if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar);
   au.app(App).start();
