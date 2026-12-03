@@ -246,6 +246,10 @@ The keys do nothing while the value editor is open. An active toggle stays
 visible and coloured, and the section header shows "N watched". Edits you
 make in the inspector are logged but never pause.
 
+A toggle switches at once and then takes the state the page reports. If the
+page refuses or does not answer within 2 seconds, the toggle reverts and the
+row shows "Could not watch &lt;name&gt;: &lt;reason&gt;" with **Retry**.
+
 A property that no binding reads yet has no observer, so its toggles are
 disabled with "&lt;name&gt; is not observed yet. Watch works once a binding
 reads it or it is @observable." The extension never creates observers.
@@ -254,10 +258,11 @@ switching between the panel and the Elements pane, stop when the component is
 removed ("Stopped N watches on &lt;name&gt;: component was detached.") and end
 when the page reloads. Aurelia 1 is not supported.
 
-While the page is paused, DevTools shows Sources. When you return to the
-Aurelia panel it shows the values written during the pause.
+While the page is paused, DevTools shows Sources. The Aurelia panel keeps its
+content without an error, and after you resume it shows the values written
+during the pause within a few seconds.
 
-Manual checks, once per release in real Chrome:
+Manual checks, once per release in real Chrome (for maintainers):
 
 - [ ] Break on `counter.value`, click +, press Shift+F11: the paused frame is
   the fixture code that assigned `value`.
@@ -288,7 +293,17 @@ value, so you can expand it or use the Console's "Store as global variable":
 - the row button (or Alt+L on a focused row) in Bindables, Properties, Repeat
   context, Custom attributes, Computed, Services State and Store state logs
   that value as `[Aurelia] <name>.path`, `[Aurelia] Services › Name.path` or
-  `[Aurelia] Store name › path`; array items print as `[i]`
+  `[Aurelia] Store name › path`; array items print as `[i]`, and a nested
+  row logs its full path, for example `[Aurelia] user-card.user.profile.theme`
+
+Alt+L logs the focused row when a loggable row has focus and the selected
+component anywhere else in the Components tab or Elements pane. It does
+nothing while you type in an input, the Evaluate box or the value editor, and
+Ctrl+Alt+L or Alt+Shift+L are left to Chrome. On macOS it is Option+L.
+
+When the tree pane is narrow, the `== $auN` row hint hides; the inspector
+header still shows it. In the narrow Elements pane, the header's log button
+moves into the **More actions** menu as "Log to console".
 
 The value is read in the page when you log it, not copied from the panel. If
 the component was removed, the inspector shows "Component is no longer
@@ -491,7 +506,10 @@ Escape or a click outside closes the settings.
 Shows which components re-render. While it is on, a component whose template
 writes to the DOM gets a short magenta outline in the page (with its name and
 count when the box is large enough), and its row in the Components tree shows
-how many times that happened, for example `×3`.
+how many times that happened, for example `×3` (above 9999 it shows `×9999+`,
+with the exact number in its tooltip). The outline stays 600 ms after the last
+update. With reduced motion turned on in the OS it does not fade, and in
+forced-colours mode it uses the system highlight colour.
 
 - Turn it on in the settings or with **Alt+U** in the panel or the Elements
   pane.
@@ -649,6 +667,14 @@ The Router tab also shows "Not supported in this version" for
   filter.
 - The Store tab does not remember the selected store between sessions.
 - Map and Set changes inside a property are not pushed live.
+- Watch and Break work only on properties that already have an observer; the
+  extension never creates one.
+- The Reactivity section lists only readers inside the component itself, and
+  a getter's reads as of its last run. There is no graph view yet.
+- The Performance panel track misses the first app activation of a "Reload
+  and record".
+- In the Router tab, hooks of a lazy route are listed only after the route
+  has loaded, and Open in Sources is unavailable until then.
 - The hook still accepts the `aurelia-devtools-panel-data` events described in
   older docs, but the panel does not show custom panels.
 
