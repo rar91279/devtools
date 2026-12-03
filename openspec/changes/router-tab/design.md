@@ -117,6 +117,8 @@ The sync shape is required because `inspectedWindow.eval` cannot await. The Arch
 
 `vite preview` serves the SPA fallback, so deep links like `/users/2` load.
 
+As built: the existing sections stay in `App` and `nav-bar` plus `<au-viewport>` follow them (no selector or component id moves), `index.html` gets `<base href="/">`, and `users/fail` throws in `loading` because rc.2 cancels unknown paths instead of failing them (see the notes in tasks.md).
+
 ### D10. E2E bridge for UI-to-page acceptance
 The criteria "Entering /users/2 changes the page URL" and "navigating the page updates the tab" need the panel to talk to a real page. ARCH §8 says real DevTools wiring cannot be tested, so this change owns a new helper `e2e/helpers/panel-bridge.ts` (no other change creates it). It does the following:
 - uses `panelPage.addInitScript` to stub only `chrome.devtools.inspectedWindow` (`eval` goes to an exposed function, which runs `appPage.evaluate(expr)`; `tabId` is the fixture tab id, read from the service worker with `chrome.tabs.query`);
@@ -124,6 +126,8 @@ The criteria "Entering /users/2 changes the page URL" and "navigating the page u
 - turns streaming on: there is no `devtools.ts` in this harness, and under controller-component-tree D0 the panel never calls `setStreaming`, so the bridge calls `appPage.evaluate(() => window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(true))` right after injecting the hook (and again after any reload). Without this, no pushed `navigation` events flow. It also dispatches `au-devtools:visibility` `{ visible: true }` on the panel window so the tab's own pulls are active.
 
 Pushed events then arrive over the real content-script `runtime.sendMessage` path to the `panel.html` tab, and the `tabId` filter is exercised for real.
+
+As built: the bridge stubs the panel's debug host methods and forwards the page's pushed batches, like the existing timeline and highlight e2e, instead of stubbing `inspectedWindow`; the host's eval strings are unit-tested.
 
 ## Risks / Trade-offs
 

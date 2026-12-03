@@ -76,8 +76,12 @@ When the status is `ok`, the hook SHALL subscribe to the router's `au:router:nav
 - **THEN** a `navigation` event with channel `au:router:navigation-start` and then one with `au:router:navigation-end` are pushed, both with the same `id` and `instructions` containing `users/2`
 
 #### Scenario: Failing navigation
-- **WHEN** the page navigates to an unknown path `/nope`
+- **WHEN** the page navigates to `/users/fail`, whose component throws while loading
 - **THEN** a `navigation` event with channel `au:router:navigation-error` and a non-empty `error` string is pushed
+
+#### Scenario: Unknown path
+- **WHEN** the page navigates to an unknown path `/nope` (`@aurelia/router` rc.2 cancels unknown paths instead of failing them)
+- **THEN** a `navigation` event with channel `au:router:navigation-cancel` and `instructions` `nope` is pushed
 
 #### Scenario: Cancelled navigation
 - **WHEN** a guard rejects a navigation (unit test with a fake event aggregator publishing `au:router:navigation-cancel`)
@@ -111,7 +115,11 @@ The hook SHALL expose `routerLoad(path)`, which starts `router.load(path)` for a
 
 #### Scenario: Unknown route
 - **WHEN** `routerLoad('/nope')` is called
-- **THEN** a `navigation-error` event is pushed and the page console has no unhandled rejection
+- **THEN** a `navigation-cancel` event is pushed and the page has no unhandled rejection
+
+#### Scenario: Failing route
+- **WHEN** `routerLoad('/users/fail')` is called
+- **THEN** a `navigation-error` event with the component's error message is pushed and the page has no unhandled rejection
 
 #### Scenario: Invalid argument
 - **WHEN** `routerLoad('')` or `routerLoad(42)` is called

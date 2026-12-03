@@ -51,7 +51,7 @@ The History sub tab SHALL list navigation events in arrival order. Each row SHAL
 - **THEN** the History list has a `start` row and an `end` row for `users/2` with the same id, and the end row shows a duration in ms
 
 #### Scenario: Error row
-- **WHEN** a navigation to `/nope` fails
+- **WHEN** a navigation to `/users/fail` fails
 - **THEN** the History list has an `error` row that shows the text "error" and the error message
 
 #### Scenario: Empty history
@@ -103,8 +103,8 @@ The tab SHALL have a text input labelled "Navigate to path" and a Go button. Ent
 After a Navigate call, a navigation that is cancelled SHALL show the muted line "Navigation to <path> was cancelled" under the input. A failed navigation SHALL show "Navigation to <path> failed: <message>" with `role=alert`. The line SHALL clear on the next edit.
 
 #### Scenario: Failed navigation via input
-- **WHEN** the user navigates to `/nope` through the input
-- **THEN** an alert line containing "Navigation to /nope failed" is shown under the input
+- **WHEN** the user navigates to `/users/fail` through the input
+- **THEN** an alert line containing "Navigation to /users/fail failed" is shown under the input
 
 #### Scenario: Line clears on edit
 - **WHEN** a result line is shown and the user types in the input
