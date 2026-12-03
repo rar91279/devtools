@@ -1,0 +1,137 @@
+<template>
+  <div class="messaging-tab" ref="root">
+    <div if.bind="unsupported" class="notice">
+      <p class="notice-title">Not supported in this version</p>
+      <p>The Messaging tab supports Aurelia 2.</p>
+    </div>
+
+    <split-pane else storage-key="messaging" min-start="220" label="Resize channel list">
+      <div au-slot="start" class="messaging-start">
+        <div class="pane-toolbar messaging-toolbar">
+          <input type="search"
+                 class="search-input messaging-filter"
+                 placeholder="Filter channels and signals..."
+                 aria-label="Filter channels and signals"
+                 aria-keyshortcuts="Control+F Meta+F"
+                 ref="filterInput"
+                 value.bind="filterText"
+                 keydown.trigger="onFilterKeydown($event)">
+          <button type="button"
+                  class="layer-chip messaging-chip"
+                  aria-pressed="${showFramework}"
+                  aria-label.bind="chipLabel"
+                  title.bind="chipLabel"
+                  click.trigger="toggleFramework()"><span class="chip-long">Framework</span><span class="chip-short" aria-hidden="true">Fw</span></button>
+          <button type="button"
+                  class="icon-btn"
+                  title="Refresh channels and signals"
+                  aria-label="Refresh channels and signals"
+                  click.trigger="refresh()">
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v2.5h-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>
+        <div class="messaging-tree">
+          <div if.bind="loadingShown" class="empty" aria-live="polite">Loading channels and signals...</div>
+          <state-notice if.bind="showFirstError" state="error" message.bind="snapshotError" retry-label="channels and signals" retry.bind="() => refresh()"></state-notice>
+          <div if.bind="noMatches" class="empty">
+            ${noMatchText}
+            <button type="button" class="text-btn" click.trigger="clearFilter()">Clear filter</button>
+          </div>
+          <tree-view component.ref="treeView"
+                     nodes.bind="treeItems"
+                     selected-id.bind="selectedId"
+                     filter.bind="filter"
+                     label="Channels and signals"
+                     busy.bind="busy"
+                     on-select.bind="onSelect"
+                     on-open.bind="onOpen"></tree-view>
+          <p repeat.for="line of emptyMessages" class="empty small messaging-empty">${line}</p>
+        </div>
+      </div>
+
+      <div au-slot="end" class="messaging-detail">
+        <p if.bind="selectedGone" class="empty">${goneText}</p>
+        <p if.bind="!selectedKey" class="empty">Select a channel or signal to see who is listening.</p>
+        <template if.bind="showDetail">
+          <div class="pane-toolbar messaging-detail-toolbar">
+            <span class="messaging-detail-name" title.bind="selectedTitle">${selectedTitle}</span>
+            <span class="messaging-summary">${selectedSummary}</span>
+          </div>
+          <p if.bind="isOpaque" class="empty messaging-opaque">${opaqueText}</p>
+          <template else>
+            <div class="messaging-actions" role="toolbar" aria-label="Listener actions">
+              <button if.bind="!isSignal"
+                      type="button"
+                      class="text-btn messaging-fold"
+                      aria-label.bind="openLabel"
+                      aria-keyshortcuts="Alt+O"
+                      aria-disabled="${!canOpenSource}"
+                      title.bind="openTitle"
+                      click.trigger="openSource()">Open in Sources</button>
+              <button if.bind="isSignal"
+                      type="button"
+                      class="text-btn messaging-fold"
+                      aria-label.bind="selectLabel"
+                      aria-keyshortcuts="Alt+C"
+                      aria-disabled="${!canSelectComponent}"
+                      title.bind="selectTitle"
+                      click.trigger="selectOwner()">Select component</button>
+              <button type="button"
+                      class="text-btn messaging-fold"
+                      aria-label.bind="logLabel"
+                      aria-keyshortcuts="Alt+L"
+                      aria-disabled="${!canLog}"
+                      title.bind="logTitle"
+                      click.trigger="log()">Log to console</button>
+              <button if.bind="isSignal"
+                      type="button"
+                      class="text-btn messaging-dispatch"
+                      aria-label.bind="dispatchLabel"
+                      title="Dispatch this signal in the page"
+                      click.trigger="dispatch()">Dispatch</button>
+              <span class="messaging-more">
+                <button type="button"
+                        class="text-btn"
+                        aria-haspopup="menu"
+                        aria-expanded="${menuOpen}"
+                        click.trigger="toggleMenu()">More actions</button>
+                <span if.bind="menuOpen" class="messaging-menu" role="menu" aria-label="More actions">
+                  <button if.bind="!isSignal" type="button" role="menuitem" class="text-btn" aria-disabled="${!canOpenSource}" title.bind="openTitle" click.trigger="openSource()">Open in Sources</button>
+                  <button if.bind="isSignal" type="button" role="menuitem" class="text-btn" aria-disabled="${!canSelectComponent}" title.bind="selectTitle" click.trigger="selectOwner()">Select component</button>
+                  <button type="button" role="menuitem" class="text-btn" aria-disabled="${!canLog}" title.bind="logTitle" click.trigger="log()">Log to console</button>
+                </span>
+              </span>
+            </div>
+            <state-notice if.bind="listenerError" state="error" message.bind="listenerError" retry-label="listeners" retry.bind="() => loadListeners()"></state-notice>
+            <p if.bind="noListeners" class="empty">No listeners.</p>
+            <div role="listbox"
+                 class="messaging-listeners"
+                 aria-label.bind="listLabel"
+                 ref="list"
+                 keydown.trigger="onListKeydown($event)">
+              <div repeat.for="row of listenerRows; key: domId"
+                   role="option"
+                   id.bind="row.domId"
+                   class="timeline-row messaging-listener ${row.index === rowIndex ? 'selected' : ''}"
+                   aria-selected="${row.index === rowIndex}"
+                   aria-label.bind="row.ariaLabel"
+                   aria-keyshortcuts.bind="row.keyshortcuts"
+                   title.bind="row.label"
+                   tabindex="${row.index === tabStopIndex ? 0 : -1}"
+                   click.trigger="selectRow(row.index)"
+                   dblclick.trigger="runPrimary(row.index)">
+                <span class="timeline-title messaging-label">${row.label}</span>
+                <span if.bind="row.listener.bound" class="messaging-kind" aria-hidden="true">bound</span>
+                <span if.bind="row.kind" class="messaging-kind" aria-hidden="true">${row.kind}</span>
+                <span if.bind="row.owner" class="messaging-owner" aria-hidden="true">${row.owner}</span>
+              </div>
+            </div>
+          </template>
+        </template>
+      </div>
+    </split-pane>
+  </div>
+</template>

@@ -39,6 +39,7 @@ export interface TimelineShell {
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
   setTimelineRecording(recording: boolean): void;
+  showMessagingChannel?(name: string): void;
 }
 
 export interface TimelineItem {
@@ -242,6 +243,18 @@ export class TimelineTab {
 
   get componentTag(): string {
     return `<${this.selected?.row.componentName ?? ''}>`;
+  }
+
+  get isBusRow(): boolean {
+    return this.selected?.row.layer === 'event-bus';
+  }
+
+  get busChannel(): string {
+    return String(this.selected?.row.detail?.channel ?? this.selected?.row.title ?? '');
+  }
+
+  showListeners(): void {
+    if (this.isBusRow) this.shell?.showMessagingChannel?.(this.busChannel);
   }
 
   get hasComponent(): boolean {

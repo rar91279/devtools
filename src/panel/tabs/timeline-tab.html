@@ -98,6 +98,7 @@
             </button>
             <div if.bind="expanded.event" class="section-body">
               <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+              <button if.bind="isBusRow" type="button" class="link-btn timeline-show-listeners" aria-label="Show listeners of ${busChannel} in Messaging" click.trigger="showListeners()">Show listeners</button>
             </div>
           </section>
           <section if.bind="hasPayload" class="section">

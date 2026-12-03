@@ -16,6 +16,7 @@ import { TimelineTab } from './tabs/timeline-tab';
 import { RouterTab } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
 import { StoreTab } from './tabs/store-tab';
+import { MessagingTab } from './tabs/messaging-tab';
 
 export interface PanelTab {
   id: string;
@@ -30,6 +31,7 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'router', label: 'Router', component: RouterTab },
   { id: 'services', label: 'Services', component: ServicesTab },
   { id: 'store', label: 'Store', component: StoreTab },
+  { id: 'messaging', label: 'Messaging', component: MessagingTab },
 ];
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
@@ -41,6 +43,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   componentsTab: ComponentsTab | null = null;
   pendingComponentId: string | null = null;
   servicesTab: ServicesTab | null = null;
+  messagingTab: MessagingTab | null = null;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
@@ -64,7 +67,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   activeTabChanged(id: string): void {
     writePref(PREF_PANEL_TAB, id);
     this.servicesTab?.onTabActive();
+    this.messagingTab?.onTabActive();
   }
+
+  /** Cross-tab entry point from the Timeline: shows the Messaging tab filtered to one channel. */
+  readonly showMessagingChannel = (name: string): void => {
+    this.activeTab = 'messaging';
+    void this.messagingTab?.showChannel(name);
+  };
 
   /** Cross-tab entry point from the inspector: shows the Services tab with the component's nearest listed container. */
   readonly showContainer = async (componentId: string, componentName?: string): Promise<void> => {

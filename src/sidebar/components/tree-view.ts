@@ -21,6 +21,7 @@ export interface TreeItem {
   highlightId?: string | null;
   keyshortcuts?: string;
   title?: string;
+  className?: string;
   /** Initial state the first time this id appears; the user's toggles win afterwards */
   collapsed?: boolean;
 }
@@ -45,6 +46,7 @@ export interface TreeRow {
   highlightId: string | null;
   keyshortcuts: string | undefined;
   title: string | undefined;
+  className: string;
 }
 
 interface Place {
@@ -161,6 +163,7 @@ export class TreeView {
           highlightId: item.highlightId === undefined ? item.id : item.highlightId,
           keyshortcuts: item.keyshortcuts,
           title: item.title,
+          className: item.className ?? '',
         };
         rows.push(row);
         const childVisible = hasChildren && open ? visit(item.children, level + 1, item.id) : false;

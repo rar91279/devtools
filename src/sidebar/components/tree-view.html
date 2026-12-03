@@ -2,7 +2,7 @@
   <div repeat.for="row of rows; key: id"
        id="tree-${row.id}"
        highlight-source.bind="row.highlightId"
-       class="tree-node ${row.id === selectedId ? 'selected' : ''}"
+       class="tree-node ${row.className} ${row.id === selectedId ? 'selected' : ''}"
        role="treeitem"
        aria-level.bind="row.level"
        aria-setsize.bind="row.setsize"
