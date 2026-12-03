@@ -80,9 +80,8 @@ The panel header holds the tab list, the detected version (for example
 highlight toggle and the settings gear.
 
 The panel remembers the last tab you used. Ctrl+[ and Ctrl+] switch to the
-previous and next tab from anywhere in the panel, but in Chrome DevTools
-Ctrl+] also switches DevTools to its next panel (see
-[Known limitations](#known-limitations)). In the tab list itself, the arrow
+previous and next tab from anywhere in the panel; DevTools does not see
+them, so it stays on the Aurelia panel. In the tab list itself, the arrow
 keys, Home and End move between tabs.
 
 ## Detection notices
@@ -729,9 +728,6 @@ The Router tab also shows "Not supported in this version" for
   and record".
 - In the Router tab, hooks of a lazy route are listed only after the route
   has loaded, and Open in Sources is unavailable until then.
-- In Chrome DevTools, Ctrl+] also switches DevTools to its next panel, so
-  cycling the panel's tabs with Ctrl+[ / Ctrl+] is unreliable. Use the tab
-  list (arrow keys, Home, End) instead.
 - The Messaging tab reads only the root container's event aggregator and
   shows router channels as a count only.
 - The hook still accepts the `aurelia-devtools-panel-data` events described in

@@ -39,6 +39,11 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **THEN** Components is focused and selected
 - **AND** End selects Messaging and Home selects Components
 
+#### Scenario: Ctrl+] and Ctrl+[ cycle tabs without switching DevTools panels
+- **WHEN** focus is anywhere in the panel in real DevTools, Store is selected and the user presses Ctrl+] and then Ctrl+[
+- **THEN** Messaging is selected and then Store again
+- **AND** DevTools still shows the Aurelia panel, because the panel stops both keys before the DevTools keyboard forwarder sees them
+
 #### Scenario: Single tab stop
 - **WHEN** the tab list is rendered
 - **THEN** only the selected tab has `tabindex="0"` and the others have `tabindex="-1"`

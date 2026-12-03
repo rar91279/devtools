@@ -243,6 +243,17 @@ describe('PanelApp', () => {
     expect(app.activeTab).toBe('messaging');
   });
 
+  it('keeps Ctrl+] from the DevTools key forwarder listening on document', () => {
+    app.attaching();
+    const forwarded = mock();
+    document.addEventListener('keydown', forwarded);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ']', ctrlKey: true, bubbles: true, cancelable: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', ctrlKey: true, bubbles: true, cancelable: true }));
+    document.removeEventListener('keydown', forwarded);
+    expect(app.activeTab).toBe('timeline');
+    expect(forwarded).toHaveBeenCalledTimes(1);
+  });
+
   describe('picker, hover setting and shortcuts', () => {
     const key = (code: string, init: KeyboardEventInit = {}) =>
       window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code.replace('Key', '').toLowerCase(), bubbles: true, cancelable: true, ...init }));

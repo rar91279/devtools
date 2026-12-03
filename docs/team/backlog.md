@@ -281,15 +281,6 @@ from and why it was not done in that iteration.
 
 ## message-bus-tab
 
-- **Ctrl+[ / Ctrl+] tab cycling collides with DevTools.** In real DevTools
-  Ctrl+] also switches DevTools to its next panel (Aurelia to Elements), so
-  the panel's tab cycling is unusable there. Rebind the panel's cycling to a
-  key DevTools does not own (or drop it; the tab list already has arrows,
-  Home and End) and remove `test.fail` from "Ctrl+] reaches Messaging
-  without DevTools switching to its next panel" in
-  `e2e/tests/messaging-devtools.spec.ts` once it passes.
-  Reason: the shortcut predates this change and is shared by every tab; the
-  Messaging keyboard path now starts from the tab list instead.
 - **Manual check: Open in Sources shows the subscriber's line.** In real
   Chrome, select `counter:changed` on the fixture, pick the page subscriber
   and press Open (and Alt+O); Sources must show the subscriber's own source

@@ -52,10 +52,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
+  // Window capture so the cycle keys never reach the DevTools keyboard forwarder on document, which would switch DevTools panels
   private readonly onKeydown = (event: KeyboardEvent) => {
     const step = event.ctrlKey ? CYCLE_KEYS[event.key] : undefined;
     if (!step) return;
     event.preventDefault();
+    event.stopPropagation();
     const index = this.tabs.findIndex((tab) => tab.id === this.activeTab);
     this.activeTab = this.tabs[(index + step + this.tabs.length) % this.tabs.length].id;
   };
@@ -94,12 +96,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage))
     );
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.addEventListener('keydown', this.onKeydown);
+    window.addEventListener('keydown', this.onKeydown, true);
   }
 
   override detaching(): void {
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.removeEventListener('keydown', this.onKeydown);
+    window.removeEventListener('keydown', this.onKeydown, true);
     super.detaching();
   }
 

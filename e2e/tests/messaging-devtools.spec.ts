@@ -133,13 +133,14 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Ctrl+] reaches Messaging without DevTools switching to its next panel', async () => {
-    test.fail(true, 'defect: DevTools receives the forwarded Ctrl+] and switches from the Aurelia panel to Elements');
+  test('Ctrl+] and Ctrl+[ cycle panel tabs without DevTools switching panels', async () => {
     await openApp(context, '/about');
     const panel = await openMessaging(port);
     await panel.eval(`(document.querySelector('#tab-store').click(), document.querySelector('#tab-store').focus(), true)`);
     for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'BracketRight', key: ']', windowsVirtualKeyCode: 221 });
     await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-messaging').getAttribute('aria-selected')`)).toBe('true');
+    for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'BracketLeft', key: '[', windowsVirtualKeyCode: 219 });
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-store').getAttribute('aria-selected')`)).toBe('true');
     await settle();
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
