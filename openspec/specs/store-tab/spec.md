@@ -1,0 +1,192 @@
+# store-tab Specification
+
+## Purpose
+
+The Store tab of the Aurelia DevTools panel shows `@aurelia/state` stores: a store picker, the action log, the state after any action as an expandable tree, and time-travel controls (Jump to state, Reset).
+
+## Requirements
+
+### Requirement: Store tab placement
+The Store tab SHALL exist only in the Aurelia panel, never in the Elements sidebar. Its layout SHALL use the shared split pane: store picker and action log on the left (top when stacked), state of the selected entry on the right (bottom when stacked).
+
+#### Scenario: Tab is in the panel only
+- **WHEN** `panel.html` and `sidebar.html` are loaded with a debug host that reports a store
+- **THEN** the panel has a `tab` named "Store" whose panel contains a `listbox` named "Actions for store default", and the sidebar has neither
+
+#### Scenario: Narrow panel stacks
+- **WHEN** the panel is narrower than 720px
+- **THEN** the action log and the state pane are stacked vertically with a `separator` between them, and the page has no horizontal scroll
+
+### Requirement: Store picker
+The tab SHALL select `default` when present, else the first store. With more than one store it SHALL show a native select labelled "Store"; with one store it SHALL show the text "Store: <name>". Switching the store SHALL replace the log and state with that store's.
+
+#### Scenario: Single store
+- **WHEN** the snapshot lists only `default`
+- **THEN** the tab shows "Store: default" and no select control
+
+#### Scenario: Switching stores
+- **WHEN** the snapshot lists `default` and `cart` and the user selects `cart`
+- **THEN** the host is asked for the `cart` snapshot and the log is labelled "Actions for store cart"
+
+### Requirement: Action log rows
+The log SHALL show one row per recorded action in index order: index, action label and local time (`HH:MM:SS.s`). Row 0 SHALL be `@init`, or `@attached` when `timeTravel` is `false`. The label SHALL be `action.type` when it is a string, else `action.name`, else the action itself when it is a string, else the formatted value.
+
+#### Scenario: Two actions in the fixture
+- **WHEN** the snapshot has `@init` and two fixture actions
+- **THEN** the listbox has three `option` rows, in order `@init` and the two action types, each with a time
+
+#### Scenario: Label rules
+- **WHEN** actions are `{ type: 'add' }`, `{ name: 'toggle' }`, `'reset'` and `{ value: 1 }`
+- **THEN** their labels are `add`, `toggle`, `reset` and the formatted value of `{ value: 1 }`
+
+### Requirement: Live action rows
+Each `store-action` event for the shown store SHALL append a row without a manual refresh. If the current row was selected, the selection SHALL move to the new row; otherwise selection and scroll position SHALL stay. New rows SHALL NOT be announced individually.
+
+#### Scenario: Following the head
+- **WHEN** the newest row is selected and a `store-action` event arrives
+- **THEN** a row is appended and becomes selected
+
+#### Scenario: Looking at history
+- **WHEN** row 1 of 3 is selected and a `store-action` event arrives
+- **THEN** a row is appended and row 1 stays selected
+
+#### Scenario: Gap in received events
+- **WHEN** an event arrives whose index is more than one above the last row, or a batch reports `dropped > 0`
+- **THEN** a row "N actions not recorded" is shown at the gap
+
+### Requirement: State tree
+The state pane SHALL show the state after the selected row as a read-only expandable tree with copy-value, using the existing property list. Expanding a node SHALL NOT call the host. Expanded paths SHALL stay expanded when the selection changes. The pane SHALL show the action payload in a section collapsed by default, hidden for `@init`.
+
+#### Scenario: Expand a nested value
+- **WHEN** a row whose state contains an array of objects is selected and the user expands the array
+- **THEN** its items are shown and no host method is called
+
+#### Scenario: Expansion survives selection
+- **WHEN** `todos` is expanded and the user selects another row
+- **THEN** `todos` is still expanded
+
+#### Scenario: Read only
+- **WHEN** any state value is shown
+- **THEN** it has no edit control
+
+#### Scenario: State not sent with the event
+- **WHEN** a row whose record has `stateOmitted: true` is selected
+- **THEN** the tab calls `getStoreState(name, index)` once and shows the result
+
+#### Scenario: State no longer kept
+- **WHEN** `getStoreState` returns `{ error: 'not-kept' }`
+- **THEN** the state pane shows "State not kept" and Jump to state is disabled for that row
+
+### Requirement: Current-state marker
+The row whose state the page holds SHALL be marked with `aria-current="true"` and a visible `*`, and its accessible name SHALL contain "current state". Rows after it SHALL be shown in the muted text color and their names SHALL contain "after current state". These rows SHALL stay in the log.
+
+#### Scenario: After a jump back
+- **WHEN** the page is at row 1 of 3
+- **THEN** row 1 has `aria-current="true"`, rows 2 and 3 are muted and named "after current state", and all rows are still present
+
+#### Scenario: New action on a branch
+- **WHEN** the page is at row 1 of 3 and a new action arrives
+- **THEN** a divider row "Branch: later actions were on the previous timeline" is shown before the new row, and the new row is current
+
+### Requirement: Jump to state
+"Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be offered as a button in the state pane header when the selected row is not current, and by Enter or double-click on a row. No confirmation SHALL be asked. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".
+
+#### Scenario: Jump from the button
+- **WHEN** row 1 is selected while row 2 is current and the user activates "Jump to state"
+- **THEN** the host receives `storeJumpTo('default', 1)`, row 1 becomes current and the live region announces "Page state set to #1 <label>"
+
+#### Scenario: Jump with the keyboard
+- **WHEN** row 1 has focus and the user presses Enter
+- **THEN** the host receives `storeJumpTo('default', 1)`
+
+#### Scenario: Button hidden on the current row
+- **WHEN** the selected row is current
+- **THEN** no "Jump to state" button is shown
+
+#### Scenario: End to end on the fixture
+- **WHEN** the production fixture dispatched two actions and the tab jumps to row 1
+- **THEN** the fixture DOM shows the state after the first action
+
+### Requirement: Reset
+"Reset" SHALL call `storeReset(store)` without confirmation, make `@init` current and keep the log. Shift+R inside the tab SHALL do the same. The live region SHALL announce "Store reset to initial state".
+
+#### Scenario: Reset from the toolbar
+- **WHEN** the user activates "Reset"
+- **THEN** the host receives `storeReset('default')`, row 0 becomes current and all rows remain
+
+#### Scenario: Reset on the fixture
+- **WHEN** the production fixture dispatched two actions and the tab resets
+- **THEN** the fixture DOM shows the initial state
+
+### Requirement: Clear log
+"Clear action log" SHALL remove the rows from the tab only and never call the page. Afterwards the log SHALL hold one row `@cleared` with the current state, and focus SHALL move to the log. Ctrl/Cmd+K inside the tab SHALL do the same.
+
+#### Scenario: Clear keeps the page
+- **WHEN** the user activates "Clear action log"
+- **THEN** no host method is called, the log has one row `@cleared`, and the page state is unchanged
+
+### Requirement: Time travel disabled
+When the snapshot reports `timeTravel: false`, Jump to state and Reset SHALL be disabled with a visible note "Time travel unavailable on this page"; the log and state tree SHALL still work.
+
+#### Scenario: No time travel
+- **WHEN** the snapshot has `timeTravel: false`
+- **THEN** "Reset" is disabled, no row can be jumped to, and the note is shown
+
+### Requirement: Empty states
+The tab SHALL show "No store found" with one line of help when the snapshot has `status: 'none'` on an Aurelia 2 page, "Not supported in this version" on Aurelia v1, and "No actions yet. Dispatch an action in the page." below `@init` when the store has no actions.
+
+#### Scenario: No store
+- **WHEN** the snapshot has `status: 'none'` and the app is Aurelia 2
+- **THEN** the tab shows "No store found" and no split pane
+
+#### Scenario: Aurelia v1
+- **WHEN** the detected version is 1
+- **THEN** the tab shows "Not supported in this version"
+
+#### Scenario: No actions yet
+- **WHEN** the snapshot has only `@init`
+- **THEN** the log shows `@init` and "No actions yet. Dispatch an action in the page."
+
+### Requirement: Loading state
+On first load the tab SHALL show "Loading store..." only if the snapshot takes longer than 300 ms. During refresh, store switch, jump or reset it SHALL keep the old content dimmed with a progress bar, mark the tab panel `aria-busy="true"` and disable Jump to state and Reset until the call returns. When a snapshot load completes (first load, refresh or store switch), the shell live region SHALL announce "N actions", where N is the number of log rows after row 0.
+
+#### Scenario: Slow first load
+- **WHEN** the snapshot takes 500 ms
+- **THEN** "Loading store..." appears after 300 ms and disappears when the snapshot arrives
+
+#### Scenario: Load announcement
+- **WHEN** a snapshot with `@init` and two actions arrives
+- **THEN** the live region announces "2 actions"
+
+#### Scenario: Jump in flight
+- **WHEN** a jump has been requested and has not returned
+- **THEN** "Jump to state" and "Reset" are disabled and the tab panel has `aria-busy="true"`
+
+### Requirement: Error state
+A `{ error }` result SHALL show an inline notice with `role="alert"`, the message and a Retry button: in the left pane for snapshot errors, in the right pane for jump or reset errors. The existing content SHALL stay visible. A call that does not return within 2 s SHALL be treated as an error.
+
+#### Scenario: Jump fails
+- **WHEN** `storeJumpTo` returns `{ error: 'x' }`
+- **THEN** the state pane shows an alert "Could not jump to #N" with Retry, and the current marker does not move
+
+#### Scenario: Retry
+- **WHEN** the user activates Retry after a failed snapshot
+- **THEN** the snapshot is requested again
+
+### Requirement: Keyboard
+The action log SHALL be a single tab stop with roving tabindex. Up/Down SHALL move the selection, Home/End SHALL go to the first/last row, PageUp/PageDown SHALL move by one visible page, and Enter SHALL jump. Shortcuts SHALL apply only while focus is inside the Store tab.
+
+#### Scenario: Arrow navigation
+- **WHEN** row 0 is focused and the user presses Down then End
+- **THEN** row 1 and then the last row become selected, and exactly one `option` has `tabindex="0"`
+
+#### Scenario: Shortcut scope
+- **WHEN** focus is outside the Store tab and the user presses Shift+R
+- **THEN** no reset is requested
+
+### Requirement: No work while hidden
+While the panel is hidden the tab SHALL run no timers and SHALL NOT request snapshots. When shown again it SHALL request one snapshot of the shown store.
+
+#### Scenario: Show after hide
+- **WHEN** the panel is hidden, actions are dispatched, and the panel is shown again
+- **THEN** exactly one snapshot request is made and the new actions appear

@@ -46,7 +46,8 @@ All tests in `tests/hook-store.spec.ts` use a fake store class named `Store` (pu
 
 - [x] 6.1 Full check: `bun test` (all green, count above baseline), `bun run build`, `bun run test:e2e` or the project's Playwright command (all green). Walk the architecture §10 drift checklist and note the result in the change.
 - [x] 6.2 README: a "Store tab" section (requirements: `@aurelia/state` v2, time travel restores JSON copies, actions before DevTools opened appear as `@attached`, v1 not supported). Verify: README renders and states match the spec.
-- [ ] 6.3 Manual checklist (not e2e-testable): in real Chrome DevTools on the fixture, open the Aurelia panel, Store tab, dispatch, jump, reset; with the Redux DevTools extension installed, confirm it still shows the app's actions when the app connects. Verify: checklist recorded in the change.
+- [x] 6.3 Manual checklist (not e2e-testable): in real Chrome DevTools on the fixture, open the Aurelia panel, Store tab, dispatch, jump, reset; with the Redux DevTools extension installed, confirm it still shows the app's actions when the app connects. Verify: checklist recorded in the change.
+  - The manual run needs a person driving a real DevTools window, so it moved to `docs/team/backlog.md` (state-store-tab, "Manual check in real Chrome DevTools"). Coexistence with a fake `__REDUX_DEVTOOLS_EXTENSION__` is unit-tested (3.6) and the e2e suite covers the panel paths through the panel bridge.
 
 ## Notes (as built)
 
@@ -60,5 +61,5 @@ All tests in `tests/hook-store.spec.ts` use a fake store class named `Store` (pu
 - 1.1/D8: the fixture markup lives in a `<store-panel>` element registered only with the store, so `?nostore` leaves it inert (an unregistered `& state` / `.dispatch` would fail to compile).
 - Files outside the declared list: `src/sidebar/devtools-shell.ts` (`onStoreActions`), `src/panel/main.ts`, `src/panel/tabs/store-tab.css`, `e2e/helpers/panel-bridge.ts`, `e2e/tests/panel.spec.ts` (placeholder tests removed), `src/panel/tabs/placeholder-tab.*` (deleted), the panel-app, sidebar-app and property-list unit specs.
 - 6.1: unit 825 -> 917 (45 files), e2e 192 -> 200 (base had 192 including the fixture test), lint and build clean. Drift checklist (architecture §10): no `_`-prefixed reads, `$aurelia`, `pre.apps` or `getApps` in `store.ts`; hook calls are typed methods with JSON.stringify args and `{ error }` results; pushes use `HookEvent` through the existing tab/frame filter; nothing attaches before the first `getStoreSnapshot`; no `chrome.*` in `src/panel`; tokens only (no colour literals in `store-tab.css`); v1 shows "Not supported in this version".
-- 6.3: manual checklist in real Chrome DevTools (with and without the Redux DevTools extension) not done; it needs a person at the browser.
+- 6.3 (manual check in real Chrome DevTools, with and without the Redux DevTools extension) moved to `docs/team/backlog.md`: it needs a person driving a DevTools window. The unbuilt UX extra "remember the selected store" is listed there too.
 
