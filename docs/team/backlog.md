@@ -200,6 +200,24 @@ from and why it was not done in that iteration.
   - Light and dark themes: the active toggle colour (`--accent`) is readable on
     a plain and on a selected row.
 
+## update-highlighting
+
+- **Manual checks in real Chrome** (task 7.4, checklist in
+  `docs/team/ux/update-highlighting.md` §7). Load `dist` unpacked, turn on
+  "Flash components on update" and click counter `+` on the fixture:
+  - With OS reduced motion on, the box shows for 600 ms without fading.
+  - With forced colours (Windows High Contrast), the box uses the system
+    Highlight colour.
+  - With the tree pane under 320 px, rows keep `×N` while kind badges hide,
+    and `Clear counts` collapses to `×0`.
+  - With the hover box and a flash on the same component, the 1px filled
+    hover box and the 2px unfilled flash look distinct.
+
+  Reason: these are visual checks of OS modes and rendering that the e2e
+  suites do not assert. "Hidden panel keeps flashing" is automated in
+  `e2e/tests/update-highlighting-devtools.spec.ts` (Console panel shown, and
+  after a reload).
+
 ## cross-cutting
 
 - **Loose expanded-value typing.** `Property.expandedValue` and
