@@ -422,3 +422,17 @@ describe('timeline recorder: push', () => {
     expect(s.rows().map((r) => r.title)).toEqual(['a', 'b']);
   });
 });
+
+describe('timeline recorder: minified class names', () => {
+  it('finds the prototypes by shape when constructor names are mangled', () => {
+    const s = setup();
+    for (const [cls, name] of [[s.ListenerBinding, 'Ps'], [s.EventAggregator, 'Qt'], [s.Controller, 'lr']] as const) {
+      Object.defineProperty(cls, 'name', { value: name });
+    }
+    s.record();
+    s.binding.handleEvent(click(s.button));
+    s.ea.publish('counter:changed', 1);
+    s.counter.activate();
+    expect(s.rows().map((r) => r.layer)).toEqual(['events', 'event-bus', 'lifecycle']);
+  });
+});
