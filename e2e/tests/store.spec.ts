@@ -270,8 +270,6 @@ test.describe('Store acceptance on the production fixture', () => {
   });
 
   test('switches to a named store', async ({ context, extensionId }) => {
-    // Known defect: value.bind sets storeName before change.trigger runs, so selectStore() returns early and keeps the default store's rows
-    test.fail();
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/?cart', tab: 'store' });
     const picker = storeTab(panel).getByRole('combobox', { name: 'Store' });
     await expect(picker).toHaveValue('default');

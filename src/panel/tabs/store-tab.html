@@ -14,7 +14,7 @@
         <div class="pane-toolbar store-toolbar">
           <label if.bind="multipleStores" class="store-picker">
             <span>Store</span>
-            <select value.bind="storeName" change.trigger="onStoreChange($event)">
+            <select value.to-view="storeName" change.trigger="selectStore($event.target.value)">
               <option repeat.for="name of storeNames" value.bind="name">${name}</option>
             </select>
           </label>
@@ -42,19 +42,19 @@
              aria-label.bind="logLabel"
              ref="log"
              keydown.trigger="onLogKeydown($event)">
-          <template repeat.for="row of rows">
+          <template repeat.for="row of rows; key: key">
             <div if.bind="row.isOption"
                  role="option"
-                 class="store-row ${row.selected ? 'selected' : ''} ${row.after ? 'after' : ''} ${row.current ? 'current' : ''}"
-                 aria-selected="${row.selected}"
-                 aria-current.bind="row.current ? 'true' : null"
-                 aria-label.bind="row.name"
-                 tabindex="${row.selected ? 0 : -1}"
+                 class="store-row ${marks[row.index].className}"
+                 aria-selected="${marks[row.index].selected}"
+                 aria-current.bind="marks[row.index].current ? 'true' : null"
+                 aria-label.bind="marks[row.index].name"
+                 tabindex="${marks[row.index].selected ? 0 : -1}"
                  click.trigger="select(row.index)"
                  dblclick.trigger="jump(row.index)">
               <span class="store-index">${row.index}</span>
               <span class="store-label" title.bind="row.label">${row.label}</span>
-              <span class="store-marker" aria-hidden="true">${row.current ? '*' : ''}</span>
+              <span class="store-marker" aria-hidden="true">${marks[row.index].current ? '*' : ''}</span>
               <span class="store-time">${row.time}</span>
             </div>
             <div else role="none" class="empty small store-note">${row.label}</div>

@@ -225,10 +225,10 @@ describe('StoreTab view model', () => {
     it('marks current and later rows', async () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ currentIndex: 1 }));
       await start();
-      const [, one, two] = options();
+      const { 1: one, 2: two } = tab.marks;
       expect(one.current).toBe(true);
       expect(one.name).toContain('current state');
-      expect(two.after).toBe(true);
+      expect(two.className).toContain('after');
       expect(two.name).toContain('after current state');
     });
 
@@ -496,6 +496,48 @@ describe('StoreTab rendered', () => {
     const alert = root.querySelector('[role="alert"]')!;
     expect(alert.textContent).toContain('Could not jump to #1');
     expect(alert.querySelector('button')!.textContent).toContain('Retry');
+    await stop(true);
+  });
+  it('switches stores from the picker and loads the chosen store', async () => {
+    const host = makeHost();
+    const stores = [{ name: 'default', source: 'state' as const }, { name: 'cart', source: 'state' as const }];
+    host.getStoreSnapshot.mockImplementation(async (name?: string) =>
+      name === 'cart' ? snapshot({ stores, store: 'cart', actions: [rec(0, '@init', { lines: 0 }, { store: 'cart' })], currentIndex: 0 }) : snapshot({ stores })
+    );
+    const { root, stop } = await render(host);
+    const picker = root.querySelector('select')!;
+    expect(picker.value).toBe('default');
+    picker.value = 'cart';
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    await settle();
+    expect(host.getStoreSnapshot.mock.calls.at(-1)).toEqual(['cart']);
+    expect(root.querySelector('[role="listbox"]')!.getAttribute('aria-label')).toBe('Actions for store cart');
+    expect(root.querySelectorAll('[role="option"]')).toHaveLength(1);
+    expect(picker.value).toBe('cart');
+    await stop(true);
+  });
+
+  it('keeps focus on a clicked row through Enter, jump and reset', async () => {
+    const { root, host, stop } = await render();
+    const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
+    row.focus();
+    row.click();
+    await settle();
+    expect(document.activeElement).toBe(row);
+    expect(row.isConnected).toBe(true);
+    expect(row.getAttribute('aria-selected')).toBe('true');
+    row.dispatchEvent(key('Enter'));
+    await settle();
+    await settle();
+    expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
+    expect(document.activeElement).toBe(row);
+    row.dispatchEvent(key('R', { shiftKey: true }));
+    await settle();
+    await settle();
+    expect(host.storeReset).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(row);
+    expect(row.isConnected).toBe(true);
     await stop(true);
   });
 });

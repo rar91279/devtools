@@ -31,9 +31,12 @@ export interface LogRow {
   index: number;
   label: string;
   time: string;
+}
+
+export interface RowMark {
   name: string;
+  className: string;
   current: boolean;
-  after: boolean;
   selected: boolean;
 }
 
@@ -138,26 +141,36 @@ export class StoreTab {
     const rows: LogRow[] = [];
     for (const record of this.records) {
       for (const note of this.notes) {
-        if (note.before === record.index) rows.push({ key: `note-${note.before}-${rows.length}`, isOption: false, index: -1, label: note.text, time: '', name: note.text, current: false, after: false, selected: false });
+        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, label: note.text, time: '' });
       }
-      const label = actionLabel(record.action);
-      const time = formatTimestamp(record.t).slice(0, 10);
-      const current = record.index === this.currentIndex;
-      const after = record.index > this.currentIndex;
-      const suffix = current ? ', current state' : after ? ', after current state' : '';
       rows.push({
-        key: `row-${record.index}`,
+        key: `row-${record.store}-${record.index}-${record.t}`,
         isOption: true,
         index: record.index,
-        label,
-        time,
-        name: `#${record.index} ${label}, ${time.slice(0, 8)}${suffix}`,
-        current,
-        after,
-        selected: record.index === this.selectedIndex,
+        label: actionLabel(record.action),
+        time: formatTimestamp(record.t).slice(0, 10),
       });
     }
     return rows;
+  }
+
+  // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
+  get marks(): Record<number, RowMark> {
+    const marks: Record<number, RowMark> = {};
+    for (const row of this.rows) {
+      if (!row.isOption) continue;
+      const current = row.index === this.currentIndex;
+      const after = row.index > this.currentIndex;
+      const selected = row.index === this.selectedIndex;
+      const suffix = current ? ', current state' : after ? ', after current state' : '';
+      marks[row.index] = {
+        name: `#${row.index} ${row.label}, ${row.time.slice(0, 8)}${suffix}`,
+        className: `${selected ? 'selected' : ''} ${after ? 'after' : ''} ${current ? 'current' : ''}`,
+        current,
+        selected,
+      };
+    }
+    return marks;
   }
 
   get selected(): StoreActionRecord | undefined {
@@ -222,10 +235,6 @@ export class StoreTab {
     this.records = [];
     this.fetched.clear();
     await this.refresh();
-  }
-
-  onStoreChange(event: Event): void {
-    void this.selectStore((event.target as HTMLSelectElement).value);
   }
 
   private apply(snapshot: StoreSnapshot): void {
