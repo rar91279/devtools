@@ -52,7 +52,7 @@ Then load the build:
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and select the `dist` folder.
 
-The extension is listed as "Aurelia Inspector". Pin it to the toolbar if you
+The extension is listed as "AureliaDevTools". Pin it to the toolbar if you
 want to see detection at a glance: its icon lights up on pages that run
 Aurelia, and its popup says "Aurelia 2 detected on this page." (or the
 Aurelia 1 equivalent).

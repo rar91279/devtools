@@ -1,16 +1,16 @@
-# Privacy Policy for Aurelia Inspector
+# Privacy Policy for AureliaDevTools
 
 **Last Updated:** August 14, 2025
 
 ## Overview
 
-Aurelia Inspector is a Chrome DevTools extension designed to help developers debug and inspect Aurelia v1 and v2 applications. This privacy policy explains how the extension handles data when you use it.
+AureliaDevTools is a Chrome DevTools extension designed to help developers debug and inspect Aurelia v1 and v2 applications. This privacy policy explains how the extension handles data when you use it.
 
 ## What Data We Collect
 
 **We do not collect, store, or transmit any personal data or user information.**
 
-The Aurelia Inspector extension:
+The AureliaDevTools extension:
 - **Does not collect personal information** - No names, emails, or identifying information
 - **Does not track user behavior** - No analytics, usage statistics, or telemetry
 - **Does not store data remotely** - All inspection data remains local to your browser session
@@ -43,7 +43,7 @@ These permissions are used solely for debugging purposes and do not enable data 
 
 ## Third-Party Services
 
-The Aurelia Inspector extension does not integrate with or send data to any third-party services, analytics platforms, or external APIs.
+The AureliaDevTools extension does not integrate with or send data to any third-party services, analytics platforms, or external APIs.
 
 ## Data Security
 
@@ -55,7 +55,7 @@ We may update this privacy policy from time to time. Any changes will be reflect
 
 ## Contact Information
 
-For questions about this privacy policy or the Aurelia Inspector extension, please:
+For questions about this privacy policy or the AureliaDevTools extension, please:
 
 - Visit the [Aurelia website](https://aurelia.io)
 - Open an issue on the [Aurelia DevTools GitHub repository](https://github.com/aurelia/devtools)
@@ -63,4 +63,4 @@ For questions about this privacy policy or the Aurelia Inspector extension, plea
 
 ## Summary
 
-**The Aurelia Inspector extension is designed with privacy in mind - it operates entirely locally within your browser and does not collect, store, or transmit any personal information or usage data.**
+**The AureliaDevTools extension is designed with privacy in mind - it operates entirely locally within your browser and does not collect, store, or transmit any personal information or usage data.**

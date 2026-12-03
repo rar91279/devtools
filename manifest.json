@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Aurelia Inspector",
-  "version": "1.2.0",
+  "name": "AureliaDevTools",
+  "version": "2.0.0",
   "description": "Chrome DevTools extension for inspecting Aurelia v1 and v2 applications.",
   "author": "Aurelia Team",
   "minimum_chrome_version": "111",
@@ -63,7 +63,7 @@
       "48": "images/48-GREY.png",
       "128": "images/128-GREY.png"
     },
-    "default_title": "Aurelia Devtools",
+    "default_title": "AureliaDevTools",
     "default_popup": "popups/missing.html"
   },
   "background": {
