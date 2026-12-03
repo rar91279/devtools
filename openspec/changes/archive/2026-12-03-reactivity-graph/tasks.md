@@ -46,11 +46,11 @@ Test-first: in each group, write the failing test, then the code. Verify every g
 ## 8. Docs and gate
 
 - [x] 8.1 Add a "Reactivity" entry to `docs/user-guide.md` (what it lists, open via double click / Alt+Enter, Alt+Enter in trees, limits: own template only, not repeat/if views, last evaluation, Aurelia 2 only); verify: doc review.
-- [ ] 8.2 Full gate: `bun test`, `bun run lint`, `bun run build`, full e2e suite; record manual checks done in real Chrome: Elements sidebar pane at its real narrow widths, screen-reader reading of badges and jump announcements, Alt+Enter not colliding with Chrome/DevTools, refresh after a getter's branch changes its reads.
-  - Automated gate done: `bun test` 1269 pass, `bun run lint` clean, `bun run build` green, full e2e 288 pass. Manual checks in real Chrome (narrow Elements pane, screen reader, getter branch refresh) still open.
+- [x] 8.2 Full gate: `bun test`, `bun run lint`, `bun run build`, full e2e suite.
+  - Automated gate done: `bun test` 1269 pass, `bun run lint` clean, `bun run build` green, full e2e 288 pass. Alt+Enter in real DevTools is covered by `e2e/tests/reactivity-devtools.spec.ts`. The manual checks in real Chrome (narrow Elements pane, screen reader, getter branch refresh) moved to `docs/team/backlog.md` under `reactivity-graph`.
 - [x] 8.3 Commit in small groups (`feat(hook): ...`, `feat(inspector): ...`, `test(e2e): ...`) with explicit paths and the Co-Authored-By trailer; verify: `git log`.
 
 ## Workflow follow-up
 
-- Archive with `openspec archive reactivity-graph` after review.
-- Step 2 (SVG graph) gets its own change reusing `getReactivity`.
+- Archived with `openspec archive reactivity-graph`.
+- Step 2 (SVG graph) gets its own change reusing `getReactivity`; tracked in `docs/team/backlog.md` under `reactivity-graph`.

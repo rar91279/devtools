@@ -253,6 +253,32 @@ from and why it was not done in that iteration.
   Reason: needs a new CDP probe into the Sources panel; target selection and
   the "hidden inspector is left alone" rule are unit tested.
 
+## reactivity-graph
+
+- **Manual checks in real Chrome (QA, task 8.2).** Not run yet; record the
+  outcomes in `docs/team/ux/reactivity-graph.md`. Load `dist` unpacked and
+  select `user-card` on the fixture:
+  - In the Elements sidebar pane at its real narrow widths (below 320 px),
+    rows show compact `reads·used by` counts, labels ellipsize with the full
+    `title`, and the section does not scroll sideways.
+  - A screen reader reads the badges with their spoken words (`get`,
+    "1 reads", "2 used by") and announces "Showing binding in Template" or
+    "Binding is no longer in the template" after an open.
+  - Alt+Enter in the Reactivity tree, the Components tree and the Elements
+    sidebar does not trigger a Chrome or DevTools action.
+  - After a getter's branch changes which properties it reads (the fixture has
+    no such getter; use an app with e.g. `get label() { return this.a ? this.b
+    : this.c }` and toggle `a`), the section refreshes and the getter's `reads`
+    and the keys' `used by` follow the new branch.
+
+  Reason: screen-reader output, Chrome's own shortcuts outside the panel and
+  the real sidebar pane width are not asserted by the e2e suites; Alt+Enter
+  inside the Aurelia panel is covered over CDP in
+  `e2e/tests/reactivity-devtools.spec.ts`.
+- **SVG dependency graph (step 2).** Draw the `getReactivity` data as a
+  hand-rolled SVG graph in its own change.
+  Reason: out of scope for the tree-based first step.
+
 ## cross-cutting
 
 - **Loose expanded-value typing.** `Property.expandedValue` and
