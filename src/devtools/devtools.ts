@@ -7,6 +7,27 @@ let elementsSidebarPane = null;
 let sidebarCreated = false;
 let aureliaPanel: chrome.devtools.panels.ExtensionPanel | null = null;
 let panelWindow: Window | null = null;
+let sidebarWindow: Window | null = null;
+let panelVisible = false;
+let sidebarVisible = false;
+let streaming = false;
+
+// One owner for both visibilities: the hook has a single streaming flag, so it gets the OR of panel and sidebar
+function evalStreaming(on: boolean) {
+  chrome.devtools.inspectedWindow.eval(`(function() {
+    try {
+      const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      if (hook && typeof hook.setStreaming === 'function') hook.setStreaming(${JSON.stringify(on)});
+    } catch (e) {}
+  })()`);
+}
+
+function syncStreaming() {
+  const on = panelVisible || sidebarVisible;
+  if (on === streaming) return;
+  streaming = on;
+  evalStreaming(on);
+}
 
 const optOutCheckExpression = `
   (function() {
@@ -55,7 +76,9 @@ function installHooksIfAllowed() {
     if (installed === true) return;
     getHookSource()
       .then((source) => {
-        chrome.devtools.inspectedWindow.eval(source);
+        chrome.devtools.inspectedWindow.eval(source, () => {
+          if (streaming) evalStreaming(true);
+        });
       })
       .catch(() => {});
   });
@@ -96,7 +119,18 @@ function createElementsSidebar() {
 
     if (pageSet) {
       try {
-        pane.onShown.addListener(() => installHooksIfAllowed());
+        pane.onShown.addListener((win: Window) => {
+          sidebarWindow = win;
+          sidebarVisible = true;
+          installHooksIfAllowed();
+          dispatchPanelVisibility(win, true);
+          syncStreaming();
+        });
+        pane.onHidden.addListener(() => {
+          sidebarVisible = false;
+          if (sidebarWindow) dispatchPanelVisibility(sidebarWindow, false);
+          syncStreaming();
+        });
       } catch {}
     } else {
       // Fallback to setExpression if setPage fails
@@ -284,11 +318,15 @@ function createAureliaPanel() {
     aureliaPanel = panel;
     panel.onShown.addListener((win: Window) => {
       panelWindow = win;
+      panelVisible = true;
       installHooksIfAllowed();
       dispatchPanelVisibility(win, true);
+      syncStreaming();
     });
     panel.onHidden.addListener(() => {
+      panelVisible = false;
       if (panelWindow) dispatchPanelVisibility(panelWindow, false);
+      syncStreaming();
     });
   });
 }

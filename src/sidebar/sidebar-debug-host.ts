@@ -1,10 +1,14 @@
 import {
   AureliaInfo,
   ComponentTreeNode,
+  ComponentTreeSnapshot,
   ComputedPropertyInfo,
   DISnapshot,
   EnhancedDISnapshot,
   HookCallError,
+  HookEvent,
+  RuntimeHookBatch,
+  SetPropertyResult,
   IControllerInfo,
   LifecycleHooksSnapshot,
   OpenPanelMessage,
@@ -21,6 +25,7 @@ export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
   onPropertyChanges(changes: PropertyChangeRecord[], snapshot: PropertySnapshot): void;
+  onHookEvents?(events: HookEvent[], dropped: number): void;
 }
 
 export interface SearchResult {
@@ -44,7 +49,7 @@ export interface ExpressionEvaluation {
 }
 
 type RuntimeMessage = { type?: string } & Record<string, any>;
-type RuntimeMessageHandler = (message: RuntimeMessage) => void;
+type RuntimeMessageHandler = (message: RuntimeMessage, sender?: chrome.runtime.MessageSender) => void;
 
 const INITIAL_SELECTION_DELAY_MS = 500;
 
@@ -59,6 +64,7 @@ export class SidebarDebugHost {
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
   private propertyPollMs = 500;
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
+  private stopHookEvents: (() => void) | null = null;
 
   attach(consumer: DebugHostConsumer) {
     this.consumer = consumer;
@@ -71,6 +77,7 @@ export class SidebarDebugHost {
       }
     };
     chrome.devtools.panels.elements.onSelectionChanged.addListener(this.selectionListener);
+    this.stopHookEvents = this.onRuntimeMessage('au-devtools:events', (message, sender) => this.onHookBatch(message as RuntimeHookBatch, sender));
 
     this.initialSelectionTimer = setTimeout(() => {
       this.initialSelectionTimer = null;
@@ -91,6 +98,8 @@ export class SidebarDebugHost {
     }
     this.stopPickerPolling();
     this.stopPropertyWatching();
+    this.stopHookEvents?.();
+    this.stopHookEvents = null;
     this.consumer = null;
   }
 
@@ -112,8 +121,8 @@ export class SidebarDebugHost {
 
   onRuntimeMessage(type: string, handler: RuntimeMessageHandler): () => void {
     if (!chrome?.runtime?.onMessage?.addListener) return () => {};
-    const listener = (message: RuntimeMessage) => {
-      if (message?.type === type) handler(message);
+    const listener = (message: RuntimeMessage, sender?: chrome.runtime.MessageSender) => {
+      if (message?.type === type) handler(message, sender);
     };
     chrome.runtime.onMessage.addListener(listener);
     return () => {
@@ -161,6 +170,36 @@ export class SidebarDebugHost {
         resolve(false);
       }
     });
+  }
+
+  private onHookBatch(message: RuntimeHookBatch, sender?: chrome.runtime.MessageSender): void {
+    // runtime.sendMessage reaches every extension page, so only the inspected tab's top frame counts
+    if (sender?.tab?.id !== this.getInspectedTabId() || sender?.frameId !== 0) return;
+    const batch = message.batch;
+    if (!Array.isArray(batch?.events)) return;
+    this.consumer?.onHookEvents?.(batch.events, batch.dropped ?? 0);
+  }
+
+  setStreaming(on: boolean): Promise<unknown> {
+    return this.evalHook('setStreaming', on);
+  }
+
+  getComponentTreeV2(): Promise<ComponentTreeSnapshot | HookCallError | null> {
+    return this.evalHook<ComponentTreeSnapshot>('getComponentTreeV2');
+  }
+
+  watchComponent(componentId: string): Promise<boolean> {
+    return this.evalHook<boolean>('watchComponent', componentId).then((r) => r === true);
+  }
+
+  unwatchComponent(componentId: string): Promise<boolean> {
+    return this.evalHook<boolean>('unwatchComponent', componentId).then((r) => r === true);
+  }
+
+  setPropertyById(componentId: string, name: string, value: unknown): Promise<SetPropertyResult> {
+    return this.evalHook<SetPropertyResult>('setPropertyById', componentId, name, value).then(
+      (r) => r ?? { error: 'DevTools hook not available' }
+    );
   }
 
   getExpandedValue(debugId: number): Promise<IControllerInfo | null> {
@@ -1022,7 +1061,7 @@ export class SidebarDebugHost {
     `);
   }
 
-  private evalHook<T>(method: string, componentKey: string): Promise<T | HookCallError | null> {
+  private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
     return new Promise(resolve => {
       if (!chrome?.devtools) {
         resolve(null);
@@ -1034,7 +1073,7 @@ export class SidebarDebugHost {
           try {
             const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (!hook || typeof hook.${method} !== 'function') return null;
-            return hook.${method}(${JSON.stringify(componentKey)});
+            return hook.${method}(${args.map((arg) => JSON.stringify(arg)).join(', ')});
           } catch (e) { return { error: String(e) }; }
         })();
       `;
