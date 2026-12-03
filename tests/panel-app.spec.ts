@@ -10,7 +10,7 @@ import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { InspectorView } from '@/sidebar/components/inspector-view';
-import { ComponentSearch } from '@/sidebar/components/component-search';
+import { TreeView } from '@/sidebar/components/tree-view';
 import { TabBar } from '@/sidebar/components/tab-bar';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
@@ -34,6 +34,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     unwatchComponent: mock().mockResolvedValue(true),
     stopPropertyWatching: mock(),
     getComponentTree: mock().mockResolvedValue([]),
+    getComponentTreeV2: mock().mockResolvedValue({ version: 2, apps: [], generatedAt: 0 }),
     searchComponents: mock().mockResolvedValue([]),
     getLifecycleHooks: mock().mockResolvedValue(null),
     getComputedProperties: mock().mockResolvedValue([]),
@@ -110,13 +111,21 @@ describe('PanelApp', () => {
     expect(debugHost.getDetectionState.mock.calls.length).toBeGreaterThan(polls);
   });
 
-  it('preselects the requested component for the inspected tab', () => {
+  it('routes open-panel requests for the inspected tab through selectComponent', () => {
     app.attaching();
     app.activeTab = 'router';
+    const tab = { selectComponent: mock() };
+    app.componentsTab = tab;
     handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'c7' });
     expect(app.activeTab).toBe('components');
-    expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
-    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('c7');
+    expect(tab.selectComponent.mock.calls).toEqual([['c7']]);
+  });
+
+  it('keeps a selectComponent request until the Components tab exists', () => {
+    app.activeTab = 'router';
+    app.selectComponent('aui-2');
+    expect(app.activeTab).toBe('components');
+    expect(app.pendingComponentId).toBe('aui-2');
   });
 
   it('ignores open-panel messages for another tab or without a component', () => {
@@ -148,7 +157,7 @@ describe('PanelApp (rendered)', () => {
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
-      defineElement('component-search', ComponentSearch, 'src/sidebar/components/component-search.html'),
+      defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
       defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
       defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
     ]);
@@ -177,6 +186,63 @@ describe('PanelApp (rendered)', () => {
     expect(appHost.querySelector('#panel-router')!.textContent).toContain('Coming in a later version.');
     expect(appHost.querySelectorAll('[aria-live]')).toHaveLength(1);
 
+    await tearDown();
+  });
+
+  it('selects, reveals and focuses the tree row for an open-panel request', async () => {
+    const elements = await Promise.all([
+      defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('placeholder-tab', PlaceholderTab, 'src/panel/tabs/placeholder-tab.html'),
+      defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
+      defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
+      defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+    ]);
+    localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'router');
+    const node = (componentId: string, name: string, children: any[] = []) =>
+      ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
+    const snapshot = { version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'user-list', [node('aui-3', 'user-card')])])], generatedAt: 0 };
+    const handlers: Record<string, (m: any) => void> = {};
+    const host = stubDebugHost({
+      getComponentTreeV2: mock().mockResolvedValue(snapshot),
+      onRuntimeMessage: mock().mockImplementation((type: string, handler: any) => {
+        handlers[type] = handler;
+        return mock();
+      }),
+    });
+    const { appHost, startPromise, tearDown } = createFixture('<panel-app></panel-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    document.body.appendChild(appHost);
+    const vm = CustomElement.for(appHost.querySelector('panel-app')!).viewModel as any;
+    vm.detectionState = 'detected';
+    await tasksSettled();
+    await tasksSettled();
+    const tab = vm.componentsTab;
+    tab.treeView.collapsed['aui-2'] = true;
+    await tasksSettled();
+    expect(appHost.querySelector('#tree-aui-3')).toBeNull();
+
+    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-3' });
+    await tasksSettled();
+    await tasksSettled();
+
+    expect(vm.activeTab).toBe('components');
+    const row = appHost.querySelector('#tree-aui-3')!;
+    expect(row.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.id).toBe('tree-aui-3');
+    expect(host.selectComponentByKey.mock.calls).toEqual([['aui-3']]);
+
+    vm.selectComponent('aui-404');
+    expect(host.selectComponentByKey).toHaveBeenCalledTimes(1);
+    expect(row.getAttribute('aria-selected')).toBe('true');
     await tearDown();
   });
 });

@@ -1,140 +1,202 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
-import { ComponentsTab } from '@/panel/tabs/components-tab';
+import { ComponentsTab, toTreeItems } from '@/panel/tabs/components-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import type { ComponentNode, TreeChangedPayload } from '@/shared/types';
+
+const node = (componentId: string, name: string, children: ComponentNode[] = [], extra: Partial<ComponentNode> = {}): ComponentNode =>
+  ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children, ...extra });
+
+const snapshot = (...apps: ComponentNode[]) => ({ version: 2 as const, apps, generatedAt: 0 });
+
+function fixtureTree(withPanel = true) {
+  return snapshot(node('app', 'app', [
+    node('if', 'if', withPanel ? [node('panel', 'toggled-panel')] : [], { kind: 'template-controller' }),
+    node('repeat', 'repeat', [node('u1', 'user-card'), node('u2', 'user-card')], { kind: 'template-controller' }),
+  ]));
+}
+
+const flush = async () => {
+  for (let i = 0; i < 3; i++) await Promise.resolve();
+};
+
+describe('toTreeItems', () => {
+  it('maps nodes to rows with badge words', () => {
+    const items = toTreeItems([
+      node('a', 'repeat', [node('b', 'x'), node('c', 'x')], { kind: 'template-controller' }),
+      node('d', 'plain-note', [], { containerless: true }),
+      node('e', 'shadow-child', [], { inShadowRoot: true }),
+      node('f', 'tooltip', [], { kind: 'custom-attribute' }),
+    ]);
+    expect(items.map((i) => i.badges!.map((b) => b.text))).toEqual([['tc', '×2'], ['containerless'], ['#shadow'], ['attr']]);
+    expect(items[0].badges!.map((b) => b.word)).toEqual(['template controller', '2 items']);
+    expect(items[0].children.map((c) => c.id)).toEqual(['b', 'c']);
+  });
+});
 
 describe('ComponentsTab', () => {
-  let app: any;
+  let tab: ComponentsTab;
   let debugHost: any;
   let announcer: Announcer;
+  let treeListener: (payload: TreeChangedPayload) => void;
+  let shell: any;
 
   beforeEach(() => {
     jest.useFakeTimers();
     debugHost = {
-      getComponentTree: mock().mockResolvedValue([]),
+      getComponentTreeV2: mock().mockResolvedValue(fixtureTree()),
       selectComponentByKey: mock(),
-      onRuntimeMessage: mock().mockReturnValue(mock()),
+      unwatchComponent: mock().mockResolvedValue(true),
     };
     announcer = new Announcer();
-    app = DI.createContainer()
+    shell = {
+      selectedComponentKey: null,
+      onTreeChanged: mock((fn: any) => {
+        treeListener = fn;
+        return mock();
+      }),
+    };
+    tab = DI.createContainer()
       .register(Registration.instance(SidebarDebugHost, debugHost), Registration.instance(IAnnouncer, announcer))
       .get(ComponentsTab);
+    tab.activate(shell);
   });
 
   afterEach(() => {
+    tab.detaching();
     announcer.dispose();
     jest.useRealTimers();
   });
 
-  it('loads the tree on attach, reloads on tree changes and stops listening on detach', async () => {
-    const unsubscribe = mock();
-    let onTreeChange: () => void = () => {};
-    debugHost.onRuntimeMessage.mockImplementation((type: string, handler: () => void) => {
-      if (type === 'au-devtools:tree-change') onTreeChange = handler;
-      return unsubscribe;
-    });
-    app.attaching();
-    expect(debugHost.getComponentTree).toHaveBeenCalledTimes(1);
-    onTreeChange();
-    expect(debugHost.getComponentTree).toHaveBeenCalledTimes(2);
-    app.detaching();
-    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  it('loads the snapshot on attach and maps it to tree items', async () => {
+    tab.attaching();
+    await flush();
+    expect(tab.items[0].id).toBe('app');
+    expect(tab.componentTreeCount).toBe(6);
+    expect(shell.componentsTab).toBe(tab);
   });
 
-  it('announces tree refreshes through the throttled announcer', async () => {
-    debugHost.getComponentTree.mockResolvedValue([{ key: 'a', name: 'a', hasChildren: false, childCount: 0 }]);
-    await app.loadComponentTree();
-    expect(announcer.message).toBe('Component tree updated, 1 components');
+  it('re-reads the tree once, 100 ms after tree-changed pushes', async () => {
+    tab.attaching();
+    await flush();
+    treeListener({ added: ['x'], removed: [] });
+    treeListener({ added: ['y'], removed: [] });
+    jest.advanceTimersByTime(99);
+    expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1);
+    expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(2);
   });
 
-  it('builds the breadcrumb to the selected component', () => {
-    app.componentTree = [
-      { key: 'app', name: 'my-app', hasChildren: true, childCount: 1, children: [{ key: 'card', name: 'user-card', hasChildren: false, childCount: 0 }] },
-    ];
-    app.activate({ selectedComponentKey: 'card' });
-    expect(app.breadcrumb.map((node: any) => node.name)).toEqual(['my-app', 'user-card']);
-    app.activate({ selectedComponentKey: 'missing' });
-    expect(app.breadcrumb).toEqual([]);
+  it('announces only when the component count changes', async () => {
+    await tab.loadComponentTree();
+    await tab.loadComponentTree();
+    expect(announcer.message).toBe('');
+    debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree(false));
+    await tab.loadComponentTree();
+    expect(announcer.message).toBe('Tree updated, 5 components.');
   });
 
-describe('component tree', () => {
-  const tree = () => [
-    { key: 'app', name: 'app', tagName: 'app', type: 'custom-element', hasChildren: true, childCount: 1, children: [
-      { key: 'child', name: 'child', tagName: 'child', type: 'custom-element', hasChildren: false, childCount: 0 },
-    ] },
-    { key: 'footer', name: 'footer', tagName: 'footer', type: 'custom-attribute', hasChildren: false, childCount: 0 },
-  ];
-
-  it('loadComponentTree stores the tree and tolerates failures', async () => {
-    debugHost.getComponentTree.mockResolvedValue(tree());
-    await app.loadComponentTree();
-    expect(app.componentTree).toHaveLength(2);
-    expect(app.hasComponentTree).toBe(true);
-    expect(app.componentTreeCount).toBe(3);
-
-    debugHost.getComponentTree.mockRejectedValue(new Error('boom'));
-    await app.loadComponentTree();
-    expect(app.componentTree).toEqual([]);
-    expect(app.hasComponentTree).toBe(false);
+  it('shows "Looking for components…" when nothing arrived within 300 ms', async () => {
+    debugHost.getComponentTreeV2.mockReturnValue(new Promise(() => {}));
+    tab.attaching();
+    jest.advanceTimersByTime(300);
+    expect(tab.looking).toBe(true);
   });
 
-  it('treeRows follows expansion state', () => {
-    app.componentTree = tree();
-    expect(app.treeRows.map((r: any) => r.node.key)).toEqual(['app', 'footer']);
-
-    app.toggleTreeNode(app.componentTree[0]);
-    expect(app.treeRows.map((r: any) => `${r.node.key}@${r.depth}`)).toEqual(['app@0', 'child@1', 'footer@0']);
-    expect(app.isTreeNodeExpanded(app.componentTree[0])).toBe(true);
-
-    app.toggleTreeNode(app.componentTree[0]);
-    expect(app.treeRows).toHaveLength(2);
+  it('reports an empty app', async () => {
+    debugHost.getComponentTreeV2.mockResolvedValue(snapshot());
+    await tab.loadComponentTree();
+    expect(tab.isEmpty).toBe(true);
   });
 
-  it('toggleTreeNode ignores leaves and stops propagation', () => {
-    const event = { stopPropagation: mock() } as any;
-    app.toggleTreeNode({ key: 'leaf', hasChildren: false }, event);
-    expect(event.stopPropagation).toHaveBeenCalled();
-    expect(app.isTreeNodeExpanded({ key: 'leaf' })).toBe(false);
+  it('keeps the last tree on error and retries', async () => {
+    await tab.loadComponentTree();
+    debugHost.getComponentTreeV2.mockResolvedValue({ error: 'TypeError: x\n  at y' });
+    await tab.loadComponentTree();
+    expect(tab.error).toBe('TypeError: x');
+    expect(tab.items).toHaveLength(1);
+    debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree());
+    await tab.loadComponentTree();
+    expect(tab.error).toBeNull();
   });
 
-  it('selectTreeNode selects through the host', () => {
-    app.selectTreeNode({ key: 'my-component', name: 'MyComponent' });
-    expect(app.selectedTreeNodeKey).toBe('my-component');
-    expect(app.isTreeNodeSelected({ key: 'my-component' })).toBe(true);
-    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('my-component');
+  it('is busy while a refresh is in flight', async () => {
+    let resolve!: (v: unknown) => void;
+    debugHost.getComponentTreeV2.mockReturnValue(new Promise((r) => (resolve = r)));
+    const loading = tab.loadComponentTree();
+    expect(tab.busy).toBe(true);
+    resolve(fixtureTree());
+    await loading;
+    expect(tab.busy).toBe(false);
   });
 
-  it('supports keyboard interaction on tree rows', () => {
-    const node = { key: 'app', name: 'app', hasChildren: true };
-    const key = (k: string) => ({ key: k, preventDefault: mock() }) as any;
+  it('marks a removed selected component stale, unwatches it and clears when it returns', async () => {
+    await tab.loadComponentTree();
+    tab.selectTreeNode('panel');
+    debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree(false));
+    await tab.loadComponentTree();
+    expect(tab.isStale).toBe(true);
+    expect(debugHost.unwatchComponent.mock.calls).toEqual([['panel']]);
+    expect(announcer.message).toBe('Selected component was detached.');
 
-    app.onTreeKeydown(key('ArrowRight'), node);
-    expect(app.expandedTreeKeys.app).toBe(true);
-    app.onTreeKeydown(key('ArrowLeft'), node);
-    expect(app.expandedTreeKeys.app).toBe(false);
-    app.onTreeKeydown(key('Enter'), node);
-    expect(debugHost.selectComponentByKey).toHaveBeenCalledWith('app');
-    app.onTreeKeydown(key(' '), node);
-    expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(2);
+    debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree());
+    await tab.loadComponentTree();
+    expect(tab.isStale).toBe(false);
+    expect(debugHost.selectComponentByKey.mock.calls.at(-1)).toEqual(['panel']);
   });
 
-});
+  it('selects the nearest present ancestor with Select parent', async () => {
+    await tab.loadComponentTree();
+    tab.selectTreeNode('panel');
+    debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree(false));
+    await tab.loadComponentTree();
+    tab.selectParent();
+    expect(tab.selectedKey).toBe('if');
+  });
 
-});
+  it('keeps the selection by id across a refresh with an inserted sibling', async () => {
+    await tab.loadComponentTree();
+    tab.selectTreeNode('u2');
+    const grown = fixtureTree();
+    grown.apps[0].children[1].children.unshift(node('u0', 'user-card'));
+    debugHost.getComponentTreeV2.mockResolvedValue(grown);
+    await tab.loadComponentTree();
+    expect(tab.selectedKey).toBe('u2');
+    expect(tab.isStale).toBe(false);
+  });
 
-describe('ComponentsTab selection highlight', () => {
-  it('keeps a clicked row highlighted until the inspected selection changes', () => {
-    const shell = { selectedComponentKey: 'a' as string | null };
-    const tab = DI.createContainer()
-      .register(Registration.instance(SidebarDebugHost, { selectComponentByKey: mock() }))
-      .get(ComponentsTab) as any;
-    tab.activate(shell);
-    expect(tab.selectedKey).toBe('a');
-    tab.selectTreeNode({ key: 'b' });
-    expect(tab.selectedKey).toBe('b');
-    shell.selectedComponentKey = 'c';
-    expect(tab.selectedKey).toBe('c');
+  it('debounces the search by 150 ms and words the no-match state', () => {
+    tab.searchText = 'zzz';
+    tab.searchTextChanged();
+    jest.advanceTimersByTime(149);
+    expect(tab.filter).toBe('');
+    jest.advanceTimersByTime(1);
+    expect(tab.filter).toBe('zzz');
+    expect(tab.noMatches).toBe(true);
+    expect(tab.noMatchText).toBe('No components match "zzz".');
+    tab.clearSearch();
+    expect(tab.filter).toBe('');
+  });
+
+  it('focuses the search on Ctrl+F and Cmd+F', () => {
+    tab.searchInput = { focus: mock() } as any;
+    for (const init of [{ ctrlKey: true }, { metaKey: true }]) {
+      const event = new KeyboardEvent('keydown', { key: 'f', cancelable: true, ...init });
+      tab.onKeydown(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(2);
+  });
+
+  it('moves focus from the search to rows without selecting', () => {
+    const focusRow = mock();
+    tab.treeView = { visibleRows: [{ id: 'app', match: '' }, { id: 'u1', match: 'user' }, { id: 'u2', match: 'user' }], focusRow } as any;
+    tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true }));
+    tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    expect(focusRow.mock.calls).toEqual([['u1'], ['u2'], ['app']]);
+    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
   });
 });
