@@ -3,6 +3,7 @@ import {
   flattenProperties,
   formatExpandedValue,
   formatForClipboard,
+  formatPath,
   formatTimestamp,
   formatValue,
   serializeProperties,
@@ -137,6 +138,31 @@ describe('format helpers', () => {
       ]);
     });
 
+    it('gives each row its path from the root, numeric under arrays', () => {
+      const rows = flattenProperties([
+        { name: 'count', value: 3, type: 'number' },
+        {
+          name: 'user', value: {}, type: 'object', isExpanded: true,
+          expandedValue: { properties: [{
+            name: 'profile', value: {}, type: 'object', isExpanded: true,
+            expandedValue: { properties: [{ name: 'theme', value: 'dark', type: 'string' }] } as any,
+          }] } as any,
+        },
+        {
+          name: 'items', value: [], type: 'array', isExpanded: true,
+          expandedValue: { properties: [{ name: '0', value: {}, type: 'object' }] } as any,
+        },
+      ]);
+      expect(rows.map((r) => r.path)).toEqual([
+        ['count'],
+        ['user'],
+        ['user', 'profile'],
+        ['user', 'profile', 'theme'],
+        ['items'],
+        ['items', 0],
+      ]);
+    });
+
     it('ignores children of collapsed rows', () => {
       const rows = flattenProperties([
         {
@@ -149,6 +175,17 @@ describe('format helpers', () => {
       ]);
       expect(rows).toHaveLength(1);
     });
+  });
+});
+
+describe('formatPath', () => {
+  it('joins keys with dots and indices with brackets after a prefix', () => {
+    expect(formatPath('<counter>', ['items', 0, 'name'])).toBe('<counter>.items[0].name');
+    expect(formatPath('<counter>', [])).toBe('<counter>');
+  });
+
+  it('starts without a dot after a prefix that ends in a separator', () => {
+    expect(formatPath('Store default › ', ['user', 'profile'])).toBe('Store default › user.profile');
   });
 });
 

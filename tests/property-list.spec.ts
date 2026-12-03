@@ -7,6 +7,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PropertyList, convertEditedValue, applyPushedValue, CHANGED_MARK_MS } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { toProperties as stateProperties } from '@/sidebar/store-format';
 import type { Property } from '@/shared/types';
 
@@ -475,5 +476,185 @@ describe('PropertyList live state', () => {
     expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('3');
     expect(appHost.querySelector('[role="alert"]')!.textContent).toContain("Couldn't set value: read-only");
     await tearDown();
+  });
+});
+
+describe('PropertyList log to console', () => {
+  const owner = { name: 'counter', key: 'counter', instanceId: 'aui-4', aliases: [], bindables: [], properties: [] };
+
+  function render(host: any, properties: Property[], attrs = 'loggable.bind="true"', extra: Record<string, unknown> = {}) {
+    const announcer = new Announcer();
+    class App {
+      properties = properties;
+      owner = owner;
+      onDetached = mock();
+      constructor() {
+        Object.assign(this, extra);
+      }
+    }
+    const fixture = createFixture(
+      `<div console-detached.trigger="onDetached($event)"><property-list properties.bind="properties" owner.bind="owner" ${attrs}></property-list></div>`,
+      App,
+      [PropertyListElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+    );
+    return Object.assign(fixture, { announcer });
+  }
+
+  const logButtons = (root: Element) => [...root.querySelectorAll('.log-action')] as HTMLButtonElement[];
+  const rowsOf = (root: Element) => [...root.querySelectorAll('.property-row')] as HTMLElement[];
+  const settle = async () => {
+    for (let i = 0; i < 3; i++) await tasksSettled();
+  };
+  const altL = (init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { code: 'KeyL', key: 'l', altKey: true, bubbles: true, cancelable: true, ...init });
+    window.dispatchEvent(event);
+    return event;
+  };
+  const logged = () => mock().mockResolvedValue({ ok: true, found: true });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('has no log button unless loggable', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })], '');
+    await startPromise;
+    expect(logButtons(appHost)).toHaveLength(0);
+    await tearDown();
+  });
+
+  it('gives each row a labelled log button without a tab stop', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })]);
+    await startPromise;
+    const [button] = logButtons(appHost);
+    expect(button.getAttribute('aria-label')).toBe('Log count to console');
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
+    expect(button.getAttribute('tabindex')).toBe('-1');
+    await tearDown();
+  });
+
+  it('logs the owner component by row path with a <name> label, confirms for 1.5 s and announces', async () => {
+    jest.useFakeTimers();
+    const host = stubDebugHost({ logToConsole: logged() });
+    const user = prop({
+      name: 'user', value: {}, type: 'object', canExpand: true, isExpanded: true,
+      expandedValue: { properties: [prop({ name: 'theme', value: 'dark', type: 'string' })] } as any,
+    });
+    const { appHost, startPromise, tearDown, announcer } = render(host, [prop({ name: 'count' }), user]);
+    await startPromise;
+
+    logButtons(appHost)[0].click();
+    await settle();
+    expect((host as any).logToConsole.mock.calls[0]).toEqual([{ kind: 'component', componentId: 'aui-4' }, ['count'], '<counter>.count']);
+    expect(logButtons(appHost)[0].classList.contains('confirmed')).toBe(true);
+    expect(announcer.message).toBe('Logged count to console');
+
+    jest.advanceTimersByTime(1500);
+    await settle();
+    expect(logButtons(appHost)[0].classList.contains('confirmed')).toBe(false);
+
+    logButtons(appHost)[2].click();
+    await settle();
+    expect((host as any).logToConsole.mock.calls[1]).toEqual([{ kind: 'component', componentId: 'aui-4' }, ['user', 'theme'], '<counter>.user.theme']);
+    await tearDown();
+  });
+
+  it('uses the bound target and label prefix', async () => {
+    const host = stubDebugHost({ logToConsole: logged() });
+    const target = { kind: 'store', name: 'default' };
+    const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'user' })], 'loggable.bind="true" log-target.bind="target" log-label="Store default › "', { target });
+    await startPromise;
+    logButtons(appHost)[0].click();
+    await settle();
+    expect((host as any).logToConsole.mock.calls[0]).toEqual([target, ['user'], 'Store default › user']);
+    await tearDown();
+  });
+
+  it('announces a value that no longer exists', async () => {
+    const host = stubDebugHost({ logToConsole: mock().mockResolvedValue({ ok: true, found: false }) });
+    const { appHost, startPromise, tearDown, announcer } = render(host, [prop({ name: 'count' })]);
+    await startPromise;
+    logButtons(appHost)[0].click();
+    await settle();
+    expect(announcer.message).toBe('count no longer exists');
+    expect(logButtons(appHost)[0].classList.contains('confirmed')).toBe(false);
+    await tearDown();
+  });
+
+  it('emits console-detached to the host for a detached component', async () => {
+    const host = stubDebugHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
+    const { appHost, startPromise, tearDown, component } = render(host, [prop({ name: 'count' })]);
+    await startPromise;
+    logButtons(appHost)[0].click();
+    await settle();
+    expect((component as any).onDetached).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
+  describe('Alt+L on a focused row', () => {
+    it('logs the focused row and prevents the default', async () => {
+      const host = stubDebugHost({ logToConsole: logged() });
+      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'a' }), prop({ name: 'count' })]);
+      await startPromise;
+      document.body.appendChild(appHost);
+      rowsOf(appHost)[1].focus();
+
+      const event = altL();
+      await settle();
+      expect(event.defaultPrevented).toBe(true);
+      expect((host as any).logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['count'], '<counter>.count']]);
+      await tearDown();
+    });
+
+    it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }])('ignores %o', async (mods) => {
+      const host = stubDebugHost({ logToConsole: logged() });
+      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'count' })]);
+      await startPromise;
+      document.body.appendChild(appHost);
+      rowsOf(appHost)[0].focus();
+      expect(altL(mods).defaultPrevented).toBe(false);
+      expect((host as any).logToConsole).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('does nothing while the row editor has focus', async () => {
+      const host = stubDebugHost({ logToConsole: logged() });
+      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'count' })], 'loggable.bind="true" editable.bind="true"');
+      await startPromise;
+      document.body.appendChild(appHost);
+      rowsOf(appHost)[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await settle();
+      const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+      editor.focus();
+      expect(altL().defaultPrevented).toBe(false);
+      expect((host as any).logToConsole).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('acts only for its own rows', async () => {
+      const host = stubDebugHost({ logToConsole: logged() });
+      const first = render(host, [prop({ name: 'mine' })]);
+      const second = render(host, [prop({ name: 'other' })]);
+      await first.startPromise;
+      await second.startPromise;
+      document.body.append(first.appHost, second.appHost);
+      rowsOf(first.appHost)[0].focus();
+      altL();
+      await settle();
+      expect((host as any).logToConsole.mock.calls.map((c: any[]) => c[2])).toEqual(['<counter>.mine']);
+      await first.tearDown();
+      await second.tearDown();
+    });
+
+    it('does nothing when the list is not loggable', async () => {
+      const host = stubDebugHost({ logToConsole: logged() });
+      const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'count' })], '');
+      await startPromise;
+      document.body.appendChild(appHost);
+      rowsOf(appHost)[0].focus();
+      expect(altL().defaultPrevented).toBe(false);
+      expect((host as any).logToConsole).not.toHaveBeenCalled();
+      await tearDown();
+    });
   });
 });
