@@ -19,3 +19,15 @@ from and why it was not done in that iteration.
   `npm run build && npm run preview` for the fixture. Reason: works today;
   switching the webServer and docs to bun is a tooling chore, not a feature
   blocker.
+
+## aurelia-panel-shell
+
+- **E2E for real component inspection through `chrome.devtools.inspectedWindow`**.
+  The tree-selection e2e tests stub `debugHost.selectComponentByKey`, because
+  extension pages in the suite have no DevTools window. Reason: this predates
+  the feature, and covering it needs a harness that drives a real DevTools
+  window, which is a separate piece of work.
+- **Lint the `e2e/` folder**. `bun run lint` runs ESLint on `src` only, so
+  `e2e/tests/*.spec.ts` is never linted (Playwright still transpiles and runs it
+  cleanly). Reason: tooling chore, not a feature blocker. Extending the lint
+  scope may surface existing warnings, which would then need fixing.
