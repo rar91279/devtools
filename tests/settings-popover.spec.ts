@@ -160,3 +160,52 @@ describe('shell settings', () => {
     panel.detaching();
   });
 });
+
+describe('settings-popover timeline buffer size', () => {
+  async function renderWithBuffer(onChange = mock()) {
+    const App = class {
+      bufferSize = 500;
+      onChange = onChange;
+      popover: SettingsPopover | null = null;
+    };
+    const fixture = createFixture(
+      '<settings-popover component.ref="popover" buffer-size.bind="bufferSize" on-change.bind="onChange"></settings-popover>',
+      App,
+      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    return Object.assign(fixture, { onChange });
+  }
+
+  const field = (root: Element) => root.querySelector('input[type="number"]') as HTMLInputElement | null;
+
+  it('is absent unless a buffer size is bound', async () => {
+    const { appHost, tearDown } = await render();
+    gear(appHost).click();
+    await tasksSettled();
+    expect(field(appHost)).toBeNull();
+    await tearDown();
+  });
+
+  it('shows a labelled 50-5000 step 50 field and emits the number on change', async () => {
+    const { appHost, onChange, tearDown } = await renderWithBuffer();
+    gear(appHost).click();
+    await tasksSettled();
+    const input = field(appHost)!;
+    expect(input.closest('label')!.textContent!.trim()).toBe('Timeline buffer size');
+    expect([input.min, input.max, input.step, input.value]).toEqual(['50', '5000', '50', '500']);
+    input.value = '1000';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onChange).toHaveBeenCalledWith('bufferSize', 1000);
+    await tearDown();
+  });
+
+  it('opens focused on a given field', async () => {
+    const { appHost, component, tearDown } = await renderWithBuffer();
+    component.popover!.open('timeline-buffer-size');
+    await tasksSettled();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(field(appHost));
+    await tearDown();
+  });
+});

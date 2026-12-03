@@ -88,3 +88,16 @@ describe('tab-bar', () => {
     await tearDown();
   });
 });
+
+describe('tab-bar recording dot', () => {
+  it('shows a hidden-from-AT dot on a recording tab and keeps its name', async () => {
+    const { appHost, component, tearDown } = await render();
+    (component as any).tabs = TABS.map((tab) => ({ ...tab, recording: tab.id === 'timeline' }));
+    await tasksSettled();
+    const dot = tabs(appHost)[1].querySelector('.recording-dot')!;
+    expect(dot.getAttribute('aria-hidden')).toBe('true');
+    expect(tabs(appHost)[1].textContent!.trim()).toBe('Timeline');
+    expect(tabs(appHost)[0].querySelector('.recording-dot')).toBeNull();
+    await tearDown();
+  });
+});

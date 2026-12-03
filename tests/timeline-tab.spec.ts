@@ -1,0 +1,561 @@
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
+import './setup';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { TimelineTab, FILTER_DEBOUNCE_MS, formatDuration } from '@/panel/tabs/timeline-tab';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { HighlightSource } from '@/sidebar/components/highlight-source';
+import { PropertyList } from '@/sidebar/components/property-list';
+import { SplitPane } from '@/sidebar/components/split-pane';
+import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS } from '@/sidebar/preferences';
+import { formatTimestamp } from '@/sidebar/format';
+import type { TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
+import { defineElement } from './helpers';
+
+const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html');
+const PropertyListElement = await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html');
+const SplitPaneElement = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
+
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
+const T0 = new Date(2026, 0, 1, 12, 1, 3, 120).getTime();
+let nextSeq = 0;
+
+const row = (extra: Partial<TimelineRow> = {}): TimelineRow => {
+  const seq = ++nextSeq;
+  return { id: `tl-${seq}`, seq, t: T0, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', ...extra };
+};
+const config = (extra: Partial<TimelineConfig> = {}): TimelineConfig => ({ recording: false, layers: ALL, bufferSize: 500, ...extra });
+
+let frames: FrameRequestCallback[];
+const runFrame = () => {
+  const pending = frames;
+  frames = [];
+  pending.forEach((cb) => cb(0));
+};
+
+function makeHost() {
+  return {
+    configureTimeline: mock(async (cfg: Partial<TimelineConfig>) => config({ ...cfg })),
+    getTimeline: mock(async () => ({ rows: [] as TimelineRow[], dropped: 0, config: config() })),
+    clearTimeline: mock(async () => true),
+    getComponentTreeV2: mock(async () => ({ version: 2, apps: [{ componentId: 'aui-3', name: 'counter', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] }], generatedAt: 0 })),
+    highlight: mock(async (_id: string | null) => true),
+  };
+}
+
+function makeShell(overrides: Record<string, unknown> = {}) {
+  let listener: ((rows: TimelineRow[]) => void) | null = null;
+  return {
+    timelineBufferSize: 500,
+    aureliaVersion: 2,
+    timelineTab: null as unknown,
+    onTimelineRows: mock((fn: (rows: TimelineRow[]) => void) => {
+      listener = fn;
+      return mock();
+    }),
+    push: (...rows: TimelineRow[]) => listener?.(rows),
+    selectComponent: mock(),
+    openSettings: mock(),
+    setTimelineRecording: mock(),
+    ...overrides,
+  };
+}
+
+async function render(options: { host?: ReturnType<typeof makeHost>; shell?: ReturnType<typeof makeShell> } = {}) {
+  const host = options.host ?? makeHost();
+  const shell = options.shell ?? makeShell();
+  const announcer = new Announcer();
+  const fixture = createFixture(
+    '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+    class {
+      tab = TabElement;
+      shell = shell;
+    },
+    [TabElement, PropertyListElement, SplitPaneElement, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+  );
+  await fixture.startPromise;
+  await settle();
+  const tab = shell.timelineTab as TimelineTab;
+  return Object.assign(fixture, { host, shell, announcer, tab });
+}
+
+async function settle() {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+  await tasksSettled();
+}
+
+const q = (root: Element, selector: string) => root.querySelector(selector) as HTMLElement | null;
+const byLabel = (root: Element, label: string) => q(root, `[aria-label="${label}"]`)!;
+const recordBtn = (root: Element) => q(root, 'button[aria-pressed].record-btn')!;
+const options = (root: Element) => [...root.querySelectorAll('[role="option"]')] as HTMLElement[];
+const chips = (root: Element) => [...root.querySelectorAll('[role="toolbar"][aria-label="Layers"] button')] as HTMLElement[];
+const key = (target: Element, k: string, init: KeyboardEventInit = {}) =>
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
+
+beforeEach(() => {
+  localStorage.clear();
+  nextSeq = 0;
+  frames = [];
+  spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => (frames.push(cb), frames.length));
+  spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  mock.restore();
+  jest.useRealTimers();
+});
+
+describe('formatDuration', () => {
+  it('formats with one decimal and <1 ms', () => {
+    expect([20, 16, 15.9, 0.4].map(formatDuration)).toEqual(['20.0 ms', '16.0 ms', '15.9 ms', '<1 ms']);
+  });
+});
+
+describe('timeline-tab controls', () => {
+  it('shows the controls, the empty text and a 0/500 count on first open', async () => {
+    const { appHost, tearDown } = await render();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
+    expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Start recording');
+    expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
+    expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
+    expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
+      ['Events', 'true'], ['Event bus', 'true'], ['Lifecycle', 'true'], ['Navigation', 'true'],
+    ]);
+    expect(q(appHost, '.timeline-count')!.textContent!.trim()).toBe('0/500');
+    expect(appHost.textContent).toContain('Press Record (Ctrl+E) to capture events, event bus messages, lifecycle and navigation.');
+    expect(appHost.textContent).toContain('Select an event to see its details.');
+    expect(q(appHost, '[role="listbox"]')!.getAttribute('aria-label')).toBe('Timeline events');
+    await tearDown();
+  });
+
+  it('Record sends the full config, presses the toggle, sets the tab dot and announces', async () => {
+    const { appHost, host, shell, announcer, tearDown } = await render();
+    recordBtn(appHost).click();
+    await settle();
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
+    expect(shell.setTimelineRecording).toHaveBeenLastCalledWith(true);
+    expect(announcer.message).toBe('Recording started');
+    expect(appHost.textContent).toContain('Recording. Interact with the page.');
+    await tearDown();
+  });
+
+  it('Clear empties rows, selection and the dropped banner but keeps recording', async () => {
+    const { appHost, host, shell, tab, announcer, tearDown } = await render();
+    recordBtn(appHost).click();
+    await settle();
+    tab.onBufferSizeChanged(50);
+    shell.push(...Array.from({ length: 60 }, () => row()));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(appHost.textContent).toContain('10 older events dropped (buffer 50).');
+    byLabel(appHost, 'Clear timeline').click();
+    await settle();
+    expect(host.clearTimeline).toHaveBeenCalled();
+    expect(options(appHost)).toHaveLength(0);
+    expect(appHost.textContent).not.toContain('older events dropped');
+    expect(appHost.textContent).toContain('Select an event to see its details.');
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    expect(announcer.message).toBe('Timeline cleared');
+    await tearDown();
+  });
+
+  it('chips show counts above 0', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(...Array.from({ length: 42 }, () => row()));
+    await settle();
+    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 42');
+    expect(chips(appHost)[1].textContent!.trim()).toBe('Event bus');
+    await tearDown();
+  });
+
+  it('toggling a chip sends layers without it, hides its rows and persists', async () => {
+    const { appHost, host, shell, tearDown } = await render();
+    shell.push(row(), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined }));
+    await settle();
+    chips(appHost)[1].click();
+    await settle();
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'lifecycle', 'navigation'] });
+    expect(options(appHost)).toHaveLength(1);
+    expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
+    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'lifecycle', 'navigation']);
+    await tearDown();
+  });
+
+  it('all layers off shows the note and Show all turns them back on', async () => {
+    const { appHost, tearDown } = await render();
+    for (const chip of chips(appHost)) chip.click();
+    await settle();
+    expect(appHost.textContent).toContain('All layers are off.');
+    [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show all')!.click();
+    await settle();
+    expect(chips(appHost).every((c) => c.getAttribute('aria-pressed') === 'true')).toBe(true);
+    await tearDown();
+  });
+});
+
+describe('timeline-tab list', () => {
+  it('filters after 150 ms over title, component, target and channel without a host call', async () => {
+    const { appHost, host, shell, tab, tearDown } = await render();
+    shell.push(row({ detail: { target: 'button.increment' } }), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed' } }));
+    await settle();
+    const calls = host.configureTimeline.mock.calls.length;
+    jest.useFakeTimers();
+    tab.filterText = 'CHANG';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS - 1);
+    await settle();
+    expect(options(appHost)).toHaveLength(2);
+    jest.advanceTimersByTime(1);
+    await settle();
+    expect(options(appHost).map((o) => o.getAttribute('aria-label')!.split(', ')[2])).toEqual(['counter:changed']);
+    expect(q(appHost, '.timeline-count')!.textContent!.trim()).toBe('1/500');
+    tab.filterText = 'INCREMENT';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    await settle();
+    expect(options(appHost)).toHaveLength(1);
+    tab.filterText = 'zzz';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    await settle();
+    expect(appHost.textContent).toContain('No events match "zzz" in the selected layers.');
+    [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear filter')!.click();
+    await settle();
+    expect(options(appHost)).toHaveLength(2);
+    expect(host.configureTimeline.mock.calls.length).toBe(calls);
+    await tearDown();
+  });
+
+  it('names options "time, Layer, title, component" with a text tag', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(row(), row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined }));
+    await settle();
+    const time = formatTimestamp(T0);
+    expect(options(appHost).map((o) => o.getAttribute('aria-label'))).toEqual([`${time}, Events, click, counter`, `${time}, Navigation, navigation-end, -`]);
+    expect(q(appHost, '[role="option"] .timeline-tag')!.textContent!.trim()).toBe('EVT');
+    expect(q(appHost, '[role="option"] .timeline-time-short')!.textContent!.trim()).toBe(time.slice(6));
+    await tearDown();
+  });
+
+  it('marks lifecycle durations of 16 ms or more as slow', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(...[20, 16, 15.9, 0.4].map((duration) => row({ layer: 'lifecycle', title: 'activate', duration })));
+    await settle();
+    const durations = [...appHost.querySelectorAll('.timeline-duration')] as HTMLElement[];
+    expect(durations.map((d) => d.textContent!.trim())).toEqual(['20.0 ms', '16.0 ms', '15.9 ms', '<1 ms']);
+    expect(durations.map((d) => d.classList.contains('slow'))).toEqual([true, true, false, false]);
+    await tearDown();
+  });
+});
+
+describe('timeline-tab buffer and catch-up', () => {
+  it('caps the UI buffer, shows the banner and the count, and announces drops', async () => {
+    const { appHost, shell, tab, announcer, tearDown } = await render();
+    tab.onBufferSizeChanged(50);
+    shell.push(...Array.from({ length: 60 }, () => row()));
+    await settle();
+    expect(options(appHost)).toHaveLength(50);
+    expect(options(appHost)[0].id).toBe('timeline-row-tl-11');
+    expect(q(appHost, '.timeline-count')!.textContent!.trim()).toBe('50/50');
+    expect(appHost.textContent).toContain('10 older events dropped (buffer 50).');
+    expect(announcer.message).toBe('10 events dropped');
+    await tearDown();
+  });
+
+  it('sends a changed buffer size to the hook', async () => {
+    const { host, tab, tearDown } = await render();
+    tab.onBufferSizeChanged(1000);
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ bufferSize: 1000 });
+    await tearDown();
+  });
+
+  it('the banner button opens the settings on the buffer field', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    tab.onBufferSizeChanged(50);
+    shell.push(...Array.from({ length: 51 }, () => row()));
+    await settle();
+    [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Change buffer size')!.click();
+    expect(shell.openSettings).toHaveBeenCalledWith('timeline-buffer-size');
+    await tearDown();
+  });
+
+  it('shows a note when the selected row is dropped', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    tab.onBufferSizeChanged(50);
+    shell.push(...Array.from({ length: 50 }, () => row()));
+    await settle();
+    options(appHost)[0].click();
+    shell.push(row());
+    await settle();
+    expect(appHost.textContent).toContain('This event was dropped from the buffer.');
+    await tearDown();
+  });
+
+  it('adds catch-up drops to the banner', async () => {
+    const host = makeHost();
+    host.getTimeline.mockResolvedValue({ rows: [row()], dropped: 7, config: config() });
+    const { appHost, tearDown } = await render({ host });
+    expect(appHost.textContent).toContain('7 older events dropped (buffer 500).');
+    await tearDown();
+  });
+
+  it('pushes persisted settings without recording before the first getTimeline', async () => {
+    localStorage.setItem(PREF_TIMELINE_LAYERS, JSON.stringify(['events', 'lifecycle', 'navigation']));
+    localStorage.setItem(PREF_TIMELINE_BUFFER, '1000');
+    const host = makeHost();
+    const order: string[] = [];
+    host.configureTimeline.mockImplementation(async (cfg) => (order.push('configure'), config(cfg)));
+    host.getTimeline.mockImplementation(async () => (order.push('get'), { rows: [], dropped: 0, config: config() }));
+    const { tearDown } = await render({ host, shell: makeShell({ timelineBufferSize: 1000 }) });
+    expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'lifecycle', 'navigation'], bufferSize: 1000 });
+    expect(order.slice(0, 2)).toEqual(['configure', 'get']);
+    await tearDown();
+  });
+
+  it('dims the list while catching up and reads from the last seq on show', async () => {
+    const host = makeHost();
+    let resolve!: (v: any) => void;
+    const { appHost, shell, tab, tearDown } = await render({ host });
+    shell.push(row(), row());
+    await settle();
+    host.getTimeline.mockImplementation(() => new Promise((r) => (resolve = r)));
+    const pending = tab.catchUp();
+    await settle();
+    expect(host.getTimeline).toHaveBeenLastCalledWith(2);
+    expect(q(appHost, '.timeline-list')!.classList.contains('loading')).toBe(true);
+    resolve({ rows: [row()], dropped: 0, config: config() });
+    await pending;
+    await settle();
+    expect(q(appHost, '.timeline-list')!.classList.contains('loading')).toBe(false);
+    expect(options(appHost)).toHaveLength(3);
+    await tearDown();
+  });
+
+  it('adopts recording and layers from the snapshot on reopen', async () => {
+    const host = makeHost();
+    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true, layers: ['events', 'navigation'] }) });
+    const { appHost, tearDown } = await render({ host });
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
+    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'true']);
+    await tearDown();
+  });
+
+  it('shows an alert with Retry when configure fails, and Retry recovers', async () => {
+    const { appHost, host, tearDown } = await render();
+    host.configureTimeline.mockResolvedValueOnce({ error: 'boom' } as any);
+    recordBtn(appHost).click();
+    await settle();
+    const alert = q(appHost, '[role="alert"]')!;
+    expect(alert.textContent).toContain('Could not start recording: boom');
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
+    [...alert.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Retry')!.click();
+    await settle();
+    expect(q(appHost, '[role="alert"]')).toBeNull();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    await tearDown();
+  });
+});
+
+describe('timeline-tab detail', () => {
+  it('shows Event, Payload and Component sections and keeps the selection', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    shell.push(row({ detail: { target: 'button.increment' }, payload: { isTrusted: true, clientX: 3 } }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const detail = q(appHost, '[role="region"][aria-label="Event detail"]')!;
+    const titles = [...detail.querySelectorAll('.section-title')].map((t) => t.textContent!.trim());
+    expect(titles).toEqual(['Event', 'Payload', 'Component']);
+    expect(detail.textContent).toContain('button.increment');
+    expect(detail.textContent).toContain('clientX');
+    expect(q(detail, '.timeline-component-link')!.textContent!.trim()).toBe('<counter>');
+    shell.push(row(), row());
+    tab.filterText = 'nothing';
+    await settle();
+    expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
+    expect(detail.textContent).toContain('button.increment');
+    await tearDown();
+  });
+
+  it('hides Payload when there is none', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(row({ layer: 'lifecycle', title: 'activate', duration: 2 }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const titles = [...appHost.querySelectorAll('[aria-label="Event detail"] .section-title')].map((t) => t.textContent!.trim());
+    expect(titles).toEqual(['Event', 'Component']);
+    await tearDown();
+  });
+
+  it('renders a detached component as text', async () => {
+    const host = makeHost();
+    host.getComponentTreeV2.mockResolvedValue({ version: 2, apps: [], generatedAt: 0 } as any);
+    const { appHost, shell, tearDown } = await render({ host });
+    shell.push(row());
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(q(appHost, '.timeline-component-link')).toBeNull();
+    expect(q(appHost, '.timeline-detached')!.textContent!.trim()).toBe('<counter> (detached)');
+    await tearDown();
+  });
+
+  it('highlights through highlight-source and never calls highlight itself', async () => {
+    const { appHost, host, shell, tearDown } = await render();
+    shell.push(row(), row({ componentId: undefined, componentName: undefined }));
+    await settle();
+    const [withId, without] = options(appHost);
+    withId.dispatchEvent(new MouseEvent('mouseenter'));
+    runFrame();
+    withId.dispatchEvent(new MouseEvent('mouseleave'));
+    runFrame();
+    without.dispatchEvent(new MouseEvent('mouseenter'));
+    runFrame();
+    expect(host.highlight.mock.calls).toEqual([['aui-3'], [null]]);
+    const source = readFileSync(resolvePath(__dirname, '../src/panel/tabs/timeline-tab.ts'), 'utf8');
+    const template = readFileSync(resolvePath(__dirname, '../src/panel/tabs/timeline-tab.html'), 'utf8');
+    expect(template).toMatch(/role="option"[^>]*highlight-source.bind="item.row.componentId"/);
+    expect(source).not.toMatch(/\.highlight\(/);
+    await tearDown();
+  });
+
+  it('the component link and Alt+Enter select the component through the shell', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(row());
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    q(appHost, '.timeline-component-link')!.click();
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-3']]);
+    key(options(appHost)[0], 'Enter', { altKey: true });
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-3'], ['aui-3']]);
+    await tearDown();
+  });
+
+  it('disables three chips on Aurelia 1', async () => {
+    const { appHost, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    expect(chips(appHost).map((c) => c.getAttribute('aria-disabled'))).toEqual(['true', 'true', 'true', 'false']);
+    expect(chips(appHost)[0].getAttribute('title')).toBe('Not supported in Aurelia 1');
+    expect(appHost.textContent).toContain('Aurelia 1: only Navigation is recorded.');
+    await tearDown();
+  });
+});
+
+describe('timeline-tab keyboard', () => {
+  async function withRows(n: number) {
+    const fixture = await render();
+    fixture.shell.push(...Array.from({ length: n }, () => row()));
+    await settle();
+    return fixture;
+  }
+
+  it('moves the selection with a roving tabindex', async () => {
+    const { appHost, tearDown } = await withRows(3);
+    const zero = () => options(appHost).filter((o) => o.getAttribute('tabindex') === '0');
+    expect(zero()).toHaveLength(1);
+    key(options(appHost)[0], 'ArrowDown');
+    await settle();
+    key(options(appHost)[1], 'ArrowDown');
+    await settle();
+    expect(options(appHost)[2].getAttribute('aria-selected')).toBe('true');
+    key(options(appHost)[2], 'Home');
+    await settle();
+    expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
+    expect(zero()).toEqual([options(appHost)[0]]);
+    key(options(appHost)[0], 'End');
+    await settle();
+    expect(options(appHost)[2].getAttribute('aria-selected')).toBe('true');
+    key(options(appHost)[2], 'PageUp');
+    await settle();
+    expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
+    key(options(appHost)[0], 'PageDown');
+    await settle();
+    expect(options(appHost)[2].getAttribute('aria-selected')).toBe('true');
+    await tearDown();
+  });
+
+  it('Enter goes to the detail and Escape comes back', async () => {
+    const { appHost, tearDown } = await withRows(1);
+    options(appHost)[0].click();
+    await settle();
+    key(options(appHost)[0], 'Enter');
+    await settle();
+    const detail = q(appHost, '[aria-label="Event detail"]')!;
+    expect(detail.contains(document.activeElement)).toBe(true);
+    key(document.activeElement!, 'Escape');
+    await settle();
+    expect(document.activeElement).toBe(options(appHost)[0]);
+    await tearDown();
+  });
+
+  it('keys 1-4 toggle layers on the list', async () => {
+    const { appHost, tearDown } = await withRows(1);
+    key(options(appHost)[0], '2');
+    await settle();
+    expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
+    await tearDown();
+  });
+
+  it('Ctrl+E records, Ctrl+L clears, Ctrl+F focuses the filter and Escape clears it', async () => {
+    const { appHost, host, tab, tearDown } = await withRows(1);
+    const list = q(appHost, '[role="listbox"]')!;
+    key(list, 'e', { ctrlKey: true });
+    await settle();
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
+    key(list, 'l', { ctrlKey: true });
+    await settle();
+    expect(host.clearTimeline).toHaveBeenCalled();
+    key(list, 'f', { metaKey: true });
+    const filter = byLabel(appHost, 'Filter events');
+    expect(document.activeElement).toBe(filter);
+    tab.filterText = 'abc';
+    key(filter, 'Escape');
+    expect(tab.filterText).toBe('');
+    await tearDown();
+  });
+
+  it('Ctrl+C copies the focused row as one tab-separated line', async () => {
+    const writeText = mock(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { appHost, tearDown } = await withRows(1);
+    key(options(appHost)[0], 'c', { ctrlKey: true });
+    expect(writeText).toHaveBeenCalledWith(`${formatTimestamp(T0)}\tEvents\tclick\tcounter`);
+    await tearDown();
+  });
+
+  it('ignores shortcuts outside the tab', async () => {
+    const { host, tearDown } = await withRows(1);
+    const calls = host.configureTimeline.mock.calls.length;
+    key(document.body, 'e', { ctrlKey: true });
+    await settle();
+    expect(host.configureTimeline.mock.calls.length).toBe(calls);
+    await tearDown();
+  });
+
+  it('sticks to the bottom and offers "N new" after scrolling up', async () => {
+    const { appHost, shell, tab, tearDown } = await withRows(5);
+    const list = q(appHost, '.timeline-list')!;
+    Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true });
+    Object.defineProperty(list, 'clientHeight', { value: 100, configurable: true });
+    list.scrollTop = 100;
+    tab.onListScroll();
+    shell.push(row(), row(), row());
+    await settle();
+    expect(list.scrollTop).toBe(100);
+    const pill = [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === '3 new')!;
+    pill.click();
+    await settle();
+    expect(list.scrollTop).toBe(1000);
+    expect([...appHost.querySelectorAll('button')].some((b) => b.textContent!.trim().endsWith(' new'))).toBe(false);
+    shell.push(row());
+    await settle();
+    expect(list.scrollTop).toBe(1000);
+    await tearDown();
+  });
+});

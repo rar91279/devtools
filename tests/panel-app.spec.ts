@@ -13,6 +13,8 @@ import { InspectorView } from '@/sidebar/components/inspector-view';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { TabBar } from '@/sidebar/components/tab-bar';
 import { SplitPane } from '@/sidebar/components/split-pane';
+import { SettingsPopover } from '@/sidebar/components/settings-popover';
+import { TimelineTab } from '@/panel/tabs/timeline-tab';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import { defineElement } from './helpers';
 
@@ -45,6 +47,9 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
+    configureTimeline: mock().mockResolvedValue({ recording: false, layers: [], bufferSize: 500 }),
+    getTimeline: mock().mockResolvedValue({ rows: [], dropped: 0, config: { recording: false, layers: [], bufferSize: 500 } }),
+    clearTimeline: mock().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -277,6 +282,8 @@ describe('PanelApp (rendered)', () => {
       defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
       defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
       defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+      defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
     ]);
     localStorage.clear();
     const host = stubDebugHost();
@@ -332,6 +339,8 @@ describe('PanelApp (rendered)', () => {
       defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
       defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
       defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+      defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
     ]);
     localStorage.clear();
     localStorage.setItem('au-devtools.panel.tab', 'router');
@@ -376,5 +385,61 @@ describe('PanelApp (rendered)', () => {
     expect(host.selectComponentByKey).toHaveBeenCalledTimes(1);
     expect(row.getAttribute('aria-selected')).toBe('true');
     await tearDown();
+  });
+});
+
+describe('PanelApp timeline buffer size', () => {
+  let app: any;
+
+  beforeEach(() => {
+    localStorage.clear();
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
+  });
+
+  it('defaults to 500', () => {
+    expect(app.timelineBufferSize).toBe(500);
+  });
+
+  it.each([[12, 50], [99999, 5000], [1020, 1000], [Number.NaN, 500]])('clamps %p to %p and persists it', (input, expected) => {
+    app.applySetting('bufferSize', input);
+    expect(app.timelineBufferSize).toBe(expected);
+    const fresh = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
+    expect(fresh.timelineBufferSize).toBe(expected);
+  });
+
+  it('survives storage that throws', () => {
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error('quota');
+    };
+    try {
+      expect(() => app.applySetting('bufferSize', 100)).not.toThrow();
+      expect(app.timelineBufferSize).toBe(100);
+    } finally {
+      localStorage.setItem = setItem;
+    }
+  });
+});
+
+describe('PanelApp timeline hooks', () => {
+  let app: any;
+
+  beforeEach(() => {
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
+  });
+
+  it('marks the Timeline tab while recording without touching the shared tab list', () => {
+    app.setTimelineRecording(true);
+    expect(app.tabs.find((tab: any) => tab.id === 'timeline').recording).toBe(true);
+    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.recording).toBeUndefined();
+  });
+
+  it('opens the settings on a field and forwards buffer size changes to the timeline tab', () => {
+    app.settings = { open: mock() };
+    app.timelineTab = { onBufferSizeChanged: mock() };
+    app.openSettings('timeline-buffer-size');
+    app.applySetting('bufferSize', 250);
+    expect(app.settings.open).toHaveBeenCalledWith('timeline-buffer-size');
+    expect(app.timelineTab.onBufferSizeChanged).toHaveBeenCalledWith(250);
   });
 });
