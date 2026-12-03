@@ -12,7 +12,7 @@ Scope of this change is the **shell**: tab bar, split pane, shared inspector, st
 
 | # | Acceptance | Where specified |
 |---|---|---|
-| A1 | `panel.html` + debug host, `role=tablist` with Components, Timeline, Router, Store; Left/Right move, `aria-selected` follows | §3.1, §5.1 |
+| A1 | `panel.html` + debug host, `role=tablist` with Components, Timeline, Router, Services, Store; Left/Right move, `aria-selected` follows | §3.1, §5.1 |
 | A2 | `role=separator` with `aria-valuenow`; arrows 16px; Enter resets; stacks below 720px pane width via container query | §3.2, §4.5, §5.2 |
 | A3 | Same inspector tag in `sidebar.html` and `panel.html` | §6 (`<inspector-view>`) |
 | A4 | Sidebar has no tree/timeline, has "Open in Aurelia panel", no horizontal scroll at 200px | §4.6, §8 |
@@ -31,10 +31,10 @@ All in `src/sidebar/components/` (ARCH §2: the shared UI folder keeps its name)
 | `<property-list>` | **reuse as is** | Every key/value list in the inspector and in later tabs (route params, store state, timeline payload). Do not write a second value renderer. | inspector, later tabs |
 | `<inspector-view>` | **extract** from `sidebar-app.html` (the inspector sections block, minus Timeline) | Header (name, kind, actions `<>` `{}`), breadcrumb slot, sections. Bindable: `component`, `host` (the debug host consumer), `compact` (bool). No `chrome.*`. | sidebar, panel Components tab |
 | `<tab-bar>` | new | `role=tablist`, roving focus, overflow menu < 400px. Bindable: `tabs` (`{id,label}[]`), `active` (two-way). | panel |
-| `<split-pane>` | new | Two slots (`start`, `end`), separator, container-query stacking, size persistence. Bindable: `storage-key`, `default-ratio` (0.35), `min-start` (200px), `min-end` (240px). | panel tabs (all four use the same split, DC §2.3) |
+| `<split-pane>` | new | Two slots (`start`, `end`), separator, container-query stacking, size persistence. Bindable: `storage-key`, `default-ratio` (0.35), `min-start` (200px), `min-end` (240px). | panel tabs (all five use the same split, DC §2.3) |
 | `<state-notice>` | new (wraps existing `.notice` / `.empty` / `.notice-error` CSS) | One element for every state in §7. Bindable: `state`, `title`, `message`, `retry` (callback). Renders the existing classes, so sidebar CSS keeps working. | everywhere |
 | `<settings-popover>` | new | Gear menu, §4.7. | panel, sidebar |
-| `panel-app` | new (`src/panel/panel-app.*`) | Shell only: tab bar, gear, live region, detection state. Tabs are `<components-tab>`, `<timeline-tab>`, `<router-tab>`, `<store-tab>` (last three are stubs here). | panel |
+| `panel-app` | new (`src/panel/panel-app.*`) | Shell only: tab bar, gear, live region, detection state. Tabs are `<components-tab>`, `<timeline-tab>`, `<router-tab>`, `<services-tab>`, `<store-tab>` (last four are stubs here). | panel |
 
 Not in this change: `tree-view` with roving tabindex and type-ahead (owned by `controller-component-tree`). The shell must not block it: the tree lives in the `start` slot of `<split-pane>` and is swapped later without touching the shell.
 
@@ -46,7 +46,7 @@ Not in this change: `tree-view` with roving tabindex and type-ahead (owned by `c
 
 ```
 +--------------------------------------------------------------------------------+
-|[Au] Components  Timeline  Router  Store                  v2.1.0  [pick][hl][⚙] |
+|[Au] Components  Timeline  Router  Services  Store        v2.1.0  [pick][hl][⚙] |
 |     ==========                                                                 |
 +--------------------------------------------------------------------------------+
      ^ active tab: --text, 2px --accent underline (inset box-shadow, no layout shift)
@@ -62,7 +62,7 @@ Not in this change: `tree-view` with roving tabindex and type-ahead (owned by `c
 
 ```
 +--------------------------------------------------------------------------------+
-|[Au] Components  Timeline  Router  Store                  v2.1.0  [pick][hl][⚙] |
+|[Au] Components  Timeline  Router  Services  Store        v2.1.0  [pick][hl][⚙] |
 +-----------------------------+-+------------------------------------------------+
 | [ Find component...    ][⟳] | | my-app › user-list › user-card       [<>][{}]  |  <- pane toolbars 26px
 +-----------------------------+ +------------------------------------------------+
@@ -82,18 +82,18 @@ Not in this change: `tree-view` with roving tabindex and type-ahead (owned by `c
 ### 3.3 Components tab, narrow (pane < 720px): stacked
 
 ```
-+--------------------------------------------+
-|[Au] Components Timeline Router Store  [⚙] |   version label hidden
-+--------------------------------------------+
-| [ Find component...               ][⟳]    |
-| v my-app                                   |
-|   v user-list                              |   start: 40% height default, min 96px
-|     > user-card                            |
-+================ separator =================+   aria-orientation=horizontal, row-resize
-| user-card                        [<>][{}]  |
-| v Bindables                              2 |
-|     user  {id: 4, ...}                     |
-+--------------------------------------------+
++-----------------------------------------------------+
+|[Au] Components Timeline Router Services Store  [⚙] |   version label hidden
++-----------------------------------------------------+
+| [ Find component...               ][⟳]             |
+| v my-app                                            |
+|   v user-list                                       |   start: 40% height default, min 96px
+|     > user-card                                     |
++===================== separator ======================+   aria-orientation=horizontal, row-resize
+| user-card                                 [<>][{}]  |
+| v Bindables                                       2 |
+|     user  {id: 4, ...}                              |
++-----------------------------------------------------+
 ```
 
 ### 3.4 Very narrow (pane < 400px): tabs overflow
@@ -104,13 +104,13 @@ Not in this change: `tree-view` with roving tabindex and type-ahead (owned by `c
 +----------------------------------+
 ```
 
-The menu lists all four tabs as `role=menuitemradio` with `aria-checked`. The `tablist` stays in the DOM (hidden with `display:none` only below 400px) so A1 is tested at the default viewport.
+The menu lists all five tabs as `role=menuitemradio` with `aria-checked`. The `tablist` stays in the DOM (hidden with `display:none` only below 400px) so A1 is tested at the default viewport.
 
 ### 3.5 Other tabs (placeholders in this change)
 
 ```
 +--------------------------------------------------------------------------------+
-|[Au] Components  Timeline  Router  Store                                   [⚙] |
+|[Au] Components  Timeline  Router  Services  Store                         [⚙] |
 |                 ========                                                       |
 +-----------------------------+-+------------------------------------------------+
 |                             |:|                                                |
@@ -383,4 +383,4 @@ New tokens allowed in this change: none required. If the loading bar needs a tra
 
 1. Chrome < 140 fallback copy "Switch to the Aurelia tab" (ARCH §11) is assumed acceptable.
 2. Dropping the `prefers-color-scheme` CSS fallback in favour of a `matchMedia` class switch (§9) changes first-paint behavior by one frame before `main.ts` runs. Acceptable for a DevTools page; Architect to confirm, otherwise keep the media block and add a build-time copy.
-3. Tabs Timeline/Router/Store are visible as placeholders before their changes ship. Alternative: hide them until implemented. Spec assumes visible (A1 requires all four).
+3. Tabs Timeline/Router/Services/Store are visible as placeholders before their changes ship. Alternative: hide them until implemented. Spec assumes visible (A1 requires all five).
