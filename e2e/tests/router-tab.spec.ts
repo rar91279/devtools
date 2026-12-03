@@ -215,9 +215,22 @@ test.describe('Router tab', () => {
     await expect(route(panel, 'users/:id')).toBeVisible();
     await expect(route(panel, 'about')).toBeHidden();
     await expect(routerTab(panel).locator('#route-search-count')).toHaveText(/^\d+$/);
+    await route(panel, 'users/:id').click();
     await search.fill('xyz');
     await expect(routerTab(panel)).toContainText('No routes match "xyz".');
     await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(routerTab(panel).getByRole('button', { name: 'Previous match' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).toHaveText('users/:id');
+    await routerTab(panel).getByRole('button', { name: 'Clear search' }).click();
+    await expect(search).toHaveValue('');
+    await expect(route(panel, 'about')).toBeVisible();
+
+    await search.fill('user');
+    await search.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(search).toBeFocused();
+    await search.press('Escape');
+    await expect(tree(panel).locator('[role="treeitem"][tabindex="0"]')).toBeFocused();
     await app.close();
     await panel.close();
   });
@@ -291,6 +304,17 @@ test.describe('Router tab', () => {
     await expect(region('Config')).toContainText('redirectTo');
     await expect(region('Config')).toContainText('users/1');
     await expect(region('Route').locator('.property-name', { hasText: 'component' })).toHaveCount(0);
+    await expect(region('Hooks')).toContainText('Redirect routes have no component');
+    await panel.evaluate(() => {
+      (window as any).__opened = 0;
+      (window as any).__vm.debugHost.openRouteSource = async () => ((window as any).__opened++, true);
+    });
+    const open = routerTab(panel).locator('.router-detail-toolbar .open-source');
+    await expect(open).toHaveAttribute('aria-disabled', 'true');
+    await expect(open).toHaveAttribute('title', 'Redirect routes have no component');
+    await open.click({ force: true });
+    await panel.keyboard.press('Alt+o');
+    expect(await panel.evaluate(() => (window as any).__opened)).toBe(0);
     await app.close();
     await panel.close();
   });
@@ -304,6 +328,11 @@ test.describe('Router tab', () => {
     });
     await route(panel, 'about').click();
     await expect(route(panel, 'about')).toHaveAttribute('aria-selected', 'true');
+    await expect(app).toHaveURL(/\/users\/1$/);
+    const navigate = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
+    await expect(navigate).toHaveValue('');
+    await route(panel, 'about').dblclick();
+    await expect(navigate).toHaveValue(/about$/);
     await expect(app).toHaveURL(/\/users\/1$/);
     expect(await panel.evaluate(() => (window as any).__opened)).toBe(0);
     await app.close();
