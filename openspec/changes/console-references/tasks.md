@@ -107,7 +107,7 @@ E2E paths:
 
 ## 5. Panel tree hint
 
-- [ ] 5.1 In `tests/tree-view.spec.ts`:
+- [x] 5.1 In `tests/tree-view.spec.ts`:
   - with `hints = { 'aui-2': '$au0' }`, row `aui-2` renders `.console-hint` with text `== $au0` and `aria-hidden="true"`
   - with `hintDescriptions`, the treeitem gets `aria-description="Console: $au0"`
   - rows without an entry have neither
@@ -115,8 +115,8 @@ E2E paths:
   - searching `au0` matches nothing
 
   Implement the bindables and template (D5). Verify the tests pass.
-- [ ] 5.2 Wire `components-tab` to build `hints` and `hintDescriptions` from the shell's `consoleSlots`. Add CSS: hidden unless the row is `.selected`, `:hover` or `:focus-visible`, with a container query that hides it below 240px. Unit test in `tests/components-tab.spec.ts`: after selecting, the maps contain the selected id at `$au0`. Verify the tests pass.
-- [ ] 5.3 Add **[bridge]** e2e tests in `e2e/tests/panel-components.spec.ts`:
+- [x] 5.2 Wire `components-tab` to build `hints` and `hintDescriptions` from the shell's `consoleSlots`. Add CSS: hidden unless the row is `.selected`, `:hover` or `:focus-visible`, with a container query that hides it below 240px. Unit test in `tests/components-tab.spec.ts`: after selecting, the maps contain the selected id at `$au0`. Verify the tests pass.
+- [x] 5.3 Add **[bridge]** e2e tests in `e2e/tests/panel-components.spec.ts`:
   - a single click on `counter` selects it and shows `== $au0` on its row; a double click still only reveals, and a single click does not
   - after selecting `user-list` and two others, hovering `user-list` shows `== $au2`
   - at a 220px tree pane width, the hint is not visible and the inspector header line is

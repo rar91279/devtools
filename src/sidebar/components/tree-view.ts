@@ -58,6 +58,9 @@ export class TreeView {
   @bindable filter = '';
   @bindable label = 'Components';
   @bindable busy = false;
+  /** row id -> `$auN`; kept out of badges so it is neither searchable nor stale between snapshots */
+  @bindable hints: Record<string, string> = {};
+  @bindable hintDescriptions: Record<string, string> = {};
   @bindable onSelect: ((id: string) => void) | null = null;
   @bindable onFocus: ((id: string) => void) | null = null;
   @bindable onOpen: ((id: string) => void) | null = null;

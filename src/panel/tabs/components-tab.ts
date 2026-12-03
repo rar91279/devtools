@@ -153,6 +153,19 @@ export class ComponentsTab {
     return !!this.snapshot && !!id && this.knownParents.has(id) && !this.parents.has(id);
   }
 
+  get consoleHints(): Record<string, string> {
+    return this.mapConsoleSlots((n) => `$au${n}`);
+  }
+
+  get consoleHintDescriptions(): Record<string, string> {
+    return this.mapConsoleSlots((n) => `Console: $au${n}`);
+  }
+
+  private mapConsoleSlots(text: (n: number) => string): Record<string, string> {
+    const slots = this.shell?.consoleSlots ?? {};
+    return Object.fromEntries(Object.entries(slots).map(([id, n]) => [id, text(n)]));
+  }
+
   get componentTreeCount(): number {
     return this.parents.size;
   }

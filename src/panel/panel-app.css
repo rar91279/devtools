@@ -124,6 +124,10 @@ placeholder-tab {
   border-bottom: 1px solid var(--divider);
 }
 
+.tree-pane {
+  container: tree-pane / inline-size;
+}
+
 .tree-pane .tree-body {
   max-height: none;
 }
