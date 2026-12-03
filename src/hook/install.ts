@@ -3,11 +3,12 @@
 // anything outside the page environment.
 import { resolverMap, listRegistrations, getByName, protoOf } from './di';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, createTreeObserver, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
+import * as router from './router';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -110,6 +111,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
   const overlay = createOverlay({ getController: getControllerByInstanceId, getInstanceId, emit: stream.emit });
+  const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
+  tapRouters();
+  document.addEventListener('au-started', tapRouters, true);
 
   const hooks = {
     getApps: () => getApps(window, pre),
@@ -137,6 +141,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     configureTimeline: timeline.configure,
     getTimeline: timeline.get,
     clearTimeline: timeline.clear,
+    getRouterSnapshot: () =>
+      router.getRouterSnapshot(getAppRecords(window, pre), {
+        controllers: () => collectTree(v2Roots(), getInstanceId).controllers,
+        getInstanceId,
+        sanitize: (value) => sanitizeForTransport(value),
+      }),
+    routerLoad: (path: unknown) => router.routerLoad(getAppRecords(window, pre), path),
     getAllInfo: (root) => {
       root = root ?? document.body;
       return [

@@ -125,6 +125,8 @@ export interface AureliaHooks {
   configureTimeline?(cfg?: Partial<TimelineConfig>): TimelineConfig | HookCallError;
   getTimeline?(sinceSeq?: number): TimelineSnapshot | HookCallError;
   clearTimeline?(): true | HookCallError;
+  getRouterSnapshot?(): RouterSnapshot | HookCallError;
+  routerLoad?(path: string): boolean | HookCallError;
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
@@ -435,3 +437,19 @@ export interface TimelineRow {
 }
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
 export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig }
+
+// router-tab
+export interface RouteNodeInfo {
+  id: string;
+  componentId?: string;
+  path: string; finalPath: string; component: string | null;
+  params: Record<string, string>; queryParams: Record<string, string>;
+  data: unknown; title: string | null; active: boolean; children: RouteNodeInfo[];
+}
+export interface RouterSnapshot {
+  status: 'ok' | 'no-router' | 'unsupported';
+  current: { path: string; url: string; title: string | null } | null;
+  tree: RouteNodeInfo | null;
+  isNavigating: boolean;
+}
+export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string }

@@ -67,6 +67,7 @@ function scanDom(root: Node, visit: (node: any) => void, shadowRoots: ShadowRoot
 
 export interface CollectedTree {
   apps: ComponentNode[];
+  controllers: Controller[];
   ids: string[];
   shadowRoots: ShadowRoot[];
 }
@@ -76,6 +77,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
   const nodes = new Map<Controller, ComponentNode>();
   const apps: ComponentNode[] = [];
   const ids: string[] = [];
+  const controllers: Controller[] = [];
   const shadowRoots: ShadowRoot[] = [];
 
   const add = ({ controller, parent, appIndex }: WalkedController) => {
@@ -89,6 +91,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       children: [],
     };
     nodes.set(controller, node);
+    controllers.push(controller);
     ids.push(node.componentId);
     (parent && nodes.get(parent) ? nodes.get(parent)!.children : apps).push(node);
   };
@@ -111,7 +114,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
     }, shadowRoots);
   });
 
-  return { apps, ids, shadowRoots };
+  return { apps, controllers, ids, shadowRoots };
 }
 
 export function buildTree(roots: Controller[], getId: (c: Controller) => string): ComponentTreeSnapshot | HookCallError {
