@@ -336,8 +336,31 @@ The Router tab shows `@aurelia/router` state (Aurelia 2).
   field.
 - **Routes** shows the configured route tree. Active routes are marked, and
   the deepest active route is selected after each navigation unless you chose
-  one. The detail shows the route (path, final path, component, title), its
-  params, query params and data.
+  one. A single click only selects a route; it never navigates the page.
+  Rows are marked `lazy` for routes whose component is imported on demand,
+  `(not loaded)` while that import has not run, and `→ <target>` for
+  redirect routes.
+- **Find route** (Ctrl/Cmd+F from anywhere in the tab) filters the tree by
+  path, component name and the row markers, and shows the number of matches.
+  Enter and Shift+Enter, or the **Next match** and **Previous match** buttons,
+  select the next or previous match and wrap at the ends; the count then shows
+  `current / total`. Escape clears the search, a second Escape moves focus to
+  the tree.
+- **Full path** shows each route as its full configured path
+  (`users/:id/posts`) instead of its own segment. The setting is remembered.
+- The detail shows the **Route** (path, final path, component, title),
+  **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
+  `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
+  params, query params and data. **Hooks** lists the router hooks that run
+  for the route (`canLoad`, `loading`, `loaded`, `canUnload`,
+  `unloading`), from the component and from `@lifecycleHooks` classes,
+  which are marked `(lifecycle)`. Hooks of a lazy route are known only after
+  it loads. For a route that has never rendered, `@lifecycleHooks` that its
+  own component registers are not listed.
+- **Open in Sources** (Alt+O) opens the route's component class in Sources;
+  the button on a hook row opens that hook. It is unavailable for a lazy
+  route that has not loaded and for redirect routes. The tab never loads a
+  lazy route to read it.
 - **Select in Components** (Alt+C) selects the route's component in the
   Components tab. It is disabled for routes that are not active.
 - **History** lists the navigations since the panel attached: time, id, kind
@@ -519,20 +542,25 @@ Notes:
 | Alt+S | Inspector (panel) | Show container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | W / B | Focused property row | Toggle Watch / Break on change |
-| Ctrl/Cmd+F | Components, Timeline, Services | Focus the search or filter |
+| Ctrl/Cmd+F | Components, Timeline, Services, Router | Focus the search or filter |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl+L | Timeline | Clear |
 | 1 to 4 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
+| Alt+O | Router | Open the selected route's component in Sources |
+| Enter / Shift+Enter | Find route | Next / previous match |
 | Shift+Enter | Router tree | Copy the route path into Navigate |
 | Enter | Store log | Jump to state |
 | Shift+R | Store | Reset |
 | Ctrl/Cmd+K | Store | Clear action log |
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
-ones only inside their tab.
+ones only while their tab is shown. The Router tab's Ctrl/Cmd+F, Alt+O and
+Alt+C work with focus anywhere in the panel, including the tab bar, and the
+inspector's Alt+E, Alt+O and Alt+S do nothing while the Components tab is
+hidden.
 
 ## Narrow layouts
 
