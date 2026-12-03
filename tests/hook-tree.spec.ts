@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { walkControllers, buildTree, adaptV1Tree } from '@/hook/tree';
+import { walkControllers, buildTree, adaptV1Tree, viewsOf } from '@/hook/tree';
 import type { ComponentNode, ComponentTreeSnapshot } from '@/shared/types';
 
 type Fake = Record<string, any>;
@@ -110,6 +110,16 @@ describe('hook tree builder', () => {
 
     const [repeatRow] = byName(tree, 'repeat');
     expect(repeatRow.node.children.map((n) => n.name)).toEqual(['user-card', 'user-card']);
+  });
+
+  it('does not count the repeat owning controller as one of its views', () => {
+    const repeat = ca('repeat', {}, true);
+    const views = [view([ce('user-card')]), view([ce('user-card')])];
+    const app = ce('app', { children: [repeat] });
+    repeat.viewModel._parent = app;
+    repeat.viewModel.views = views;
+
+    expect(viewsOf(repeat)).toEqual(views);
   });
 
   it('finds a child reachable only through a comment node $au ref, once', () => {

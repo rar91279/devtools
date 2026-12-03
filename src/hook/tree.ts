@@ -19,7 +19,7 @@ export function viewsOf(controller: Controller): Controller[] {
   const views: Controller[] = [];
   for (const key of Object.keys(vm)) {
     const value = vm[key];
-    if (value === controller) continue;
+    if (value === controller || value === controller.parent) continue;
     if (isControllerLike(value)) views.push(value);
     else if (Array.isArray(value)) views.push(...value.filter(isControllerLike));
   }

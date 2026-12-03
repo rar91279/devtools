@@ -87,8 +87,6 @@ test.describe('Component overlay', () => {
   });
 
   test('the repeat box ends at its last rendered view', async ({ context }) => {
-    // Known defect: viewsOf() counts Repeat's own _parent controller as a view, so the box runs to the end of the app
-    test.fail();
     const page = await context.newPage();
     await setup(page);
     await hook(page, 'highlight', { componentId: await idOf(page, 'repeat') });
