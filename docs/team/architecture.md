@@ -145,6 +145,7 @@ export interface RouteNodeInfo {
   path: string; finalPath: string; component: string | null;
   params: Record<string, string>; queryParams: Record<string, string>;
   data: unknown; title: string | null; active: boolean; children: RouteNodeInfo[];
+  config: RouteConfigInfo; lazy: boolean; hooks: RouteHookInfo[] | null; configError?: string; hooksError?: string;   // router-route-details; hooks null: lazy route not loaded
 }
 export interface RouterSnapshot {
   status: 'ok' | 'no-router' | 'unsupported';   // unsupported: router-direct, v1
@@ -152,6 +153,11 @@ export interface RouterSnapshot {
   tree: RouteNodeInfo | null;
   isNavigating: boolean;
 }
+// router-route-details
+export interface RouteConfigInfo { viewport: string; transitionPlan: string; caseSensitive: boolean; nav: boolean; id?: string; redirectTo?: string; fallback?: string }
+export type RouteHookName = 'canLoad' | 'loading' | 'loaded' | 'canUnload' | 'unloading';
+export interface RouteHookInfo { name: RouteHookName; owner: string; source: 'component' | 'lifecycle' }
+export type RouteSourceTarget = number | 'fallback';   // index into the node's own hooks, or the fallback component; omitted: the route component
 export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string }
 
 // --- store (feature 8)
@@ -189,7 +195,8 @@ Added to `AureliaHooks` as optional members:
 | 3 | `getComponentTreeV2(): ComponentTreeSnapshot`, `watchComponent(id) / unwatchComponent(id)` (subscribe through `vm.$observers`), `setPropertyById(id, name, value)` |
 | 4 | `highlight(req: HighlightRequest)`, `startPicker() / stopPicker()`, `getPickedComponentId(): string \| null`, `getComponentHost(id)`, `getComponentType(id)` |
 | 5 | `configureTimeline(cfg?: Partial<TimelineConfig>): TimelineConfig` (no argument reads the config), `getTimeline(sinceSeq?: number): TimelineSnapshot`, `clearTimeline(): true` |
-| 6 | `getRouterSnapshot(): RouterSnapshot \| { error: string }`, `routerLoad(path: string): boolean \| { error: string }` (synchronous, because `inspectedWindow.eval` cannot await: `true` means started, `false` means no supported router; the UI correlates the outcome through the next `navigation` start event and its matching end, cancel or error event) |
+| 6 | `getRouterSnapshot(): RouterSnapshot \| { error: string }`, `routerLoad(path: string): boolean \| { error: string }` (synchronous, because `inspectedWindow.eval` cannot await: `true` means started, `false` means no supported router; the UI correlates the outcome through the next `navigation` start event and its matching end, cancel or error event). Debug host: `openRouteSource(routeId: string, target?: RouteSourceTarget): Promise<SourceNavResult>` runs `inspect()` on `getRouteSource` (router-route-details) |
+| page-only (inside `inspect()` evals, never transported) | `getComponentHost(id): Node \| null`, `getComponentType(id): Function \| null`, `getRouteSource(routeId: string, target?: RouteSourceTarget): Function \| { error: string }` (router-route-details) |
 | 8 | `getStoreSnapshot(name?: string): StoreSnapshot | { error: string }`, `getStoreState(name: string, index: number): unknown | { error: string }` (full state of one kept record, for `stateOmitted` rows), `storeJumpTo(name: string, index: number): StoreCommandResult`, `storeReset(name: string): StoreCommandResult` |
 | performance-track | `configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig \| { error: string }` (no argument reads the state; `PerformanceTrackConfig = { enabled: boolean; version: 1 \| 2 \| null }`). Pull only: entries go to Chrome's Performance panel through `performance.measure`, nothing is pushed to the UI |
 | update-highlighting | `enableUpdateHighlight(on: boolean): UpdateHighlightStatus | { error: string }`, `getUpdateCounts(): Record<string, number>`, `clearUpdateCounts(): true`, `getUpdateFlashes(): UpdateFlash[]` (read-only test seam). Counts keyed by `aui-N`; totals pushed as `update-counts` while streaming |

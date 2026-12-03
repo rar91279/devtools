@@ -11,7 +11,7 @@ Preconditions: `router-tab` and `overlay-highlight-and-reveal` are archived. Ord
 ## 2. Contracts
 
 - [x] 2.1 Add the `// router-route-details` block (design D1) to `src/shared/types.ts`: `RouteConfigInfo`, `RouteHookName`, `RouteHookInfo`, `RouteSourceTarget`, the new `RouteNodeInfo` fields and `AureliaHooks.getRouteSource?`. Verify `bun run build` type-checks.
-- [ ] 2.2 Ask the Architect to mirror D1 in `docs/team/architecture.md` §4 and §4.1. Verify that the doc lists `getRouteSource` before group 3 is merged.
+- [x] 2.2 Ask the Architect to mirror D1 in `docs/team/architecture.md` §4 and §4.1. Verify that the doc lists `getRouteSource` before group 3 is merged.
 
 ## 3. Hook: config, lazy, hooks (`src/hook/router.ts`)
 
@@ -116,4 +116,4 @@ Preconditions: `router-tab` and `overlay-highlight-and-reveal` are archived. Ord
 
 - Deviation (1.1, 3.3, 8.1): the fixture runs `@aurelia/router` 2.0.0-rc.2, which calls a `() => import(...)` component factory while it configures the routes (`TypedNavigationInstruction.create`). `LazyRoute`, which keeps the factory uncalled, exists only in the unreleased router source (`tmp/aurelia`, af62886). So the fixture's `reports` route is already resolved before a visit: the e2e cases assert `lazy: true` and the `lazy` badge before and after `/reports`, and `report-page` after. The not-loaded state (`component: null`, `hooks: null`, `(not loaded)`, disabled Open in Sources, factory never called) is covered by the unit tests in `tests/hook-router.spec.ts` and `tests/router-tab.spec.ts`.
 - 6.2: the hidden-tab guard was already in `inspector-view.ts` from `console-references`; only the Alt+E, Alt+O and Alt+S cases were added.
-- Open: 2.2 needs the Architect to mirror D1 in `docs/team/architecture.md`; 8.3 is a manual check in real Chrome.
+- Open: 8.3 is a manual check in real Chrome. 2.2 is done: `docs/team/architecture.md` §4 and §4.1 mirror D1.
