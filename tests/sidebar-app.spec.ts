@@ -24,6 +24,9 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     startPropertyWatching: mock(),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
+    selectConsoleReference: mock().mockResolvedValue([null, null, null, null, null]),
+    getConsoleReferences: mock().mockResolvedValue([null, null, null, null, null]),
+    logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     stopPropertyWatching: mock(),
     updateValues: mock(),
     revealInElements: mock().mockResolvedValue(true),
@@ -332,6 +335,39 @@ describe('SidebarApp', () => {
       expect(debugHost.unwatchComponent.mock.calls).toEqual([['aui-3']]);
     });
 
+    it('records each new selection as a console reference once', async () => {
+      pick('aui-3');
+      pick('aui-4');
+      await flush();
+      pick('aui-4');
+      await flush();
+
+      expect(debugHost.selectConsoleReference.mock.calls).toEqual([['aui-3'], ['aui-4']]);
+    });
+
+    it('maps the returned slots to component ids, skipping empty and page-owned slots', async () => {
+      debugHost.selectConsoleReference.mockResolvedValue(['aui-4', null, 'aui-3', null, null]);
+      pick('aui-4');
+      await flush();
+
+      expect(app.consoleSlots).toEqual({ 'aui-4': 0, 'aui-3': 2 });
+    });
+
+    it('refreshes the slots from the page', async () => {
+      debugHost.getConsoleReferences.mockResolvedValue(['aui-7', 'aui-3', null, null, null]);
+      await app.refreshConsoleSlots();
+
+      expect(app.consoleSlots).toEqual({ 'aui-7': 0, 'aui-3': 1 });
+    });
+
+    it('keeps the slots when the page answers with an error', async () => {
+      app.consoleSlots = { 'aui-1': 0 };
+      debugHost.getConsoleReferences.mockResolvedValue({ error: 'DevTools hook not available' });
+      await app.refreshConsoleSlots();
+
+      expect(app.consoleSlots).toEqual({ 'aui-1': 0 });
+    });
+
     it('routes tree-changed to tree listeners and ignores other kinds', () => {
       const listener = mock();
       const stop = app.onTreeChanged(listener);
@@ -514,6 +550,16 @@ describe('SidebarApp surface hide', () => {
     expect(debugHost.stopPicker).toHaveBeenCalled();
     app.detaching();
     jest.useRealTimers();
+  });
+
+  it('re-reads the console slots when the surface becomes visible', async () => {
+    const debugHost = stubSidebarDebugHost({ getConsoleReferences: mock().mockResolvedValue(['aui-5', null, null, null, null]) });
+    const app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(SidebarApp) as any;
+    app.attaching();
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    await flush();
+    expect(app.consoleSlots).toEqual({ 'aui-5': 0 });
+    app.detaching();
   });
 });
 

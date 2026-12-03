@@ -779,6 +779,35 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('console references', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+
+    it('selectConsoleReference and getConsoleReferences call the hook and return the slots', async () => {
+      const slots = ['aui-2', 'aui-1', null, null, null];
+      ChromeTest.setEvalToReturn([{ result: slots }, { result: slots }]);
+      expect(await host.selectConsoleReference('aui-2')).toEqual(slots);
+      expect(lastCode()).toContain('hook.selectConsoleReference("aui-2")');
+      expect(await host.getConsoleReferences()).toEqual(slots);
+      expect(lastCode()).toContain('hook.getConsoleReferences()');
+    });
+
+    it('logToConsole embeds target, path and label only as JSON literals', async () => {
+      const label = `<x>.a"b'); alert(1); ('</script>`;
+      const target = { kind: 'service' as const, containerId: 'root:0', name: `"x"` };
+      ChromeTest.setEvalToReturn([{ result: { ok: true, found: true } }]);
+      expect(await host.logToConsole(target, ['items', 0], label)).toEqual({ ok: true, found: true });
+      expect(lastCode()).toContain(`hook.logToConsole(${JSON.stringify(target)}, ["items",0], ${JSON.stringify(label)})`);
+    });
+
+    it('maps a missing hook to an error', async () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.logToConsole({ kind: 'component', componentId: 'aui-1' }, [], '<x>')).toEqual({ error: 'DevTools hook not available' });
+    });
+  });
+
   describe('getTemplateSnapshot', () => {
     it('returns template snapshot from hook', async () => {
       const mockSnapshot = {

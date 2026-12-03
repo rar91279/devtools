@@ -53,6 +53,7 @@ describe('ComponentsTab', () => {
     announcer = new Announcer();
     shell = {
       selectedComponentKey: null,
+      refreshConsoleSlots: mock(),
       onTreeChanged: mock((fn: any) => {
         treeListener = fn;
         return mock();
@@ -90,6 +91,12 @@ describe('ComponentsTab', () => {
     expect(tab.items[0].id).toBe('app');
     expect(tab.componentTreeCount).toBe(6);
     expect(shell.componentsTab).toBe(tab);
+  });
+
+  it('re-reads the console slots after each tree snapshot load', async () => {
+    await tab.loadComponentTree();
+    await tab.loadComponentTree();
+    expect(shell.refreshConsoleSlots).toHaveBeenCalledTimes(2);
   });
 
   it('re-reads the tree once, 100 ms after tree-changed pushes', async () => {
