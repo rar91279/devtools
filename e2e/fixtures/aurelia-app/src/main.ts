@@ -11,7 +11,7 @@ import { NavBar } from './components/nav-bar';
 import { ServiceScope } from './components/service-scope';
 import { StorePanel } from './components/store-panel';
 import { ApiClient, AuthService, IAppConfig, ScopedCounter } from './services';
-import { StoreConfiguration } from './store';
+import { StoreConfiguration, StoreWithCartConfiguration } from './store';
 
 const params = new URLSearchParams(location.search);
 
@@ -33,8 +33,8 @@ function start() {
   );
   // ?noRouter leaves <nav-bar> and <au-viewport> as unknown, inert elements
   if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar);
-  // ?nostore leaves <store-panel> as an unknown, inert element
-  if (!params.has('nostore')) au.register(StoreConfiguration, StorePanel);
+  // ?nostore leaves <store-panel> as an unknown, inert element; ?cart adds a second store named cart
+  if (!params.has('nostore')) au.register(params.has('cart') ? StoreWithCartConfiguration : StoreConfiguration, StorePanel);
   au.app(App).start();
 }
 

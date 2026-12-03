@@ -22,3 +22,9 @@ export function fixtureHandler(state: FixtureState, action: unknown): FixtureSta
 }
 
 export const StoreConfiguration = StateDefaultConfiguration.init(initialState, fixtureHandler);
+
+const cartHandler = (state: { lines: number }, action: unknown) =>
+  (action as { type?: string }).type === 'addLine' ? { lines: state.lines + 1 } : state;
+
+export const StoreWithCartConfiguration = StateDefaultConfiguration.init(initialState, fixtureHandler)
+  .withStore('cart', { lines: 0 }, cartHandler);

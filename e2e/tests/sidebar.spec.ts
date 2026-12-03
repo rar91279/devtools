@@ -541,6 +541,8 @@ test.describe('Sidebar quick inspector', () => {
     expect(await page.getByRole('tree').count()).toBe(0);
     expect(await page.getByText('Timeline', { exact: true }).count()).toBe(0);
     expect(await page.getByRole('button', { name: 'Start recording' }).count()).toBe(0);
+    expect(await page.getByRole('listbox', { name: /^Actions for store/ }).count()).toBe(0);
+    expect(await page.locator('store-tab').count()).toBe(0);
     expect(await page.locator('inspector-view').count()).toBeGreaterThanOrEqual(1);
     await expect(page.getByRole('link', { name: 'Open in Aurelia panel' })).toBeVisible();
 
