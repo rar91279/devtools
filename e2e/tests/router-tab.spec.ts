@@ -270,7 +270,23 @@ test.describe('Router tab', () => {
     const second = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
     await expect(toggle(second.panel)).toHaveAttribute('aria-pressed', 'true');
     await expect(route(second.panel, 'users/:id')).toHaveCount(1);
+    // The fixture's routes are one level deep, so a nested child is added to the snapshot to see the joined path
+    await second.panel.evaluate(async () => {
+      const host = (window as any).__vm.debugHost;
+      const real = host.getRouterSnapshot.bind(host);
+      host.getRouterSnapshot = async () => {
+        const snap = await real();
+        const parent = snap.tree?.children.find((c: any) => c.path === 'users/:id');
+        parent?.children.push({ ...parent, id: `${parent.id}/posts`, componentId: undefined, path: 'posts', active: false, children: [] });
+        return snap;
+      };
+      const tab = (document.querySelector('router-tab') as any).$au['au:resource:custom-element'].viewModel;
+      await tab.refresh();
+    });
+    await expect(route(second.panel, 'users/:id/posts')).toHaveCount(1);
     await toggle(second.panel).click();
+    await expect(toggle(second.panel)).toHaveAttribute('aria-pressed', 'false');
+    await expect(route(second.panel, 'posts')).toHaveCount(1);
     await second.app.close();
     await second.panel.close();
   });
