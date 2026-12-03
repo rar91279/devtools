@@ -396,11 +396,11 @@ describe('SidebarApp', () => {
   describe('toolbar', () => {
 it('openPanel sends the selected instance id and keeps the link text when shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(true);      app.selectedElement = { ...ci('c', 'k'), instanceId: 'aui-7' };      const event = { preventDefault: mock() } as any;      await app.openPanel(event);      expect(event.preventDefault).toHaveBeenCalled();      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');      expect(app.openPanelLabel).toBe('Open in Aurelia panel');    });    it('openPanel falls back and announces when the panel was not shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(false);      const announce = spyOn(app.announcer, 'announce');      await app.openPanel();      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined);      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');      expect(announce).toHaveBeenCalledWith('Switch to the Aurelia tab to see the component');    });
 
-    it('toggleElementPicker starts and stops the page picker', () => {
-      app.toggleElementPicker();
+    it('togglePicker starts and stops the page picker', async () => {
+      await app.togglePicker();
       expect(app.isElementPickerActive).toBe(true);
       expect(debugHost.startPicker).toHaveBeenCalled();
-      app.toggleElementPicker();
+      await app.togglePicker();
       expect(app.isElementPickerActive).toBe(false);
       expect(debugHost.stopPicker).toHaveBeenCalled();
     });
@@ -530,6 +530,64 @@ describe('SidebarApp live region (rendered)', () => {
     expect(regions()[0]).toBe(region);
     expect(region.isConnected).toBe(true);
 
+    await tearDown();
+  });
+});
+
+describe('SidebarApp picker (rendered)', () => {
+  it('shows the strip while picking and focuses the inspector header after a pick', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { CustomElement, IPlatform, PLATFORM } = await import('aurelia');
+    const { StateNotice } = await import('@/sidebar/components/state-notice');
+    const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { InspectorView } = await import('@/sidebar/components/inspector-view');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    ];
+    const host = stubSidebarDebugHost();
+    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    document.body.appendChild(appHost);
+    const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
+    vm.detectionState = 'detected';
+    await tasksSettled();
+
+    const pick = appHost.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]')!;
+    expect(pick.disabled).toBe(false);
+    pick.click();
+    await tasksSettled();
+    expect(pick.getAttribute('aria-pressed')).toBe('true');
+    const strip = appHost.querySelector('.picker-strip')!;
+    expect(strip.getAttribute('role')).toBe('status');
+    expect(strip.textContent).toContain('Click a component on the page. Esc to cancel.');
+    (strip.querySelector('button') as HTMLButtonElement).click();
+    await tasksSettled();
+    expect(host.stopPicker).toHaveBeenCalledTimes(1);
+    expect(appHost.querySelector('.picker-strip')).toBeNull();
+    expect(pick.getAttribute('aria-pressed')).toBe('false');
+
+    pick.click();
+    vm.onComponentPicked('aui-9');
+    expect(host.selectComponentByKey).toHaveBeenCalledWith('aui-9');
+    vm.onElementPicked({ customElementInfo: { name: 'counter', key: 'aui-9', instanceId: 'aui-9', bindables: [], properties: [] }, customAttributesInfo: [] });
+    await tasksSettled();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.activeElement?.classList.contains('component-header')).toBe(true);
+    expect(vm.announcer.message).toBe('Selected counter');
+
+    vm.onPickerInterrupted();
+    await tasksSettled();
+    const error = appHost.querySelector('.notice-error')!;
+    expect(error.textContent).toContain('Picker stopped: page reloaded');
     await tearDown();
   });
 });

@@ -29,6 +29,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getInspectedTabId: mock().mockReturnValue(7),
     selectComponentByKey: mock(),
     stopPicker: mock(),
+    startPicker: mock().mockResolvedValue(true),
+    revealInElements: mock().mockResolvedValue(true),
     highlight: mock().mockResolvedValue(true),
     startPropertyWatching: mock(),
     watchComponent: mock().mockResolvedValue(true),
@@ -145,6 +147,12 @@ describe('PanelApp', () => {
     expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
   });
 
+  it('does not reveal a selection that came from Elements', () => {
+    app.attaching();
+    app.onElementPicked({ customElementInfo: { name: 'counter', key: 'aui-2', instanceId: 'aui-2', bindables: [], properties: [] }, customAttributesInfo: [] });
+    expect(debugHost.revealInElements).not.toHaveBeenCalled();
+  });
+
   it('cycles tabs with Ctrl+[ and Ctrl+]', () => {
     app.attaching();
     const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true }));
@@ -153,6 +161,107 @@ describe('PanelApp', () => {
     press('[');
     press('[');
     expect(app.activeTab).toBe('store');
+  });
+
+  describe('picker, hover setting and shortcuts', () => {
+    const key = (code: string, init: KeyboardEventInit = {}) =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code.replace('Key', '').toLowerCase(), bubbles: true, cancelable: true, ...init }));
+    const flushAsync = async () => {
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
+    let announce: ReturnType<typeof mock>;
+
+    beforeEach(() => {
+      app.attaching();
+      announce = mock();
+      app.announcer.announce = announce;
+    });
+
+    it('[pick] toggles the picker and announces it', async () => {
+      await app.togglePicker();
+      expect(debugHost.startPicker).toHaveBeenCalledTimes(1);
+      expect(app.isElementPickerActive).toBe(true);
+      expect(announce).toHaveBeenCalledWith('Picker on. Click a component, Escape to cancel');
+      app.togglePicker();
+      expect(debugHost.stopPicker).toHaveBeenCalledTimes(1);
+      expect(app.isElementPickerActive).toBe(false);
+      expect(announce).toHaveBeenLastCalledWith('Picker cancelled');
+    });
+
+    it('Alt+P toggles the picker by event.code', async () => {
+      key('KeyP', { altKey: true });
+      await flushAsync();
+      key('KeyP', { altKey: true });
+      expect(debugHost.startPicker).toHaveBeenCalledTimes(1);
+      expect(debugHost.stopPicker).toHaveBeenCalledTimes(1);
+    });
+
+    it('binds no Ctrl/Cmd+Shift+C or P', () => {
+      key('KeyC', { ctrlKey: true, shiftKey: true });
+      key('KeyP', { ctrlKey: true, shiftKey: true });
+      key('KeyP', { metaKey: true, shiftKey: true });
+      expect(debugHost.startPicker).not.toHaveBeenCalled();
+    });
+
+    it('Escape cancels the picker before anything else and keeps the selection', async () => {
+      await app.togglePicker();
+      app.selectedElement = { name: 'counter', key: 'aui-2', instanceId: 'aui-2', bindables: [], properties: [] };
+      const input = document.createElement('input');
+      input.value = 'count';
+      const inputKeydown = mock();
+      input.addEventListener('keydown', inputKeydown);
+      document.body.appendChild(input);
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+      expect(debugHost.stopPicker).toHaveBeenCalledTimes(1);
+      expect(app.isElementPickerActive).toBe(false);
+      expect(inputKeydown).not.toHaveBeenCalled();
+      expect(input.value).toBe('count');
+      expect(app.selectedElement.name).toBe('counter');
+      expect(announce).toHaveBeenLastCalledWith('Picker cancelled');
+      input.remove();
+    });
+
+    it('surface hide cancels an active picker', async () => {
+      await app.togglePicker();
+      visibility(false);
+      expect(app.isElementPickerActive).toBe(false);
+      expect(announce).toHaveBeenLastCalledWith('Picker cancelled');
+    });
+
+    it('a picked component stops the picker, selects it and announces it', async () => {
+      await app.togglePicker();
+      app.componentsTab = { selectComponent: mock() };
+      app.onComponentPicked('aui-2');
+      expect(app.isElementPickerActive).toBe(false);
+      expect(app.componentsTab.selectComponent).toHaveBeenCalledWith('aui-2');
+      app.onElementPicked({ customElementInfo: { name: 'counter', key: 'aui-2', instanceId: 'aui-2', bindables: [], properties: [] }, customAttributesInfo: [] });
+      expect(announce).toHaveBeenLastCalledWith('Selected counter');
+    });
+
+    it('a reload while picking leaves an error and an unpressed [pick]', async () => {
+      await app.togglePicker();
+      app.onPickerInterrupted();
+      expect(app.isElementPickerActive).toBe(false);
+      expect(app.pickerError).toBe('Picker stopped: page reloaded');
+      await app.togglePicker();
+      expect(app.pickerError).toBeNull();
+    });
+
+    it('[hl] and Alt+H write the hover key and a storage event syncs it', async () => {
+      const preferences = await import('@/sidebar/preferences');
+      const { spyOn } = await import('bun:test');
+      const write = spyOn(preferences, 'writePref');
+      app.toggleHoverHighlight();
+      expect(write).toHaveBeenLastCalledWith('au-devtools.hoverHighlight', 'false');
+      key('KeyH', { altKey: true });
+      expect(write).toHaveBeenLastCalledWith('au-devtools.hoverHighlight', 'true');
+      expect(app.hoverHighlight).toBe(true);
+      write.mockRestore();
+
+      localStorage.setItem('au-devtools.hoverHighlight', 'false');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.hoverHighlight' }));
+      expect(app.hoverHighlight).toBe(false);
+    });
   });
 });
 
@@ -193,6 +302,21 @@ describe('PanelApp (rendered)', () => {
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-router')!.textContent).toContain('Coming in a later version.');
     expect(appHost.querySelectorAll('[aria-live]')).toHaveLength(1);
+
+    const pick = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]');
+    const hl = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+H"]');
+    expect([pick.length, hl.length]).toEqual([1, 1]);
+    expect(pick[0].disabled || hl[0].disabled).toBe(false);
+    expect(pick[0].title).toBe('Pick a component on the page (Alt+P)');
+    expect(hl[0].getAttribute('aria-pressed')).toBe('true');
+    hl[0].click();
+    await tasksSettled();
+    expect(hl[0].getAttribute('aria-pressed')).toBe('false');
+    expect(localStorage.getItem('au-devtools.hoverHighlight')).toBe('false');
+    pick[0].click();
+    await tasksSettled();
+    expect(pick[0].getAttribute('aria-pressed')).toBe('true');
+    expect(appHost.querySelector('.picker-strip[role="status"] button')!.textContent).toContain('Cancel');
 
     await tearDown();
   });
