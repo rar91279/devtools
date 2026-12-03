@@ -5,7 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { PropertyList, convertEditedValue } from '@/sidebar/components/property-list';
+import { PropertyList, convertEditedValue, applyPushedValue, CHANGED_MARK_MS } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { Property } from '@/shared/types';
 
@@ -332,6 +332,119 @@ describe('PropertyList rendering', () => {
     await tasksSettled();
 
     expect(appHost.querySelector('.property-editor')).toBeNull();
+    await tearDown();
+  });
+});
+
+describe('PropertyList live state', () => {
+  const owner = { name: 'counter', key: 'counter', instanceId: 'aui-4', aliases: [], bindables: [], properties: [] };
+
+  function render(host: any, properties: Property[]) {
+    class App {
+      properties = properties;
+      owner = owner;
+    }
+    return createFixture(
+      '<property-list properties.bind="properties" owner.bind="owner" editable.bind="true"></property-list>',
+      App,
+      [PropertyListElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+  }
+
+  const rowsOf = (root: Element) => [...root.querySelectorAll('.property-row')] as HTMLElement[];
+  async function key(target: Element, k: string) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    await tasksSettled();
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('marks a pushed value as changed for 600 ms', () => {
+    jest.useFakeTimers();
+    const property = prop({ value: 3 });
+    applyPushedValue(property, 4);
+    expect(property.value).toBe(4);
+    expect(property.isChanged).toBe(true);
+    jest.advanceTimersByTime(CHANGED_MARK_MS - 1);
+    expect(property.isChanged).toBe(true);
+    jest.advanceTimersByTime(1);
+    expect(property.isChanged).toBe(false);
+  });
+
+  it('holds a push during an edit and applies it on cancel', () => {
+    const property = prop({ value: 3, isEditing: true });
+    applyPushedValue(property, 9);
+    expect(property.value).toBe(3);
+    const list: PropertyList = Object.create(PropertyList.prototype);
+    list.cancelEdit(property);
+    expect(property.value).toBe(9);
+  });
+
+  it('moves focus with Up/Down, edits with Enter and F2, and refocuses the row on Escape', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'a' }), prop({ name: 'b' })]);
+    await startPromise;
+    document.body.appendChild(appHost);
+    const [a, b] = rowsOf(appHost);
+    expect([a.tabIndex, b.tabIndex]).toEqual([0, -1]);
+
+    a.focus();
+    await key(a, 'ArrowDown');
+    expect(document.activeElement).toBe(b);
+    await key(b, 'ArrowUp');
+    expect(document.activeElement).toBe(a);
+
+    await key(a, 'F2');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    expect(editor).not.toBeNull();
+    await key(editor, 'Escape');
+    expect(appHost.querySelector('.property-editor')).toBeNull();
+    expect(document.activeElement).toBe(rowsOf(appHost)[0]);
+
+    await key(rowsOf(appHost)[0], 'Enter');
+    expect(appHost.querySelector('.property-editor')).not.toBeNull();
+    await tearDown();
+  });
+
+  it('sends a keyboard edit through setPropertyById and shows it pending until confirmed', async () => {
+    let resolveSet!: (r: unknown) => void;
+    const host = stubDebugHost({ setPropertyById: mock(() => new Promise((r) => (resolveSet = r))) });
+    const property = prop({ name: 'value', value: 3 });
+    const { appHost, startPromise, tearDown } = render(host, [property]);
+    await startPromise;
+
+    await key(rowsOf(appHost)[0], 'Enter');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    editor.value = '42';
+    await key(editor, 'Enter');
+
+    expect((host as any).setPropertyById.mock.calls).toEqual([['aui-4', 'value', 42]]);
+    expect(host.updateValues).not.toHaveBeenCalled();
+    expect(rowsOf(appHost)[0].classList.contains('pending')).toBe(true);
+    resolveSet({ ok: true });
+    await tasksSettled();
+    await tasksSettled();
+    expect(rowsOf(appHost)[0].classList.contains('pending')).toBe(false);
+    expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('42');
+    await tearDown();
+  });
+
+  it('reverts and shows an alert when the edit fails', async () => {
+    const host = stubDebugHost({ setPropertyById: mock().mockResolvedValue({ error: 'read-only' }) });
+    const property = prop({ name: 'value', value: 3 });
+    const { appHost, startPromise, tearDown } = render(host, [property]);
+    await startPromise;
+
+    await key(rowsOf(appHost)[0], 'Enter');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    editor.value = '42';
+    await key(editor, 'Enter');
+    await tasksSettled();
+    await tasksSettled();
+
+    expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('3');
+    expect(appHost.querySelector('[role="alert"]')!.textContent).toContain("Couldn't set value: read-only");
     await tearDown();
   });
 });
