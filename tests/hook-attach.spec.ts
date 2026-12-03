@@ -212,3 +212,54 @@ describe('store methods', () => {
     expect(pre.getStoreSnapshot()).toMatchObject({ status: 'none' });
   });
 });
+
+describe('update highlighting on the hook', () => {
+  function v2App() {
+    class Ctl {
+      vmKind = 'customElement';
+      definition = { name: 'app' };
+      children: unknown[] = [];
+      state = 2;
+      bindings: unknown[] = [];
+    }
+    class Binding {
+      constructor(public owner: Ctl) {}
+      updateTarget(_v: unknown) {}
+    }
+    const controller = new Ctl();
+    const binding = new Binding(controller);
+    controller.bindings = [binding];
+    const container = { parent: null, r: new Map(), get: () => undefined };
+    return { binding, app: { aurelia: { container, root: { controller } }, host: null, startedAt: 1 } };
+  }
+
+  it('counts updates and stops when DevTools closes', async () => {
+    const { binding, app } = v2App();
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [app], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    expect(hook.enableUpdateHighlight(true)).toEqual({ enabled: true, status: 'ok' });
+    binding.updateTarget(1);
+    expect(Object.values(hook.getUpdateCounts())).toEqual([1]);
+    const closed = { source: 'aurelia-devtools-content', type: 'devtools-closed' };
+    window.dispatchEvent(new MessageEvent('message', { data: closed, source: {} as any }));
+    expect(Object.values(hook.getUpdateCounts())).toEqual([1]);
+    window.dispatchEvent(new MessageEvent('message', { data: closed, source: window }));
+    expect(hook.getUpdateCounts()).toEqual({});
+    binding.updateTarget(2);
+    expect(hook.getUpdateCounts()).toEqual({});
+    expect(hook.getUpdateFlashes()).toEqual([]);
+  });
+
+  it('clears counts', async () => {
+    const { binding, app } = v2App();
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [app], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    hook.enableUpdateHighlight(true);
+    binding.updateTarget(1);
+    expect(hook.clearUpdateCounts()).toBe(true);
+    expect(hook.getUpdateCounts()).toEqual({});
+    hook.enableUpdateHighlight(false);
+  });
+});

@@ -1,0 +1,310 @@
+import { describe, it, expect, mock, afterEach } from 'bun:test';
+import { createUpdateHighlighter } from '@/hook/updates';
+import { createBindingOwners } from '@/hook/binding-owners';
+import { walkControllers } from '@/hook/tree';
+
+// Fresh mangled-shaped classes per test: patches stay on prototypes for good
+function classes() {
+  class C {
+    children: C[] = [];
+    bindings: object[] = [];
+    viewModel: any = {};
+    state = 2;
+    definition: { name: string; isTemplateController?: boolean };
+    constructor(public vmKind: string, name: string, public parent: C | null = null, isTemplateController = false) {
+      this.definition = { name, isTemplateController };
+      parent?.children.push(this);
+    }
+  }
+  class Base {
+    writes: unknown[] = [];
+    updateTarget(value: unknown) {
+      this.writes.push(value);
+      return 'written';
+    }
+  }
+  class Mid extends Base {}
+  class B extends Mid {
+    constructor(public o: C) {
+      super();
+    }
+  }
+  return { C, Base, B };
+}
+
+function clock() {
+  let t = 0;
+  let timers: Array<{ at: number; fn: () => void; id: number }> = [];
+  let frames: Array<{ fn: () => void; id: number }> = [];
+  let nextId = 1;
+  return {
+    now: () => t,
+    setTimeout: (fn: () => void, ms: number) => {
+      const id = nextId++;
+      timers.push({ at: t + ms, fn, id });
+      return id;
+    },
+    clearTimeout: (id: number) => {
+      timers = timers.filter((x) => x.id !== id);
+    },
+    raf: mock((fn: () => void) => {
+      const id = nextId++;
+      frames.push({ fn, id });
+      return id;
+    }),
+    cancelRaf: (id: number) => {
+      frames = frames.filter((f) => f.id !== id);
+    },
+    frame() {
+      const run = frames;
+      frames = [];
+      run.forEach((f) => f.fn());
+    },
+    advance(ms: number) {
+      const end = t + ms;
+      for (;;) {
+        const due = timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        timers = timers.filter((x) => x !== due);
+        t = due.at;
+        due.fn();
+      }
+      t = end;
+    },
+    pendingFrames: () => frames.length,
+  };
+}
+
+const RECT = { x: 10, y: 20, width: 200, height: 50, left: 10, top: 20, right: 210, bottom: 70 } as DOMRect;
+
+function setup(opts: { v1?: boolean; noBindings?: boolean; rectOf?: (c: any) => DOMRect | null } = {}) {
+  const { C, Base, B } = classes();
+  const app = new C('customElement', 'app');
+  const ifAttr = new C('customAttribute', 'if', app, true);
+  const view = new C('synthetic', '', ifAttr);
+  ifAttr.viewModel = { view };
+  const counter = new C('customElement', 'counter', app);
+  const counterBinding = new B(counter);
+  const viewBinding = new B(view);
+  if (!opts.noBindings) {
+    counter.bindings = [counterBinding];
+    view.bindings = [viewBinding];
+  }
+  const ids = new Map<unknown, string>();
+  const getInstanceId = (c: unknown) => {
+    if (!ids.has(c)) ids.set(c, `aui-${ids.size + 1}`);
+    return ids.get(c)!;
+  };
+  const owners = createBindingOwners({ walk: walkControllers });
+  const ownerOf = mock(owners.ownerOf);
+  const c = clock();
+  const emit = mock((_kind: string, _payload: unknown) => {});
+  const rectOf = mock(opts.rectOf ?? (() => RECT));
+  const hl = createUpdateHighlighter({
+    owners: { ...owners, ownerOf },
+    getRoots: () => [app],
+    getInstanceId,
+    emit,
+    raf: c.raf,
+    cancelRaf: c.cancelRaf,
+    now: c.now,
+    setTimeout: c.setTimeout,
+    clearTimeout: c.clearTimeout,
+    rectOf,
+    isV1: () => !!opts.v1,
+  });
+  return { C, Base, B, app, view, counter, counterBinding, viewBinding, getInstanceId, ownerOf, c, emit, rectOf, hl };
+}
+
+const hostEl = () => document.querySelector('au-devtools-updates');
+
+afterEach(() => {
+  hostEl()?.remove();
+});
+
+describe('update highlighter', () => {
+  it('does only a flag check while off', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.hl.enable(false);
+    for (let i = 0; i < 1000; i++) s.counterBinding.updateTarget(i);
+    expect(s.counterBinding.writes.length).toBe(1000);
+    expect(s.c.raf).not.toHaveBeenCalled();
+    expect(s.ownerOf).not.toHaveBeenCalled();
+    expect(s.hl.counts()).toEqual({});
+  });
+
+  it('patches the prototype that owns updateTarget once, found by walk', () => {
+    const s = setup();
+    const original = s.Base.prototype.updateTarget;
+    expect(s.hl.enable(true)).toEqual({ enabled: true, status: 'ok' });
+    const patched = s.Base.prototype.updateTarget;
+    expect(patched).not.toBe(original);
+    s.hl.enable(false);
+    s.hl.enable(true);
+    expect(s.Base.prototype.updateTarget).toBe(patched);
+    expect(Object.prototype.hasOwnProperty.call(s.B.prototype, 'updateTarget')).toBe(false);
+    expect(s.counterBinding.updateTarget(1)).toBe('written');
+  });
+
+  it('is pending until bindings exist, then patches on a tree change', () => {
+    const s = setup({ noBindings: true });
+    const original = s.Base.prototype.updateTarget;
+    expect(s.hl.enable(true)).toEqual({ enabled: true, status: 'pending' });
+    expect(s.Base.prototype.updateTarget).toBe(original);
+    s.counter.bindings = [s.counterBinding];
+    s.hl.onTreeChanged();
+    expect(s.Base.prototype.updateTarget).not.toBe(original);
+    s.counterBinding.updateTarget(1);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('skips owners that are still activating', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.counter.state = 1;
+    s.counterBinding.updateTarget(1);
+    expect(s.hl.counts()).toEqual({});
+    expect(s.c.raf).not.toHaveBeenCalled();
+  });
+
+  it('counts a synthetic view on its custom element', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.viewBinding.updateTarget('x');
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.app)]: 1 });
+  });
+
+  it('uses the fallback owner for a binding created after the walk', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const late = new s.B(s.counter);
+    late.updateTarget(1);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('coalesces one frame into one box without reading rects in updateTarget', () => {
+    const s = setup();
+    s.hl.enable(true);
+    for (let i = 0; i < 100; i++) s.counterBinding.updateTarget(i);
+    expect(s.rectOf).not.toHaveBeenCalled();
+    expect(s.c.raf).toHaveBeenCalledTimes(1);
+    s.c.frame();
+    const flashes = s.hl.flashes();
+    expect(flashes).toEqual([{ componentId: s.getInstanceId(s.counter), name: 'counter', count: 100, rect: { x: 10, y: 20, width: 200, height: 50 } }]);
+  });
+
+  it('restarts the box timer instead of stacking', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.c.frame();
+    s.c.advance(400);
+    s.counterBinding.updateTarget(2);
+    s.c.frame();
+    expect(s.hl.flashes().length).toBe(1);
+    expect(s.hl.flashes()[0].count).toBe(2);
+    s.c.advance(500);
+    expect(s.hl.flashes().length).toBe(1);
+    s.c.advance(200);
+    expect(s.hl.flashes()).toEqual([]);
+  });
+
+  it('draws at most 50 boxes, highest counts first, and keeps every count', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const bindings = Array.from({ length: 60 }, (_, i) => {
+      const owner = new s.C('customElement', `c${i}`, s.app);
+      return { owner, binding: new s.B(owner) };
+    });
+    bindings.forEach(({ binding }, i) => {
+      for (let n = 0; n <= i; n++) binding.updateTarget(n);
+    });
+    s.c.frame();
+    const flashes = s.hl.flashes();
+    expect(flashes.length).toBe(50);
+    expect(Math.min(...flashes.map((f) => f.count))).toBe(11);
+    expect(Object.keys(s.hl.counts()).length).toBe(60);
+  });
+
+  it('skips zero-size rects', () => {
+    const s = setup({ rectOf: () => ({ ...RECT, width: 0, height: 0 }) as DOMRect });
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.c.frame();
+    expect(s.hl.flashes()).toEqual([]);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('labels only boxes of at least 40x20', () => {
+    const s = setup({ rectOf: (c) => (c.definition.name === 'app' ? RECT : ({ ...RECT, width: 30, height: 10 }) as DOMRect) });
+    s.hl.enable(true);
+    s.viewBinding.updateTarget(1);
+    s.counterBinding.updateTarget(1);
+    s.c.frame();
+    const labels = Array.from(s.hl.root()!.querySelectorAll('.label')).map((l) => l.textContent);
+    expect(labels).toEqual(['app ×1']);
+    expect(s.hl.root()!.querySelectorAll('.box').length).toBe(2);
+  });
+
+  it('pushes one update-counts event with totals per frame', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.counterBinding.updateTarget(2);
+    s.counterBinding.updateTarget(3);
+    s.c.frame();
+    const id = s.getInstanceId(s.counter);
+    expect(s.emit.mock.calls).toEqual([['update-counts', { counts: { [id]: 3 } }]]);
+    expect(s.hl.counts()).toEqual({ [id]: 3 });
+  });
+
+  it('clears counts', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    expect(s.hl.clear()).toBe(true);
+    expect(s.hl.counts()).toEqual({});
+  });
+
+  it('drops counts of removed components', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.hl.drop([s.getInstanceId(s.counter)]);
+    expect(s.hl.counts()).toEqual({});
+  });
+
+  it('draws on its own host and removes it with the counts on disable', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.counterBinding.updateTarget(1);
+    s.c.frame();
+    const host = hostEl()!;
+    expect(host.getAttribute('aria-hidden')).toBe('true');
+    expect(host.getAttribute('style')).toContain('pointer-events:none');
+    expect(host.getAttribute('style')).toContain('z-index:2147483646');
+    expect(host.parentNode).toBe(document.documentElement);
+    s.counterBinding.updateTarget(2);
+    expect(s.hl.enable(false)).toEqual({ enabled: false, status: 'ok' });
+    expect(hostEl()).toBeNull();
+    expect(s.hl.counts()).toEqual({});
+    expect(s.c.pendingFrames()).toBe(0);
+  });
+
+  it('reports unsupported on Aurelia 1 and patches nothing', () => {
+    const s = setup({ v1: true });
+    const original = s.Base.prototype.updateTarget;
+    expect(s.hl.enable(true)).toEqual({ enabled: false, status: 'unsupported' });
+    expect(s.Base.prototype.updateTarget).toBe(original);
+  });
+
+  it('disables when DevTools closes', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.hl.onDevtoolsClosed();
+    s.counterBinding.updateTarget(1);
+    expect(s.hl.counts()).toEqual({});
+    expect(s.c.raf).not.toHaveBeenCalled();
+  });
+});
