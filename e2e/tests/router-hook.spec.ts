@@ -59,8 +59,61 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
       ['users/:id', true],
       ['', false],
       ['about', false],
+      ['reports', false],
+      ['old-users', false],
     ]);
     expect((await snapshot(page)).current).toMatchObject({ path: 'users/1', url: expect.stringMatching(/\/users\/1$/) });
+    await page.close();
+  });
+
+  test('config and hooks of users/:id', async ({ context }) => {
+    const page = await openApp(context, '/users/2');
+    await expect(page.locator('p.user-detail')).toHaveText('User 2');
+    const auditName = await page.evaluate(() => (window as any).__fixtureServiceNames.AuditHooks);
+    const user = find((await snapshot(page)).tree!, 'users/:id')!;
+    expect(user.config).toMatchObject({ viewport: 'default', transitionPlan: expect.any(String), caseSensitive: false, nav: true });
+    expect('redirectTo' in user.config).toBe(false);
+    expect(user.lazy).toBe(false);
+    expect(user.hooks).toContainEqual({ name: 'canLoad', owner: 'user-detail', source: 'component' });
+    expect(user.hooks).toContainEqual({ name: 'loading', owner: auditName, source: 'lifecycle' });
+    expect(find((await snapshot(page)).tree!, 'about')).toMatchObject({ lazy: false, hooks: expect.any(Array) });
+    await page.close();
+  });
+
+  // @aurelia/router rc.2 calls a component factory while configuring, so the fixture's lazy route is already resolved before a visit
+  test('the lazy reports route stays lazy before and after a visit', async ({ context }) => {
+    const page = await openApp(context, '/users/1');
+    await expect(page.locator('p.user-detail')).toBeVisible();
+    expect(find((await snapshot(page)).tree!, 'reports')).toMatchObject({ lazy: true, active: false });
+    expect(await navigate(page, 'reports')).toBe(true);
+    await expect(page.locator('p.report-page')).toHaveText('Reports');
+    expect(find((await snapshot(page)).tree!, 'reports')).toMatchObject({ lazy: true, active: true, component: 'report-page' });
+    await page.close();
+  });
+
+  test('the old-users redirect route', async ({ context }) => {
+    const page = await openApp(context, '/users/1');
+    await expect(page.locator('p.user-detail')).toBeVisible();
+    expect(find((await snapshot(page)).tree!, 'old-users')).toMatchObject({ config: { redirectTo: 'users/1' }, component: null, lazy: false, hooks: [] });
+    expect(await hookCall(page, 'getRouteSource', '//old-users')).toEqual({ error: expect.any(String) });
+    await page.close();
+  });
+
+  test('getRouteSource returns the routed component class and its canLoad', async ({ context }) => {
+    const page = await openApp(context, '/users/1');
+    await expect(page.locator('p.user-detail')).toBeVisible();
+    const user = find((await snapshot(page)).tree!, 'users/:id')!;
+    const canLoad = user.hooks!.findIndex((h) => h.name === 'canLoad' && h.source === 'component');
+    const same = await page.evaluate(
+      ({ id, componentId, index }) => {
+        const h = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        const Type = h.getRouteSource(id);
+        return { type: Type === h.getComponentType(componentId), hook: h.getRouteSource(id, index) === Type.prototype.canLoad };
+      },
+      { id: user.id, componentId: user.componentId!, index: canLoad },
+    );
+    expect(same).toEqual({ type: true, hook: true });
+    expect(await hookCall(page, 'getRouteSource', '/nope')).toEqual({ error: expect.any(String) });
     await page.close();
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { findRouter, getRouterSnapshot, installRouterTap, installRouterTaps, load, routerLoad, type SnapshotDeps } from '@/hook/router';
+import { findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, routerLoad, type SnapshotDeps } from '@/hook/router';
 import { getAppRecords } from '@/hook/apps';
 import type { RouteNodeInfo, RouterSnapshot } from '@/shared/types';
 
@@ -35,29 +35,67 @@ function routerFixture(options: { currentRoute?: unknown; isNavigating?: boolean
   class AboutPage {
     static $au = { type: 'custom-element', name: 'about-page' };
   }
-  class UserDetail {}
+  class UserDetail {
+    static $au = { type: 'custom-element', name: 'user-detail' };
+    unloading() {}
+    canLoad() {}
+  }
+  class MultiPage {
+    static $au = { type: 'custom-element', name: 'multi-page' };
+  }
+  class AuditHooks {
+    canUnload() {}
+    loading() {}
+  }
+  class OtherHooks {
+    loading() {}
+  }
+  const audit = { instance: new AuditHooks() };
+  const lookup = { loading: [audit, { instance: new OtherHooks() }], canUnload: [audit] };
   const appDef = { name: 'my-app' };
   const userDef = { name: 'user-detail', Type: UserDetail };
-  const config = (path: string, component: unknown, extra: { title?: unknown; data?: unknown } = {}) => ({
-    id: path,
-    path: [path],
+  const config = (path: string | string[], component: unknown, extra: Record<string, unknown> = {}) => ({
+    id: Array.isArray(path) ? path[0] : path,
+    path: Array.isArray(path) ? path : [path],
     component,
-    title: extra.title ?? null,
-    data: extra.data ?? {},
+    title: null,
+    data: {},
+    viewport: 'default',
+    transitionPlan: null,
+    caseSensitive: false,
+    nav: true,
+    redirectTo: null,
+    fallback: null,
+    routes: [],
+    ...extra,
   });
-  const lazyRoute = { path: ['lazy'] };
+  const lazyFactory = mock(() => Promise.resolve({ ReportPage: class {} }));
+  const lazyResolve = mock(() => lazyFactory());
+  const lazyRoute = { id: 'lazy', path: ['lazy'], title: 'Lazy', data: {}, nav: false, redirectTo: null, _resolve: lazyResolve };
+  const raw = [
+    { path: '', component: HomePage, title: 'Home' },
+    { path: 'about', component: AboutPage, title: 'About' },
+    { path: 'users/:id', component: UserDetail, title: 'User' },
+    { path: 'later', component: Promise.resolve({}) },
+    { path: 'lazy', component: lazyFactory, viewport: 'side', caseSensitive: true, transitionPlan: 'invoke-lifecycles' },
+    { path: 'old', redirectTo: 'about' },
+    { path: ['multi', 'm2'], component: () => Promise.resolve({}) },
+  ];
   const rootCtx = {
     routeConfigContext: {
+      config: config('', null, { routes: raw }),
       childRoutes: [
-        config('', HomePage, { title: 'Home' }),
+        config('', HomePage, { title: 'Home', id: 'home' }),
         config('about', AboutPage, { title: 'About', data: { nav: true } }),
         config('users/:id', UserDetail, { title: 'User', data: { section: 'users' } }),
         Promise.resolve(config('later', HomePage)),
         lazyRoute,
+        config('old', null, { redirectTo: 'about' }),
+        config(['multi', 'm2'], MultiPage),
       ],
     },
   };
-  const userCtx = { routeConfigContext: { childRoutes: [] } };
+  const userCtx = { routeConfigContext: { config: config('users/:id', UserDetail, { transitionPlan: 'replace' }), childRoutes: [] } };
   const userNode = {
     path: 'users/:id',
     finalPath: 'users/2',
@@ -89,9 +127,9 @@ function routerFixture(options: { currentRoute?: unknown; isNavigating?: boolean
   const entries: Array<[unknown, unknown]> = [[IRouter, router]];
   if (options.currentRoute) entries.push([ICurrentRoute, options.currentRoute]);
   const container = fakeContainer(entries);
-  const appController = { vmKind: 'customElement', definition: appDef, container: fakeContainer([[IRouteContext, rootCtx]], container) };
-  const decoy = { vmKind: 'customElement', definition: userDef, container: fakeContainer([[IRouteContext, {}]]) };
-  const userController = { vmKind: 'customElement', definition: userDef, container: fakeContainer([], fakeContainer([[IRouteContext, userCtx]])) };
+  const appController = { vmKind: 'customElement', definition: appDef, lifecycleHooks: lookup, container: fakeContainer([[IRouteContext, rootCtx]], container) };
+  const decoy = { vmKind: 'customElement', definition: userDef, lifecycleHooks: {}, container: fakeContainer([[IRouteContext, {}]]) };
+  const userController = { vmKind: 'customElement', definition: userDef, lifecycleHooks: lookup, container: fakeContainer([], fakeContainer([[IRouteContext, userCtx]])) };
   const ids = new Map<unknown, string>([[appController, 'aui-1'], [decoy, 'aui-2'], [userController, 'aui-3']]);
   const deps: SnapshotDeps = {
     controllers: () => [appController, decoy, userController],
@@ -99,7 +137,7 @@ function routerFixture(options: { currentRoute?: unknown; isNavigating?: boolean
     sanitize: (value) => JSON.parse(JSON.stringify(value)),
     win: { location: { pathname: '/users/2', search: '?tab=posts', hash: '' }, document: { title: 'Fixture' } },
   };
-  return { router, container, deps, rootNode, userNode };
+  return { router, container, deps, rootNode, userNode, rootCtx, userCtx, UserDetail, AuditHooks, OtherHooks, audit, lazyFactory, lazyResolve };
 }
 
 const snapshotOf = (records: any[], deps: SnapshotDeps) => getRouterSnapshot(records, deps) as RouterSnapshot;
@@ -180,7 +218,9 @@ describe('getRouterSnapshot', () => {
       ['', false],
       ['about', false],
       ['(lazy)', false],
-      ['(lazy)', false],
+      ['lazy', false],
+      ['old', false],
+      ['multi', false],
     ]);
     expect(childByPath(root, 'about')).toEqual({
       id: '//about',
@@ -193,9 +233,16 @@ describe('getRouterSnapshot', () => {
       title: 'About',
       active: false,
       children: [],
+      config: { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true },
+      lazy: false,
+      hooks: [
+        { name: 'loading', owner: 'AuditHooks', source: 'lifecycle' },
+        { name: 'loading', owner: 'OtherHooks', source: 'lifecycle' },
+        { name: 'canUnload', owner: 'AuditHooks', source: 'lifecycle' },
+      ],
     });
     expect(childByPath(root, '').component).toBe('home-page');
-    expect(root.children.filter((c) => c.path === '(lazy)').map((c) => c.component)).toEqual([null, null]);
+    expect(root.children.filter((c) => !c.component).map((c) => c.path)).toEqual(['(lazy)', 'lazy', 'old']);
   });
 
   it('gives every node a stable id across snapshots', () => {
@@ -261,6 +308,168 @@ describe('getRouterSnapshot', () => {
     const { container, deps } = routerFixture();
     const snapshot = snapshotOf([v2(container)], deps);
     expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
+  });
+});
+
+describe('route details (config, lazy, hooks)', () => {
+  const rootOf = (f: ReturnType<typeof routerFixture>) => snapshotOf([v2(f.container)], f.deps).tree!;
+
+  it('reports the effective config with defaults and omits unset optional keys', () => {
+    const root = rootOf(routerFixture());
+    expect(childByPath(root, 'users/:id').config).toEqual({ viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true });
+    expect(childByPath(root, '').config.id).toBe('home');
+    expect('id' in childByPath(root, 'about').config).toBe(false);
+    expect(childByPath(root, 'old').config).toMatchObject({ redirectTo: 'about' });
+    expect('redirectTo' in childByPath(root, 'about').config).toBe(false);
+  });
+
+  it('falls back to the viewport default and the router transition plan', () => {
+    const f = routerFixture();
+    f.userCtx.routeConfigContext.config.viewport = '';
+    f.userCtx.routeConfigContext.config.transitionPlan = null as any;
+    (f.router as any).options = { transitionPlan: 'invoke-lifecycles' };
+    expect(childByPath(rootOf(f), 'users/:id').config).toMatchObject({ viewport: 'default', transitionPlan: 'invoke-lifecycles' });
+  });
+
+  it('labels a function fallback and a function transition plan', () => {
+    const f = routerFixture();
+    Object.assign(f.userCtx.routeConfigContext.config, { fallback: function notFound() {}, transitionPlan: () => 'replace' });
+    const snapshot = snapshotOf([v2(f.container)], f.deps);
+    const config = childByPath(snapshot.tree!, 'users/:id').config;
+    expect(config.fallback).toBe('ƒ notFound');
+    expect(config.transitionPlan).toBe('ƒ');
+    expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
+  });
+
+  it('flags lazy routes from the raw configuration', () => {
+    const root = rootOf(routerFixture());
+    expect(['', 'about', 'users/:id', 'old'].map((p) => childByPath(root, p).lazy)).toEqual([false, false, false, false]);
+    expect(childByPath(root, '(lazy)').lazy).toBe(true);
+    expect(childByPath(root, 'lazy').lazy).toBe(true);
+  });
+
+  it('keeps lazy after the lazy route was replaced by its config, matching any path of a multi-path entry', () => {
+    const multi = childByPath(rootOf(routerFixture()), 'multi');
+    expect(multi).toMatchObject({ lazy: true, component: 'multi-page' });
+    expect(multi.hooks).toEqual(expect.any(Array));
+  });
+
+  it('shows an unloaded lazy route with its configured path and never calls its factory', () => {
+    const f = routerFixture();
+    const lazy = childByPath(rootOf(f), 'lazy');
+    expect(lazy).toMatchObject({ id: '//lazy', component: null, hooks: null, lazy: true, title: 'Lazy', active: false });
+    expect(lazy.config).toEqual({ viewport: 'side', transitionPlan: 'invoke-lifecycles', caseSensitive: true, nav: false });
+    expect(f.lazyFactory).not.toHaveBeenCalled();
+    expect(f.lazyResolve).not.toHaveBeenCalled();
+  });
+
+  it('keeps a pending promise entry as (lazy) with no hooks', () => {
+    expect(childByPath(rootOf(routerFixture()), '(lazy)')).toMatchObject({ component: null, hooks: null, lazy: true });
+  });
+
+  it('lists component hooks in lifecycle order, then lifecycle hooks', () => {
+    expect(childByPath(rootOf(routerFixture()), 'users/:id').hooks).toEqual([
+      { name: 'canLoad', owner: 'user-detail', source: 'component' },
+      { name: 'unloading', owner: 'user-detail', source: 'component' },
+      { name: 'loading', owner: 'AuditHooks', source: 'lifecycle' },
+      { name: 'loading', owner: 'OtherHooks', source: 'lifecycle' },
+      { name: 'canUnload', owner: 'AuditHooks', source: 'lifecycle' },
+    ]);
+  });
+
+  it('uses the parent controller lookup for inactive eager routes', () => {
+    const f = routerFixture();
+    const controllers = [...f.deps.controllers()] as any[];
+    controllers[0].lifecycleHooks = { loaded: [{ instance: new f.OtherHooks() }] };
+    expect(childByPath(rootOf(f), 'about').hooks).toEqual([{ name: 'loaded', owner: 'OtherHooks', source: 'lifecycle' }]);
+  });
+
+  it('gives a redirect route no hooks and no component', () => {
+    expect(childByPath(rootOf(routerFixture()), 'old')).toMatchObject({ component: null, lazy: false, hooks: [] });
+  });
+
+  it('reports a throwing hook read on that node only', () => {
+    const f = routerFixture();
+    Object.defineProperty(f.UserDetail.prototype, 'canLoad', {
+      get() {
+        throw new Error('bad getter');
+      },
+    });
+    const snapshot = snapshotOf([v2(f.container)], f.deps);
+    expect(snapshot.status).toBe('ok');
+    const user = childByPath(snapshot.tree!, 'users/:id');
+    expect(user).toMatchObject({ hooksError: 'bad getter', hooks: [] });
+    expect(user.config.viewport).toBe('default');
+    expect(childByPath(snapshot.tree!, 'about').hooksError).toBeUndefined();
+  });
+
+  it('reports a throwing config read with default config', () => {
+    const f = routerFixture();
+    Object.defineProperty(f.userCtx.routeConfigContext.config, 'viewport', {
+      get() {
+        throw new Error('bad config');
+      },
+    });
+    const user = childByPath(rootOf(f), 'users/:id');
+    expect(user).toMatchObject({ configError: 'bad config', config: { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true } });
+  });
+});
+
+describe('getRouteSource', () => {
+  const source = (f: ReturnType<typeof routerFixture>, id: string, target?: unknown) => getRouteSource([v2(f.container)], f.deps, id, target);
+
+  it('returns the component class without a target', () => {
+    const f = routerFixture();
+    expect(source(f, '//users/:id')).toBe(f.UserDetail);
+  });
+
+  it('returns the component hook at an index', () => {
+    const f = routerFixture();
+    expect(source(f, '//users/:id', 0)).toBe(f.UserDetail.prototype.canLoad);
+  });
+
+  it('returns the lifecycle instance method at a lifecycle index', () => {
+    const f = routerFixture();
+    expect(source(f, '//users/:id', 2)).toBe(f.audit.instance.loading);
+    expect(source(f, '//users/:id', 4)).toBe(f.audit.instance.canUnload);
+  });
+
+  it('returns the fallback function', () => {
+    const f = routerFixture();
+    const notFound = function notFound() {};
+    Object.assign(f.userCtx.routeConfigContext.config, { fallback: notFound });
+    expect(source(f, '//users/:id', 'fallback')).toBe(notFound);
+  });
+
+  it('returns the class of an inactive resolved route', () => {
+    const f = routerFixture();
+    expect((source(f, '//about') as any).$au.name).toBe('about-page');
+  });
+
+  it('refuses an unloaded lazy route without calling its factory', () => {
+    const f = routerFixture();
+    expect(source(f, '//lazy')).toEqual({ error: 'Component is not loaded yet' });
+    expect(f.lazyFactory).not.toHaveBeenCalled();
+    expect(f.lazyResolve).not.toHaveBeenCalled();
+  });
+
+  it('returns { error } for an unknown id, an out-of-range index, a missing fallback, a redirect and a throwing router', () => {
+    const f = routerFixture();
+    expect(source(f, '/nope')).toEqual({ error: expect.any(String) });
+    expect(source(f, '//users/:id', 9)).toEqual({ error: expect.any(String) });
+    expect(source(f, '//users/:id', 'fallback')).toEqual({ error: expect.any(String) });
+    expect(source(f, '//old')).toEqual({ error: expect.any(String) });
+    Object.defineProperty(f.router, 'routeTree', {
+      get() {
+        throw new Error('boom');
+      },
+    });
+    expect(source(f, '//users/:id')).toEqual({ error: 'boom' });
+  });
+
+  it('returns { error } without a router', () => {
+    const f = routerFixture();
+    expect(getRouteSource([v2(fakeContainer([]))], f.deps, '/')).toEqual({ error: expect.any(String) });
   });
 });
 

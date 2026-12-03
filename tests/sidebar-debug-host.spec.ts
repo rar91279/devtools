@@ -384,6 +384,25 @@ describe('SidebarDebugHost', () => {
       expect(code()).toContain('inspect(');
     });
 
+    it('opens a route source through getRouteSource with JSON arguments only', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openRouteSource('//users/:id', 0)).toBe(true);
+      expect(code()).toContain('getRouteSource("//users/:id", 0)');
+      expect(code()).toContain('inspect(');
+    });
+
+    it('passes no target for the route component and quotes a hostile id', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      await host.openRouteSource('"); alert(1); ("');
+      expect(code()).toContain(`getRouteSource(${JSON.stringify('"); alert(1); ("')}, undefined)`);
+    });
+
+    it('passes a route source { error } through', async () => {
+      ChromeTest.setEvalToReturn([{ result: { error: 'Component is not loaded yet' } }]);
+      expect(await host.openRouteSource('//reports', 'fallback')).toEqual({ error: 'Component is not loaded yet' });
+      expect(code()).toContain('getRouteSource("//reports", "fallback")');
+    });
+
     it.each([
       ['false', { result: false }, false],
       ['a hook error', { result: { error: 'boom' } }, { error: 'boom' }],
