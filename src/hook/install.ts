@@ -3,7 +3,9 @@
 // anything outside the page environment.
 import { resolverMap, listRegistrations, getByName } from './di';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree } from './tree';
+import { adaptV1Tree, buildTree, createTreeObserver } from './tree';
+import { createStream } from './stream';
+import { createWatcher } from './watch';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -81,8 +83,28 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   installRouterEventTap();
   registerExternalPanelBridge();
 
+  const v2Roots = () =>
+    getAppRecords(window, pre)
+      .filter((record) => record.version === 2)
+      .map((record) => record.aurelia?.root?.controller)
+      .filter(Boolean);
+  const timers = {
+    setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms),
+    clearTimeout: (handle: number) => window.clearTimeout(handle),
+  };
+  const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
+  const treeObserver = createTreeObserver({ getRoots: v2Roots, getId: getInstanceId, emit: stream.emit, ...timers });
+  const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
+
   const hooks = {
     getApps: () => getApps(window, pre),
+    setStreaming: (on: boolean) => {
+      stream.setStreaming(!!on);
+      treeObserver.setActive(!!on);
+    },
+    watchComponent: (componentId: string) => watcher.watchComponent(componentId),
+    unwatchComponent: (componentId: string) => watcher.unwatchComponent(componentId),
+    setPropertyById: (componentId: string, name: string, value: unknown) => watcher.setPropertyById(componentId, name, value),
     currentElement: undefined,
     currentAttributes: [],
     getExternalPanelsSnapshot: () => ({
@@ -156,12 +178,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getComponentTreeV2: () => {
       try {
         const records = getAppRecords(window, pre);
-        const v2 = records.filter((record) => record.version === 2);
-        if (!v2.length && records.length) {
+        if (!records.some((record) => record.version === 2) && records.length) {
           // shortcut: v1 nodes without an instanceId get a fresh id per snapshot; stamp v1 infos if v1 selection by id is needed
           return adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
         }
-        return buildTree(v2.map((record) => record.aurelia?.root?.controller).filter(Boolean), getInstanceId);
+        return buildTree(v2Roots(), getInstanceId);
       } catch (e) {
         return { error: errorMessage(e) };
       }

@@ -1,4 +1,4 @@
-import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError } from '../shared/types';
+import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
 type Controller = any;
@@ -136,4 +136,87 @@ export function adaptV1Tree(roots: AureliaComponentTreeNode[], fallbackId: (node
     };
   };
   return { version: 1, apps: roots.map(convert), generatedAt: Date.now() };
+}
+
+export function diffIds(prev: string[], next: string[]): TreeChangedPayload {
+  const before = new Set(prev);
+  const after = new Set(next);
+  return { added: next.filter((id) => !before.has(id)), removed: prev.filter((id) => !after.has(id)) };
+}
+
+export interface TreeObserverOptions {
+  getRoots: () => Controller[];
+  getId: (c: Controller) => string;
+  emit: (kind: 'tree-changed', payload: TreeChangedPayload) => void;
+  setTimeout: (fn: () => void, ms: number) => unknown;
+  clearTimeout: (handle: any) => void;
+  MutationObserver?: typeof MutationObserver;
+}
+
+const DEBOUNCE = 100;
+
+// One MutationObserver per app host and shadow root, attached only while active; mutations are debounced and diffed by id
+export function createTreeObserver({ getRoots, getId, emit, setTimeout, clearTimeout, MutationObserver: Observer = globalThis.MutationObserver }: TreeObserverOptions) {
+  const observed = new Map<Node, MutationObserver>();
+  let lastIds: string[] = [];
+  let timer: unknown = null;
+  let active = false;
+
+  const onMutation = () => {
+    if (timer === null) timer = setTimeout(recollect, DEBOUNCE);
+  };
+
+  const sync = (targets: Node[]) => {
+    const wanted = new Set(targets);
+    for (const [target, observer] of observed) {
+      if (!wanted.has(target)) {
+        observer.disconnect();
+        observed.delete(target);
+      }
+    }
+    for (const target of wanted) {
+      if (observed.has(target)) continue;
+      const observer = new Observer(onMutation);
+      observer.observe(target, { childList: true, subtree: true });
+      observed.set(target, observer);
+    }
+  };
+
+  const collect = () => {
+    const roots = getRoots();
+    const { ids, shadowRoots } = collectTree(roots, getId);
+    sync([...roots.map((root) => root?.host).filter(Boolean), ...shadowRoots]);
+    return ids;
+  };
+
+  function recollect() {
+    timer = null;
+    if (!active) return;
+    try {
+      const ids = collect();
+      const diff = diffIds(lastIds, ids);
+      lastIds = ids;
+      if (diff.added.length || diff.removed.length) emit('tree-changed', diff);
+    } catch {
+      // a page mid-update can throw; the next mutation re-collects
+    }
+  }
+
+  return {
+    setActive(on: boolean) {
+      if (on === active) return;
+      active = on;
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      if (on) {
+        try {
+          lastIds = collect();
+        } catch {
+          lastIds = [];
+        }
+      } else {
+        sync([]);
+      }
+    },
+  };
 }
