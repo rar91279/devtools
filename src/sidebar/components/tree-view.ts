@@ -161,8 +161,13 @@ export class TreeView {
     return this.rows.filter((row) => !row.hidden);
   }
 
+  get matchIds(): string[] {
+    const query = this.query;
+    return query ? this.rows.filter((row) => !row.hidden && (row.match || searchable(row.badges, query))).map((row) => row.id) : [];
+  }
+
   get matchCount(): number {
-    return this.query ? this.rows.filter((row) => !row.hidden && (row.match || searchable(row.badges, this.query))).length : 0;
+    return this.matchIds.length;
   }
 
   get totalCount(): number {

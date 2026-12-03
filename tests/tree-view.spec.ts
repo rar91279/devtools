@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { TreeView, type TreeItem } from '@/sidebar/components/tree-view';
+import { nextMatch } from '@/sidebar/components/tree-search';
 import { defineElement } from './helpers';
 
 const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
@@ -254,5 +255,45 @@ describe('tree-view', () => {
     await tasksSettled();
     expect(row(appHost, 'u2')).not.toBeNull();
     await tearDown();
+  });
+  it('lists visible matches in display order, including badge-word matches', async () => {
+    const { app, tearDown } = await render();
+    const tree = app.tree as TreeView;
+    app.filter = 'user';
+    await tasksSettled();
+    expect(tree.matchIds).toEqual(['u1', 'u2']);
+    app.filter = 'template';
+    await tasksSettled();
+    expect(tree.matchIds).toEqual(['if', 'repeat']);
+    app.filter = 'c';
+    await tasksSettled();
+    expect(tree.matchCount).toBe(tree.matchIds.length);
+    app.filter = '';
+    await tasksSettled();
+    expect(tree.matchIds).toEqual([]);
+    await tearDown();
+  });
+});
+
+describe('nextMatch', () => {
+  const ids = ['a', 'b', 'c'];
+
+  it('steps forward and wraps after the last match', () => {
+    expect(nextMatch(ids, 'a', 1)).toBe('b');
+    expect(nextMatch(ids, 'c', 1)).toBe('a');
+  });
+
+  it('steps back and wraps before the first match', () => {
+    expect(nextMatch(ids, 'b', -1)).toBe('a');
+    expect(nextMatch(ids, 'a', -1)).toBe('c');
+  });
+
+  it('starts at the first match when the current id is not a match', () => {
+    expect(nextMatch(ids, 'gone', 1)).toBe('a');
+    expect(nextMatch(ids, null, -1)).toBe('a');
+  });
+
+  it('returns null without matches', () => {
+    expect(nextMatch([], 'a', 1)).toBeNull();
   });
 });
