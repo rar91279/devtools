@@ -116,3 +116,146 @@ test.describe('Panel hover highlight and picker on the real fixture hook', () =>
     await expect(panel.locator('inspector-view .component-name')).toHaveText('counter');
   });
 });
+
+const lastHighlight = async (panel: Page) => (await highlights(panel)).at(-1);
+
+test.describe('Panel highlight clearing and picker cancel on the real fixture hook', () => {
+  test('blur to a non-source clears, and hiding the panel clears the overlay and stops the picker', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const counter = (await idsByName(app)).counter[0];
+    const overlay = app.locator('au-devtools-overlay');
+
+    await panel.locator(`#tree-${counter}`).focus();
+    await expect(overlay).toHaveAttribute('data-component', 'counter');
+    await panel.locator('input.tree-search').focus();
+    await expect.poll(() => lastHighlight(panel)).toBeNull();
+    await expect(overlay).toHaveCSS('display', 'none');
+
+    await panel.locator(`#tree-${counter}`).hover();
+    await expect(overlay).toHaveAttribute('data-component', 'counter');
+    const pick = panel.locator('button[aria-keyshortcuts="Alt+P"]');
+    await pick.click();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
+    await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: false } })));
+    await expect.poll(() => lastHighlight(panel)).toBeNull();
+    await expect(overlay).toHaveCSS('display', 'none');
+    await expect(pick).toHaveAttribute('aria-pressed', 'false');
+
+    const value = app.locator('counter').first().locator('.counter-value');
+    const start = Number(await value.textContent());
+    await app.locator('counter').first().locator('button.increment').click();
+    await expect(value).toHaveText(String(start + 1));
+  });
+
+  test('Escape in the panel cancels the picker without changing the selection', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const note = (await idsByName(app))['plain-note'][0];
+    await panel.locator(`#tree-${note}`).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('plain-note');
+
+    const pick = panel.locator('button[aria-keyshortcuts="Alt+P"]');
+    const live = panel.locator('[aria-live=polite]');
+    await panel.keyboard.press('Alt+KeyP');
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
+    await expect(live).toHaveText('Picker on. Click a component, Escape to cancel');
+    const box = (await app.locator('counter').first().boundingBox())!;
+    await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'counter');
+
+    const search = panel.locator('input.tree-search');
+    await search.fill('note');
+    await search.focus();
+    await panel.mouse.move(1270, 700);
+    await panel.keyboard.press('Escape');
+    await expect(pick).toHaveAttribute('aria-pressed', 'false');
+    await expect(panel.locator('.picker-strip')).toHaveCount(0);
+    await expect(live).toHaveText('Picker cancelled');
+    await expect(search).toHaveValue('note');
+    expect(await app.locator('au-devtools-overlay').boundingBox()).toBeNull();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('plain-note');
+
+    const value = app.locator('counter').first().locator('.counter-value');
+    const start = Number(await value.textContent());
+    await app.locator('counter').first().locator('button.increment').click();
+    await expect(value).toHaveText(String(start + 1));
+  });
+
+  test('in-tree search matches and breadcrumb crumbs highlight their component', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const ids = await idsByName(app);
+
+    await panel.locator('input.tree-search').fill('plain');
+    const match = panel.locator(`#tree-${ids['plain-note'][0]}`);
+    await expect(match.locator('mark')).toHaveText('plain');
+    await match.hover();
+    await expect.poll(() => lastHighlight(panel)).toBe(ids['plain-note'][0]);
+    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'plain-note');
+
+    await panel.locator('input.tree-search').fill('');
+    await panel.locator(`#tree-${ids.counter[0]}`).click();
+    await expect(panel.locator('nav.breadcrumb .crumb[aria-current="true"]')).toHaveText('counter');
+    const parent = panel.locator('nav.breadcrumb button.crumb').last();
+    const parentName = (await parent.textContent())!.trim();
+    await parent.hover();
+    await expect.poll(() => lastHighlight(panel)).toBe(ids[parentName][0]);
+    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', parentName);
+  });
+});
+
+test.describe('Inspector source navigation evals on the real fixture hook', () => {
+  // The real SidebarDebugHost evals run on the fixture page, with DevTools' inspect() recorded
+  async function bridgeInspect(app: Page, panel: Page) {
+    await app.evaluate(() => {
+      const w = window as any;
+      w.__inspected = [];
+      w.inspect = (n: unknown) => w.__inspected.push(n);
+    });
+    await panel.exposeFunction('__evalOnApp', (code: string) => app.evaluate((c) => (0, eval)(c), code));
+    await panel.evaluate(() => {
+      const w = window as any;
+      delete w.__vm.debugHost.revealInElements;
+      w.chrome.devtools = {
+        inspectedWindow: {
+          eval: (code: string, cb: (r: unknown) => void) => {
+            if (code.includes('inspect(')) void w.__evalOnApp(code).then(cb);
+          },
+        },
+      };
+    });
+  }
+
+  const inspected = (app: Page) =>
+    app.evaluate(() => {
+      const counter = document.querySelector('counter') as any;
+      const type = counter.$au['au:resource:custom-element'].viewModel.constructor;
+      return (window as any).__inspected.map((n: unknown) => (n === counter ? 'counter-host' : n === type ? 'counter-type' : String(n)));
+    });
+
+  test('follow selection, Reveal in Elements and Open in Sources inspect the host and the class', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    await bridgeInspect(app, panel);
+    const counter = (await idsByName(app)).counter[0];
+
+    await panel.locator(`#tree-${counter}`).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('counter');
+    await expect.poll(() => inspected(app)).toEqual(['counter-host']);
+
+    const reveal = panel.locator('inspector-view button[aria-keyshortcuts="Alt+E"]');
+    await expect(reveal).toHaveAttribute('title', 'Reveal in Elements (Alt+E)');
+    await reveal.click();
+    await expect.poll(() => inspected(app)).toEqual(['counter-host', 'counter-host']);
+
+    const open = panel.locator('inspector-view button[aria-keyshortcuts="Alt+O"]');
+    await expect(open).toHaveAttribute('title', 'Open in Sources (Alt+O)');
+    await panel.keyboard.press('Alt+KeyO');
+    await expect.poll(() => inspected(app)).toEqual(['counter-host', 'counter-host', 'counter-type']);
+    await expect(panel.locator('inspector-view .notice-error')).toHaveCount(0);
+  });
+
+  test('Reveal for the containerless component inspects its first rendered element', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    await bridgeInspect(app, panel);
+    await panel.locator(`#tree-${(await idsByName(app))['plain-note'][0]}`).click();
+    await expect.poll(() => app.evaluate(() => (window as any).__inspected.map((n: Element) => n.className))).toEqual(['plain-note']);
+  });
+});

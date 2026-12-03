@@ -103,6 +103,37 @@ test.describe('Component overlay', () => {
     await expect(value).toHaveText(String(start + 1));
   });
 
+  test('stays out of focus and assistive technology', async ({ context }) => {
+    const page = await context.newPage();
+    await setup(page);
+    await page.locator('counter').first().locator('button.increment').focus();
+    await hook(page, 'highlight', { componentId: await idOf(page, 'counter') });
+    await expect(overlay(page)).toHaveAttribute('aria-hidden', 'true');
+    expect(await overlay(page).getAttribute('tabindex')).toBeNull();
+    expect(await page.evaluate(() => document.activeElement?.className)).toBe('increment');
+  });
+
+  test('outlines a custom element inside a shadow root at its own rect', async ({ context }) => {
+    const page = await context.newPage();
+    await setup(page);
+    expect(await hook(page, 'highlight', { componentId: await idOf(page, 'shadow-child') })).toBe(true);
+    const host = await page.evaluate(() => document.querySelector('shadow-card')!.shadowRoot!.querySelector('shadow-child')!.getBoundingClientRect().toJSON());
+    const box = (await overlay(page).boundingBox())!;
+    expect(host.width).toBeGreaterThan(0);
+    expect(Math.abs(box.x - host.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.width - host.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.height - host.height)).toBeLessThanOrEqual(1);
+  });
+
+  test('resolves hosts for Reveal, including the containerless first element, and null for unknown ids', async ({ context }) => {
+    const page = await context.newPage();
+    await setup(page);
+    const note = await idOf(page, 'plain-note');
+    expect(await page.evaluate((i) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(i)?.className, note)).toBe('plain-note');
+    expect(await hook(page, 'getComponentHost', 'aui-99999')).toBeNull();
+    expect(await hook(page, 'highlight', { componentId: 'aui-99999' })).toBe(false);
+  });
+
   test('exposes the component class for Open in Sources', async ({ context }) => {
     const page = await context.newPage();
     await setup(page);
