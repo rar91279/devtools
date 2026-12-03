@@ -1,7 +1,7 @@
 // Page-side devtools hook. This entire module is injected into the inspected
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
-import { resolverMap, listRegistrations, getByName, protoOf } from './di';
+import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance } from './di';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
@@ -9,6 +9,7 @@ import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
 import * as router from './router';
+import { createServices } from './services';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -111,6 +112,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
   const overlay = createOverlay({ getController: getControllerByInstanceId, getInstanceId, emit: stream.emit });
+  const services = createServices({
+    getAppRecords: () => getAppRecords(window, pre),
+    walkControllers,
+    getInstanceId,
+    getControllerByInstanceId,
+    toProperties: (value) => convertObjectToDebugInfo(value).properties,
+    di: { listRegistrations, resolverInstance },
+  });
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
@@ -148,6 +157,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         sanitize: (value) => sanitizeForTransport(value),
       }),
     routerLoad: (path: unknown) => router.routerLoad(getAppRecords(window, pre), path),
+    listContainers: services.listContainers,
+    listRegistrations: services.listRegistrations,
+    getServiceState: services.getServiceState,
+    setServiceProperty: services.setServiceProperty,
+    findContainerId: services.findContainerId,
     getAllInfo: (root) => {
       root = root ?? document.body;
       return [
@@ -1284,68 +1298,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
   }
 
-  function inferServiceType(key) {
-    const keyStr = String(key);
-    if (keyStr.includes('au:resource:')) {
-      return 'resource';
-    }
-    return inferDependencyType(key);
-  }
-
-  function isInternalAureliaKey(keyStr) {
-    if (keyStr.startsWith('au:')) return true;
-    if (keyStr.startsWith('IWindow')) return true;
-    if (keyStr.startsWith('ILocation')) return true;
-    if (keyStr.startsWith('IHistory')) return true;
-    if (keyStr.includes('__au_')) return true;
-    if (keyStr === 'function Object() { [native code] }') return true;
-    if (keyStr === 'function Array() { [native code] }') return true;
-    return false;
-  }
-
   function extractAvailableServices(controller) {
-    const version = detectControllerVersion(controller);
-    if (version !== 2) return null;
-
-    const container = controller.container;
-    if (!container) return null;
-
-    try {
-      const services = [];
-      const seen = new Set();
-      let current = container;
-      let isAncestor = false;
-
-      while (current) {
-        try {
-          listRegistrations(current).forEach(function({ key }) {
-            const keyStr = String(key);
-
-            if (isInternalAureliaKey(keyStr)) return;
-            if (seen.has(keyStr)) return;
-
-            seen.add(keyStr);
-
-            const name = extractKeyName(key) || keyStr;
-            if (name.length <= 2) return;
-
-            services.push({
-              name: name,
-              key: keyStr,
-              type: inferServiceType(key),
-              isFromAncestor: isAncestor
-            });
-          });
-        } catch {}
-
-        current = current.parent;
-        isAncestor = true;
-      }
-
-      return services;
-    } catch {
-      return null;
-    }
+    if (detectControllerVersion(controller) !== 2 || !controller.container) return null;
+    return services.availableServices(controller.container);
   }
 
   function extractEnhancedDISnapshot(controller) {

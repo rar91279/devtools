@@ -127,6 +127,11 @@ export interface AureliaHooks {
   clearTimeline?(): true | HookCallError;
   getRouterSnapshot?(): RouterSnapshot | HookCallError;
   routerLoad?(path: string): boolean | HookCallError;
+  listContainers?(): ServiceContainerInfo[] | HookCallError;
+  listRegistrations?(containerId: string): ServiceRegistration[] | HookCallError;
+  getServiceState?(containerId: string, name: string): Property[] | HookCallError;
+  setServiceProperty?(containerId: string, name: string, property: string, value: unknown): SetPropertyResult;
+  findContainerId?(componentId: string): ContainerLookup | HookCallError;
   // page-only: used inside inspect() evals, never transported
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
@@ -232,6 +237,9 @@ export interface AvailableService {
   key: string;
   type: 'service' | 'token' | 'interface' | 'resource' | 'unknown';
   isFromAncestor: boolean;
+  lifetime?: ServiceLifetime;
+  origin?: ServiceOrigin;
+  instantiated?: boolean | null;
 }
 
 export interface EnhancedDISnapshot {
@@ -453,3 +461,18 @@ export interface RouterSnapshot {
   isNavigating: boolean;
 }
 export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string }
+
+// services-tab
+export type ServiceLifetime = 'singleton' | 'transient' | 'instance' | 'callback' | 'alias' | 'array' | 'unknown';
+export type ServiceOrigin = 'app' | 'framework' | 'resource';
+export type ServiceKeyKind = 'interface' | 'class' | 'string' | 'other';
+export interface ServiceContainerInfo {
+  containerId: string; label: string; componentId: string | null; parentId: string | null;
+  ownCount: Record<ServiceOrigin, number>;
+}
+export interface ServiceRegistration {
+  name: string; keyKind: ServiceKeyKind;
+  lifetime: ServiceLifetime; origin: ServiceOrigin; instantiated: boolean | null;
+  aliasOf?: string; count?: number;
+}
+export interface ContainerLookup { containerId: string; own: boolean }
