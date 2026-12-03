@@ -174,13 +174,28 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
     await page.evaluate(() => (document.querySelector('a.nav-about') as HTMLElement).click());
     await expect(page).toHaveURL(/\/about$/);
     await expect.poll(async () => (await pushed(page, 'navigation')).map((e) => e.channel)).toEqual([
+      'page-load',
       'au:router:navigation-start',
       'au:router:navigation-end',
     ]);
-    const [start, end] = await pushed(page, 'navigation');
+    const [, start, end] = await pushed(page, 'navigation');
     expect(start.id).toBe(end.id);
     expect(start.instructions).toContain('about');
     expect((await hookCall(page, 'getTimeline')).rows).toEqual([]);
+    await page.close();
+  });
+
+  test('a typed URL that redirects is the first navigation of the page, also for a late hook', async ({ context }) => {
+    const page = await openApp(context, '/old-users');
+    await expect(page).toHaveURL(/\/users\/1$/);
+    await collectPushed(page);
+    await expect.poll(async () => (await pushed(page, 'navigation'))[0]).toEqual({
+      channel: 'page-load', id: null, instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users',
+    });
+    await hookCall(page, 'configureTimeline', { recording: true, layers: ['navigation'], bufferSize: 500 });
+    const rows = (await hookCall(page, 'getTimeline')).rows;
+    expect(rows.map((r: any) => r.title)).toEqual(['page load /old-users → /users/1']);
+    expect(rows[0].detail).toEqual({ instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' });
     await page.close();
   });
 
@@ -190,7 +205,7 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
     await hookCall(page, 'configureTimeline', { recording: true, layers: ['navigation'], bufferSize: 500 });
     await page.evaluate(() => (document.querySelector('a.nav-about') as HTMLElement).click());
     await expect(page).toHaveURL(/\/about$/);
-    await expect.poll(async () => (await pushed(page, 'navigation')).length).toBe(2);
+    await expect.poll(async () => (await pushed(page, 'navigation')).length).toBe(3);
     const titles = (await hookCall(page, 'getTimeline')).rows.filter((r: any) => r.layer === 'navigation').map((r: any) => r.title);
     expect(titles.filter((t: string) => t === 'navigation-start')).toHaveLength(1);
     expect(titles.filter((t: string) => t === 'navigation-end')).toHaveLength(1);

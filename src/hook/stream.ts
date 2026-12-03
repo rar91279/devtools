@@ -12,7 +12,7 @@ export interface StreamOptions {
 }
 
 export interface HookStream {
-  emit(kind: HookEventKind, payload: unknown): void;
+  emit(kind: HookEventKind, payload: unknown, t?: number): void;
   setStreaming(on: boolean): void;
   isStreaming(): boolean;
 }
@@ -50,9 +50,9 @@ export function createStream({ post, now, setTimeout, clearTimeout, cap = 500 }:
   }
 
   return {
-    emit(kind, payload) {
+    emit(kind, payload, t = now()) {
       if (!on) return;
-      queue.push({ kind, seq: ++seq, t: now(), payload });
+      queue.push({ kind, seq: ++seq, t, payload });
       if (queue.length > cap) {
         queue.shift();
         dropped++;

@@ -15,6 +15,7 @@ import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS } from '@/sidebar/preference
 import { formatTimestamp } from '@/sidebar/format';
 import type { TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
 import { defineElement } from './helpers';
+import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 
 const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html');
 const PropertyListElement = await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html');
@@ -49,7 +50,13 @@ function makeHost() {
 
 function makeShell(overrides: Record<string, unknown> = {}) {
   let listener: ((rows: TimelineRow[]) => void) | null = null;
+  let page: (() => void) | null = null;
   return {
+    onPageNavigated: mock((fn: () => void) => {
+      page = fn;
+      return mock();
+    }),
+    navigate: () => page?.(),
     timelineBufferSize: 500,
     aureliaVersion: 2,
     timelineTab: null as unknown,
@@ -196,6 +203,37 @@ describe('timeline-tab controls', () => {
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show all')!.click();
     await settle();
     expect(chips(appHost).every((c) => c.getAttribute('aria-pressed') === 'true')).toBe(true);
+    await tearDown();
+  });
+});
+
+describe('timeline-tab page reload', () => {
+  it('resumes recording on the reloaded page and keeps rows whose seq starts again', async () => {
+    const { host, shell, tab, tearDown } = await render();
+    await tab.setRecording(true);
+    shell.push(row(), row());
+    await settle();
+    jest.useFakeTimers();
+    host.configureTimeline.mockImplementationOnce(async () => ({ error: 'unavailable' }) as any);
+    const calls = host.configureTimeline.mock.calls.length;
+    shell.navigate();
+    await settle();
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await settle();
+    expect(host.configureTimeline.mock.calls.slice(calls).map(([cfg]) => cfg.recording)).toEqual([true, true]);
+    nextSeq = 0;
+    shell.push(row({ layer: 'navigation', title: 'page load /old-users → /users/1' }));
+    await settle();
+    expect(tab.items.map((item) => item.row.title)).toEqual(['click', 'click', 'page load /old-users → /users/1']);
+    await tearDown();
+  });
+
+  it('does not start recording on a reload while stopped', async () => {
+    const { host, shell, tearDown } = await render();
+    const calls = host.configureTimeline.mock.calls.length;
+    shell.navigate();
+    await settle();
+    expect(host.configureTimeline.mock.calls.length).toBe(calls);
     await tearDown();
   });
 });

@@ -360,7 +360,8 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - **Record** (Ctrl/Cmd+E) starts and stops recording. While recording, the
   Timeline tab label shows a red dot. Recording keeps running in the page when
   you switch tabs or close the panel; when you come back, the missed rows are
-  loaded.
+  loaded. When the page reloads or you type a URL, recording continues on the
+  new page and the earlier rows stay.
 - **Clear** (Ctrl+L) empties the list. Recording state does not change.
 - **Layers** choose what is captured and shown. Each chip shows its row
   count. Keys 1 to 4 toggle them while the list has focus. The choice is
@@ -371,7 +372,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 | Events | EVT | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. |
 | Event bus | BUS | `EventAggregator.publish`. The title is the channel (or the message class name); detail shows the subscriber count. |
 | Lifecycle | LIFE | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
-| Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. |
+| Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded.
@@ -434,7 +435,12 @@ The Router tab shows `@aurelia/router` state (Aurelia 2).
   Components tab. It is disabled for routes that are not active.
 - **History** lists the navigations since the panel attached: time, id, kind
   (`start`, `end`, `cancel`, `error`) and instructions. `end` rows show the
-  duration, `error` rows the message. The clear button empties the list.
+  duration, `error` rows the message. The clear button empties the list. A
+  full page load (a reload or a typed URL) adds a `page load` row with the
+  path the app settled on; if a redirect route moved it, the row says
+  "redirected from /old-users". The router finishes this first navigation
+  before DevTools can listen, so it is captured at page start and shown when
+  the panel connects.
 
 The tab updates itself after every navigation. An app without a router shows
 "No router registered". Navigations also appear in the Timeline Navigation

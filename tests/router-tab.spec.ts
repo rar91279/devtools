@@ -191,6 +191,18 @@ describe('RouterTab view model', () => {
     expect(tab.history).toEqual([]);
   });
 
+  it('shows a page load with its redirect and no navigation id', async () => {
+    await start();
+    shell.push({ kind: 'navigation', seq: ++seq, t: 500, payload: { channel: 'page-load', id: null, instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' } });
+    shell.push({ kind: 'navigation', seq: ++seq, t: 600, payload: { channel: 'page-load', id: null, instructions: '/about', trigger: 'page load' } });
+    expect(tab.history.map(({ kind, idText, instructions, extra }) => ({ kind, idText, instructions, extra }))).toEqual([
+      { kind: 'page load', idText: '', instructions: '/users/1', extra: 'redirected from /old-users' },
+      { kind: 'page load', idText: '', instructions: '/about', extra: '' },
+    ]);
+    shell.push(nav('start', 7, 1000));
+    expect(tab.history[2].idText).toBe('#7');
+  });
+
   it('re-pulls once per 100 ms on end, cancel and error, not on start', async () => {
     await start();
     expect(host.getRouterSnapshot).toHaveBeenCalledTimes(1);

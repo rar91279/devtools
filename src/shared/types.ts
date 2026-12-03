@@ -427,7 +427,10 @@ export interface PreHook {
   version: 1 | 2 | null;
   emit(kind: HookEventKind, payload: unknown): void;
   redux: { connections: ReduxConnectionRecord[]; shim: unknown };
+  pageLoad?: PageLoad;
 }
+
+export interface PageLoad { requestedUrl: string; finalUrl: string; t: number }
 
 export interface AppSummary { version: 1 | 2; host: string; startedAt: number }
 
@@ -538,7 +541,7 @@ export interface RouteConfigInfo { viewport: string; transitionPlan: string; cas
 export type RouteHookName = 'canLoad' | 'loading' | 'loaded' | 'canUnload' | 'unloading';
 export interface RouteHookInfo { name: RouteHookName; owner: string; source: 'component' | 'lifecycle' }
 export type RouteSourceTarget = number | 'fallback';
-export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string }
+export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string; redirectedFrom?: string }
 
 // services-tab
 export type ServiceLifetime = 'singleton' | 'transient' | 'instance' | 'callback' | 'alias' | 'array' | 'unknown';

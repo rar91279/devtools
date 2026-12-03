@@ -98,7 +98,7 @@
                    title.bind="item.channel"
                    click.trigger="selectHistory(item)">
                 <span class="timeline-time"><span class="timeline-time-full">${item.time}</span><span class="timeline-time-short">${item.shortTime}</span></span>
-                <span class="history-id">#${item.id}</span>
+                <span class="history-id">${item.idText}</span>
                 <span class="history-kind ${item.isError ? 'error' : ''} ${item.isCancel ? 'cancel' : ''}">${item.kind}</span>
                 <span class="timeline-title router-path">${item.instructions}</span>
                 <span class="history-extra extra-${item.kind}">${item.extra}</span>

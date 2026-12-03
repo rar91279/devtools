@@ -105,4 +105,12 @@ describe('hook stream', () => {
 
     expect(post).not.toHaveBeenCalled();
   });
+
+  it('keeps an explicit event time', () => {
+    const { stream, batches } = makeStream();
+    stream.setStreaming(true);
+    stream.emit('navigation', { a: 1 }, 42);
+    jest.advanceTimersByTime(100);
+    expect(batches()[0].events[0]).toMatchObject({ kind: 'navigation', t: 42 });
+  });
 });

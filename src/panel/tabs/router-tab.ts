@@ -40,6 +40,7 @@ export interface HistoryItem {
   time: string;
   shortTime: string;
   id: number | null;
+  idText: string;
   kind: string;
   channel: string;
   instructions: string;
@@ -594,23 +595,25 @@ export class RouterTab {
   }
 
   private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem {
-    const { channel, id, instructions, trigger, error } = event.payload;
+    const { channel, id, instructions, trigger, error, redirectedFrom } = event.payload;
+    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: redirectedFrom ? `redirected from ${redirectedFrom}` : '' });
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
     if (kind === 'start' && id != null) this.starts.set(id, event.t);
     const startedAt = id != null ? this.starts.get(id) : undefined;
     const extra = kind === 'start' ? (trigger ?? '') : kind === 'end' && startedAt !== undefined ? `${event.t - startedAt} ms` : kind === 'error' ? (error ?? '') : '';
+    return this.pushHistory(event, { id, kind, channel, instructions, extra });
+  }
+
+  private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'extra'>): HistoryItem {
     const time = formatTimestamp(event.t);
     const item: HistoryItem = {
+      ...fields,
       key: `nav-${event.seq}`,
       time,
       shortTime: time.slice(0, 8),
-      id,
-      kind,
-      channel,
-      instructions,
-      extra,
-      isError: kind === 'error',
-      isCancel: kind === 'cancel',
+      idText: fields.id == null ? '' : `#${fields.id}`,
+      isError: fields.kind === 'error',
+      isCancel: fields.kind === 'cancel',
     };
     this.history.push(item);
     return item;

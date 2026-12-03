@@ -5,6 +5,7 @@ import { formatTimestamp, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, readPref, writePref } from '../../sidebar/preferences';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-popover';
 import { HookCallError, Property, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
+import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 
 export const FILTER_DEBOUNCE_MS = 150;
 const SLOW_MS = 16;
@@ -36,6 +37,7 @@ export interface TimelineShell {
   aureliaVersion: number | null;
   timelineTab?: unknown;
   onTimelineRows(listener: (rows: TimelineRow[]) => void): () => void;
+  onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
   setTimelineRecording(recording: boolean): void;
@@ -118,6 +120,8 @@ export class TimelineTab {
   private retryAction: (() => void) | null = null;
   private filterTimer: ReturnType<typeof setTimeout> | null = null;
   private stopRows: (() => void) | null = null;
+  private stopPage: (() => void) | null = null;
+  private resumeTimer: ReturnType<typeof setTimeout> | null = null;
 
   activate(shell: TimelineShell): void {
     this.shell = shell;
@@ -129,6 +133,7 @@ export class TimelineTab {
 
   attaching(): void {
     this.stopRows = this.shell?.onTimelineRows((rows) => this.append(rows)) ?? null;
+    this.stopPage = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
     window.addEventListener('keydown', this.onWindowKeydown);
     void this.syncAndCatchUp();
   }
@@ -136,7 +141,9 @@ export class TimelineTab {
   detaching(): void {
     window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopRows?.();
-    this.stopRows = null;
+    this.stopPage?.();
+    this.stopRows = this.stopPage = null;
+    if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.filterTimer) clearTimeout(this.filterTimer);
     if (this.shell?.timelineTab === this) this.shell.timelineTab = null;
   }
@@ -267,6 +274,20 @@ export class TimelineTab {
     const synced = await this.debugHost.configureTimeline({ layers: this.activeLayers, bufferSize: this.bufferSize });
     if (isHookCallError(synced)) this.fail(`Could not read the timeline: ${synced.error}`, () => void this.syncAndCatchUp());
     await this.catchUp();
+  }
+
+  // A reload brings a new hook that numbers rows from 1 and does not record until told to
+  private onPageNavigated(): void {
+    this.lastSeq = 0;
+    if (this.resumeTimer) clearTimeout(this.resumeTimer);
+    if (this.recording) void this.resumeRecording(NAVIGATION_RETRIES);
+  }
+
+  private async resumeRecording(retries: number): Promise<void> {
+    this.resumeTimer = null;
+    const result = await this.debugHost.configureTimeline({ recording: true, layers: this.activeLayers, bufferSize: this.bufferSize });
+    if (!isHookCallError(result)) await this.catchUp();
+    else if (retries > 0) this.resumeTimer = setTimeout(() => void this.resumeRecording(retries - 1), NAVIGATION_RETRY_MS);
   }
 
   async catchUp(): Promise<void> {

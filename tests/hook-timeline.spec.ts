@@ -2,7 +2,7 @@ import { describe, it, expect, mock } from 'bun:test';
 import { createTimeline, TimelineDeps } from '@/hook/timeline';
 import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
-import type { TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
+import type { PageLoad, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
 
 const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
 
@@ -45,7 +45,7 @@ function classes() {
   return { ListenerBinding, EventAggregator, Controller };
 }
 
-function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean } = {}) {
+function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad } = {}) {
   const { ListenerBinding, EventAggregator, Controller } = classes();
   const ea = new EventAggregator();
   const root = new Controller('customElement', 'app');
@@ -83,6 +83,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     now: mock(() => clock),
     win,
     track,
+    pageLoad: () => options.pageLoad,
   };
   const timeline = createTimeline(deps);
   return {
@@ -325,6 +326,56 @@ describe('timeline recorder: events rows', () => {
     s.binding.handleEvent(click());
     expect(s.rows()[0].detail).not.toHaveProperty('error');
     expect(s.ListenerBinding.prototype).not.toHaveProperty('callSource');
+  });
+});
+
+describe('timeline recorder: page load', () => {
+  const redirected: PageLoad = { requestedUrl: 'http://x/old-users', finalUrl: 'http://x/users/1', t: 7 };
+
+  it('adds the buffered page load as a navigation row when navigation recording starts', () => {
+    const s = setup({ pageLoad: redirected });
+    s.record(['navigation']);
+    expect(s.rows()).toEqual([expect.objectContaining({
+      layer: 'navigation', t: 7, title: 'page load /old-users → /users/1',
+      detail: { instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' },
+    })]);
+    s.record(['navigation']);
+    s.timeline.configure({ recording: false });
+    s.record(['navigation']);
+    expect(s.rows()).toHaveLength(1);
+  });
+
+  it('titles a page load without a redirect by its path', () => {
+    const s = setup({ pageLoad: { requestedUrl: 'http://x/users/1', finalUrl: 'http://x/users/1', t: 7 } });
+    s.record(['navigation']);
+    expect(s.rows()[0]).toMatchObject({ title: 'page load /users/1', detail: { instructions: '/users/1' } });
+    expect(s.rows()[0].detail).not.toHaveProperty('redirectedFrom');
+  });
+
+  it('waits until the navigation layer records', () => {
+    const s = setup({ pageLoad: redirected });
+    s.record(['events']);
+    expect(s.rows()).toEqual([]);
+    s.record(['navigation']);
+    expect(s.rows()).toHaveLength(1);
+  });
+
+  it('adds the page load once the app starts after recording began', () => {
+    let load: PageLoad | undefined;
+    const s = setup();
+    s.deps.pageLoad = () => load;
+    s.record(['navigation']);
+    expect(s.rows()).toEqual([]);
+    load = redirected;
+    s.timeline.onTreeChanged();
+    s.timeline.onTreeChanged();
+    expect(s.rows().map((r) => r.title)).toEqual(['page load /old-users → /users/1']);
+  });
+
+  it('adds the page load on Aurelia 1 too', () => {
+    const s = setup({ version: 1, pageLoad: redirected });
+    s.record();
+    expect(s.rows()[0]).toMatchObject({ title: 'page load /old-users → /users/1' });
   });
 });
 

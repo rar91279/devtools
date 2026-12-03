@@ -262,7 +262,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(async () => (await options()).join('\n'), { timeout: 5000 }).toContain('pushState');
     await app.goBack();
     await expect.poll(async () => (await options()).join('\n'), { timeout: 5000 }).toContain('popstate');
-    expect((await options()).every((o) => /pushState|replaceState|popstate/.test(o))).toBe(true);
+    expect((await options()).every((o) => /pushState|replaceState|popstate|page load \//.test(o))).toBe(true);
+    expect((await options()).filter((o) => o.includes('page load'))).toHaveLength(1);
 
     await showTab(panel, 'Router');
     await expect.poll(() => visiblePanelText(panel, 'panel-router')).toContain('Not supported in this version');

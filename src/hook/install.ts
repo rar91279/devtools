@@ -116,6 +116,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getByName,
     now: () => performance.timeOrigin + performance.now(),
     track,
+    pageLoad: () => pre?.pageLoad,
   });
   const updates = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
@@ -197,6 +198,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
+  let pageLoadSent = false;
+  const sendPageLoad = () => {
+    const load = pre?.pageLoad;
+    if (pageLoadSent || !load || !stream.isStreaming()) return;
+    pageLoadSent = true;
+    stream.emit('navigation', router.pageLoadNavigation(load), load.t);
+  };
+  for (const type of ['au-started', 'aurelia-composed']) document.addEventListener(type, sendPageLoad, true);
   const applyPerformanceTrack = () => {
     timeline.onTreeChanged();
     if (track.on) stores.attachAll();
@@ -228,6 +237,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setStreaming: (on: boolean) => {
       stream.setStreaming(!!on);
       treeObserver.setActive(!!on);
+      sendPageLoad();
     },
     watchComponent: (componentId: string) => watcher.watchComponent(componentId),
     unwatchComponent: (componentId: string) => watcher.unwatchComponent(componentId),

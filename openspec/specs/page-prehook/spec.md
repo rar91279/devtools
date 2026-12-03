@@ -50,6 +50,18 @@ The pre-hook SHALL treat an `aurelia-composed` event as detection of Aurelia 1 a
 - **WHEN** an `aurelia-composed` event is dispatched on the page
 - **THEN** the pre-hook reports version 1 and `apps` gains no v2 app entry
 
+### Requirement: Pre-hook records the page load
+The pre-hook SHALL read `location.href` at `document_start` as the requested URL. On the first `au-started` or `aurelia-composed` event it SHALL store `pageLoad: { requestedUrl, finalUrl, t }` on the hook global, where `finalUrl` is `location.href` at that moment, because routers finish the first navigation, redirects included, before the app reports that it started. Later app starts SHALL NOT change it. The pre-hook SHALL NOT subscribe to any router.
+
+#### Scenario: Typed URL with a redirect
+- **GIVEN** the user types `/old-users`, a redirect route to `users/1`
+- **WHEN** the app starts
+- **THEN** `pageLoad.requestedUrl` ends in `/old-users` and `pageLoad.finalUrl` ends in `/users/1`
+
+#### Scenario: Aurelia 1
+- **WHEN** `aurelia-composed` is dispatched
+- **THEN** `pageLoad` is set the same way
+
 ### Requirement: Early events are kept in a capped ring buffer
 The pre-hook SHALL buffer app lifecycle events as `HookEvent` entries in a ring buffer that holds at most 200 entries. When the buffer is full it SHALL drop the oldest entry and SHALL count the drops.
 

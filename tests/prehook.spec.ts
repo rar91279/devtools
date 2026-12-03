@@ -99,6 +99,43 @@ describe('prehook install', () => {
   });
 });
 
+describe('prehook page load', () => {
+  const start = location.href;
+
+  afterEach(() => history.replaceState(null, '', start));
+
+  it('records the requested URL and the URL the app settled on after a redirect', async () => {
+    history.replaceState(null, '', '/old-users');
+    await loadPrehook();
+    history.replaceState(null, '', '/users/1');
+    const before = Date.now();
+    startApp();
+    expect(hook().pageLoad).toEqual({ requestedUrl: new URL('/old-users', start).href, finalUrl: new URL('/users/1', start).href, t: expect.any(Number) });
+    expect(hook().pageLoad.t).toBeGreaterThanOrEqual(before);
+  });
+
+  it('keeps the first app start only', async () => {
+    await loadPrehook();
+    startApp();
+    const first = hook().pageLoad;
+    history.replaceState(null, '', '/later');
+    startApp();
+    expect(hook().pageLoad).toBe(first);
+  });
+
+  it('records an Aurelia 1 page load on aurelia-composed', async () => {
+    history.replaceState(null, '', '/a');
+    await loadPrehook();
+    document.dispatchEvent(new Event('aurelia-composed'));
+    expect(hook().pageLoad).toMatchObject({ requestedUrl: new URL('/a', start).href, finalUrl: new URL('/a', start).href });
+  });
+
+  it('has no page load before an app starts', async () => {
+    await loadPrehook();
+    expect(hook().pageLoad).toBeUndefined();
+  });
+});
+
 describe('prehook ring buffer', () => {
   it('keeps 12 events in order with no drops', async () => {
     await loadPrehook();

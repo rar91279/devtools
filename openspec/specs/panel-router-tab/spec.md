@@ -54,6 +54,11 @@ The History sub tab SHALL list navigation events in arrival order. Each row SHAL
 - **WHEN** a navigation to `/users/fail` fails
 - **THEN** the History list has an `error` row that shows the text "error" and the error message
 
+#### Scenario: Page load first
+- **GIVEN** the user typed `/old-users` into the address bar, with or without DevTools open
+- **WHEN** the History list fills
+- **THEN** it has a `page load` row with no id, instructions `/users/1` and the text "redirected from /old-users"; without a redirect the row has no extra text. The hook sends this `page-load` navigation event once, when streaming is on and the pre-hook's `pageLoad` exists, with the page load's time
+
 #### Scenario: Empty history
 - **WHEN** no navigation events have arrived
 - **THEN** the History sub tab shows "No navigations yet. Navigate in the page or use the Navigate field."

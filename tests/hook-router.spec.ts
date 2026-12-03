@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, routerLoad, type SnapshotDeps } from '@/hook/router';
+import { findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, type SnapshotDeps } from '@/hook/router';
 import { getAppRecords } from '@/hook/apps';
 import type { RouteNodeInfo, RouterSnapshot } from '@/shared/types';
 
@@ -619,5 +619,17 @@ describe('load', () => {
     expect(router.load).toHaveBeenCalledWith('/about');
     expect(routerLoad([v2(fakeContainer([]))], '/about')).toBe(false);
     expect(routerLoad([v1()], '/about')).toBe(false);
+  });
+});
+
+describe('pageLoadNavigation', () => {
+  it('names a page load that a redirect route moved', () => {
+    expect(pageLoadNavigation({ requestedUrl: 'http://x/old-users', finalUrl: 'http://x/users/1', t: 5 }))
+      .toEqual({ channel: 'page-load', id: null, instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' });
+  });
+
+  it('keeps query and hash and has no redirect when the URL did not change', () => {
+    expect(pageLoadNavigation({ requestedUrl: 'http://x/#/users/1?a=1', finalUrl: 'http://x/#/users/1?a=1', t: 5 }))
+      .toEqual({ channel: 'page-load', id: null, instructions: '/#/users/1?a=1', trigger: 'page load' });
   });
 });

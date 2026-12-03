@@ -1,4 +1,4 @@
-import type { HookCallError, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
+import type { HookCallError, PageLoad, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { getByName } from './di';
 
@@ -309,6 +309,19 @@ function toEvent(channel: string, e: any): RouterNavigationEvent {
     trigger: e?.trigger ?? null,
   };
   if (channel.endsWith('error')) event.error = messageOf(e?.error);
+  return event;
+}
+
+const localPath = (href: string): string => {
+  const url = attempt(() => new URL(href), null);
+  return url ? url.pathname + url.search + url.hash : href;
+};
+
+/** The pre-hook's record of a full page load, as the first navigation of Router History and Timeline. */
+export function pageLoadNavigation(load: PageLoad): RouterNavigationEvent {
+  const event: RouterNavigationEvent = { channel: 'page-load', id: null, instructions: localPath(load.finalUrl), trigger: 'page load' };
+  const requested = localPath(load.requestedUrl);
+  if (requested !== event.instructions) event.redirectedFrom = requested;
   return event;
 }
 

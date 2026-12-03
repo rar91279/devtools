@@ -121,6 +121,14 @@ While the `navigation` layer is recorded, v2 SHALL add a row for each `au:router
 - **WHEN** `history.pushState({}, '', '/next')` is called
 - **THEN** a navigation row with `title: 'pushState'` and `detail` `{ from, to }` is added
 
+### Requirement: Page load row
+When the `navigation` layer first records in a hook, and as soon as the pre-hook's `pageLoad` exists after that (the app may start later), the recorder SHALL add one navigation row for the page load, with `t` from `pageLoad`. The title SHALL be `page load <path>`, or `page load <requested> → <path>` when the requested path differs; paths keep query and hash. The `detail` SHALL hold `instructions`, `trigger: 'page load'` and, after a redirect, `redirectedFrom`. It SHALL be added at most once per hook, on Aurelia 1 and 2. The Timeline tab SHALL, after the inspected page navigates while it records, resume recording on the new page's hook (retrying every 500 ms, up to 20 times) and accept its rows although their `seq` starts again at 1; earlier rows stay.
+
+#### Scenario: Typed URL with a redirect while recording
+- **GIVEN** the Timeline is recording the Navigation layer
+- **WHEN** the user types `/old-users` into the address bar
+- **THEN** the Timeline shows a row titled `page load /old-users → /users/1`
+
 ### Requirement: Single source of Navigation rows
 On v2, the `EventAggregator.publish` patch SHALL be the only source of Navigation rows. The recorder SHALL emit only `timeline` hook events and SHALL NOT emit `navigation` hook events, which belong to the router tap.
 
@@ -169,7 +177,7 @@ When streaming is on, each new row SHALL be emitted as a `HookEvent` of kind `ti
 - **THEN** the next stream batch contains a `timeline` event whose payload is that row
 
 ### Requirement: Early pre-hook events are not replayed
-The timeline SHALL contain only rows recorded after Record was pressed. Events held in the pre-hook buffer SHALL NOT be added to the timeline.
+The timeline SHALL contain only rows recorded after Record was pressed, plus the page load row. Events held in the pre-hook buffer SHALL NOT be added to the timeline.
 
 #### Scenario: Pre-hook buffer present at install
 - **GIVEN** a pre-hook whose `buffer` holds an `app-started` event

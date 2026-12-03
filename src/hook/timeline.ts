@@ -1,8 +1,9 @@
-import type { HookCallError, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
+import type { HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
+import { pageLoadNavigation } from './router';
 
 type Controller = any;
 
@@ -18,6 +19,7 @@ export interface TimelineDeps {
   now: () => number;
   win?: any;
   track?: PerformanceTrack;
+  pageLoad?: () => PageLoad | undefined;
 }
 
 export interface Timeline {
@@ -98,6 +100,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let seq = 0;
   let dropped = 0;
   let owners = new WeakMap<object, Controller>();
+  let pageLoadPushed = false;
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
   const versionOf = (): 1 | 2 | null => {
@@ -383,6 +386,17 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
   };
 
+  const pushPageLoad = () => {
+    const load = rec.nav && !pageLoadPushed ? deps.pageLoad?.() : undefined;
+    if (!load) return;
+    pageLoadPushed = true;
+    const { trigger, instructions, redirectedFrom } = pageLoadNavigation(load);
+    const title = redirectedFrom ? `${trigger} ${redirectedFrom} → ${instructions}` : `${trigger} ${instructions}`;
+    const detail: Record<string, string> = { instructions, trigger: trigger! };
+    if (redirectedFrom) detail.redirectedFrom = redirectedFrom;
+    push({ layer: 'navigation', t: load.t, title, detail });
+  };
+
   const flagsFor = (cfg: TimelineConfig): Flags => {
     const has = (layer: TimelineLayer) => cfg.recording && cfg.layers.includes(layer);
     return { events: has('events'), bus: has('event-bus'), lifecycle: has('lifecycle'), nav: has('navigation') };
@@ -402,6 +416,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         config = next;
         Object.assign(rec, flags);
         Object.assign(gate, gateFor(rec, track.on));
+        pushPageLoad();
         trim();
         return { ...config, layers: [...config.layers] };
       } catch (error) {
@@ -423,6 +438,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     },
     onTreeChanged() {
       try {
+        pushPageLoad();
         ensurePatches(gate, versionOf());
       } catch {}
     },

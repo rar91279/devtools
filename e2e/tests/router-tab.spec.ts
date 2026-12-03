@@ -193,6 +193,9 @@ test.describe('Router tab', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/', tab: 'router' });
     await expect(tree(panel)).toBeVisible();
     await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
+    await expect(routerTab(panel).locator('.router-history-row')).toHaveCount(1);
+    await expect(routerTab(panel).locator('.router-history-row')).toContainText('page load');
+    await routerTab(panel).getByRole('button', { name: 'Clear history' }).click();
     await expect(routerTab(panel)).toContainText('No navigations yet. Navigate in the page or use the Navigate field.');
 
     await panel.evaluate(async () => {

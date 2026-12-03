@@ -16,6 +16,7 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
     if (w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__) return;
 
     let seq = 0;
+    const requestedUrl = location.href;
     const connections: ReduxConnectionRecord[] = [];
     const hook: PreHook = {
       __au_devtools_prehook__: 1,
@@ -83,6 +84,8 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       w.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = version;
       w.__AURELIA_DEVTOOLS_VERSION__ = version;
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+      // Routers finish the first navigation, redirects included, before the app reports it started
+      hook.pageLoad ??= { requestedUrl, finalUrl: location.href, t: Date.now() };
       if (hook.version === version) return;
       hook.version = version;
       post('detected', { version });
