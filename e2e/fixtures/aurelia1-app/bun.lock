@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "aurelia1-e2e-fixture",
+      "devDependencies": {
+        "aurelia-script": "1.5.2",
+      },
+    },
+  },
+  "packages": {
+    "aurelia-script": ["aurelia-script@1.5.2", "", {}, "sha512-oqLPppLYFJHfvPb+Q3DNxb307jWKLdlB/K6nRk+z8afVbztdEHhGXmmJT4yx54YDhbf0b7ZpCNk2gAWVdmEfaQ=="],
+  }
+}
