@@ -20,6 +20,7 @@ import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
 import * as messaging from './messaging';
+import { previewValue } from '../shared/value-preview';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -2974,7 +2975,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       } else if (Array.isArray(value)) {
         debugInfo.canExpand = true;
         debugInfo.type = "array";
-        debugInfo.value = `Array[${value.length}]`;
+        debugInfo.value = previewValue(value);
         expandableValue = value;
       } else if (isMapLike(value)) {
         debugInfo.canExpand = true;
@@ -3000,12 +3001,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       } else if (debugInfo.type === "object" && expandableValue === undefined) {
         debugInfo.canExpand = true;
         expandableValue = value;
-
-        if (value && value.constructor) {
-          debugInfo.value = value.constructor.name;
-        } else {
-          debugInfo.value = "Object";
-        }
+        debugInfo.value = previewValue(value);
       }
 
       if (bindingDetails) {

@@ -94,7 +94,7 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   displayValue(value: unknown, type: string): string {
-    if (type === 'function' && typeof value === 'string') {
+    if (typeof value === 'string' && type && !type.endsWith('string')) {
       return value;
     }
     return formatValue(value);

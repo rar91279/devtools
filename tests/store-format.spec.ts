@@ -7,7 +7,7 @@ describe('actionLabel', () => {
     expect(actionLabel({ type: 'add' })).toBe('add');
     expect(actionLabel({ name: 'toggle' })).toBe('toggle');
     expect(actionLabel('reset')).toBe('reset');
-    expect(actionLabel({ value: 1 })).toBe('{…}');
+    expect(actionLabel({ value: 1 })).toBe('{value: 1}');
     expect(actionLabel(3)).toBe('3');
   });
 });

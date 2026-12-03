@@ -102,6 +102,12 @@ describe('PropertyList view model', () => {
     expect(list.displayValue('text', 'string')).toBe('"text"');
   });
 
+  it('shows hook previews of objects and arrays without string quotes', () => {
+    expect(list.displayValue('User {name: "Ann"}', 'object')).toBe('User {name: "Ann"}');
+    expect(list.displayValue('Array(2) [{…}, {…}]', 'array')).toBe('Array(2) [{…}, {…}]');
+    expect(list.displayValue('Ann', 'context-string')).toBe('"Ann"');
+  });
+
   it('exposes flattened rows', () => {
     list.properties = [
       prop({ name: 'a' }),
@@ -287,6 +293,21 @@ describe('PropertyList rendering', () => {
     expect(rows[0].querySelector('.property-value')?.textContent?.trim()).toBe('"Hi"');
     expect(rows[0].querySelector('.property-value')?.classList.contains('type-string')).toBe(true);
     expect(rows[1].querySelector('.property-value')?.classList.contains('type-number')).toBe(true);
+
+    await tearDown();
+  });
+
+  it('renders an object preview unquoted and keeps it out of the editor', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [
+      prop({ name: 'owner', value: '{name: "User 6"}', type: 'object', canExpand: true }),
+    ]);
+    await startPromise;
+
+    const value = appHost.querySelector('.property-value')!;
+    expect(value.textContent?.trim()).toBe('{name: "User 6"}');
+    value.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await tasksSettled();
+    expect(appHost.querySelector('.property-editor')).toBeNull();
 
     await tearDown();
   });

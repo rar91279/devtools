@@ -22,8 +22,8 @@ describe('format helpers', () => {
     });
 
     it('summarises arrays and objects instead of dumping them', () => {
-      expect(formatValue([1, 2, 3])).toBe('Array(3)');
-      expect(formatValue({ a: 1 })).toBe('{…}');
+      expect(formatValue([1, 2, 3])).toBe('Array(3) [1, 2, 3]');
+      expect(formatValue({ a: 1, b: { c: 2 } })).toBe('{a: 1, b: {…}}');
     });
   });
 

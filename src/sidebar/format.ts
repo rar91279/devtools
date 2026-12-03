@@ -1,4 +1,5 @@
 import { ConsolePathSegment, Property } from '../shared/types';
+import { previewValue } from '../shared/value-preview';
 
 export const TYPE_CLASSES: Record<string, string> = {
   string: 'type-string',
@@ -16,8 +17,7 @@ export function formatValue(value: unknown): string {
   if (value === null) return 'null';
   if (value === undefined) return 'undefined';
   if (typeof value === 'string') return `"${value}"`;
-  if (Array.isArray(value)) return `Array(${value.length})`;
-  if (typeof value === 'object') return '{…}';
+  if (typeof value === 'object') return previewValue(value);
   return String(value);
 }
 
