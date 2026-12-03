@@ -503,8 +503,9 @@ async function renderDetail(host = routeHost(), options: { withInspector?: boole
   const region = (name: string) => root.querySelector(`[role="region"][aria-label="${name}"]`) as HTMLElement;
   const button = (label: string) => root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
   const count = () => root.querySelector('#route-search-count')!.textContent!.replace(/\s+/g, ' ').trim();
+  const fullPaths = () => root.querySelector('.full-path-toggle input') as HTMLInputElement;
   const app = fixture.component as { componentsShown: boolean };
-  return Object.assign(fixture, { host, shell, announcer, root, search, item, selected, region, button, count, app });
+  return Object.assign(fixture, { host, shell, announcer, root, search, item, selected, region, button, count, fullPaths, app });
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -533,7 +534,7 @@ describe('RouterTab route search', () => {
 
   it('filters by path, component and badge words with a total count', async () => {
     const { search, item, root, count, stop } = await renderDetail();
-    expect(search().getAttribute('placeholder')).toBe('Find route...');
+    expect(search().getAttribute('placeholder')).toBe('Find route');
     expect(search().getAttribute('type')).toBe('search');
     await typeInto(search(), 'user');
     expect(item('users/:id').hidden).toBe(false);
@@ -566,6 +567,18 @@ describe('RouterTab route search', () => {
     expect(document.activeElement).toBe(search());
     expect(host.routerLoad).not.toHaveBeenCalled();
     expect(host.openRouteSource).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('shows the count and the previous and next buttons only while searching', async () => {
+    const { search, button, root, stop } = await renderDetail();
+    expect(button('Previous match')).toBeNull();
+    expect(button('Next match')).toBeNull();
+    expect(root.querySelector('#route-search-count')).toBeNull();
+    await typeInto(search(), 'user');
+    expect(button('Next match')).not.toBeNull();
+    await typeInto(search(), '');
+    expect(button('Next match')).toBeNull();
     await stop(true);
   });
 
@@ -645,12 +658,12 @@ describe('RouterTab full path and badges', () => {
 
   it('toggles full path labels, keeps the selection and remembers the setting', async () => {
     const first = await renderDetail();
-    const toggle = () => first.button('Full path');
-    expect(toggle().getAttribute('aria-pressed')).toBe('false');
+    const toggle = () => first.fullPaths();
+    expect(toggle().checked).toBe(false);
     expect(first.item('posts')).toBeDefined();
     toggle().click();
     await settle();
-    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(toggle().checked).toBe(true);
     expect(first.item('users/:id/posts')).toBeDefined();
     expect(first.item('users/:id (default)')).toBeDefined();
     expect(first.item('(root)')).toBeDefined();
@@ -659,7 +672,7 @@ describe('RouterTab full path and badges', () => {
     await first.stop(true);
 
     const second = await renderDetail();
-    expect(second.button('Full path').getAttribute('aria-pressed')).toBe('true');
+    expect(second.fullPaths().checked).toBe(true);
     await second.stop(true);
   });
 
@@ -670,11 +683,11 @@ describe('RouterTab full path and badges', () => {
     const set = spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('denied');
     });
-    const { button, root, stop } = await renderDetail();
-    expect(button('Full path').getAttribute('aria-pressed')).toBe('false');
-    button('Full path').click();
+    const { fullPaths, root, stop } = await renderDetail();
+    expect(fullPaths().checked).toBe(false);
+    fullPaths().click();
     await settle();
-    expect(button('Full path').getAttribute('aria-pressed')).toBe('true');
+    expect(fullPaths().checked).toBe(true);
     expect(root.querySelector('[role="alert"]')).toBeNull();
     get.mockRestore();
     set.mockRestore();

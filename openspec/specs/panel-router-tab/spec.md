@@ -139,7 +139,7 @@ At a tab width below 720 px, the panes SHALL stack vertically. Below 400 px, the
 - **THEN** `scrollWidth <= clientWidth` holds for the tab root, and the component column of the tree rows is not visible
 
 ### Requirement: Route search
-While the Routes sub tab is shown, a search row SHALL sit under the sub tabs. It SHALL hold a search box (`aria-label` "Find route", placeholder "Find route..."), a match count, previous and next buttons and the Full path toggle. Typing SHALL filter the tree in place, case-insensitively, with a 150 ms debounce. Matching SHALL cover the shown path text, the component name and the badge words. Ancestors of matches SHALL stay visible.
+While the Routes sub tab is shown, a search row SHALL sit under the sub tabs. It SHALL hold a search box (`aria-label` "Find route", placeholder "Find route"), and, only while the box has text, a match count and previous and next buttons. A second row under it SHALL hold the "Show full paths" checkbox. Typing SHALL filter the tree in place, case-insensitively, with a 150 ms debounce. Matching SHALL cover the shown path text, the component name and the badge words. Ancestors of matches SHALL stay visible.
 
 #### Scenario: Filter by text
 - **WHEN** the user types `user` in "Find route" on `/users/1` (bridged panel e2e)
@@ -169,11 +169,11 @@ In the search box, Enter SHALL select the next match and Shift+Enter the previou
 - **THEN** the first Escape clears the text and the second moves focus to the tree
 
 ### Requirement: Full path toggle
-The search row SHALL offer a "Full path" toggle button with `aria-pressed`, off by default. When it is on, each row label SHALL be the joined configured path of its ancestors and itself. The root SHALL stay `(root)` and an empty child path SHALL show the parent path plus `(default)`. The setting SHALL be saved per viewer in `localStorage`, and a storage failure SHALL fall back to off without an error. Toggling SHALL keep the selection.
+The row under the search row SHALL offer a labelled checkbox "Show full paths", unchecked by default. When it is on, each row label SHALL be the joined configured path of its ancestors and itself. The root SHALL stay `(root)` and an empty child path SHALL show the parent path plus `(default)`. The setting SHALL be saved per viewer in `localStorage`, and a storage failure SHALL fall back to off without an error. Toggling SHALL keep the selection.
 
 #### Scenario: Toggle and persist
-- **WHEN** the user presses "Full path" and then reloads the panel (bridged panel e2e)
-- **THEN** the button has `aria-pressed="true"` before and after the reload, and a nested route's treeitem text is its joined path
+- **WHEN** the user checks "Show full paths" and then reloads the panel (bridged panel e2e)
+- **THEN** the checkbox is checked before and after the reload, and a nested route's treeitem text is its joined path
 
 #### Scenario: Storage unavailable
 - **WHEN** `localStorage` throws on read and write (unit test)
@@ -291,8 +291,8 @@ Search results SHALL be announced through the shared polite live region only on 
 - **THEN** the live region is unchanged after typing and reads "Match 1 of N: ..." after Enter
 
 ### Requirement: Search row at narrow widths
-Below 720 px tab width, the "Full path" toggle SHALL become icon-only and keep its accessible name. Below 400 px, the count SHALL drop the total (with the total in `title`), and the `lazy` badge SHALL stay visible while the component badge is hidden. The search box, previous and next SHALL stay visible at every width, and the tab SHALL NOT scroll horizontally.
+Below 320 px tab width, the count SHALL drop the total (with the total in `title`). Below 400 px the `lazy` badge SHALL stay visible while the component badge is hidden. The search box, and previous and next while searching, SHALL stay visible at every width, and neither the tab nor the search and checkbox rows SHALL scroll horizontally.
 
 #### Scenario: 380 px wide panel
 - **WHEN** the panel viewport is 380 px wide on the Routes sub tab (bridged panel e2e)
-- **THEN** `scrollWidth <= clientWidth` holds for the tab root, "Find route", "Previous match" and "Next match" are visible, and the `reports` row's `lazy` badge is visible
+- **THEN** `scrollWidth <= clientWidth` holds for the tab root, "Find route" is visible, "Previous match" and "Next match" appear once text is typed, and the `reports` row's `lazy` badge is visible

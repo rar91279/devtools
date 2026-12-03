@@ -197,17 +197,21 @@ router-tab {
   min-width: 96px;
 }
 
+.router-search .tree-count {
+  flex: 0 0 auto;
+}
+
+.router-options[hidden] {
+  display: none;
+}
+
 .full-path-toggle {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex: 0 0 auto;
+  padding: 0 4px;
   white-space: nowrap;
-  font-family: var(--font-code);
-}
-
-.full-path-toggle .btn-text {
-  font-family: var(--font-ui);
+  cursor: pointer;
 }
 
 .route-open-error {
@@ -276,17 +280,19 @@ router-tab {
 }
 
 @container (max-width: 719.98px) {
-  .router-title,
-  .full-path-toggle .btn-text { display: none; }
+  .router-title { display: none; }
 }
 
 @container (max-width: 479.98px) {
   .router-url { display: none; }
 }
 
+@container (max-width: 319.98px) {
+  .router-search .count-rest { display: none; }
+}
+
 @container (max-width: 399.98px) {
   .router-panel .node-kind.route-component,
-  .router-search .count-rest,
   .navigate-bar .router-label,
   .extra-start,
   .select-in-components .btn-text { display: none; }

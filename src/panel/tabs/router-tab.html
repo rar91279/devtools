@@ -53,29 +53,29 @@
           </div>
           <div class="pane-toolbar router-search" hidden.bind="subTab === 'history'">
             <input type="search"
-                   class="search-input tree-search"
-                   placeholder="Find route..."
+                   class="search-input filter-input tree-search"
+                   placeholder="Find route"
                    aria-label="Find route"
                    aria-describedby="route-search-count"
                    aria-keyshortcuts="Control+F Meta+F"
                    ref="searchInput"
                    value.bind="searchText"
                    keydown.trigger="onSearchKeydown($event)">
-            <span id="route-search-count" class="tree-count" title.bind="searchCountTitle"><span>${searchCountMain}</span><span class="count-rest">${searchCountRest}</span></span>
-            <button type="button" class="icon-btn" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
-              <span aria-hidden="true">↑</span>
-            </button>
-            <button type="button" class="icon-btn" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
-              <span aria-hidden="true">↓</span>
-            </button>
-            <button type="button"
-                    class="tool-btn full-path-toggle"
-                    aria-label="Full path"
-                    aria-pressed.bind="fullPath"
-                    title="Show the full path of each route"
-                    click.trigger="toggleFullPath()">
-              <span aria-hidden="true">/a/b</span><span class="btn-text" aria-hidden="true">Full path</span>
-            </button>
+            <template if.bind="filter">
+              <span id="route-search-count" class="tree-count" title.bind="searchCountTitle"><span>${searchCountMain}</span><span class="count-rest">${searchCountRest}</span></span>
+              <button type="button" class="icon-btn" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
+                <span aria-hidden="true">↑</span>
+              </button>
+              <button type="button" class="icon-btn" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
+                <span aria-hidden="true">↓</span>
+              </button>
+            </template>
+          </div>
+          <div class="pane-toolbar router-options" hidden.bind="subTab === 'history'">
+            <label class="full-path-toggle">
+              <input type="checkbox" checked.to-view="fullPath" change.trigger="toggleFullPath()">
+              Show full paths
+            </label>
           </div>
           <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" hidden.bind="historyShown">
             <state-notice if.bind="error" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>

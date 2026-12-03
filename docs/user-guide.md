@@ -121,7 +121,7 @@ The tree updates by itself when components are added or removed. The count
 next to the search box shows the number of components. The refresh button
 re-reads the tree by hand.
 
-- **Search**: type in **Search components** (Ctrl/Cmd+F focuses it). Matching
+- **Search**: type in **Find component** (Ctrl/Cmd+F focuses it). Matching
   rows are marked, their ancestors stay visible, other rows are hidden, and the
   count shows matches. You can also search by badge words such as
   `containerless`, `shadow` or `attribute`. Enter moves focus to the first
@@ -364,7 +364,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 | Lifecycle | LIFE | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
 | Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. |
 
-- **Filter events** filters by title, component, target and channel. It only
+- **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded.
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The component link (or Alt+Enter on a row, or a double-click) selects the
@@ -400,12 +400,13 @@ The Router tab shows `@aurelia/router` state (Aurelia 2).
   `(not loaded)` while that import has not run, and `→ <target>` for
   redirect routes.
 - **Find route** (Ctrl/Cmd+F from anywhere in the tab) filters the tree by
-  path, component name and the row markers, and shows the number of matches.
+  path, component name and the row markers. While it has text it shows the
+  number of matches and the **Previous match** / **Next match** buttons.
   Enter and Shift+Enter, or the **Next match** and **Previous match** buttons,
   select the next or previous match and wrap at the ends; the count then shows
   `current / total`. Escape clears the search, a second Escape moves focus to
   the tree.
-- **Full path** shows each route as its full configured path
+- **Show full paths** (checkbox under the search) shows each route as its full configured path
   (`users/:id/posts`) instead of its own segment. The setting is remembered.
 - The detail shows the **Route** (path, final path, component, title),
   **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
@@ -440,7 +441,7 @@ The Services tab shows the app's dependency injection containers (Aurelia 2).
 - The list shows the selected container's **own** registrations, with lifetime
   (singleton, transient, instance, callback, alias, array) and origin.
 - The **App**, **Framework** and **Resources** chips filter by origin (only App
-  is on at first), and **Filter services** filters by name. Ctrl/Cmd+F focuses
+  is on at first), and **Filter** filters services by name. Ctrl/Cmd+F focuses
   the filter. The chips are remembered.
 - A singleton shows ○ until something resolves it and ● afterwards. The tab
   re-reads the selected container every 2 seconds while it is visible.

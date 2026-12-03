@@ -258,17 +258,17 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
-  test('13: Full path stays pressed after the panel is opened again', async ({ context, extensionId }) => {
+  test('13: Show full paths stays checked after the panel is opened again', async ({ context, extensionId }) => {
     const first = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
-    const toggle = (panel: Page) => routerTab(panel).getByRole('button', { name: 'Full path' });
-    await expect(toggle(first.panel)).toHaveAttribute('aria-pressed', 'false');
+    const toggle = (panel: Page) => routerTab(panel).getByRole('checkbox', { name: 'Show full paths' });
+    await expect(toggle(first.panel)).not.toBeChecked();
     await toggle(first.panel).click();
-    await expect(toggle(first.panel)).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle(first.panel)).toBeChecked();
     await first.app.close();
     await first.panel.close();
 
     const second = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
-    await expect(toggle(second.panel)).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle(second.panel)).toBeChecked();
     await expect(route(second.panel, 'users/:id')).toHaveCount(1);
     // The fixture's routes are one level deep, so a nested child is added to the snapshot to see the joined path
     await second.panel.evaluate(async () => {
@@ -285,7 +285,7 @@ test.describe('Router tab', () => {
     });
     await expect(route(second.panel, 'users/:id/posts')).toHaveCount(1);
     await toggle(second.panel).click();
-    await expect(toggle(second.panel)).toHaveAttribute('aria-pressed', 'false');
+    await expect(toggle(second.panel)).not.toBeChecked();
     await expect(route(second.panel, 'posts')).toHaveCount(1);
     await second.app.close();
     await second.panel.close();
@@ -373,10 +373,28 @@ test.describe('Router tab', () => {
     const sizes = await routerTab(panel).locator('.router-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     await expect(routerTab(panel).getByRole('searchbox', { name: 'Find route' })).toBeVisible();
+    await expect(routerTab(panel).getByRole('button', { name: 'Previous match' })).toHaveCount(0);
+    await routerTab(panel).getByRole('searchbox', { name: 'Find route' }).fill('r');
     await expect(routerTab(panel).getByRole('button', { name: 'Previous match' })).toBeVisible();
     await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toBeVisible();
     await expect(route(panel, 'reports').locator('.route-lazy')).toBeVisible();
     await expect(route(panel, 'reports').locator('.route-component')).toBeHidden();
+    await app.close();
+    await panel.close();
+  });
+
+  test('18b: at 300px the search toolbar fits and the full paths checkbox has its own row', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', width: 300, tab: 'router' });
+    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
+    await routerTab(panel).getByRole('searchbox', { name: 'Find route' }).fill('user');
+    await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toBeVisible();
+    for (const toolbar of ['.router-search', '.router-options']) {
+      const sizes = await routerTab(panel).locator(toolbar).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+      expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+    }
+    await expect(routerTab(panel).locator('#route-search-count .count-rest')).toBeHidden();
+    await routerTab(panel).getByRole('checkbox', { name: 'Show full paths' }).check();
+    await expect(routerTab(panel).getByRole('checkbox', { name: 'Show full paths' })).toBeChecked();
     await app.close();
     await panel.close();
   });
