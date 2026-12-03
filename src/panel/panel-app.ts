@@ -36,6 +36,8 @@ export const PANEL_TABS: PanelTab[] = [
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 const CYCLE_KEYS: Record<string, number> = { '[': -1, ']': 1 };
+// DevTools switches panels on the key codes, which other layouts put on other characters (de-DE: ß and ´)
+const CYCLE_KEY_CODES: Record<number, number> = { 219: -1, 221: 1 };
 
 export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly tabs: PanelTab[] = PANEL_TABS.map((tab) => ({ ...tab }));
@@ -54,7 +56,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   // Window capture so the cycle keys never reach the DevTools keyboard forwarder on document, which would switch DevTools panels
   private readonly onKeydown = (event: KeyboardEvent) => {
-    const step = event.ctrlKey ? CYCLE_KEYS[event.key] : undefined;
+    const step = event.ctrlKey ? (CYCLE_KEY_CODES[event.keyCode] ?? CYCLE_KEYS[event.key]) : undefined;
     if (!step) return;
     event.preventDefault();
     event.stopPropagation();

@@ -243,6 +243,32 @@ describe('PanelApp', () => {
     expect(app.activeTab).toBe('messaging');
   });
 
+  it.each([
+    ['a de-DE layout (ß and ´ carry the bracket key codes)', { key: 'ß', code: 'Minus', keyCode: 219 }, { key: '´', code: 'Equal', keyCode: 221 }],
+    ['the physical bracket keys with other characters', { key: 'ß', code: 'BracketLeft', keyCode: 219 }, { key: '´', code: 'BracketRight', keyCode: 221 }],
+    ['brackets typed on other keys (AltGr+8/9)', { key: '[', code: 'Digit8', keyCode: 56 }, { key: ']', code: 'Digit9', keyCode: 57 }],
+  ])('cycles tabs on %s and keeps the keys from DevTools', (_label, previous, next) => {
+    app.attaching();
+    const forwarded = mock();
+    document.addEventListener('keydown', forwarded);
+    const press = (init: { key: string; code: string; keyCode: number }) =>
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { ...init, ctrlKey: true, bubbles: true, cancelable: true }));
+    press(next);
+    expect(app.activeTab).toBe('timeline');
+    press(previous);
+    press(previous);
+    document.removeEventListener('keydown', forwarded);
+    expect(app.activeTab).toBe('messaging');
+    expect(forwarded).not.toHaveBeenCalled();
+  });
+
+  it('ignores Ctrl with keys DevTools does not bind to panel switching', () => {
+    app.attaching();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ü', code: 'BracketLeft', keyCode: 186, ctrlKey: true, bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '+', code: 'BracketRight', keyCode: 187, ctrlKey: true, bubbles: true }));
+    expect(app.activeTab).toBe('components');
+  });
+
   it('keeps Ctrl+] from the DevTools key forwarder listening on document', () => {
     app.attaching();
     const forwarded = mock();

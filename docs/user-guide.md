@@ -81,7 +81,10 @@ highlight toggle and the settings gear.
 
 The panel remembers the last tab you used. Ctrl+[ and Ctrl+] switch to the
 previous and next tab from anywhere in the panel; DevTools does not see
-them, so it stays on the Aurelia panel. In the tab list itself, the arrow
+them, so it stays on the Aurelia panel. They are matched by key code, like the
+DevTools panel switching they replace: Ctrl+[ and Ctrl+] on a US keyboard,
+Ctrl+ß and Ctrl+´ on a German one. A combination that types [ or ] (such as
+Ctrl+AltGr+8 and 9) works too. In the tab list itself, the arrow
 keys, Home and End move between tabs.
 
 ## Detection notices
@@ -633,7 +636,7 @@ Notes:
 
 | Keys | Where | Action |
 | --- | --- | --- |
-| Ctrl+[ / Ctrl+] | Panel | Previous / next tab |
+| Ctrl+[ / Ctrl+] (de-DE: Ctrl+ß / Ctrl+´) | Panel | Previous / next tab |
 | Alt+P | Panel, pane | Start or stop the picker |
 | Escape | While picking | Cancel the picker |
 | Alt+H | Panel, pane | Toggle hover highlight |

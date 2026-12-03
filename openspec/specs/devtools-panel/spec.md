@@ -44,6 +44,12 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **THEN** Messaging is selected and then Store again
 - **AND** DevTools still shows the Aurelia panel, because the panel stops both keys before the DevTools keyboard forwarder sees them
 
+#### Scenario: Ctrl+´ and Ctrl+ß cycle tabs on a de-DE layout
+- **GIVEN** a German layout, where ß and ´ carry the key codes 219 and 221 that DevTools binds to Ctrl+[ and Ctrl+]
+- **WHEN** Store is selected and the user presses Ctrl+´ and then Ctrl+ß
+- **THEN** Messaging is selected and then Store again, and DevTools still shows the Aurelia panel
+- **AND** a key that types [ or ] on another key (AltGr+8/9) cycles too, while Ctrl+Ü and Ctrl++ do nothing
+
 #### Scenario: Single tab stop
 - **WHEN** the tab list is rendered
 - **THEN** only the selected tab has `tabindex="0"` and the others have `tabindex="-1"`
