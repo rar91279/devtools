@@ -1,0 +1,107 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Real chrome.devtools path: snapshots go through inspectedWindow.eval, Open in Sources runs inspect(),
+// and router events reach the panel through the content-script relay.
+
+const PROD_URL = 'http://localhost:4174';
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const ROW = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name + ',')}))`;
+const FIRST_LISTENER = `document.querySelector('#panel-messaging [role="option"]')`;
+const OPEN = `document.querySelector('#panel-messaging .messaging-actions button[aria-keyshortcuts="Alt+O"]')`;
+
+async function openApp(context: BrowserContext, path: string): Promise<Page> {
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(`${PROD_URL}${path}`);
+  await expect(app.locator(path === '/about' ? 'p.about-page' : 'p.home-page')).toBeVisible();
+  return app;
+}
+
+async function openMessaging(port: string, waitFor = 'counter:changed'): Promise<Cdp> {
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${ROW(waitFor)}`), { timeout: 10000 }).toBe(true);
+  return panel;
+}
+
+async function selectFirstSubscriber(panel: Cdp, name: string): Promise<void> {
+  await panel.eval(`(${ROW(name)}.click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
+  await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
+  await expect.poll(() => panel.eval<string>(`${OPEN}?.getAttribute('aria-disabled')`)).toBe('false');
+}
+
+const countOf = (panel: Cdp, name: string) => panel.eval<string>(`${ROW(name)}?.getAttribute('aria-label') ?? ''`);
+
+test.describe('Messaging tab in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('Open in Sources on the counter:changed subscriber switches DevTools to Sources', async () => {
+    await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await selectFirstSubscriber(panel, 'counter:changed');
+    await panel.eval(`(${OPEN}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    devtools.close();
+    panel.close();
+  });
+
+  test('Alt+O opens the selected subscriber in Sources', async () => {
+    await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await selectFirstSubscriber(panel, 'counter:changed');
+    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
+    await realKey(panel, 'KeyO', 'o', 1);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    devtools.close();
+    panel.close();
+  });
+
+  test('a Timeline event bus row opens Messaging filtered to its channel', async () => {
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+    await panel.eval(`([...document.querySelectorAll('#panel-timeline button')].find((b) => b.getAttribute('aria-label') === 'Start recording').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!![...document.querySelectorAll('#panel-timeline button')].find((b) => b.getAttribute('aria-label') === 'Stop recording')`)).toBe(true);
+    await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+    const busRow = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((el) => /Event bus, counter:changed/.test(el.getAttribute('aria-label')))`;
+    await expect.poll(() => panel.eval<boolean>(`!!${busRow}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${busRow}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-show-listeners')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .timeline-show-listeners').click(), true)`);
+
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-messaging').getAttribute('aria-selected')`)).toBe('true');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging input[type="search"]').value`)).toBe('counter:changed');
+    await expect.poll(() => panel.eval<string>(`${ROW('counter:changed')}?.getAttribute('aria-selected')`)).toBe('true');
+    await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${ROW('counter:changed')}`)).toBe(true);
+    panel.close();
+  });
+
+  test('navigating in the page refreshes the visible tab without Refresh', async () => {
+    const app = await openApp(context, '/');
+    const panel = await openMessaging(port, 'refresh');
+    for (let round = 0; round < 2; round++) {
+      await app.evaluate(() => (document.querySelector('a.nav-about') as HTMLElement).click());
+      await expect(app.locator('p.about-page')).toBeVisible();
+      await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 5000 }).toMatch(/^counter:changed, 1 subscriber(,|$)/);
+      await app.evaluate(() => (document.querySelector('a.nav-user') as HTMLElement).click());
+      await expect(app.locator('p.user-detail')).toBeVisible();
+      await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 5000 }).toBe('counter:changed, 0 subscribers, disposed');
+    }
+    panel.close();
+  });
+});
