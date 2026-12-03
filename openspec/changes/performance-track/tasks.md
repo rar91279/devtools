@@ -69,7 +69,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 4. End-to-end
 
-- [ ] 4.1 Create `e2e/tests/performance-track.spec.ts` (page evaluation and panel bridge, production fixture build like `timeline.spec.ts`). Before each act, install a page `PerformanceObserver({ type: 'measure' })` that collects into `window.__auPerf`. Cover these cases and verify the spec passes:
+- [x] 4.1 Create `e2e/tests/performance-track.spec.ts` (page evaluation and panel bridge, production fixture build like `timeline.spec.ts`). Before each act, install a page `PerformanceObserver({ type: 'measure' })` that collects into `window.__auPerf`. Cover these cases and verify the spec passes:
   - Setting visible and off by default in `panel.html` and `sidebar.html`.
   - Toggling the checkbox in the panel enables the hook.
   - Counter "+" gives `click → increment()` (track Events, trackGroup Aurelia) and a zero-width `counter:changed` on Messages.
