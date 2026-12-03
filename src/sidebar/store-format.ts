@@ -35,10 +35,12 @@ export function toProperties(value: unknown, expanded: ReadonlySet<string> = new
   return rows;
 }
 
+/** Writes the open and closed branches of rendered rows into a path set, keeping paths these rows do not show. */
 export function expandedPaths(properties: Property[], into = new Set<string>()): Set<string> {
   for (const property of properties) {
-    if (!property.isExpanded || !property.expandedValue) continue;
-    into.add(property.expandedValue.key);
+    if (!property.expandedValue) continue;
+    if (property.isExpanded) into.add(property.expandedValue.key);
+    else into.delete(property.expandedValue.key);
     expandedPaths(property.expandedValue.properties, into);
   }
   return into;

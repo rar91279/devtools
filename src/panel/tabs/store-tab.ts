@@ -1,0 +1,387 @@
+import { resolve } from 'aurelia';
+import { IDebugHost } from '../../sidebar/di';
+import { IAnnouncer } from '../../sidebar/announcer';
+import { formatTimestamp } from '../../sidebar/format';
+import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
+import {
+  HookEvent,
+  PANEL_VISIBILITY_EVENT,
+  PanelVisibilityDetail,
+  Property,
+  StoreActionRecord,
+  StoreCommandResult,
+  StoreSnapshot,
+  isHookCallError,
+} from '../../shared/types';
+
+export const LOADING_DELAY_MS = 300;
+const PAGE_ROWS = 10;
+const ROW_HEIGHT = 20;
+const BRANCH_TEXT = 'Branch: later actions were on the previous timeline';
+
+export interface StoreShell {
+  aureliaVersion: number | null;
+  timelineBufferSize: number;
+  onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
+}
+
+export interface LogRow {
+  key: string;
+  isOption: boolean;
+  index: number;
+  label: string;
+  time: string;
+  name: string;
+  current: boolean;
+  after: boolean;
+  selected: boolean;
+}
+
+interface Note {
+  before: number;
+  text: string;
+}
+
+const hasState = (record: StoreActionRecord | undefined): boolean => !!record && 'state' in record;
+
+export class StoreTab {
+  shell: StoreShell | null = null;
+  snapshot: StoreSnapshot | null = null;
+  storeName: string | null = null;
+  records: StoreActionRecord[] = [];
+  notes: Note[] = [];
+  currentIndex = 0;
+  selectedIndex = 0;
+  stateProperties: Property[] = [];
+  stateNotKept = false;
+  payloadOpen = false;
+  error: string | null = null;
+  commandError: string | null = null;
+  commandDetail = '';
+  loadingShown = false;
+  pending = false;
+  busy = false;
+
+  log: HTMLElement | null = null;
+
+  private readonly debugHost = resolve(IDebugHost);
+  private readonly announcer = resolve(IAnnouncer);
+  private readonly expanded = new Set<string>();
+  private readonly fetched = new Map<number, Promise<void>>();
+  private visible = true;
+  private retry: (() => Promise<void>) | null = null;
+  private loadingTimer: ReturnType<typeof setTimeout> | null = null;
+  private stopEvents: (() => void) | null = null;
+  private readonly onVisibility = (event: Event) =>
+    this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
+
+  activate(shell: StoreShell): void {
+    this.shell = shell;
+  }
+
+  attaching(): void {
+    this.stopEvents = this.shell?.onStoreActions((events, dropped) => this.onActions(events, dropped)) ?? null;
+    window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    void this.refresh();
+  }
+
+  detaching(): void {
+    this.stopEvents?.();
+    this.stopEvents = null;
+    window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    this.clearLoadingTimer();
+  }
+
+  // Derived view state
+
+  get isV1(): boolean {
+    return this.shell?.aureliaVersion === 1;
+  }
+
+  get noStore(): boolean {
+    return !this.isV1 && this.snapshot?.status === 'none';
+  }
+
+  get isReady(): boolean {
+    return !this.isV1 && this.snapshot?.status === 'ok';
+  }
+
+  get showFirstError(): boolean {
+    return !this.snapshot && !!this.error;
+  }
+
+  get storeNames(): string[] {
+    return this.snapshot?.stores.map((store) => store.name) ?? [];
+  }
+
+  get multipleStores(): boolean {
+    return this.storeNames.length > 1;
+  }
+
+  get logLabel(): string {
+    return `Actions for store ${this.storeName ?? ''}`;
+  }
+
+  get timeTravel(): boolean {
+    return !!this.snapshot?.timeTravel;
+  }
+
+  get showTimeTravelNote(): boolean {
+    return this.isReady && !this.timeTravel;
+  }
+
+  get noActions(): boolean {
+    return this.records.length === 1;
+  }
+
+  get rows(): LogRow[] {
+    const rows: LogRow[] = [];
+    for (const record of this.records) {
+      for (const note of this.notes) {
+        if (note.before === record.index) rows.push({ key: `note-${note.before}-${rows.length}`, isOption: false, index: -1, label: note.text, time: '', name: note.text, current: false, after: false, selected: false });
+      }
+      const label = actionLabel(record.action);
+      const time = formatTimestamp(record.t).slice(0, 10);
+      const current = record.index === this.currentIndex;
+      const after = record.index > this.currentIndex;
+      const suffix = current ? ', current state' : after ? ', after current state' : '';
+      rows.push({
+        key: `row-${record.index}`,
+        isOption: true,
+        index: record.index,
+        label,
+        time,
+        name: `#${record.index} ${label}, ${time.slice(0, 8)}${suffix}`,
+        current,
+        after,
+        selected: record.index === this.selectedIndex,
+      });
+    }
+    return rows;
+  }
+
+  get selected(): StoreActionRecord | undefined {
+    return this.records.find((record) => record.index === this.selectedIndex);
+  }
+
+  get selectedLabel(): string {
+    return this.selected ? actionLabel(this.selected.action) : '';
+  }
+
+  get paneTitle(): string {
+    return !this.selected || this.selectedIndex === this.currentIndex ? 'Current state' : `State after #${this.selectedIndex} ${this.selectedLabel}`;
+  }
+
+  get showPayload(): boolean {
+    return !!this.selected && !this.selectedLabel.startsWith('@');
+  }
+
+  get payloadProperties(): Property[] {
+    return toProperties(this.selected?.action);
+  }
+
+  get showJump(): boolean {
+    return !!this.selected && this.selectedIndex !== this.currentIndex;
+  }
+
+  get jumpDisabled(): boolean {
+    return this.busy || !this.timeTravel || this.stateNotKept;
+  }
+
+  get resetDisabled(): boolean {
+    return this.busy || !this.timeTravel;
+  }
+
+  get dimClass(): string {
+    return this.pending || this.busy ? 'store-dim' : '';
+  }
+
+  // Snapshot
+
+  async refresh(announce = true): Promise<void> {
+    if (!this.visible) return;
+    if (this.isV1) return;
+    this.pending = true;
+    if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
+    const result = await this.debugHost.getStoreSnapshot(this.storeName ?? undefined);
+    this.pending = false;
+    this.clearLoadingTimer();
+    this.loadingShown = false;
+    if (isHookCallError(result)) {
+      this.error = result.error;
+      return;
+    }
+    this.error = null;
+    this.apply(result);
+    if (announce && result.status === 'ok') this.announcer.announce(`${this.records.length - 1} actions`);
+  }
+
+  async selectStore(name: string): Promise<void> {
+    if (name === this.storeName) return;
+    this.storeName = name;
+    this.records = [];
+    this.fetched.clear();
+    await this.refresh();
+  }
+
+  onStoreChange(event: Event): void {
+    void this.selectStore((event.target as HTMLSelectElement).value);
+  }
+
+  private apply(snapshot: StoreSnapshot): void {
+    const keep = this.records.some((record) => record.index === this.selectedIndex) && snapshot.actions.some((record) => record.index === this.selectedIndex);
+    this.snapshot = snapshot;
+    this.storeName = snapshot.store ?? null;
+    this.records = snapshot.actions.slice();
+    this.notes = [];
+    this.fetched.clear();
+    this.currentIndex = snapshot.currentIndex;
+    this.select(keep ? this.selectedIndex : snapshot.currentIndex);
+  }
+
+  private setVisible(visible: boolean): void {
+    this.visible = visible;
+    if (visible) void this.refresh();
+  }
+
+  private clearLoadingTimer(): void {
+    if (this.loadingTimer) clearTimeout(this.loadingTimer);
+    this.loadingTimer = null;
+  }
+
+  // Live rows
+
+  private onActions(events: HookEvent<StoreActionRecord>[], dropped: number): void {
+    for (const { payload } of events) {
+      if (payload.store !== this.storeName || !this.records.length) continue;
+      const last = this.records[this.records.length - 1];
+      const missing = payload.index - last.index - 1 || dropped;
+      if (missing > 0) this.notes.push({ before: payload.index, text: `${missing} actions not recorded` });
+      if (this.currentIndex !== last.index) this.notes.push({ before: payload.index, text: BRANCH_TEXT });
+      const followHead = this.selectedIndex === this.currentIndex;
+      this.records.push(payload);
+      this.currentIndex = payload.index;
+      this.trim();
+      if (followHead) this.select(payload.index);
+      dropped = 0;
+    }
+  }
+
+  private trim(): void {
+    const overflow = this.records.length - (this.shell?.timelineBufferSize ?? 500);
+    if (overflow > 0) this.records.splice(1, overflow);
+  }
+
+  // Selection and state
+
+  select(index: number): void {
+    expandedPaths(this.stateProperties, this.expanded);
+    this.selectedIndex = index;
+    this.stateNotKept = false;
+    this.commandError = null;
+    const record = this.selected;
+    if (record && !hasState(record) && record.stateOmitted) void this.fetchState(record);
+    this.stateProperties = toProperties(record?.state, this.expanded);
+  }
+
+  private fetchState(record: StoreActionRecord): Promise<void> {
+    let pending = this.fetched.get(record.index);
+    if (!pending) {
+      pending = this.debugHost.getStoreState(record.store, record.index).then((state: unknown) => {
+        if (isHookCallError(state)) {
+          this.fetched.delete(record.index);
+          if (this.selectedIndex === record.index) this.stateNotKept = true;
+          return;
+        }
+        record.state = state;
+        delete record.stateOmitted;
+        if (this.selectedIndex === record.index) this.select(record.index);
+      });
+      this.fetched.set(record.index, pending);
+    }
+    return pending;
+  }
+
+  togglePayload(): void {
+    this.payloadOpen = !this.payloadOpen;
+  }
+
+  // Commands
+
+  async jump(index = this.selectedIndex): Promise<void> {
+    if (this.jumpDisabled || !this.storeName) return;
+    const label = actionLabel(this.records.find((record) => record.index === index)?.action);
+    await this.run(
+      () => this.debugHost.storeJumpTo(this.storeName!, index),
+      `Could not jump to #${index}`,
+      `Page state set to #${index} ${label}`,
+      () => this.jump(index)
+    );
+  }
+
+  async reset(): Promise<void> {
+    if (this.resetDisabled || !this.storeName) return;
+    await this.run(() => this.debugHost.storeReset(this.storeName!), 'Could not reset the store', 'Store reset to initial state', () => this.reset());
+  }
+
+  async retryCommand(): Promise<void> {
+    await this.retry?.();
+  }
+
+  private async run(call: () => Promise<StoreCommandResult>, failure: string, success: string, retry: () => Promise<void>): Promise<void> {
+    this.busy = true;
+    this.commandError = null;
+    const result = await call();
+    this.busy = false;
+    if (isHookCallError(result)) {
+      this.commandError = failure;
+      this.commandDetail = result.error;
+      this.retry = retry;
+      return;
+    }
+    this.retry = null;
+    this.announcer.announce(success);
+    await this.refresh(false);
+  }
+
+  clear(): void {
+    const current = this.records.find((record) => record.index === this.currentIndex);
+    const state = hasState(current) ? current!.state : this.snapshot?.state;
+    this.records = [{ store: this.storeName ?? '', index: this.currentIndex, t: Date.now(), action: { type: '@cleared' }, state }];
+    this.notes = [];
+    this.select(this.currentIndex);
+    queueMicrotask(() => this.log?.querySelector<HTMLElement>('[role="option"]')?.focus());
+  }
+
+  // Keyboard
+
+  onLogKeydown(event: KeyboardEvent): boolean {
+    const indices = this.records.map((record) => record.index);
+    const at = indices.indexOf(this.selectedIndex);
+    const step = Math.floor((this.log?.clientHeight ?? 0) / ROW_HEIGHT) || PAGE_ROWS;
+    const moves: Record<string, number> = {
+      ArrowDown: at + 1,
+      ArrowUp: at - 1,
+      Home: 0,
+      End: indices.length - 1,
+      PageDown: at + step,
+      PageUp: at - step,
+    };
+    if (event.key in moves && indices.length) {
+      this.select(indices[Math.max(0, Math.min(indices.length - 1, moves[event.key]))]);
+      queueMicrotask(() => this.log?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
+    } else if (event.key === 'Enter') {
+      void this.jump();
+    } else return true;
+    event.preventDefault();
+    return false;
+  }
+
+  onKeydown(event: KeyboardEvent): boolean {
+    if (event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'r') void this.reset();
+    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') this.clear();
+    else return true;
+    event.preventDefault();
+    return false;
+  }
+}

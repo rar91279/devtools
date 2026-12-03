@@ -17,7 +17,7 @@ import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
+import { AureliaInfo, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -52,6 +52,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
   private readonly timelineListeners = new Set<(rows: TimelineRow[]) => void>();
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
+  private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -347,11 +348,18 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.navigationListeners.delete(listener);
   }
 
-  onHookEvents(events: HookEvent[]): void {
+  onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void {
+    this.storeListeners.add(listener);
+    return () => this.storeListeners.delete(listener);
+  }
+
+  onHookEvents(events: HookEvent[], dropped = 0): void {
     const rows = events.filter((event) => event.kind === 'timeline').map((event) => event.payload as TimelineRow);
     if (rows.length) this.timelineListeners.forEach((listener) => listener(rows));
     const navigations = events.filter((event): event is HookEvent<RouterNavigationEvent> => event.kind === 'navigation');
     if (navigations.length) this.navigationListeners.forEach((listener) => listener(navigations));
+    const actions = events.filter((event): event is HookEvent<StoreActionRecord> => event.kind === 'store-action');
+    if (actions.length) this.storeListeners.forEach((listener) => listener(actions, dropped));
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);

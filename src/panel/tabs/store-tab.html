@@ -1,0 +1,95 @@
+<template>
+  <div class="store-tab" aria-busy="${busy || pending}" keydown.trigger="onKeydown($event)">
+    <div if.bind="loadingShown" class="empty" aria-live="polite">Loading store...</div>
+    <p if.bind="isV1" class="empty small">Not supported in this version</p>
+    <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="store" retry.bind="() => refresh()"></state-notice>
+    <div if.bind="noStore" class="notice">
+      <p class="notice-title">No store found</p>
+      <p>This page does not use @aurelia/state. Register StateDefaultConfiguration to see its state and actions here.</p>
+    </div>
+
+    <split-pane if.bind="isReady" storage-key="store" label="Resize action log">
+      <div au-slot="start" class="store-pane ${dimClass}">
+        <div if.bind="pending || busy" class="store-progress" aria-hidden="true"></div>
+        <div class="pane-toolbar store-toolbar">
+          <label if.bind="multipleStores" class="store-picker">
+            <span>Store</span>
+            <select value.bind="storeName" change.trigger="onStoreChange($event)">
+              <option repeat.for="name of storeNames" value.bind="name">${name}</option>
+            </select>
+          </label>
+          <span else class="store-picker">Store: ${storeName}</span>
+          <span class="store-spacer"></span>
+          <button type="button"
+                  class="text-btn"
+                  disabled.bind="resetDisabled"
+                  aria-keyshortcuts="Shift+R"
+                  title="Reset the page to the initial state (Shift+R)"
+                  click.trigger="reset()">Reset</button>
+          <button type="button"
+                  class="icon-btn"
+                  aria-label="Clear action log"
+                  aria-keyshortcuts="Control+K"
+                  title="Clear action log (Ctrl+K)"
+                  click.trigger="clear()">
+            <span aria-hidden="true">⊘</span>
+          </button>
+        </div>
+        <state-notice if.bind="error" state="error" message.bind="error" retry-label="store" retry.bind="() => refresh()"></state-notice>
+        <p if.bind="showTimeTravelNote" class="empty small">Time travel unavailable on this page</p>
+        <div class="store-log"
+             role="listbox"
+             aria-label.bind="logLabel"
+             ref="log"
+             keydown.trigger="onLogKeydown($event)">
+          <template repeat.for="row of rows">
+            <div if.bind="row.isOption"
+                 role="option"
+                 class="store-row ${row.selected ? 'selected' : ''} ${row.after ? 'after' : ''} ${row.current ? 'current' : ''}"
+                 aria-selected="${row.selected}"
+                 aria-current.bind="row.current ? 'true' : null"
+                 aria-label.bind="row.name"
+                 tabindex="${row.selected ? 0 : -1}"
+                 click.trigger="select(row.index)"
+                 dblclick.trigger="jump(row.index)">
+              <span class="store-index">${row.index}</span>
+              <span class="store-label" title.bind="row.label">${row.label}</span>
+              <span class="store-marker" aria-hidden="true">${row.current ? '*' : ''}</span>
+              <span class="store-time">${row.time}</span>
+            </div>
+            <div else role="none" class="empty small store-note">${row.label}</div>
+          </template>
+        </div>
+        <p if.bind="noActions" class="empty small">No actions yet. Dispatch an action in the page.</p>
+      </div>
+
+      <div au-slot="end" class="store-pane ${dimClass}">
+        <div class="pane-toolbar store-toolbar">
+          <span class="store-title">${paneTitle}</span>
+          <span class="store-spacer"></span>
+          <button if.bind="showJump"
+                  type="button"
+                  class="text-btn store-jump"
+                  disabled.bind="jumpDisabled"
+                  click.trigger="jump()">Jump to state</button>
+        </div>
+        <div if.bind="commandError" class="notice notice-error" role="alert">
+          <p class="notice-title">${commandError}</p>
+          <p>${commandDetail}</p>
+          <p><button type="button" class="text-btn" click.trigger="retryCommand()">Retry</button></p>
+        </div>
+        <p if.bind="stateNotKept" class="empty small">State not kept</p>
+        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+        <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
+          <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">
+            <span class="disclosure ${payloadOpen ? 'open' : ''}"></span>
+            <span class="section-title">Action payload</span>
+          </button>
+          <div if.bind="payloadOpen" class="section-body">
+            <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+          </div>
+        </section>
+      </div>
+    </split-pane>
+  </div>
+</template>

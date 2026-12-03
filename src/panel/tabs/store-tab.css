@@ -1,0 +1,118 @@
+store-tab {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.store-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.store-tab > split-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.store-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+
+.store-dim > :not(.store-progress):not(.pane-toolbar) {
+  opacity: 0.6;
+}
+
+.store-progress {
+  flex: 0 0 auto;
+  height: 2px;
+  background: var(--accent);
+}
+
+.store-toolbar {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.store-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-spacer {
+  flex: 1 1 auto;
+}
+
+.store-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-jump {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: var(--radius);
+}
+
+.store-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--row);
+  padding: 0 6px;
+  border-bottom: 1px solid var(--divider-soft);
+  cursor: default;
+}
+
+.store-row:hover { background: var(--bg-hover); }
+.store-row:active { background: var(--bg-active); }
+.store-row.selected { background: var(--bg-selected); color: var(--text); }
+.store-row.after { color: var(--text-muted); }
+
+.store-index,
+.store-time {
+  flex: 0 0 auto;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.store-index { min-width: 2.5em; text-align: right; }
+.store-row.current .store-index,
+.store-marker { color: var(--accent-text); }
+
+.store-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+  color: var(--syntax-name);
+}
+
+.store-row.after .store-label { color: var(--text-muted); }
+
+.store-marker { flex: 0 0 1ch; }
+
+.store-note {
+  border-bottom: 1px solid var(--divider-soft);
+}
+
+@container (max-width: 400px) {
+  .store-index { display: none; }
+}

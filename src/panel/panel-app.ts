@@ -12,10 +12,10 @@ import {
 import type { SettingKey, SettingValue, SettingsPopover } from '../sidebar/components/settings-popover';
 import { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
-import { PlaceholderTab } from './tabs/placeholder-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { RouterTab } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
+import { StoreTab } from './tabs/store-tab';
 
 export interface PanelTab {
   id: string;
@@ -29,7 +29,7 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'timeline', label: 'Timeline', component: TimelineTab },
   { id: 'router', label: 'Router', component: RouterTab },
   { id: 'services', label: 'Services', component: ServicesTab },
-  { id: 'store', label: 'Store', component: PlaceholderTab },
+  { id: 'store', label: 'Store', component: StoreTab },
 ];
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
