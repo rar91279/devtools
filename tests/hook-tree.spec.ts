@@ -1,0 +1,251 @@
+import { describe, it, expect, beforeEach } from 'bun:test';
+import { walkControllers, buildTree, adaptV1Tree } from '@/hook/tree';
+import type { ComponentNode, ComponentTreeSnapshot } from '@/shared/types';
+
+type Fake = Record<string, any>;
+
+let ids: WeakMap<object, string>;
+let next: number;
+const getId = (c: object) => {
+  if (!ids.has(c)) ids.set(c, `aui-${++next}`);
+  return ids.get(c)!;
+};
+
+function ce(name: string, opts: Fake = {}): Fake {
+  const host = opts.host === undefined ? document.createElement(name) : opts.host;
+  const c: Fake = {
+    vmKind: 'customElement',
+    definition: { name, containerless: !!opts.containerless, isTemplateController: false, bindables: {} },
+    viewModel: opts.viewModel ?? {},
+    host,
+    location: opts.location ?? null,
+    isActive: opts.isActive ?? true,
+    children: opts.children ?? null,
+    parent: null,
+  };
+  if (host) host.$au = { 'au:resource:custom-element': c };
+  for (const child of c.children ?? []) child.parent = c;
+  return c;
+}
+
+function ca(name: string, viewModel: Fake = {}, isTemplateController = false): Fake {
+  return {
+    vmKind: 'customAttribute',
+    definition: { name, isTemplateController, containerless: false, bindables: {} },
+    viewModel,
+    host: null,
+    location: document.createComment(`au-start ${name}`),
+    isActive: true,
+    children: null,
+    parent: null,
+  };
+}
+
+function view(children: Fake[], isActive = true): Fake {
+  return { vmKind: 'synthetic', definition: null, viewModel: null, host: null, isActive, children };
+}
+
+const snap = (result: ReturnType<typeof buildTree>) => result as ComponentTreeSnapshot;
+
+function flat(nodes: ComponentNode[], parent: string | null = null, out: Array<{ id: string; name: string; parent: string | null; node: ComponentNode }> = []) {
+  for (const node of nodes) {
+    out.push({ id: node.componentId, name: node.name, parent, node });
+    flat(node.children, node.componentId, out);
+  }
+  return out;
+}
+
+function byName(tree: ComponentTreeSnapshot, name: string) {
+  return flat(tree.apps).filter((row) => row.name === name);
+}
+
+describe('hook tree builder', () => {
+  beforeEach(() => {
+    ids = new WeakMap();
+    next = 0;
+    document.body.innerHTML = '';
+  });
+
+  it('builds a root custom element with its children', () => {
+    const root = ce('app', { children: [ce('counter'), ce('user-card')] });
+    const tree = snap(buildTree([root], getId));
+
+    expect(tree.version).toBe(2);
+    expect(tree.apps).toHaveLength(1);
+    expect(tree.apps[0]).toMatchObject({ name: 'app', kind: 'custom-element', appIndex: 0, containerless: false, inShadowRoot: false });
+    expect(tree.apps[0].children.map((n) => n.name)).toEqual(['counter', 'user-card']);
+    expect(tree.apps[0].componentId).toBe(getId(root));
+  });
+
+  it('hangs an if view CE under the template controller row', () => {
+    const panel = ce('toggled-panel');
+    const ifCtrl = ca('if', {}, true);
+    ifCtrl.viewModel.view = view([panel]);
+    const root = ce('app', { children: [ifCtrl] });
+    const tree = snap(buildTree([root], getId));
+
+    const [ifRow] = byName(tree, 'if');
+    expect(ifRow.node.kind).toBe('template-controller');
+    expect(ifRow.parent).toBe(getId(root));
+    expect(byName(tree, 'toggled-panel')[0].parent).toBe(ifRow.id);
+  });
+
+  it('adds no child for an inactive cached if view next to the active one', () => {
+    const shown = ce('shown');
+    const cached = ce('cached');
+    const ifCtrl = ca('if', {}, true);
+    ifCtrl.viewModel.view = view([shown]);
+    ifCtrl.viewModel.ifView = ifCtrl.viewModel.view;
+    ifCtrl.viewModel.elseView = view([cached], false);
+    const tree = snap(buildTree([ce('app', { children: [ifCtrl] })], getId));
+
+    expect(byName(tree, 'if')[0].node.children.map((n) => n.name)).toEqual(['shown']);
+    expect(byName(tree, 'cached')).toEqual([]);
+  });
+
+  it('hangs repeat views CE children under the repeat row', () => {
+    const repeat = ca('repeat', {}, true);
+    repeat.viewModel.views = [view([ce('user-card')]), view([ce('user-card')])];
+    const tree = snap(buildTree([ce('app', { children: [repeat] })], getId));
+
+    const [repeatRow] = byName(tree, 'repeat');
+    expect(repeatRow.node.children.map((n) => n.name)).toEqual(['user-card', 'user-card']);
+  });
+
+  it('finds a child reachable only through a comment node $au ref, once', () => {
+    const root = ce('app');
+    document.body.appendChild(root.host);
+    const comment = document.createComment('au-start');
+    root.host.appendChild(comment);
+    const hidden = ce('plain-note', { host: null, location: comment, containerless: true });
+    hidden.parent = root;
+    (comment as any).$au = { 'au:resource:custom-element': hidden };
+    const tree = snap(buildTree([root], getId));
+
+    const rows = flat(tree.apps);
+    expect(rows.filter((r) => r.name === 'plain-note')).toHaveLength(1);
+    expect(byName(tree, 'plain-note')[0].parent).toBe(getId(root));
+    expect(byName(tree, 'plain-note')[0].node.containerless).toBe(true);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+  });
+
+  it('skips an inactive controller found only through a $au ref', () => {
+    const root = ce('app');
+    document.body.appendChild(root.host);
+    const gone = ce('gone', { isActive: false });
+    gone.parent = root;
+    root.host.appendChild(gone.host);
+    const tree = snap(buildTree([root], getId));
+
+    expect(byName(tree, 'gone')).toEqual([]);
+  });
+
+  it('finds a CE inside an attached shadow root and marks it', () => {
+    const root = ce('app');
+    document.body.appendChild(root.host);
+    const card = ce('shadow-card');
+    card.parent = root;
+    root.host.appendChild(card.host);
+    const shadow = card.host.attachShadow({ mode: 'open' });
+    const child = ce('shadow-child');
+    child.parent = card;
+    shadow.appendChild(child.host);
+    const tree = snap(buildTree([root], getId));
+
+    const [childRow] = byName(tree, 'shadow-child');
+    expect(childRow.parent).toBe(getId(card));
+    expect(childRow.node.inShadowRoot).toBe(true);
+    expect(byName(tree, 'shadow-card')[0].node.inShadowRoot).toBe(false);
+    expect(byName(tree, 'shadow-card')[0].parent).toBe(getId(root));
+  });
+
+  it('maps a plain custom attribute to kind custom-attribute', () => {
+    const tree = snap(buildTree([ce('app', { children: [ca('tooltip')] })], getId));
+
+    expect(byName(tree, 'tooltip')[0].node.kind).toBe('custom-attribute');
+  });
+
+  it('returns { error } when a children getter throws', () => {
+    const root = ce('app');
+    Object.defineProperty(root, 'children', { get() { throw new Error('boom'); } });
+
+    expect(buildTree([root], getId)).toEqual({ error: 'boom' });
+  });
+
+  it('survives a JSON round trip', () => {
+    const repeat = ca('repeat', {}, true);
+    repeat.viewModel.views = [view([ce('user-card')])];
+    const tree = snap(buildTree([ce('app', { children: [ce('counter'), repeat] })], getId));
+
+    expect(JSON.parse(JSON.stringify(tree))).toEqual(tree);
+  });
+
+  it('walkControllers yields active controllers once with their logical parent, in tree order', () => {
+    const shared = ce('counter');
+    const ifCtrl = ca('if', {}, true);
+    ifCtrl.viewModel.view = view([ce('toggled-panel')]);
+    ifCtrl.viewModel.elseView = view([ce('cached')], false);
+    const repeat = ca('repeat', {}, true);
+    repeat.viewModel.views = [view([ce('user-card')]), view([ce('user-card')])];
+    const root = ce('app', { children: [shared, shared, ifCtrl, repeat, ce('off', { isActive: false })] });
+
+    const walked = [...walkControllers([root])];
+    const tree = snap(buildTree([root], getId));
+
+    expect(walked.map((w) => getId(w.controller))).toEqual(flat(tree.apps).map((r) => r.id));
+    expect(walked.map((w) => w.parent && getId(w.parent))).toEqual(flat(tree.apps).map((r) => r.parent));
+    expect(walked.map((w) => w.controller.definition.name)).not.toContain('off');
+    expect(walked.map((w) => w.controller.definition.name)).not.toContain('cached');
+  });
+
+  it('keeps the original id when a controller is deactivated and activated again', () => {
+    const panel = ce('toggled-panel');
+    const root = ce('app', { children: [panel] });
+    const id = getId(panel);
+    panel.isActive = false;
+    expect(byName(snap(buildTree([root], getId)), 'toggled-panel')).toEqual([]);
+    panel.isActive = true;
+
+    expect(byName(snap(buildTree([root], getId)), 'toggled-panel')[0].id).toBe(id);
+  });
+
+  it('builds 1,000 controllers in under 200 ms with a payload under 1 MB', () => {
+    const children = Array.from({ length: 999 }, (_, i) => ce(`item-${i % 10}`, { host: null }));
+    const root = ce('app', { host: null, children });
+    const start = performance.now();
+    const tree = snap(buildTree([root], getId));
+    const elapsed = performance.now() - start;
+
+    expect(flat(tree.apps)).toHaveLength(1000);
+    expect(elapsed).toBeLessThan(200);
+    expect(JSON.stringify(tree).length).toBeLessThan(1024 * 1024);
+  });
+});
+
+describe('v1 tree adapter', () => {
+  it('turns the v1 DOM-scan tree into a version 1 snapshot with aui ids', () => {
+    let n = 0;
+    const v1 = [
+      {
+        id: 'app', domPath: 'html>body>app', tagName: 'app',
+        customElementInfo: { name: 'app', instanceId: 'aui-1' }, customAttributesInfo: [],
+        children: [
+          { id: 'c', domPath: 'x', tagName: 'counter', customElementInfo: { name: 'counter', instanceId: 'aui-2' }, customAttributesInfo: [], children: [] },
+          { id: 'd', domPath: 'y', tagName: 'div', customElementInfo: null, customAttributesInfo: [{ name: 'tooltip' }], children: [] },
+        ],
+      },
+    ] as any;
+    const tree = adaptV1Tree(v1, () => `aui-${100 + ++n}`);
+
+    expect(tree.version).toBe(1);
+    expect(tree.apps).toEqual([
+      {
+        componentId: 'aui-1', name: 'app', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0,
+        children: [
+          { componentId: 'aui-2', name: 'counter', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] },
+          { componentId: 'aui-101', name: 'tooltip', kind: 'custom-attribute', containerless: false, inShadowRoot: false, appIndex: 0, children: [] },
+        ],
+      },
+    ]);
+  });
+});

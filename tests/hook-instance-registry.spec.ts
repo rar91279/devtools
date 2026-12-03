@@ -83,6 +83,26 @@ describe('hook instance registry', () => {
     expect(hooks.getComponentByKey(idA)).toBeNull();
   });
 
+  it('does not resolve instanceIds of deactivated controllers', () => {
+    const a = makeV2Component('my-item', { label: 'one' });
+    a.controller.isActive = true;
+    const id = hooks.getCustomElementInfo(a.el, false).customElementInfo.instanceId;
+    a.controller.isActive = false;
+
+    expect(hooks.getComponentByKey(id)).toBeNull();
+  });
+
+  it('resolves an active containerless controller whose host is not connected', () => {
+    const a = makeV2Component('my-note', { label: 'note' });
+    a.controller.isActive = true;
+    a.controller.definition.containerless = true;
+    const id = hooks.getCustomElementInfo(a.el, false).customElementInfo.instanceId;
+    a.el.remove();
+
+    const resolved = hooks.getComponentByKey(id);
+    expect(resolved.properties.find((p: any) => p.name === 'label').value).toBe('note');
+  });
+
   it('evaluates expressions against the exact instance', () => {
     makeV2Component('my-item', { label: 'one' });
     const b = makeV2Component('my-item', { label: 'two' });
