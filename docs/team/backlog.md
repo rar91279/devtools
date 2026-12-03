@@ -101,3 +101,12 @@ from and why it was not done in that iteration.
   Components, and closing and reopening the panel while recording catches up
   the missed rows. Reason: needs a person driving a real DevTools window; the
   e2e suite covers the same paths against extension pages.
+
+## router-tab
+
+- **Manual check in real Chrome DevTools** (task 8.3). Load `dist` unpacked,
+  open the fixture and the Aurelia panel's Router tab, navigate in the page
+  and through the "Navigate to path" input, and confirm the Timeline
+  Navigation layer shows `navigation-*` rows. Reason: needs a person driving
+  a real DevTools window; the e2e suite covers the same paths through the
+  panel bridge.

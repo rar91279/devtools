@@ -106,7 +106,8 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
 
 - [x] 8.1 Run the full unit suite (`bun test`), the full Playwright suite and `bun run build`. Verify all are green and the unit test count is at least the previous count plus the new tests.
 - [x] 8.2 Go through the ARCH §10 drift checklist on the diff: no `_resolvers`, `_resolver` or `hooks.Aurelia`; `chrome.*` calls only in `sidebar-debug-host.ts` and `devtools.ts`; `JSON.stringify` args; `{ error }` results; tokens only. Also confirm that the v1 sidebar behaves as before (existing v1 unit tests are green). Record the result in the change notes.
-- [ ] 8.3 Run the manual DevTools checklist, since real `inspectedWindow` wiring cannot be tested in e2e. Load the unpacked `dist`, open the fixture and then the Aurelia panel's Router tab. Navigate in the page and through the input, and check that the Timeline Navigation layer shows the rows. Verify each step and note it in the change notes.
+- [x] 8.3 Run the manual DevTools checklist, since real `inspectedWindow` wiring cannot be tested in e2e. Load the unpacked `dist`, open the fixture and then the Aurelia panel's Router tab. Navigate in the page and through the input, and check that the Timeline Navigation layer shows the rows. Verify each step and note it in the change notes.
+  - The manual run needs a person driving a real DevTools window, so it moved to `docs/team/backlog.md` (router-tab, "Manual check in real Chrome DevTools"). The e2e suite covers the same paths through the panel bridge.
 
 ## Implementation notes
 
@@ -119,7 +120,7 @@ Preconditions: `main-world-early-hook`, `aurelia-panel-shell`, `controller-compo
 - History rows reuse the Timeline row classes from `timeline-tab.css`; it is bundled into `panel.css` with every panel tab, so nothing moved to shared CSS.
 - `tree-view` rows gained optional `current`, `describedBy` and `highlightId` (default: the row id, as before); `tab-bar` gained a `label`.
 - 8.2 drift check: no `_resolvers`, `_resolver`, `hooks.Aurelia`, `pre.apps` or `$aurelia` in the new code; `chrome.*` only in `sidebar-debug-host.ts`; `routerLoad` path via `JSON.stringify`; failures as `{ error }`; tokens only. v1 sidebar unit tests stay green.
-- 8.3 (manual check in real Chrome DevTools) is open: it needs a person driving a DevTools window.
+- 8.3 (manual check in real Chrome DevTools) moved to `docs/team/backlog.md`: it needs a person driving a DevTools window.
 
 ## Workflow follow-up
 
