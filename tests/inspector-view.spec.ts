@@ -8,6 +8,7 @@ import { InspectorView } from '@/sidebar/components/inspector-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { defineElement } from './helpers';
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
@@ -24,6 +25,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getSlotInfo: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
+    logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     ...overrides,
   };
 }
@@ -662,6 +664,231 @@ describe('InspectorView services links (rendered)', () => {
     expect(show).toHaveBeenCalledTimes(2);
     [...appHost.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Open in Services'))!.click();
     expect(show).toHaveBeenCalledTimes(3);
+    await tearDown();
+  });
+});
+
+describe('InspectorView console references (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const counter = (): IControllerInfo => ({
+    ...ci('counter', 'counter'),
+    instanceId: 'aui-4',
+    bindables: [{ name: 'label', value: 'a', type: 'string' }],
+    properties: [{ name: 'count', value: 3, type: 'number' }],
+    overrideContext: [{ name: '$index', value: 0, type: 'context-number' }],
+    controller: { name: 'controller', key: 'controller', aliases: [], bindables: [], properties: [{ name: 'isActive', value: true, type: 'boolean' }] } as any,
+  });
+  const logHost = (overrides: Record<string, any> = {}) =>
+    stubDebugHost({
+      getComputedProperties: mock().mockResolvedValue([{ name: 'total', value: 3, type: 'number', hasGetter: true, hasSetter: false }]),
+      ...overrides,
+    });
+
+  async function render(host: ReturnType<typeof stubDebugHost>, options: { component?: IControllerInfo | null; slot?: number | null; compact?: boolean; hidden?: boolean } = {}) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ controller: true, computed: true }));
+    const announcer = new Announcer();
+    const App = class {
+      component: IControllerInfo | null = options.component === undefined ? counter() : options.component;
+      attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [{ name: 'text', value: 'hi', type: 'string' }] }];
+      slot = options.slot === undefined ? 0 : options.slot;
+      compact = options.compact ?? false;
+      hidden = options.hidden ?? false;
+    };
+    const fixture = createFixture(
+      '<div hidden.bind="hidden"><inspector-view component.bind="component" attributes.bind="attributes" console-slot.bind="slot" compact.bind="compact"></inspector-view></div>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+    );
+    await fixture.startPromise;
+    document.body.appendChild(fixture.appHost);
+    await settle();
+    return Object.assign(fixture, { announcer, app: fixture.component as InstanceType<typeof App> });
+  }
+
+  const headerButton = (root: Element) => root.querySelector<HTMLButtonElement>('.header-actions button[aria-label="Log component to console"]');
+  const hint = (root: Element) => root.querySelector('.console-ref');
+  const altKey = (code: string, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true, ...init });
+    window.dispatchEvent(event);
+    return event;
+  };
+
+  it('shows "== $auN in the Console" for the inspected component slot', async () => {
+    const { appHost, app, tearDown } = await render(logHost(), { slot: 0 });
+    expect(hint(appHost)!.textContent!.trim()).toBe('== $au0 in the Console');
+    app.slot = 2;
+    await settle();
+    expect(hint(appHost)!.textContent!.trim()).toBe('== $au2 in the Console');
+    await tearDown();
+  });
+
+  it('shows no line without a slot and neither line nor button without a component', async () => {
+    const noSlot = await render(logHost(), { slot: null });
+    expect(hint(noSlot.appHost)).toBeNull();
+    await noSlot.tearDown();
+
+    const none = await render(logHost(), { component: null });
+    expect(hint(none.appHost)).toBeNull();
+    expect(headerButton(none.appHost)).toBeNull();
+    await none.tearDown();
+  });
+
+  it('logs the whole view-model from the header button and confirms', async () => {
+    const host = logHost();
+    const { appHost, announcer, tearDown } = await render(host);
+    const button = headerButton(appHost)!;
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
+    button.click();
+    await settle();
+    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], '<counter>']]);
+    expect(announcer.message).toBe('Logged counter to console');
+    expect(headerButton(appHost)!.classList.contains('confirmed')).toBe(true);
+    await tearDown();
+  });
+
+  it('offers "Log to console" in the More actions menu', async () => {
+    const host = logHost();
+    const { appHost, tearDown } = await render(host, { compact: true });
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    const item = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Log to console')!;
+    expect(item).toBeDefined();
+    item.click();
+    await settle();
+    expect(host.logToConsole).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
+  it('makes Bindables, Properties, Repeat context and custom attributes loggable, but not Controller', async () => {
+    const host = logHost();
+    const { appHost, tearDown } = await render(host);
+    const rowLabels = [...appHost.querySelectorAll('.log-action')].map((b) => b.getAttribute('aria-label'));
+    expect(rowLabels).toEqual(expect.arrayContaining(['Log label to console', 'Log count to console', 'Log $index to console', 'Log text to console']));
+    expect(rowLabels).not.toContain('Log isActive to console');
+
+    const click = async (label: string) => {
+      appHost.querySelector<HTMLButtonElement>(`.log-action[aria-label="${label}"]`)!.click();
+      await settle();
+      return host.logToConsole.mock.calls.at(-1);
+    };
+    expect(await click('Log $index to console')).toEqual([{ kind: 'context', componentId: 'aui-4' }, ['$index'], '<counter>.$index']);
+    expect(await click('Log text to console')).toEqual([{ kind: 'component', componentId: 'aui-9' }, ['text'], '<tooltip>.text']);
+    await tearDown();
+  });
+
+  it('logs a Computed row by its name', async () => {
+    const host = logHost();
+    const { appHost, tearDown } = await render(host);
+    const button = appHost.querySelector<HTMLButtonElement>('.computed-row .log-action')!;
+    expect(button.getAttribute('aria-label')).toBe('Log total to console');
+    expect(button.getAttribute('tabindex')).toBe('-1');
+    button.click();
+    await settle();
+    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['total'], '<counter>.total']]);
+    await tearDown();
+  });
+
+  describe('Alt+L', () => {
+    it('logs the component with focus outside a row', async () => {
+      const host = logHost();
+      const { tearDown } = await render(host);
+      (document.activeElement as HTMLElement | null)?.blur();
+      expect(altKey('KeyL').defaultPrevented).toBe(true);
+      await settle();
+      expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], '<counter>']]);
+      await tearDown();
+    });
+
+    it('does not log a second time when a row has focus', async () => {
+      const host = logHost();
+      const { appHost, tearDown } = await render(host);
+      appHost.querySelector<HTMLElement>('.property-row')!.focus();
+      altKey('KeyL');
+      await settle();
+      expect(host.logToConsole).toHaveBeenCalledTimes(1);
+      expect(host.logToConsole.mock.calls[0][1]).toEqual(['label']);
+      await tearDown();
+    });
+
+    it.each(['input', 'textarea', 'contenteditable'])('does nothing with focus in %s', async (kind) => {
+      const host = logHost();
+      const { appHost, tearDown } = await render(host);
+      const field = kind === 'contenteditable' ? Object.assign(document.createElement('div'), { contentEditable: 'true', tabIndex: 0 }) : document.createElement(kind);
+      appHost.appendChild(field);
+      (field as HTMLElement).focus();
+      expect(altKey('KeyL').defaultPrevented).toBe(false);
+      await settle();
+      expect(host.logToConsole).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('does nothing and announces nothing without a component', async () => {
+      const host = logHost();
+      const { announcer, tearDown } = await render(host, { component: null });
+      altKey('KeyL');
+      await settle();
+      expect(host.logToConsole).not.toHaveBeenCalled();
+      expect(announcer.message).toBe('');
+      await tearDown();
+    });
+
+    it('ignores Ctrl, Meta and Shift combinations', async () => {
+      const host = logHost();
+      const { tearDown } = await render(host);
+      altKey('KeyL', { ctrlKey: true });
+      altKey('KeyL', { shiftKey: true });
+      altKey('KeyL', { metaKey: true });
+      await settle();
+      expect(host.logToConsole).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('does nothing inside a hidden tab until it is shown again', async () => {
+      const host = logHost();
+      const { app, announcer, tearDown } = await render(host, { hidden: true });
+      (document.activeElement as HTMLElement | null)?.blur();
+      altKey('KeyL');
+      altKey('KeyE');
+      altKey('KeyO');
+      await settle();
+      expect(host.logToConsole).not.toHaveBeenCalled();
+      expect(host.revealInElements).not.toHaveBeenCalled();
+      expect(host.openInSources).not.toHaveBeenCalled();
+      expect(announcer.message).toBe('');
+
+      app.hidden = false;
+      await settle();
+      altKey('KeyL');
+      await settle();
+      expect(host.logToConsole).toHaveBeenCalledTimes(1);
+      await tearDown();
+    });
+  });
+
+  it('shows the detached notice when the component is gone', async () => {
+    const host = logHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
+    const { appHost, tearDown } = await render(host);
+    headerButton(appHost)!.click();
+    await settle();
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
+    await tearDown();
+  });
+
+  it('shows the detached notice when a row reports it', async () => {
+    const host = logHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
+    const { appHost, tearDown } = await render(host);
+    appHost.querySelector<HTMLButtonElement>('.log-action[aria-label="Log count to console"]')!.click();
+    await settle();
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
     await tearDown();
   });
 });

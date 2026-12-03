@@ -353,6 +353,15 @@ describe('SidebarApp', () => {
       expect(app.consoleSlots).toEqual({ 'aui-4': 0, 'aui-3': 2 });
     });
 
+    it('exposes the selected component slot for the inspector header', async () => {
+      debugHost.selectConsoleReference.mockResolvedValue(['aui-4', 'aui-3', null, null, null]);
+      pick('aui-3');
+      await flush();
+      expect(app.selectedConsoleSlot).toBe(1);
+      app.clearSelection();
+      expect(app.selectedConsoleSlot).toBeNull();
+    });
+
     it('refreshes the slots from the page', async () => {
       debugHost.getConsoleReferences.mockResolvedValue(['aui-7', 'aui-3', null, null, null]);
       await app.refreshConsoleSlots();
