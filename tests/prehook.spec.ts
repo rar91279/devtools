@@ -11,7 +11,7 @@ let postSpy: Mock<any>;
 
 const hook = () => w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
 const loadPrehook = () => importFresh('@/prehook/prehook.ts');
-const posted = () => postSpy.mock.calls.map(([data]) => data).filter((d) => d?.source === 'aurelia-devtools-prehook');
+const posted = () => postSpy.mock.calls.map(([data]: any[]) => data).filter((d) => d?.source === 'aurelia-devtools-prehook');
 const postedTypes = () => posted().map((d) => d.type);
 
 function startApp(aurelia: unknown = { container: {} }, tag = 'my-app') {

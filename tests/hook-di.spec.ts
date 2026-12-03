@@ -115,7 +115,7 @@ describe('enhanced DI unavailable reason', () => {
 
   it('has no reason when the registration map is found', () => {
     mountV2('my-app', fakeContainer([[IEventAggregator, {}]]));
-    const di = hooks.getEnhancedDISnapshot('my-app');
+    const di = hooks.getEnhancedDISnapshot('my-app') as any;
     expect(di.unavailableReason).toBeUndefined();
     expect(di.dependencies).toEqual([]);
     expect(di.containerHierarchy.current.registrationCount).toBeGreaterThan(0);
@@ -124,14 +124,14 @@ describe('enhanced DI unavailable reason', () => {
 
   it('reports build when no registration map exists', () => {
     mountV2('my-app', { parent: null, get: () => undefined });
-    expect(hooks.getEnhancedDISnapshot('my-app').unavailableReason).toBe('build');
+    expect((hooks.getEnhancedDISnapshot('my-app') as any).unavailableReason).toBe('build');
   });
 
   it('reports v1 for an Aurelia 1 controller', () => {
     const el = document.createElement('div');
     (el as any).au = { controller: { behavior: { elementName: 'v1-thing' }, viewModel: {} } };
     document.body.appendChild(el);
-    expect(hooks.getEnhancedDISnapshot('v1-thing').unavailableReason).toBe('v1');
+    expect((hooks.getEnhancedDISnapshot('v1-thing') as any).unavailableReason).toBe('v1');
   });
 
   it('returns an error object when reading throws', () => {

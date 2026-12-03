@@ -196,7 +196,7 @@ describe('PropertyList view model', () => {
     await Promise.resolve();
 
     expect(debugHost.getExpandedValue).toHaveBeenCalledWith(12);
-    expect(property.expandedValue).toBe(expanded);
+    expect(property.expandedValue).toBe(expanded as any);
     expect(property.isExpanded).toBe(true);
   });
 

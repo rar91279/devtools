@@ -49,7 +49,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('SidebarApp', () => {
   let app: any;
-  let debugHost: ReturnType<typeof stubSidebarDebugHost>;
+  let debugHost: ReturnType<typeof stubSidebarDebugHost> & Record<string, any>;
 
   beforeEach(() => {
     localStorage.clear();
