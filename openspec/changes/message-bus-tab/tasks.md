@@ -60,7 +60,7 @@ Test-first: in each group, write the failing test that encodes the user-facing r
 ## 13. Docs and integration
 
 - [x] 13.1 Add a "Messaging" section to `docs/user-guide.md` (groups, disposed rows, growth badge sentence from the spec, shortcuts, root-container-only and Aurelia 2 only) and list the feature in `README.md`; verify: the documented shortcuts match `aria-keyshortcuts` in the tab.
-- [ ] 13.2 Full gate: `bun test`, `bun run lint`, `bun run build`, full Playwright suite green; verify: all four commands pass.
+- [x] 13.2 Full gate: `bun test`, `bun run lint`, `bun run build`, full Playwright suite green; verify: all four commands pass.
 - [ ] 13.3 Manual check in real Chrome: muted rows readable in light and dark themes; Open in Sources on an arrow subscriber lands on the arrow; record the result in the change's commit message or `docs/team/backlog.md`.
 
 ## Workflow follow-up
