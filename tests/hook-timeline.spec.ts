@@ -1,6 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { createTimeline, TimelineDeps } from '@/hook/timeline';
 import { protoOf } from '@/hook/di';
+import { createPerformanceTrack } from '@/hook/performance-track';
 import type { TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
 
 const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
@@ -44,7 +45,7 @@ function classes() {
   return { ListenerBinding, EventAggregator, Controller };
 }
 
-function setup(options: { version?: 1 | 2; noBinding?: boolean } = {}) {
+function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean } = {}) {
   const { ListenerBinding, EventAggregator, Controller } = classes();
   const ea = new EventAggregator();
   const root = new Controller('customElement', 'app');
@@ -57,7 +58,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean } = {}) {
   const ids = new Map<unknown, string>([[root, 'aui-1'], [counter, 'aui-2']]);
   const v2 = { aurelia: { root: { controller: root } }, container: { IEventAggregator: ea }, host: null, version: 2 as const };
   const v1 = { aurelia: null, container: null, host: null, version: 1 as const };
-  const records: any[] = options.version === 1 ? [v1] : [v2];
+  const records: any[] = options.noApps ? [] : options.version === 1 ? [v1] : [v2];
   let clock = 1000;
   const history = {
     pushState: mock((_s: unknown, _t: string, url: string) => {
@@ -66,6 +67,8 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean } = {}) {
     replaceState: mock(() => undefined),
   };
   const win: any = { history, location: { href: 'http://x/' }, addEventListener: mock() };
+  const perf = { measure: mock((_name: string, _options?: any) => undefined as any), clearMeasures: mock((_name?: string) => undefined), now: () => clock };
+  const track = createPerformanceTrack({ perf });
   const deps: TimelineDeps = {
     getAppRecords: () => records,
     walkControllers: function* () {
@@ -79,10 +82,12 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean } = {}) {
     getByName: (container: any, name: string) => container?.[name],
     now: mock(() => clock),
     win,
+    track,
   };
   const timeline = createTimeline(deps);
   return {
-    timeline, deps, records, v1, v2, ea, root, counter, binding, button, controllers, ids, win,
+    timeline, deps, records, v1, v2, ea, root, counter, binding, button, controllers, ids, win, perf, track,
+    measures: () => perf.measure.mock.calls.map(([name, options]: any[]) => ({ name, start: options.start, end: options.end, ...options.detail.devtools })),
     ListenerBinding, EventAggregator, Controller,
     tick: (ms: number) => (clock += ms),
     rows: () => (timeline.get() as TimelineSnapshot).rows,
@@ -476,5 +481,244 @@ describe('timeline recorder: click.dispatch', () => {
     s.timeline.onTreeChanged();
     dispatch.handleEvent(click());
     expect(s.rows().map((r) => r.componentName)).toEqual(['store-panel']);
+  });
+});
+
+describe('performance track: contract and gating', () => {
+  it('reads and sets the flag with the page version', () => {
+    const s = setup();
+    expect(s.timeline.configurePerformanceTrack()).toEqual({ enabled: false, version: 2 });
+    expect(s.timeline.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: 2 });
+    expect(s.timeline.configurePerformanceTrack()).toEqual({ enabled: true, version: 2 });
+  });
+
+  it('never measures through 1,000 calls of each wrapper with both switches off', () => {
+    const s = setup();
+    s.record();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.timeline.configurePerformanceTrack({ enabled: false });
+    s.timeline.configure({ recording: false });
+    s.perf.measure.mockClear();
+    s.ea.subscribe('c', () => undefined);
+    const boom = new Error('boom');
+    for (let i = 0; i < 1000; i++) {
+      s.binding.handler = () => i;
+      expect(s.binding.handleEvent(click(s.button))).toBe(i);
+      expect(s.ea.publish('c', i)).toBe('published');
+      expect(s.ea.publish('au:router:navigation-start', { id: i })).toBe('published');
+      s.counter.result = i;
+      expect(s.counter.activate()).toBe(i);
+      expect(s.counter.deactivate()).toBe(i);
+    }
+    s.binding.handler = () => {
+      throw boom;
+    };
+    expect(() => s.binding.handleEvent(click(s.button))).toThrow(boom);
+    expect(s.perf.measure).not.toHaveBeenCalled();
+    expect(s.perf.clearMeasures).not.toHaveBeenCalled();
+    expect(s.rows()).toHaveLength(0);
+  });
+
+  it('measures without a Timeline row when only the track is on', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.binding.handleEvent(click(s.button));
+    expect(s.measures().map((m) => m.track)).toEqual(['Events']);
+    expect(s.rows()).toHaveLength(0);
+    expect(s.timeline.configure()).toMatchObject({ recording: false });
+  });
+
+  it('adds a Timeline row without a measure when only recording is on', () => {
+    const s = setup();
+    s.record();
+    s.binding.handleEvent(click(s.button));
+    expect(s.rows()).toHaveLength(1);
+    expect(s.perf.measure).not.toHaveBeenCalled();
+    expect(s.timeline.configurePerformanceTrack()).toMatchObject({ enabled: false });
+  });
+
+  it('applies a flag set before any app exists once an app starts', () => {
+    const s = setup({ noApps: true });
+    expect(s.timeline.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: null });
+    s.records.push(s.v2);
+    s.timeline.onTreeChanged();
+    s.binding.handleEvent(click(s.button));
+    expect(s.measures().map((m) => m.track)).toEqual(['Events']);
+  });
+});
+
+describe('performance track: events', () => {
+  it('emits a labelled Events entry for a listener and a click.dispatch binding', () => {
+    const s = setup();
+    class StateDispatchBinding {
+      constructor(public J: any, public ast: any = { name: 'dispatch' }) {}
+      handleEvent(_event: any) {
+        return 'dispatched';
+      }
+    }
+    const storeButton = document.createElement('button');
+    storeButton.className = 'store-add-btn';
+    const panel = new s.Controller('customElement', 'store-panel', s.root);
+    const dispatch = new StateDispatchBinding(storeButton);
+    panel.bindings = [dispatch];
+    s.controllers.push(panel);
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.binding.handleEvent(click(s.button));
+    dispatch.handleEvent({ ...click(storeButton), currentTarget: storeButton });
+    expect(s.measures()).toEqual([
+      expect.objectContaining({
+        name: 'click → increment($event)',
+        dataType: 'track-entry',
+        trackGroup: 'Aurelia',
+        track: 'Events',
+        color: 'primary',
+        tooltipText: 'click on button.increment',
+        properties: [['target', 'button.increment'], ['handler', 'increment($event)'], ['component', 'counter']],
+      }),
+      expect.objectContaining({
+        name: 'click → dispatch($event)',
+        properties: [['target', 'button.store-add-btn'], ['handler', 'dispatch($event)'], ['component', 'store-panel']],
+      }),
+    ]);
+  });
+
+  it('spans the handler call', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.binding.handler = () => s.tick(7);
+    s.binding.handleEvent(click(s.button));
+    const [m] = s.measures();
+    expect(m.end - m.start).toBe(7);
+  });
+
+  it('still emits an entry for a throwing handler and rethrows the same error', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    const boom = new Error('boom');
+    s.binding.handler = () => {
+      throw boom;
+    };
+    expect(() => s.binding.handleEvent(click(s.button))).toThrow(boom);
+    expect(s.measures().map((m) => m.name)).toEqual(['click → increment($event)']);
+  });
+});
+
+describe('performance track: components', () => {
+  it('emits activate and deactivate entries with their colours and properties', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.counter.activate();
+    s.counter.deactivate();
+    expect(s.measures()).toEqual([
+      expect.objectContaining({
+        name: 'counter activate',
+        track: 'Components',
+        color: 'primary-dark',
+        properties: [['component', 'counter'], ['hook', 'activate'], ['id', 'aui-2'], ['parent', 'app']],
+      }),
+      expect.objectContaining({ name: 'counter deactivate', track: 'Components', color: 'primary-light' }),
+    ]);
+  });
+
+  it('nests a child inside a parent whose promise settles later', async () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    let settle!: () => void;
+    const promise = new Promise<void>((res) => (settle = res));
+    s.root.result = promise;
+    s.root.activate();
+    s.tick(2);
+    s.counter.activate();
+    s.tick(5);
+    settle();
+    await promise;
+    await Promise.resolve();
+    const child = s.measures().find((m) => m.name === 'counter activate')!;
+    const parent = s.measures().find((m) => m.name === 'app activate')!;
+    expect(child.start).toBeGreaterThanOrEqual(parent.start);
+    expect(child.end).toBeLessThanOrEqual(parent.end);
+    expect(parent.end - parent.start).toBe(7);
+  });
+
+  it('skips synthetic and custom-attribute controllers', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    new s.Controller('synthetic', '').activate();
+    new s.Controller('customAttribute', 'focus').activate();
+    expect(s.perf.measure).not.toHaveBeenCalled();
+  });
+});
+
+describe('performance track: router and messages', () => {
+  it('spans a navigation from start to end with the path', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: { toString: () => 'about' }, trigger: 'api' });
+    s.tick(12);
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: { toString: () => 'about' }, trigger: 'api' });
+    expect(s.measures()).toEqual([
+      expect.objectContaining({
+        name: '/about',
+        track: 'Router',
+        color: 'secondary',
+        start: 1000,
+        end: 1012,
+        properties: [['trigger', 'api'], ['instructions', 'about'], ['result', 'end']],
+      }),
+    ]);
+  });
+
+  it('marks errored and cancelled navigations', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: 'users/fail' });
+    s.ea.publish('au:router:navigation-error', { id: 1, error: new Error('no route') });
+    s.ea.publish('au:router:navigation-start', { id: 2, instructions: '/home' });
+    s.ea.publish('au:router:navigation-cancel', { id: 2 });
+    expect(s.measures().map((m) => [m.name, m.color])).toEqual([['/users/fail ✕', 'error'], ['/home ✕', 'error']]);
+  });
+
+  it('keeps at most 20 pending navigations', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    for (let id = 1; id <= 25; id++) s.ea.publish('au:router:navigation-start', { id, instructions: `p${id}` });
+    for (let id = 1; id <= 25; id++) s.ea.publish('au:router:navigation-end', { id });
+    expect(s.measures().map((m) => m.name)).toEqual(Array.from({ length: 20 }, (_, i) => `/p${i + 6}`));
+  });
+
+  it('emits a zero-width Messages entry with the subscriber count and no payload', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.ea.subscribe('counter:changed', () => undefined);
+    s.ea.publish('counter:changed', { value: 5 });
+    const [m] = s.measures();
+    expect(m).toMatchObject({
+      name: 'counter:changed',
+      track: 'Messages',
+      color: 'tertiary-light',
+      tooltipText: 'publish counter:changed',
+      properties: [['channel', 'counter:changed'], ['subscribers', '1']],
+    });
+    expect(m.start).toBe(m.end);
+    expect(JSON.stringify(s.perf.measure.mock.calls)).not.toMatch(/\b5\b/);
+  });
+
+  it('labels a class message by its class name', () => {
+    const s = setup();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    class UserSaved {}
+    s.ea.publish(new UserSaved());
+    expect(s.measures().map((m) => m.name)).toEqual(['UserSaved']);
+  });
+});
+
+describe('performance track: Aurelia 1', () => {
+  it('emits only a zero-width Router entry for pushState', () => {
+    const s = setup({ version: 1 });
+    expect(s.timeline.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: 1 });
+    s.win.history.pushState({}, '', '/about');
+    expect(s.measures()).toEqual([expect.objectContaining({ name: '/about', track: 'Router', color: 'secondary' })]);
+    expect(s.measures()[0].start).toBe(s.measures()[0].end);
+    expect(s.rows()).toHaveLength(0);
   });
 });

@@ -68,6 +68,59 @@ describe('timeline router channels', () => {
   });
 });
 
+describe('performance track on the hook', () => {
+  function v2App() {
+    class EventAggregator {
+      eventLookup: Record<string, unknown[]> = {};
+      publish(_channel: string, _msg: unknown) {}
+    }
+    const ea = new EventAggregator();
+    const IContainer = { friendlyName: 'IContainer' };
+    const IEventAggregator = { friendlyName: 'IEventAggregator' };
+    const map = new Map<unknown, any>([
+      [IContainer, { $isResolver: true }],
+      [IEventAggregator, { $isResolver: true, _state: ea }],
+    ]);
+    const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
+    const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };
+    return { ea, app: { aurelia: { container, root }, host: null, startedAt: 1 } };
+  }
+
+  it('exposes configurePerformanceTrack and round-trips the flag', async () => {
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [v2App().app], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    expect(hook.configurePerformanceTrack()).toEqual({ enabled: false, version: 2 });
+    expect(hook.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: 2 });
+    expect(hook.configurePerformanceTrack()).toEqual({ enabled: true, version: 2 });
+    expect(hook.configurePerformanceTrack({ enabled: false })).toEqual({ enabled: false, version: 2 });
+  });
+
+  it('applies a flag set before the app starts once au-started fires', async () => {
+    const pre = prehook();
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = pre;
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    expect(hook.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: null });
+    const { ea, app } = v2App();
+    pre.apps.push(app);
+    pre.version = 2;
+    document.dispatchEvent(new CustomEvent('au-started', { bubbles: true }));
+    const names: string[] = [];
+    const observed = performance.measure;
+    (performance as any).measure = (name: string, options: unknown) => {
+      names.push(name);
+      return observed.call(performance, name, options as any);
+    };
+    try {
+      ea.publish('counter:changed', { value: 1 });
+    } finally {
+      (performance as any).measure = observed;
+    }
+    expect(names).toEqual(['counter:changed']);
+  });
+});
+
 describe('getAppRecords', () => {
   it('returns pre-hook v2 apps with their root container', () => {
     const container = { id: 'root' };

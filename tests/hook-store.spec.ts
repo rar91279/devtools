@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, spyOn, mock } from 'bun:test';
 import { createStoreInspector, timelineBufferSize, type StoreDeps } from '@/hook/store';
 import { createTimeline } from '@/hook/timeline';
+import { createPerformanceTrack } from '@/hook/performance-track';
 import { importFresh } from './helpers';
 import type { StoreActionRecord, StoreSnapshot } from '@/shared/types';
 
@@ -102,6 +103,8 @@ function setup(options: Setup = {}) {
   if (shim) w.__REDUX_DEVTOOLS_EXTENSION__ = shim.shim;
   let clock = 1000;
   const emit = mock();
+  const perf = { measure: mock((_name: string, _options?: any) => undefined as any), clearMeasures: mock((_name?: string) => undefined), now: () => clock };
+  const track = createPerformanceTrack({ perf });
   const deps: StoreDeps = {
     getAppRecords: () => records,
     getByName: mock((c: any, name: string) => c?.[name]),
@@ -111,10 +114,11 @@ function setup(options: Setup = {}) {
     pre: shim?.pre ?? null,
     win: w,
     now: () => (clock += 10),
+    track,
   };
   const inspector = createStoreInspector(deps);
   const snapshot = (name?: string) => inspector.getStoreSnapshot(name) as StoreSnapshot;
-  return { inspector, deps, stores, store: stores.default, shim, emit, snapshot, records, container };
+  return { inspector, deps, stores, store: stores.default, shim, emit, snapshot, records, container, perf, track };
 }
 
 const types = (snap: StoreSnapshot) => snap.actions.map((a) => (a.action as any).type);
@@ -536,5 +540,64 @@ describe('store console log root', () => {
     const { store, inspector } = setup();
 
     expect((inspector.storeRoot('default') as { root: unknown }).root).toBe(store.getState());
+  });
+});
+
+describe('performance track: store dispatch', () => {
+  const measures = (perf: any) =>
+    perf.measure.mock.calls.map(([name, options]: [string, any]) => ({ name, start: options.start, end: options.end, ...options.detail.devtools }));
+
+  it('emits a Store entry for a sync dispatch with the store name and action type only', () => {
+    const s = setup();
+    s.inspector.attachAll();
+    s.track.on = true;
+    s.store.dispatch({ type: 'increment', secret: 'payload' });
+    expect(measures(s.perf)).toEqual([
+      expect.objectContaining({
+        name: 'increment',
+        track: 'Store',
+        color: 'tertiary',
+        tooltipText: 'dispatch increment',
+        properties: [['store', 'default'], ['action', 'increment']],
+      }),
+    ]);
+    expect(JSON.stringify(s.perf.measure.mock.calls)).not.toMatch(/payload|count/);
+    expect(s.store.getState().count).toBe(1);
+  });
+
+  it('ends an async dispatch when its promise settles', async () => {
+    const s = setup();
+    let settle!: () => void;
+    const promise = new Promise<void>((res) => (settle = res));
+    (s.store as any).dispatch = (_action: unknown) => promise;
+    s.inspector.attachAll();
+    s.track.on = true;
+    const start = s.track.now();
+    expect((s.store as any).dispatch({ type: 'increment' })).toBe(promise);
+    expect(s.perf.measure).not.toHaveBeenCalled();
+    s.deps.now!();
+    settle();
+    await promise;
+    await Promise.resolve();
+    const [m] = measures(s.perf);
+    expect(m).toMatchObject({ name: 'increment', track: 'Store', start });
+    expect(m.end).toBeGreaterThan(start);
+  });
+
+  it('measures nothing while the flag is off', () => {
+    const s = setup();
+    s.inspector.attachAll();
+    s.store.dispatch({ type: 'increment' });
+    expect(s.perf.measure).not.toHaveBeenCalled();
+    expect(s.store.getState().count).toBe(1);
+  });
+
+  it('attaches every store once through attachAll', () => {
+    const s = setup();
+    s.inspector.attachAll();
+    s.inspector.attachAll();
+    s.track.on = true;
+    s.store.dispatch({ type: 'increment' });
+    expect(s.perf.measure).toHaveBeenCalledTimes(1);
   });
 });
