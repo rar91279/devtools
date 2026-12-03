@@ -178,3 +178,122 @@ test.describe('Services tab', () => {
     await panel.close();
   });
 });
+
+async function bridgeComponentSelection(panel: Page) {
+  await panel.evaluate(() => {
+    const w = window as any;
+    w.__vm.debugHost.getEnhancedDISnapshot = (key: string) => w.__hookCall('getEnhancedDISnapshot', [key]);
+    w.__vm.debugHost.selectComponentByKey = async (key: string) => {
+      const info = await w.__hookCall('getComponentByKey', [key]);
+      w.__vm.onElementPicked({ customElementInfo: info, customAttributesInfo: [] });
+    };
+  });
+}
+
+test.describe('Services tab acceptance details', () => {
+  const header = (panel: Page) => servicesTab(panel).locator('.services-header');
+  const filter = (panel: Page) => servicesTab(panel).getByRole('searchbox', { name: 'Filter services' });
+  const liveRegion = (panel: Page) => panel.locator('panel-app [role="status"][aria-live="polite"]').first();
+
+  test('the component container lists its app registration with the default filters', async ({ context, extensionId }) => {
+    const { app, panel, names } = await openServices(context, extensionId);
+    await containerItem(panel, 'service-scope').click();
+    await expect(list(panel)).toHaveAttribute('aria-label', 'Registrations in service-scope');
+    await expect(option(panel, names.ScopedCounter)).toHaveAttribute('aria-label', new RegExp(`^${names.ScopedCounter}, singleton, app`));
+    await servicesTab(panel).getByRole('button', { name: 'Refresh services' }).click();
+    await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
+    await app.close();
+    await panel.close();
+  });
+
+  test('Resources chip, text filter, no-match and all-off messages', async ({ context, extensionId }) => {
+    const { app, panel, names } = await openServices(context, extensionId);
+    const resourceOption = list(panel).locator('[role="option"][aria-label^="au:resource:custom-element:counter,"]');
+    await expect(option(panel, names.AuthService)).toHaveCount(1);
+    await expect(resourceOption).toHaveCount(0);
+    const resources = chips(panel).getByRole('button', { name: 'Resources' });
+    await resources.click();
+    await expect(resources).toHaveAttribute('aria-pressed', 'true');
+    await expect(resourceOption).toHaveAttribute('aria-label', /, resource(, |$)/);
+    await expect(option(panel, names.AuthService)).toHaveCount(1);
+    await resources.click();
+
+    await filter(panel).fill(names.AuthService.toLowerCase());
+    await expect(list(panel).getByRole('option')).toHaveCount(1);
+    await expect(header(panel)).toHaveText(/1 of \d+$/);
+    await filter(panel).fill('zzz-no-such-service');
+    await expect(servicesTab(panel)).toContainText('No services match "zzz-no-such-service".');
+    await filter(panel).press('Escape');
+    await expect(filter(panel)).toHaveValue('');
+    await expect(option(panel, names.ApiClient)).toHaveCount(1);
+
+    await chips(panel).getByRole('button', { name: 'App' }).click();
+    await expect(servicesTab(panel)).toContainText('All categories are filtered out. Turn on App, Framework or Resources.');
+    await chips(panel).getByRole('button', { name: 'App' }).click();
+    await app.close();
+    await panel.close();
+  });
+
+  test('transient detail has no State section', async ({ context, extensionId }) => {
+    const { app, panel, names } = await openServices(context, extensionId);
+    await option(panel, names.ApiClient).click();
+    await expect(servicesTab(panel).locator('.services-detail')).toContainText('A new instance is created on every resolve.');
+    await expect(servicesTab(panel).getByRole('region', { name: 'State', exact: true })).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
+  test('instantiation is announced and State edits reach the page instance', async ({ context, extensionId }) => {
+    const { app, panel, names } = await openServices(context, extensionId);
+    await option(panel, names.AuthService).click();
+    await clickInPage(app, '.login-btn');
+    await expect(liveRegion(panel)).toHaveText(`${names.AuthService} instantiated`, { timeout: 3000 });
+
+    const state = servicesTab(panel).getByRole('region', { name: 'State', exact: true });
+    const loggedIn = state.locator('.property-row', { has: panel.locator('.property-name', { hasText: /^loggedIn$/ }) });
+    await loggedIn.locator('.property-value').dblclick();
+    const editor = state.getByRole('textbox', { name: 'Edit loggedIn' });
+    await editor.fill('false');
+    await editor.press('Enter');
+    await expect.poll(async () => {
+      const props = await hookCall<Array<{ name: string; value: unknown }>>(app, 'getServiceState', 'root:0', names.AuthService);
+      return props.find((p) => p.name === 'loggedIn')?.value;
+    }).toBe(false);
+    await expect(loggedIn.locator('.property-value')).toHaveText('false');
+    await app.close();
+    await panel.close();
+  });
+
+  test('Show container on a component without own registrations falls back to the root', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
+    await bridgeComponentSelection(panel);
+    await panel.locator('#panel-components [role="treeitem"][aria-label^="counter"]').first().click();
+    await panel.locator('#panel-components').getByRole('button', { name: 'Show container' }).click();
+    await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
+    await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
+    await expect(liveRegion(panel)).toHaveText('counter has no own registrations, showing Root container');
+    await app.close();
+    await panel.close();
+  });
+
+  test('inspector DI rows show lifetime and origin and link to Services', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
+    const names = await fixtureNames(app);
+    await bridgeComponentSelection(panel);
+    const components = panel.locator('#panel-components');
+    await components.locator('[role="treeitem"][aria-label^="app"]').first().click();
+    const deps = components.locator('[data-section="dependencies"]');
+    if ((await deps.getAttribute('aria-expanded')) !== 'true') await deps.click();
+    const toggle = components.getByRole('button', { name: /Available services/ });
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const auth = components.getByRole('list', { name: 'Available services' }).locator(`[role="listitem"][aria-label^="${names.AuthService},"]`);
+    await expect(auth).toHaveAttribute('aria-label', `${names.AuthService}, singleton, app, not instantiated`);
+    await expect(auth.locator('.service-lifetime')).toHaveText('singleton');
+    await expect(auth.locator('.service-origin')).toHaveText('app');
+    await components.getByRole('button', { name: 'Open in Services' }).click();
+    await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
+    await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
+    await app.close();
+    await panel.close();
+  });
+});
