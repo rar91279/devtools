@@ -81,7 +81,7 @@
   - [ ] Add contribution guidelines
   - [ ] Create development setup guide
   - [ ] Document extension APIs and interfaces
-  - [ ] Add troubleshooting guide
+  - [X] Add troubleshooting guide (see docs/user-guide.md)
 
 - [ ] **Developer Tools**
   - [ ] Set up proper debugging configurations
