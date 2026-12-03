@@ -732,6 +732,53 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('messaging', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+    const hostile = '"); alert(1); ("';
+
+    it('getMessagingSnapshot calls the hook inside try', async () => {
+      const snapshot = { apps: [] };
+      ChromeTest.setEvalToReturn([{ result: snapshot }]);
+      expect(await host.getMessagingSnapshot()).toEqual(snapshot);
+      expect(lastCode()).toContain('hook.getMessagingSnapshot()');
+      expect(lastCode()).toContain('try');
+    });
+
+    it('getMessagingListeners and dispatchSignal embed arguments as JSON only', async () => {
+      ChromeTest.setEvalToReturn([{ result: { opaque: false, rows: [] } }]);
+      expect(await host.getMessagingListeners(1, 'channel', hostile)).toEqual({ opaque: false, rows: [] });
+      expect(lastCode()).toContain(`hook.getMessagingListeners(1, "channel", ${JSON.stringify(hostile)})`);
+      ChromeTest.setEvalToReturn([{ result: { ok: true } }]);
+      expect(await host.dispatchSignal(0, hostile)).toEqual({ ok: true });
+      expect(lastCode()).toContain(`hook.dispatchSignal(0, ${JSON.stringify(hostile)})`);
+    });
+
+    it.each(['getMessagingSnapshot', 'getMessagingListeners', 'dispatchSignal'])('%s returns the typed error', async (method) => {
+      ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
+      expect(await host[method](0, 'signal', 'x')).toEqual({ error: 'boom' });
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host[method](0, 'signal', 'x')).toEqual({ error: 'DevTools hook not available' });
+    });
+
+    it('openMessagingSource inspects getMessagingSource with JSON arguments', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openMessagingSource(0, 'channel', hostile, 2)).toBe(true);
+      expect(lastCode()).toContain(`getMessagingSource(0, "channel", ${JSON.stringify(hostile)}, 2)`);
+      expect(lastCode()).toContain('inspect(');
+      expect(lastCode()).toContain('try');
+    });
+
+    it('openMessagingSource passes false and { error } through', async () => {
+      ChromeTest.setEvalToReturn([{ result: false }]);
+      expect(await host.openMessagingSource(0, 'channel', 'au:router:navigation-end', 0)).toBe(false);
+      ChromeTest.setEvalToReturn([{ result: { error: 'gone' } }]);
+      expect(await host.openMessagingSource(0, 'channel', 'x', 9)).toEqual({ error: 'gone' });
+    });
+  });
+
   describe('store', () => {
     const lastCode = () => {
       const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;

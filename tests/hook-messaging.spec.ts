@@ -1,0 +1,284 @@
+import { describe, it, expect, mock } from 'bun:test';
+import { getByName } from '@/hook/di';
+import { walkControllers } from '@/hook/tree';
+import { createBindingOwners } from '@/hook/binding-owners';
+import { createConsoleRefs } from '@/hook/console-refs';
+import { dispatchSignal, messagingList, messagingSource, readMessagingListeners, readMessagingSnapshot, type MessagingDeps } from '@/hook/messaging';
+import type { AppRecord } from '@/hook/apps';
+import type { MessagingApp, MessagingSnapshot } from '@/shared/types';
+
+const iface = (friendlyName: string) => ({ $isInterface: true, friendlyName });
+const IContainer = iface('IContainer');
+const IEventAggregator = iface('IEventAggregator');
+const ISignaler = iface('ISignaler');
+
+function container(entries: Array<[unknown, unknown]>) {
+  const c: any = { parent: null };
+  const map = new Map<unknown, any>([[IContainer, { $isResolver: true, _state: c }]]);
+  for (const [key, value] of entries) map.set(key, { $isResolver: true, _state: value });
+  c.Xr = map;
+  c.get = (key: unknown) => map.get(key)?._state;
+  return c;
+}
+
+// Production builds rename the classes; only the public fields survive
+class Lm {
+  eventLookup: Record<string, Function[]> = {};
+  messageHandlers: Array<{ type: Function; cb: Function }> = [];
+  publish(channel: string) {
+    for (const fn of [...(this.eventLookup[channel] ?? [])]) fn();
+  }
+  subscribeOnce(channel: string, cb: Function) {
+    const list = (this.eventLookup[channel] ??= []);
+    const wrapper = Object.defineProperty(() => {
+      list.splice(list.indexOf(wrapper), 1);
+      cb();
+    }, 'name', { value: '' });
+    list.push(wrapper);
+  }
+}
+class Tv {
+  signals: Record<string, Set<unknown>> = {};
+  dispatched: string[] = [];
+  dispatchSignal(name: string) {
+    this.dispatched.push(name);
+  }
+}
+class Ctl {
+  children: Ctl[] = [];
+  bindings: object[] = [];
+  viewModel = {};
+  vmKind = 'customElement';
+  definition: { name: string };
+  constructor(name: string, public parent: Ctl | null = null) {
+    this.definition = { name };
+    parent?.children.push(this);
+  }
+}
+
+const ids = new Map<unknown, string>();
+const deps = (): MessagingDeps => ({
+  getByName,
+  unparse: (ast: any) => ast?.text,
+  owners: createBindingOwners({ walk: walkControllers }),
+  getInstanceId: (controller) => {
+    if (!ids.has(controller)) ids.set(controller, `aui-${ids.size + 1}`);
+    return ids.get(controller)!;
+  },
+});
+
+const record = (c: any, root: Ctl | null = null, version: 1 | 2 = 2): AppRecord => ({ aurelia: { root: { controller: root } }, container: c, host: null, version });
+
+function onUserSaved() {}
+function handleSave() {}
+class CounterChanged {}
+const minified = Object.defineProperty(class {}, 'name', { value: 'Qx' });
+function onChanged() {}
+
+function fixture() {
+  const ea = new Lm();
+  ea.eventLookup['user:saved'] = [onUserSaved, handleSave.bind(null), () => {}];
+  ea.eventLookup['counter:changed'] = [() => {}];
+  ea.eventLookup['au:router:navigation-end'] = [() => {}, () => {}];
+  ea.eventLookup['i18n:locale:changed'] = [() => {}];
+  ea.eventLookup['wizard:gone'] = [];
+  ea.messageHandlers = [{ type: CounterChanged, cb: onChanged }, { type: minified, cb: onChanged }];
+  const signaler = new Tv();
+  const app = new Ctl('app');
+  const card = new Ctl('user-card', app);
+  const text = { ast: { $kind: 'BindingBehavior', text: "tick() & signal:'refresh'" }, P: card };
+  const interpolation = { partBindings: [] as object[], Y: card };
+  const part = { ast: { $kind: 'BindingBehavior', text: "msg & signal:'refresh'" }, owner: interpolation };
+  interpolation.partBindings.push(part);
+  const flush = { handleChange() {} };
+  const vc = { ast: { $kind: 'ValueConverter', text: 'msg | probeLocale' }, P: card };
+  const orphan = { ast: { $kind: 'BindingBehavior', text: 'x & signal:\'orphan\'' } };
+  card.bindings = [text, interpolation];
+  signaler.signals.refresh = new Set([text, part, flush]);
+  signaler.signals.locale = new Set([vc]);
+  signaler.signals.orphan = new Set([orphan]);
+  const c = container([[IEventAggregator, ea], [ISignaler, signaler]]);
+  return { ea, signaler, app, card, text, part, flush, vc, records: [record(c, app)] };
+}
+
+const appOf = (result: MessagingSnapshot | { error: string }, n = 0): MessagingApp => (result as MessagingSnapshot).apps[n];
+
+describe('readMessagingSnapshot', () => {
+  it('lists sorted channels, types and signals with counts and no functions', () => {
+    const { records } = fixture();
+    const result = readMessagingSnapshot(records, deps());
+    const app = appOf(result);
+
+    expect(app.appIndex).toBe(0);
+    expect(app.version).toBe(2);
+    expect(app.channels).toEqual([
+      { name: 'au:router:navigation-end', count: 2, framework: true, opaque: true },
+      { name: 'counter:changed', count: 1, framework: false, opaque: false },
+      { name: 'i18n:locale:changed', count: 1, framework: true, opaque: false },
+      { name: 'user:saved', count: 3, framework: false, opaque: false },
+      { name: 'wizard:gone', count: 0, framework: false, opaque: false },
+    ]);
+    expect(app.types).toEqual([{ name: 'CounterChanged', count: 1 }, { name: 'Qx', count: 1 }]);
+    expect(app.signals).toEqual([{ name: 'locale', count: 1 }, { name: 'orphan', count: 1 }, { name: 'refresh', count: 3 }]);
+    expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+  });
+
+  it('reads each app from its own root container', () => {
+    const a = new Lm();
+    a.eventLookup.a = [onUserSaved];
+    const b = new Lm();
+    b.eventLookup.b = [onUserSaved, onUserSaved];
+    const result = readMessagingSnapshot([record(container([[IEventAggregator, a]])), record(container([[IEventAggregator, b]]))], deps()) as MessagingSnapshot;
+
+    expect(result.apps.map((app) => [app.appIndex, app.channels])).toEqual([
+      [0, [{ name: 'a', count: 1, framework: false, opaque: false }]],
+      [1, [{ name: 'b', count: 2, framework: false, opaque: false }]],
+    ]);
+  });
+
+  it('reports an absent signaler or event aggregator as null, not an error', () => {
+    const ea = new Lm();
+    expect(appOf(readMessagingSnapshot([record(container([[IEventAggregator, ea]]))], deps())).signals).toBeNull();
+    const none = appOf(readMessagingSnapshot([record(container([[ISignaler, new Tv()]]))], deps()));
+    expect(none.channels).toBeNull();
+    expect(none.types).toBeNull();
+    expect(none.signals).toEqual([]);
+  });
+
+  it('marks a missing eventLookup unavailable and still lists types', () => {
+    const ea: any = { messageHandlers: [{ type: CounterChanged, cb: onChanged }] };
+    const app = appOf(readMessagingSnapshot([record(container([[IEventAggregator, ea]]))], deps()));
+    expect(app.channels).toBe('unavailable');
+    expect(app.types).toEqual([{ name: 'CounterChanged', count: 1 }]);
+  });
+
+  it('turns a throwing reader into an error for that part only', () => {
+    const ea = new Lm();
+    ea.eventLookup.a = [];
+    const signaler = {};
+    Object.defineProperty(signaler, 'signals', { get() { throw new Error('boom'); } });
+    const app = appOf(readMessagingSnapshot([record(container([[IEventAggregator, ea], [ISignaler, signaler]]))], deps()));
+    expect(app.signals).toEqual({ error: 'boom' });
+    expect(app.channels).toEqual([{ name: 'a', count: 0, framework: false, opaque: false }]);
+  });
+
+  it('returns unsupported for an Aurelia 1 app', () => {
+    expect(readMessagingSnapshot([record(container([]), null, 1)], deps())).toEqual({ error: 'unsupported' });
+  });
+});
+
+describe('readMessagingListeners', () => {
+  it('lists channel subscribers in subscription order with bound and anonymous labels', () => {
+    const { records } = fixture();
+    expect(readMessagingListeners(records, deps(), 0, 'channel', 'user:saved')).toEqual({
+      opaque: false,
+      rows: [{ label: 'onUserSaved' }, { label: 'handleSave', bound: true }, { label: 'anonymous' }],
+    });
+  });
+
+  it('shows subscribeOnce as a plain anonymous row that disappears after one publish', () => {
+    const { ea, records } = fixture();
+    ea.subscribeOnce('wizard:step', onUserSaved);
+    expect(readMessagingListeners(records, deps(), 0, 'channel', 'wizard:step')).toEqual({ opaque: false, rows: [{ label: 'anonymous' }] });
+    ea.publish('wizard:step');
+    const channels = appOf(readMessagingSnapshot(records, deps())).channels as Array<{ name: string; count: number }>;
+    expect(channels.find((c) => c.name === 'wizard:step')!.count).toBe(0);
+  });
+
+  it('labels a type row with the callback name, also for a minified type', () => {
+    const { records } = fixture();
+    expect(readMessagingListeners(records, deps(), 0, 'type', 'Qx')).toEqual({ opaque: false, rows: [{ label: 'onChanged' }] });
+  });
+
+  it('returns no rows for an opaque router channel', () => {
+    const { records } = fixture();
+    expect(readMessagingListeners(records, deps(), 0, 'channel', 'au:router:navigation-end')).toEqual({ opaque: true, rows: [] });
+  });
+
+  it('lists signal listeners with kind, expression and owner', () => {
+    const { records, card } = fixture();
+    const d = deps();
+    const result = readMessagingListeners(records, d, 0, 'signal', 'refresh');
+    const ownerId = d.getInstanceId(card);
+    expect(result).toEqual({
+      opaque: false,
+      rows: [
+        { label: "tick() & signal:'refresh'", kind: 'text', ownerId, ownerName: 'user-card' },
+        { label: "msg & signal:'refresh'", kind: 'interp', ownerId, ownerName: 'user-card' },
+        { label: 'debounce/throttle flush', kind: 'flush' },
+      ],
+    });
+    expect(readMessagingListeners(records, d, 0, 'signal', 'locale')).toEqual({
+      opaque: false,
+      rows: [{ label: 'msg | probeLocale', kind: 'vc', ownerId, ownerName: 'user-card' }],
+    });
+  });
+
+  it('leaves out owner fields when the owner cannot be resolved', () => {
+    const { records } = fixture();
+    expect(readMessagingListeners(records, deps(), 0, 'signal', 'orphan')).toEqual({ opaque: false, rows: [{ label: "x & signal:'orphan'", kind: 'text' }] });
+  });
+
+  it('returns gone for an unknown name', () => {
+    const { records } = fixture();
+    expect(readMessagingListeners(records, deps(), 0, 'channel', 'nope')).toEqual({ error: 'gone' });
+    expect(readMessagingListeners(records, deps(), 0, 'type', 'Nope')).toEqual({ error: 'gone' });
+    expect(readMessagingListeners(records, deps(), 0, 'signal', 'nope')).toEqual({ error: 'gone' });
+  });
+
+  it('returns unsupported for an Aurelia 1 app', () => {
+    expect(readMessagingListeners([record(container([]), null, 1)], deps(), 0, 'channel', 'x')).toEqual({ error: 'unsupported' });
+  });
+});
+
+describe('dispatchSignal', () => {
+  it('dispatches on the signaler', () => {
+    const { records, signaler } = fixture();
+    expect(dispatchSignal(records, deps(), 0, 'refresh')).toEqual({ ok: true });
+    expect(signaler.dispatched).toEqual(['refresh']);
+  });
+
+  it('returns an error without a signaler', () => {
+    expect(dispatchSignal([record(container([]))], deps(), 0, 'refresh')).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe('messagingSource', () => {
+  it('returns the subscriber function for channel and type rows', () => {
+    const { records } = fixture();
+    expect(messagingSource(records, deps(), 0, 'channel', 'user:saved', 0)).toBe(onUserSaved);
+    expect(messagingSource(records, deps(), 0, 'type', 'CounterChanged', 0)).toBe(onChanged);
+  });
+
+  it('refuses opaque channels and signals', () => {
+    const { records } = fixture();
+    expect(messagingSource(records, deps(), 0, 'channel', 'au:router:navigation-end', 0)).toBe(false);
+    expect(messagingSource(records, deps(), 0, 'signal', 'refresh', 0)).toBe(false);
+  });
+});
+
+describe('logging a listener', () => {
+  const setup = () => {
+    const { records, text } = fixture();
+    const pageLog = mock();
+    const refs = createConsoleRefs({
+      win: {},
+      getController: () => null,
+      pageLog,
+      resolveRoot: (target) => (target.kind === 'listener' ? messagingList(records, deps(), target.appIndex, target.group, target.name) : { error: 'not-found' }),
+    });
+    return { refs, pageLog, text };
+  };
+
+  it('logs the subscriber function or the signal binding', () => {
+    const { refs, pageLog, text } = setup();
+    expect(refs.log({ kind: 'listener', appIndex: 0, group: 'channel', name: 'user:saved', index: 0 }, [], 'user:saved onUserSaved')).toEqual({ ok: true, found: true });
+    expect(refs.log({ kind: 'listener', appIndex: 0, group: 'signal', name: 'refresh', index: 0 }, [], 'refresh')).toEqual({ ok: true, found: true });
+    expect(pageLog.mock.calls).toEqual([['user:saved onUserSaved', onUserSaved], ['refresh', text]]);
+  });
+
+  it('reports found: false for a stale index', () => {
+    const { refs } = setup();
+    expect(refs.log({ kind: 'listener', appIndex: 0, group: 'channel', name: 'user:saved', index: 9 }, [], 'l')).toEqual({ ok: true, found: false });
+  });
+});
