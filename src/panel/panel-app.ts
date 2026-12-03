@@ -74,6 +74,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.debugHost.setActive(visible);
   }
 
+  protected override selectPicked(componentId: string): void {
+    this.selectComponent(componentId);
+  }
+
   /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row. */
   selectComponent(componentId: string): void {
     this.activeTab = 'components';

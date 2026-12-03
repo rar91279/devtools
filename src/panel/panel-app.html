@@ -9,12 +9,24 @@
     <span class="panel-spacer"></span>
     <span if.bind="isDetected" class="toolbar-version" title="Detected framework version">${versionLabel}</span>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">
-      <button type="button" class="tool-btn" aria-label="Pick a component on the page" title="Pick a component on the page" disabled>
+      <button type="button"
+              class="tool-btn ${isElementPickerActive ? 'active' : ''}"
+              aria-label="Pick a component on the page"
+              aria-keyshortcuts="Alt+P"
+              title="Pick a component on the page (Alt+P)"
+              aria-pressed="${isElementPickerActive}"
+              click.trigger="togglePicker()">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <path d="M3 2.5l10 4.2-4.3 1.6L7 12.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
         </svg>
       </button>
-      <button type="button" class="tool-btn" aria-label="Highlight on hover" title="Highlight on hover" aria-pressed="${hoverHighlight}" disabled>
+      <button type="button"
+              class="tool-btn"
+              aria-label="Highlight on hover"
+              aria-keyshortcuts="Alt+H"
+              title="Highlight on hover (Alt+H)"
+              aria-pressed="${hoverHighlight}"
+              click.trigger="toggleHoverHighlight()">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <rect x="2.5" y="2.5" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 1.5"/>
         </svg>
@@ -25,6 +37,14 @@
                         on-change.bind="onSettingChange"></settings-popover>
     </div>
   </header>
+
+  <div if.bind="isElementPickerActive" class="picker-strip" role="status">
+    <span class="picker-hint">Click a component on the page. Esc to cancel.</span>
+    <button type="button" class="text-btn" click.trigger="cancelPicker()">Cancel</button>
+  </div>
+  <div if.bind="pickerError" class="notice notice-error" role="alert">
+    <p class="notice-title">${pickerError}</p>
+  </div>
 
   <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
 

@@ -41,12 +41,14 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   isShowingBindingContext = false;
 
   isElementPickerActive = false;
+  pickerError: string | null = null;
   followChromeSelection = true;
   hoverHighlight = true;
   themeSetting: ThemeSetting = 'auto';
   liveUpdatesNotice: string | null = null;
 
   private watchedId: string | null = null;
+  private announcePick = false;
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
@@ -59,12 +61,27 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly onSurfaceVisibility = (event: Event) => {
     if ((event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false) this.onSurfaceHidden();
   };
+  // Capture phase, so Escape cancels the picker before any view's own Escape handling
+  private readonly onShortcut = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && this.isElementPickerActive) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancelPicker();
+      return;
+    }
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.code === 'KeyP') void this.togglePicker();
+    else if (event.code === 'KeyH') this.toggleHoverHighlight();
+    else return;
+    event.preventDefault();
+  };
 
   attaching(): void {
     this.darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
     this.darkQuery?.addEventListener('change', this.onColorSchemeChange);
     window.addEventListener('storage', this.onStorage);
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
+    window.addEventListener('keydown', this.onShortcut, true);
     this.restoreSettings();
     this.applyTheme();
 
@@ -89,6 +106,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.darkQuery?.removeEventListener('change', this.onColorSchemeChange);
     window.removeEventListener('storage', this.onStorage);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
+    window.removeEventListener('keydown', this.onShortcut, true);
     this.debugHost.detach();
   }
 
@@ -186,7 +204,51 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   protected onSurfaceHidden(): void {
     this.highlighter.clear();
+    if (this.isElementPickerActive) this.cancelPicker();
+    else this.debugHost.stopPicker();
+  }
+
+  // Picker: the page draws and hit-tests; the UI only toggles it and selects the result
+
+  async togglePicker(): Promise<void> {
+    if (this.isElementPickerActive) {
+      this.cancelPicker();
+      return;
+    }
+    this.pickerError = null;
+    this.isElementPickerActive = true;
+    this.announcer.announce('Picker on. Click a component, Escape to cancel');
+    const started = await this.debugHost.startPicker();
+    if (!started) this.isElementPickerActive = false;
+  }
+
+  cancelPicker(): void {
+    if (!this.isElementPickerActive) return;
+    this.isElementPickerActive = false;
     this.debugHost.stopPicker();
+    this.announcer.announce('Picker cancelled');
+  }
+
+  onComponentPicked(componentId: string): void {
+    this.isElementPickerActive = false;
+    this.announcePick = true;
+    this.selectPicked(componentId);
+  }
+
+  onPickerInterrupted(): void {
+    this.isElementPickerActive = false;
+    this.pickerError = 'Picker stopped: page reloaded';
+  }
+
+  protected selectPicked(componentId: string): void {
+    this.debugHost.selectComponentByKey(componentId);
+  }
+
+  /** Where focus goes once a picked component is selected; the panel focuses its tree row instead. */
+  protected focusPicked(): void {}
+
+  toggleHoverHighlight(): void {
+    this.applySetting('highlight', !this.hoverHighlight);
   }
 
   // Selection
@@ -220,6 +282,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (componentKey) {
       this.debugHost.startPropertyWatching({ componentKey, pollInterval: PROPERTY_POLL_MS });
       this.watchSelected(componentKey);
+    }
+    if (this.announcePick) {
+      this.announcePick = false;
+      this.announcer.announce(`Selected ${this.selectedElement?.name ?? ''}`);
+      this.focusPicked();
     }
   }
 

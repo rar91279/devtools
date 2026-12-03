@@ -1,4 +1,4 @@
-import { ICustomElementViewModel } from 'aurelia';
+import { ICustomElementViewModel, queueTask } from 'aurelia';
 import { DevtoolsShell } from './devtools-shell';
 
 export type { DetectionState } from './detection-status';
@@ -15,13 +15,8 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
     return dropped > 0 ? `${events}, ${dropped} dropped (buffer limit)` : events;
   }
 
-  toggleElementPicker(): void {
-    this.isElementPickerActive = !this.isElementPickerActive;
-    if (this.isElementPickerActive) {
-      void this.debugHost.startPicker();
-    } else {
-      this.debugHost.stopPicker();
-    }
+  protected override focusPicked(): void {
+    queueTask(() => document.querySelector<HTMLElement>('.component-header')?.focus());
   }
 
   get openPanelLabel(): string {

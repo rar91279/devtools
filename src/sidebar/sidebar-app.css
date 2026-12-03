@@ -122,6 +122,26 @@ p {
   font-weight: 500;
 }
 
+.picker-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--divider);
+  color: var(--text);
+  background: var(--bg-selected);
+}
+
+.picker-strip .picker-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.component-header:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
 .notice-error .notice-title {
   color: var(--danger);
 }

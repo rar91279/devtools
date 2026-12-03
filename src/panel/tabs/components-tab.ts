@@ -190,6 +190,8 @@ export class ComponentsTab {
   selectTreeNode(id: string): void {
     this.selectedId = id;
     this.debugHost.selectComponentByKey(id);
+    // Panel to Elements only: selections that came from Elements arrive through onElementPicked, not here
+    if (this.shell?.followChromeSelection) void this.debugHost.revealInElements(id);
   }
 
   /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. */

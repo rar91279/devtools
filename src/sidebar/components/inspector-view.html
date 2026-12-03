@@ -2,7 +2,7 @@
   <state-notice if.bind="!component" state="empty" message="Select a component in the tree or pick one on the page."></state-notice>
 
   <div else class="inspector ${compact ? 'compact' : ''}" aria-busy.attr="busy">
-    <div class="component-header">
+    <div class="component-header" tabindex="-1">
       <div class="component-identity">
         <div class="component-title">
           <span class="component-name" title="${component.name}">${component.name}</span>
