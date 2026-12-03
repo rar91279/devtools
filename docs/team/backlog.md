@@ -150,6 +150,21 @@ from and why it was not done in that iteration.
   - The `== $auN` hint is readable in both light and dark themes.
   - Services State and Store state rows log live values.
 
+## property-watch-and-break
+
+- **Manual checks in real Chrome** (task 6.1, checklist in `docs/user-guide.md`
+  "Watch and Break on change"). Reason: they need a human in a real Chrome
+  window; the automatable paths are covered by
+  `e2e/tests/property-watch-devtools.spec.ts`. Check:
+  - Break on `counter.value`, click +, press Shift+F11: the paused frame is the
+    fixture code that assigned `value`.
+  - W and B toggle on AZERTY and QWERTZ layouts (the printed letter counts).
+  - A screen reader reads "watched, breaks on change" for a row with both on.
+  - Forced colours: active toggles use ButtonText, inactive ones GrayText, and
+    filled and outline shapes stay distinguishable.
+  - Light and dark themes: the active toggle colour (`--accent`) is readable on
+    a plain and on a selected row.
+
 ## cross-cutting
 
 - **Loose expanded-value typing.** `Property.expandedValue` and
