@@ -25,6 +25,9 @@ import {
   TimelineConfig,
   TimelineSnapshot,
   RouterSnapshot,
+  ServiceContainerInfo,
+  ServiceRegistration,
+  ContainerLookup,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -937,6 +940,26 @@ export class SidebarDebugHost {
 
   routerLoad(path: string): Promise<boolean | HookCallError> {
     return this.evalHook<boolean>('routerLoad', path).then(orUnavailable);
+  }
+
+  listContainers(): Promise<ServiceContainerInfo[] | HookCallError> {
+    return this.evalHook<ServiceContainerInfo[]>('listContainers').then(orUnavailable);
+  }
+
+  listRegistrations(containerId: string): Promise<ServiceRegistration[] | HookCallError> {
+    return this.evalHook<ServiceRegistration[]>('listRegistrations', containerId).then(orUnavailable);
+  }
+
+  getServiceState(containerId: string, name: string): Promise<Property[] | HookCallError> {
+    return this.evalHook<Property[]>('getServiceState', containerId, name).then(orUnavailable);
+  }
+
+  setServiceProperty(containerId: string, name: string, property: string, value: unknown): Promise<SetPropertyResult> {
+    return this.evalHook<SetPropertyResult>('setServiceProperty', containerId, name, property, value).then(orUnavailable);
+  }
+
+  findContainerId(componentId: string): Promise<ContainerLookup | HookCallError> {
+    return this.evalHook<ContainerLookup>('findContainerId', componentId).then(orUnavailable);
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
