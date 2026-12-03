@@ -30,6 +30,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     selectComponentByKey: mock(),
     stopElementPicker: mock(),
     startPropertyWatching: mock(),
+    watchComponent: mock().mockResolvedValue(true),
+    unwatchComponent: mock().mockResolvedValue(true),
     stopPropertyWatching: mock(),
     getComponentTree: mock().mockResolvedValue([]),
     searchComponents: mock().mockResolvedValue([]),

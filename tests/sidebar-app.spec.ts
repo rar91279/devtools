@@ -16,6 +16,8 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     startElementPicker: mock(),
     stopElementPicker: mock(),
     startPropertyWatching: mock(),
+    watchComponent: mock().mockResolvedValue(true),
+    unwatchComponent: mock().mockResolvedValue(true),
     stopPropertyWatching: mock(),
     updateValues: mock(),
     revealInElements: mock(),
@@ -264,6 +266,79 @@ describe('SidebarApp', () => {
     it('prefers the instance id as the component key', () => {
       app.onElementPicked(ai({ ...ci('c', 'def-key'), instanceId: 'aui-3' }));
       expect(app.selectedComponentKey).toBe('aui-3');
+    });
+  });
+
+  describe('live state', () => {
+    const push = (componentId: string, propertyName: string, newValue: unknown) =>
+      ({ kind: 'property-changed', seq: 1, t: 0, payload: { componentId, propertyName, propertyType: 'bindable', oldValue: null, newValue, timestamp: 0 } });
+    const pick = (id: string, extra: Partial<IControllerInfo> = {}) => app.onElementPicked(ai({ ...ci('counter', 'def'), instanceId: id, ...extra }));
+
+    it('watches the selected component and unwatches the previous one', async () => {
+      pick('aui-3');
+      await flush();
+      expect(debugHost.watchComponent.mock.calls).toEqual([['aui-3']]);
+      expect(debugHost.stopPropertyWatching).toHaveBeenCalled();
+      expect(app.liveUpdatesNotice).toBeNull();
+
+      pick('aui-4');
+      await flush();
+      expect(debugHost.unwatchComponent.mock.calls).toEqual([['aui-3']]);
+      expect(debugHost.watchComponent.mock.calls.at(-1)).toEqual(['aui-4']);
+    });
+
+    it('applies a push for the selected component to that row only', async () => {
+      const value = { name: 'value', value: 3, type: 'number' };
+      const label = { name: 'label', value: 'a', type: 'string' };
+      pick('aui-3', { bindables: [value, label] });
+      const selected = app.selectedElement;
+
+      app.onHookEvents([push('aui-3', 'value', 4)], 0);
+
+      expect(app.selectedElement).toBe(selected);
+      expect(value).toMatchObject({ value: 4, isChanged: true });
+      expect(label).toEqual({ name: 'label', value: 'a', type: 'string' });
+    });
+
+    it('ignores pushes for other components', () => {
+      const value = { name: 'value', value: 3, type: 'number' };
+      pick('aui-3', { bindables: [value] });
+      app.onHookEvents([push('aui-9', 'value', 4)], 0);
+      expect(value.value).toBe(3);
+    });
+
+    it('falls back to the 500 ms poll with a notice when watching is unavailable', async () => {
+      debugHost.watchComponent.mockResolvedValue(false);
+      debugHost.stopPropertyWatching.mockClear();
+      pick('aui-3');
+      await flush();
+      expect(app.liveUpdatesNotice).toBe('Live updates unavailable; refreshing every 500ms.');
+      expect(debugHost.startPropertyWatching).toHaveBeenCalledWith({ componentKey: 'aui-3', pollInterval: 500 });
+      expect(debugHost.stopPropertyWatching).not.toHaveBeenCalled();
+    });
+
+    it('does not act on a watch result after another component was selected', async () => {
+      debugHost.watchComponent.mockResolvedValueOnce(false);
+      pick('aui-3');
+      pick('aui-4');
+      await flush();
+      expect(app.liveUpdatesNotice).toBeNull();
+    });
+
+    it('unwatches when the selection is cleared', async () => {
+      pick('aui-3');
+      await flush();
+      app.clearSelection();
+      expect(debugHost.unwatchComponent.mock.calls).toEqual([['aui-3']]);
+    });
+
+    it('routes tree-changed to tree listeners and ignores other kinds', () => {
+      const listener = mock();
+      const stop = app.onTreeChanged(listener);
+      app.onHookEvents([{ kind: 'tree-changed', seq: 1, t: 0, payload: { added: ['a'], removed: [] } }, { kind: 'timeline', seq: 2, t: 0, payload: {} }], 0);
+      stop();
+      app.onHookEvents([{ kind: 'tree-changed', seq: 3, t: 0, payload: { added: [], removed: [] } }], 0);
+      expect(listener.mock.calls).toEqual([[{ added: ['a'], removed: [] }]]);
     });
   });
 
