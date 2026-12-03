@@ -26,6 +26,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     unwatchComponent: mock().mockResolvedValue(true),
     selectConsoleReference: mock().mockResolvedValue([null, null, null, null, null]),
     getConsoleReferences: mock().mockResolvedValue([null, null, null, null, null]),
+    getPropertySnapshot: mock().mockResolvedValue(null),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     stopPropertyWatching: mock(),
     updateValues: mock(),

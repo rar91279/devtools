@@ -1,0 +1,98 @@
+import { expect, chromium } from '@playwright/test';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+// Drives the real chrome.devtools path: devtools.ts injects the hook, calls go through inspectedWindow.eval,
+// and DevTools itself, its extension panel and the inspected page are reached over the remote debugging port.
+
+export type Cdp = {
+  eval: <T>(expression: string, options?: Record<string, unknown>) => Promise<T>;
+  send: (method: string, params?: Record<string, unknown>) => Promise<any>;
+  on: (method: string, handler: (params: any) => void) => void;
+  close: () => void;
+};
+
+export async function connect(url: string): Promise<Cdp> {
+  const ws = new WebSocket(url);
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = reject;
+  });
+  let id = 0;
+  const pending = new Map<number, (message: any) => void>();
+  const listeners = new Map<string, Array<(params: any) => void>>();
+  ws.onmessage = (event) => {
+    const message = JSON.parse(String(event.data));
+    if (message.method) listeners.get(message.method)?.forEach((handler) => handler(message.params));
+    pending.get(message.id)?.(message);
+    pending.delete(message.id);
+  };
+  const send = (method: string, params: Record<string, unknown> = {}) => new Promise<any>((resolve) => {
+    pending.set(++id, resolve);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  return {
+    eval: async (expression, options = {}) =>
+      (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, ...options })).result?.result?.value,
+    send,
+    on: (method, handler) => listeners.set(method, [...(listeners.get(method) ?? []), handler]),
+    close: () => ws.close(),
+  };
+}
+
+export async function targets(port: string): Promise<Array<{ type: string; url: string; webSocketDebuggerUrl: string }>> {
+  return (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+}
+
+export async function launchWithDevTools() {
+  const extensionPath = path.join(__dirname, '..', '..', 'dist');
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'au-devtools-e2e-'));
+  const context = await chromium.launchPersistentContext(userDataDir, {
+    headless: false,
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+      '--auto-open-devtools-for-tabs',
+      '--remote-debugging-port=0',
+      '--no-first-run',
+      ...(process.env.CI ? ['--headless=new'] : []),
+    ],
+  });
+  const port = fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+  return { context, port };
+}
+
+export async function frontend(port: string): Promise<Cdp> {
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.startsWith('devtools://')))).toBeTruthy();
+  return connect(target!.webSocketDebuggerUrl);
+}
+
+export const SELECTED_PANEL = `(async () => {
+  const UI = await import('./ui/legacy/legacy.js');
+  return UI.InspectorView.InspectorView.instance().tabbedPane.selectedTabId;
+})()`;
+
+/** Shows the DevTools panel whose tab id ends with `suffix` and connects to its extension page (e.g. '/panel.html'). */
+export async function showPanel(port: string, suffix: string, page: string): Promise<Cdp> {
+  const devtools = await frontend(port);
+  await expect.poll(() => devtools.eval<boolean>(`(async () => {
+    const UI = await import('./ui/legacy/legacy.js');
+    const view = UI.InspectorView.InspectorView.instance();
+    const id = view.tabbedPane.tabIds().find((tab) => tab.endsWith(${JSON.stringify(suffix)}));
+    if (id) await view.showPanel(id);
+    return !!id;
+  })()`)).toBe(true);
+  devtools.close();
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith(page)))).toBeTruthy();
+  return connect(target!.webSocketDebuggerUrl);
+}
+
+/** A trusted key press on the target; `modifiers` is the CDP bit mask (1 Alt, 2 Ctrl, 4 Meta, 8 Shift). */
+export async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1) {
+  const keyCode = key.toUpperCase().charCodeAt(0);
+  await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, code, key, windowsVirtualKeyCode: keyCode });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, code, key, windowsVirtualKeyCode: keyCode });
+}

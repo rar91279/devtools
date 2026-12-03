@@ -1,97 +1,10 @@
-import { test, expect, chromium, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
+import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { connect, frontend, launchWithDevTools, realKey, SELECTED_PANEL, showPanel, targets } from '../helpers/devtools-cdp';
 
 // Drives the real chrome.devtools path (see store-devtools.spec.ts): the hook is injected by devtools.ts,
 // calls go through inspectedWindow.eval, and the page console is read from the inspected page itself.
 
-type Cdp = {
-  eval: <T>(expression: string, options?: Record<string, unknown>) => Promise<T>;
-  send: (method: string, params?: Record<string, unknown>) => Promise<unknown>;
-  close: () => void;
-};
-
-async function connect(url: string): Promise<Cdp> {
-  const ws = new WebSocket(url);
-  await new Promise((resolve, reject) => {
-    ws.onopen = resolve;
-    ws.onerror = reject;
-  });
-  let id = 0;
-  const pending = new Map<number, (message: any) => void>();
-  ws.onmessage = (event) => {
-    const message = JSON.parse(String(event.data));
-    pending.get(message.id)?.(message);
-    pending.delete(message.id);
-  };
-  const send = (method: string, params: Record<string, unknown> = {}) => new Promise<any>((resolve) => {
-    pending.set(++id, resolve);
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-  return {
-    eval: async (expression, options = {}) =>
-      (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, ...options })).result?.result?.value,
-    send,
-    close: () => ws.close(),
-  };
-}
-
-async function targets(port: string): Promise<Array<{ url: string; webSocketDebuggerUrl: string }>> {
-  return (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-}
-
-async function launchWithDevTools() {
-  const extensionPath = path.join(__dirname, '..', '..', 'dist');
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'au-devtools-e2e-'));
-  const context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false,
-    args: [
-      `--disable-extensions-except=${extensionPath}`,
-      `--load-extension=${extensionPath}`,
-      '--auto-open-devtools-for-tabs',
-      '--remote-debugging-port=0',
-      '--no-first-run',
-      ...(process.env.CI ? ['--headless=new'] : []),
-    ],
-  });
-  const port = fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
-  return { context, port };
-}
-
-async function frontend(port: string): Promise<Cdp> {
-  let target: { webSocketDebuggerUrl: string } | undefined;
-  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.startsWith('devtools://')))).toBeTruthy();
-  return connect(target!.webSocketDebuggerUrl);
-}
-
-const SELECTED_PANEL = `(async () => {
-  const UI = await import('./ui/legacy/legacy.js');
-  return UI.InspectorView.InspectorView.instance().tabbedPane.selectedTabId;
-})()`;
-
-async function showPanel(port: string, suffix: string, page: string): Promise<Cdp> {
-  const devtools = await frontend(port);
-  await expect.poll(() => devtools.eval<boolean>(`(async () => {
-    const UI = await import('./ui/legacy/legacy.js');
-    const view = UI.InspectorView.InspectorView.instance();
-    const id = view.tabbedPane.tabIds().find((tab) => tab.endsWith(${JSON.stringify(suffix)}));
-    if (id) await view.showPanel(id);
-    return !!id;
-  })()`)).toBe(true);
-  devtools.close();
-  let target: { webSocketDebuggerUrl: string } | undefined;
-  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith(page)))).toBeTruthy();
-  return connect(target!.webSocketDebuggerUrl);
-}
-
 const ROW_ID = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${JSON.stringify(name)})?.id.slice(5)`;
-
-async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1) {
-  const keyCode = key.toUpperCase().charCodeAt(0);
-  await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, code, key, windowsVirtualKeyCode: keyCode });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, code, key, windowsVirtualKeyCode: keyCode });
-}
 
 function aureliaLogs(app: Page) {
   const messages: ConsoleMessage[] = [];

@@ -1,0 +1,141 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { connect, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+
+// Real DevTools path on the production fixture build: the page console and the debugger pause are read
+// from the inspected page target over CDP, the toggles are driven in the real Aurelia panel.
+
+const PROD_URL = 'http://localhost:4174/';
+const PREFIX_STYLE = 'color:#c8017f;font-weight:600';
+const HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)';
+const C = '#panel-components';
+
+const js = JSON.stringify;
+const ROW_ID = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
+const row = (name: string) =>
+  `[...document.querySelectorAll(${js(`${C} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
+const toggle = (name: string, label: string) => `${row(name)}?.querySelector(${js(`button[aria-label="${label}"]`)})`;
+
+async function pageTarget(port: string): Promise<Cdp> {
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.type === 'page' && t.url.startsWith(PROD_URL)))).toBeTruthy();
+  const page = await connect(target!.webSocketDebuggerUrl);
+  await page.send('Runtime.enable');
+  return page;
+}
+
+function watchLines(page: Cdp) {
+  const lines: unknown[][] = [];
+  page.on('Runtime.consoleAPICalled', (event) => {
+    const args = event.args.map((a: any) => ('value' in a ? a.value : a.description));
+    if (event.type === 'log' && String(args[0]).includes('counter.value:')) lines.push(args);
+  });
+  return lines;
+}
+
+async function openCounter(context: BrowserContext, port: string) {
+  const app: Page = context.pages()[0] ?? (await context.newPage());
+  await app.goto(PROD_URL);
+  await expect(app.locator('counter').first()).toBeVisible();
+  const page = await pageTarget(port);
+  const lines = watchLines(page);
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<string>(ROW_ID('counter')), { timeout: 10000 }).toBeTruthy();
+  const counterId = await panel.eval<string>(ROW_ID('counter'));
+  await panel.eval(`(document.getElementById('tree-${counterId}').querySelector('.node-name').click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${toggle('value', 'Watch value')}`), { timeout: 10000 }).toBe(true);
+  const pressed = (label: string) => panel.eval<string>(`${toggle('value', label)}.getAttribute('aria-pressed')`);
+  const shown = () => panel.eval<string>(`${row('value')}.querySelector('.property-value')?.textContent.trim()`);
+  return { app, page, lines, panel, pressed, shown };
+}
+
+test.describe('Watch and Break in real DevTools (production build)', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('W on the focused value row watches it: one console line per change, none after W again', async () => {
+    const { app, lines, panel, pressed } = await openCounter(context, port);
+
+    await panel.eval(`(${row('value')}.focus(), true)`);
+    await realKey(panel, 'KeyW', 'w', 0);
+    await expect.poll(() => pressed('Watch value')).toBe('true');
+    const devtools = await frontend(port);
+    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
+    devtools.close();
+
+    await app.locator('counter').first().locator('.increment').click();
+    await expect.poll(() => lines.length).toBe(1);
+    expect(lines[0]).toEqual(['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1]);
+
+    await panel.eval(`(${row('value')}.focus(), true)`);
+    await realKey(panel, 'KeyW', 'w', 0);
+    await expect.poll(() => pressed('Watch value')).toBe('false');
+    await app.locator('counter').first().locator('.increment').click();
+    await app.waitForTimeout(500);
+    expect(lines).toHaveLength(1);
+  });
+
+  test('Break pauses the page on the write, and the panel catches up after resume', async () => {
+    const { page, lines, panel, pressed, shown } = await openCounter(context, port);
+    await page.send('Debugger.enable');
+    const paused = new Promise((resolve) => page.on('Debugger.paused', resolve));
+
+    await panel.eval(`(${toggle('value', 'Break when value changes')}.click(), true)`);
+    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+
+    // not awaited: the evaluation only answers once the page resumes
+    void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
+    await paused;
+    expect(lines).toEqual([['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await page.send('Debugger.resume');
+    // DevTools switches to Sources on the pause, so the user comes back to the Aurelia panel
+    const devtools = await frontend(port);
+    expect(await devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    devtools.close();
+    (await showPanel(port, 'Aurelia', '/panel.html')).close();
+    await expect.poll(shown, { timeout: 3000 }).toBe('1');
+    expect(await panel.eval<number>(`document.querySelectorAll('.notice-error').length`)).toBe(0);
+  });
+
+  test('an inspector edit with Break on logs the change and never pauses', async () => {
+    const { page, lines, panel, pressed, shown } = await openCounter(context, port);
+    await page.send('Debugger.enable');
+    let pauses = 0;
+    page.on('Debugger.paused', () => {
+      pauses++;
+      void page.send('Debugger.resume');
+    });
+
+    await panel.eval(`(${toggle('value', 'Break when value changes')}.click(), true)`);
+    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+
+    await panel.eval(`(() => {
+      const r = ${row('value')};
+      r.focus();
+      r.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      return true;
+    })()`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${C} .property-editor')`)).toBe(true);
+    await panel.eval(`(() => {
+      const editor = document.querySelector('${C} .property-editor');
+      editor.value = '5';
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      return true;
+    })()`);
+
+    await expect.poll(() => lines.length).toBe(1);
+    expect(lines[0]).toEqual(['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 5]);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(pauses).toBe(0);
+    await expect.poll(shown).toBe('5');
+  });
+});

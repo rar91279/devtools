@@ -43,6 +43,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     unwatchComponent: mock().mockResolvedValue(true),
     selectConsoleReference: mock().mockResolvedValue([null, null, null, null, null]),
     getConsoleReferences: mock().mockResolvedValue([null, null, null, null, null]),
+    getPropertySnapshot: mock().mockResolvedValue(null),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     stopPropertyWatching: mock(),
     getComponentTree: mock().mockResolvedValue([]),
@@ -131,6 +132,30 @@ describe('PanelApp', () => {
     expect(app.status.notice).toBe('detecting');
     jest.advanceTimersByTime(2000);
     expect(debugHost.getDetectionState.mock.calls.length).toBeGreaterThan(polls);
+  });
+
+  it('catches up with values that changed while hidden, for example during a debugger pause', async () => {
+    app.attaching();
+    app.onElementPicked({
+      customElementInfo: { name: 'counter', key: 'counter', instanceId: 'aui-3', aliases: [], bindables: [{ name: 'value', value: 0, type: 'number' }], properties: [{ name: 'label', value: 'a', type: 'string' }] },
+      customAttributesInfo: [],
+    });
+    debugHost.getPropertySnapshot.mockResolvedValue({
+      componentKey: 'aui-3',
+      bindables: [{ name: 'value', value: 1, type: 'number' }],
+      properties: [{ name: 'label', value: 'a', type: 'string' }],
+      timestamp: 0,
+    });
+
+    visibility(false);
+    visibility(true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(debugHost.getPropertySnapshot).toHaveBeenCalledWith('aui-3');
+    expect(app.selectedElement.bindables[0].value).toBe(1);
+    expect(app.selectedElement.bindables[0].isChanged).toBe(true);
+    expect(app.selectedElement.properties[0].isChanged).toBeFalsy();
   });
 
   it('routes open-panel requests for the inspected tab through selectComponent', () => {
