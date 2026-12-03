@@ -1,0 +1,120 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../helpers/extension-fixture';
+import { getExtensionPopup, getTabPopup, injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+import type { ComponentNode, ComponentTreeSnapshot } from '../../src/shared/types';
+
+// Hook-level checks against the Aurelia 1 fixture (e2e/fixtures/aurelia1-app, aurelia-script 1.5.2)
+
+const V1_URL = 'http://localhost:4175/';
+
+const hook = (page: Page, method: string, ...args: unknown[]) =>
+  page.evaluate(([m, a]) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m as string](...(a as unknown[])), [method, args] as const);
+
+const flatten = (nodes: ComponentNode[]): ComponentNode[] => nodes.flatMap((n) => [n, ...flatten(n.children)]);
+const tree = async (page: Page) => flatten(((await hook(page, 'getComponentTreeV2')) as ComponentTreeSnapshot).apps);
+const idOf = async (page: Page, name: string) => (await tree(page)).find((n) => n.name === name)!.componentId;
+
+async function openV1(page: Page) {
+  await page.goto(V1_URL);
+  await waitForAureliaDetection(page, 1);
+  await expect(page.locator('counter-card')).toBeVisible();
+  await injectHook(page);
+}
+
+test.describe('Aurelia 1 hook', () => {
+  test('detects version 1, records the body app and sets the v1 popup', async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    expect(await hook(page, 'getApps')).toEqual([expect.objectContaining({ version: 1, host: 'body' })]);
+    await expect.poll(() => getTabPopup(context, page.url()), { timeout: 5000 }).toContain('popups/enabled-v1.html');
+  });
+
+  test('popup copy names Aurelia 1', async ({ context, extensionId }) => {
+    const popup = await getExtensionPopup(context, extensionId, 'popups/enabled-v1.html');
+    await expect(popup.locator('h3')).toContainText('Aurelia 1 is detected on this page.');
+  });
+
+  test('popup copy also names the Aurelia panel', async ({ context, extensionId }) => {
+    test.fail(true, 'defect: enabled-v1.html names only the Elements side pane, not the Aurelia panel (PO decision 7)');
+    const popup = await getExtensionPopup(context, extensionId, 'popups/enabled-v1.html');
+    await expect(popup.locator('p')).toContainText('Aurelia panel', { timeout: 1000 });
+  });
+
+  test('the tree lists host-element components without v2-only badges and skips containerless ones', async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    const snapshot = (await hook(page, 'getComponentTreeV2')) as ComponentTreeSnapshot;
+    expect(snapshot.version).toBe(1);
+    const nodes = flatten(snapshot.apps);
+    const names = nodes.map((n) => n.name);
+    expect(names).toEqual(expect.arrayContaining(['router-view', 'counter-card', 'item-list', 'highlight']));
+    expect(nodes.find((n) => n.name === 'highlight')!.kind).toBe('custom-attribute');
+    expect(names).not.toContain('plain-note');
+    expect(nodes.some((n) => n.containerless || n.inShadowRoot || n.kind === 'template-controller')).toBe(false);
+
+    await page.locator('a.nav-about').click();
+    await expect(page.locator('message-log')).toBeVisible();
+    const about = (await tree(page)).map((n) => n.name);
+    expect(about).toEqual(expect.arrayContaining(['counter-card', 'message-log']));
+    expect(about).not.toContain('item-list');
+  });
+
+  test('the tree has the app root at the top', async ({ context }) => {
+    test.fail(true, 'defect: the v1 DOM-scan tree has no app root; route-href and router-view become top-level rows');
+    const page = await context.newPage();
+    await openV1(page);
+    const snapshot = (await hook(page, 'getComponentTreeV2')) as ComponentTreeSnapshot;
+    expect(snapshot.apps.map((n) => n.name)).toEqual(['app']);
+  });
+
+  test('tree ids stay stable across snapshots', async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    const ids = async () => (await tree(page)).map((n) => `${n.name}:${n.componentId}`);
+    expect(await ids()).toEqual(await ids());
+  });
+
+  test('highlight outlines the counter-card host and getComponentHost returns it for Reveal', async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    const id = await idOf(page, 'counter-card');
+    expect(await hook(page, 'highlight', { componentId: id })).toBe(true);
+    const overlay = page.locator('au-devtools-overlay');
+    await expect(overlay).toHaveAttribute('data-component', 'counter-card');
+    const box = (await overlay.boundingBox())!;
+    const host = await page.locator('counter-card').evaluate((el) => el.getBoundingClientRect().toJSON());
+    for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(box[key] - host[key])).toBeLessThanOrEqual(1);
+    expect(await page.evaluate((cid) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(cid)?.tagName, id)).toBe('COUNTER-CARD');
+  });
+
+  test('Router, Messaging and update highlighting report unsupported', async ({ context }) => {
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await openV1(page);
+    expect(await hook(page, 'getRouterSnapshot')).toMatchObject({ status: 'unsupported' });
+    await page.locator('a.nav-about').click();
+    await page.locator('counter-card button.increment').click();
+    await expect(page.locator('message-log')).toContainText('counter:changed 2');
+    expect(await hook(page, 'getMessagingSnapshot')).toEqual({ error: 'unsupported' });
+    expect(await hook(page, 'enableUpdateHighlight', true)).toEqual({ enabled: false, status: 'unsupported' });
+    expect(errors).toEqual([]);
+  });
+
+  test('the timeline keeps only Navigation and records pushState and popstate', async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    const config = (await hook(page, 'configureTimeline', { recording: true, layers: ['events', 'event-bus', 'lifecycle', 'navigation'], bufferSize: 500 })) as { layers: string[] };
+    expect(config.layers).toEqual(['navigation']);
+    const rows = async () => ((await hook(page, 'getTimeline')) as { rows: Array<{ layer: string; title: string }> }).rows;
+
+    await page.locator('counter-card button.increment').click();
+    await page.locator('a.nav-about').click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('pushState');
+    await page.goBack();
+    await expect(page).toHaveURL(V1_URL);
+    await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('popstate');
+    expect(new Set((await rows()).map((r) => r.layer))).toEqual(new Set(['navigation']));
+  });
+});
