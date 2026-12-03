@@ -10,6 +10,7 @@ import { ShadowChild } from './components/shadow-child';
 import { NavBar } from './components/nav-bar';
 import { ServiceScope } from './components/service-scope';
 import { StorePanel } from './components/store-panel';
+import { StaticBadge } from './components/static-badge';
 import { ApiClient, AuthService, IAppConfig, ScopedCounter } from './services';
 import { IStore } from '@aurelia/state';
 import { StoreConfiguration, StoreWithCartConfiguration } from './store';
@@ -28,7 +29,7 @@ const delayStart = Number(params.get('delayStart') ?? 0);
 
 function start() {
   const au = new Aurelia().register(
-    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, ServiceScope,
+    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, ServiceScope, StaticBadge,
     Registration.singleton(AuthService, AuthService),
     Registration.transient(ApiClient, ApiClient),
     Registration.instance(IAppConfig, { apiUrl: '/api' }),
