@@ -19,11 +19,11 @@ The extension SHALL register a DevTools panel titled "Aurelia" whose page is `pa
 - **THEN** it is called once with title "Aurelia" and page `panel.html`
 
 ### Requirement: Feature tab list
-The panel SHALL render one `role=tablist` containing exactly the tabs Components, Timeline, Router, Services and Store, in that order (roadmap #2 A1), each a `role=tab` controlling a `role=tabpanel` via `aria-controls`/`aria-labelledby`.
+The panel SHALL render one `role=tablist` containing exactly the tabs Components, Timeline, Router, Services, Store and Messaging, in that order (roadmap #2 A1, roadmap #7 `message-bus-tab`), each a `role=tab` controlling a `role=tabpanel` via `aria-controls`/`aria-labelledby`.
 
 #### Scenario: Tabs are rendered
 - **WHEN** `panel.html` loads with detection state "detected"
-- **THEN** `getByRole('tablist')` contains five tabs with accessible names Components, Timeline, Router, Services, Store
+- **THEN** `getByRole('tablist')` contains six tabs with accessible names Components, Timeline, Router, Services, Store, Messaging
 - **AND** exactly one tab has `aria-selected="true"`, and by default it is Components
 
 ### Requirement: Tab keyboard navigation
@@ -35,9 +35,9 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **AND** pressing ArrowLeft returns focus and selection to Components
 
 #### Scenario: Wrap and Home/End
-- **WHEN** focus is on the Store tab and the user presses ArrowRight
+- **WHEN** focus is on the Messaging tab and the user presses ArrowRight
 - **THEN** Components is focused and selected
-- **AND** End selects Store and Home selects Components
+- **AND** End selects Messaging and Home selects Components
 
 #### Scenario: Single tab stop
 - **WHEN** the tab list is rendered

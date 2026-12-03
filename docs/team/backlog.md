@@ -296,6 +296,16 @@ from and why it was not done in that iteration.
   line, not only switch panels.
   Reason: the CDP tests can only assert that DevTools switched to Sources;
   the revealed line is not observable from the test.
+- **Manual check: muted rows and arrow subscribers.** In real Chrome, open
+  the Messaging tab on the fixture with DevTools in light and then dark
+  theme; disposed (muted) rows must stay readable. Open in Sources on an
+  arrow-function subscriber must land on the arrow itself.
+  Reason: contrast and the revealed source line need a human eye; the e2e
+  suite only asserts the switch to Sources.
+- **PO review of recorded defaults.** Confirm or flip the defaults the
+  change recorded: framework chip shown, growth badge kept, "Root container
+  only" title.
+  Reason: product decisions, not implementation work.
 
 ## cross-cutting
 

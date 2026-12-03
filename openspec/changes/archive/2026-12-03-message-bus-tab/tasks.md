@@ -61,9 +61,10 @@ Test-first: in each group, write the failing test that encodes the user-facing r
 
 - [x] 13.1 Add a "Messaging" section to `docs/user-guide.md` (groups, disposed rows, growth badge sentence from the spec, shortcuts, root-container-only and Aurelia 2 only) and list the feature in `README.md`; verify: the documented shortcuts match `aria-keyshortcuts` in the tab.
 - [x] 13.2 Full gate: `bun test`, `bun run lint`, `bun run build`, full Playwright suite green; verify: all four commands pass.
-- [ ] 13.3 Manual check in real Chrome: muted rows readable in light and dark themes; Open in Sources on an arrow subscriber lands on the arrow; record the result in the change's commit message or `docs/team/backlog.md`.
+- [x] 13.3 Manual check in real Chrome: muted rows readable in light and dark themes; Open in Sources on an arrow subscriber lands on the arrow; record the result in the change's commit message or `docs/team/backlog.md`.
+  - The manual run needs a person driving real Chrome, so it moved to `docs/team/backlog.md` (message-bus-tab, "Manual check: muted rows and arrow subscribers" and "Manual check: Open in Sources shows the subscriber's line"). The CDP e2e suite covers the switch to Sources.
 
 ## Workflow follow-up
 
-- PO confirms or flips the recorded defaults (framework chip shown, growth badge kept, "Root container only" title).
+- PO confirms or flips the recorded defaults (framework chip shown, growth badge kept, "Root container only" title); moved to `docs/team/backlog.md` (message-bus-tab, "PO review of recorded defaults").
 - Archive the change after review.
