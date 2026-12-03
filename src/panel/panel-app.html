@@ -35,6 +35,11 @@
                         follow.bind="followChromeSelection"
                         highlight.bind="hoverHighlight"
                         theme.bind="themeSetting"
+                        performance-track.bind="performanceTrack"
+                        performance-track-supported.bind="performanceTrackSupported"
+                        performance-track-error.bind="performanceTrackError"
+                        aurelia-version.bind="aureliaVersion"
+                        on-close.bind="onSettingsClose"
                         buffer-size.bind="timelineBufferSize"
                         on-change.bind="onSettingChange"></settings-popover>
     </div>

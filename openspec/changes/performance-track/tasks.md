@@ -43,9 +43,9 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 3. Settings UI (both surfaces)
 
-- [ ] 3.1 Add `PREF_PERFORMANCE_TRACK` to `src/sidebar/preferences.ts` with default `false`, and extend `tests/preferences.spec.ts` (an invalid value falls back to off).
-- [ ] 3.2 Add `configurePerformanceTrack` to `src/sidebar/sidebar-debug-host.ts`. Verify in `tests/sidebar-debug-host.spec.ts` that it evaluates `configurePerformanceTrack` with the config, and that a missing hook yields `{ error: 'DevTools hook not available' }`.
-- [ ] 3.3 Write failing `tests/settings-popover.spec.ts` cases for the new row, then implement it in `settings-popover.ts|html` with getters `performanceTrackHelp`/`hasPerformanceTrackError`, reusing the `.setting-hint` rule in `src/sidebar/sidebar-app.css` (add it if update-highlighting has not yet):
+- [x] 3.1 Add `PREF_PERFORMANCE_TRACK` to `src/sidebar/preferences.ts` with default `false`, and extend `tests/preferences.spec.ts` (an invalid value falls back to off).
+- [x] 3.2 Add `configurePerformanceTrack` to `src/sidebar/sidebar-debug-host.ts`. Verify in `tests/sidebar-debug-host.spec.ts` that it evaluates `configurePerformanceTrack` with the config, and that a missing hook yields `{ error: 'DevTools hook not available' }`.
+- [x] 3.3 Write failing `tests/settings-popover.spec.ts` cases for the new row, then implement it in `settings-popover.ts|html` with getters `performanceTrackHelp`/`hasPerformanceTrackError`, reusing the `.setting-hint` rule in `src/sidebar/sidebar-app.css` (add it if update-highlighting has not yet):
   - Order: after "Flash components on update" (after "Highlight on hover" until that row exists), before Theme.
   - Unchecked by default.
   - `aria-describedby` help contains "Show custom tracks".
@@ -53,8 +53,8 @@ TDD order: in each group, write the failing test first, then make it pass. Every
   - Aurelia 1 note.
   - Error line has `role=alert` and replaces the help line.
   - `close()` calls `onClose`.
-- [ ] 3.4 Write failing tests for `chromeMajorVersion`, then implement it in `src/sidebar/devtools-shell.ts`: brands, then the UA token, then `null`; 127 is unsupported and `null` is supported.
-- [ ] 3.5 Write failing tests in `tests/panel-app.spec.ts` and `tests/sidebar-app.spec.ts` with a fake debug host, then implement `applySetting('performanceTrack')`, restore, `syncSetting` and the error clearing on close in `devtools-shell.ts`:
+- [x] 3.4 Write failing tests for `chromeMajorVersion`, then implement it in `src/sidebar/devtools-shell.ts`: brands, then the UA token, then `null`; 127 is unsupported and `null` is supported.
+- [x] 3.5 Write failing tests in `tests/panel-app.spec.ts` and `tests/sidebar-app.spec.ts` with a fake debug host, then implement `applySetting('performanceTrack')`, restore, `syncSetting` and the error clearing on close in `devtools-shell.ts`:
   - Toggle on sends `{ enabled: true }`, writes the pref and announces "Aurelia performance track on".
   - When the hook rejects, the checkbox reverts, the alert text is "Could not reach the page: …", and the pref is not written.
   - The error clears when the popover closes.

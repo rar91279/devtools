@@ -26,6 +26,7 @@ import {
   PickedPayload,
   SourceNavResult,
   isHookCallError,
+  PerformanceTrackConfig,
   TimelineConfig,
   TimelineSnapshot,
   RouterSnapshot,
@@ -950,6 +951,10 @@ export class SidebarDebugHost {
 
   configureTimeline(config?: Partial<TimelineConfig>): Promise<TimelineConfig | HookCallError> {
     return this.evalHook<TimelineConfig>('configureTimeline', config).then(orUnavailable);
+  }
+
+  configurePerformanceTrack(config: { enabled: boolean }): Promise<PerformanceTrackConfig | HookCallError> {
+    return this.evalHook<PerformanceTrackConfig>('configurePerformanceTrack', config).then(orUnavailable);
   }
 
   getTimeline(sinceSeq?: number): Promise<TimelineSnapshot | HookCallError> {

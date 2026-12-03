@@ -5,6 +5,7 @@ import { applyTheme, resolveTheme } from './theme';
 import {
   PREF_FOLLOW_SELECTION,
   PREF_HOVER_HIGHLIGHT,
+  PREF_PERFORMANCE_TRACK,
   PREF_THEME,
   parseBoolean,
   parseTheme,
@@ -17,7 +18,7 @@ import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, HookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -28,6 +29,22 @@ export interface PickedElementInfo extends AureliaInfo {
 const DETECTION_POLL_MS = 2000;
 const PROPERTY_POLL_MS = 500;
 export const LIVE_UPDATES_UNAVAILABLE = 'Live updates unavailable; refreshing every 500ms.';
+const PERFORMANCE_TRACK_MIN_CHROME = 128;
+
+interface NavigatorLike {
+  userAgent?: string;
+  userAgentData?: { brands?: { brand: string; version: string }[] };
+}
+
+export function chromeMajorVersion(nav: NavigatorLike | undefined): number | null {
+  const brand = nav?.userAgentData?.brands?.find((b) => b.brand === 'Google Chrome' || b.brand === 'Chromium');
+  const fromBrand = brand ? parseInt(brand.version, 10) : NaN;
+  if (Number.isFinite(fromBrand)) return fromBrand;
+  const token = /Chrome\/(\d+)/.exec(nav?.userAgent ?? '');
+  return token ? Number(token[1]) : null;
+}
+
+export const isPerformanceTrackSupported = (version: number | null): boolean => version === null || version >= PERFORMANCE_TRACK_MIN_CHROME;
 
 /** State and wiring shared by the Elements sidebar and the Aurelia panel: detection, selection, theme and the live region. */
 export abstract class DevtoolsShell implements DebugHostConsumer {
@@ -45,6 +62,9 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   followChromeSelection = true;
   hoverHighlight = true;
   themeSetting: ThemeSetting = 'auto';
+  performanceTrack = false;
+  performanceTrackError: string | null = null;
+  readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   liveUpdatesNotice: string | null = null;
   /** componentId -> N of the page global $auN */
   consoleSlots: Record<string, number> = {};
@@ -447,6 +467,9 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   readonly onSettingChange = (key: SettingKey, value: SettingValue) => this.applySetting(key, value);
+  readonly onSettingsClose = () => {
+    this.performanceTrackError = null;
+  };
 
   applySetting(key: SettingKey, value: SettingValue): void {
     switch (key) {
@@ -461,6 +484,9 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         writePref(PREF_HOVER_HIGHLIGHT, String(this.hoverHighlight));
         this.announcer.announce(`Highlight on hover ${this.hoverHighlight ? 'on' : 'off'}`);
         break;
+      case 'performanceTrack':
+        void this.applyPerformanceTrack(value === true);
+        break;
       case 'theme':
         this.themeSetting = parseTheme(String(value)) ?? 'auto';
         writePref(PREF_THEME, this.themeSetting);
@@ -470,14 +496,30 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
   }
 
+  // Optimistic: the box flips at once and reverts only when the page rejects the flag
+  private async applyPerformanceTrack(enabled: boolean): Promise<void> {
+    this.performanceTrack = enabled;
+    const result = await this.debugHost.configurePerformanceTrack({ enabled });
+    if (isHookCallError(result)) {
+      this.performanceTrack = !enabled;
+      this.performanceTrackError = `Could not reach the page: ${result.error}`;
+      return;
+    }
+    this.performanceTrack = result.enabled;
+    this.performanceTrackError = null;
+    writePref(PREF_PERFORMANCE_TRACK, String(result.enabled));
+    this.announcer.announce(`Aurelia performance track ${result.enabled ? 'on' : 'off'}`);
+  }
+
   private restoreSettings(): void {
     this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, true);
     this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
     this.themeSetting = readPref(PREF_THEME, parseTheme, 'auto');
+    this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
   }
 
   private syncSetting(key: string | null): void {
-    if (key !== PREF_FOLLOW_SELECTION && key !== PREF_HOVER_HIGHLIGHT && key !== PREF_THEME) return;
+    if (key !== PREF_FOLLOW_SELECTION && key !== PREF_HOVER_HIGHLIGHT && key !== PREF_THEME && key !== PREF_PERFORMANCE_TRACK) return;
     this.restoreSettings();
     this.applyTheme();
   }

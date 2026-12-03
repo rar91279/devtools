@@ -1,10 +1,13 @@
 import { bindable, INode, resolve } from 'aurelia';
 import type { ThemeSetting } from '../../shared/types';
 
-export type SettingKey = 'follow' | 'highlight' | 'theme' | 'bufferSize';
+export type SettingKey = 'follow' | 'highlight' | 'performanceTrack' | 'theme' | 'bufferSize';
 export type SettingValue = boolean | ThemeSetting | number;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
+export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
+export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
+export const PERFORMANCE_TRACK_V1_NOTE = 'Aurelia 1: only navigation is shown.';
 
 export const THEME_OPTIONS: { value: ThemeSetting; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -17,7 +20,12 @@ export class SettingsPopover {
   @bindable highlight = true;
   @bindable theme: ThemeSetting = 'auto';
   @bindable bufferSize: number | null = null;
+  @bindable performanceTrack = false;
+  @bindable performanceTrackSupported = true;
+  @bindable performanceTrackError: string | null = null;
+  @bindable aureliaVersion: number | null = null;
   @bindable onChange: SettingChange | null = null;
+  @bindable onClose: (() => void) | null = null;
 
   readonly bufferFieldId = BUFFER_FIELD_ID;
 
@@ -40,6 +48,25 @@ export class SettingsPopover {
     else this.open();
   }
 
+  get hasPerformanceTrackError(): boolean {
+    return !!this.performanceTrackError;
+  }
+
+  get performanceTrackHelp(): string {
+    if (!this.performanceTrackSupported) return PERFORMANCE_TRACK_UNSUPPORTED;
+    return this.aureliaVersion === 1 ? `${PERFORMANCE_TRACK_HELP} ${PERFORMANCE_TRACK_V1_NOTE}` : PERFORMANCE_TRACK_HELP;
+  }
+
+  get performanceTrackAriaDisabled(): 'true' | null {
+    return this.performanceTrackSupported ? null : 'true';
+  }
+
+  guardPerformanceTrack(event: Event): boolean {
+    if (this.performanceTrackSupported) return true;
+    event.preventDefault();
+    return false;
+  }
+
   get hasBufferSize(): boolean {
     return this.bufferSize !== null;
   }
@@ -54,6 +81,7 @@ export class SettingsPopover {
     this.isOpen = false;
     document.removeEventListener('pointerdown', this.onOutsidePointer, true);
     if (returnFocus) this.gear?.focus();
+    this.onClose?.();
   }
 
   onKeydown(event: KeyboardEvent): void {

@@ -1284,6 +1284,17 @@ settings-popover {
   gap: 6px;
 }
 
+.setting-hint {
+  margin: -2px 0 0;
+  padding-left: 26px;
+  font-size: var(--size-code);
+  color: var(--text-muted);
+}
+
+.setting-hint.notice-error {
+  color: var(--danger);
+}
+
 .setting-group {
   display: grid;
   gap: 2px;
