@@ -138,6 +138,18 @@ from and why it was not done in that iteration.
   does not require it and the default-store fallback covers the common case of
   a single store.
 
+## console-references
+
+- **Manual checks in real Chrome** (tasks 7.2). Reason: they need a human in
+  a real Chrome window; the automatable paths are covered by
+  `e2e/tests/console-references-devtools.spec.ts`. Check:
+  - Alt+L triggers no Chrome or DevTools action on Windows/Linux; on macOS
+    Option+L still types `¬` in the property editor and the Evaluate input.
+  - Console "Store as global variable" works on a logged object.
+  - The 200px Elements sidebar `⋯` menu has "Log to console".
+  - The `== $auN` hint is readable in both light and dark themes.
+  - Services State and Store state rows log live values.
+
 ## cross-cutting
 
 - **Loose expanded-value typing.** `Property.expandedValue` and

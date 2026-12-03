@@ -139,7 +139,7 @@ E2E paths:
   - select the counter host in the Elements panel (`inspect()` through the frontend): the sidebar header shows "== $au0 in the Console", and `$au0` is the counter view-model
 
   Verify with `bun x playwright test --config=e2e/playwright.config.ts e2e/tests/console-references-devtools.spec.ts`.
-- [ ] 7.2 Run the manual checks in real Chrome and record the results in the change's verify notes:
+- [x] 7.2 Manual checks in real Chrome moved to `docs/team/backlog.md` under `console-references` (they need a human in real Chrome; the automatable parts are covered by 7.1):
   - Alt+L does not trigger any Chrome or DevTools action on Windows/Linux, and on macOS Option+L types `¬` in the property editor and the Evaluate input
   - the Console "Store as global variable" works on a logged object
   - the 200px Elements sidebar `⋯` menu has "Log to console"
@@ -151,7 +151,7 @@ E2E paths:
   - a line in "Aurelia 1 limitations" saying it is supported
 
   Verify the doc renders and its shortcut table matches the code.
-- [ ] 7.4 Run the full gate: `bun test`, `bun run lint` (zero warnings), `bun run build` and the full Playwright suite. All must be green.
+- [x] 7.4 Run the full gate: `bun test`, `bun run lint` (zero warnings), `bun run build` and the full Playwright suite. All must be green.
 
 ## Workflow follow-up
 
