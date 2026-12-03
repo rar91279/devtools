@@ -1,0 +1,218 @@
+# Spec Delta
+
+## Purpose
+
+Gives developers live page objects in the browser Console from the extension: `$au0..$au4` for recently selected components, and "Log to console" for components and inspected values in the Aurelia panel and the Elements sidebar.
+
+## ADDED Requirements
+
+### Requirement: Recent selections as page globals
+The page SHALL expose `$au0`..`$au4` on `window` as the view-models of the last five components selected in the Aurelia panel or the Elements sidebar, most recent first. A selection counts when the selected component changes in either surface: by tree, keyboard, picker, Elements `$0`, breadcrumb or cross-tab select.
+
+#### Scenario: Two selections fill two slots
+- **GIVEN** the fixture app is inspected through real DevTools
+- **WHEN** the user selects `counter` in the panel tree and then `app`
+- **THEN** in the page `$au0.constructor.name` is the `app` class and `$au1.constructor.name` is the `counter` class
+
+#### Scenario: Elements sidebar selection feeds the same slots
+- **GIVEN** the fixture app is inspected through real DevTools
+- **WHEN** the user selects the `counter` host element in the Elements panel
+- **THEN** `$au0` in the page is the `counter` view-model
+
+#### Scenario: Slots are view-models, not controllers
+- **WHEN** a component is selected
+- **THEN** `$au0` is the object the component's template binds to, so `$au0.count` reads the counter's `count`
+
+#### Scenario: Refreshing the same selection does not reorder
+- **GIVEN** `counter` is `$au1` and `app` is `$au0`
+- **WHEN** the inspector refreshes `app` or the tree snapshot reloads
+- **THEN** the slots are unchanged
+
+### Requirement: Re-selection and capacity
+Selecting a component that already holds a slot SHALL move it to `$au0` and remove its older slot. The list SHALL hold at most five components. The oldest one drops off when a sixth is selected.
+
+#### Scenario: Re-select moves to front without duplicate
+- **GIVEN** `$au0` is `app` and `$au1` is `counter`
+- **WHEN** the user selects `counter` again
+- **THEN** `$au0` is `counter`, `$au1` is `app`, and `$au2` is `undefined`
+
+#### Scenario: Capacity is five
+- **WHEN** six different components are selected in turn
+- **THEN** `$au0`..`$au4` hold the last five, most recent first, and the first one selected is in no slot
+
+### Requirement: Globals resolve live and survive detachment
+Each global SHALL resolve its component when it is read. A detached or collected component SHALL read as `undefined`, and the other slots SHALL keep their positions.
+
+#### Scenario: Detached slot reads undefined
+- **GIVEN** `$au1` is a component that is then removed from the page
+- **WHEN** `$au1` is read
+- **THEN** it is `undefined`, and `$au0` and `$au2` still return their components
+
+#### Scenario: Works with hidden refs
+- **GIVEN** the page sets `refs.hideProp = true` (fixture `?hideProp`)
+- **WHEN** a component is selected
+- **THEN** `$au0` is its view-model
+
+### Requirement: Globals never take over page names
+The extension SHALL NOT define a bare `$au` global. If the page already owns one of `$au0`..`$au4`, the extension SHALL leave it alone and show no hint for that slot. Opted-out pages SHALL get no globals.
+
+#### Scenario: No bare global
+- **WHEN** components have been selected
+- **THEN** `'$au' in window` is `false`
+
+#### Scenario: Page-owned slot is kept
+- **GIVEN** the page defined `window.$au2 = 'mine'` before the hook installed
+- **WHEN** three components are selected
+- **THEN** `$au2` is still `'mine'`, and `$au0`, `$au1`, `$au3` and `$au4` work
+
+#### Scenario: Opted-out page
+- **GIVEN** the page opts out (fixture `?optout=meta`)
+- **WHEN** the extension's hook is offered to the page
+- **THEN** `$au0` to `$au4` are not defined on `window`
+
+### Requirement: Log to console output
+Each "Log to console" action SHALL make exactly one `console.log` call in the inspected page. The call SHALL carry a magenta `[Aurelia]` prefix, a plain-text label and the live value read in the page at the moment of the action. A `%` in the label SHALL print literally.
+
+#### Scenario: Logging a primitive property
+- **GIVEN** `counter` is selected and its `count` is 3 in the page
+- **WHEN** the user logs the `count` row
+- **THEN** the page console gets one message whose text starts with `[Aurelia] <counter>.count` and whose last argument is `3`
+
+#### Scenario: Value is live, not the panel copy
+- **GIVEN** the inspector shows `count: 3`, and the page has since set `count` to 4 without the panel refreshing yet
+- **WHEN** the user logs `count`
+- **THEN** the logged value is `4`
+
+#### Scenario: Objects log as the page object
+- **WHEN** the user logs an object-valued row
+- **THEN** the logged argument is the same object the page holds (identity), so the Console can expand it and store it as a global
+
+#### Scenario: Nested rows log their own path
+- **GIVEN** a property `user` is expanded and shows `profile.theme`
+- **WHEN** the user logs the `theme` row
+- **THEN** the label is `<element>.user.profile.theme`, array indices print as `[i]`, and the value is that nested value
+
+### Requirement: Log targets per surface
+Rows SHALL offer "Log to console" in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state, and nowhere else. The inspector header SHALL offer it for the whole view-model. Labels SHALL be `<name>.path`, `Services › <registration>.path` or `Store <name> › path`.
+
+#### Scenario: Component header logs the view-model
+- **WHEN** the user presses the inspector header's "Log component to console" button on `counter`
+- **THEN** the page console gets `[Aurelia] <counter>` with the `counter` view-model
+
+#### Scenario: Service state row
+- **GIVEN** an instantiated service registration is selected in the Services tab
+- **WHEN** the user logs its `user` state row
+- **THEN** the label is `Services › <registration>.user` and the value is the live service instance's `user`
+
+#### Scenario: Store state row
+- **GIVEN** the Store tab shows the current state of store `default`
+- **WHEN** the user logs the `user.profile` row
+- **THEN** the label is `Store default › user.profile` and the value is read from the store's current state
+
+#### Scenario: No action on description rows
+- **WHEN** Lifecycle, Dependencies, Route, Template, Controller, Router-tab or Timeline rows are shown
+- **THEN** they have no "Log to console" action
+
+### Requirement: Log failure states
+Logging SHALL NOT throw in the page. A detached component SHALL show the existing "Component is no longer attached. Select it again." notice and log nothing. A path that no longer resolves SHALL log `undefined` with its label, and the live region SHALL say "<name> no longer exists".
+
+#### Scenario: Detached component
+- **GIVEN** the selected component was removed from the page
+- **WHEN** the user logs a row or the header
+- **THEN** nothing is logged and the header error notice is shown
+
+#### Scenario: Path gone
+- **GIVEN** the logged row's property was deleted in the page
+- **WHEN** the user logs it
+- **THEN** the console gets the label with `undefined`, and the live region says "count no longer exists"
+
+### Requirement: Log feedback
+On success the row or header action SHALL briefly show the check-mark confirmed state, as copy does. The polite live region SHALL announce "Logged <name> to console". There SHALL be no toast, and DevTools SHALL NOT switch to the Console panel.
+
+#### Scenario: Confirmation after logging
+- **WHEN** the user logs `count`
+- **THEN** that row's action shows the confirmed state, the live region text is "Logged count to console", and the active DevTools panel is unchanged
+
+#### Scenario: Actions stay enabled while loading
+- **GIVEN** the inspector is refreshing (dimmed)
+- **WHEN** the user logs a row
+- **THEN** the action runs and logs the current page value
+
+### Requirement: Console reference hints
+The inspector header SHALL show a muted "== $auN in the Console" line for the inspected component's slot. In the panel tree, the selected row and a hovered or focused row SHALL show that row's own slot as `== $auN`. Rows without a slot, and slots the page owns, SHALL show nothing.
+
+#### Scenario: Selected row and header hint
+- **WHEN** the user selects `counter` in the panel tree
+- **THEN** its row shows `== $au0` and the inspector header shows "== $au0 in the Console"
+
+#### Scenario: Hovered row shows its own slot
+- **GIVEN** `user-list` was selected two selections ago
+- **WHEN** the user hovers or focuses the `user-list` row
+- **THEN** the row shows `== $au2`, and rows that never were selected show no hint
+
+#### Scenario: Sidebar header hint
+- **WHEN** a component is inspected in the Elements sidebar
+- **THEN** the sidebar inspector header shows "== $au0 in the Console"
+
+#### Scenario: No selection
+- **WHEN** nothing is selected
+- **THEN** no header line and no header log button are shown, and Alt+L does nothing and announces nothing
+
+### Requirement: Log shortcut
+Alt+L SHALL log the focused property row when focus is on a loggable row. Anywhere else in the visible Components tab or Elements pane, it SHALL log the selected component. It SHALL require Alt with no Ctrl, Meta or Shift, match the physical L key, and do nothing while focus is in an input, textarea or editable field.
+
+#### Scenario: Focus on a row
+- **GIVEN** focus is on the `count` row
+- **WHEN** the user presses Alt+L
+- **THEN** `count` is logged as if its row action had been pressed
+
+#### Scenario: Focus on the tree logs the component
+- **GIVEN** `counter` is selected and focus is on the tree in the panel
+- **WHEN** the user presses Alt+L
+- **THEN** the page console gets `[Aurelia] <counter>` with the view-model
+
+#### Scenario: Focus on a row in Services or Store
+- **GIVEN** focus is on a Services State or Store state row
+- **WHEN** the user presses Alt+L
+- **THEN** that row's value is logged
+
+#### Scenario: Editable field keeps typing
+- **GIVEN** focus is in the property editor, a search box or the Evaluate input
+- **WHEN** the user presses Alt+L (Option+L on macOS)
+- **THEN** nothing is logged and the key reaches the field
+
+#### Scenario: Other modifiers ignored
+- **WHEN** the user presses Ctrl+Alt+L or Alt+Shift+L
+- **THEN** nothing is logged
+
+### Requirement: Accessible references and actions
+Each tree row that holds a slot SHALL carry `aria-description="Console: $auN"`, and the visual hint SHALL be `aria-hidden`. Each log action SHALL have an `aria-label` ("Log <name> to console", "Log component to console") and `aria-keyshortcuts="Alt+L"`. Row actions SHALL NOT add tab stops.
+
+#### Scenario: Screen reader gets the slot
+- **WHEN** `counter` is selected
+- **THEN** its treeitem has `aria-description="Console: $au0"`
+
+#### Scenario: Action names and shortcut
+- **WHEN** a loggable row renders
+- **THEN** its log button has `aria-label="Log count to console"`, `aria-keyshortcuts="Alt+L"` and `tabindex="-1"`
+
+### Requirement: Narrow layouts
+The tree hint SHALL hide before the row name ellipsizes, using a container query on the tree pane. At the Elements sidebar's narrow width, the header log button SHALL move into the existing More actions menu as "Log to console".
+
+#### Scenario: Narrow tree
+- **GIVEN** the tree pane is narrower than about 240px
+- **WHEN** `counter` is selected
+- **THEN** no `== $au0` hint is visible in the row, and the inspector header line still shows it
+
+#### Scenario: 200px sidebar
+- **GIVEN** the Elements sidebar is 200px wide
+- **WHEN** the user opens the More actions menu
+- **THEN** it contains "Log to console"
+
+### Requirement: Aurelia 1 support
+On Aurelia 1 apps, the globals, log actions, hints and shortcut SHALL behave as on Aurelia 2. The view-model comes from the v1 controller.
+
+#### Scenario: v1 view-model in slot
+- **GIVEN** a v1 component whose host has `au.controller.viewModel`
+- **WHEN** it is selected
+- **THEN** `$au0` is that `viewModel`
