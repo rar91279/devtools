@@ -45,7 +45,7 @@ Preconditions: `router-tab` and `overlay-highlight-and-reveal` are archived. Ord
 ## 6. Inspector shortcut guard (bug fix)
 
 - [ ] 6.1 Red test in `tests/inspector-view.spec.ts`: mount the inspector inside a `[hidden]` container with a selected component, dispatch Alt+O on `window`, and assert `openInSources` was not called. Remove `hidden`, dispatch again, and assert it was called once. Do the same for Alt+E and Alt+S. Verify the test fails.
-- [ ] 6.2 Add the `host.closest('[hidden]')` guard to `inspector-view.ts` `onShortcut` (design D8). Verify that 6.1 is green and that the sidebar inspector tests still pass.
+- [ ] 6.2 Add the `host.closest('[hidden]')` guard to `inspector-view.ts` `onShortcut` (design D8). If `console-references` already added it (its task 4.2), keep it and add only the 6.1 cases. Verify that 6.1 is green and that the sidebar inspector tests still pass.
 
 ## 7. Router tab UI
 

@@ -21,9 +21,14 @@ E2E paths:
   - a v1-shaped controller (`{ viewModel }`, no `definition`) works
 
   Verify the test fails.
-- [ ] 1.3 Extend the spec with `log` cases:
-  - one `console.log` call with args `['%c[Aurelia]%c <counter>.count', style, '', 3]`
+- [ ] 1.3 Write `tests/hook-page-console.spec.ts` against `createPageLog` with a fake console:
+  - `pageLog('<counter>.count', 3)` makes one `log` call with args `['%c[Aurelia]%c <counter>.count', 'color:#c8017f;font-weight:600', '', 3]`
+  - several values are passed through in order and by reference
   - a `%` in the label is escaped to `%%`
+  - replacing `fakeConsole.log` after `createPageLog` does not change where the output goes (captured once)
+
+  Then extend the console-refs spec with `log` cases, injecting a spied `pageLog`:
+  - one `pageLog` call with args `['<counter>.count', 3]`
   - an object value is the identical object
   - path walking through object, array, `Map` (`.get`) and `Set` (index)
   - a missing step logs `undefined` and returns `{ ok: true, found: false }`
@@ -31,8 +36,9 @@ E2E paths:
   - a throwing getter in the path returns `found: false` and does not throw
 
   Verify the test fails.
-- [ ] 1.4 Implement `src/hook/console-refs.ts` (design D1, D2, D7). Verify `bun test tests/hook-console-refs.spec.ts` passes.
+- [ ] 1.4 Implement `src/hook/page-console.ts` (`createPageLog`, design D1) and `src/hook/console-refs.ts` taking `pageLog` as an injected dependency (design D1, D2, D7). Nothing in `console-refs.ts` calls `console` directly. Verify `bun test tests/hook-page-console.spec.ts tests/hook-console-refs.spec.ts` passes.
 - [ ] 1.5 Wire it in `install.ts`:
+  - create one `pageLog` with `createPageLog()` at install and inject it into `createConsoleRefs`
   - factor `overrideContextOf(controller)` out of `extractOverrideContext`
   - add `resolveRoot` for `component`, `context`, `service` (through `services` `findRegistration` + `resolverInstance`) and `store` (current `getState()` or the kept record)
   - expose the three hook methods
@@ -93,8 +99,10 @@ E2E paths:
   - with focus on a `.property-row`, the inspector does not log a second time
   - with focus in an `input`, `textarea` or `[contenteditable]`, nothing happens
   - with no component, nothing happens and nothing is announced
+  - mounted inside a `[hidden]` container (the Components tab while Services or Store is shown) with a selected component and focus on `document.body`, Alt+L logs nothing and announces nothing; removing `hidden` and pressing again logs once
+  - Alt+E and Alt+O inside the `[hidden]` container do nothing (the shared guard covers every key)
 
-  Implement in `onShortcut` (D8). Verify the tests pass.
+  Implement in `onShortcut` (D8), including the `host.closest('[hidden]')` guard shared with `router-route-details` D8. If that change already added the guard, keep it and add only these cases. Verify the tests pass.
 - [ ] 4.3 Detached handling. In a test: `logToConsole` returning `{ error: 'detached' }` shows the header `notice-error` "Component is no longer attached. Select it again." Implement. Verify the test passes.
 
 ## 5. Panel tree hint
@@ -127,6 +135,7 @@ E2E paths:
   - log the `count` row from the panel: `page.on('console')` receives exactly one message whose text starts with `[Aurelia] <counter>.count`, with argument value `3` (or the current count)
   - click `+` in the page, then log again without waiting for a panel refresh: the logged value is the new count
   - with focus on the panel tree, press Alt+L: the console gets `[Aurelia] <counter>`, and the active DevTools panel is still Aurelia
+  - with `counter` selected, switch to the Services tab and then the Store tab; in each, with focus on the tab bar (not a row), press Alt+L: no `[Aurelia]` message reaches the page console
   - select the counter host in the Elements panel (`inspect()` through the frontend): the sidebar header shows "== $au0 in the Console", and `$au0` is the counter view-model
 
   Verify with `bun x playwright test --config=e2e/playwright.config.ts e2e/tests/console-references-devtools.spec.ts`.

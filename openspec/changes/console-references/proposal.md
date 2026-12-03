@@ -4,7 +4,7 @@
 
 Users who find a component or a value in our UI often need it in the Console, to call a method, check identity or "Store as global". Today the only way is to copy a serialized copy, which loses the live object. Angular DevTools solves this with `$ng0..$ng4` and "Log to console". The Project Owner adopted that as roadmap item 1 of "Next: inspired by Angular DevTools" (analysis A1, P1, effort S). The spike in `aurelia-capabilities.md` §13 covered A2, A3 and A5 only, so the A1 scope is unchanged.
 
-Feature id: `console-references`. Depends on the shipped `controller-component-tree` (per-instance `aui-N` ids and the WeakRef registry), `aurelia-panel-shell` and `elements-sidebar` (both surfaces share `DevtoolsShell` and `inspector-view`), `services-tab` and `state-store-tab` (State rows). No dependency on later Angular-inspired changes. `property-watch-and-break` (A4) will reuse the row-action and page-console pattern from this change.
+Feature id: `console-references`. Depends on the shipped `controller-component-tree` (per-instance `aui-N` ids and the WeakRef registry), `aurelia-panel-shell` and `elements-sidebar` (both surfaces share `DevtoolsShell` and `inspector-view`), `services-tab` and `state-store-tab` (State rows). No dependency on later Angular-inspired changes. `property-watch-and-break` (A4) reuses the row-action pattern and the `pageLog` helper (`src/hook/page-console.ts`) from this change, so both features log with the same `[Aurelia]` prefix. The inspector's hidden-tab shortcut guard is shared with `router-route-details` (its D8): whichever change lands first adds it.
 
 ## What Changes
 
@@ -28,8 +28,8 @@ Feature id: `console-references`. Depends on the shipped `controller-component-t
 
 ## Impact
 
-- Page hook: new sibling module `src/hook/console-refs.ts`, wired in `install.ts` with three new hook methods. There are new types in `src/shared/types.ts`.
-- UI: `sidebar-debug-host.ts` gets eval wrappers. `devtools-shell.ts` records selections. Other files touched: `inspector-view` (header line, header button, Computed row action, Alt+L fallback), `property-list` (`loggable` bindable, row action, Alt+L on the focused row), `format.ts` (row paths), `tree-view` (keyed hint map) and `components-tab`, `services-tab` and `store-tab` (they turn on `loggable` and supply the log target). CSS goes in `sidebar-app.css` with the existing tokens.
+- Page hook: new sibling modules `src/hook/page-console.ts` (`createPageLog`: the console captured once at install, the `[Aurelia]` prefix and style, `%` escaping) and `src/hook/console-refs.ts` (takes `pageLog` as a dependency), wired in `install.ts` with three new hook methods. There are new types in `src/shared/types.ts`.
+- UI: `sidebar-debug-host.ts` gets eval wrappers. `devtools-shell.ts` records selections. Other files touched: `inspector-view` (header line, header button, Computed row action, Alt+L fallback, and the `host.closest('[hidden]')` guard in `onShortcut` shared with `router-route-details`), `property-list` (`loggable` bindable, row action, Alt+L on the focused row), `format.ts` (row paths), `tree-view` (keyed hint map) and `components-tab`, `services-tab` and `store-tab` (they turn on `loggable` and supply the log target). CSS goes in `sidebar-app.css` with the existing tokens.
 - No new dependencies and no new components to register.
 - Tests: bun unit tests for the hook module and the UI pieces. Playwright tests through the real DevTools CDP path (`store-devtools.spec.ts` pattern) for the globals and console output, and through the panel bridge for the hints.
 - Docs: `docs/user-guide.md`.

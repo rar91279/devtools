@@ -98,13 +98,13 @@ Same markup. Row actions overlay the right end of the value (they already do for
 - Live region (SHELL one polite region): "Watching counter.count. Changes are logged in the page console.", "Break on change set for counter.count.", "Stopped watching counter.count.", "Break on change removed from counter.count."
 
 ### 3.2 Watch output (page console)
-- One `console.log` per change, in the page (not the DevTools page): `[au] counter.count: 1 → 2`.
-- Old and new values are passed as separate arguments, not stringified, so objects and arrays stay expandable in the console: `console.log('[au] counter.count:', oldValue, '→', newValue)`.
-- No console styling (`%c`): the plain prefix is filterable with the console's text filter (`[au]`) and survives copy/paste.
+- One `console.log` per change, in the page (not the DevTools page): `[Aurelia] counter.count: 1 → 2`.
+- Old and new values are passed as separate arguments, not stringified, so objects and arrays stay expandable in the console: `pageLog('counter.count:', oldValue, '→', newValue)`.
+- Superseded: the line goes through the shared `pageLog` helper from `console-references` (`src/hook/page-console.ts`), with the magenta `%c[Aurelia]%c` prefix. The Console text filter `[Aurelia]` still matches it and finds Watch lines and "Log to console" lines together.
 - Array/Map/Set mutation in place: the observer reports a change of the collection, so the line shows the same collection twice. Accepted; it is what the observer sees. Shortcut noted for the Architect: a length/size suffix would need a collection observer, out of scope.
 
 ### 3.3 Break output
-- Before `debugger`, the hook logs one line: `[au] counter.count: 1 → 2 (paused by Aurelia DevTools, step out to see the write)`.
+- Before `debugger`, the hook logs one line: `[Aurelia] counter.count: 1 → 2 (paused by Aurelia DevTools, step out to see the write)`.
 - Then `debugger` runs inside the hook's handler. DevTools switches to Sources, paused one frame below the code that wrote the property. The console line tells the user to step out (Shift+F11) to reach it.
 - Chrome's own "Paused in debugger" page overlay is the paused indicator. The extension adds none (the page is frozen, so pushes from it stop anyway).
 - If the user has "Deactivate breakpoints" on (Ctrl+F8 in Sources), `debugger` does nothing. The Break `title` when on adds: "Does nothing while breakpoints are deactivated in Sources." No detection, just the hint.
@@ -234,7 +234,7 @@ Focus: toggles keep `tabindex="-1"` like Copy (one tab stop per row stays the ro
 ## 9. e2e hooks (for the QA spec)
 
 Console output and the debugger pause happen in the inspected page, so A1 and Break **must** run through the real DevTools path (`e2e/tests/store-devtools.spec.ts` pattern over CDP), not `panel-bridge.ts`:
-- Attach CDP to the page target: `Runtime.consoleAPICalled` gets exactly one `[au] counter.count:` call with args `1`, `→`, `2` after one `+` click.
+- Attach CDP to the page target: `Runtime.consoleAPICalled` gets exactly one `[Aurelia] counter.count:` call with args `1`, `→`, `2` after one `+` click.
 - Break: `Debugger.enable` on the page target, toggle Break, click `+`, expect `Debugger.paused`; then `Debugger.resume` and expect the panel to answer again (Q1).
 - Inspector edit with Break on: no `Debugger.paused`, one console line (§3.3).
 - Unavailable row: `aria-disabled="true"` and `title` starts with "<prop> is not observed yet".
@@ -246,5 +246,5 @@ Console output and the debugger pause happen in the inspected page, so A1 and Br
 ## 10. Open questions
 
 - Q1 (Architect): does `chrome.devtools.inspectedWindow.eval` answer while the page is paused at our `debugger`, or does it queue? If it queues, the panel's periodic refresh must not pile up calls during a pause. §4.6 assumes "keep content, catch up after resume".
-- Q2 (PO): two instances of the same component log the same `[au] counter.count:` prefix. Acceptable for v1, or add the instance id (`counter#aui-7.count`) when the name is ambiguous?
+- Q2 (PO): two instances of the same component log the same `[Aurelia] counter.count:` prefix. Acceptable for v1, or add the instance id (`counter#aui-7.count`) when the name is ambiguous?
 - Q3 (PO): should an unobserved property be made watchable by creating its observer (`observerLocator.getObserver`), which turns it into a getter/setter on the instance? This changes the app object, so the spec says no and shows "not observed yet".

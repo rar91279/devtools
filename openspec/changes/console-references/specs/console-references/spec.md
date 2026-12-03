@@ -71,7 +71,7 @@ The extension SHALL NOT define a bare `$au` global. If the page already owns one
 - **THEN** `$au0` to `$au4` are not defined on `window`
 
 ### Requirement: Log to console output
-Each "Log to console" action SHALL make exactly one `console.log` call in the inspected page. The call SHALL carry a magenta `[Aurelia]` prefix, a plain-text label and the live value read in the page at the moment of the action. A `%` in the label SHALL print literally.
+Each "Log to console" action SHALL make exactly one `console.log` call in the inspected page. The call SHALL carry a magenta `[Aurelia]` prefix, a plain-text label and the live value read in the page at the moment of the action. A `%` in the label SHALL print literally. The console used SHALL be the one present when the hook was installed, so a later page wrapper around `console.log` does not change the output.
 
 #### Scenario: Logging a primitive property
 - **GIVEN** `counter` is selected and its `count` is 3 in the page
@@ -175,6 +175,11 @@ Alt+L SHALL log the focused property row when focus is on a loggable row. Anywhe
 - **GIVEN** focus is on a Services State or Store state row
 - **WHEN** the user presses Alt+L
 - **THEN** that row's value is logged
+
+#### Scenario: Hidden Components tab does not log
+- **GIVEN** `counter` is selected in the Components tab, and the Services or Store tab is now visible with focus not on a row
+- **WHEN** the user presses Alt+L
+- **THEN** nothing is logged and nothing is announced
 
 #### Scenario: Editable field keeps typing
 - **GIVEN** focus is in the property editor, a search box or the Evaluate input

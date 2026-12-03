@@ -19,17 +19,17 @@ Contracts follow `docs/team/architecture.md` §4: a pull method on the hook obje
 ## Decisions
 
 ### D1. A separate module with its own subscriber per property
-New `src/hook/property-watch.ts` exports `createPropertyWatch({ getController, isSelfWrite, console })`, which returns `{ setPropertyWatch, getWatchState, dropComponent }`. It keeps `Map<instanceId, Map<prop, { observer, subscriber, log, break }>>`. Each property gets one subscriber object. Toggling only mutates its `log`/`break` flags and unsubscribes when both are false, so "one subscriber at most" holds by construction. The live-update watcher in `watch.ts` is not reused, because it watches every property for the UI, while the user may watch a property with the panel closed.
+New `src/hook/property-watch.ts` exports `createPropertyWatch({ getController, isSelfWrite, pageLog })`, which returns `{ setPropertyWatch, getWatchState, dropComponent }`. It keeps `Map<instanceId, Map<prop, { observer, subscriber, log, break }>>`. Each property gets one subscriber object. Toggling only mutates its `log`/`break` flags and unsubscribes when both are false, so "one subscriber at most" holds by construction. The live-update watcher in `watch.ts` is not reused, because it watches every property for the UI, while the user may watch a property with the panel closed.
 *Alternative:* add flags to the `watch.ts` subscribers. Rejected: those exist only while the inspector shows the component, and are torn down on selection change.
 
 ### D2. Unobserved means error, never create
 `setPropertyWatch` reads `controller.viewModel.$observers?.[prop]`. If it is missing or not subscribable, the result is `{ error: '<prop> is not observed yet' }`. The hook never calls `observerLocator.getObserver` (Q3, decided: no).
 
 ### D3. Log format and prefix (Q2)
-`console.log('[au] ' + name + '.' + prop + ':', oldValue, '→', newValue)`, where `name` is `controller.definition.name`. The console is captured at hook install (`const log = console.log.bind(console)`), so an app that wraps `console` later does not change it. **Q2 is deferred to the PO:** v1 does not add the instance id. The fixture has two `counter`s, so the e2e test watches only one of them and asserts exactly one line. The format leaves room for `counter#aui-7.value` later.
+`pageLog(name + '.' + prop + ':', oldValue, '→', newValue)`, where `name` is `controller.definition.name`. `pageLog` is the shared page-console helper from `console-references` (`src/hook/page-console.ts`, its D1), injected by `install.ts`. It captures the console once at hook install, so an app that wraps `console` later does not change it, and it owns the magenta `%c[Aurelia]%c ` prefix, its style and the `%` escaping. The page therefore receives `console.log('%c[Aurelia]%c counter.value:', style, '', oldValue, '→', newValue)`, and the Console shows `[Aurelia] counter.value: 0 → 1`. This module has no logger or prefix of its own, so Watch lines and "Log to console" lines share one Console filter, `[Aurelia]`. **Q2 is deferred to the PO:** v1 does not add the instance id. The fixture has two `counter`s, so the e2e test watches only one of them and asserts exactly one line. The format leaves room for `counter#aui-7.value` later.
 
 ### D4. Break handler and self-write suppression
-In the subscriber, `if (entry.break && !isSelfWrite()) { log(prefix, old, '→', new, HINT); debugger; } else if (entry.log) log(prefix, old, '→', new)`. `watch.ts` `setPropertyById` sets a module-level `selfWrite = true` around `setValue` or the assignment, in a `try/finally`. Aurelia 2 `SetterObserver.setValue` notifies synchronously outside a batch, so the flag covers the notify. A batched write that notifies later can still pause. This is accepted because the inspector does not batch. A self-write with Break on logs, using the plain log line.
+In the subscriber, `if (entry.break && !isSelfWrite()) { pageLog(label, old, '→', new, HINT); debugger; } else if (entry.log) pageLog(label, old, '→', new)`. `watch.ts` `setPropertyById` sets a module-level `selfWrite = true` around `setValue` or the assignment, in a `try/finally`. Aurelia 2 `SetterObserver.setValue` notifies synchronously outside a batch, so the flag covers the notify. A batched write that notifies later can still pause. This is accepted because the inspector does not batch. A self-write with Break on logs, using the plain log line.
 The `debugger` statement must survive minification. Vite/esbuild keep `debugger` unless `drop: ['debugger']` is set. Task 2.4 adds a build check that greps `dist/build/hook.js` for `debugger`.
 
 ### D5. Ignore list
@@ -67,7 +67,7 @@ It is not known whether `inspectedWindow.eval` answers while the page is paused 
 ### D11. Tests by layer
 | Layer | Where | Covers |
 |---|---|---|
-| unit | `tests/hook-property-watch.spec.ts` | D1 to D4, D6, D7 with fake observers `{ subscribe, unsubscribe, subs }`, a fake controller `{ isActive, definition, viewModel }`, a spied console, and `debugger` checked by stubbing (the hook calls an injected `pause()` that is `() => { debugger; }` in production) |
+| unit | `tests/hook-property-watch.spec.ts` | D1 to D4, D6, D7 with fake observers `{ subscribe, unsubscribe, subs }`, a fake controller `{ isActive, definition, viewModel }`, a spied `pageLog`, and `debugger` checked by stubbing (the hook calls an injected `pause()` that is `() => { debugger; }` in production) |
 | unit | `tests/property-list.spec.ts`, `tests/inspector-view*.spec.ts` | D9: toggles, ARIA, keys, pending and timeout (fake timers), error and Retry, unavailable, stale, header count |
 | unit | `tests/sidebar-debug-host.spec.ts` | eval string for `setPropertyWatch`, `{ error }` mapping, poll in-flight guard |
 | e2e-bridge | `e2e/tests/property-watch.spec.ts` | hook contract via `injectHook` (`subs.count`, detach via `toggled-panel`/`if`), UI rendering, hover and focus visibility, 230px container |
@@ -79,7 +79,7 @@ The `pause()` injection keeps `debugger` out of unit runs (bun would otherwise s
 ## Risks / Trade-offs
 
 - [DevTools key forwarding is unverified (UX §5)] → The e2e-devtools test presses `w` inside the real panel and asserts the toggle changes and no DevTools action fires. If plain letters are swallowed, the fallback is to drop the keys rather than add a modifier, because the click path stays.
-- [The fixture's plain build is not mangled (§13.0)] → The e2e-devtools suite builds the fixture with `--mode production` in its `beforeAll`, or reuses a prebuilt `dist-prod`, and says so in the test title.
+- [The fixture's plain build is not mangled (§13.0)] → The e2e-devtools suite runs against the shared production fixture server (update-highlighting design D9: `build:prod` -> `dist-prod`, `http://localhost:4174`) and says so in the test title. No separate build switch.
 - [A batched write can pause from an inspector edit (D4)] → Accepted. The inspector does not batch.
 - [Two instances log the same prefix (Q2)] → Deferred to the PO, see D3.
 - [Collections mutated in place log the same reference twice] → Accepted (UX §3.2).

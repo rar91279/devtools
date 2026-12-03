@@ -59,30 +59,30 @@ The hook SHALL NOT create observers. When `$observers[prop]` is missing or has n
 - **THEN** the call returns `{ error: 'Component is detached' }`
 
 ### Requirement: Watch log output
-While `log` is on, each change notified by the observer SHALL produce exactly one `console.log` call in the page with the arguments `'[au] <name>.<prop>:'`, old value, `'→'` and new value, where `<name>` is the component's definition name. Values SHALL be passed as they are, not stringified, and no `%c` styling is used.
+While `log` is on, each change notified by the observer SHALL produce exactly one `console.log` call in the page through the shared page-console helper (`console-references`), so its arguments are `'%c[Aurelia]%c <name>.<prop>:'`, the `[Aurelia]` prefix style, `''`, old value, `'→'` and new value, where `<name>` is the component's definition name. The Console shows `[Aurelia] <name>.<prop>: <old> → <new>`. Values SHALL be passed as they are, not stringified.
 
 #### Scenario: One message per change
 - **WHEN** Watch is on for `value` of the Main Counter (value 0) and the user clicks its `+` button once
-- **THEN** the page console receives exactly one `log` call whose arguments are `'[au] counter.value:'`, `0`, `'→'`, `1`
+- **THEN** the page console receives exactly one `log` call whose text is `[Aurelia] counter.value: 0 → 1` and whose value arguments are `0`, `'→'`, `1`
 
 #### Scenario: Objects stay expandable
 - **WHEN** a watched property changes from one object to another
-- **THEN** the second and fourth console arguments are the object references themselves
+- **THEN** the old and new value arguments are the object references themselves
 
 #### Scenario: Watch off stops logging
 - **WHEN** Watch is turned off and the property changes again
-- **THEN** no further `[au] counter.value:` message is logged
+- **THEN** no further `[Aurelia] counter.value:` message is logged
 
 ### Requirement: Break on change
-While `break` is on, a change notified by the observer SHALL log one line with `'[au] <name>.<prop>:'`, old value, `'→'`, new value and `'(paused by Aurelia DevTools, step out (Shift+F11) to see the write)'`, and then run a `debugger` statement inside the subscriber. When `log` is also on, only this one line SHALL be logged for the change.
+While `break` is on, a change notified by the observer SHALL log one line through the same helper with the `[Aurelia] <name>.<prop>:` label, old value, `'→'`, new value and `'(paused by Aurelia DevTools, step out (Shift+F11) to see the write)'`, and then run a `debugger` statement inside the subscriber. When `log` is also on, only this one line SHALL be logged for the change.
 
 #### Scenario: Page pauses on write
 - **WHEN** Break is on for `counter.value`, `Debugger.enable` is active on the page target and the user clicks `+`
-- **THEN** CDP reports `Debugger.paused` and the console has one `[au] counter.value:` line ending with the step-out hint
+- **THEN** CDP reports `Debugger.paused` and the console has one `[Aurelia] counter.value:` line ending with the step-out hint
 
 #### Scenario: Both toggles log once
 - **WHEN** Watch and Break are both on and the property changes once
-- **THEN** exactly one `[au] counter.value:` line is logged before the pause
+- **THEN** exactly one `[Aurelia] counter.value:` line is logged before the pause
 
 #### Scenario: Step out reaches the writer (manual)
 - **WHEN** the page is paused by Break and the user presses Shift+F11 in Sources
@@ -100,7 +100,7 @@ A change caused by the hook's own `setPropertyById` SHALL be logged like any wat
 
 #### Scenario: Edit with Break on
 - **WHEN** Break is on for `value` and the user edits `value` to 5 in the inspector
-- **THEN** one `[au] counter.value:` line with old value and `5` is logged, no `Debugger.paused` event occurs, and the inspector shows 5
+- **THEN** one `[Aurelia] counter.value:` line with old value and `5` is logged, no `Debugger.paused` event occurs, and the inspector shows 5
 
 ### Requirement: Cleanup on detach
 When a watched component detaches, the hook SHALL remove its watch subscriptions. It does so on the `tree-changed` diff that lists the component's id as removed. The subscriber itself also unsubscribes, without logging or pausing, once the controller is no longer active.
@@ -199,7 +199,7 @@ On a focused eligible property row, `W` and `B` with no Ctrl, Alt, Meta or Shift
 
 #### Scenario: Keyboard path
 - **WHEN** the user selects the Main Counter in the tree, moves focus into Bindables, arrows to `value` and presses `W`
-- **THEN** Watch on `value` has `aria-pressed="true"`, one click on `+` logs one `[au] counter.value:` line, and pressing `W` again sets `aria-pressed="false"`
+- **THEN** Watch on `value` has `aria-pressed="true"`, one click on `+` logs one `[Aurelia] counter.value:` line, and pressing `W` again sets `aria-pressed="false"`
 
 #### Scenario: Keys reach the panel inside real DevTools
 - **WHEN** the same path runs in the real DevTools window

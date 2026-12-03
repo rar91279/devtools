@@ -20,9 +20,11 @@ See proposal.md for motivation and `docs/team/ux/console-references.md` for the 
 
 ## Decisions
 
-### D1. New hook module `src/hook/console-refs.ts`
+### D1. New hook modules `src/hook/page-console.ts` and `src/hook/console-refs.ts`
 
-`createConsoleRefs({ win, getController, resolveRoot, capacity = 5 })` returns `{ select(id), slots(), log(target, path, label) }`. `install.ts` wires it and adds three hook methods. Arguments are JSON-safe, and every method returns a typed error object instead of throwing (architecture §4.1 eval rules):
+`page-console.ts` is the one way the hook writes to the page console. `createPageLog(target = console)` captures `target.log.bind(target)` once, when `install()` runs, so an app that wraps `console` later does not change our output. It returns `pageLog(label: string, ...values: unknown[])`, which calls the captured log with `'%c[Aurelia]%c ' + label.replace(/%/g, '%%')`, the style `'color:#c8017f;font-weight:600'`, `''`, and then the values as they are. The module owns the prefix, the style and the `%` escaping, and nothing else in the hook calls `console.log` directly. `install.ts` creates one `pageLog` and injects it into every module that logs. `property-watch-and-break` (A4) uses the same `pageLog` for its watch and break lines, so both features share one prefix and one Console filter (`[Aurelia]`).
+
+`createConsoleRefs({ win, getController, resolveRoot, pageLog, capacity = 5 })` returns `{ select(id), slots(), log(target, path, label) }`. `install.ts` wires it and adds three hook methods. Arguments are JSON-safe, and every method returns a typed error object instead of throwing (architecture §4.1 eval rules):
 
 | Hook method | Returns |
 |---|---|
@@ -65,7 +67,7 @@ The panel re-reads `getConsoleReferences()` after its own selection (D3 returns 
 
 ### D6. Row paths come from `flattenProperties`
 
-`flattenProperties` adds `path: ConsolePathSegment[]` to each row (parent path + the property's name; numeric for array children, read from the parent's `type === 'array'`). `property-list` gets `@bindable loggable = false` and `@bindable logTarget: ConsoleLogTarget | null` (null -> derived from `owner.instanceId` as `component`). It also gets `@bindable logLabel: string` (prefix, for example `<counter>` or `Services › AuthService`). The label is built UI-side as `prefix + formatPath(path)` (`.key`, `[i]`), so the hook only escapes it: `%` -> `%%` before it is concatenated into the format string.
+`flattenProperties` adds `path: ConsolePathSegment[]` to each row (parent path + the property's name; numeric for array children, read from the parent's `type === 'array'`). `property-list` gets `@bindable loggable = false` and `@bindable logTarget: ConsoleLogTarget | null` (null -> derived from `owner.instanceId` as `component`). It also gets `@bindable logLabel: string` (prefix, for example `<counter>` or `Services › AuthService`). The label is built UI-side as `prefix + formatPath(path)` (`.key`, `[i]`), so the hook passes it to `pageLog` unchanged, and `pageLog` escapes `%` -> `%%` (D1).
 
 The hosts set `loggable`:
 - `inspector-view`: Bindables and Properties (`component`), Repeat context (`context`), each custom attribute (`component` with `attr.instanceId`).
@@ -82,14 +84,15 @@ Computed rows are not a `property-list`. Each `computed-row` gets the same `.row
 - `service`: `resolverInstance(resolver)` of `findRegistration`. When it is not instantiated, the result is `not-found`.
 - `store`: the current `getState()`, or the kept record's state for a past `index`.
 
-A missing component returns `{ error: 'detached' }` and logs nothing. Otherwise the path is walked: a `Map` step uses `.get(key)`, a `Set` step takes the iteration index, and anything else uses `obj[key]`. Each step runs in `try`. If a step is missing, the walk logs `undefined` and returns `{ ok: true, found: false }`. The log call is `console.log('%c[Aurelia]%c ' + label, 'color:#c8017f;font-weight:600', '', value)`. The hex value is a page console style, not extension CSS, so the token rule does not apply.
+A missing component returns `{ error: 'detached' }` and logs nothing. Otherwise the path is walked: a `Map` step uses `.get(key)`, a `Set` step takes the iteration index, and anything else uses `obj[key]`. Each step runs in `try`. If a step is missing, the walk logs `undefined` and returns `{ ok: true, found: false }`. The log call is `pageLog(label, value)` (D1), which the page receives as `console.log('%c[Aurelia]%c ' + escapedLabel, 'color:#c8017f;font-weight:600', '', value)` on the console captured at install. The hex value is a page console style, not extension CSS, so the token rule does not apply.
 
 ### D8. Alt+L
 
 - `property-list` adds a `window` keydown listener. It acts only when `document.activeElement` is one of its own `.property-row` elements, and it then logs that row and calls `preventDefault()`.
 - `inspector-view.onShortcut` gains `KeyL`. It skips when `event.defaultPrevented`, when the active element is inside `.property-row`, or when it is an `input`, `textarea` or `[contenteditable]`. Otherwise it logs the component.
 - Both use the existing guard: `altKey` and no Ctrl, Meta or Shift. Both skip editable targets, so Option+L still types `¬`.
-- The inspector's existing shortcuts already decide visibility, and Alt+L follows the same rule. The Services and Store tabs act only through the focused-row path.
+- Visibility guard. Today `onShortcut` is a `window` listener that checks only `this.component`, and the Components tab stays attached under `hidden.bind` (`panel-app.html`). Without a guard, Alt+L in the visible Services or Store tab with focus off a row would log the hidden Components selection. `onShortcut` therefore returns first when `this.host.closest('[hidden]')` is non-null, for every key (Alt+E/O/S/L). This is the same guard as `router-route-details` D8, and it is one mechanism, not two: whichever change lands first adds it to `onShortcut` with its tests, and the other only adds its own cases. The sidebar has no tabs, so it is unaffected. `property-list`'s focused-row path needs no guard, because a focused row is always in the visible tab.
+- The Services and Store tabs act only through the focused-row path. With focus elsewhere in those tabs, Alt+L does nothing.
 
 ### D9. Feedback and errors
 
