@@ -250,12 +250,15 @@ test.describe('Inspector source navigation evals on the real fixture hook', () =
       return (window as any).__inspected.map((n: unknown) => (n === counter ? 'counter-host' : n === type ? 'counter-type' : String(n)));
     });
 
-  test('follow selection, Reveal in Elements and Open in Sources inspect the host and the class', async ({ context, extensionId }) => {
+  test('double click, Reveal in Elements and Open in Sources inspect the host and the class', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await bridgeInspect(app, panel);
     const counter = (await idsByName(app)).counter[0];
 
     await panel.locator(`#tree-${counter}`).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText("counter");
+    expect(await inspected(app)).toEqual([]);
+    await panel.locator(`#tree-${counter}`).dblclick();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('counter');
     await expect.poll(() => inspected(app)).toEqual(['counter-host']);
 
@@ -274,7 +277,7 @@ test.describe('Inspector source navigation evals on the real fixture hook', () =
   test('Reveal for the containerless component inspects its first rendered element', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await bridgeInspect(app, panel);
-    await panel.locator(`#tree-${(await idsByName(app))['plain-note'][0]}`).click();
+    await panel.locator(`#tree-${(await idsByName(app))['plain-note'][0]}`).dblclick();
     await expect.poll(() => app.evaluate(() => (window as any).__inspected.map((n: Element) => n.className))).toEqual(['plain-note']);
   });
 });
