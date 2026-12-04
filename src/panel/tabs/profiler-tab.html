@@ -80,24 +80,34 @@
                  click.trigger="selectBar(bar.key)">
               <title>${bar.title}</title>
               <rect class="flame-rect" width="100%" height="17"></rect>
+              <rect if.bind="bar.awaitedShare" class="flame-awaited" x.attr="bar.awaitedX" width.attr="bar.awaitedWidth" height="17"></rect>
               <text class="flame-text" x="4" y="12">${bar.label}</text>
             </svg>
           </svg>
 
-          <div else class="profiler-ranked" role="listbox" aria-label="Ranked components" keydown.trigger="onRankedKey($event)">
-            <div repeat.for="item of rankedItems"
-                 role="option"
-                 id.bind="item.domId"
-                 class="ranked-row ${item.componentId === selectedComponentId ? 'selected' : ''}"
-                 aria-selected="${item.componentId === selectedComponentId}"
-                 aria-label="${item.name}, ${item.text}"
-                 tabindex="${item.componentId === rankedTabStop ? 0 : -1}"
-                 click.trigger="selectRanked(item.componentId)">
-              <span class="ranked-name">${item.name}</span>
-              <span class="ranked-bar-track" aria-hidden="true"><span class="ranked-bar" css="width: ${item.width}"></span></span>
-              <span class="ranked-time">${item.text}</span>
+          <template else>
+            <div class="ranked-row ranked-head" aria-hidden="true">
+              <span>Component</span>
+              <span></span>
+              <span class="ranked-time">Time</span>
+              <span class="ranked-awaited" title="Time each component waited for promises returned by its hooks; not part of Time">Awaited</span>
             </div>
-          </div>
+            <div class="profiler-ranked" role="listbox" aria-label="Ranked components" keydown.trigger="onRankedKey($event)">
+              <div repeat.for="item of rankedItems"
+                   role="option"
+                   id.bind="item.domId"
+                   class="ranked-row ${item.componentId === selectedComponentId ? 'selected' : ''}"
+                   aria-selected="${item.componentId === selectedComponentId}"
+                   aria-label.bind="item.ariaLabel"
+                   tabindex="${item.componentId === rankedTabStop ? 0 : -1}"
+                   click.trigger="selectRanked(item.componentId)">
+                <span class="ranked-name">${item.name}</span>
+                <span class="ranked-bar-track" aria-hidden="true"><span class="ranked-bar" css="width: ${item.width}"></span><span if.bind="item.awaited" class="ranked-bar-awaited" css="width: ${item.awaitedWidth}"></span></span>
+                <span class="ranked-time">${item.text}</span>
+                <span class="ranked-awaited">${item.awaitedText}</span>
+              </div>
+            </div>
+          </template>
         </div>
 
         <div if.bind="detailText" class="profiler-detail">

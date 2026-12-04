@@ -418,4 +418,4 @@ export interface FrameSelectMessage { type: 'au-devtools:frame'; tabId: number; 
 | `inspectedWindow.eval` with `frameURL` may not reach cross-origin (out-of-process) iframes from an extension | Resolved: the spike reached them (`aurelia-capabilities.md` §16); frames DevTools cannot find are listed as "(cannot inspect)" |
 | DevTools extension pages may not hand custom URL schemes (`vscode://`) to the OS | `open-in-editor` task 1.1 spike; clipboard fallback |
 | The plugin page API becomes a public contract | `api: 2` field, unknown fields ignored, documented as experimental |
-| Profiler wall time includes awaited work in `activate` | Labelled "wall time" in the UI and the guide |
+| Profiler wall time includes awaited work in `activate` | Awaited time (promise returned to settled) shown apart: dashed bar segment, "awaited" in the detail lines, Awaited column in Ranked; self time excludes it |

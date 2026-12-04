@@ -23,3 +23,9 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 - [x] 4.1 `e2e/tests/profiler.spec.ts` (bridged panel): Record, two increments, Stop, a `counter` bar, Ranked view, Show in Components; v1 fixture shows "Not supported in this version".
 - [x] 4.2 Sync `openspec/specs` (`profiler-recording`, `profiler-tab-ui`, `devtools-panel`); user guide section "Profiler" and new Antora page `profiler.adoc` (nav entry), with a screenshot added to `e2e/docs/screenshots.spec.ts`; Known limitations: wall time includes awaited work, Aurelia 1 not supported.
 - [x] 4.3 `bun test`, `bun run lint`, touched e2e and `bun run build` green.
+
+## 5. Awaited time (user decision 2026-12-04)
+
+- [x] 5.1 Unit first: the hook span carries `awaited` (promise returned to settled); self time stops where the awaiting starts; Ranked sums awaited apart from its time.
+- [x] 5.2 Flame bars end in a dashed awaited segment, the detail lines add "awaited <ms> ms", Ranked has a header row and an Awaited column.
+- [x] 5.3 E2E with the fixture's `?slow` toggled panel; specs, user guide, Antora pages and the profiler screenshot updated.

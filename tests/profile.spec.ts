@@ -26,6 +26,11 @@ describe('selfTime', () => {
     expect(selfTime(parent, spans)).toBe(10 - 5 - 2);
   });
 
+  it('leaves out the awaited time at the end of the span', () => {
+    const parent = span('app', 0, 10, null, { awaited: 6 });
+    expect(selfTime(parent, [parent, span('a', 1, 3, 'app'), span('b', 5, 8, 'app')])).toBe(4 - 2);
+  });
+
   it('never goes below zero', () => {
     const parent = span('app', 0, 2);
     expect(selfTime(parent, [parent, span('a', 0, 5, 'app')])).toBe(0);
@@ -41,7 +46,12 @@ describe('rankFrame', () => {
 
   it('lists components that only updated', () => {
     const f = frame([], [{ componentId: 'aui-2', name: 'counter', count: 2, time: 0.5, start: 0 }]);
-    expect(rankFrame(f)).toEqual([{ componentId: 'aui-2', name: 'counter', self: 0, update: 0.5, updates: 2, total: 0.5 }]);
+    expect(rankFrame(f)).toEqual([{ componentId: 'aui-2', name: 'counter', self: 0, awaited: 0, update: 0.5, updates: 2, total: 0.5 }]);
+  });
+
+  it('sums awaited time per component apart from the ranked total', () => {
+    const f = frame([span('app', 0, 10, null, { awaited: 8 }), span('card', 0, 1, 'app'), span('card', 2, 7, 'app', { awaited: 4 })]);
+    expect(rankFrame(f).map((r) => [r.name, r.total, r.awaited])).toEqual([['card', 2, 4], ['app', 1, 8]]);
   });
 });
 
@@ -59,6 +69,11 @@ describe('layoutFlame', () => {
     const bars = layoutFlame(f, 130);
     expect(bars.map((b) => [b.label, b.depth])).toEqual([['app activate 10.0 ms', 0], ['app update 3.0 ms', 1], ['counter update 1.0 ms', 0]]);
     expect(bars[1]).toMatchObject({ x: 20, width: 30 });
+  });
+
+  it('gives a bar its awaited share as a fraction of its width', () => {
+    const bars = layoutFlame(frame([span('app', 0, 10, null, { awaited: 4 }), span('a', 0, 5, 'app')]), 100);
+    expect(bars.map((b) => b.awaitedShare)).toEqual([0.4, 0]);
   });
 
   it('treats a span whose parent has no span in the frame as a root', () => {

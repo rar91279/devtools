@@ -25,7 +25,7 @@ export interface TimelineDeps {
   /** Throws and rejections of activate/deactivate; when set, the lifecycle wrapper is installed even while nothing records. */
   onError?: (error: unknown, controller: Controller) => void;
   /** While on, the lifecycle wrapper reports custom element spans to it. */
-  profiler?: Pick<Profiler, 'on' | 'begin' | 'span'>;
+  profiler?: Pick<Profiler, 'on' | 'begin' | 'span' | 'now'>;
 }
 
 export interface Timeline {
@@ -343,13 +343,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (profiling) profiler!.span(this, title, p0);
         throw error;
       }
+      let returned: number | undefined;
       const end = () => {
-        if (profiling) profiler!.span(this, title, p0);
+        if (profiling) profiler!.span(this, title, p0, returned);
         if (recording) push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
         if (tracking) spanLifecycle(this, title, start);
       };
       // The handlers go on the original promise, which is returned unchanged, so its caller still sees the rejection
       if (result && typeof result.then === 'function') {
+        if (profiling) returned = profiler!.now();
         result.then(end, (error: unknown) => {
           deps.onError?.(error, this);
           end();

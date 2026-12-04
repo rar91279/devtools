@@ -22,6 +22,13 @@ While profiling, every custom element `activate` and `deactivate` SHALL produce 
 - **WHEN** an `activate` promise rejects while profiling
 - **THEN** the caller receives the same rejection and the span is recorded
 
+### Requirement: Awaited time
+When a custom element `activate` or `deactivate` returns a promise while profiling, its span SHALL carry `awaited`: the milliseconds from the call returning to the promise settling. A call that returns no promise SHALL have no `awaited`.
+
+#### Scenario: Awaiting hook [unit]
+- **WHEN** a component's `attaching` returns a promise that settles 30 ms after its `activate` returned
+- **THEN** its span ends when the promise settled and has `awaited: 30`
+
 ### Requirement: Update cost per component
 While profiling, each binding `updateTarget` SHALL add one to its owning component's update count and its duration to the component's update time, per frame. Each component's entry SHALL also carry `start`, when its first update in the frame began. No values SHALL be recorded.
 

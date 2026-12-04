@@ -110,6 +110,17 @@ describe('profiler frames', () => {
     expect(frame.spans[0]).toMatchObject({ start: 100, end: 150, async: true });
   });
 
+  it('records the time a hook awaited after it returned', () => {
+    const s = setup();
+    s.profiler.start();
+    const start = s.profiler.begin();
+    s.tick(2);
+    const returned = s.profiler.now();
+    s.tick(30);
+    s.profiler.span(s.counter, 'activate', start, returned);
+    expect(s.stop().frames[0].spans[0]).toMatchObject({ start: 100, end: 132, awaited: 30 });
+  });
+
   it('adds update count and time per component per frame', () => {
     const s = setup();
     s.profiler.start();

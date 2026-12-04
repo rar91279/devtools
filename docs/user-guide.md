@@ -526,20 +526,26 @@ Aurelia 1 page the tab shows "Not supported in this version".
   the frame.
 - **Flame graph** shows the selected frame: one bar per custom element
   `activate` or `deactivate` (hatched), its children one row below, as wide as
-  the call took. A component's binding updates are one "update" bar, under
+  the call took. When a hook returned a promise, the part of the bar spent
+  waiting for it is a dashed segment at the bar's end. A component's binding updates are one "update" bar, under
   the component when it also activated and on the top row otherwise. Bars
   narrower than 1 px are merged into one "N small spans" bar per row.
   Up/Down move between bars and Enter selects one.
-- **Ranked** lists the frame's components by self time plus update time.
-  Self time is the bar's time minus its children.
+- **Ranked** lists the frame's components by self time plus update time,
+  with an **Awaited** column next to it. Self time is the bar's time up to
+  where it started waiting, minus its children; awaited time is not part of
+  it.
 - Selecting a bar shows a detail line, for example `user-card · activate ·
-  wall time 5.0 ms · self 3.0 ms · parent app`, and **Show in Components**,
+  wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, and **Show in Components**,
   which selects the component in the Components tab. For a component that is
   no longer on the page the button is disabled.
 - **Clear** drops the shown profile.
 
-Times are wall time: an `activate` that awaits data (in `loading` or
-`binding`) includes the wait. The Profiler does not record anything before
+Wall time is the whole call, including the wait when an `activate` awaits
+data (in `loading` or `binding`); that wait is also shown on its own as
+awaited time. Awaited time is measured from the hook returning its promise to
+the promise settling, so other work the page did meanwhile counts as waiting.
+The Profiler does not record anything before
 you press Record, and its profiles cannot be saved or compared.
 
 ## Router tab
@@ -1144,8 +1150,8 @@ The Router tab also shows "Not supported in this version" for
   inside a `subscribeOnce`, are known only for subscriptions made after
   DevTools attached, which is after the app started; reload the page or use
   **Reload and record** in the Timeline.
-- Profiler times are wall time, so an `activate` that awaits data includes
-  the wait. Profiles cannot be exported or compared, and recording cannot
+- Profiler awaited time runs from a hook returning its promise to the promise
+  settling, so other work the page did meanwhile counts as waiting. Profiles cannot be exported or compared, and recording cannot
   start before the page loads.
 
 - The panel inspects one frame at a time. Of two iframes with the same URL,

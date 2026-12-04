@@ -979,7 +979,8 @@ describe('timeline recorder: profiler spans', () => {
     const [frame] = (s.profiler.stop() as ProfileSnapshot).frames;
     const byName = Object.fromEntries(frame.spans.map((span) => [span.name, span]));
     expect(byName.counter).toMatchObject({ hook: 'activate', parentId: 'aui-1' });
-    expect(byName.app).toMatchObject({ parentId: null, end: 5 });
+    expect(byName.app).toMatchObject({ parentId: null, end: 5, awaited: 5 });
+    expect(byName.counter.awaited).toBeUndefined();
     expect(byName.counter.start).toBeGreaterThanOrEqual(byName.app.start);
     expect(byName.counter.end).toBeLessThanOrEqual(byName.app.end);
     expect(s.rows()).toHaveLength(0);

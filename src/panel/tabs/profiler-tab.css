@@ -122,6 +122,13 @@ profiler-tab {
   stroke-width: 3;
 }
 
+.flame-awaited {
+  fill: var(--bg);
+  fill-opacity: 0.6;
+  stroke: var(--layer-lifecycle);
+  stroke-dasharray: 3 2;
+}
+
 .flame-bar.merged .flame-rect {
   fill: var(--bg-inset);
   stroke: var(--divider);
@@ -158,12 +165,18 @@ profiler-tab {
 
 .ranked-row {
   display: grid;
-  grid-template-columns: minmax(80px, 30%) 1fr auto;
+  grid-template-columns: minmax(80px, 30%) 1fr 20ch 9ch;
   align-items: center;
   gap: 8px;
   height: var(--row);
   padding: 0 4px;
   cursor: pointer;
+}
+
+.ranked-head {
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--divider);
+  cursor: default;
 }
 
 .ranked-row.selected {
@@ -183,6 +196,7 @@ profiler-tab {
 }
 
 .ranked-bar-track {
+  display: flex;
   height: 10px;
 }
 
@@ -193,10 +207,20 @@ profiler-tab {
   background: var(--layer-events);
 }
 
-.ranked-time {
+.ranked-bar-awaited {
+  height: 100%;
+  box-sizing: border-box;
+  border: 1px dashed var(--layer-events);
+  border-left: 0;
+}
+
+.ranked-time, .ranked-awaited {
+  overflow: hidden;
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
+  text-align: right;
+  white-space: nowrap;
 }
 
 .profiler-detail {
@@ -231,6 +255,8 @@ profiler-tab {
   .flame-rect { fill: Canvas; stroke: CanvasText; }
   .flame-bar.selected .flame-rect { stroke: Highlight; }
   .flame-text { fill: CanvasText; }
+  .flame-awaited { fill: Canvas; stroke: CanvasText; }
+  .ranked-bar-awaited { border-color: CanvasText; }
   .profiler-frame-bar, .ranked-bar { background: CanvasText; }
   .profiler-frame.selected .profiler-frame-bar { background: Highlight; }
 }

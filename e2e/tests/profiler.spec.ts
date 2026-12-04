@@ -31,7 +31,7 @@ test.describe('Profiler tab', () => {
     await expect(counterBar.first()).toBeVisible();
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
-    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option').first()).toHaveAttribute('aria-label', /^counter, [\d.]+ ms \(\d+ updates?\)$/);
+    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option').first()).toHaveAttribute('aria-label', /^counter, [\d.]+ ms \(\d+ updates?\), awaited [\d.]+ ms$/);
 
     await tab.getByRole('button', { name: 'Flame graph' }).click();
     await counterBar.first().click();
@@ -39,6 +39,32 @@ test.describe('Profiler tab', () => {
     await tab.getByRole('button', { name: 'Show in Components' }).click();
     await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^counter/);
+    await app.close();
+    await panel.close();
+  });
+
+  test('shows the time a hook awaited apart from its work', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: '/?slow' });
+    const tab = profilerTab(panel);
+    const record = tab.getByRole('button', { name: 'Record' });
+    await clickInPage(app, '.toggle-panel-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await clickInPage(app, '.toggle-panel-btn');
+    await app.waitForTimeout(200);
+    await record.click();
+
+    const bar = tab.getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^toggled-panel activate [\d.]+ ms$/ });
+    await expect(bar.locator('.flame-awaited')).toHaveCount(1);
+    await expect(bar.locator('title')).toHaveText(/, awaited (\d{2,}|[6-9])\.\d ms/);
+    await bar.click();
+    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · wall time [\d.]+ ms · awaited [\d.]+ ms · self [\d.]+ ms · parent app$/);
+
+    await tab.getByRole('button', { name: 'Ranked' }).click();
+    await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Time\s*Awaited/);
+    const row = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^toggled-panel,/ });
+    await expect(row).toHaveAttribute('aria-label', /, awaited (\d{2,}|[6-9])\.\d ms$/);
+    await expect(row.locator('.ranked-awaited')).toHaveText(/^[\d.]+ ms$/);
     await app.close();
     await panel.close();
   });

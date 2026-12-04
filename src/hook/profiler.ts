@@ -112,13 +112,17 @@ export function createProfiler(deps: ProfilerDeps) {
       return t;
     },
 
-    span(controller: Controller, hook: 'activate' | 'deactivate', start: number): void {
+    now: deps.now,
+
+    /** returned: when the hook returned a promise; the time from then until the span ends is recorded as awaited. */
+    span(controller: Controller, hook: 'activate' | 'deactivate', start: number, returned?: number): void {
       if (!profiler.on) return;
       const frame = frameAt(start);
       if (!frame) return;
       const end = deps.now();
       const span: ProfileSpan = { componentId: deps.getInstanceId(controller), name: nameOf(controller), hook, start, end, parentId: parentIdOf(controller) };
       if (frame.end !== null && end > frame.end) span.async = true;
+      if (returned !== undefined && end > returned) span.awaited = end - returned;
       frame.spans.push(span);
       if (++spans >= MAX_SPANS) halt('cap');
     },

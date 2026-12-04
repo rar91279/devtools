@@ -75,7 +75,7 @@ Aurelia 2 only. On Aurelia 1 the tab shows the state notice "Not supported in th
 
 ## Risks / Trade-offs
 
-- [Wall time includes awaited work] -> the detail line says "wall time"; the user guide explains that `activate` of a component that awaits data includes the wait.
+- [Wall time includes awaited work] -> the detail line says "wall time"; the user guide explains that `activate` of a component that awaits data includes the wait. Answered by the user 2026-12-04: show awaited time separately. The lifecycle wrapper reads the profiler clock when a hook returns a promise; the span carries `awaited` (return to settle). The flame bar draws it as a dashed segment at its end, the detail lines add "awaited <ms> ms", Ranked gets an Awaited column, and self time stops where the awaiting starts.
 - [The wrapper is shared with the Timeline and the Performance track] -> the gate is extended, not replaced; the existing "flag-only cost" tests stay and a profiler case is added.
 - [Update timing adds `now()` around every `updateTarget` while recording] -> only while recording, and the recording is user-started with a visible "Recording…" state.
 - [Frames from `raf` stall in background tabs] -> a frame also closes after 100 ms by `setTimeout` when `raf` has not fired.

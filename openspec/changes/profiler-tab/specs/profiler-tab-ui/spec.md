@@ -60,7 +60,7 @@ The Flame graph SHALL draw each component's binding updates in the frame as one 
 - **THEN** the bar is labelled "user-card update 2.0 ms", sits one row below `user-card`, and the detail line reads "user-card · update · 2 binding updates · 2.0 ms"
 
 ### Requirement: Ranked chart
-The Ranked view SHALL list the components of the selected frame sorted by self time plus update time, descending, as a `role=listbox` named "Ranked components"; each option shows the name, a bar proportional to its time and "<ms> ms (<k> updates)", and is named "<name>, <ms> ms (<k> updates)". Up/Down, Home and End SHALL move the selection.
+The Ranked view SHALL list the components of the selected frame sorted by self time plus update time, descending, as a `role=listbox` named "Ranked components" under a header row "Component", "Time", "Awaited"; each option shows the name, a bar proportional to its time, "<ms> ms (<k> updates)" and its awaited time, and is named "<name>, <ms> ms (<k> updates), awaited <ms> ms". Up/Down, Home and End SHALL move the selection.
 
 #### Scenario: Order [unit]
 - **WHEN** a frame has `app-root` with 1 ms self time and `user-card` with 4 ms self time and 2 ms update time
@@ -72,6 +72,17 @@ Selecting a span bar SHALL show a detail line "<name> · <hook> · wall time <ms
 #### Scenario: Show in Components
 - **WHEN** the user selects the `counter` bar and activates "Show in Components"
 - **THEN** the Components tab is shown with `counter` selected in the tree
+
+### Requirement: Awaited time apart from work
+The Profiler SHALL show the time a hook awaited apart from its work. A span bar that awaited SHALL end in a dashed segment for the awaited part and add ", awaited <ms> ms" to its title. Both detail lines SHALL add "awaited <ms> ms" after the wall time (span) or the self time (ranked row) when there was any. The Ranked bar SHALL be followed by a dashed awaited segment and its Awaited column SHALL read "<ms> ms" or "–". Self time and the ranked time SHALL leave out awaited time.
+
+#### Scenario: Awaiting component [unit]
+- **WHEN** `app-root` activates for 10 ms, of which it awaited the last 6 ms, and `user-card` activated inside it for 2 ms
+- **THEN** the `app-root` bar ends in an awaited segment 60% of its width, its detail line reads "app-root · activate · wall time 10.0 ms · awaited 6.0 ms · self 2.0 ms", and its Ranked row is named "app-root, 2.0 ms (0 updates), awaited 6.0 ms"
+
+#### Scenario: Awaiting hook in the app
+- **WHEN** the v2 fixture runs with `?slow`, the user records while showing the toggled panel (its `attaching` waits 60 ms) and selects its bar
+- **THEN** the bar has an awaited segment and the detail line names the awaited time
 
 ### Requirement: Clear
 "Clear" SHALL drop the shown profile and return the tab to its first empty text; while recording it SHALL be disabled.

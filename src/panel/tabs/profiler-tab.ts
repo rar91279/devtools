@@ -32,12 +32,17 @@ export interface BarItem extends FlameBar {
   y: number;
   textY: number;
   title: string;
+  awaitedX: string;
+  awaitedWidth: string;
 }
 
 export interface RankedItem extends RankedComponent {
   domId: string;
   width: string;
   text: string;
+  awaitedWidth: string;
+  awaitedText: string;
+  ariaLabel: string;
 }
 
 type View = 'flame' | 'ranked';
@@ -139,7 +144,9 @@ export class ProfilerTab {
       widthPct: pct((bar.width / this.width) * 100),
       y: bar.depth * ROW_PX,
       textY: bar.depth * ROW_PX + 12,
-      title: bar.span?.async ? `${bar.label} (ended after its frame)` : bar.label,
+      title: [bar.label, bar.span?.awaited ? `, awaited ${formatMs(bar.span.awaited)} ms` : '', bar.span?.async ? ' (ended after its frame)' : ''].join(''),
+      awaitedX: pct((1 - bar.awaitedShare) * 100),
+      awaitedWidth: pct(bar.awaitedShare * 100),
     }));
   }
 
@@ -157,12 +164,15 @@ export class ProfilerTab {
     const frame = this.currentFrame;
     if (!frame) return [];
     const ranked = rankFrame(frame);
-    const top = ranked[0]?.total || 1;
+    const top = Math.max(0, ...ranked.map((item) => item.total + item.awaited)) || 1;
     return ranked.map((item) => ({
       ...item,
       domId: `profiler-ranked-${item.componentId}`,
       width: pct((item.total / top) * 100),
       text: `${formatMs(item.total)} ms (${plural(item.updates, 'update')})`,
+      awaitedWidth: pct((item.awaited / top) * 100),
+      awaitedText: item.awaited ? `${formatMs(item.awaited)} ms` : '–',
+      ariaLabel: `${item.name}, ${formatMs(item.total)} ms (${plural(item.updates, 'update')}), awaited ${formatMs(item.awaited)} ms`,
     }));
   }
 
@@ -180,7 +190,7 @@ export class ProfilerTab {
     if (!frame) return null;
     if (this.view === 'ranked') {
       const item = this.rankedItems.find((r) => r.componentId === this.selectedComponentId);
-      return item ? `${item.name} · self ${formatMs(item.self)} ms · updates ${formatMs(item.update)} ms (${plural(item.updates, 'update')})` : null;
+      return item ? `${item.name} · self ${formatMs(item.self)} ms${item.awaited ? ` · awaited ${formatMs(item.awaited)} ms` : ''} · updates ${formatMs(item.update)} ms (${plural(item.updates, 'update')})` : null;
     }
     const bar = this.selectedBar;
     if (!bar) return null;
@@ -330,7 +340,9 @@ export class ProfilerTab {
 
   private spanDetail(span: FlameSpan, frame: ProfileFrame): string {
     if (span.hook === 'update') return `${span.name} · update · ${plural(span.updates ?? 0, 'binding update')} · ${formatMs(span.end - span.start)} ms`;
-    const parts = [span.name, span.hook, `wall time ${formatMs(span.end - span.start)} ms`, `self ${formatMs(selfTime(span as ProfileSpan, frame.spans))} ms`];
+    const parts = [span.name, span.hook, `wall time ${formatMs(span.end - span.start)} ms`];
+    if (span.awaited) parts.push(`awaited ${formatMs(span.awaited)} ms`);
+    parts.push(`self ${formatMs(selfTime(span as ProfileSpan, frame.spans))} ms`);
     const parent = span.parentId ? this.nameOf(span.parentId) : null;
     if (parent) parts.push(`parent ${parent}`);
     return parts.join(' · ');

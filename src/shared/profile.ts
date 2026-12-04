@@ -4,6 +4,7 @@ export interface RankedComponent {
   componentId: string;
   name: string;
   self: number;
+  awaited: number;
   update: number;
   updates: number;
   total: number;
@@ -15,6 +16,8 @@ export interface FlameBar {
   width: number;
   depth: number;
   label: string;
+  /** The part of the bar at its end that the hook spent awaiting, 0 to 1. */
+  awaitedShare: number;
   /** Absent on a merged "<n> small spans" bar. */
   span?: FlameSpan;
   count?: number;
@@ -43,7 +46,8 @@ function childrenIndex(spans: ProfileSpan[]): Map<string, ProfileSpan[]> {
   return index;
 }
 
-function selfFrom(span: ProfileSpan, index: Map<string, ProfileSpan[]>): number {
+function selfFrom(whole: ProfileSpan, index: Map<string, ProfileSpan[]>): number {
+  const span = { ...whole, end: whole.end - (whole.awaited ?? 0) };
   const intervals = (index.get(span.componentId) ?? [])
     .filter((child) => overlaps(child, span))
     .map((child) => [Math.max(child.start, span.start), Math.min(child.end, span.end)])
@@ -62,7 +66,7 @@ function selfFrom(span: ProfileSpan, index: Map<string, ProfileSpan[]>): number 
   return Math.max(0, span.end - span.start - covered);
 }
 
-/** A span's duration minus the union of its direct children's intervals. */
+/** A span's duration up to where it started awaiting, minus the union of its direct children's intervals. */
 export const selfTime = (span: ProfileSpan, spans: ProfileSpan[]): number => selfFrom(span, childrenIndex(spans));
 
 export function rankFrame(frame: ProfileFrame): RankedComponent[] {
@@ -70,10 +74,14 @@ export function rankFrame(frame: ProfileFrame): RankedComponent[] {
   const byId = new Map<string, RankedComponent>();
   const entry = (componentId: string, name: string) => {
     let item = byId.get(componentId);
-    if (!item) byId.set(componentId, (item = { componentId, name, self: 0, update: 0, updates: 0, total: 0 }));
+    if (!item) byId.set(componentId, (item = { componentId, name, self: 0, awaited: 0, update: 0, updates: 0, total: 0 }));
     return item;
   };
-  for (const span of frame.spans) entry(span.componentId, span.name).self += selfFrom(span, index);
+  for (const span of frame.spans) {
+    const item = entry(span.componentId, span.name);
+    item.self += selfFrom(span, index);
+    item.awaited += span.awaited ?? 0;
+  }
   for (const update of frame.updates) {
     const item = entry(update.componentId, update.name);
     item.update += update.time;
@@ -121,12 +129,12 @@ export function layoutFlame(frame: ProfileFrame, width: number): FlameBar[] {
         merged.to = Math.max(merged.to, x + w);
         merged.count++;
       } else small.set(depth, { from: x, to: x + w, count: 1 });
-    } else bars.push({ key: `${span.componentId}-${span.hook}-${span.start}`, x, width: w, depth, label: spanLabel(span), span });
+    } else bars.push({ key: `${span.componentId}-${span.hook}-${span.start}`, x, width: w, depth, label: spanLabel(span), awaitedShare: span.awaited ? span.awaited / (span.end - span.start || 1) : 0, span });
     const kids = children.get(span)!;
     for (let i = kids.length - 1; i >= 0; i--) stack.push([kids[i], depth + 1]);
   }
   for (const [depth, { from, to, count }] of [...small].sort((a, b) => a[0] - b[0])) {
-    bars.push({ key: `small-${depth}`, x: from, width: Math.max(1, to - from), depth, label: plural(count, 'small span'), count });
+    bars.push({ key: `small-${depth}`, x: from, width: Math.max(1, to - from), depth, label: plural(count, 'small span'), awaitedShare: 0, count });
   }
   return bars;
 }

@@ -12,8 +12,8 @@ const IMAGES = path.join(__dirname, '..', '..', 'docs', 'antora', 'modules', 'RO
 const shot = (panel: Page, name: string) => panel.screenshot({ path: path.join(IMAGES, `${name}.png`) });
 const tab = (panel: Page, id: string) => panel.locator(`#panel-${id}`);
 
-async function open(context: BrowserContext, extensionId: string, tabId: string) {
-  const opened = await openBridgedPanel(context, extensionId, { tab: tabId });
+async function open(context: BrowserContext, extensionId: string, tabId: string, url?: string) {
+  const opened = await openBridgedPanel(context, extensionId, { tab: tabId, url });
   await opened.panel.evaluate(() => {
     const w = window as any;
     w.__vm.debugHost.watchComponent = (id: string) => w.__hookCall('watchComponent', [id]).then((r: unknown) => r === true);
@@ -87,17 +87,16 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
   });
 
   extensionTest('profiler', async ({ context, extensionId }) => {
-    const { app, panel } = await open(context, extensionId, 'profiler');
+    const { app, panel } = await open(context, extensionId, 'profiler', '/?slow');
     const record = tab(panel, 'profiler').getByRole('button', { name: 'Record' });
+    await clickInPage(app, '.toggle-panel-btn');
     await record.click();
-    await clickInPage(app, 'counter .increment');
-    await app.waitForTimeout(300);
-    await clickInPage(app, '.add-user-btn');
+    await clickInPage(app, '.toggle-panel-btn');
     await app.waitForTimeout(300);
     await record.click();
-    const bar = tab(panel, 'profiler').getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^user-card activate/ });
+    const bar = tab(panel, 'profiler').getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^toggled-panel activate/ });
     await bar.first().click();
-    await expect(tab(panel, 'profiler').locator('.profiler-detail-text')).toContainText('user-card');
+    await expect(tab(panel, 'profiler').locator('.profiler-detail-text')).toContainText('awaited');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler');
   });
