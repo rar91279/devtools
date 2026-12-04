@@ -437,3 +437,15 @@ new extension dependency or the `chrome.debugger` permission.
     replace the panel's five retries for the plugin list, and refreshing an
     expanded plugin section on property pushes (today: on selection, Retry and
     after an action).
+
+## round-7
+
+Requested by the user on 2026-12-04 for the round after round 6.
+
+1. **Open in Sources and Open in editor for lifecycle hooks.** Each implemented
+   row in the inspector's Lifecycle hooks section gets both actions, like the
+   component header: Open in Sources reveals the hook function
+   (`inspect(prototype[hook])`, own or inherited), Open in editor resolves it
+   through the existing source-map lookup and editor preset. Aurelia 1 and 2;
+   a hook that is not implemented has no actions. Bindings stay out of scope
+   (template expressions have no reliable source location).
