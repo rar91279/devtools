@@ -8,6 +8,7 @@ const BRIDGED = [
   'clearTimeline',
   'getRouterSnapshot',
   'routerLoad',
+  'testRoute',
   'listContainers',
   'listRegistrations',
   'getServiceState',

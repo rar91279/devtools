@@ -120,6 +120,17 @@ After a Navigate call, a navigation that is cancelled SHALL show the muted line 
 - **WHEN** a result line is shown and the user types in the input
 - **THEN** the result line is removed
 
+### Requirement: Test a path without navigating
+Next to Go, a "Test" text button (`aria-label` "Test path without navigating", title "Show which route matches this path without navigating (Shift+Enter)", disabled when the input is empty) and Shift+Enter in the input SHALL call the hook's `testRoute` with the trimmed value. The result line SHALL read "Matches <route>" followed by ` · <name> = <value>` per param and ` · query <name> = <value>` per query param, "Redirects to /<target>", or "No route matches <path>" (plus " · Falls back to <fallback>" when the router has one). A hook error SHALL show "Could not test <path>: <message>" with `role=alert`. A matched top-level route SHALL be selected in Routes and scrolled into view. Testing SHALL NOT navigate: the page URL and `history.length` stay the same.
+
+#### Scenario: Test /users/2 (e2e, Aurelia 2 and 1)
+- **WHEN** the user fills `/users/2?tab=info` and activates Test
+- **THEN** the line reads "Matches users/:id · id = 2 · query tab = info", `users/:id` is selected, and the page URL and `history.length` are unchanged
+
+#### Scenario: Redirect and no match (e2e)
+- **WHEN** `/old-users` and then `/foo` are tested with Shift+Enter
+- **THEN** the line reads "Redirects to /users/1", then "No route matches /foo"
+
 ### Requirement: No-router empty state
 When the snapshot status is `no-router`, the tab SHALL show the normal notice "No router registered", not an error. The header, Navigate bar, sub tabs and tree SHALL not be shown.
 

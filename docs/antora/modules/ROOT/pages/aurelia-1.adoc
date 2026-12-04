@@ -54,7 +54,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Supported: the root container and custom-element containers with app registrations. See xref:services.adoc#_aurelia_1[Services].
 
 |Router
-|Supported: routes, the current route, Navigate and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. See xref:router.adoc#_aurelia_1[Router].
+|Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. See xref:router.adoc#_aurelia_1[Router].
 
 |Store
 |Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state / Reset. See xref:store.adoc#_aurelia_1[Store].

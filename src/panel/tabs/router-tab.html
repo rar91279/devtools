@@ -35,6 +35,13 @@
                 title.bind="goTitle"
                 aria-busy="${loadPending}"
                 click.trigger="go()">Go</button>
+        <button type="button"
+                class="text-btn navigate-test"
+                aria-label="Test path without navigating"
+                aria-keyshortcuts="Shift+Enter"
+                disabled.bind="goDisabled"
+                title.bind="testTitle"
+                click.trigger="test()">Test</button>
       </div>
       <p if.bind="result" id="router-navigate-result" class="navigate-result ${result.kind}" role.attr="resultRole">${result.text}</p>
 

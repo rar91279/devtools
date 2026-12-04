@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, type SnapshotDeps } from '@/hook/router';
+import { findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, testRoute, type SnapshotDeps } from '@/hook/router';
 import { getAppRecords } from '@/hook/apps';
 import type { RouteNodeInfo, RouterSnapshot } from '@/shared/types';
 
@@ -764,5 +764,64 @@ describe('Aurelia 1 router', () => {
     router.currentInstruction = { fragment: 'users/1', queryString: '' };
     ea.publish('router:navigation:success', { instruction, result: { completed: true } });
     expect(emit.mock.calls.map(([, e]) => e)[1]).toEqual({ channel: 'au:router:navigation-end', id: 1, instructions: 'users/1', trigger: null, redirectedFrom: '/old-users' });
+  });
+});
+
+describe('testRoute', () => {
+  // @aurelia/router: RouteConfigContext.recognize returns one $RecognizedRoute per level
+  function v2Fixture(options: { fallback?: unknown } = {}) {
+    const configs: Record<string, any> = {
+      'users/:id': { path: 'users/:id' },
+      'old-users': { path: 'old-users', redirectTo: 'users/1' },
+    };
+    const recognize = mock((path: string) => {
+      if (path === 'users/2') return [{ route: { endpoint: { route: { path: 'users/:id', handler: configs['users/:id'] } }, params: { id: '2', $$residue: null } }, residue: null }];
+      if (path === 'old-users') return [{ route: { endpoint: { route: { path: 'old-users', handler: configs['old-users'] } }, params: {} }, residue: null }];
+      if (path === 'users/2/posts') return [{ route: { endpoint: { route: { path: 'users/:id/*$$residue', handler: configs['users/:id'] } }, params: { id: '2', $$residue: 'posts' } }, residue: 'posts' }];
+      // Unknown paths land on the residue route the router adds for child routing
+      return [{ route: { endpoint: { route: { path: '/*$$residue', handler: {} } }, params: { $$residue: path } }, residue: path }];
+    });
+    const router = { routeTree: { root: { context: { routeConfigContext: { recognize, config: { fallback: options.fallback } } } } }, load: mock() };
+    const container = fakeContainer([[IRouter, router]]);
+    return { router, recognize, record: v2(container) };
+  }
+
+  it('matches a v2 path with params and query and never navigates', () => {
+    const { router, recognize, record } = v2Fixture();
+    expect(testRoute([record], '/users/2?tab=info')).toEqual({ route: 'users/:id', params: { id: '2' }, query: { tab: 'info' } });
+    expect(recognize).toHaveBeenCalledWith('users/2');
+    expect(router.load).not.toHaveBeenCalled();
+  });
+
+  it('names the route of a v2 path whose rest is left for a child router', () => {
+    const { record } = v2Fixture();
+    expect(testRoute([record], '/users/2/posts')).toEqual({ route: 'users/:id', params: { id: '2' }, query: {} });
+  });
+
+  it('reports a v2 redirect target', () => {
+    const { record } = v2Fixture();
+    expect(testRoute([record], 'old-users')).toEqual({ route: 'old-users', params: {}, query: {}, redirectTo: 'users/1' });
+  });
+
+  it('reports no match, with the fallback when one is configured', () => {
+    expect(testRoute([v2Fixture().record], '/foo')).toEqual({ route: null, params: {}, query: {} });
+    expect(testRoute([v2Fixture({ fallback: 'not-found' }).record], '/foo')).toEqual({ route: null, params: {}, query: {}, fallback: 'not-found' });
+  });
+
+  it('matches through the aurelia-router recognizers, child routes included, without navigating', () => {
+    const { router, record } = v1RouterFixture();
+    const users = { route: 'users/:id' };
+    const childOf = { route: 'reports/*childRoute', redirect: undefined };
+    router._recognizer = { recognize: (path: string) => (path === 'users/2' ? [{ handler: users, params: { id: '2' } }] : undefined) };
+    router._childRecognizer = { recognize: (path: string) => (path === 'reports/q1' ? [{ handler: childOf, params: { childRoute: 'q1' } }] : undefined) };
+    expect(testRoute([record], '/users/2?tab=info')).toEqual({ route: 'users/:id', params: { id: '2' }, query: { tab: 'info' } });
+    expect(testRoute([record], 'reports/q1')).toEqual({ route: 'reports', params: {}, query: {} });
+    expect(testRoute([record], 'nope')).toEqual({ route: null, params: {}, query: {} });
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('rejects an empty path and a page without a router', () => {
+    expect(testRoute([v2Fixture().record], '  ')).toEqual({ error: 'Path must be a non-empty string' });
+    expect(testRoute([v2(fakeContainer([]))], '/a')).toEqual({ error: 'No router found' });
   });
 });

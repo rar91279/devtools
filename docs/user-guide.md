@@ -455,6 +455,10 @@ state (Aurelia 1).
   navigation runs.
 - **Navigate**: type a path (for example `/users/2`) and press Enter or
   **Go**. A cancelled or failed navigation shows a message under the field.
+  **Test** (or Shift+Enter in the field) shows which route the path matches,
+  without navigating: "Matches users/:id · id = 2 · query tab = info",
+  "Redirects to /users/1" or "No route matches /foo". The matched route is
+  selected in Routes.
   Double-click a route, or press Shift+Enter on it, to copy its path into the
   field.
 - **Routes** shows the configured route tree. Active routes are marked, and
@@ -838,6 +842,7 @@ Notes:
 | Alt+O | Router | Open the selected route's component in Sources |
 | Enter / Shift+Enter | Find component (Components), Find route | Next / previous match |
 | Shift+Enter | Router tree | Copy the route path into Navigate |
+| Shift+Enter | Navigate field | Test the path without navigating |
 | Enter | Store log | Jump to state |
 | Shift+R | Store | Reset |
 | Ctrl/Cmd+K | Store | Clear action log |
@@ -896,7 +901,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Flash components on update | Not available for Aurelia 1. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
-| Router | Supported: routes, the current route, Navigate and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
+| Router | Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
 | Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state / Reset. See [Store tab](#store-tab). |
 
 The Router tab also shows "Not supported in this version" for

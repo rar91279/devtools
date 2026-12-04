@@ -289,6 +289,32 @@ describe('RouterTab view model', () => {
     expect(tab.result).toEqual({ kind: 'error', text: 'Navigation to /slow did not start' });
   });
 
+  it('describes a test result: params and query, a redirect, no match with a fallback, and a hook error', async () => {
+    const results: unknown[] = [
+      { route: 'users/:id', params: { id: '2' }, query: { tab: 'info' } },
+      { route: 'old-users', params: {}, query: {}, redirectTo: 'users/1' },
+      { route: null, params: {}, query: {}, fallback: 'not-found' },
+      { error: 'No router found' },
+    ];
+    const testRoute = mock(async (_path: string) => results.shift());
+    Object.assign(host, { testRoute });
+    await start();
+    const texts: Array<string | undefined> = [];
+    for (const path of ['/users/2?tab=info', '/old-users', '/foo', '/x']) {
+      tab.navigateValue = path;
+      await tab.test();
+      texts.push(tab.result?.text);
+    }
+    expect(texts).toEqual([
+      'Matches users/:id · id = 2 · query tab = info',
+      'Redirects to /users/1',
+      'No route matches /foo · Falls back to not-found',
+      'Could not test /x: No router found',
+    ]);
+    expect(tab.result?.kind).toBe('error');
+    expect(host.routerLoad).not.toHaveBeenCalled();
+  });
+
   it('shows a hook error from routerLoad as a failed line', async () => {
     await start();
     host.routerLoad.mockResolvedValue({ error: 'Path must be a non-empty string' });
@@ -399,6 +425,29 @@ describe('RouterTab rendered', () => {
     key(input, 'Escape');
     await settle();
     expect(input.value).toBe('');
+    await stop(true);
+  });
+
+  it('tests a path with Shift+Enter or the Test button without navigating and selects the matched route', async () => {
+    const host = Object.assign(makeHost(), { testRoute: mock(async (_path: string): Promise<unknown> => ({ route: 'about', params: {}, query: {} })) });
+    const { root, stop } = await render(host);
+    const input = root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
+    const test = root.querySelector('button[aria-label="Test path without navigating"]') as HTMLButtonElement;
+    expect(test.disabled).toBe(true);
+    input.value = '/about';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(test.getAttribute('title')).toBe('Show which route matches this path without navigating (Shift+Enter)');
+    key(input, 'Enter', { shiftKey: true });
+    await settle();
+    expect(host.testRoute.mock.calls).toEqual([['/about']]);
+    expect(host.routerLoad).not.toHaveBeenCalled();
+    expect(root.querySelector('#router-navigate-result')!.textContent).toBe('Matches about');
+    expect(root.querySelector('[role="treeitem"][aria-selected="true"]')!.textContent).toContain('about');
+    host.testRoute.mockResolvedValue({ route: null, params: {}, query: {} });
+    test.click();
+    await settle();
+    expect(root.querySelector('#router-navigate-result')!.textContent).toBe('No route matches /about');
     await stop(true);
   });
 

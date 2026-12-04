@@ -327,6 +327,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app).toHaveURL(/\/users\/1$/);
     await showTab(panel, 'History');
     await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/end users\/1 \d+ ms, redirected from \/old-users$/));
+
+    const historyLength = await app.evaluate(() => history.length);
+    await showTab(panel, 'Routes');
+    await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/2'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await panel.eval(`(document.querySelector('#panel-router button[aria-label="Test path without navigating"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Matches users/:id · id = 2');
+    await expect(app).toHaveURL(/\/users\/1$/);
+    expect(await app.evaluate(() => history.length)).toBe(historyLength);
     panel.close();
   });
 

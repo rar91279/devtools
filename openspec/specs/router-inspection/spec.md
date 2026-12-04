@@ -140,6 +140,13 @@ The hook SHALL expose `routerLoad(path)`, which starts `router.load(path)` for a
 - **WHEN** `routerLoad('')` or `routerLoad(42)` is called
 - **THEN** it returns an `{ error }` object and no navigation starts
 
+### Requirement: Route test
+The hook SHALL expose `testRoute(path)`, which strips the query and hash, parses the query, and asks the router's recognizer which route the rest matches, without calling `load`, `navigate` or any hook. On Aurelia 2 it SHALL use the root route context's `routeConfigContext.recognize` (or the context's own `recognize`) and treat the router's `/*$$residue` catch route as no match; on Aurelia 1 it SHALL use the app router's `_recognizer`, then its `_childRecognizer`. It SHALL return `{ route, params, query }` with `redirectTo` for a redirect route, `{ route: null, params: {}, query }` with `fallback` when the router has one, `{ error: 'No router found' }` without a router and `{ error }` for an empty path.
+
+#### Scenario: Fake recognizers (unit)
+- **WHEN** `testRoute('/users/2?tab=info')` is called with a v2 or a v1 fake router
+- **THEN** it returns `{ route: 'users/:id', params: { id: '2' }, query: { tab: 'info' } }`, and `load`/`navigate` are not called; `old-users` returns `redirectTo: 'users/1'`; an unknown path returns `route: null`
+
 ### Requirement: Failures are returned, not thrown
 `getRouterSnapshot()` and `routerLoad()` SHALL catch every exception and return `{ error: string }`. They SHALL never throw into the eval caller.
 

@@ -9,6 +9,8 @@ image::router.png[Router tab: current path /about, the route tree with old-users
 * The header shows the current path, URL and title, and "navigating" while a navigation runs.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
 A cancelled or failed navigation shows a message under the field.
+* *Test* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo".
+The matched route is selected in Routes.
 Double-click a route, or press kbd:[Shift+Enter] on it, to copy its path into the field.
 
 == Routes

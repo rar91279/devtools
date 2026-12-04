@@ -147,6 +147,7 @@ export interface AureliaHooks {
   clearErrors?(componentId?: string): true;
   getRouterSnapshot?(): RouterSnapshot | HookCallError;
   routerLoad?(path: string): boolean | HookCallError;
+  testRoute?(path: string): RouteTestResult | HookCallError;
   listContainers?(): ServiceContainerInfo[] | HookCallError;
   listRegistrations?(containerId: string): ServiceRegistration[] | HookCallError;
   getServiceState?(containerId: string, name: string): Property[] | HookCallError;
@@ -563,6 +564,15 @@ export interface RouteNodeInfo {
   data: unknown; title: string | null; active: boolean; children: RouteNodeInfo[];
   config: RouteConfigInfo; lazy: boolean; hooks: RouteHookInfo[] | null; configError?: string; hooksError?: string;
 }
+/** Which route a path would match, from the router's recognizer; `route` is null when nothing matches. */
+export interface RouteTestResult {
+  route: string | null;
+  params: Record<string, string>;
+  query: Record<string, string>;
+  redirectTo?: string;
+  fallback?: string;
+}
+
 export interface RouterSnapshot {
   status: 'ok' | 'no-router' | 'unsupported';
   /** 1 for an aurelia-router (Aurelia 1) snapshot: no route hooks and no Open in Sources. */

@@ -223,3 +223,16 @@ Spike for `message-bus-tab` (`docs/team/message-bus-analysis.md`). The PO checke
 
 ### 14.7 Fixture additions this needs
 The analysis' list is enough, plus: register the signal-aware value converter as a normal resource (no `$au` trick needed in app code), and put one `& signal` binding inside a component that lives in the routed tree so the owner link points at a real component, not at the root.
+
+## 15. Spike results (deferred round 3)
+
+Checked against the fixtures' installed builds (`@aurelia/router` 2.0.0-rc.2 dist, `aurelia-router` es2015 dist).
+
+### 15.1 Test a path without navigating: **go**
+- Aurelia 2: `router.routeTree.root.context.routeConfigContext.recognize(path)` (`RouteConfigContext.recognize`, `router/dist/esm/index.dev.mjs` ~5621). It reads the `RouteRecognizer` and its cache only: no `load`, no hooks, no history entry. It returns one `$RecognizedRoute` per level; `[0].route.endpoint.route.path` is the configured path, `.handler` is the `RouteConfig` (`redirectTo`, `fallback` on the context's `config`), `.route.params` the params plus `$$residue`. An unknown path does not return `null`: it lands on the router's own `/*$$residue` route, so the hook treats that endpoint as no match and strips `/*$$residue` from a parent route whose rest is left for a child router. Older builds had `recognize` on the `RouteContext` itself; the hook falls back to it.
+- Aurelia 1: `aurelia-router` has no public recognize. `_createNavigationInstruction` (~838) uses `router._recognizer.recognize(path)`, then `router._childRecognizer.recognize(path)` (routes registered as `<route>/*childRoute`). Both return `[{ handler: config, params }]` or `undefined`; `config.redirect` is the redirect. These underscore names are aurelia-router's own dist names, which app bundlers do not mangle. Child routers below the app router are not walked (the fixture has none).
+
+### 15.2 Reload and record: **go**
+- `inspectedWindow.reload({ injectedScript })` runs the script in every frame before the page's scripts; the script guards on `window === window.top`. It carries the pre-hook too: whichever of the injected copy and the content-script pre-hook runs second returns at once (`__AURELIA_DEVTOOLS_GLOBAL_HOOK__` exists), so app capture and the Redux shim keep working either way.
+- Aurelia 2 sets `node.$au ??= ref` when it creates a controller (`refs.set`, `runtime-html` ~878) and `host.$aurelia` in `Aurelia.start()` (~6921), both before the root's first `activate`. Temporary accessors on `Node.prototype` for those two names find the first custom-element controller in time to patch `Controller.prototype.activate` and the root event aggregator's `publish`; `@aurelia/router` starts in `AppTask.activated`, so its first navigation is caught too.
+- Real-DevTools check: Ctrl+Shift+E pressed inside the Aurelia panel reaches the panel and DevTools stays on it, so the shortcut is used.

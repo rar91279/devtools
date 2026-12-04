@@ -15,6 +15,7 @@ import {
   RouteSourceTarget,
   RouterNavigationEvent,
   RouterSnapshot,
+  RouteTestResult,
   isHookCallError,
 } from '../../shared/types';
 
@@ -63,8 +64,16 @@ interface DetailSection {
 }
 
 export interface NavigateResult {
-  kind: 'cancel' | 'error';
+  kind: 'cancel' | 'error' | 'test';
   text: string;
+}
+
+function describeTest(result: RouteTestResult, path: string): string {
+  if (result.redirectTo != null) return `Redirects to /${result.redirectTo.replace(/^\/+/, '')}`;
+  if (result.route === null) return [`No route matches ${path.split('?')[0]}`, ...(result.fallback != null ? [`Falls back to ${result.fallback}`] : [])].join(' · ');
+  const params = Object.entries(result.params).map(([name, value]) => `${name} = ${value}`);
+  const query = Object.entries(result.query).map(([name, value]) => `query ${name} = ${value}`);
+  return [`Matches ${result.route}`, ...params, ...query].join(' · ');
 }
 
 function findNode(node: RouteNodeInfo | null | undefined, id: string | null): RouteNodeInfo | null {
@@ -404,6 +413,10 @@ export class RouterTab {
     return !this.canGo;
   }
 
+  get testTitle(): string {
+    return this.canGo ? 'Show which route matches this path without navigating (Shift+Enter)' : 'Type a path to test';
+  }
+
   get goTitle(): string {
     return this.canGo ? 'Navigate the app to this path (Enter)' : 'Type a path to navigate to';
   }
@@ -684,6 +697,23 @@ export class RouterTab {
     else if (started === false) this.finishLoad({ kind: 'cancel', text: `Navigation to ${path} was cancelled` });
   }
 
+  async test(): Promise<void> {
+    const path = this.navigateValue.trim();
+    if (!path) return;
+    const result = await this.debugHost.testRoute(path);
+    if (isHookCallError(result)) {
+      this.result = { kind: 'error', text: `Could not test ${path}: ${result.error}` };
+      return;
+    }
+    this.result = { kind: 'test', text: describeTest(result, path) };
+    this.announcer.announce(this.result.text);
+    const node = result.route === null ? undefined : this.snapshot?.tree?.children.find((child) => child.path === result.route);
+    if (!node) return;
+    this.subTab = 'routes';
+    this.select(node.id);
+    queueTask(() => this.treeView?.rowElement(node.id)?.scrollIntoView?.({ block: 'nearest' }));
+  }
+
   private correlate(item: HistoryItem, payload: RouterNavigationEvent): void {
     const load = this.load;
     if (!load) return;
@@ -722,7 +752,7 @@ export class RouterTab {
   }
 
   onNavigateKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Enter') void this.go();
+    if (event.key === 'Enter') void (event.shiftKey ? this.test() : this.go());
     else if (event.key === 'Escape' && this.navigateValue) {
       this.navigateValue = '';
       this.result = null;

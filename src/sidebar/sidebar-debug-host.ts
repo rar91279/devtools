@@ -34,6 +34,7 @@ import {
   TimelineConfig,
   TimelineSnapshot,
   RECORD_ON_START_KEY,
+  RouteTestResult,
   RecordOnStart,
   RouterSnapshot,
   ServiceContainerInfo,
@@ -1117,6 +1118,10 @@ export class SidebarDebugHost {
 
   routerLoad(path: string): Promise<boolean | HookCallError> {
     return this.evalHook<boolean>('routerLoad', path).then(orUnavailable);
+  }
+
+  testRoute(path: string): Promise<RouteTestResult | HookCallError> {
+    return this.evalHook<RouteTestResult>('testRoute', path).then(orUnavailable);
   }
 
   listContainers(): Promise<ServiceContainerInfo[] | HookCallError> {

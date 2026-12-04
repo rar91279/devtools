@@ -90,6 +90,27 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
+  test('4b: Test shows the matching route without navigating', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/about', tab: 'router' });
+    const historyLength = await app.evaluate(() => history.length);
+    const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
+    await input.fill('/users/2?tab=info');
+    await routerTab(panel).getByRole('button', { name: 'Test path without navigating' }).click();
+    const result = routerTab(panel).locator('#router-navigate-result');
+    await expect(result).toHaveText('Matches users/:id · id = 2 · query tab = info');
+    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-selected', 'true');
+    await input.fill('/old-users');
+    await input.press('Shift+Enter');
+    await expect(result).toHaveText('Redirects to /users/1');
+    await input.fill('/foo');
+    await input.press('Shift+Enter');
+    await expect(result).toHaveText('No route matches /foo');
+    await expect(app).toHaveURL(/\/about$/);
+    expect(await app.evaluate(() => history.length)).toBe(historyLength);
+    await app.close();
+    await panel.close();
+  });
+
   test('5: no-router and unsupported states', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/?noRouter', tab: 'router' });
     await expect(routerTab(panel)).toContainText('No router registered');

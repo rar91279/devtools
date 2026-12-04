@@ -93,6 +93,10 @@
 |Router tree
 |Copy the route path into Navigate
 
+|kbd:[Shift+Enter]
+|Router Navigate field
+|Test the path without navigating
+
 |kbd:[Alt+O] / kbd:[Alt+C] / kbd:[Alt+L]
 |Messaging
 |Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload

@@ -327,6 +327,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
     routerLoad: (path: unknown) => router.routerLoad(getAppRecords(window, pre), path),
+    testRoute: (path: unknown) => router.testRoute(getAppRecords(window, pre), path),
     listContainers: services.listContainers,
     listRegistrations: services.listRegistrations,
     getServiceState: services.getServiceState,

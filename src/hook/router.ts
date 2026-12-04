@@ -1,4 +1,4 @@
-import type { HookCallError, PageLoad, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
+import type { HookCallError, PageLoad, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot, RouteTestResult } from '../shared/types';
 import type { AppRecord } from './apps';
 import { getByName } from './di';
 import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
@@ -385,6 +385,47 @@ export function load(router: Router, path: unknown): boolean | HookCallError {
     // aurelia-router (Aurelia 1) navigates with navigate()
     Promise.resolve(typeof router.load === 'function' ? router.load(path) : router.navigate(path)).catch(() => {});
     return true;
+  } catch (error) {
+    return { error: errorOf(error) };
+  }
+}
+
+// @aurelia/router: the root RouteConfigContext's recognize() (older builds: the RouteContext itself); it only reads the recognizer
+function testV2(router: Router, path: string, query: Record<string, string>): RouteTestResult {
+  const root = router.routeTree.root.context;
+  const context = root.routeConfigContext ?? root;
+  const result = context.recognize(path);
+  const recognized = Array.isArray(result) ? result[0] : result;
+  const endpoint = recognized?.route?.endpoint?.route;
+  // The router adds `<path>/*$$residue` routes for child routing; the bare one is what an unknown path lands on
+  const route = String(endpoint?.path ?? '').replace(/\/?\*\$\$residue$/, '').replace(/^\/+/, '');
+  if (!endpoint || (route === '' && endpoint.path !== '')) {
+    const fallback = attempt(() => context.config?.fallback, null);
+    return { route: null, params: {}, query, ...(fallback != null ? { fallback: typeof fallback === 'function' ? fnLabel(fallback) : String(fallback) } : {}) };
+  }
+  const { $$residue: _residue, ...params } = recognized.route.params ?? {};
+  const redirectTo = endpoint.handler?.redirectTo;
+  return { route, params: stringRecord(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}) };
+}
+
+// aurelia-router has no public recognize; _createNavigationInstruction reads these two recognizers the same way
+function testV1(router: Router, path: string, query: Record<string, string>): RouteTestResult {
+  const first = (router._recognizer?.recognize(path) ?? [])[0] ?? (router._childRecognizer?.recognize(path) ?? [])[0];
+  if (!first?.handler) return { route: null, params: {}, query };
+  const { childRoute: _child, ...params } = first.params ?? {};
+  const redirect = first.handler.redirect;
+  return { route: String(first.handler.route ?? '').replace(/\/\*childRoute$/, ''), params: stringRecord(params), query, ...(redirect != null ? { redirectTo: String(redirect) } : {}) };
+}
+
+export function testRoute(records: AppRecord[], path: unknown): RouteTestResult | HookCallError {
+  if (typeof path !== 'string' || !path.trim()) return { error: 'Path must be a non-empty string' };
+  try {
+    const found = findRouter(records);
+    if ('status' in found) return { error: 'No router found' };
+    const [bare, search = ''] = path.trim().replace(/#.*$/, '').split('?');
+    const query = Object.fromEntries(new URLSearchParams(search));
+    const relative = bare.replace(/^\/+/, '');
+    return isV1Router(found.router) ? testV1(found.router, relative, query) : testV2(found.router, relative, query);
   } catch (error) {
     return { error: errorOf(error) };
   }
