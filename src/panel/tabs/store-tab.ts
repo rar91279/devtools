@@ -1,7 +1,8 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
-import { formatTimestamp } from '../../sidebar/format';
+import { formatTimestamp, formatValue } from '../../sidebar/format';
+import { diffStates, type StateChange } from '../../shared/state-diff';
 import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import {
@@ -20,6 +21,8 @@ export const LOADING_DELAY_MS = 300;
 const PAGE_ROWS = 10;
 const ROW_HEIGHT = 20;
 const BRANCH_TEXT = 'Branch: later actions were on the previous timeline';
+const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kept.';
+const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
 export interface StoreShell {
   aureliaVersion: number | null;
@@ -36,6 +39,24 @@ export interface LogRow {
   index: number;
   label: string;
   time: string;
+  changes: string;
+  changesTitle: string;
+}
+
+export interface ChangeRow {
+  key: string;
+  sign: string;
+  kind: string;
+  path: string;
+  text: string;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function changeRow(change: StateChange, i: number): ChangeRow {
+  const text =
+    change.kind === 'changed' ? `${formatValue(change.before)} → ${formatValue(change.after)}` : formatValue(change.kind === 'added' ? change.after : change.before);
+  return { key: `${i}-${change.path}`, sign: SIGNS[change.kind], kind: change.kind, path: change.path || '(state)', text };
 }
 
 export interface RowMark {
@@ -63,6 +84,9 @@ export class StoreTab {
   stateProperties: Property[] = [];
   stateNotKept = false;
   payloadOpen = false;
+  changesOpen = true;
+  changeRows: ChangeRow[] = [];
+  changesNote = '';
   error: string | null = null;
   commandError: string | null = null;
   commandDetail = '';
@@ -164,7 +188,7 @@ export class StoreTab {
     const rows: LogRow[] = [];
     for (const record of this.records) {
       for (const note of this.notes) {
-        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, label: note.text, time: '' });
+        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, label: note.text, time: '', changes: '', changesTitle: '' });
       }
       rows.push({
         key: `row-${record.store}-${record.index}-${record.t}`,
@@ -172,6 +196,8 @@ export class StoreTab {
         index: record.index,
         label: actionLabel(record.action),
         time: formatTimestamp(record.t).slice(0, 10),
+        changes: record.changes ? plural(record.changes, 'change', 'changes') : '',
+        changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
       });
     }
     return rows.reverse();
@@ -220,6 +246,10 @@ export class StoreTab {
 
   get showPayload(): boolean {
     return !!this.selected && !this.selectedLabel.startsWith('@');
+  }
+
+  get showChanges(): boolean {
+    return this.selected?.prev !== undefined;
   }
 
   get payloadProperties(): Property[] {
@@ -353,29 +383,48 @@ export class StoreTab {
   select(index: number): void {
     expandedPaths(this.stateProperties, this.expanded);
     this.selectedIndex = index;
-    this.stateNotKept = false;
     this.commandError = null;
     const record = this.selected;
+    this.stateNotKept = !!record && !hasState(record) && !record.stateOmitted;
     if (record && !hasState(record) && record.stateOmitted) void this.fetchState(record);
     this.stateProperties = toProperties(record?.state, this.expanded);
+    this.loadChanges(record);
+  }
+
+  private loadChanges(record: StoreActionRecord | undefined): void {
+    this.changeRows = [];
+    this.changesNote = '';
+    if (record?.prev === undefined) return;
+    const from = this.records.find((r) => r.index === record.prev);
+    if (from && !hasState(from) && from.stateOmitted) {
+      void this.fetchState(from);
+      return;
+    }
+    if (!from || !hasState(from)) {
+      this.changesNote = CHANGES_UNAVAILABLE;
+      return;
+    }
+    if (!hasState(record)) return;
+    const { changes, total } = diffStates(from.state, record.state);
+    this.changeRows = changes.map(changeRow);
+    this.changesNote = total === 0 ? 'No state change' : total > changes.length ? `and ${total - changes.length} more` : '';
   }
 
   private fetchState(record: StoreActionRecord): Promise<void> {
     let pending = this.fetched.get(record.index);
     if (!pending) {
       pending = this.debugHost.getStoreState(record.store, record.index).then((state: unknown) => {
-        if (isHookCallError(state)) {
-          this.fetched.delete(record.index);
-          if (this.selectedIndex === record.index) this.stateNotKept = true;
-          return;
-        }
-        record.state = state;
+        if (!isHookCallError(state)) record.state = state;
         delete record.stateOmitted;
-        if (this.selectedIndex === record.index) this.select(record.index);
+        if (this.selectedIndex === record.index || this.selected?.prev === record.index) this.select(this.selectedIndex);
       });
       this.fetched.set(record.index, pending);
     }
     return pending;
+  }
+
+  toggleChanges(): void {
+    this.changesOpen = !this.changesOpen;
   }
 
   togglePayload(): void {

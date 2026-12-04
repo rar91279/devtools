@@ -77,6 +77,17 @@ The state pane SHALL show the state after the selected row as a read-only expand
 - **WHEN** `getStoreState` returns `{ error: 'not-kept' }`
 - **THEN** the state pane shows "State not kept" and Jump to state is disabled for that row
 
+### Requirement: State changes per action
+Each row whose record has a nonzero `changes` count SHALL show a muted "N changes" after its label (title "N state paths changed"; singular for 1). For a selected row that has `prev`, the state pane SHALL show a "Changes" section above the state, open by default and collapsible, listing the paths that differ between the state of record `prev` and the selected state, one row each: `+` (added), `−` (removed) or `~` (changed) with `aria-label` "added", "removed" or "changed", the path in monospace (`items[2]`, `user.token`) and a short value preview (`old → new` for changes). At most 200 paths SHALL be listed, followed by "and N more". With no difference the section SHALL say "No state change"; when the previous state is no longer kept it SHALL say "Changes unavailable: the previous state was not kept." Row 0 SHALL have no section. An omitted previous state SHALL be fetched with `getStoreState` once.
+
+#### Scenario: Increment on the fixture
+- **WHEN** the fixture dispatched `increment` and the user selects its row
+- **THEN** the row shows "1 change" and the Changes section lists `~ count 0 → 1`
+
+#### Scenario: Previous state dropped
+- **WHEN** the selected record's `prev` is no longer in the log
+- **THEN** the Changes section says "Changes unavailable: the previous state was not kept."
+
 ### Requirement: Current-state marker
 The row whose state the page holds SHALL be marked with `aria-current="true"` and a visible `*`, and its accessible name SHALL contain "current state". Rows after it SHALL be shown in the muted text color and their names SHALL contain "after current state". These rows SHALL stay in the log.
 

@@ -57,6 +57,7 @@
                  dblclick.trigger="jump(row.index)">
               <span class="store-index">${row.index}</span>
               <span class="store-label" title.bind="row.label">${row.label}</span>
+              <span if.bind="row.changes" class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
               <span class="store-marker" aria-hidden="true">${marks[row.index].current ? '*' : ''}</span>
               <span class="store-time">${row.time}</span>
             </div>
@@ -82,6 +83,22 @@
           <p>${commandDetail}</p>
           <p><button type="button" class="text-btn" click.trigger="retryCommand()">Retry</button></p>
         </div>
+        <section if.bind="showChanges" class="section" role="region" aria-label="Changes">
+          <button type="button" class="section-header" aria-expanded="${changesOpen}" click.trigger="toggleChanges()">
+            <span class="disclosure ${changesOpen ? 'open' : ''}"></span>
+            <span class="section-title">Changes</span>
+          </button>
+          <div if.bind="changesOpen" class="section-body">
+            <ul class="store-change-list">
+              <li repeat.for="change of changeRows; key: key" class="store-change">
+                <span class="store-change-sign store-change-${change.kind}" role="img" aria-label.bind="change.kind">${change.sign}</span>
+                <span class="store-change-path">${change.path}</span>
+                <span class="store-change-value" title.bind="change.text">${change.text}</span>
+              </li>
+            </ul>
+            <p if.bind="changesNote" class="empty small store-changes-note">${changesNote}</p>
+          </div>
+        </section>
         <p if.bind="stateNotKept" class="empty small">State not kept</p>
         <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">

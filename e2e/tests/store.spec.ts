@@ -224,6 +224,23 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
+  test('Changes lists what the selected action changed and rows count them', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await dispatchTwo(app, panel);
+    const changes = storeTab(panel).getByRole('region', { name: 'Changes' });
+    await expect(log(panel).locator('.store-changes')).toHaveText(['1 change', '1 change']);
+    await options(panel).nth(1).click();
+    await expect(changes.locator('.store-change')).toHaveText([/~\s+count\s+0 → 1/]);
+    await expect(changes.getByRole('img', { name: 'changed' })).toHaveCount(1);
+    await options(panel).nth(0).click();
+    await expect(changes.locator('.store-change')).toHaveText([/\+\s+items\[0\]\s+"item"/]);
+    await options(panel).nth(2).click();
+    await expect(changes).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
   test('Enter jumps, a new action branches, Shift+R resets', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);

@@ -281,6 +281,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.locator('.add-todo-btn').click();
     await expect.poll(() => storeLabels()).toEqual(['addTodo', '@init']);
     await expect(app.locator('.store-state')).toHaveText('1 todos, filter all');
+    await panel.eval(`(document.querySelector('#panel-store [role=option]').click(), true)`);
+    const changes = `[...document.querySelectorAll('#panel-store .store-change')].map((c) => c.innerText.replace(/\\s+/g, ' ').trim())`;
+    await expect.poll(() => panel.eval<string[]>(changes)).toEqual(['+ todos[0] {id: 1, text: "Todo 1"}']);
     await panel.eval(`([...document.querySelectorAll('#panel-store [role=option]')].at(-1).click(), true)`);
     await panel.eval(`(document.querySelector('#panel-store .store-jump').click(), true)`);
     await expect(app.locator('.store-state')).toHaveText('0 todos, filter all');

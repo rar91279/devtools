@@ -536,6 +536,9 @@ store (Aurelia 1).
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
   action, read-only, and the action's payload. The row marked `*` is the
   page's current state.
+- **Changes** above the state lists what the selected action changed:
+  `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
+  Each row shows how many state paths its action changed ("3 changes").
 - **Jump to state** (button, Enter or double-click on a row) sets the page to
   that row's state. **Reset** (Shift+R) restores the initial state. Rows after
   the current one stay, so you can jump forward again.

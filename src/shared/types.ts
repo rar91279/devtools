@@ -579,7 +579,8 @@ export interface ContainerLookup { containerId: string; own: boolean }
 // state-store-tab
 export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }
 // state is left out (stateOmitted: true) when it is too large to push or snapshot; read it with getStoreState
-export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true }
+// prev is the record whose state the action started from, changes the number of state paths it changed
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; prev?: number; changes?: number }
 export interface StoreSnapshot {
   status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[];
   store?: string;

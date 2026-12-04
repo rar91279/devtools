@@ -205,6 +205,18 @@ describe('store action log', () => {
     expect(snap.state).toEqual({ count: 1, items: ['a'] });
   });
 
+  it('counts the changed paths against the state the action started from', () => {
+    const { snapshot, store, inspector } = setup();
+    snapshot();
+    store.dispatch({ type: 'increment' });
+    store.dispatch({ type: 'addItem', text: 'a' });
+    inspector.storeJumpTo('default', 1);
+    store.dispatch({ type: 'addItem', text: 'b' });
+    const snap = snapshot();
+    expect(snap.actions[0]).not.toHaveProperty('changes');
+    expect(snap.actions.slice(1).map((a) => [a.prev, a.changes])).toEqual([[0, 1], [1, 1], [1, 1]]);
+  });
+
   it('records a deep copy of the state', () => {
     const shared = { list: [1] };
     const store = new Store({ shared }, (state) => state);

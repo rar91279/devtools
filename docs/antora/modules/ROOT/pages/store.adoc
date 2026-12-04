@@ -11,6 +11,9 @@ image::store.png[Store tab: action log with increment, addItem, increment and @i
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.
 * The right pane shows the state after the selected action, read-only, and the action's payload.
 The row marked `*` is the page's current state.
+* *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
+Each row shows how many state paths its action changed ("3 changes").
+The list stops after 200 paths ("and 34 more").
 * *Jump to state* (button, kbd:[Enter] or double-click on a row) sets the page to that row's state.
 * *Reset* (kbd:[Shift+R]) restores the initial state.
 Rows after the current one stay, so you can jump forward again.

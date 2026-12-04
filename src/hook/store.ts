@@ -3,6 +3,7 @@ import type { AppRecord } from './apps';
 import { storeLabel, type PerformanceTrack } from './performance-track';
 import type { Timeline } from './timeline';
 import { v1Instance } from './v1';
+import { diffStates } from '../shared/state-diff';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
@@ -130,7 +131,9 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
 
   function push(entry: Entry, action: unknown, state: unknown): Kept {
     const { json, value } = copy(state);
+    const from = entry.records.find((r) => r.index === entry.current);
     const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, state: value, json };
+    if (from) Object.assign(record, { prev: from.index, changes: from.json === json ? 0 : diffStates(from.state, value).total });
     entry.records.push(record);
     entry.current = record.index;
     const max = deps.bufferSize();

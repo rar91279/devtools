@@ -271,6 +271,48 @@ describe('StoreTab view model', () => {
       expect(tab.jumpTitle).toBe('The state after this action was not kept');
     });
 
+    it('lists the paths the selected action changed and counts them on its row', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({
+        actions: [
+          rec(0, '@init', { count: 0, todos: [], token: 'x' }),
+          rec(1, 'increment', { count: 1, todos: [{ id: 1 }] }, { prev: 0, changes: 3 }),
+          rec(2, 'noop', { count: 1, todos: [{ id: 1 }] }, { prev: 1, changes: 0 }),
+        ],
+      }));
+      await start();
+      expect(options().map((row) => [row.index, row.changes, row.changesTitle])).toEqual([[2, '', ''], [1, '3 changes', '3 state paths changed'], [0, '', '']]);
+      tab.select(1);
+      expect(tab.showChanges).toBe(true);
+      expect(tab.changeRows.map((row) => [row.sign, row.kind, row.path, row.text])).toEqual([
+        ['~', 'changed', 'count', '0 → 1'],
+        ['+', 'added', 'todos[0]', '{id: 1}'],
+        ['−', 'removed', 'token', '"x"'],
+      ]);
+      expect(tab.changesNote).toBe('');
+      tab.select(2);
+      expect(tab.changesNote).toBe('No state change');
+      tab.select(0);
+      expect(tab.showChanges).toBe(false);
+    });
+
+    it('fetches an omitted previous state and says when it was not kept', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({
+        actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { stateOmitted: true, prev: 0 }), rec(2, 'x', { count: 2 }, { prev: 1 })],
+      }));
+      host.getStoreState.mockResolvedValue({ count: 1 });
+      await start();
+      await flush();
+      expect(host.getStoreState.mock.calls).toEqual([['default', 1]]);
+      expect(tab.changeRows.map((row) => row.text)).toEqual(['1 → 2']);
+      host.getStoreSnapshot.mockResolvedValue(snapshot({
+        actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { stateOmitted: true, prev: 0 }), rec(2, 'x', { count: 2 }, { prev: 1 })],
+      }));
+      host.getStoreState.mockResolvedValue({ error: 'not-kept' });
+      await tab.refresh();
+      await flush();
+      expect(tab.changesNote).toBe('Changes unavailable: the previous state was not kept.');
+    });
+
     it('titles the pane by the selected row', async () => {
       await start();
       expect(tab.paneTitle).toBe('Current state');

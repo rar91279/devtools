@@ -59,6 +59,13 @@ Once the hook is attached to a store, every dispatched action not rejected by a 
 - **WHEN** an action whose handler returns the unchanged state is dispatched
 - **THEN** a record with the next index is added
 
+### Requirement: Changed-path count per record
+Every record after row 0 SHALL carry `prev`, the index of the record whose state the action started from (the current record when it was dispatched, so after a jump it is the jumped-to record), and `changes`, the number of state paths that differ from that record's state (objects compared by key, arrays by index).
+
+#### Scenario: Count after a jump
+- **WHEN** the store logged `increment` and `addItem`, the page jumped to record 1, and `addItem` is dispatched again
+- **THEN** the new record has `prev: 1` and `changes: 1`, and row 0 has neither field
+
 ### Requirement: Actions before the hook attached
 When `timeTravel` is `true` and the store state differs from its initial state when the hook first attaches, the hook SHALL add a record `@attached` with index 1 holding the state at that moment, so the log never claims the page is at `@init` when it is not.
 
