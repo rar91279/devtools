@@ -443,6 +443,19 @@ describe('services: inspector available services', () => {
     expect(list.find((s) => s.name === 'AuthService')).toMatchObject({ origin: 'app', instantiated: false, key: String(AuthService) });
     expect(list.find((s) => s.name === 'IEventAggregator')).toMatchObject({ origin: 'framework', type: 'interface' });
   });
+
+  it('marks minified class keys the way the Services tab does', () => {
+    class Qz {}
+    class Wp {
+      static $au = { type: 'custom-element', name: 'user-card' };
+    }
+    const root = container([[Qz, resolver(1, Qz)], [Wp, resolver(1, Wp)], [AuthService, resolver(1, AuthService)]]);
+    const { services } = setup(() => [record(root)]);
+    const list = services.availableServices(root);
+    expect(list.find((s) => s.name === 'Qz')?.minified).toBe(true);
+    expect(list.find((s) => s.name === 'user-card')?.minified).toBeUndefined();
+    expect(list.find((s) => s.name === 'AuthService')?.minified).toBeUndefined();
+  });
 });
 
 describe('services: console log root', () => {

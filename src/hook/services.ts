@@ -373,6 +373,7 @@ export function createServices(deps: ServicesDeps) {
             lifetime: row.lifetime,
             origin: row.origin,
             instantiated: row.instantiated,
+            ...(row.minified && { minified: true as const }),
           });
         }
       }

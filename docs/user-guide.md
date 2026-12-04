@@ -508,7 +508,8 @@ and 2).
 Origin is a best guess. Production builds minify class names, so class keys
 show their minified names, marked "(minified)" when they are two characters
 or fewer; a resource class shows its resource name instead (`debounce`,
-`if`), and interface keys keep their friendly name. A long lifetime such as
+`if`), and interface keys keep their friendly name. The inspector's available
+services mark minified class names the same way. A long lifetime such as
 `alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 On Aurelia 1, the tree lists the root container and the containers of custom

@@ -683,6 +683,7 @@ describe('InspectorView services links (rendered)', () => {
       { name: 'AuthService', key: 'AuthService', type: 'service', isFromAncestor: true, lifetime: 'singleton', origin: 'app', instantiated: false },
       { name: 'IEventAggregator', key: 'IEventAggregator', type: 'interface', isFromAncestor: true, lifetime: 'singleton', origin: 'framework', instantiated: true },
       { name: 'ApiClient', key: 'ApiClient', type: 'service', isFromAncestor: true, lifetime: 'transient', origin: 'app', instantiated: null },
+      { name: 'Qz', key: 'Qz', type: 'service', isFromAncestor: true, lifetime: 'singleton', origin: 'app', instantiated: false, minified: true },
     ],
   };
 
@@ -716,11 +717,15 @@ describe('InspectorView services links (rendered)', () => {
       'AuthService, singleton, app, not instantiated',
       'IEventAggregator, singleton, framework, instantiated',
       'ApiClient, transient, app',
+      'Qz, minified, singleton, app, not instantiated',
     ]);
     expect(rows[0].querySelector('.service-lifetime')!.textContent).toBe('singleton');
     expect(rows[0].querySelector('.service-origin')!.textContent).toBe('app');
     expect(rows[0].querySelector('.service-marker')!.textContent).toBe('○');
     expect(rows[2].querySelector('.service-marker')).toBeNull();
+    expect(rows[0].querySelector('.services-minified')).toBeNull();
+    expect(rows[3].querySelector('.services-minified')!.textContent).toBe(' (minified)');
+    expect(rows[3].querySelector('.service-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
     await tearDown();
   });
 

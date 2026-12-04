@@ -270,6 +270,7 @@ export interface AvailableService {
   lifetime?: ServiceLifetime;
   origin?: ServiceOrigin;
   instantiated?: boolean | null;
+  minified?: true;
 }
 
 export interface EnhancedDISnapshot {

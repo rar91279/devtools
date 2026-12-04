@@ -34,7 +34,7 @@ Values can be edited like in the xref:components.adoc#_live_values_and_editing[i
 * *Show container* (kbd:[Alt+S]) in the Components inspector, or *Open in Services* under its available services, jumps to the component's nearest container.
 
 NOTE: Origin is a best guess.
-Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer; a resource class shows its resource name instead (`debounce`, `if`), and interface keys (`DI.createInterface`) keep their friendly name.
+Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer; a resource class shows its resource name instead (`debounce`, `if`), and interface keys (`DI.createInterface`) keep their friendly name. The inspector's available services mark minified class names the same way.
 A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 == Aurelia 1

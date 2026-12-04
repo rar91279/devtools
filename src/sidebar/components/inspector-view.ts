@@ -248,6 +248,7 @@ function findItem(items: ReactivityItem[], id: string): ReactivityItem | undefin
 export interface ServiceRowView {
   service: AvailableService;
   ariaLabel: string;
+  nameTitle: string;
   marker: string | null;
   markerTitle: string;
 }
@@ -679,7 +680,8 @@ export class InspectorView {
       const state = service.lifetime === 'singleton' ? (service.instantiated ? 'instantiated' : 'not instantiated') : null;
       return {
         service,
-        ariaLabel: [service.name, service.lifetime, service.origin, state].filter(Boolean).join(', '),
+        ariaLabel: [service.name, service.minified && 'minified', service.lifetime, service.origin, state].filter(Boolean).join(', '),
+        nameTitle: service.minified ? 'Class names are minified in production builds' : service.name,
         marker: state ? (service.instantiated ? '●' : '○') : null,
         markerTitle: state ?? '',
       };

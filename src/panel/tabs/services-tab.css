@@ -110,7 +110,6 @@ services-tab {
 
 .services-marker.on { color: var(--accent); }
 
-.services-minified { color: var(--text-muted); }
 
 .services-row.selected .services-lifetime,
 .services-row.selected .services-origin,

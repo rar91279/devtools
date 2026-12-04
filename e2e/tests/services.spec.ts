@@ -104,9 +104,11 @@ test.describe('Services hook contract on the production fixture', () => {
     expect((await rows(page, scope.containerId)).map((r) => r.name)).toContain(names.ScopedCounter);
     expect(await hookCall(page, 'findContainerId', scope.containerId)).toEqual({ containerId: scope.containerId, own: true });
 
-    const di = await hookCall<{ availableServices: Array<{ name: string; origin: string }> }>(page, 'getEnhancedDISnapshot', 'app');
+    const di = await hookCall<{ availableServices: Array<{ name: string; origin: string; minified?: true }> }>(page, 'getEnhancedDISnapshot', 'app');
     expect(di.availableServices.find((s) => s.name === names.AuthService)).toMatchObject({ origin: 'app' });
     expect(di.availableServices.find((s) => s.name === 'IEventAggregator')).toMatchObject({ origin: 'framework' });
+    expect(di.availableServices.find((s) => s.name === names.AuthService)?.minified).toBe(names.AuthService.length <= 2 ? true : undefined);
+    expect(di.availableServices.find((s) => s.name === 'IEventAggregator')?.minified).toBeUndefined();
     await page.close();
   });
 });
@@ -328,7 +330,8 @@ test.describe('Services tab acceptance details', () => {
     const toggle = components.getByRole('button', { name: /Available services/ });
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     const auth = components.getByRole('list', { name: 'Available services' }).locator(`[role="listitem"][aria-label^="${names.AuthService},"]`);
-    await expect(auth).toHaveAttribute('aria-label', `${names.AuthService}, singleton, app, not instantiated`);
+    await expect(auth).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, not instantiated`);
+    await expect(auth.locator('.services-minified')).toHaveCount(names.AuthService.length <= 2 ? 1 : 0);
     await expect(auth.locator('.service-lifetime')).toHaveText('singleton');
     await expect(auth.locator('.service-origin')).toHaveText('app');
     await components.getByRole('button', { name: 'Open in Services' }).click();

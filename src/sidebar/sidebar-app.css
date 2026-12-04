@@ -1016,6 +1016,8 @@ inspector-view {
 
 .service-row .service-name { flex: 0 1 auto; min-width: 0; }
 
+.services-minified { color: var(--text-muted); }
+
 .service-lifetime,
 .service-origin,
 .service-marker {

@@ -297,7 +297,7 @@
               <div if.bind="showAvailableServices" class="services-list" role="list" aria-label="Available services">
                 <div repeat.for="row of serviceRows" class="service-row" role="listitem" aria-label.bind="row.ariaLabel">
                   <span class="dep-glyph ${row.service.type}" aria-hidden="true"></span>
-                  <span class="service-name">${row.service.name}</span>
+                  <span class="service-name" title.bind="row.nameTitle">${row.service.name}<span if.bind="row.service.minified" class="services-minified"> (minified)</span></span>
                   <span if.bind="row.service.isFromAncestor" class="inherited" title="Registered on an ancestor container">inherited</span>
                   <span if.bind="row.service.lifetime" class="service-lifetime" aria-hidden="true">${row.service.lifetime}</span>
                   <span if.bind="row.service.origin" class="service-origin" aria-hidden="true">${row.service.origin}</span>
