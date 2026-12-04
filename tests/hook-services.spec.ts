@@ -521,6 +521,13 @@ describe('services: Aurelia 1', () => {
     expect(services.getServiceState('root:0', 'SessionStore')).toEqual([{ name: 'user', value: 'Ana', type: 'string' }]);
   });
 
+  it('counts a keyless instance of a framework class as framework', () => {
+    class PipelineSlot {}
+    const root = v1Container([[{}, v1(0, new PipelineSlot())]]);
+    const { services } = setup(() => [{ aurelia: { root: {} }, container: root, host: document.createElement('div'), version: 1 } as AppRecord]);
+    expect((services.listRegistrations('root:0') as any[]).map((r) => [r.name, r.origin])).toEqual([['instance of PipelineSlot', 'framework']]);
+  });
+
   it('lists the root and the component containers that hold app registrations, nested by the DOM', () => {
     const app = v1App();
     const { services, getInstanceId } = setup(() => [v1Record(app)]);

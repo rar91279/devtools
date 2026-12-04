@@ -499,7 +499,8 @@ On Aurelia 1, the tree lists the root container and the containers of custom
 elements that hold app registrations (for example through
 `NewInstance.of`), nested by the page structure. Aurelia 1 turns a singleton
 into an instance once it is resolved, so an instance of its own class key
-shows as a resolved singleton. Show container and Open in Services from the
+shows as a resolved singleton. A row named after what it holds, such as
+`instance of PipelineSlot`, takes the origin of that class. Show container and Open in Services from the
 inspector are not available for Aurelia 1.
 
 ## Store tab

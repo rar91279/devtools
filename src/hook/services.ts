@@ -145,7 +145,8 @@ function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'li
 }
 
 function originOf(key: any, named: KeyName, resolver: any, row: Pick<ServiceRegistration, 'aliasOf'>): ServiceOrigin {
-  const name = named.name;
+  // Keyless rows are named after their instance or callback (resolvedName), so match the class name underneath
+  const name = named.name.replace(/^(instance of|callback) /, '');
   if (typeof key === 'string' && key.startsWith(RESOURCE_PREFIX)) return 'resource';
   if (row.aliasOf?.startsWith(RESOURCE_PREFIX)) return 'resource';
   if (typeof key === 'string' && key.startsWith('au:')) return 'framework';
