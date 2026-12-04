@@ -154,8 +154,8 @@ describe('findRouter', () => {
     expect(findRouter([v2(container)])).toEqual({ status: 'unsupported' });
   });
 
-  it('reports unsupported for only Aurelia 1 records', () => {
-    expect(findRouter([v1()])).toEqual({ status: 'unsupported' });
+  it('reports no-router for an Aurelia 1 app without a router', () => {
+    expect(findRouter([v1()])).toEqual({ status: 'no-router' });
   });
 
   it('finds the router of a v2 record next to a v1 record', () => {
@@ -301,7 +301,7 @@ describe('getRouterSnapshot', () => {
   it('reports no-router and unsupported without a tree', () => {
     const { deps } = routerFixture();
     expect(getRouterSnapshot([v2(fakeContainer([]))], deps)).toEqual({ status: 'no-router', current: null, tree: null, isNavigating: false });
-    expect(getRouterSnapshot([v1()], deps)).toEqual({ status: 'unsupported', current: null, tree: null, isNavigating: false });
+    expect(getRouterSnapshot([v1()], deps)).toEqual({ status: 'no-router', current: null, tree: null, isNavigating: false });
   });
 
   it('survives a JSON round trip unchanged', () => {
@@ -569,16 +569,13 @@ describe('installRouterTaps', () => {
     }
   });
 
-  it('skips Aurelia 1 records and subscribes once across calls', () => {
+  it('subscribes once across calls', () => {
     const ea = fakeEa();
     const container = fakeContainer([[IEventAggregator, ea]]);
-    const records = [{ ...v1(), container }, v2(container)];
+    const records = [v2(container)];
     installRouterTaps(records, mock());
     installRouterTaps(records, mock());
     expect(ea.subscribe).toHaveBeenCalledTimes(4);
-    const onlyV1 = fakeEa();
-    installRouterTaps([{ ...v1(), container: fakeContainer([[IEventAggregator, onlyV1]]) }], mock());
-    expect(onlyV1.subscribe).not.toHaveBeenCalled();
   });
 });
 
@@ -631,5 +628,102 @@ describe('pageLoadNavigation', () => {
   it('keeps query and hash and has no redirect when the URL did not change', () => {
     expect(pageLoadNavigation({ requestedUrl: 'http://x/#/users/1?a=1', finalUrl: 'http://x/#/users/1?a=1', t: 5 }))
       .toEqual({ channel: 'page-load', id: null, instructions: '/#/users/1?a=1', trigger: 'page load' });
+  });
+});
+
+// aurelia-router's AppRouter, found by shape in the v1 container (a _resolvers Map of StrategyResolver {strategy, state})
+function v1RouterFixture(options: { isNavigating?: boolean } = {}) {
+  const routes = [
+    { route: '', name: 'home', title: 'Home', moduleId: 'pages/home-page', nav: true },
+    { route: 'home', name: 'home', title: 'Home', moduleId: 'pages/home-page', nav: true },
+    { route: 'about', name: 'about', title: 'About', moduleId: 'pages/about-page', nav: true, settings: { icon: 'i' } },
+    { route: 'users/:id', name: 'user', title: 'User', moduleId: 'pages/user-detail' },
+    { route: 'old-users', redirect: 'users/1' },
+  ];
+  const lookup: Record<string, Function[]> = {};
+  const ea = {
+    eventLookup: lookup,
+    messageHandlers: [],
+    publish: (channel: string, data: unknown) => (lookup[channel] ?? []).forEach((fn) => fn(data, channel)),
+    subscribe: mock((channel: string, fn: Function) => void (lookup[channel] ??= []).push(fn)),
+  };
+  const router: any = {
+    routes,
+    viewPorts: { default: {} },
+    isNavigating: !!options.isNavigating,
+    title: 'Fixture',
+    currentInstruction: { fragment: '/users/1', queryString: 'tab=a', params: { id: '1' }, queryParams: { tab: 'a' }, config: routes[3], viewPortInstructions: { default: {} as any } },
+    navigate: mock(() => Promise.resolve(true)),
+  };
+  const container = { _resolvers: new Map<unknown, any>([[class Router {}, { strategy: 0, state: router }], [class EventAggregator {}, { strategy: 0, state: ea }]]), parent: null };
+  const record = { aurelia: {}, container, host: null, version: 1 as const };
+  const win = { location: { pathname: '/users/1', search: '?tab=a', hash: '' }, document: { title: 'User' } };
+  const deps: SnapshotDeps = { controllers: () => [], getInstanceId: () => 'aui-1', sanitize: (v) => v, win };
+  return { router, ea, record, deps, routes };
+}
+
+describe('Aurelia 1 router', () => {
+  it('finds the AppRouter by shape', () => {
+    const { router, record } = v1RouterFixture();
+    expect(findRouter([record])).toEqual({ router, container: record.container });
+  });
+
+  it('snapshots the configured routes, the current route and a redirect', () => {
+    const { record, deps } = v1RouterFixture({ isNavigating: true });
+    const snapshot = getRouterSnapshot([record], deps) as RouterSnapshot;
+    expect(snapshot.status).toBe('ok');
+    expect(snapshot.version).toBe(1);
+    expect(snapshot.isNavigating).toBe(true);
+    expect(snapshot.current).toEqual({ path: 'users/1?tab=a', url: '/users/1?tab=a', title: 'User' });
+    const tree = snapshot.tree!;
+    expect([tree.id, tree.path, tree.active, tree.title]).toEqual(['/', '', true, 'Fixture']);
+    expect(tree.children.map((n) => [n.id, n.path, n.component, n.active, n.finalPath, n.config.redirectTo ?? null])).toEqual([
+      ['//', '', 'pages/home-page', false, '', null],
+      ['//home', 'home', 'pages/home-page', false, '', null],
+      ['//about', 'about', 'pages/about-page', false, '', null],
+      ['//users/:id', 'users/:id', 'pages/user-detail', true, 'users/1', null],
+      ['//old-users', 'old-users', null, false, '', 'users/1'],
+    ]);
+    const user = tree.children[3];
+    expect([user.params, user.queryParams, user.title, user.config.nav, user.lazy]).toEqual([{ id: '1' }, { tab: 'a' }, 'User', false, false]);
+    expect(tree.children[2].data).toEqual({ icon: 'i' });
+    expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
+  });
+
+  it('nests a child router under the active route through its viewport instruction', () => {
+    const { record, deps, router } = v1RouterFixture();
+    const child: any = { routes: [{ route: 'profile', name: 'profile', moduleId: 'pages/profile' }], viewPorts: { default: {} }, navigate() {}, currentInstruction: { fragment: 'profile', params: {}, queryParams: {}, viewPortInstructions: {} } };
+    child.currentInstruction.config = child.routes[0];
+    router.currentInstruction.viewPortInstructions.default.childRouter = child;
+    const tree = (getRouterSnapshot([record], deps) as RouterSnapshot).tree!;
+    expect(tree.children[3].children.map((n) => [n.id, n.active, n.finalPath])).toEqual([['//users/:id/profile', true, 'profile']]);
+  });
+
+  it('navigates with router.navigate', () => {
+    const { record, router } = v1RouterFixture();
+    expect(routerLoad([record], '/about')).toBe(true);
+    expect(router.navigate).toHaveBeenCalledWith('/about');
+  });
+
+  it('turns router:navigation:* publishes into Router History events with ids', () => {
+    const { record, ea } = v1RouterFixture();
+    const emit = mock();
+    installRouterTaps([record], emit);
+    installRouterTaps([record], emit);
+    const instruction = { fragment: '/about', queryString: '' };
+    ea.publish('router:navigation:processing', { instruction });
+    ea.publish('router:navigation:success', { instruction, result: { completed: true } });
+    ea.publish('router:navigation:complete', { instruction });
+    const other = { fragment: '/nope', queryString: 'x=1' };
+    ea.publish('router:navigation:processing', { instruction: other });
+    ea.publish('router:navigation:error', { instruction: other, result: { output: new Error('no route') } });
+    ea.publish('router:navigation:canceled', { instruction: other, result: {} });
+    expect(emit.mock.calls.map(([, e]) => e)).toEqual([
+      { channel: 'au:router:navigation-start', id: 1, instructions: 'about', trigger: null },
+      { channel: 'au:router:navigation-end', id: 1, instructions: 'about', trigger: null },
+      { channel: 'au:router:navigation-start', id: 2, instructions: 'nope?x=1', trigger: null },
+      { channel: 'au:router:navigation-error', id: 2, instructions: 'nope?x=1', trigger: null, error: 'no route' },
+      { channel: 'au:router:navigation-cancel', id: 2, instructions: 'nope?x=1', trigger: null },
+    ]);
   });
 });

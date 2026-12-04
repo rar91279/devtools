@@ -163,7 +163,7 @@
                 </div>
               </div>
             </section>
-            <section class="section" role="region" aria-label="Hooks">
+            <section if.bind="!isV1Router" class="section" role="region" aria-label="Hooks">
               <button type="button" class="section-header" aria-expanded="${expanded.hooks}" click.trigger="toggleSection('hooks')">
                 <span class="disclosure ${expanded.hooks ? 'open' : ''}"></span>
                 <span class="section-title">Hooks</span>

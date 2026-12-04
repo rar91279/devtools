@@ -395,7 +395,8 @@ Events that happened before you pressed Record are not shown.
 
 ## Router tab
 
-The Router tab shows `@aurelia/router` state (Aurelia 2).
+The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`
+state (Aurelia 1).
 
 - The header shows the current path, URL and title, and "navigating" while a
   navigation runs.
@@ -445,6 +446,13 @@ The Router tab shows `@aurelia/router` state (Aurelia 2).
 The tab updates itself after every navigation. An app without a router shows
 "No router registered". Navigations also appear in the Timeline Navigation
 layer when it is recording.
+
+On Aurelia 1 the tree lists the configured routes of the app router (and of
+the child router of the active route) with the module as component, and
+History shows `router:navigation:processing`, `success`, `canceled` and
+`error` as `start`, `end`, `cancel` and `error`. A redirect route shows
+`→ <target>`. Route hooks and Open in Sources are not available, and
+Navigate calls `router.navigate`.
 
 ## Services tab
 
@@ -787,7 +795,8 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Flash components on update | Not available for Aurelia 1. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
-| Router, Store | "Not supported in this version". `aurelia-store` is not supported. |
+| Router | Supported: routes, the current route, Navigate and History. No route hooks and no Open in Sources. |
+| Store | "Not supported in this version". `aurelia-store` is not supported. |
 
 The Router tab also shows "Not supported in this version" for
 `@aurelia/router-direct` apps.

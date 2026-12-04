@@ -195,6 +195,7 @@ export class RouterTab {
   }
 
   get noticeText(): string {
+    if (this.snapshot?.status === 'no-router' && this.shell?.aureliaVersion === 1) return 'This app does not use aurelia-router. Configure it with configureRouter to inspect routes.';
     if (this.snapshot?.status === 'no-router') return 'This app does not use @aurelia/router. Register RouterConfiguration to inspect routes.';
     const timeline = this.shell?.aureliaVersion === 1 ? ' Navigation is still recorded in Timeline > Navigation.' : '';
     return `The Router tab supports @aurelia/router (Aurelia 2).${timeline}`;
@@ -334,9 +335,14 @@ export class RouterTab {
     return `Open ${this.sourceName} in Sources`;
   }
 
+  get isV1Router(): boolean {
+    return this.snapshot?.version === 1;
+  }
+
   get openSourceReason(): string | null {
     const node = this.selected;
     if (!node) return 'Select a route';
+    if (this.isV1Router) return 'Not available for Aurelia 1';
     if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
     if (isUnloaded(node) || !node.component) return NOT_LOADED;
     return null;

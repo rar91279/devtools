@@ -212,6 +212,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
+  document.addEventListener('aurelia-composed', tapRouters, true);
   // Subscribe sites and subscribeOnce callbacks are only known for subscriptions made after this patch
   messageLog.ensurePatched();
   document.addEventListener('au-started', () => messageLog.ensurePatched(), true);

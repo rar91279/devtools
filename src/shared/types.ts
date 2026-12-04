@@ -537,6 +537,8 @@ export interface RouteNodeInfo {
 }
 export interface RouterSnapshot {
   status: 'ok' | 'no-router' | 'unsupported';
+  /** 1 for an aurelia-router (Aurelia 1) snapshot: no route hooks and no Open in Sources. */
+  version?: 1;
   current: { path: string; url: string; title: string | null } | null;
   tree: RouteNodeInfo | null;
   isNavigating: boolean;

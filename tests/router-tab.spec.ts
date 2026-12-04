@@ -764,6 +764,18 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
+  it('hides Hooks and disables Open in Sources for an Aurelia 1 snapshot', async () => {
+    const v1 = { ...detailSnapshot(), version: 1 as const };
+    const { region, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
+    item('about').click();
+    await settle();
+    expect(region('Hooks')).toBeNull();
+    const open = root.querySelector('button.open-source') as HTMLButtonElement;
+    expect(open.getAttribute('aria-disabled')).toBe('true');
+    expect(open.title).toBe('Not available for Aurelia 1');
+    await stop(true);
+  });
+
   it('opens the route component and each hook in Sources by id and index', async () => {
     const { host, button, stop } = await renderDetail();
     const open = button('Open user-detail in Sources');

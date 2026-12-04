@@ -1,6 +1,8 @@
 import type { HookCallError, PageLoad, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { getByName } from './di';
+import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
+import { eventAggregatorOf, v1Instance } from './v1';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -29,9 +31,12 @@ const attempt = <T>(read: () => T, fallback: T): T => {
 };
 
 export function findRouter(records: AppRecord[]): RouterLookup {
-  const v2 = records.filter((record) => record.version === 2);
-  if (records.length && !v2.length) return { status: 'unsupported' };
-  for (const record of v2) {
+  for (const record of records) {
+    if (record.version === 1) {
+      const router = v1Instance(record.container, isV1Router);
+      if (router) return { router, container: record.container };
+      continue;
+    }
     const router = getByName(record.container, 'IRouter');
     if (!router) continue;
     // router-direct registers the same IRouter friendlyName but has no routeTree
@@ -266,6 +271,7 @@ export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId
   try {
     const found = findRouter(records);
     if ('status' in found) return { error: 'No router found' };
+    if (isV1Router(found.router)) return { error: 'Not available for Aurelia 1' };
     const sources: Sources = new Map();
     buildTree(found.router, deps, sources);
     const source = sources.get(String(routeId));
@@ -286,7 +292,7 @@ export function getRouterSnapshot(records: AppRecord[], deps: SnapshotDeps): Rou
   try {
     const found = findRouter(records);
     if ('status' in found) return { status: found.status, current: null, tree: null, isNavigating: false };
-    return buildSnapshot(found.router, found.container, deps);
+    return isV1Router(found.router) ? buildV1Snapshot(found.router, deps) : buildSnapshot(found.router, found.container, deps);
   } catch (error) {
     return { error: errorOf(error) };
   }
@@ -336,7 +342,16 @@ export function installRouterTap(container: any, emit: (kind: 'navigation', even
 }
 
 export function installRouterTaps(records: AppRecord[], emit: (kind: 'navigation', event: RouterNavigationEvent) => void): void {
-  for (const record of records) if (record.version === 2) installRouterTap(record.container, emit);
+  for (const record of records) {
+    if (record.version === 2) {
+      installRouterTap(record.container, emit);
+      continue;
+    }
+    const ea = eventAggregatorOf(record, getByName);
+    if (typeof ea?.subscribe !== 'function' || tapped.has(ea)) continue;
+    tapped.add(ea);
+    installV1RouterTap(ea, emit);
+  }
 }
 
 // Synchronous because inspectedWindow.eval cannot await: true means started, the outcome arrives as navigation events
@@ -344,7 +359,8 @@ export function load(router: Router, path: unknown): boolean | HookCallError {
   if (typeof path !== 'string' || !path.trim()) return { error: 'Path must be a non-empty string' };
   if (!router) return false;
   try {
-    Promise.resolve(router.load(path)).catch(() => {});
+    // aurelia-router (Aurelia 1) navigates with navigate()
+    Promise.resolve(typeof router.load === 'function' ? router.load(path) : router.navigate(path)).catch(() => {});
     return true;
   } catch (error) {
     return { error: errorOf(error) };
