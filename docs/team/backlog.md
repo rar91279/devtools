@@ -3,11 +3,11 @@
 Deferred follow-ups from feature triage. Each entry names the feature it came
 from and why it was not done in that iteration.
 
-The deferred batch that is still open (sidebar search on the controller tree,
-tree search cycling, inspector property filter, message publish, the Router
-and Components source-file probes, the maintenance sweep) is planned in
-roadmap "Next: deferred round 2". The `globalThis.Aurelia.ListenerBinding`
-lookup listed below is already gone.
+Deferred round 2 has shipped. Round 3 (Store tools, Errors, Reload and
+record with the route tester, tree and inspector polish) is planned in roadmap
+"Next: deferred round 3"; what did not fit is the ordered list
+"deferred-round-3: next round" at the end of this file. The
+`globalThis.Aurelia.ListenerBinding` lookup listed below is already gone.
 
 ## main-world-early-hook
 
@@ -330,3 +330,78 @@ Deferred from [feedback-round-3.md](feedback-round-3.md).
   with the panel open: panel and Elements pane turn light without reopening.
   Reason: needs a person in real DevTools if the CDP harness cannot change the
   DevTools theme.
+
+## deferred-round-3: next round
+
+Ordered by user value per effort; take from the top when round 3 is done.
+Ideas and sources: [competitive-research.md](competitive-research.md).
+Round 3 groups are in roadmap "Next: deferred round 3". None of these needs a
+new extension dependency or the `chrome.debugger` permission.
+
+1. **Pending activations.** Mark controllers whose `activate` has not settled
+   as `pending 2.3s` in the tree, with a "Pending" filter chip, and show the
+   current branch of `promise` template controllers. Aurelia 2 first; v1 only
+   router activation. High, M.
+2. **Recent updates (why did this update).** Behind "Flash components on
+   update", keep the last 20 updates per owner (time, binding kind, target,
+   expression; no values) and show them as an inspector section and in the
+   `×N` tooltip. Aurelia 2. High, S-M.
+3. **Dispatched from / Published from.** Opt-in setting to capture a stack in
+   the store dispatch tap and the `publish` patch, shown as a file:line link
+   with Open in Sources. High, S.
+4. **Watched changes in the Timeline.** Watch also emits a `STATE` Timeline
+   row (`component.prop`, old → new preview); never creates observers. Med, S.
+5. **Hover an element-valued property** to draw the overlay, plus Reveal in
+   Elements on the row. Med, S.
+6. **Force template-controller branches.** Show pending / resolved / rejected
+   on a `promise` row, Toggle on `if`, case picker on `switch`, with Restore.
+   Med, S-M.
+7. **Open in Sources for getters, methods and `@watch` callbacks.** Med, S.
+8. **Scope chain section**: binding context, override context and parent
+   scopes, and which scope wins for a name. Med, S-M.
+9. **Deep editing**: nested keys, array items, add and delete, through the
+   parent object and array methods; also edit a leaf in the Store state as a
+   jump. Med-high, M.
+10. **Select from the Console**: `inspectAurelia(elementOrViewModel)`; bare
+    `$au` stays unused. Med, S.
+11. **Watch nested paths and getters** (round-2 later item). Getters only
+    when a computed observer already exists. Med, M.
+12. **`services-resolution-path`** (round-2 later item): which container
+    answers a key and why, never calling `container.get`. Med, S-M.
+13. **Live Map and Set updates** (round-2 later item), only through existing
+    collection observers. Low-med, M.
+14. **Navigation waterfall** from timings the taps already record. Med, M.
+15. **Show inactive controllers** (cached `if`, `au-compose`, router reuse)
+    as muted rows behind a toggle. Med, S-M.
+16. **Statistics and leak snapshot**: counts per kind, snapshot and compare.
+    Med, M.
+17. **Keep the Store log across reloads** below a "page reload" divider. Med,
+    S-M.
+18. **Pin** a Store state path, or property names per definition. Med, S-M.
+19. **Overview page**: versions, counts, detected plugins, Not supported
+    cases in one place (extends round 3 `about-menu`). Med, S-M.
+20. **Resources view**: registered elements, attributes, converters and
+    behaviours with instance counts. Low-med, M.
+21. **Compiled template view.** Low-med, S.
+22. **Timeline duration threshold** (`≥ N ms`). Low-med, S.
+23. **`/` focuses the current Find or Filter field** (check de-DE, Shift+7).
+    Low, S.
+24. **Command palette.** Needs the key decision (roadmap round 3, ASK USER).
+    Med, M.
+25. **Declared in (owner view)** for projected, composed and routed content;
+    spike first. Med, M.
+26. **`@lifecycleHooks` classes per component**, without resolving. Med-low,
+    S.
+27. **Copy action as test** from a Store row. Med-low, S.
+28. **Name-regex rules for the tree**, on top of round 3's kind toggles. Med,
+    S.
+29. **In-page locator** on a held modifier key, off by default. Med, S-M.
+30. **Tree virtualisation** (round-2 later item); measure with a
+    1000-component fixture first. Med, M.
+31. **`iframe-apps`** (round-2 later item). Med, M.
+32. **Child-container event aggregators** (round-2 later item). Low-med, M.
+33. **Open in editor** (`source-navigation` phase 2). Med, M-L.
+34. **`profiler-tab`**, including flame graph, ranked chart and commit views.
+    Med, L.
+35. **SVG reactivity graph** (`reactivity-graph` step 2). Med, L.
+36. **Plugin API v2**, then i18n, validation and dialog sections. Med, L.
