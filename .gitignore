@@ -8,6 +8,7 @@ dist/
 dist/*
 e2e/fixtures/aurelia-app/dist
 e2e/fixtures/aurelia-app/dist-prod
+e2e/fixtures/aurelia-app/dist-docs
 node_modules
 node_modules/
 tmp/

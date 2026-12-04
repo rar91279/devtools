@@ -1,5 +1,7 @@
 # Aurelia DevTools user guide
 
+> The illustrated version of this guide is the Antora site in [docs/antora](antora/README.md). Keep both in sync when behaviour changes.
+
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
 Aurelia 1 applications. It adds two things to DevTools:
 
@@ -180,7 +182,7 @@ surfaces.
 | Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). **Open in Services** jumps to the Services tab. |
 | Route | The current route and its parameters, for routed components. |
 | Slots | Each slot and whether content is projected into it. |
-| Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. and template controllers (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
+| Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. |
 
 If one section cannot be read, only that section shows "Could not read

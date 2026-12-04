@@ -1,0 +1,42 @@
+= Services
+:description: Dependency injection containers and their registrations.
+
+The Services tab shows the app's dependency injection containers (Aurelia 1 and 2).
+
+.The root container with a resolved `AuthService` singleton
+image::services.png[Services tab: container tree with Root container, service-scope and di-modes; registrations with lifetimes singleton, transient, instance, callback, array (2) and alias; the State of AuthService]
+
+== Containers and registrations
+
+* The container tree lists each app's root container, then the containers of components that have their own registrations (for example through `dependencies`), nested by component ancestry.
+* The list shows the selected container's *own* registrations, with lifetime (`singleton`, `transient`, `instance`, `callback`, `alias → Target`, `array (n)`) and origin.
+A key registered twice shows as one `array (2)` row.
+* Names come from the interface name, the class name or a Symbol's description.
+A key without any of these is named after what it holds: `instance of Clock` or `callback createClock`.
+* `newInstanceForScope` registers its instance in the requesting component's container, so that component appears in the tree.
+* `lazy`, `optional`, `all`, `factory` and `newInstanceOf` resolve without registering anything, so they are not listed.
+
+== Filtering
+
+* The *App*, *Framework* and *Resources* chips filter by origin (only App is on at first).
+* *Filter* filters services by name.
+kbd:[Ctrl+F] (kbd:[Cmd+F]) focuses the filter.
+* The chips are remembered.
+
+== State
+
+* A singleton shows ○ until something resolves it and ● afterwards.
+The tab re-reads the selected container every 2 seconds while it is visible.
+* Select an instantiated singleton or an instance to see its *State*.
+Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
+* A singleton nobody used yet says it is not instantiated yet: the tool never resolves or creates a service.
+* *Show container* (kbd:[Alt+S]) in the Components inspector, or *Open in Services* under its available services, jumps to the component's nearest container.
+
+NOTE: Origin is a best guess.
+Production builds minify class names, so class keys show their minified names; interface keys (`DI.createInterface`) keep their friendly name.
+
+== Aurelia 1
+
+The tree lists the root container and the containers of custom elements that hold app registrations (for example through `NewInstance.of`), nested by the page structure.
+Aurelia 1 turns a singleton into an instance once it is resolved, so an instance of its own class key shows as a resolved singleton.
+Show container and Open in Services from the inspector are not available for Aurelia 1.

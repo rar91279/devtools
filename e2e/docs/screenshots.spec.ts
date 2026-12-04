@@ -1,0 +1,192 @@
+import fs from 'fs';
+import path from 'path';
+import type { BrowserContext, Page } from '@playwright/test';
+import { test as extensionTest, expect } from '../helpers/extension-fixture';
+import { test as plainTest } from '@playwright/test';
+import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
+import { type Cdp, frontend, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+
+// Writes the screenshots of the Antora user docs (docs/antora/modules/ROOT/images); see e2e/docs/playwright.config.ts.
+
+const IMAGES = path.join(__dirname, '..', '..', 'docs', 'antora', 'modules', 'ROOT', 'images');
+const shot = (panel: Page, name: string) => panel.screenshot({ path: path.join(IMAGES, `${name}.png`) });
+const tab = (panel: Page, id: string) => panel.locator(`#panel-${id}`);
+
+async function open(context: BrowserContext, extensionId: string, tabId: string) {
+  const opened = await openBridgedPanel(context, extensionId, { tab: tabId });
+  await opened.panel.evaluate(() => {
+    const w = window as any;
+    w.__vm.debugHost.watchComponent = (id: string) => w.__hookCall('watchComponent', [id]).then((r: unknown) => r === true);
+    w.__vm.debugHost.unwatchComponent = (id: string) => w.__hookCall('unwatchComponent', [id]);
+    w.__vm.debugHost.getEnhancedDISnapshot = (key: string) => w.__hookCall('getEnhancedDISnapshot', [key]);
+    w.__vm.debugHost.selectComponentByKey = async (key: string) => {
+      const info = await w.__hookCall('getComponentByKey', [key]);
+      w.__vm.onElementPicked({ customElementInfo: info, customAttributesInfo: [] });
+    };
+  });
+  return opened;
+}
+
+async function selectComponent(panel: Page, name: string) {
+  await panel.locator(`#panel-components [role="treeitem"][aria-label^="${name}"]`).first().click();
+  await expect(panel.locator('#panel-components inspector-view .component-name').first()).toHaveText(name);
+}
+
+async function devtoolsShot(devtools: Cdp, name: string) {
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const clip = await devtools.eval<{ x: number; y: number; width: number; height: number }>(`(async () => {
+    const UI = await import('./ui/legacy/legacy.js');
+    const { x, y, width, height } = UI.InspectorView.InspectorView.instance().tabbedPane.element.getBoundingClientRect();
+    return { x, y, width, height };
+  })()`);
+  const { data } = (await devtools.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } })).result;
+  fs.writeFileSync(path.join(IMAGES, `${name}.png`), Buffer.from(data, 'base64'));
+}
+
+extensionTest.describe('docs screenshots (Aurelia panel)', () => {
+  extensionTest('components, light and dark', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components');
+    await selectComponent(panel, 'user-card');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'components');
+    await panel.emulateMedia({ colorScheme: 'dark' });
+    await expect(panel.locator('html')).toHaveClass(/dark/);
+    await panel.waitForTimeout(300);
+    await shot(panel, 'components-dark');
+  });
+
+  extensionTest('timeline', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'timeline');
+    await tab(panel, 'timeline').locator('.record-btn').click();
+    await clickInPage(app, 'counter .increment');
+    await clickInPage(app, '.nav-about');
+    await app.waitForTimeout(300);
+    await clickInPage(app, 'counter .increment');
+    await clickInPage(app, '.add-user-btn');
+    const rows = tab(panel, 'timeline').getByRole('option');
+    await expect.poll(() => rows.count()).toBeGreaterThan(4);
+    await rows.filter({ hasText: 'counter:changed' }).first().click();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'timeline');
+  });
+
+  extensionTest('router routes and history', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'router');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/old-users'));
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/about'));
+    const router = tab(panel, 'router');
+    await router.locator('[role="treeitem"][aria-label^="about"]').first().click();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'router');
+    await router.getByRole('tab', { name: /^History/ }).click();
+    await panel.waitForTimeout(300);
+    await shot(panel, 'router-history');
+  });
+
+  extensionTest('services', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'services');
+    await clickInPage(app, '.login-btn');
+    const name = await app.evaluate(() => (window as any).__fixtureServiceNames.AuthService as string);
+    const services = tab(panel, 'services');
+    await services.locator(`[role="option"][title="${name}"]`).click();
+    await expect(services.getByRole('region', { name: 'State' })).toBeVisible();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'services');
+  });
+
+  extensionTest('store', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'store');
+    await panel.evaluate(() => ((window as any).__vm.hasPreHook = true));
+    await clickInPage(app, '.store-increment-btn');
+    await clickInPage(app, '.store-add-btn');
+    await clickInPage(app, '.store-increment-btn');
+    const store = tab(panel, 'store');
+    await expect(store.getByRole('option')).toHaveCount(4);
+    await store.getByRole('option').nth(1).click();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'store');
+  });
+
+  extensionTest('messaging messages and subscribers', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'messaging');
+    await clickInPage(app, '.nav-about');
+    await app.waitForTimeout(500);
+    await clickInPage(app, 'counter .increment');
+    await clickInPage(app, 'counter .increment');
+    await app.evaluate(() => (window as any).__fixtureEa.publish(new (window as any).__fixtureMessages.CounterChanged(2)));
+    const messaging = tab(panel, 'messaging');
+    const messages = messaging.getByRole('listbox', { name: 'Messages, newest first' }).getByRole('option');
+    await expect.poll(() => messages.count()).toBeGreaterThan(2);
+    await messages.filter({ hasText: 'counter:changed' }).first().click();
+    await panel.waitForTimeout(700);
+    await shot(panel, 'messaging');
+    await panel.evaluate(() => ((window as any).__vm.messagingTab.subTab = 'subscribers'));
+    const tree = messaging.getByRole('tree', { name: 'Channels and signals' });
+    await tree.locator('[role="treeitem"][aria-label^="counter:changed"]').first().click();
+    await expect(messaging.locator('.messaging-listeners [role="option"]').first()).toBeVisible();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'messaging-subscribers');
+  });
+
+  extensionTest('settings', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components');
+    await selectComponent(panel, 'counter');
+    await panel.getByRole('button', { name: 'Settings' }).first().click();
+    await expect(panel.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await panel.waitForTimeout(300);
+    await shot(panel, 'settings');
+  });
+});
+
+plainTest.describe('docs screenshots (real DevTools)', () => {
+  plainTest('aurelia 1 components', async () => {
+    const { context, port } = await launchWithDevTools();
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto('http://localhost:4175/');
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const row = `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'counter')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 15000 }).toBe(true);
+      await panel.eval(`(${row}.querySelector('.node-name').click(), true)`);
+      panel.close();
+      const devtools = await frontend(port);
+      await devtoolsShot(devtools, 'aurelia1-components');
+      devtools.close();
+    } finally {
+      await context.close();
+    }
+  });
+
+  plainTest('elements pane', async ({ baseURL }) => {
+    const { context, port } = await launchWithDevTools();
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${baseURL}/`);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      panel.close();
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<boolean>(`(async () => {
+        const SDK = await import('./core/sdk/sdk.js');
+        const Common = await import('./core/common/common.js');
+        const model = SDK.TargetManager.TargetManager.instance().models(SDK.DOMModel.DOMModel)[0];
+        const doc = await model.requestDocument();
+        const id = await model.querySelector(doc.id, 'user-card');
+        if (!id) return false;
+        await Common.Revealer.reveal(model.nodeForId(id));
+        return true;
+      })()`)).toBe(true);
+      await expect.poll(() => devtools.eval<number>(`(async () => {
+        const Elements = await import('./panels/elements/elements.js');
+        const pane = Elements.ElementsPanel.ElementsPanel.instance().sidebarPaneView.tabbedPane();
+        const builtIn = ['styles', 'computed', 'elements.layout', 'elements.event-listeners', 'elements.dom-breakpoints', 'elements.dom-properties', 'accessibility.view'];
+        const ids = pane.tabIds().filter((id) => !builtIn.includes(id));
+        if (ids.length) pane.selectTab(ids[0]);
+        return ids.length;
+      })()`), { timeout: 10000 }).toBe(1);
+      await devtoolsShot(devtools, 'elements-pane');
+      devtools.close();
+    } finally {
+      await context.close();
+    }
+  });
+});

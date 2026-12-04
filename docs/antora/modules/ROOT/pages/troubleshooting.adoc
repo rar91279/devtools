@@ -1,0 +1,72 @@
+= Troubleshooting and limitations
+:description: Common problems and known limitations.
+
+== Troubleshooting
+
+The Aurelia tab or pane does not appear::
+Check that the extension is enabled in `chrome://extensions` and has no errors, then close and reopen DevTools.
+The panel may be behind the `>>` overflow in the DevTools tab strip.
+
+"No Aurelia application detected" with a Reload page button::
+The page was loaded before the extension was active.
+Reload the page.
+
+"No Aurelia application detected" without a button::
+No app has started yet.
+If the app starts later it is picked up.
+Check that the page really runs Aurelia and has not xref:settings.adoc#opting-out[opted out].
+
+"Extension was reloaded"::
+Close and reopen DevTools.
+
+The picker stopped with "Picker stopped: page reloaded"::
+The page navigated during picking.
+Start the picker again.
+
+Values do not update and the inspector says "Live updates unavailable"::
+The component has no observed property, so it cannot be watched.
+Values refresh every 500 ms while the inspector is visible.
+
+The Dependencies section says "Not available for this build."::
+The DI data of this build could not be read.
+The component still works in the other sections.
+
+Store Jump and Reset are disabled::
+The early page hook did not run on this page.
+Reload the page with the extension active.
+
+Timeline is empty::
+Press Record and use the page.
+Check that the layers you need are on and that the filter is empty.
+
+Class names look like `t` or `e` in Services, Messaging or Timeline::
+Production bundles minify class names.
+Inspect a development build for readable names, or use `DI.createInterface` keys, which keep their name.
+
+The Console does not open after Log to console::
+The extension presses DevTools' "Show Console" shortcut (kbd:[Ctrl+{backtick}]).
+If you rebound it in DevTools' settings, press kbd:[Esc] to show the Console drawer.
+
+Something else is wrong::
+Right-click inside the panel or pane, choose *Inspect*, and check the console of that DevTools window for errors.
+
+== Known limitations
+
+* The Elements-pane search does not find containerless components or components inside shadow roots.
+The panel's tree does.
+* While picking, the tree row under the pointer is not highlighted.
+* Open in Sources stays enabled for an Aurelia 2 hook that cannot report the component class, and shows "Could not open in Sources" when used.
+* In the Services tab, only the selected container's count follows the text filter.
+* The Store tab does not remember the selected store between sessions.
+* Map and Set changes inside a property are not pushed live.
+* Watch and Break work only on properties that already have an observer; the extension never creates one.
+* The Reactivity section lists only readers inside the component itself, and a getter's reads as of its last run.
+There is no graph view yet.
+* The Performance panel track misses the first app activation of a "Reload and record".
+* In the Router tab, hooks of a lazy route are listed only after the route has loaded, and Open in Sources is unavailable until then.
+* The Messaging tab reads only the root container's event aggregator and shows router channels as a count only.
+Subscribe sites, and the callback inside a `subscribeOnce`, are known only for subscriptions made after DevTools attached, which is after the app started.
+* Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
+* The hook still accepts the `aurelia-devtools-panel-data` events described in older docs, but the panel does not show custom panels.
+
+See xref:aurelia-1.adoc[] for the Aurelia 1 limits.

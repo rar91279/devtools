@@ -1,0 +1,10 @@
+name: aurelia-devtools
+title: Aurelia DevTools
+version: '2.0'
+asciidoc:
+  attributes:
+    icons: font
+    experimental: ''
+    backtick: '&#96;'
+nav:
+  - modules/ROOT/nav.adoc

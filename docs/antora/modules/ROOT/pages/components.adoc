@@ -1,0 +1,192 @@
+= Components
+:description: Component tree, inspector, live values, editing, Watch and Break, and Reactivity.
+
+The Components tab has the component tree on the left and the inspector on the right.
+Drag the divider between them to resize, or focus it and use the arrow keys (kbd:[Shift] for bigger steps, kbd:[Home] and kbd:[End] for the limits, kbd:[Enter] or double-click to reset).
+The size is remembered.
+
+.Components tab with a selected `user-card`
+image::components.png[Component tree with app, counter, repeat, user-card and other rows; the inspector shows the Bindables of user-card]
+
+== Component tree
+
+The tree is built from the app's controllers, so it includes custom elements, custom attributes, template controllers (`if`, `repeat` and so on), synthetic views, containerless components and components inside shadow roots.
+Badges after a name show the kind: `attr` (custom attribute), `tc` (template controller), `containerless` and `#shadow`.
+
+The tree updates by itself when components are added or removed.
+The count next to the search box shows the number of components.
+The refresh button re-reads the tree by hand.
+
+Search:: Type in *Find component* (kbd:[Ctrl+F] or kbd:[Cmd+F] focuses it).
+Matching rows are marked, their ancestors stay visible, other rows are hidden, and the count shows matches.
+You can also search by badge words such as `containerless`, `shadow` or `attribute`.
+kbd:[Enter] moves focus to the first match, kbd:[Shift+Enter] to the last, and kbd:[Esc] clears the search.
+Clearing restores the expanded rows you had.
+Keyboard:: kbd:[↑] and kbd:[↓] move between rows, kbd:[→] expands or moves to the first child, kbd:[←] collapses or moves to the parent, kbd:[Home] and kbd:[End] go to the first and last row, kbd:[*] expands all siblings, and kbd:[Enter] or kbd:[Space] selects.
+kbd:[Alt+Enter] on the focused row does the same as a double click.
+Typing letters jumps to the next row whose name starts with them.
+Breadcrumb:: Above the inspector, the path from the root to the selected component.
+Click an ancestor to select it.
+
+Selection is kept by component id, so it survives tree updates.
+When the selected component is removed from the page, the inspector keeps its last values read-only and shows *Component was detached* with a *Select parent* button.
+
+Double-click a row in the tree to select the component's element in the Elements panel.
+A single click only selects the row and keeps you in the Aurelia panel.
+
+== Inspector
+
+The inspector header shows the component name and kind, plus these actions:
+
+* *Reveal in Elements* (kbd:[Alt+E]) selects the component's host element in the Elements panel.
+For containerless components and template controllers it selects the first element they render.
+* *Open in Sources* (kbd:[Alt+O]) opens the component class in the Sources panel (Aurelia 2 only).
+* *Copy component as JSON* copies the inspected data to the clipboard.
+* *Show container* (kbd:[Alt+S]) opens the xref:services.adoc[Services tab] on the component's nearest DI container (Aurelia 2 custom elements, panel only).
+* *Log component to console* (kbd:[Alt+L]) logs the live view-model in the page console.
+See xref:console.adoc[].
+* *More actions* (`⋯`) holds Reveal, Open in Sources, Copy and Log to console as a menu in narrow layouts.
+
+If Reveal or Open fails, a short error appears under the header until you select another component.
+
+The sections below the header appear when the component has data for them.
+Each can be collapsed, and the open or closed state is shared by both surfaces.
+
+[cols="1,3"]
+|===
+|Section |Contents
+
+|Bindables
+|The component's bindable properties.
+
+|Properties
+|Other view-model properties.
+
+|Repeat context
+|The override context of a `repeat` item (`$index`, `$first` and so on).
+
+|Controller
+|Controller details, including its `bindings` (and `instructions` on Aurelia 1).
+
+|Custom attributes
+|Custom attributes on the element, with their bindables.
+
+|Lifecycle hooks
+|Which lifecycle hooks the view-model implements, and which are async.
+
+|Computed
+|Getters and setters, marked `get` and `set`.
+
+|Reactivity
+|What depends on what, see <<reactivity>>. Loaded only while the section is open.
+
+|Dependencies / Dependency injection
+|Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). *Open in Services* jumps to the Services tab.
+
+|Route
+|The current route and its parameters, for routed components.
+
+|Slots
+|Each slot and whether content is projected into it.
+
+|Template
+|The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
+The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`.
+The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler.
+Tags show slots, shadow DOM mode and containerless.
+
+|Evaluate
+|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse.
+|===
+
+If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
+
+[#reactivity]
+== Reactivity
+
+The Reactivity section (Aurelia 2) lists every property and getter that the component's own template bindings, `@watch` watchers and getters read.
+Each row opens into *Reads* (for a getter: the properties it read) and *Used by* (the bindings, watchers and getters that read it).
+Badges show `get` for a getter and the counts, for example `1 reads` and `2 used by`; entries show the same kind word as the Template section (`prop`, `attr`, `${}` and so on) or `watch`, `get` and `this`.
+
+A property of another object, such as an injected service, is labelled by the path the template uses (`counter.count`), with its class name as a muted hint because production builds may rename classes.
+With more than 8 rows, the rows start collapsed.
+In a narrow pane the counts shrink to `reads·used by`, for example `1·1`.
+
+A single click selects an entry.
+Double click or kbd:[Alt+Enter] opens it: a binding entry expands its row in the Template section and moves focus there, a getter or property entry moves focus to its own row.
+
+The list shows dependencies as of the last evaluation: a getter only lists the properties it read the last time it ran.
+The section reloads shortly after a property of the selected component changes.
+
+.Limits
+* Only readers inside the component itself are listed, not bindings in other components or inside its `repeat` and `if` views.
+* Getters that nothing has observed yet are not listed (Computed still shows them).
+* Not available for Aurelia 1.
+
+== Live values and editing
+
+The inspector watches the selected component through the observers Aurelia already created (bindables and properties a binding reads), so property values update as the app changes them.
+This works on Aurelia 1 and 2.
+A changed value is briefly marked.
+When live updates are not possible (the component has no observed property), the inspector says "Live updates unavailable; refreshing every 500ms." and polls instead, only while it is visible.
+
+To edit a value, double-click it, or focus its row and press kbd:[Enter] or kbd:[F2].
+kbd:[Enter] commits, kbd:[Esc] cancels.
+The text is converted to the property's current type: a number field accepts only a number, a boolean only `true` or `false`, and a `null` or `undefined` value becomes a string when you type other text.
+The edit goes through Aurelia's observers, so bindings update.
+Until the page confirms the new value, it shows dimmed.
+If the write fails, the old value comes back with "Couldn't set value: <message>".
+Updates from the page do not overwrite the text while you edit.
+
+Rows with nested values have a disclosure arrow.
+A collapsed object or array shows a one-line preview of its first entries, like the Console does, for example `Array(3) [{…}, {…}, {…}]` or `User {name: "User 6", role: "user"}`.
+Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`.
+Rows inside an expanded array, Map or Set use the same preview, for example `0: {name: "Ann", age: 31}` or `[0]: "ann" => {name: "Ann", …}`.
+The preview never runs getters and is cut off with `…` after about 80 characters.
+
+Each row has a copy button for its value.
+On objects, arrays, Maps and Sets it copies the value as formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
+If the value cannot be turned into JSON, the preview text is copied instead and the button says so.
+kbd:[↑] and kbd:[↓] move between rows.
+
+== Watch and Break on change
+
+Top-level rows in Bindables, Properties and Custom attributes have two toggles before the copy button:
+
+Watch (eye, kbd:[W]):: Logs every change of the property to the page console as `[Aurelia] <component>.<property>: <old> → <new>`.
+Old and new values are separate arguments, so objects stay expandable.
+The prefix is the same as Log to console, so the Console filter `[Aurelia]` finds both.
+Break (tag, kbd:[B]):: Pauses the page debugger right after the property changes.
+The Console shows the same line followed by "(paused by Aurelia DevTools, step out (Shift+F11) to see the write)".
+Press kbd:[Shift+F11] in Sources to reach the code that wrote the value.
+Break does nothing while breakpoints are deactivated in Sources (kbd:[Ctrl+F8]).
+
+Focus a row and press kbd:[W] or kbd:[B] (no modifier) to toggle them from the keyboard.
+The keys do nothing while the value editor is open.
+An active toggle stays visible and coloured, and the section header shows "N watched".
+Edits you make in the inspector are logged but never pause.
+
+A toggle switches at once and then takes the state the page reports.
+If the page refuses or does not answer within 2 seconds, the toggle reverts and the row shows "Could not watch <name>: <reason>" with *Retry*.
+
+NOTE: A property that no binding reads yet has no observer, so its toggles are disabled with "<name> is not observed yet. Watch works once a binding reads it or it is @observable."
+The extension never creates observers.
+
+Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: component was detached.") and end when the page reloads.
+Watch and Break work on Aurelia 1 and 2.
+
+While the page is paused, DevTools shows Sources.
+The Aurelia panel keeps its content without an error, and after you resume it shows the values written during the pause within a few seconds.
+
+== Highlight, picker and reveal
+
+Hover highlight:: When *Highlight on hover* is on (kbd:[Alt+H] or the dashed square button in the panel), hovering or focusing a component anywhere in the UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows) draws a box over it in the page.
+The label shows the name and size in CSS pixels.
+Containerless components are marked `containerless`; a component that renders nothing shows `<name> · not rendered`; a component outside the viewport gets a label at the nearest edge with an arrow.
+The overlay never changes page elements and never scrolls the page.
+Picker:: Click the arrow button or press kbd:[Alt+P], then click a component in the page.
+The page does not receive the click.
+The picked component is selected in the tree (or in the Elements pane).
+Press kbd:[Esc] or *Cancel* to stop.
+Scrolling with the wheel still works while picking.
+Reveal:: See *Reveal in Elements* and *Open in Sources* in the <<_inspector,inspector>>.

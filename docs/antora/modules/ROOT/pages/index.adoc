@@ -1,0 +1,101 @@
+= Aurelia DevTools
+:description: Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
+
+Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
+It adds two things to DevTools:
+
+* the *Aurelia panel*, a top-level DevTools tab with the xref:components.adoc[Components], xref:timeline.adoc[Timeline], xref:router.adoc[Router], xref:services.adoc[Services], xref:store.adoc[Store] and xref:messaging.adoc[Messaging] tabs
+* the *Aurelia pane* in the Elements panel, a quick inspector for the element selected in Elements (`$0`), see xref:elements-pane.adoc[]
+
+.The Aurelia panel with the Components tab
+image::components.png[The Aurelia panel: component tree on the left, inspector of the selected user-card on the right]
+
+Most features need Aurelia 2.
+See xref:aurelia-1.adoc[] for what works on Aurelia 1 pages.
+
+== Install
+
+The extension is not on the Chrome Web Store yet.
+Build it and load it unpacked.
+You need Chrome 111 or newer, https://bun.sh[Bun] 1.4 or newer and Node.js 22.12 or newer.
+
+[source,bash]
+----
+git clone https://github.com/aurelia/devtools.git
+cd devtools
+bun install
+bun run build
+----
+
+Then load the build:
+
+. Open `chrome://extensions`.
+. Turn on *Developer mode*.
+. Click *Load unpacked* and select the `dist` folder.
+
+The extension is listed as "AureliaDevTools".
+Pin it to the toolbar if you want to see detection at a glance: its icon lights up on pages that run Aurelia, and its popup says "Aurelia 2 detected on this page." (or the Aurelia 1 equivalent).
+
+TIP: After you rebuild, reload the extension in `chrome://extensions`, then close and reopen DevTools.
+
+== Open the inspector
+
+Open DevTools (kbd:[F12] or kbd:[Ctrl+Shift+I], kbd:[Cmd+Opt+I] on macOS) on a page that runs Aurelia.
+
+Aurelia panel:: The *Aurelia* tab in the DevTools tab strip (it may be behind the `>>` overflow).
+Use it for the full component tree and the app-wide tabs.
+Elements pane:: In the *Elements* panel, open the *Aurelia* pane next to Styles, Computed and the other side panes.
+It shows the Aurelia component of the selected element.
+
+Both surfaces use the same inspector and the same xref:settings.adoc[settings].
+
+The panel header holds the tab list, the detected version (for example `Aurelia 2`), and the *Panel actions* toolbar: the picker, the hover highlight toggle and the settings gear.
+
+The panel remembers the last tab you used.
+kbd:[Alt+[] and kbd:[Alt+\]] switch to the previous and next tab from anywhere in the panel except text fields.
+They are matched by the physical key, so on a German keyboard they are kbd:[Alt+Ü] and kbd:[Alt+{plus}].
+kbd:[Ctrl+[] and kbd:[Ctrl+\]] are left to DevTools, which uses them to switch DevTools panels.
+In the tab list itself, the arrow keys, kbd:[Home] and kbd:[End] move between tabs.
+See xref:shortcuts.adoc[] for all keys.
+
+== Detection notices
+
+Until an app is found, both surfaces show one notice instead of the tabs.
+The settings gear stays available.
+
+[cols="1,2"]
+|===
+|Notice |Meaning
+
+|Looking for Aurelia…
+|Detection is still running (shown after 300 ms).
+
+|No Aurelia application detected. This page has not started an Aurelia app. Apps started later are picked up automatically.
+|The extension is active but no app has started. An app that starts later appears without a reload.
+
+|No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach.
+|The page was loaded before the extension (for example, right after installing it). Use *Reload page*.
+
+|Aurelia DevTools is disabled on this page
+|The app xref:settings.adoc#opting-out[opted out].
+
+|Extension was reloaded
+|The extension was reloaded or updated. Close and reopen DevTools.
+|===
+
+The extension never reloads the page on its own.
+
+== Narrow layouts
+
+When DevTools is docked to the side, the panel adapts:
+
+* below 720px wide, split panes stack vertically
+* below 400px, the tab list becomes a menu button showing the active tab, and some columns (Timeline component, Router component, Services origin) are hidden; their data stays in the detail panes
+
+== Light and dark theme
+
+The extension follows the DevTools theme, also when you change it in DevTools *Settings > Appearance* while DevTools is open.
+The *Theme* xref:settings.adoc[setting] can force Light or Dark.
+
+.The Components tab in the dark theme
+image::components-dark.png[The Components tab in the dark theme]

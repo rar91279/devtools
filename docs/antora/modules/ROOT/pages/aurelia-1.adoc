@@ -1,0 +1,69 @@
+= Aurelia 1 support
+:description: What works on Aurelia 1 pages, and what does not.
+
+Aurelia 1 apps (`aurelia-framework`) are detected and inspected, with the limits below.
+The popup says "Aurelia 1 detected on this page." and the panel header shows `Aurelia 1`.
+
+.An Aurelia 1 app in the Aurelia panel, in real DevTools
+image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aurelia 1 app: component tree with counter, user-card, highlight attribute and di-modes; the inspector shows counter with Bindables, Properties and Custom attributes]
+
+[cols="1,3"]
+|===
+|Feature |Aurelia 1
+
+|Component tree
+|Built from a DOM scan, with the app root (for example the `app` component on `<body>`) as the top row. Containerless components are not listed, and shadow-DOM components are not marked.
+
+|Highlight, picker, Reveal in Elements
+|Custom elements with a host element only.
+
+|Open in Sources
+|Not available.
+
+|Live values
+|Pushed through the observers aurelia-binding created (`+__observers__+`); the 500 ms poll runs only for a component without any.
+
+|Dependencies
+|Container details are not available ("Not available for Aurelia 1.").
+
+|Show container
+|Not available.
+
+|Watch and Break
+|Supported on properties that have an observer.
+
+|Reactivity
+|"Not available for Aurelia 1."
+
+|Console references
+|Supported: `$au0` to `$au4` and Log to console use the v1 view-model.
+
+|Timeline
+|Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled.
+
+|Performance panel track
+|Router entries (`pushState`, `replaceState`, `popstate`) and Messages marks.
+
+|Flash components on update
+|Not available.
+
+|Messaging
+|Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it).
+
+|Services
+|Supported: the root container and custom-element containers with app registrations. See xref:services.adoc#_aurelia_1[Services].
+
+|Router
+|Supported: routes, the current route, Navigate and History. No route hooks and no Open in Sources. See xref:router.adoc#_aurelia_1[Router].
+
+|Store
+|"Not supported in this version". `aurelia-store` is not supported.
+|===
+
+== Not supported yet
+
+* Containerless components in the Aurelia 1 component tree.
+* `aurelia-store`.
+* Route hooks and Open in Sources in the Router tab.
+* Show container and Open in Services from the inspector.
+* A marker for in-app redirects in Router History: Aurelia 1 publishes a navigation for the redirect source and then for the target, so History shows both instructions.

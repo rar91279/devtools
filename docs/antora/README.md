@@ -1,0 +1,22 @@
+# Aurelia DevTools user docs (Antora)
+
+Antora component `aurelia-devtools`, version 2.0. Pages are in `modules/ROOT/pages`, the navigation in `modules/ROOT/nav.adoc`, and screenshots in `modules/ROOT/images`.
+
+Preview locally (nothing is published):
+
+```bash
+antora-tools watch docs/antora/antora-playbook.yml
+```
+
+`antora-tools` (the company CLI) bundles Antora 3.2. Plain `npx antora docs/antora/antora-playbook.yml` works too. The output goes to `docs/antora/dist/` (ignored).
+
+Regenerate the screenshots after UI changes:
+
+```bash
+bun run build
+bun x playwright test --config=e2e/docs/playwright.config.ts
+```
+
+The spec `e2e/docs/screenshots.spec.ts` is not part of the default e2e run. It uses the bridged panel on an unminified build of the v2 fixture (port 4176), and real DevTools for the Elements pane and the Aurelia 1 fixture (port 4175).
+
+Keep these pages and `docs/user-guide.md` in sync with behaviour changes.

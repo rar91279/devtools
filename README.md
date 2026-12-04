@@ -36,7 +36,7 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 
 ## Usage
 
-The [user guide](docs/user-guide.md) covers every tab, setting and shortcut. In short:
+The [user guide](docs/user-guide.md) covers every tab, setting and shortcut. The same guide with screenshots is an Antora site in [docs/antora](docs/antora); preview it with `antora-tools watch docs/antora/antora-playbook.yml` (see [docs/antora/README.md](docs/antora/README.md)). In short:
 
 Open Chrome DevTools on a page that runs Aurelia. The extension gives you two surfaces that share one inspector:
 

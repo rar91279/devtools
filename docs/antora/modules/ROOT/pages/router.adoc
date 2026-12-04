@@ -1,0 +1,70 @@
+= Router
+:description: Routes, the current route, Navigate and navigation history.
+
+The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router` state (Aurelia 1).
+
+.Routes with the active `about` route selected
+image::router.png[Router tab: current path /about, the route tree with old-users marked as redirect to users/1 and reports as lazy, and the about route's Route, Config and Hooks]
+
+* The header shows the current path, URL and title, and "navigating" while a navigation runs.
+* *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
+A cancelled or failed navigation shows a message under the field.
+Double-click a route, or press kbd:[Shift+Enter] on it, to copy its path into the field.
+
+== Routes
+
+*Routes* shows the configured route tree.
+Active routes are marked, and the deepest active route is selected after each navigation unless you chose one.
+A single click only selects a route; it never navigates the page.
+Rows are marked `lazy` for routes whose component is imported on demand, `(not loaded)` while that import has not run, and `→ <target>` for redirect routes.
+
+Find route:: kbd:[Ctrl+F] (kbd:[Cmd+F]) from anywhere in the tab focuses it.
+It filters the tree by path, component name and the row markers.
+While it has text it shows the number of matches and the *Previous match* / *Next match* buttons.
+kbd:[Enter] and kbd:[Shift+Enter], or the buttons, select the next or previous match and wrap at the ends; the count then shows `current / total`.
+kbd:[Esc] clears the search, a second kbd:[Esc] moves focus to the tree.
+Show full paths:: The checkbox under the search shows each route as its full configured path (`users/:id/posts`) instead of its own segment.
+The setting is remembered.
+
+The detail shows:
+
+* *Route*: path, final path, component, title
+* *Config*: `viewport`, `transitionPlan`, `caseSensitive`, `nav`, and `id`, `redirectTo` and `fallback` when set
+* *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
+Hooks of a lazy route are known only after it loads.
+For a route that has never rendered, `@lifecycleHooks` that its own component registers are not listed.
+* the route's params, query params and data
+
+Actions:
+
+* *Open in Sources* (kbd:[Alt+O]) opens the route's component class in Sources; the button on a hook row opens that hook.
+It is unavailable for a lazy route that has not loaded and for redirect routes.
+The tab never loads a lazy route to read it.
+* *Select in Components* (kbd:[Alt+C]) selects the route's component in the xref:components.adoc[Components tab].
+It is disabled for routes that are not active.
+
+== History
+
+.History after a page load and two navigations
+image::router-history.png[History rows: page load, then start and end rows for old-users and about with their durations]
+
+*History* lists the navigations since the panel attached: time, id, kind (`start`, `end`, `cancel`, `error`) and instructions.
+`end` rows show the duration, `error` rows the message.
+The clear button empties the list.
+
+A full page load (a reload or a typed URL) adds a `page load` row with the path the app settled on.
+If a redirect route moved it, the row says "redirected from /old-users".
+The router finishes this first navigation before DevTools can listen, so it is captured at page start and shown when the panel connects.
+
+The tab updates itself after every navigation.
+An app without a router shows "No router registered".
+Navigations also appear in the xref:timeline.adoc[Timeline] Navigation layer when it is recording.
+
+== Aurelia 1
+
+The tree lists the configured routes of the app router (and of the child router of the active route) with the module as component.
+History shows `router:navigation:processing`, `success`, `canceled` and `error` as `start`, `end`, `cancel` and `error`.
+A redirect route shows `→ <target>`.
+Route hooks and Open in Sources are not available, and Navigate calls `router.navigate`.
+
+The Router tab shows "Not supported in this version" for `@aurelia/router-direct` apps.

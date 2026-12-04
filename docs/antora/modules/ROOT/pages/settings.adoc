@@ -1,0 +1,123 @@
+= Settings
+:description: Settings, Flash components on update, the Performance panel track and opting out.
+
+The gear in either surface opens the settings.
+Changes apply at once, are stored per browser profile, and sync live between the panel and the pane.
+kbd:[Esc] or a click outside closes the settings.
+
+.Settings
+image::settings.png[Settings popover: Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Theme and Timeline buffer size]
+
+[cols="2,1,4"]
+|===
+|Setting |Default |Effect
+
+|Follow Elements selection
+|On
+|The inspector follows the element selected in Elements.
+
+|Highlight on hover
+|On
+|Hovering components in the UI highlights them in the page.
+
+|Flash components on update
+|Off
+|Outlines a component in the page when a binding in its template updates the DOM, and counts updates in the Components tree. kbd:[Alt+U]. See <<flash>>.
+
+|Show Aurelia in the Performance panel
+|Off
+|Adds an Aurelia track group to Chrome Performance recordings. See <<performance>>.
+
+|Theme
+|Auto
+|Auto follows the DevTools theme, also when you change it in DevTools *Settings > Appearance* while DevTools is open. Light and Dark override it.
+
+|Timeline buffer size
+|500
+|Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.
+|===
+
+[#flash]
+== Flash components on update
+
+Shows which components re-render.
+While it is on, a component whose template writes to the DOM gets a short magenta outline in the page (with its name and count when the box is large enough), and its row in the Components tree shows how many times that happened, for example `×3` (above 9999 it shows `×9999+`, with the exact number in its tooltip).
+The outline stays 600 ms after the last update.
+With reduced motion turned on in the OS it does not fade, and in forced-colours mode it uses the system highlight colour.
+
+* Turn it on in the settings or with kbd:[Alt+U] in the panel or the Elements pane.
+* What counts: one update each time a binding in the component's own template writes to the DOM after the component has finished activating.
+The first render, an `if` turning on and new `repeat` items do not count.
+* Updates inside `if`, `repeat`, `with`, `switch` and `au-slot` count on the nearest custom element.
+A `value.bind` from a parent to a child is a binding in the parent's template, so the *parent* flashes; the child flashes only when its own template then changes.
+* Several writes in one frame give one flash; each write still adds to the count.
+At most 50 outlines are drawn per frame; counts stay exact.
+* *Clear counts* in the Components tree toolbar resets every count.
+The count badge is not a button: clicking it selects the row.
+* Flashing keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
+Counts reset on navigation.
+* Aurelia 1: not available.
+The checkbox is disabled with "Not available for Aurelia 1." and kbd:[Alt+U] only announces it.
+* If the extension cannot attach to the page's bindings, the setting shows "Could not attach to bindings: …" with *Retry*.
+
+[#performance]
+== Show Aurelia in the Performance panel
+
+Adds an Aurelia track to Performance recordings, next to Chrome's own tracks, so you can see what your app did and what it cost.
+
+. Turn on *Show Aurelia in the Performance panel* in the settings (either surface).
+. In Chrome's Performance panel, open the capture settings (the gear) and turn on *Show custom tracks*.
+Chrome remembers this.
+. Record, interact with the app, and stop.
+Expand the *Aurelia* group.
+
+[cols="1,2,2"]
+|===
+|Track |Entry |Span
+
+|Events
+|`click → increment()` (event and handler)
+|From the handler call to its return.
+
+|Components
+|`counter activate`, `counter deactivate`
+|Until the returned promise settles, so children nest under parents. Custom elements only.
+
+|Router
+|The target path, `/users ✕` when it failed or was cancelled
+|From navigation start to end, cancel or error.
+
+|Store
+|The action type, e.g. `increment`
+|The `@aurelia/state` dispatch, until it returns or settles.
+
+|Messages
+|The event-aggregator channel or message class
+|A zero-width mark at publish.
+|===
+
+Select an entry to see its properties (component, id, handler, path, store, subscriber count) in the Summary pane.
+Entries carry names, ids, paths and counts only, never values or payloads.
+The hook clears each entry right after creating it, so the page's own `performance.getEntriesByType('measure')` stays clean.
+
+* Needs Chrome 128 or later.
+Older Chrome shows the setting disabled with "Needs Chrome 128 or later."
+* The setting is applied again after the page reloads or navigates, and it is switched off in the page while DevTools is closed; the stored setting stays on.
+* A "Reload and record" misses the first app activation: it runs before the extension injects its hook.
+Interactions after the app has started are recorded.
+* Aurelia 1: only navigation (`pushState`, `replaceState`, `popstate`, as zero-width Router entries) and Messages are shown.
+* There is no keyboard shortcut.
+* If the page cannot be reached the checkbox reverts and shows "Could not reach the page: …".
+
+[#opting-out]
+== Opting out
+
+An app can stop the extension from inspecting it.
+Set any of these before Aurelia starts:
+
+* `+window.__AURELIA_DEVTOOLS_DISABLED__ = true;+` (also `+__AURELIA_DEVTOOLS_DISABLE__+` and `+AURELIA_DEVTOOLS_DISABLE+`)
+* `<meta name="aurelia-devtools" content="disable">`
+* `data-aurelia-devtools="disable"` on the `<html>` element
+
+The extension then installs no hooks and shows "Aurelia DevTools is disabled on this page".
+The extension's early page hook runs before the markup is parsed, so on an opted-out page `+window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__+` exists briefly and is removed at `DOMContentLoaded` (or at the first `au-started`, if that comes first).

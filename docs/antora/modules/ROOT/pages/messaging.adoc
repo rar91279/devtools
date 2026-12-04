@@ -1,0 +1,71 @@
+= Messaging
+:description: Live event-aggregator message log, subscribers and binding signals.
+
+The Messaging tab shows what is published on the event aggregator and who listens on it and on binding signals (Aurelia 1 and 2).
+It has two views: *Messages* (shown first) and *Subscribers*.
+
+[#messages]
+== Messages
+
+.A `counter:changed` message and the subscriber it was delivered to
+image::messaging.png[Messages view: CounterChanged (class), counter:changed and router messages, newest on top, with delivered counts; the detail shows the payload and Delivered to onCounterChanged]
+
+* A live log of `ea.publish` calls while the panel is open, newest on top.
+Each row shows the time, the channel (or `Name (class)` for a message class), a one-line payload preview, and how many subscribers received it.
+`0⚠` means nobody was listening.
+* Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
+The log keeps the last 500 messages.
+*Pause* stops recording in the page, *Clear* empties the log, and a full page load starts a new log.
+* The *Filter* field matches channel names and payload previews.
+The *Framework* chip hides `au:` (router) and `i18n:` messages; it is shared with Subscribers and remembered.
+* Selecting a message shows its payload (objects in the same property list as the Components tab) and *Delivered to*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
+* *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON.
+* Message class names of 2 characters or fewer are probably minified by the production build; their tooltip says so.
+
+[#subscribers]
+== Subscribers
+
+.Subscribers of `counter:changed`
+image::messaging-subscribers.png[Subscribers view: Channels, Message types, Framework channels and Signals groups with counts and publish counts; the selected counter:changed channel lists onCounterChanged]
+
+* The tree on the left has four groups:
+** *Channels*: string channels of `ea.subscribe`
+** *Message types*: `ea.subscribe(SomeClass, ...)`, labelled `<name> (class)`
+** *Framework channels*: `au:` and `i18n:` channels, collapsed at first
+** *Signals*: `& signal` bindings and value converters with `signals`
+* Each name shows its subscriber or listener count, and how often it was published since the panel opened ("14 published"; the tooltip has the last time).
+A channel published while nobody listens is listed too, with a ⚠.
+With several apps on the page each app gets its own top level.
+* Only the root container's event aggregator is read; child-container event aggregators are not listed (the Channels group's tooltip says "Root container only").
+* An empty group explains why, for example "No event aggregator. Nothing in this app has resolved IEventAggregator." or "No signals. ISignaler is created by the first & signal binding."
+* A channel whose subscribers were all disposed stays in the list, muted, as "0 subscribers, disposed".
+* A `+N` badge means the count is higher than in the previous snapshot.
+Growth on a first visit to a route is normal; only growth on every repeated visit suggests a leak.
+
+=== Subscriber names and sources
+
+* Subscribers are named by their function name; an arrow function by where it subscribed (`about-page.ts:10`), otherwise "anonymous function".
+`once` marks a `subscribeOnce` and `bound` a bound function.
+Signal listeners show the binding expression, its kind and the owning component.
+* Where a subscriber subscribed is only known for subscriptions made after DevTools attached to the page.
+DevTools attaches after the app has started, so subscriptions made at startup (for example in the root component's constructor) show only their function name.
+A `subscribeOnce` made at startup is shown as "subscribeOnce (registered before DevTools attached)"; its callback is hidden inside Aurelia's wrapper.
+* Router channels (`au:router:*`) only show a count: their subscribers are the router's event wrapper and cannot be named or opened.
+
+=== Actions
+
+* *Open in Sources* (kbd:[Alt+O]) opens the subscriber's own function, also for `subscribeOnce`; for a bound function it opens the line that subscribed.
+When neither is possible the button is disabled and its tooltip says why, instead of opening Aurelia's code.
+* *Select component* (kbd:[Alt+C]) selects a signal listener's component in the Components tab.
+* *Log to console* (kbd:[Alt+L]) logs the subscriber or binding.
+* *Dispatch* fires the selected signal in the page.
+* Double click or kbd:[Alt+Enter] on a listener runs Open in Sources or Select component.
+
+=== Keyboard and refresh
+
+* In the filter, kbd:[Esc] clears it (or, when empty, moves focus to the tree) and kbd:[↓] moves focus to the tree.
+* A single click selects a name and loads its listeners; double click or kbd:[Alt+Enter] on a name also moves focus to its first listener.
+In the listener list, the arrow keys, kbd:[Home] and kbd:[End] move between rows.
+* The view reads a new snapshot when it is shown, on Refresh, after the page navigates and after router navigations while it is visible.
+After a page reload it waits until the reloaded app answers (up to 10 seconds) and keeps the old list until then.
+* An Event bus row in the xref:timeline.adoc[Timeline tab] has a *Show listeners* link that opens Subscribers filtered to that channel and selects it.

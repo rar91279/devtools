@@ -1,0 +1,21 @@
+# Local preview only, nothing is published: antora-tools watch docs/antora/antora-playbook.yml
+site:
+  title: Aurelia DevTools
+  start_page: aurelia-devtools::index.adoc
+content:
+  sources:
+    - url: ../../
+      start_path: docs/antora
+      branches: HEAD
+ui:
+  bundle:
+    url: https://gitlab.com/antora/antora-ui-default/-/jobs/artifacts/HEAD/raw/build/ui-bundle.zip?job=bundle-stable
+    snapshot: true
+asciidoc:
+  attributes:
+    page-pagination: true
+runtime:
+  cache_dir: ./.cache
+output:
+  clean: true
+  dir: ./dist

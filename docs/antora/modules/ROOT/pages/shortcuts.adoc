@@ -1,0 +1,122 @@
+= Keyboard shortcuts
+:description: All keyboard shortcuts of the Aurelia panel and the Elements pane.
+
+[cols="2,2,4"]
+|===
+|Keys |Where |Action
+
+|kbd:[Alt+[] / kbd:[Alt+\]] (de-DE: kbd:[Alt+Ü] / kbd:[Alt+{plus}])
+|Panel
+|Previous / next tab
+
+|kbd:[Alt+P]
+|Panel, pane
+|Start or stop the picker
+
+|kbd:[Esc]
+|While picking
+|Cancel the picker
+
+|kbd:[Alt+H]
+|Panel, pane
+|Toggle hover highlight
+
+|kbd:[Alt+U]
+|Panel, pane
+|Toggle Flash components on update
+
+|kbd:[Alt+E]
+|Inspector
+|Reveal in Elements
+
+|kbd:[Alt+O]
+|Inspector
+|Open in Sources
+
+|kbd:[Alt+S]
+|Inspector (panel)
+|Show container in Services
+
+|kbd:[Alt+L]
+|Inspector, Services, Store
+|Log the focused value, or the component, to the console
+
+|kbd:[Alt+Enter]
+|Any tree (Components, Reactivity, ...)
+|Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node)
+
+|kbd:[W] / kbd:[B]
+|Focused property row
+|Toggle Watch / Break on change
+
+|kbd:[Ctrl+F] / kbd:[Cmd+F]
+|Components, Timeline, Services, Router, Messaging
+|Focus the search or filter
+
+|kbd:[Ctrl+E] / kbd:[Cmd+E]
+|Timeline
+|Start or stop recording
+
+|kbd:[Ctrl+L]
+|Timeline
+|Clear
+
+|kbd:[1] to kbd:[4]
+|Timeline list
+|Toggle a layer
+
+|kbd:[Alt+Enter]
+|Timeline list
+|Select the row's component
+
+|kbd:[Ctrl+C] / kbd:[Cmd+C]
+|Timeline list
+|Copy the row
+
+|kbd:[Alt+C]
+|Router
+|Select in Components
+
+|kbd:[Alt+O]
+|Router
+|Open the selected route's component in Sources
+
+|kbd:[Enter] / kbd:[Shift+Enter]
+|Find route
+|Next / previous match
+
+|kbd:[Shift+Enter]
+|Router tree
+|Copy the route path into Navigate
+
+|kbd:[Alt+O] / kbd:[Alt+C] / kbd:[Alt+L]
+|Messaging
+|Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload
+
+|kbd:[Enter]
+|Store log
+|Jump to state
+
+|kbd:[Shift+R]
+|Store
+|Reset
+
+|kbd:[Ctrl+K] / kbd:[Cmd+K]
+|Store
+|Clear action log
+|===
+
+Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown.
+The Router and Messaging tabs' kbd:[Ctrl+F], kbd:[Alt+O], kbd:[Alt+C] (and kbd:[Alt+L] in Messaging) work with focus anywhere in the panel, including the tab bar.
+The Messaging tab keeps its shortcuts from DevTools, so kbd:[Ctrl+F] focuses its filter instead of opening the DevTools Find bar.
+The inspector's kbd:[Alt+E], kbd:[Alt+O] and kbd:[Alt+S] do nothing while the Components tab is hidden.
+
+== Why Alt+[ and Alt+]
+
+* kbd:[Ctrl+[] and kbd:[Ctrl+\]] are left to DevTools, which uses them to switch DevTools panels.
+* kbd:[Alt+[] and kbd:[Alt+\]] are not bound in DevTools or Chrome.
+* kbd:[Ctrl+Shift+[] and kbd:[Ctrl+Shift+\]] were not used because they switch browser tabs on macOS.
+* The keys are matched by their physical position, so on a German keyboard they are kbd:[Alt+Ü] and kbd:[Alt+{plus}].
+AltGr combinations are ignored.
+* They do nothing while focus is in a text field.
+On macOS kbd:[Option+[] types a character there.

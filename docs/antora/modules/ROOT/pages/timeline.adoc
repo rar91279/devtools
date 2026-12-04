@@ -1,0 +1,64 @@
+= Timeline
+:description: Record DOM events, event-bus messages, lifecycle and navigation.
+
+The Timeline tab records app-wide events.
+Nothing is recorded until you press *Record*, and recording has almost no cost while it is off.
+
+.Timeline after a click on +, a navigation to About and Add User
+image::timeline.png[Timeline rows for click, counter:changed, navigation and activate events; the detail shows the selected counter:changed row]
+
+* *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E]) starts and stops recording.
+While recording, the Timeline tab label shows a red dot.
+Recording keeps running in the page when you switch tabs or close the panel; when you come back, the missed rows are loaded.
+When the page reloads or you type a URL, recording continues on the new page and the earlier rows stay.
+* *Clear* (kbd:[Ctrl+L]) empties the list.
+Recording state does not change.
+* *Layers* choose what is captured and shown.
+Each chip shows its row count.
+Keys kbd:[1] to kbd:[4] toggle them while the list has focus.
+The choice is remembered.
+
+== Layers
+
+[cols="1,1,4"]
+|===
+|Layer |Tag |What creates a row
+
+|Events
+|EVT
+|A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event.
+
+|Event bus
+|BUS
+|`EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here.
+
+|Lifecycle
+|LIFE
+|A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow.
+
+|Navigation
+|NAV
+|Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1.
+On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it.
+|===
+
+== Working with rows
+
+* *Filter* filters events by title, component, target and channel.
+It only changes what is shown, not what is recorded.
+* Select a row to see its *Event*, *Payload* and *Component* sections.
+The component link (or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].
+Hovering a row highlights its component.
+* An Event bus row's Event section has a *Show listeners* link that opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.
+* Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in xref:settings.adoc[Settings]).
+When older rows are dropped, a banner says how many, with a *Change buffer size* button.
+* When you scroll up, the list stays put and an "N new" button jumps back to the newest row.
+
+Keyboard: kbd:[↑], kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn] move through rows, kbd:[Enter] moves focus to the detail and kbd:[Esc] comes back, kbd:[Ctrl+C] (kbd:[Cmd+C]) copies the row as one tab-separated line, and kbd:[Esc] in the filter clears it.
+
+NOTE: Events that happened before you pressed Record are not shown.
+The `page load` row is the exception: it is captured at page start.
+
+== Performance panel track
+
+To see the same events in Chrome's Performance panel, turn on xref:settings.adoc#performance[Show Aurelia in the Performance panel].

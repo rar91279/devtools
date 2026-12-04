@@ -1,0 +1,27 @@
+= Elements pane
+:description: The Aurelia side pane in the Elements panel.
+
+The Aurelia pane in the Elements panel is a quick inspector for the element selected in Elements (`$0`), built to fit narrow widths (down to 200px).
+
+.The Aurelia pane next to Styles and Computed, inspecting the selected `<user-card>`
+image::elements-pane.png[Chrome DevTools Elements panel with a user-card element selected and the Aurelia side pane showing its bindables and custom attributes]
+
+Its toolbar has:
+
+* the *picker* (kbd:[Alt+P])
+* *Find component*, a search box with a drop-down list of components.
+kbd:[↑] and kbd:[↓] move through results, kbd:[Enter] selects.
+Hovering a result highlights it.
+* the *Follow Elements selection* toggle
+* the detected version and the settings gear
+
+Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show container.
+If the page buffered events before DevTools opened, a muted note shows their count.
+
+*Open in Aurelia panel* at the bottom switches to the Aurelia panel and selects the same component.
+On Chrome versions that cannot switch panels from an extension, the link changes to "Switch to the Aurelia tab"; click the Aurelia tab yourself.
+
+TIP: Turn off *Follow Elements selection* to keep a component in the pane while you click around the Elements tree.
+
+NOTE: The pane's search does not find containerless components or components inside shadow roots.
+The panel's xref:components.adoc[component tree] does.
