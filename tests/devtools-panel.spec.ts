@@ -327,3 +327,117 @@ describe('devtools page: preferences applied to the hook', () => {
     expect(trackCalls(chrome)).toEqual(['{"enabled":true}']);
   });
 });
+
+describe('devtools page: frames', () => {
+  let original: unknown;
+  let originalFetch: typeof fetch;
+  const IFRAME = 'http://localhost:4173/';
+  const OTHER = 'http://localhost:4174/';
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+    originalFetch = globalThis.fetch;
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    (globalThis as any).chrome = original;
+    globalThis.fetch = originalFetch;
+    localStorage.clear();
+  });
+
+  // calls as [expression, frameURL or null]; installed tracks the hook per frame ('' is the top frame)
+  function withFrames(chrome: any) {
+    globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
+    const installed: Record<string, boolean> = { '': true };
+    const calls: Array<[string, string | null]> = [];
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, a?: unknown, b?: unknown) => {
+      const callback = (typeof a === 'function' ? a : b) as ((r: unknown) => void) | undefined;
+      const frame = a && typeof a === 'object' ? (a as { frameURL: string }).frameURL : '';
+      calls.push([expression, frame || null]);
+      if (expression.includes('__au_devtools_installed__')) callback?.(installed[frame] === true);
+      else if (expression === 'HOOK_SOURCE') {
+        installed[frame] = true;
+        callback?.(undefined);
+      } else callback?.(undefined);
+    });
+    return { installed, calls };
+  }
+
+  function select(chrome: any, frameURL: string | null, surface = 'panel', tabId = 7): Promise<unknown> {
+    return new Promise((resolve) => {
+      (chrome.runtime.onMessage as any).fire({ type: 'au-devtools:frame', tabId, frameURL, surface }, {}, resolve);
+      setTimeout(() => resolve(undefined), 50);
+    });
+  }
+
+  const inFrame = (calls: Array<[string, string | null]>, frame: string | null, pattern: RegExp) =>
+    calls.filter(([expression, at]) => at === frame && pattern.test(expression)).map(([expression]) => expression.match(pattern)![0]);
+
+  it('installs the hook in the chosen frame, streams there and re-applies the stored settings there', async () => {
+    localStorage.setItem('au-devtools.updateHighlight', 'true');
+    const { chrome, panel } = installChrome();
+    const { calls } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    await tick();
+    calls.length = 0;
+
+    expect(await select(chrome, IFRAME)).toEqual({ installed: true });
+    expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === IFRAME)).toBe(true);
+    expect(inFrame(calls, IFRAME, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
+    expect(inFrame(calls, IFRAME, /enableUpdateHighlight\((true|false)\)/)).toEqual(['enableUpdateHighlight(true)']);
+    expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(false)']);
+    expect(inFrame(calls, null, /enableUpdateHighlight\((true|false)\)/)).toEqual(['enableUpdateHighlight(false)']);
+  });
+
+  it('keeps the top frame while the sidebar still inspects it, and moves streaming between iframes', async () => {
+    const { chrome, panel, pane } = installChrome();
+    const { calls } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    pane.onShown.fire(window);
+    await select(chrome, IFRAME);
+    calls.length = 0;
+
+    await select(chrome, OTHER);
+    expect(inFrame(calls, IFRAME, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(false)']);
+    expect(inFrame(calls, OTHER, /setStreaming\((true|false)\)/)).toEqual(['setStreaming(true)']);
+    expect(inFrame(calls, null, /setStreaming\((true|false)\)/)).toEqual([]);
+  });
+
+  it('ignores a frame request for another tab', async () => {
+    const { chrome } = installChrome();
+    const { calls } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    calls.length = 0;
+    expect(await select(chrome, IFRAME, 'panel', 8)).toBeUndefined();
+    expect(calls.filter(([, at]) => at === IFRAME)).toEqual([]);
+  });
+
+  it('goes back to the top frame on navigation', async () => {
+    const { chrome, panel } = installChrome();
+    const { calls, installed } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    await select(chrome, IFRAME);
+    calls.length = 0;
+    installed[''] = false;
+    chrome.devtools.network.onNavigated.fire('http://x/');
+    await tick();
+    expect(calls.some(([expression, at]) => expression === 'HOOK_SOURCE' && at === null)).toBe(true);
+    expect(calls.filter(([, at]) => at === IFRAME)).toEqual([]);
+  });
+
+  it('marks the page detected only for detections from the top frame', async () => {
+    const { chrome } = installChrome();
+    const { calls } = withFrames(chrome);
+    await importFresh('@/devtools/devtools');
+    calls.length = 0;
+    (chrome.runtime.onMessage as any).fire({ aureliaDetected: true, version: 2 }, { tab: { id: 7 }, frameId: 3 });
+    expect(calls).toEqual([]);
+    (chrome.runtime.onMessage as any).fire({ aureliaDetected: true, version: 2 }, { tab: { id: 7 }, frameId: 0 });
+    expect(calls.length).toBeGreaterThan(0);
+  });
+});

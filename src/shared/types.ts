@@ -454,6 +454,26 @@ export interface OpenPanelMessage {
   componentId?: string;
 }
 
+// iframe-apps
+export type FrameSurface = 'panel' | 'sidebar';
+
+/** url null: the top frame */
+export interface InspectedFrame {
+  url: string | null;
+  label: string;
+  title: string;
+  apps: number;
+  version: 1 | 2 | null;
+  inspectable: boolean;
+}
+
+export interface FrameSelectMessage {
+  type: 'au-devtools:frame';
+  tabId: number;
+  frameURL: string | null;
+  surface: FrameSurface;
+}
+
 export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility' as const;
 
 // DevTools lifetime: devtools page -> background (port) -> contentscript -> page

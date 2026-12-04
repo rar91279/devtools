@@ -94,7 +94,8 @@ export const ChromeTest = {
       return;
     }
     const queue = values.slice();
-    (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation((_expr: string, cb?: Function) => {
+    (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation((_expr: string, a?: unknown, b?: unknown) => {
+      const cb = typeof a === 'function' ? a : b;
       const next = queue.length ? queue.shift()! : { result: undefined, exception: undefined };
       if (typeof cb === 'function') {
         cb(next.result, next.exception);

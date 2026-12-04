@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { importFresh } from './helpers';
 import './setup';
 import { ChromeTest } from './setup';
@@ -1616,4 +1618,199 @@ describe('SidebarDebugHost', () => {
       expect(consumer.onHookEvents).not.toHaveBeenCalled();
     });
   });
+  describe('frames', () => {
+    const chromeMock = () => (global as any).chrome;
+    const evalMock = () => chromeMock().devtools.inspectedWindow.eval;
+    const IFRAME = 'http://localhost:4173/';
+    const CROSS = 'http://localhost:4174/';
+    const TOP = 'http://localhost:4173/frames.html';
+    const optionsOf = (call: unknown[]) => (typeof call[1] === 'function' ? undefined : call[1]);
+    const flush = async () => {
+      for (let i = 0; i < 30; i++) await Promise.resolve();
+    };
+    let docs: string[];
+    let probes: Record<string, unknown>;
+
+    // frame key: '' for the top frame; an Error answers like a frame DevTools cannot find
+    function frameEval(answer: (expression: string, frame: string) => unknown) {
+      evalMock().mockImplementation((expression: string, a?: unknown, b?: unknown) => {
+        const cb = (typeof a === 'function' ? a : b) as ((r: unknown, e?: unknown) => void) | undefined;
+        const frame = typeof a === 'object' && a ? String((a as { frameURL: string }).frameURL) : '';
+        const value = answer(expression, frame);
+        if (value instanceof Error) cb?.(undefined, { isError: true, code: 'E_NOTFOUND', description: 'Object not found: %s', details: [frame] });
+        else cb?.(value);
+      });
+    }
+
+    beforeEach(() => {
+      chromeMock().devtools.inspectedWindow.tabId = 42;
+      docs = [IFRAME, CROSS, TOP];
+      probes = { '': { href: TOP, apps: 0, version: null }, [IFRAME]: { href: IFRAME, apps: 1, version: 2 }, [CROSS]: new Error('gone') };
+      chromeMock().devtools.inspectedWindow.getResources = mock((cb: (resources: unknown[]) => void) =>
+        cb([...docs.map((url) => ({ url, type: 'document' })), { url: 'http://localhost:4173/app.js', type: 'script' }]));
+      frameEval((expression, frame) => (expression.includes('__au_frame_probe__') ? probes[frame] : null));
+      chromeMock().runtime.sendMessage.mockImplementation((_m: unknown, cb: Function) => cb({ installed: true }));
+    });
+    afterEach(() => {
+      delete chromeMock().devtools.inspectedWindow.tabId;
+      delete chromeMock().devtools.inspectedWindow.getResources;
+    });
+
+    it('lists the top frame and probes every other document once', async () => {
+      expect(await host.listFrames()).toEqual([
+        { url: null, label: 'Top frame (no Aurelia)', title: TOP, apps: 0, version: null, inspectable: true },
+        { url: IFRAME, label: 'localhost:4173/', title: IFRAME, apps: 1, version: 2, inspectable: true },
+        { url: CROSS, label: 'localhost:4174/ (cannot inspect)', title: CROSS, apps: 0, version: null, inspectable: false },
+      ]);
+      expect(evalMock().mock.calls.map(optionsOf)).toEqual([undefined, { frameURL: IFRAME }, { frameURL: CROSS }]);
+    });
+
+    it('labels an Aurelia top frame "Top frame", skips iframes without apps and de-duplicates documents', async () => {
+      docs = [IFRAME, IFRAME, CROSS, TOP];
+      probes[''] = { href: TOP, apps: 1, version: 2 };
+      probes[CROSS] = { href: CROSS, apps: 0, version: null };
+      const frames = await host.listFrames();
+      expect(frames.map((frame: { label: string }) => frame.label)).toEqual(['Top frame', 'localhost:4173/']);
+      expect(evalMock().mock.calls.length).toBe(3);
+    });
+
+    it('runs no probe when the page has no iframe documents', async () => {
+      docs = [TOP];
+      const frames = await host.listFrames();
+      expect(frames.map((frame: { url: string | null }) => frame.url)).toEqual([null]);
+      expect(evalMock()).not.toHaveBeenCalled();
+    });
+
+    it('evaluates every call in the selected frame, and in the top frame again after selecting it', async () => {
+      expect(await host.selectFrame(IFRAME, 'panel')).toBe(true);
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:frame', tabId: 42, frameURL: IFRAME, surface: 'panel' });
+      expect(host.frameURL).toBe(IFRAME);
+      evalMock().mockClear();
+      await host.getComponentTreeV2();
+      await host.evaluateExpression('aui-1', 'x');
+      await host.getDetectionState();
+      host.updateValues({ name: 'x' }, undefined);
+      await host.revealInElements('aui-1');
+      expect(evalMock().mock.calls.map(optionsOf)).toEqual(Array(5).fill({ frameURL: IFRAME }));
+      await host.selectFrame(null, 'panel');
+      evalMock().mockClear();
+      await host.getComponentTreeV2();
+      expect(evalMock().mock.calls.map(optionsOf)).toEqual([undefined]);
+    });
+
+    it('calls inspectedWindow.eval in one helper only', () => {
+      const source = readFileSync(join(import.meta.dir, '..', 'src', 'sidebar', 'sidebar-debug-host.ts'), 'utf8');
+      expect(source.match(/inspectedWindow\.eval</g)?.length).toBe(2);
+      expect(source.match(/inspectedWindow\.eval\(/g)).toBeNull();
+    });
+
+    it('falls back to the top frame and tells the consumer when the selected frame is gone', async () => {
+      consumer.onFrameGone = mock();
+      host.attach(consumer);
+      await host.selectFrame(IFRAME, 'panel');
+      frameEval(() => new Error('gone'));
+      await host.getComponentTreeV2();
+      expect(host.frameURL).toBeNull();
+      expect(consumer.onFrameGone).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes back to the top frame on navigation', async () => {
+      host.attach(consumer);
+      await host.selectFrame(IFRAME, 'panel');
+      ChromeTest.triggerNavigated();
+      expect(host.frameURL).toBeNull();
+    });
+
+    it('reports new document resources, debounced', () => {
+      let added: (resource: { type?: string }) => void = () => undefined;
+      chromeMock().devtools.inspectedWindow.onResourceAdded = { addListener: (fn: typeof added) => (added = fn), removeListener: mock() };
+      const listener = mock();
+      const stop = host.onFrameDocumentAdded(listener);
+      added({ type: 'document' });
+      added({ type: 'script' });
+      added({ type: 'document' });
+      jest.advanceTimersByTime(299);
+      expect(listener).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1);
+      expect(listener).toHaveBeenCalledTimes(1);
+      stop();
+      delete chromeMock().devtools.inspectedWindow.onResourceAdded;
+    });
+
+    describe('hook batches from the selected frame', () => {
+      const batch = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'tree-changed', seq: 1, t: 0, payload: { added: [], removed: [] } }], dropped: 0 };
+      const send = (sender: unknown) => ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, sender);
+
+      beforeEach(async () => {
+        consumer.onHookEvents = mock();
+        host.attach(consumer);
+        await host.selectFrame(IFRAME, 'panel');
+      });
+
+      it('accepts the selected iframe by url without its hash and drops the top frame', () => {
+        send({ tab: { id: 42 }, frameId: 3, url: 'http://localhost:4173/#/users' });
+        send({ tab: { id: 42 }, frameId: 0, url: TOP });
+        send({ tab: { id: 42 }, frameId: 4, url: CROSS });
+        expect(consumer.onHookEvents).toHaveBeenCalledTimes(1);
+      });
+
+      it('follows the frame to a new url once its frame id is known', () => {
+        send({ tab: { id: 42 }, frameId: 3, url: IFRAME });
+        send({ tab: { id: 42 }, frameId: 3, url: 'http://localhost:4173/users' });
+        expect(consumer.onHookEvents).toHaveBeenCalledTimes(2);
+        expect(host.frameURL).toBe('http://localhost:4173/users');
+      });
+    });
+
+    describe('sidebar following the Elements selection', () => {
+      const SELECTION = '__au_selection_frame__';
+
+      beforeEach(() => {
+        consumer.followSelectionFrame = true;
+      });
+
+      it('evaluates the selection in the same-origin iframe that owns $0', async () => {
+        frameEval((expression, frame) => (expression.includes(SELECTION) ? { top: TOP, url: IFRAME } : frame === IFRAME ? { customElementInfo: { name: 'counter' } } : null));
+        host.attach(consumer);
+        ChromeTest.triggerSelectionChanged();
+        await flush();
+        expect(host.frameURL).toBe(IFRAME);
+        expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toMatchObject({ type: 'au-devtools:frame', frameURL: IFRAME, surface: 'sidebar' });
+        expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'counter' } });
+      });
+
+      it('asks each other document for $0 when the top frame cannot see it', async () => {
+        frameEval((expression, frame) => {
+          if (expression.includes(SELECTION)) return frame ? frame === CROSS : { top: TOP };
+          return frame === CROSS ? { customElementInfo: { name: 'app' } } : null;
+        });
+        host.attach(consumer);
+        ChromeTest.triggerSelectionChanged();
+        await flush();
+        expect(host.frameURL).toBe(CROSS);
+        expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'app' } });
+      });
+
+      it('stays on the top frame for a top-frame element without messaging the DevTools page', async () => {
+        frameEval((expression) => (expression.includes(SELECTION) ? { top: TOP, url: null } : { customElementInfo: { name: 'app' } }));
+        host.attach(consumer);
+        ChromeTest.triggerSelectionChanged();
+        await flush();
+        expect(host.frameURL).toBeNull();
+        expect(chromeMock().runtime.sendMessage).not.toHaveBeenCalled();
+        expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'app' } });
+      });
+
+      it('leaves the panel on its frame: without followSelectionFrame the selection is read in the current frame', async () => {
+        consumer.followSelectionFrame = false;
+        frameEval((expression) => (expression.includes(SELECTION) ? { top: TOP, url: IFRAME } : null));
+        host.attach(consumer);
+        ChromeTest.triggerSelectionChanged();
+        await flush();
+        expect(host.frameURL).toBeNull();
+        expect(evalMock().mock.calls.some((call: unknown[]) => String(call[0]).includes(SELECTION))).toBe(false);
+      });
+    });
+  });
+
 });

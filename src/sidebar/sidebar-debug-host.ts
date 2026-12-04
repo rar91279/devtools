@@ -58,6 +58,9 @@ import {
   MessageLogSnapshot,
   SourceSite,
   ErrorEntry,
+  FrameSelectMessage,
+  FrameSurface,
+  InspectedFrame,
 } from '../shared/types';
 import { editorName, editorTemplate, editorUrl, projectFile, type EditorPrefs } from '../shared/editor-link';
 import { NOT_FOUND, SourceLocator, type Located, type ScriptSource } from './source-locator';
@@ -70,6 +73,9 @@ export interface DebugHostConsumer {
   onPickerInterrupted?(): void;
   onInspectedPageNavigated?(): void;
   onPickerCancelled?(): void;
+  /** The sidebar evaluates in the frame that owns the Elements selection; the panel keeps its chosen frame */
+  followSelectionFrame?: boolean;
+  onFrameGone?(): void;
 }
 
 export type EditorTarget =
@@ -163,6 +169,61 @@ function pageScripts(): Promise<ScriptSource[]> {
   });
 }
 
+type EvalCallback<T> = (result: T, exception?: chrome.devtools.inspectedWindow.EvaluationExceptionInfo) => void;
+
+interface FrameProbe {
+  href: string;
+  apps: number;
+  version: 1 | 2 | null;
+  frames?: string[];
+}
+
+// Reads the pre-hook's apps without the full hook, plus the current urls of same-origin child frames
+const FRAME_PROBE = `(function __au_frame_probe__() {
+  const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+  const version = (h && h.version) || window.__AURELIA_DEVTOOLS_VERSION__ || null;
+  const running = h && Array.isArray(h.apps) ? h.apps.filter((app) => !app.stopped).length : 0;
+  const frames = [];
+  for (let i = 0; i < window.frames.length; i++) { try { frames.push(String(window.frames[i].location.href)); } catch (e) {} }
+  return { href: location.href, apps: running || (version ? 1 : 0), version: version === 1 || version === 2 ? version : null, frames };
+})()`;
+
+// Same-origin iframe elements are visible to the top frame; a cross-origin frame has its own $0
+const SELECTION_FRAME = `(function __au_selection_frame__() {
+  const target = typeof $0 !== 'undefined' ? $0 : null;
+  const doc = target && target.ownerDocument;
+  return { top: location.href, url: !doc ? undefined : doc === document ? null : String(doc.location.href) };
+})()`;
+const SELECTION_IN_FRAME = `(function __au_selection_frame__() { return typeof $0 !== 'undefined' && !!$0; })()`;
+
+const withoutHash = (url: string): string => url.replace(/#.*$/, '');
+const originOf = (url: string): string | null => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+};
+
+function frameLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.host + parsed.pathname;
+  } catch {
+    return url;
+  }
+}
+
+function pageDocuments(): Promise<string[]> {
+  return new Promise((resolve) => {
+    const getResources = chrome?.devtools?.inspectedWindow?.getResources;
+    if (typeof getResources !== 'function') return resolve([]);
+    getResources((resources: PageResource[]) => resolve([...new Set(resources.filter((resource) => resource.type === 'document').map((resource) => resource.url))]));
+  });
+}
+
+const FRAME_DISCOVERY_DEBOUNCE_MS = 300;
+
 const fetchText = (url: string): Promise<string | null> => fetch(url).then((response) => (response.ok ? response.text() : null), () => null);
 
 // http(s) editor endpoints (JetBrains built-in server) answer opaque requests; other schemes go to the OS through window.open
@@ -207,6 +268,13 @@ export class SidebarDebugHost {
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
   private readonly locator = new SourceLocator({ scripts: pageScripts, fetchText });
+  private selectedFrame: string | null = null;
+  private selectedFrameId: number | null = null;
+  private surface: FrameSurface = 'sidebar';
+
+  get frameURL(): string | null {
+    return this.selectedFrame;
+  }
 
   attach(consumer: DebugHostConsumer) {
     this.consumer = consumer;
@@ -343,24 +411,123 @@ export class SidebarDebugHost {
   }
 
   openPanel(componentId?: string): Promise<boolean> {
+    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}) })).then((response) => response?.shown === true);
+  }
+
+  private sendToDevtoolsPage<R>(message: (tabId: number) => object): Promise<R | undefined> {
     const tabId = this.getInspectedTabId();
-    if (tabId === null || !chrome?.runtime?.sendMessage) return Promise.resolve(false);
-    const message: OpenPanelMessage = { type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}) };
+    if (tabId === null || !chrome?.runtime?.sendMessage) return Promise.resolve(undefined);
     return new Promise(resolve => {
       try {
-        chrome.runtime.sendMessage(message, (response?: { shown?: boolean }) => {
+        chrome.runtime.sendMessage(message(tabId), (response?: R) => {
           void chrome.runtime.lastError;
-          resolve(response?.shown === true);
+          resolve(response);
         });
       } catch {
-        resolve(false);
+        resolve(undefined);
       }
     });
   }
 
+  // Frames: one frame at a time; every page eval goes through evalIn
+
+  /** The top frame first, then every iframe with an Aurelia app or that cannot be evaluated; no probe when the page has no iframe */
+  async listFrames(): Promise<InspectedFrame[]> {
+    const documents = await pageDocuments();
+    if (documents.length < 2) return [{ url: null, label: 'Top frame', title: documents[0] ?? '', apps: 0, version: null, inspectable: true }];
+    const top = await this.probeFrame(null);
+    const topOrigin = top ? originOf(top.href) : null;
+    const candidates = [...new Set([...documents, ...(top?.frames ?? [])])].filter((url) => url !== top?.href);
+    const probed = await Promise.all(candidates.map(async (url) => ({ url, probe: await this.probeFrame(url) })));
+    const frames: InspectedFrame[] = probed
+      // A same-origin frame DevTools cannot find has moved on; the top frame already reported its current url
+      .filter(({ url, probe }) => (probe ? probe.apps > 0 : originOf(url) !== topOrigin))
+      .map(({ url, probe }) => ({
+        url,
+        label: probe ? frameLabel(url) : `${frameLabel(url)} (cannot inspect)`,
+        title: url,
+        apps: probe?.apps ?? 0,
+        version: probe?.version ?? null,
+        inspectable: !!probe,
+      }));
+    const topApps = top?.apps ?? 0;
+    return [{ url: null, label: topApps ? 'Top frame' : 'Top frame (no Aurelia)', title: top?.href ?? '', apps: topApps, version: top?.version ?? null, inspectable: true }, ...frames];
+  }
+
+  private probeFrame(frameURL: string | null): Promise<FrameProbe | null> {
+    return new Promise((resolve) => this.evalAt<FrameProbe | null>(frameURL, FRAME_PROBE, (result, exception) => resolve(exception?.isError || exception?.isException ? null : result ?? null)));
+  }
+
+  /** Installs the hook in the frame through the DevTools page, then targets every eval of this surface there */
+  async selectFrame(frameURL: string | null, surface: FrameSurface = this.surface): Promise<boolean> {
+    this.selectedFrame = frameURL;
+    this.selectedFrameId = null;
+    this.surface = surface;
+    const response = await this.sendToDevtoolsPage<{ installed?: boolean }>((tabId): FrameSelectMessage => ({ type: 'au-devtools:frame', tabId, frameURL, surface }));
+    return response?.installed === true;
+  }
+
+  onFrameDocumentAdded(listener: () => void): () => void {
+    const added = chrome?.devtools?.inspectedWindow?.onResourceAdded;
+    if (!added?.addListener) return () => {};
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onAdded = (resource: PageResource) => {
+      if (resource?.type !== 'document') return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        listener();
+      }, FRAME_DISCOVERY_DEBOUNCE_MS);
+    };
+    added.addListener(onAdded);
+    return () => {
+      if (timer) clearTimeout(timer);
+      added.removeListener?.(onAdded);
+    };
+  }
+
+  private evalAt<T>(frameURL: string | null, expression: string, callback: EvalCallback<T>): void {
+    if (frameURL) chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL }, callback);
+    else chrome.devtools.inspectedWindow.eval<T>(expression, callback);
+  }
+
+  private evalIn<T>(expression: string, callback: EvalCallback<T> = () => {}): void {
+    const frame = this.selectedFrame;
+    this.evalAt<T>(frame, expression, (result, exception) => {
+      if (frame && frame === this.selectedFrame && exception?.code === 'E_NOTFOUND') this.onSelectedFrameGone();
+      callback(result, exception);
+    });
+  }
+
+  private onSelectedFrameGone(): void {
+    void this.selectFrame(null);
+    this.consumer?.onFrameGone?.();
+  }
+
+  private fromSelectedFrame(sender?: chrome.runtime.MessageSender): boolean {
+    if (!this.selectedFrame) return sender?.frameId === 0;
+    if (!sender?.frameId || !sender.url) return false;
+    if (sender.frameId !== this.selectedFrameId && withoutHash(sender.url) !== withoutHash(this.selectedFrame)) return false;
+    // DevTools finds a frame by its current url, which follows pushState and hash changes inside the frame
+    this.selectedFrameId = sender.frameId;
+    this.selectedFrame = sender.url;
+    return true;
+  }
+
+  /** The frame that owns $0; undefined when nothing is selected */
+  private async selectionFrame(): Promise<string | null | undefined> {
+    const where = await new Promise<{ top: string; url?: string | null } | null>((resolve) => this.evalAt<{ top: string; url?: string | null } | null>(null, SELECTION_FRAME, (result) => resolve(result ?? null)));
+    if (!where || where.url !== undefined) return where?.url;
+    for (const url of (await pageDocuments()).filter((doc) => doc !== where.top)) {
+      const owns = await new Promise<boolean>((resolve) => this.evalAt<boolean>(url, SELECTION_IN_FRAME, (result) => resolve(result === true)));
+      if (owns) return url;
+    }
+    return undefined;
+  }
+
   private onHookBatch(message: RuntimeHookBatch, sender?: chrome.runtime.MessageSender): void {
-    // runtime.sendMessage reaches every extension page, so only the inspected tab's top frame counts
-    if (sender?.tab?.id !== this.getInspectedTabId() || sender?.frameId !== 0) return;
+    // runtime.sendMessage reaches every extension page, so only the inspected tab's selected frame counts
+    if (sender?.tab?.id !== this.getInspectedTabId() || !this.fromSelectedFrame(sender)) return;
     const batch = message.batch;
     if (!Array.isArray(batch?.events)) return;
     this.consumer?.onHookEvents?.(batch.events, batch.dropped ?? 0);
@@ -427,7 +594,7 @@ export class SidebarDebugHost {
         resolve({ success: false, error: 'DevTools not available' });
         return;
       }
-      chrome.devtools.inspectedWindow.eval<ExpressionEvaluation | null>(code, (result, exception) => {
+      this.evalIn<ExpressionEvaluation | null>(code, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
           resolve({ success: false, error: exceptionMessage(exception) });
           return;
@@ -451,7 +618,7 @@ export class SidebarDebugHost {
         resolve(fallback);
         return;
       }
-      chrome.devtools.inspectedWindow.eval<T>(expression, (result, exception) => {
+      this.evalIn<T>(expression, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
           resolve(fallback);
           return;
@@ -461,8 +628,12 @@ export class SidebarDebugHost {
     });
   }
 
-  private getSelectedElementInfo() {
+  private async getSelectedElementInfo() {
     if (!chrome?.devtools) return;
+    if (this.consumer?.followSelectionFrame) {
+      const frame = await this.selectionFrame();
+      if (frame !== undefined && frame !== this.selectedFrame) await this.selectFrame(frame, 'sidebar');
+    }
 
     const selectionEval = `
       (function() {
@@ -571,7 +742,7 @@ export class SidebarDebugHost {
       })();
     `;
 
-    chrome.devtools.inspectedWindow.eval(selectionEval, (info: AureliaInfo) => {
+    this.evalIn(selectionEval, (info: AureliaInfo) => {
       if (info && this.consumer) {
         this.consumer.onElementPicked(info);
       }
@@ -581,7 +752,7 @@ export class SidebarDebugHost {
   updateValues(componentInfo: IControllerInfo, property?: Property) {
     if (!chrome?.devtools) return;
 
-    chrome.devtools.inspectedWindow.eval(
+    this.evalIn(
       `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.updateValues(${JSON.stringify(
         componentInfo
       )}, ${JSON.stringify(property)})`
@@ -643,6 +814,8 @@ export class SidebarDebugHost {
 
   private onNavigated(): void {
     this.locator.clear();
+    this.selectedFrame = null;
+    this.selectedFrameId = null;
     this.consumer?.onInspectedPageNavigated?.();
     if (!this.picking) return;
     this.endPicking();
@@ -703,7 +876,7 @@ export class SidebarDebugHost {
         })();
       `;
 
-      chrome.devtools.inspectedWindow.eval(expr, (result: boolean) => {
+      this.evalIn(expr, (result: boolean) => {
         resolve(result === true);
       });
     });
@@ -728,7 +901,7 @@ export class SidebarDebugHost {
 
     if (this.useEventDrivenWatching && this.watchingComponentKey && chrome?.devtools) {
       const componentKey = this.watchingComponentKey;
-      chrome.devtools.inspectedWindow.eval(`
+      this.evalIn(`
         (function() {
           try {
             const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
@@ -845,7 +1018,7 @@ export class SidebarDebugHost {
         })();
       `;
 
-      chrome.devtools.inspectedWindow.eval(expr, (result: PropertySnapshot | null) => {
+      this.evalIn(expr, (result: PropertySnapshot | null) => {
         resolve(result);
       });
     });
@@ -937,7 +1110,7 @@ export class SidebarDebugHost {
         })();
       `;
 
-      chrome.devtools.inspectedWindow.eval(expr, (results: SearchResult[]) => {
+      this.evalIn(expr, (results: SearchResult[]) => {
         resolve(Array.isArray(results) ? results : []);
       });
     });
@@ -1030,7 +1203,7 @@ export class SidebarDebugHost {
       })();
     `;
 
-    chrome.devtools.inspectedWindow.eval(expr, (info: AureliaInfo) => {
+    this.evalIn(expr, (info: AureliaInfo) => {
       if (info && this.consumer) {
         this.consumer.onElementPicked(info);
       }
@@ -1094,7 +1267,7 @@ export class SidebarDebugHost {
   private evalPage<T>(code: string): Promise<T | HookCallError> {
     return new Promise((resolve) => {
       if (!chrome?.devtools?.inspectedWindow) return resolve({ error: 'DevTools not available' });
-      chrome.devtools.inspectedWindow.eval<T>(code, (result, exception) => resolve(exception && (exception.isException || exception.isError) ? { error: exceptionMessage(exception) } : result));
+      this.evalIn<T>(code, (result, exception) => resolve(exception && (exception.isException || exception.isError) ? { error: exceptionMessage(exception) } : result));
     });
   }
 
@@ -1104,7 +1277,7 @@ export class SidebarDebugHost {
         resolve({ error: 'DevTools not available' });
         return;
       }
-      chrome.devtools.inspectedWindow.eval<SourceNavResult | { site: SourceSite } | undefined>(code, (result, exception) => {
+      this.evalIn<SourceNavResult | { site: SourceSite } | undefined>(code, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
           resolve({ error: exceptionMessage(exception) });
           return;
@@ -1172,7 +1345,7 @@ export class SidebarDebugHost {
         })();
       `;
 
-      chrome.devtools.inspectedWindow.eval(expr, (result: ComponentTreeNode[]) => {
+      this.evalIn(expr, (result: ComponentTreeNode[]) => {
         resolve(Array.isArray(result) ? result : []);
       });
     });
@@ -1372,7 +1545,7 @@ export class SidebarDebugHost {
         })();
       `;
 
-      chrome.devtools.inspectedWindow.eval<T | HookCallError | null>(expr, (result, exception) => {
+      this.evalIn<T | HookCallError | null>(expr, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
           resolve({ error: exceptionMessage(exception) });
           return;

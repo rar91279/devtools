@@ -1,4 +1,4 @@
-import type { DEVTOOLS_PAGE_PORT_PREFIX, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
+import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
 import type { PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 
 // devtools.js is a classic script, so it may only import types; the literal is checked against the shared constant
@@ -21,17 +21,33 @@ function readFlag(key: string): boolean {
   }
 }
 
-function applyPref(row: (typeof PREF_HOOK_CALLS)[number]) {
-  chrome.devtools.inspectedWindow.eval(`(function() {
-    try {
-      const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      if (hook && typeof hook.${row.method} === 'function') hook.${row.method}(${JSON.stringify(row.args(readFlag(row.key)))});
-    } catch (e) {}
-  })()`, () => {});
+// null is the top frame; each surface inspects one frame, and the hook streams and follows the settings in the frames shown surfaces inspect
+type Frame = string | null;
+const surfaceFrames: Record<FrameSurface, Frame> = { panel: null, sidebar: null };
+
+function activeFrames(): Frame[] {
+  const shown = (['panel', 'sidebar'] as const).filter((surface) => (surface === 'panel' ? panelWindow : sidebarWindow));
+  return shown.length ? [...new Set(shown.map((surface) => surfaceFrames[surface]))] : [null];
 }
 
-function applyPrefs() {
-  PREF_HOOK_CALLS.forEach(applyPref);
+function evalIn<T>(frame: Frame, expression: string, callback: (result: T) => void = () => {}) {
+  if (frame) chrome.devtools.inspectedWindow.eval<T>(expression, { frameURL: frame }, callback);
+  else chrome.devtools.inspectedWindow.eval<T>(expression, callback);
+}
+
+const hookCall = (method: string, arg: unknown) => `(function() {
+    try {
+      const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      if (hook && typeof hook.${method} === 'function') hook.${method}(${JSON.stringify(arg)});
+    } catch (e) {}
+  })()`;
+
+function applyPref(row: (typeof PREF_HOOK_CALLS)[number], frames = activeFrames(), on = readFlag(row.key)) {
+  frames.forEach((frame) => evalIn(frame, hookCall(row.method, row.args(on))));
+}
+
+function applyPrefs(frames = activeFrames()) {
+  PREF_HOOK_CALLS.forEach((row) => applyPref(row, frames));
 }
 
 window.addEventListener('storage', (event) => {
@@ -61,13 +77,8 @@ let sidebarVisible = false;
 let streaming = false;
 
 // One owner for both visibilities: the hook has a single streaming flag, so it gets the OR of panel and sidebar
-function evalStreaming(on: boolean) {
-  chrome.devtools.inspectedWindow.eval(`(function() {
-    try {
-      const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      if (hook && typeof hook.setStreaming === 'function') hook.setStreaming(${JSON.stringify(on)});
-    } catch (e) {}
-  })()`);
+function evalStreaming(on: boolean, frames = activeFrames()) {
+  frames.forEach((frame) => evalIn(frame, hookCall('setStreaming', on)));
 }
 
 function syncStreaming() {
@@ -109,7 +120,8 @@ const optOutCheckExpression = `
 const HOOK_PRESENCE_CHECK = `!!(window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__)`;
 
 let hookSourcePromise: Promise<string> | null = null;
-let installPending = false;
+// Frames with an install in flight, and who waits for it
+const installs = new Map<Frame, Array<(installed: boolean) => void>>();
 
 function getHookSource(): Promise<string> {
   if (!hookSourcePromise) {
@@ -119,27 +131,54 @@ function getHookSource(): Promise<string> {
 }
 
 function installHooksIfAllowed() {
+  activeFrames().forEach((frame) => installIn(frame));
+}
+
+function installIn(frame: Frame, done: (installed: boolean) => void = () => {}) {
   // The hook bundle contains its own opt-out and already-installed guards;
   // the presence check just avoids re-evaluating the full script on every call
-  chrome.devtools.inspectedWindow.eval<boolean>(HOOK_PRESENCE_CHECK, (installed) => {
+  evalIn<boolean>(frame, HOOK_PRESENCE_CHECK, (installed) => {
     // One install at a time, so the stored settings are applied once per install
-    if (installPending) return;
+    const waiting = installs.get(frame);
+    if (waiting) return void waiting.push(done);
     // A reopened DevTools finds the hook already there, with the track turned off when DevTools closed
-    if (installed === true) return applyPrefs();
-    installPending = true;
+    if (installed === true) {
+      if (streaming) evalStreaming(true, [frame]);
+      applyPrefs([frame]);
+      return done(true);
+    }
+    installs.set(frame, [done]);
+    const finish = (ok: boolean) => {
+      const callbacks = installs.get(frame) ?? [];
+      installs.delete(frame);
+      callbacks.forEach((callback) => callback(ok));
+    };
     getHookSource()
       .then((source) => {
-        chrome.devtools.inspectedWindow.eval(source, () => {
-          installPending = false;
-          if (streaming) evalStreaming(true);
-          applyPrefs();
+        evalIn(frame, source, () => {
+          if (streaming) evalStreaming(true, [frame]);
+          applyPrefs([frame]);
+          finish(true);
         });
       })
-      .catch(() => {
-        installPending = false;
-      });
+      .catch(() => finish(false));
   });
 }
+
+// The previous frame stops streaming and drops the settings; the new one gets the hook, streaming and the settings
+chrome.runtime.onMessage.addListener((message: Partial<FrameSelectMessage>, _sender, sendResponse) => {
+  if (message?.type !== 'au-devtools:frame' || message.tabId !== chrome.devtools.inspectedWindow.tabId || !message.surface) return;
+  const before = activeFrames();
+  const frame = message.frameURL ?? null;
+  surfaceFrames[message.surface] = frame;
+  const after = activeFrames();
+  for (const left of before.filter((f) => !after.includes(f))) {
+    if (streaming) evalStreaming(false, [left]);
+    PREF_HOOK_CALLS.forEach((row) => applyPref(row, [left], false));
+  }
+  installIn(frame, (installed) => sendResponse({ installed }));
+  return true;
+});
 
 // Set initial detection state
 function initializeDetectionState() {
@@ -276,7 +315,8 @@ function updateDetectionState(version) {
 
 // Listen for Aurelia detection messages
 chrome.runtime.onMessage.addListener((req, sender) => {
-  if (sender.tab && req.aureliaDetected && req.version) {
+  // Iframes report their own apps; the panel finds those through its Frame select
+  if (sender.tab && sender.frameId === 0 && req.aureliaDetected && req.version) {
     chrome.devtools.inspectedWindow.eval(optOutCheckExpression, (disabled, isException) => {
       if (isException || disabled) return;
       updateDetectionState(req.version);
@@ -361,6 +401,8 @@ chrome.runtime.onConnect.addListener(() => {
 
 // Also re-install hooks on navigation to handle SPA reloads and page loads
 chrome.devtools.network.onNavigated.addListener(() => {
+  surfaceFrames.panel = null;
+  surfaceFrames.sidebar = null;
   installHooksIfAllowed();
 });
 
