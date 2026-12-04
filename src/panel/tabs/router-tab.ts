@@ -554,7 +554,7 @@ export class RouterTab {
     this.matchId = id;
     this.select(id);
     this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${this.labelOf(id)}`);
-    queueTask(() => this.treeView?.rowElement(id)?.scrollIntoView?.({ block: 'nearest' }));
+    queueTask(() => this.treeView?.scrollToRow(id));
   }
 
   private labelOf(id: string): string {
@@ -711,7 +711,7 @@ export class RouterTab {
     if (!node) return;
     this.subTab = 'routes';
     this.select(node.id);
-    queueTask(() => this.treeView?.rowElement(node.id)?.scrollIntoView?.({ block: 'nearest' }));
+    queueTask(() => this.treeView?.scrollToRow(node.id));
   }
 
   private correlate(item: HistoryItem, payload: RouterNavigationEvent): void {

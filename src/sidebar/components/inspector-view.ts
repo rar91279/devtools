@@ -577,7 +577,7 @@ export class InspectorView {
     }
     const tree = this.reactivityTree;
     if (!tree || !entry.key) return;
-    tree.collapsed[entry.key] = false;
+    tree.setCollapsed(entry.key, false);
     tree.focusLater(entry.key);
   };
 

@@ -348,6 +348,152 @@ describe('tree-view', () => {
   });
 });
 
+const many = (n: number, prefix = 'item'): TreeItem[] => [{ id: 'root', label: 'root', children: Array.from({ length: n }, (_, i) => leaf(`${prefix}-${i}`)) }];
+const body = (root: Element) => root.querySelector<HTMLElement>('.tree-body')!;
+const spacers = (root: Element) => [...root.querySelectorAll<HTMLElement>('.tree-spacer')];
+const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+async function scrollTo(root: Element, top: number) {
+  body(root).scrollTop = top;
+  body(root).dispatchEvent(new Event('scroll'));
+  await frame();
+  await tasksSettled();
+}
+
+async function viewport(root: Element, height: number) {
+  Object.defineProperty(body(root), 'clientHeight', { configurable: true, value: height });
+  await scrollTo(root, 0);
+}
+
+describe('tree-view virtualisation', () => {
+  it('renders a tree of 300 rows plainly, without spacers', async () => {
+    const { appHost, tearDown } = await render(many(299));
+    expect(rows(appHost)).toHaveLength(300);
+    expect(spacers(appHost)).toHaveLength(0);
+    await tearDown();
+  });
+
+  it('renders only the viewport plus 20 rows above and below, with spacers keeping the height', async () => {
+    const { appHost, tearDown } = await render(many(1999));
+    await viewport(appHost, 200);
+    expect(rows(appHost)[0].id).toBe('tree-root');
+    expect(rows(appHost)).toHaveLength(30);
+    const [top, bottom] = spacers(appHost);
+    expect(top.getAttribute('aria-hidden')).toBe('true');
+    expect(top.style.height).toBe('0px');
+    expect(bottom.style.height).toBe(`${(2000 - 30) * 20}px`);
+
+    await scrollTo(appHost, 1000 * 20);
+    expect(rows(appHost)[0].id).toBe('tree-item-979');
+    expect(rows(appHost)).toHaveLength(50);
+    expect(spacers(appHost)[0].style.height).toBe(`${980 * 20}px`);
+    expect(spacers(appHost)[1].style.height).toBe(`${(2000 - 1030) * 20}px`);
+    await tearDown();
+  });
+
+  it('measures the row height instead of assuming it', async () => {
+    const { appHost, tearDown } = await render(many(1999));
+    for (const el of rows(appHost)) Object.defineProperty(el, 'offsetHeight', { configurable: true, value: 25 });
+    await viewport(appHost, 250);
+    await scrollTo(appHost, 100 * 25);
+    expect(rows(appHost)[0].id).toBe('tree-item-79');
+    expect(spacers(appHost)[0].style.height).toBe(`${80 * 25}px`);
+    await tearDown();
+  });
+
+  it('does not rebuild the rows while scrolling', async () => {
+    const { appHost, app, tearDown } = await render(many(1999));
+    await viewport(appHost, 200);
+    const tree = app.tree as TreeView;
+    const before = tree.rows;
+    for (let i = 1; i <= 10; i++) await scrollTo(appHost, i * 1000);
+    expect(tree.rows).toBe(before);
+    expect(rows(appHost)[0].id).toBe('tree-item-479');
+    await tearDown();
+  });
+
+  it('switches to plain mode when the filter leaves 300 rows or fewer', async () => {
+    const other = { id: 'other-root', label: 'other-root', children: Array.from({ length: 10 }, (_, i) => leaf(`other-${i}`)) };
+    const { appHost, app, tearDown } = await render([...many(1999), other]);
+    await viewport(appHost, 200);
+    await scrollTo(appHost, 30000);
+    app.filter = 'other';
+    await tasksSettled();
+    expect(spacers(appHost)).toHaveLength(0);
+    expect(rows(appHost).filter((r) => !r.hidden).map((r) => r.id)).toEqual(['tree-other-root', ...Array.from({ length: 10 }, (_, i) => `tree-other-${i}`)]);
+    await tearDown();
+  });
+
+  it('never renders filter-hidden rows in virtual mode', async () => {
+    const { appHost, app, tearDown } = await render(many(1999));
+    await viewport(appHost, 200);
+    app.filter = 'item-1';
+    await tasksSettled();
+    expect(spacers(appHost)).toHaveLength(2);
+    expect(rows(appHost).length).toBeGreaterThan(0);
+    expect(rows(appHost).every((r) => !r.hidden)).toBe(true);
+    await tearDown();
+  });
+
+  it('scrolls a far row into view and renders it', async () => {
+    const { appHost, app, tearDown } = await render(many(1999));
+    await viewport(appHost, 200);
+    (app.tree as TreeView).scrollToRow('item-1500');
+    await tasksSettled();
+    expect(body(appHost).scrollTop).toBe(1501 * 20 + 20 - 200);
+    expect(row(appHost, 'item-1500')).not.toBeNull();
+    await tearDown();
+  });
+
+  it('reaches the last row with End and a far row with type-ahead', async () => {
+    const { appHost, tearDown } = await render([{ id: 'root', label: 'root', children: [...many(1999)[0].children, leaf('zeta')] }]);
+    await viewport(appHost, 200);
+    row(appHost, 'root').focus();
+    await press('End');
+    expect(activeId()).toBe('tree-zeta');
+    expect(row(appHost, 'zeta').getAttribute('tabindex')).toBe('0');
+    await press('Home');
+    expect(activeId()).toBe('tree-root');
+    await press('z');
+    expect(activeId()).toBe('tree-zeta');
+    await tearDown();
+  });
+
+  it('scrolls a far picker-hovered row into view', async () => {
+    const { appHost, app, tearDown } = await render(many(1999));
+    await viewport(appHost, 200);
+    app.hoverId = 'item-1800';
+    await tasksSettled();
+    expect(row(appHost, 'item-1800').classList.contains('picker-hover')).toBe(true);
+    await tearDown();
+  });
+
+  it('keeps one tab stop: the body hands focus to a far tabbable row', async () => {
+    const { appHost, app, tearDown } = await render(many(1999));
+    await viewport(appHost, 200);
+    expect(body(appHost).hasAttribute('tabindex')).toBe(false);
+    app.selectedId = 'item-1500';
+    await tasksSettled();
+    expect(body(appHost).getAttribute('tabindex')).toBe('0');
+    expect(tabbable(appHost)).toHaveLength(0);
+    body(appHost).focus();
+    await tasksSettled();
+    expect(activeId()).toBe('tree-item-1500');
+    expect(body(appHost).hasAttribute('tabindex')).toBe(false);
+    expect(tabbable(appHost).map((r) => r.id)).toEqual(['tree-item-1500']);
+    await tearDown();
+  });
+
+  it('rebuilds the rows when a row is expanded from outside', async () => {
+    const { appHost, app, tearDown } = await render([{ ...fixtureTree()[0], collapsed: true }]);
+    expect(row(appHost, 'c1')).toBeNull();
+    (app.tree as TreeView).setCollapsed('app', false);
+    await tasksSettled();
+    expect(row(appHost, 'c1')).not.toBeNull();
+    await tearDown();
+  });
+});
+
 describe('nextMatch', () => {
   const ids = ['a', 'b', 'c'];
 

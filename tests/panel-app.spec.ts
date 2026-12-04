@@ -532,7 +532,7 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
     await tasksSettled();
     const tab = vm.componentsTab;
-    tab.treeView.collapsed['aui-2'] = true;
+    tab.treeView.setCollapsed('aui-2', true);
     await tasksSettled();
     expect(appHost.querySelector('#tree-aui-3')).toBeNull();
 

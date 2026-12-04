@@ -472,7 +472,7 @@ export class ComponentsTab {
     this.selectTreeNode(id);
     const label = this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
     this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${label}`);
-    queueTask(() => this.treeView?.rowElement(id)?.scrollIntoView?.({ block: 'nearest' }));
+    queueTask(() => this.treeView?.scrollToRow(id));
   }
 
   onSearchKeydown(event: KeyboardEvent): void {

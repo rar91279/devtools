@@ -57,6 +57,19 @@ interface Place {
 }
 
 const TYPE_AHEAD_RESET_MS = 500;
+const VIRTUAL_MIN_ROWS = 300;
+const OVERSCAN = 20;
+const FALLBACK_ROW_PX = 20;
+
+function scrollerOf(body: HTMLElement): HTMLElement {
+  for (let el: HTMLElement | null = body; el; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    const scrolls = style.overflowY === 'auto' || style.overflowY === 'scroll';
+    // the panel unbounds the tree body, so an outer pane scrolls it
+    if (scrolls && !(el === body && style.maxHeight === 'none')) return el;
+  }
+  return body;
+}
 
 function indexTree(items: TreeItem[], parentId: string | null = null, out = new Map<string, Place>()): Map<string, Place> {
   for (const item of items) {
@@ -85,6 +98,16 @@ export class TreeView {
 
   collapsed: Record<string, boolean> = {};
   focusedId: string | null = null;
+  rows: TreeRow[] = [];
+  visibleRows: TreeRow[] = [];
+  range = { start: 0, end: 0 };
+  rowHeight = FALLBACK_ROW_PX;
+  body: HTMLElement | null = null;
+
+  private positions = new Map<string, number>();
+  private scroller: HTMLElement | null = null;
+  private frame = 0;
+  private resizeObserver: ResizeObserver | null = null;
 
   private index = new Map<string, Place>();
   private typed = '';
@@ -94,6 +117,19 @@ export class TreeView {
   binding(): void {
     this.index = indexTree(this.nodes ?? []);
     this.applyInitialCollapse(new Map());
+    this.refresh();
+  }
+
+  attached(): void {
+    if (!this.body) return;
+    this.rowHeight = parseFloat(getComputedStyle(this.body).getPropertyValue('--row')) || FALLBACK_ROW_PX;
+    this.scroller = scrollerOf(this.body);
+    this.scroller.addEventListener('scroll', this.onScroll, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(this.onScroll);
+      this.resizeObserver.observe(this.scroller);
+    }
+    this.updateWindow();
   }
 
   private applyInitialCollapse(previous: Map<string, Place>): void {
@@ -105,16 +141,36 @@ export class TreeView {
   detaching(): void {
     if (this.typedTimer) clearTimeout(this.typedTimer);
     this.typedTimer = null;
+    this.scroller?.removeEventListener('scroll', this.onScroll);
+    this.resizeObserver?.disconnect();
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.scroller = null;
+    this.resizeObserver = null;
+    this.frame = 0;
   }
 
   hoverIdChanged(id: string | null): void {
-    if (id) queueMicrotask(() => this.rowElement(id)?.scrollIntoView({ block: 'nearest' }));
+    if (id) queueTask(() => this.scrollToRow(id));
+  }
+
+  filterChanged(): void {
+    this.refresh();
+  }
+
+  regexChanged(): void {
+    this.refresh();
+  }
+
+  setCollapsed(id: string, collapsed: boolean): void {
+    this.collapsed[id] = collapsed;
+    this.refresh();
   }
 
   nodesChanged(nodes: TreeItem[]): void {
     const previous = this.index;
     this.index = indexTree(nodes ?? []);
     this.applyInitialCollapse(previous);
+    this.refresh();
     const focused = this.focusedId;
     if (!focused || this.index.has(focused)) return;
     const hadFocus = this.host.contains(document.activeElement);
@@ -141,7 +197,14 @@ export class TreeView {
     return (this.filter ?? '').trim() && !matcher.invalid ? matcher : null;
   }
 
-  get rows(): TreeRow[] {
+  private refresh(): void {
+    this.rows = this.flatten();
+    this.visibleRows = this.rows.filter((row) => !row.hidden);
+    this.positions = new Map(this.visibleRows.map((row, i) => [row.id, i]));
+    this.updateWindow();
+  }
+
+  private flatten(): TreeRow[] {
     const matcher = this.matcher;
     const rows: TreeRow[] = [];
     const visit = (items: TreeItem[], level: number, parentId: string | null): boolean => {
@@ -185,8 +248,81 @@ export class TreeView {
     return rows;
   }
 
-  get visibleRows(): TreeRow[] {
-    return this.rows.filter((row) => !row.hidden);
+  get virtual(): boolean {
+    return this.visibleRows.length > VIRTUAL_MIN_ROWS;
+  }
+
+  get windowRows(): TreeRow[] {
+    return this.virtual ? this.visibleRows.slice(this.range.start, this.range.end) : this.rows;
+  }
+
+  get topSpacer(): number {
+    return this.range.start * this.rowHeight;
+  }
+
+  get bottomSpacer(): number {
+    return (this.visibleRows.length - this.range.end) * this.rowHeight;
+  }
+
+  get bodyTabIndex(): number | null {
+    const at = this.tabbableId === null ? undefined : this.positions.get(this.tabbableId);
+    return this.virtual && at !== undefined && (at < this.range.start || at >= this.range.end) ? 0 : null;
+  }
+
+  onBodyFocus(): void {
+    this.focusRow(this.tabbableId);
+  }
+
+  private readonly onScroll = (): void => {
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0;
+      this.updateWindow();
+    });
+  };
+
+  // content above the tree body inside an outer scroller (breadcrumb, notices) shifts the window
+  private bodyOffset(): number {
+    const { body, scroller } = this;
+    if (!body || !scroller || scroller === body) return 0;
+    return body.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  }
+
+  // shortcut: re-measured on each window update, so a font-size change applies on the next scroll; add a ResizeObserver on a row if that lags visibly
+  private measureRow(): number {
+    const measured = this.body?.querySelector<HTMLElement>('.tree-node')?.offsetHeight;
+    if (measured) this.rowHeight = measured;
+    return this.rowHeight;
+  }
+
+  private updateWindow(): void {
+    const count = this.visibleRows.length;
+    if (count <= VIRTUAL_MIN_ROWS) {
+      if (this.range.start !== 0 || this.range.end !== count) this.range = { start: 0, end: count };
+      return;
+    }
+    const height = this.measureRow();
+    const top = (this.scroller?.scrollTop ?? 0) - this.bodyOffset();
+    const start = Math.min(count, Math.max(0, Math.floor(top / height) - OVERSCAN));
+    const end = Math.min(count, Math.max(start, Math.ceil((top + (this.scroller?.clientHeight ?? 0)) / height) + OVERSCAN));
+    if (start !== this.range.start || end !== this.range.end) this.range = { start, end };
+  }
+
+  /** Scrolls the row into view, rendering it first when the tree is virtual. */
+  scrollToRow(id: string, block: 'nearest' | 'center' = 'nearest'): void {
+    const at = this.positions.get(id);
+    const scroller = this.scroller;
+    if (at === undefined) return;
+    if (!this.virtual || !scroller) {
+      this.rowElement(id)?.scrollIntoView?.({ block });
+      return;
+    }
+    const height = this.measureRow();
+    const rowTop = this.bodyOffset() + at * height;
+    const view = scroller.clientHeight;
+    if (block === 'center') scroller.scrollTop = rowTop - (view - height) / 2;
+    else if (rowTop < scroller.scrollTop) scroller.scrollTop = rowTop;
+    else if (rowTop + height > scroller.scrollTop + view) scroller.scrollTop = rowTop + height - view;
+    this.updateWindow();
   }
 
   get matchIds(): string[] {
@@ -203,11 +339,10 @@ export class TreeView {
   }
 
   get tabbableId(): string | null {
-    const visible = this.visibleRows;
-    const has = (id: string | null) => !!id && visible.some((row) => row.id === id);
+    const has = (id: string | null) => !!id && this.positions.has(id);
     if (has(this.focusedId)) return this.focusedId;
     if (has(this.selectedId)) return this.selectedId;
-    return visible[0]?.id ?? null;
+    return this.visibleRows[0]?.id ?? null;
   }
 
   rowElement(id: string): HTMLElement | null {
@@ -217,7 +352,11 @@ export class TreeView {
   focusRow(id: string | null): void {
     if (!id) return;
     this.focusedId = id;
-    this.rowElement(id)?.focus();
+    this.scrollToRow(id);
+    const row = this.rowElement(id);
+    // a row outside the window renders on the next task
+    if (row) row.focus();
+    else queueTask(() => this.rowElement(id)?.focus());
     this.onFocus?.(id);
   }
 
@@ -230,6 +369,7 @@ export class TreeView {
     for (let parent = this.index.get(id)?.parentId; parent; parent = this.index.get(parent)?.parentId) {
       this.collapsed[parent] = false;
     }
+    this.refresh();
   }
 
   activate(id: string): void {
@@ -247,7 +387,7 @@ export class TreeView {
 
   toggle(id: string, event?: Event): void {
     event?.stopPropagation();
-    this.collapsed[id] = !this.collapsed[id];
+    this.setCollapsed(id, !this.collapsed[id]);
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -266,11 +406,11 @@ export class TreeView {
         target = visible[at - 1]?.id;
         break;
       case 'ArrowRight':
-        if (row.hasChildren && !row.expanded) this.collapsed[row.id] = false;
+        if (row.hasChildren && !row.expanded) this.setCollapsed(row.id, false);
         else if (row.hasChildren) target = visible[at + 1]?.id;
         break;
       case 'ArrowLeft':
-        if (row.hasChildren && row.expanded && !this.matcher) this.collapsed[row.id] = true;
+        if (row.hasChildren && row.expanded && !this.matcher) this.setCollapsed(row.id, true);
         else target = row.parentId;
         break;
       case 'Home':
@@ -283,6 +423,7 @@ export class TreeView {
         for (const sibling of this.index.get(row.id)?.siblings ?? []) {
           if (sibling.children.length) this.collapsed[sibling.id] = false;
         }
+        this.refresh();
         break;
       case 'Enter':
         if (event.altKey) {

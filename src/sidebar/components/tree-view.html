@@ -1,5 +1,6 @@
-<div class="tree-body" role="tree" aria-label.bind="label" aria-busy.bind="busy" keydown.trigger="onKeydown($event)">
-  <div repeat.for="row of rows; key: id"
+<div ref="body" class="tree-body" role="tree" aria-label.bind="label" aria-busy.bind="busy" tabindex.attr="bodyTabIndex" focus.trigger="onBodyFocus()" keydown.trigger="onKeydown($event)">
+  <div if.bind="virtual" class="tree-spacer" role="none" aria-hidden="true" style="height: ${topSpacer}px"></div>
+  <div repeat.for="row of windowRows; key: id"
        id="tree-${row.id}"
        highlight-source.bind="row.highlightId"
        class="tree-node ${row.className} ${row.id === selectedId ? 'selected' : ''} ${row.id === hoverId ? 'picker-hover' : ''}"
@@ -32,4 +33,5 @@
     <span repeat.for="badge of row.badges" class="node-kind ${badge.className}" title="${badge.title}" aria-hidden="true">${badge.text}</span>
     <span if.bind="hints[row.id]" class="console-hint" aria-hidden="true">== ${hints[row.id]}</span>
   </div>
+  <div if.bind="virtual" class="tree-spacer" role="none" aria-hidden="true" style="height: ${bottomSpacer}px"></div>
 </div>

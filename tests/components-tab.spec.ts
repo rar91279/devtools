@@ -267,7 +267,7 @@ describe('ComponentsTab', () => {
 
     beforeEach(() => {
       focusRow = mock();
-      tab.treeView = { matchIds: rows.map((r) => r.id), rows, focusRow, tabbableId: 'app', rowElement: () => null } as any;
+      tab.treeView = { matchIds: rows.map((r) => r.id), rows, focusRow, tabbableId: 'app', scrollToRow: () => {} } as any;
       tab.searchText = tab.filter = 'user';
     });
 
