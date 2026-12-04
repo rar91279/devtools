@@ -342,7 +342,7 @@ export class RouterTab {
   get openSourceReason(): string | null {
     const node = this.selected;
     if (!node) return 'Select a route';
-    if (this.isV1Router) return 'Not available for Aurelia 1';
+    if (this.isV1Router) return 'Not supported in Aurelia 1';
     if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
     if (isUnloaded(node) || !node.component) return NOT_LOADED;
     return null;
@@ -353,7 +353,7 @@ export class RouterTab {
   }
 
   get openSourceTitle(): string {
-    return this.openSourceReason ?? 'Open in Sources (Alt+O)';
+    return this.openSourceReason ?? `Open ${this.sourceName} in Sources (Alt+O)`;
   }
 
   get detailSections(): DetailSection[] {
@@ -402,6 +402,10 @@ export class RouterTab {
 
   get goDisabled(): boolean {
     return !this.canGo;
+  }
+
+  get goTitle(): string {
+    return this.canGo ? 'Navigate the app to this path (Enter)' : 'Type a path to navigate to';
   }
 
   // Search

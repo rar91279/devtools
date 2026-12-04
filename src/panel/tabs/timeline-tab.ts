@@ -12,11 +12,11 @@ const SLOW_MS = 16;
 const PAGE_ROWS = 10;
 const ROW_PX = 20;
 
-const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string }> = [
-  { layer: 'events', label: 'Events', tag: 'EVT' },
-  { layer: 'event-bus', label: 'Event bus', tag: 'BUS' },
-  { layer: 'lifecycle', label: 'Lifecycle', tag: 'LIFE' },
-  { layer: 'navigation', label: 'Navigation', tag: 'NAV' },
+const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
+  { layer: 'events', label: 'Events', tag: 'EVT', hint: 'DOM events handled by event bindings' },
+  { layer: 'event-bus', label: 'Event bus', tag: 'BUS', hint: 'event aggregator messages' },
+  { layer: 'lifecycle', label: 'Lifecycle', tag: 'LIFE', hint: 'component lifecycle hooks' },
+  { layer: 'navigation', label: 'Navigation', tag: 'NAV', hint: 'router navigations' },
 ];
 const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation'];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
@@ -66,7 +66,7 @@ interface Chip {
   text: string;
   pressed: boolean;
   disabled: boolean;
-  title: string | null;
+  title: string;
 }
 
 function toItem(row: TimelineRow): TimelineItem {
@@ -162,12 +162,12 @@ export class TimelineTab {
   get chips(): Chip[] {
     const counts: Partial<Record<TimelineLayer, number>> = {};
     for (const item of this.items) counts[item.row.layer] = (counts[item.row.layer] ?? 0) + 1;
-    return LAYERS.map(({ layer, label }) => ({
+    return LAYERS.map(({ layer, label, hint }) => ({
       layer,
       text: counts[layer] ? `${label} ${counts[layer]}` : label,
       pressed: this.layerOn[layer],
       disabled: this.isV1 && !V1_LAYERS.includes(layer),
-      title: this.isV1 && !V1_LAYERS.includes(layer) ? 'Not supported in Aurelia 1' : null,
+      title: this.isV1 && !V1_LAYERS.includes(layer) ? 'Not supported in Aurelia 1' : `Show or hide ${hint}`,
     }));
   }
 
@@ -186,6 +186,10 @@ export class TimelineTab {
 
   get canClear(): boolean {
     return this.items.length > 0 || this.dropped > 0;
+  }
+
+  get clearTitle(): string {
+    return this.canClear ? 'Clear timeline (Ctrl+L)' : 'Nothing to clear';
   }
 
   get allLayersOff(): boolean {

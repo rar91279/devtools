@@ -242,6 +242,10 @@ export class ComponentsTab {
     return Object.values(this.updateCounts).some((n) => n > 0) ? null : 'true';
   }
 
+  get clearCountsTitle(): string {
+    return this.clearCountsDisabled ? 'No updates counted yet' : 'Reset the update count badges on every component';
+  }
+
   async clearCounts(): Promise<void> {
     if (this.clearCountsDisabled) return;
     await this.debugHost.clearUpdateCounts();

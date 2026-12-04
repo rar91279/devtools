@@ -32,6 +32,7 @@
         <button type="button"
                 class="text-btn navigate-go"
                 disabled.bind="goDisabled"
+                title.bind="goTitle"
                 aria-busy="${loadPending}"
                 click.trigger="go()">Go</button>
       </div>
@@ -46,7 +47,7 @@
                     type="button"
                     class="icon-btn"
                     aria-label="Clear history"
-                    title="Clear history"
+                    title="Clear the navigation history"
                     click.trigger="clearHistory()">
               <span aria-hidden="true">⊘</span>
             </button>
@@ -159,7 +160,7 @@
                   <span class="property-name">fallback</span>
                   <span class="property-colon">:</span>
                   <span class="property-value">${fallbackText}</span>
-                  <button type="button" class="row-action route-open" aria-label="Open fallback in Sources" title="Open in Sources" click.trigger="openSource('fallback')"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                  <button type="button" class="row-action route-open" aria-label="Open fallback in Sources" title="Open the fallback function in Sources" click.trigger="openSource('fallback')"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
                 </div>
               </div>
             </section>
@@ -175,7 +176,7 @@
                   <span class="disclosure-spacer"></span>
                   <span class="property-name">${hook.name}</span>
                   <span class="property-value route-hook-owner" title.bind="hook.owner">${hook.owner}</span>
-                  <button type="button" class="row-action route-open" aria-label.bind="hook.label" title="Open in Sources" click.trigger="openSource(hook.index)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                  <button type="button" class="row-action route-open" aria-label.bind="hook.label" title.bind="hook.label" click.trigger="openSource(hook.index)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
                 </div>
                 <p if.bind="hooksNotice" class="empty small">${hooksNotice}</p>
               </div>

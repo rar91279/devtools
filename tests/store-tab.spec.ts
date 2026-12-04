@@ -268,6 +268,7 @@ describe('StoreTab view model', () => {
       await flush();
       expect(tab.stateNotKept).toBe(true);
       expect(tab.jumpDisabled).toBe(true);
+      expect(tab.jumpTitle).toBe('The state after this action was not kept');
     });
 
     it('titles the pane by the selected row', async () => {

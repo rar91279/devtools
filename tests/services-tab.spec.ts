@@ -150,6 +150,7 @@ describe('ServicesTab view model', () => {
   it('defaults to App only, combines chips with OR and persists them', async () => {
     await start();
     expect(tab.chips.map((c) => c.pressed)).toEqual([true, false, false]);
+    expect(tab.chips[1].title).toBe('Show registrations made by Aurelia');
     expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig']);
     tab.toggleFilter('resource');
     expect(tab.visibleRegistrations).toHaveLength(4);

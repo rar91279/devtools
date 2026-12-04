@@ -24,7 +24,7 @@
                   class="text-btn"
                   disabled.bind="resetDisabled"
                   aria-keyshortcuts="Shift+R"
-                  title="Reset the page to the initial state (Shift+R)"
+                  title.bind="resetTitle"
                   click.trigger="reset()">Reset</button>
           <button type="button"
                   class="icon-btn"
@@ -75,6 +75,7 @@
                   type="button"
                   class="text-btn store-jump"
                   disabled.bind="jumpDisabled"
+                  title.bind="jumpTitle"
                   click.trigger="jump()">Jump to state</button>
         </div>
         <div if.bind="commandError" class="notice notice-error" role="alert">

@@ -943,12 +943,12 @@ export class InspectorView {
   }
 
   get revealTitle(): string {
-    return this.readonly ? 'Component was detached' : 'Reveal in Elements (Alt+E)';
+    return this.readonly ? 'Component was detached' : 'Reveal the host element in the Elements panel (Alt+E)';
   }
 
   get openTitle(): string {
-    if (this.aureliaVersion === 1) return 'Open in Sources is not available for Aurelia 1';
-    return this.readonly ? 'Component was detached' : 'Open in Sources (Alt+O)';
+    if (this.aureliaVersion === 1) return 'Not supported in Aurelia 1';
+    return this.readonly ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
   }
 
   revealInElements(): Promise<void> {

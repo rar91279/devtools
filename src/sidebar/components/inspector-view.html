@@ -66,7 +66,7 @@
         <button if.bind="canShowContainer"
                 type="button"
                 class="icon-btn"
-                title="Show container (Alt+S)"
+                title="Show this component's DI container in Services (Alt+S)"
                 aria-label="Show container"
                 aria-keyshortcuts="Alt+S"
                 click.trigger="showOwnContainer()">
@@ -196,7 +196,7 @@
                     type="button"
                     tabindex="-1"
                     class="row-action log-action"
-                    title="Log to console"
+                    title="Log ${computed.name} to the console"
                     aria-label="Log ${computed.name} to console"
                     click.trigger="logComputed(computed)">
               <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
@@ -351,7 +351,7 @@
               <div class="binding-head">
                 <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
                 <span class="binding-target">${binding.target}</span>
-                <span class="binding-mode ${bindingModeClass(binding.mode)}" title="${binding.mode || 'default'}">${bindingModeLabel(binding.mode, binding.type)}</span>
+                <span class="binding-mode ${bindingModeClass(binding.mode)}" title="Binding mode: ${binding.mode || 'default'}">${bindingModeLabel(binding.mode, binding.type)}</span>
                 <span class="binding-expr">${binding.expression}</span>
               </div>
               <div if.bind="expandedBindingIds[binding.id]" class="detail">

@@ -17,7 +17,7 @@
                   class="text-btn"
                   aria-label="Clear timeline"
                   aria-keyshortcuts="Control+L"
-                  title="Clear timeline (Ctrl+L)"
+                  title.bind="clearTitle"
                   disabled.bind="!canClear"
                   click.trigger="clear()">
             <span class="clear-icon" aria-hidden="true">⊘</span>

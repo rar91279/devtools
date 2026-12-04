@@ -162,7 +162,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => sectionText(panel, I, 'Reactivity')).toContain('Not available for Aurelia 1.');
     const open = `document.querySelector('${I} button[aria-label="Open component class in Sources panel"]')`;
     expect(await panel.eval<string[]>(`[${open}.getAttribute('aria-disabled'), ${open}.getAttribute('title')]`))
-      .toEqual(['true', 'Open in Sources is not available for Aurelia 1']);
+      .toEqual(['true', 'Not supported in Aurelia 1']);
     expect(await panel.eval<boolean>(`!!document.querySelector('${I} button[aria-label="Show container"]')`)).toBe(false);
 
     await selectRow(panel, 'user-card');

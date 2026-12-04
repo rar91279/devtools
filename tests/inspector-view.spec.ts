@@ -495,8 +495,8 @@ describe('InspectorView source navigation (rendered)', () => {
 
   it('labels both actions with titles and shortcuts', async () => {
     const { reveal, open, tearDown } = await render(navHost());
-    expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal in Elements (Alt+E)', 'Reveal in Elements panel']);
-    expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open in Sources (Alt+O)', 'Open component class in Sources panel']);
+    expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal the host element in the Elements panel (Alt+E)', 'Reveal in Elements panel']);
+    expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open the component class in Sources (Alt+O)', 'Open component class in Sources panel']);
     await tearDown();
   });
 
@@ -550,7 +550,7 @@ describe('InspectorView source navigation (rendered)', () => {
     const { reveal, open, tearDown } = await render(host, { version: 1 });
     expect(open.getAttribute('aria-disabled')).toBe('true');
     expect(open.disabled).toBe(false);
-    expect(open.title).toBe('Open in Sources is not available for Aurelia 1');
+    expect(open.title).toBe('Not supported in Aurelia 1');
     expect(reveal.getAttribute('aria-disabled')).toBeNull();
     open.click();
     altKey('KeyO');

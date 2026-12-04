@@ -11,12 +11,12 @@
                value.bind="searchText"
                keydown.trigger="onSearchKeydown($event)">
         <span if.bind="searchCount" class="tree-count">${searchCount}</span>
-        <span else class="tree-count" title="Components">${componentTreeCount}</span>
+        <span else class="tree-count" title="Number of components in the tree">${componentTreeCount}</span>
         <button if.bind="showClearCounts"
                 type="button"
                 class="tool-btn clear-counts"
                 aria-label="Clear counts"
-                title="Clear update counts"
+                title.bind="clearCountsTitle"
                 aria-disabled.bind="clearCountsDisabled"
                 click.trigger="clearCounts()">
           <span class="clear-counts-long">Clear counts</span>
@@ -24,7 +24,7 @@
         </button>
         <button type="button"
                 class="icon-btn"
-                title="Refresh component tree"
+                title="Reload the component tree from the page"
                 aria-label="Refresh component tree"
                 click.trigger="loadComponentTree()">
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">

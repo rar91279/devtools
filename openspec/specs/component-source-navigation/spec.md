@@ -7,7 +7,7 @@ Defines the inspector header's Reveal in Elements and Open in Sources actions: t
 ## Requirements
 
 ### Requirement: Reveal in Elements
-The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal in Elements (Alt+E)", aria-label "Reveal in Elements panel") on both surfaces. Activating it SHALL evaluate in the inspected page an expression that calls `inspect(hook.getComponentHost(id))`. The same expression SHALL be used for every component kind and for double-clicking a panel tree row. A single click on a tree row SHALL only select it and SHALL NOT switch to the Elements panel.
+The inspector header SHALL offer "Reveal in Elements" (`[<>]`, title "Reveal the host element in the Elements panel (Alt+E)", aria-label "Reveal in Elements panel") on both surfaces. Activating it SHALL evaluate in the inspected page an expression that calls `inspect(hook.getComponentHost(id))`. The same expression SHALL be used for every component kind and for double-clicking a panel tree row. A single click on a tree row SHALL only select it and SHALL NOT switch to the Elements panel.
 
 #### Scenario: Works for every component kind
 - **WHEN** reveal is invoked for a containerless component
@@ -25,7 +25,7 @@ Reveal and Open evals SHALL embed the component id with `JSON.stringify`, be wra
 - **THEN** the evaluated string contains `getComponentHost("aui-4")` and `inspect(`, and does not contain `findElementByComponentInfo`
 
 ### Requirement: Open in Sources
-The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open in Sources (Alt+O)", aria-label "Open component class in Sources panel"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
+The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open the component class in Sources (Alt+O)", aria-label "Open component class in Sources panel"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
 
 #### Scenario: Open eval string uses getComponentType
 - **WHEN** a unit test calls open-in-sources for id `aui-4`
@@ -61,7 +61,7 @@ Unavailable actions SHALL use `aria-disabled="true"` (not `disabled`) so they st
 - **THEN** no eval is sent
 
 ### Requirement: Aurelia 1 availability
-For Aurelia 1 components, or a hook without `getComponentType`, Open in Sources SHALL be unavailable with the title "Open in Sources is not available for Aurelia 1". Reveal in Elements SHALL keep working for v1 custom elements that have a host element (see `component-overlay` "Aurelia 1 custom elements").
+For Aurelia 1 components, or a hook without `getComponentType`, Open in Sources SHALL be unavailable with the title "Not supported in Aurelia 1". Reveal in Elements SHALL keep working for v1 custom elements that have a host element (see `component-overlay` "Aurelia 1 custom elements").
 
 #### Scenario: Aurelia 1 component
 - **WHEN** the selected component is from an Aurelia 1 app

@@ -263,12 +263,12 @@ test.describe('Inspector source navigation evals on the real fixture hook', () =
     await expect.poll(() => inspected(app)).toEqual(['counter-host']);
 
     const reveal = panel.locator('inspector-view button[aria-keyshortcuts="Alt+E"]');
-    await expect(reveal).toHaveAttribute('title', 'Reveal in Elements (Alt+E)');
+    await expect(reveal).toHaveAttribute('title', 'Reveal the host element in the Elements panel (Alt+E)');
     await reveal.click();
     await expect.poll(() => inspected(app)).toEqual(['counter-host', 'counter-host']);
 
     const open = panel.locator('inspector-view button[aria-keyshortcuts="Alt+O"]');
-    await expect(open).toHaveAttribute('title', 'Open in Sources (Alt+O)');
+    await expect(open).toHaveAttribute('title', 'Open the component class in Sources (Alt+O)');
     await panel.keyboard.press('Alt+KeyO');
     await expect.poll(() => inspected(app)).toEqual(['counter-host', 'counter-host', 'counter-type']);
     await expect(panel.locator('inspector-view .notice-error')).toHaveCount(0);

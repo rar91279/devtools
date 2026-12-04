@@ -243,10 +243,12 @@ describe('RouterTab view model', () => {
     await start();
     tab.navigateValue = '   ';
     expect(tab.canGo).toBe(false);
+    expect(tab.goTitle).toBe('Type a path to navigate to');
     await tab.go();
     expect(host.routerLoad).not.toHaveBeenCalled();
     tab.navigateValue = '  /users/2 ';
     expect(tab.canGo).toBe(true);
+    expect(tab.goTitle).toBe('Navigate the app to this path (Enter)');
     await tab.go();
     expect(host.routerLoad.mock.calls).toEqual([['/users/2']]);
     expect(tab.navigateValue).toBe('  /users/2 ');
@@ -772,7 +774,7 @@ describe('RouterTab Config and Hooks', () => {
     expect(region('Hooks')).toBeNull();
     const open = root.querySelector('button.open-source') as HTMLButtonElement;
     expect(open.getAttribute('aria-disabled')).toBe('true');
-    expect(open.title).toBe('Not available for Aurelia 1');
+    expect(open.title).toBe('Not supported in Aurelia 1');
     await stop(true);
   });
 

@@ -9,6 +9,7 @@
                     class="layer-chip services-chip"
                     aria-pressed="${chip.pressed}"
                     aria-label.bind="chip.label"
+                    title.bind="chip.title"
                     tabindex="${$index === chipFocus ? 0 : -1}"
                     focus.trigger="chipFocus = $index"
                     click.trigger="toggleFilter(chip.origin)"><span class="chip-long">${chip.label}</span><span class="chip-short" aria-hidden="true">${chip.short}</span></button>
@@ -16,7 +17,7 @@
           <span class="services-spacer"></span>
           <button type="button"
                   class="icon-btn"
-                  title="Refresh services"
+                  title="Reload registrations from the page"
                   aria-label="Refresh services"
                   click.trigger="refresh()">
             <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
@@ -66,7 +67,7 @@
                    click.trigger="selectService(row.name)">
                 <span class="timeline-title services-name">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
                 <span class="services-lifetime" aria-hidden="true">${row.lifetime}</span>
-                <span class="services-origin" aria-hidden="true" title.bind="row.registration.origin">${row.originBadge}</span>
+                <span class="services-origin" aria-hidden="true" title.bind="row.originTitle">${row.originBadge}</span>
                 <span class="services-marker ${row.registration.instantiated ? 'on' : ''}" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
               </div>
             </div>

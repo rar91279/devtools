@@ -123,7 +123,7 @@ When the snapshot status is `no-router`, the tab SHALL show the normal notice "N
 - **THEN** the text "No router registered" is visible, there is no `role=tree` and no `role=alert`
 
 ### Requirement: Unsupported state
-When the snapshot status is `unsupported` (`router-direct`), the tab SHALL show the notice "Not supported in this version". The tab SHALL stay visible. For a snapshot with `version: 1` (aurelia-router) the detail SHALL have no Hooks section, and Open in Sources SHALL be disabled with the title "Not available for Aurelia 1". An Aurelia 1 app without a router SHALL say "This app does not use aurelia-router. Configure it with configureRouter to inspect routes."
+When the snapshot status is `unsupported` (`router-direct`), the tab SHALL show the notice "Not supported in this version". The tab SHALL stay visible. For a snapshot with `version: 1` (aurelia-router) the detail SHALL have no Hooks section, and Open in Sources SHALL be disabled with the title "Not supported in Aurelia 1". An Aurelia 1 app without a router SHALL say "This app does not use aurelia-router. Configure it with configureRouter to inspect routes."
 
 #### Scenario: router-direct page
 - **WHEN** the host reports `status: 'unsupported'` (unit test with a fake host)
@@ -131,7 +131,7 @@ When the snapshot status is `unsupported` (`router-direct`), the tab SHALL show 
 
 #### Scenario: Aurelia 1 snapshot (unit)
 - **WHEN** the host returns a snapshot with `version: 1` and a route is selected
-- **THEN** there is no Hooks region and Open in Sources is `aria-disabled` with "Not available for Aurelia 1"
+- **THEN** there is no Hooks region and Open in Sources is `aria-disabled` with "Not supported in Aurelia 1"
 
 ### Requirement: Per-pane error with Retry
 When a snapshot call returns `{ error }`, the tab SHALL show an error notice with `role=alert` and a Retry button in the affected pane, and keep the last good header. Retry SHALL request the snapshot again.

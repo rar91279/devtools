@@ -236,6 +236,15 @@ export class StoreTab {
     return this.busy || !this.timeTravel;
   }
 
+  get resetTitle(): string {
+    return this.timeTravel ? 'Reset the page to the initial state (Shift+R)' : 'Time travel unavailable on this page';
+  }
+
+  get jumpTitle(): string {
+    if (!this.timeTravel) return 'Time travel unavailable on this page';
+    return this.stateNotKept ? 'The state after this action was not kept' : 'Set the page store to the state after this action (Enter)';
+  }
+
   get dimClass(): string {
     return this.pending || this.busy ? 'store-dim' : '';
   }

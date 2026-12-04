@@ -659,7 +659,7 @@ export class MessagingTab {
 
   get selectTitle(): string {
     if (this.rowReason) return this.rowReason;
-    return this.canSelectComponent ? 'Select component (Alt+C)' : 'This listener has no component';
+    return this.canSelectComponent ? "Select the listener's component in Components (Alt+C)" : 'This listener has no component';
   }
 
   get selectLabel(): string {
@@ -681,6 +681,10 @@ export class MessagingTab {
 
   get chipLabel(): string {
     return 'Show framework channels';
+  }
+
+  get chipTitle(): string {
+    return 'Include the messages and channels Aurelia itself publishes';
   }
 
   // Snapshot pulls

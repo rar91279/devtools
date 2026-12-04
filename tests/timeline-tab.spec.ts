@@ -179,6 +179,7 @@ describe('timeline-tab controls', () => {
     await settle();
     expect(chips(appHost)[0].textContent!.trim()).toBe('Events 42');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Event bus');
+    expect(chips(appHost)[1].title).toBe('Show or hide event aggregator messages');
     await tearDown();
   });
 

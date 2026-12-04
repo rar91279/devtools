@@ -142,10 +142,12 @@ describe('ComponentsTab update counts', () => {
 
   it('Clear counts clears the hook and the rows and announces it; disabled while all are 0', async () => {
     expect(tab.showClearCounts).toBe(true);
+    expect(tab.clearCountsTitle).toBe('No updates counted yet');
     expect(tab.clearCountsDisabled).toBe('true');
     push({ a2: 2 }, false);
     jest.advanceTimersByTime(COUNTS_FLUSH_MS);
     expect(tab.clearCountsDisabled).toBeNull();
+    expect(tab.clearCountsTitle).toBe('Reset the update count badges on every component');
     await tab.clearCounts();
     expect(debugHost.clearUpdateCounts).toHaveBeenCalledTimes(1);
     expect(counter()).toBeUndefined();
