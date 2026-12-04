@@ -898,5 +898,13 @@ you need are on and that the filter is empty.
 **Class names look like `t` or `e` in Services or Timeline.** Production
 bundles minify class names. Inspect a development build for readable names.
 
+**Open in Sources shows compiled code.** DevTools can only show your original
+file when the app ships source maps. Turn them on in the app's build: Vite
+`build: { sourcemap: true }`, webpack `devtool: 'source-map'`. Keep the
+DevTools setting "JavaScript source maps" on (Settings > Preferences >
+Sources). To edit the files on disk from Sources, also set up Automatic
+Workspace Folders (localhost only, Chrome 135 or later). Minified production
+builds without maps cannot be traced back to the original class.
+
 **Something else is wrong.** Right-click inside the panel or pane, choose
 **Inspect**, and check the console of that DevTools window for errors.

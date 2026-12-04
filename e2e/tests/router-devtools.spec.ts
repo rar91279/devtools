@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: Open in Sources runs inspect() through inspectedWindow.eval, and Ctrl+F
 // arrives as a trusted key event inside the extension panel.
@@ -27,7 +27,7 @@ test.describe('Router tab in real DevTools', () => {
     await context.close();
   });
 
-  test('Open in Sources on a route switches DevTools to Sources', async ({ baseURL }) => {
+  test('Open in Sources on a route opens user-detail.ts in Sources', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
@@ -39,6 +39,7 @@ test.describe('Router tab in real DevTools', () => {
 
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /user-detail.ts /);
     devtools.close();
     expect(await panel.eval<number>(`document.querySelectorAll('#panel-router [role="alert"]').length`)).toBe(0);
     panel.close();

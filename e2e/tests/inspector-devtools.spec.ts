@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Components inspector in real DevTools: selection goes through inspectedWindow.eval and getCustomElementInfo on the host.
 
@@ -43,6 +43,24 @@ test.describe('Components inspector in real DevTools', () => {
     await select(panel, 'user-card');
     await panel.eval('new Promise((r) => setTimeout(r, 500))');
     expect(await panel.eval<boolean>(HAS_ATTRIBUTES_SECTION)).toBe(false);
+    panel.close();
+  });
+
+  test('Open in Sources lands on the component class file through the source map', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+    await select(panel, 'user-card');
+    const open = `document.querySelector(${js(`${INSPECTOR} button[aria-label="Open component class in Sources panel"]`)})`;
+    await expect.poll(() => panel.eval<boolean>(`!!${open} && ${open}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
+    await panel.eval(`(${open}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /user-card\.ts /);
+    devtools.close();
     panel.close();
   });
 });

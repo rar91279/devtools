@@ -246,7 +246,7 @@ The detail toolbar SHALL offer Open in Sources for the route component (`aria-la
 
 #### Scenario: Sources opens in real DevTools
 - **WHEN** a route is selected in the Router tab of the real DevTools panel and the user activates Open in Sources (real DevTools over CDP, `store-devtools.spec.ts` pattern)
-- **THEN** the DevTools Sources panel becomes the selected panel
+- **THEN** the DevTools Sources panel becomes the selected panel and, with the fixture's source maps, shows `user-detail.ts`, never the bundle or `@aurelia/*`
 
 #### Scenario: Disabled for a lazy route that has not loaded
 - **WHEN** the user selects `reports` before visiting it

@@ -96,3 +96,19 @@ export async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1
   await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, code, key, windowsVirtualKeyCode: keyCode });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, code, key, windowsVirtualKeyCode: keyCode });
 }
+
+// The open file in Sources and the text of the line its cursor is on
+export const SOURCES_SELECTION = `(async () => {
+  const Sources = await import('./panels/sources/sources.js');
+  const view = Sources.SourcesPanel.SourcesPanel.instance().sourcesView();
+  const code = view.currentUISourceCode();
+  const editor = view.currentSourceFrame?.()?.textEditor;
+  const line = editor ? editor.state.doc.lineAt(editor.state.selection.main.head).text : '';
+  return (code ? code.url() : '') + ' ' + line;
+})()`;
+
+// Sources must show the app's own file through the source map, not the bundle or Aurelia's kernel
+export async function expectAppSource(devtools: Cdp, file: RegExp): Promise<void> {
+  await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(file);
+  expect(await devtools.eval<string>(SOURCES_SELECTION)).not.toMatch(/\/assets\/index-[\w-]+\.js|@aurelia|kernel/);
+}

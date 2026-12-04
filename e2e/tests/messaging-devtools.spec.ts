@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: snapshots go through inspectedWindow.eval, Open in Sources runs inspect(),
 // and router events reach the panel through the content-script relay.
@@ -34,22 +34,7 @@ async function selectFirstSubscriber(panel: Cdp, name: string): Promise<void> {
 
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
 const FILTER = `document.querySelector('#panel-messaging input[aria-label="Filter channels and signals"]')`;
-// The open file in Sources and the text of the line its cursor is on
-const SOURCES_SELECTION = `(async () => {
-  const Sources = await import('./panels/sources/sources.js');
-  const view = Sources.SourcesPanel.SourcesPanel.instance().sourcesView();
-  const code = view.currentUISourceCode();
-  const editor = view.currentSourceFrame?.()?.textEditor;
-  const line = editor ? editor.state.doc.lineAt(editor.state.selection.main.head).text : '';
-  return (code ? code.url() : '') + ' ' + line;
-})()`;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
-
-// Sources must show the subscriber's own file through the source map, not the bundle or Aurelia's kernel
-async function expectAppSource(devtools: Cdp, file: RegExp): Promise<void> {
-  await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(file);
-  expect(await devtools.eval<string>(SOURCES_SELECTION)).not.toMatch(/\/assets\/index-[\w-]+\.js|@aurelia|kernel/);
-}
 
 const countOf = (panel: Cdp, name: string) => panel.eval<string>(`${ROW(name)}?.getAttribute('aria-label') ?? ''`);
 

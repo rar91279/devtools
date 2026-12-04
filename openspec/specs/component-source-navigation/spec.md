@@ -35,6 +35,11 @@ The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open the comp
 - **WHEN** a Playwright test injects the hook on the fixture and evaluates `typeof hook.getComponentType(id)` for a fixture component
 - **THEN** the result is `"function"`
 
+#### Scenario: Lands on the original file (CDP e2e)
+- **GIVEN** the fixture ships source maps
+- **WHEN** Open in Sources is activated on `user-card` in the Components inspector of the real DevTools panel
+- **THEN** Sources shows `user-card.ts`, never the bundle or `@aurelia/*`
+
 ### Requirement: Navigation errors
 A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal or Open SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a message naming the action. The notice SHALL clear on the next selection.
 

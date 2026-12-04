@@ -251,13 +251,11 @@ lookup listed below is already gone.
   Reason: these depend on Chrome's own menu, search and Sources panel, which
   the e2e suites do not assert; `preventDefault` is not called for these keys
   (unit tested) and the switch to Sources is covered over CDP.
-- **Open in Sources does not check the file or line.** The real-DevTools tests
-  only assert that DevTools switches to Sources. Read the selected source
-  (URL and line) from the DevTools frontend over CDP and assert the
-  `UserDetail` class and the lifecycle method. This would also let the Alt+O
-  test prove the router's open, not the hidden Components inspector's.
-  Reason: needs a new CDP probe into the Sources panel; target selection and
-  the "hidden inspector is left alone" rule are unit tested.
+- ~~**Open in Sources does not check the file or line.**~~ Done (deferred
+  round 2): `expectAppSource` in `e2e/helpers/devtools-cdp.ts` asserts that
+  the Router tab's Open in Sources lands on `user-detail.ts` and the
+  Components inspector's on `user-card.ts`. The lifecycle-method line and the
+  Alt+O route are still only checked for the switch to Sources.
 
 ## reactivity-graph
 
