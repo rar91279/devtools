@@ -23,12 +23,17 @@
             <span class="clear-icon" aria-hidden="true">⊘</span>
             <span class="btn-text">Clear</span>
           </button>
-          <input type="search"
-                 class="search-input filter-input timeline-filter"
-                 placeholder="Filter"
-                 aria-label="Filter events"
-                 ref="filterInput"
-                 value.bind="filterText">
+          <span class="filter-field timeline-filter">
+            <input type="search"
+                   class="search-input filter-input"
+                   placeholder="Filter"
+                   aria-label="Filter events"
+                   aria-invalid="${matcher.invalid}"
+                   title.bind="filterTitle"
+                   ref="filterInput"
+                   value.bind="filterText">
+            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
+          </span>
           <span class="timeline-count">${countText}</span>
         </div>
         <div class="timeline-layers" role="toolbar" aria-label="Layers">

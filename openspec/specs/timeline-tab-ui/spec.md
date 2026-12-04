@@ -44,7 +44,7 @@ Toggling a layer chip SHALL send `configureTimeline` with the new `layers` and h
 - **THEN** the list shows "All layers are off." with a "Show all" button that turns all four back on
 
 ### Requirement: Text filter
-The filter SHALL hide the rows whose title, component name, target and channel do not contain the text (case-insensitive), after a 150 ms debounce. It SHALL NOT affect capture.
+The filter SHALL hide the rows whose title, component name, target and channel do not contain the text (case-insensitive), after a 150 ms debounce. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression instead. It SHALL NOT affect capture.
 
 #### Scenario: Filter hides non-matching rows
 - **GIVEN** rows titled `click` and `counter:changed`

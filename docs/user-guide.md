@@ -391,7 +391,11 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 | Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`. |
 
 - **Filter** filters events by title, component, target and channel. It only
-  changes what is shown, not what is recorded.
+  changes what is shown, not what is recorded. The `.*` button inside the
+  field (Use regular expression) reads the text as a case-insensitive regular
+  expression; an invalid one gets a red border and hides nothing. The button
+  is remembered per tab and is also in the Messaging and Services filters, but
+  not in Find component or Find route, which step through matches.
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
@@ -494,7 +498,8 @@ and 2).
   `all`, `factory` and `newInstanceOf` resolve without registering anything,
   so they are not listed.
 - The **App**, **Framework** and **Resources** chips filter by origin (only App
-  is on at first), and **Filter** filters services by name. Ctrl/Cmd+F focuses
+  is on at first), and **Filter** filters services by name (`.*` for a
+  regular expression, as in the Timeline). Ctrl/Cmd+F focuses
   the filter. The chips are remembered.
 - A singleton shows ○ until something resolves it and ● afterwards. The tab
   re-reads the selected container every 2 seconds while it is visible.
@@ -565,7 +570,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   tab is shown are there when you switch. The log keeps the last 500
   messages. **Pause** stops recording in the page, **Clear** empties the log,
   and a full page load starts a new log.
-- The Filter field matches channel names and payload previews. The Framework
+- The Filter field matches channel names and payload previews (`.*` for a
+  regular expression, as in the Timeline; Subscribers shares it). The Framework
   chip hides `au:` (router) and `i18n:` messages; it is shared with
   Subscribers and remembered.
 - Selecting a message shows its payload (objects in the same property list as

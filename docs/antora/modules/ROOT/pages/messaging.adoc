@@ -16,7 +16,7 @@ Each row shows the time, the channel (or `Name (class)` for a message class), a 
 * Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
 The log keeps the last 500 messages.
 *Pause* stops recording in the page, *Clear* empties the log, and a full page load starts a new log.
-* The *Filter* field matches channel names and payload previews.
+* The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
 The *Framework* chip hides `au:` (router) and `i18n:` messages; it is shared with Subscribers and remembered.
 * Selecting a message shows its payload (objects in the same property list as the Components tab) and *Delivered to*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON.

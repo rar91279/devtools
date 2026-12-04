@@ -316,8 +316,8 @@ lookup listed below is already gone.
 
 Deferred from [feedback-round-3.md](feedback-round-3.md).
 
-- **Regex toggle on filter fields** (F2). Scheduled: roadmap "Next: deferred
-  round 2", group 4 (Timeline, Messaging and Services only).
+- **Regex toggle on filter fields** (F2). Done: `.*` toggle in the Timeline,
+  Messaging and Services filters, remembered per tab.
 - **Switch DevTools to the Console after Log to console** (F3). Done: the
   Console drawer opens after a log (`2232962`).
 - **In-app redirect marker on navigation-end rows** (F4 remainder). Scheduled:

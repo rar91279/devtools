@@ -2,6 +2,7 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
@@ -109,6 +110,7 @@ export class MessagingTab {
   showFramework = readPref(PREF_MESSAGING_FRAMEWORK, parseBoolean, true);
   @observable filterText = '';
   filter = '';
+  regex = readPref(regexPrefKey('messaging'), parseBoolean, false);
   selectedId: string | null = null;
   selectedKey: { appIndex: number; group: MessagingGroup; name: string } | null = null;
   listeners: MessagingListeners | null = null;
@@ -302,10 +304,26 @@ export class MessagingTab {
   }
 
 
+  get messageMatcher(): TextMatcher {
+    return textMatcher(this.messageFilter, this.regex);
+  }
+
+  get channelMatcher(): TextMatcher {
+    return textMatcher(this.filter, this.regex);
+  }
+
+  get messageFilterTitle(): string {
+    return this.messageMatcher.invalid ? INVALID_REGEX : '';
+  }
+
+  get filterTitle(): string {
+    return this.channelMatcher.invalid ? INVALID_REGEX : '';
+  }
+
   get messageRows(): MessageRow[] {
-    const query = this.messageFilter.toLowerCase();
+    const matcher = this.messageMatcher;
     return this.messages
-      .filter((m) => (this.showFramework || !m.framework) && (!query || m.name.toLowerCase().includes(query) || m.preview.toLowerCase().includes(query)))
+      .filter((m) => (this.showFramework || !m.framework) && (matcher.test(m.name) || matcher.test(m.preview)))
       .map((m) => {
         const count = m.delivered.length;
         const label = displayName(m.name, m.group);
@@ -541,9 +559,9 @@ export class MessagingTab {
   }
 
   get noMatches(): boolean {
-    const query = this.filter.toLowerCase();
-    if (!query || !this.snapshot) return false;
-    return ![...this.entries.values()].some((entry) => entry.label.toLowerCase().includes(query) && (this.showFramework || !this.isFrameworkEntry(entry)));
+    const matcher = this.channelMatcher;
+    if (!this.filter || matcher.invalid || !this.snapshot) return false;
+    return ![...this.entries.values()].some((entry) => matcher.test(entry.label) && (this.showFramework || !this.isFrameworkEntry(entry)));
   }
 
   private isFrameworkEntry(entry: NameEntry): boolean {
@@ -903,6 +921,12 @@ export class MessagingTab {
   toggleFramework(): void {
     this.showFramework = !this.showFramework;
     writePref(PREF_MESSAGING_FRAMEWORK, String(this.showFramework));
+  }
+
+  toggleRegex(): void {
+    this.regex = !this.regex;
+    writePref(regexPrefKey('messaging'), String(this.regex));
+    this.applyFilter();
   }
 
   filterTextChanged(): void {

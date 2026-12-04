@@ -13,14 +13,19 @@
 
         <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view" hidden.bind="!messagesShown">
           <div class="pane-toolbar messaging-toolbar messaging-log-toolbar">
-            <input type="search"
-                   class="search-input filter-input messaging-filter"
-                   placeholder="Filter"
-                   aria-label="Filter messages"
-                   aria-keyshortcuts="Control+F Meta+F"
-                   ref="messageFilterInput"
-                   value.bind="messageFilterText"
-                   keydown.trigger="onMessageFilterKeydown($event)">
+            <span class="filter-field messaging-filter">
+              <input type="search"
+                     class="search-input filter-input"
+                     placeholder="Filter"
+                     aria-label="Filter messages"
+                     aria-keyshortcuts="Control+F Meta+F"
+                     aria-invalid="${messageMatcher.invalid}"
+                     title.bind="messageFilterTitle"
+                     ref="messageFilterInput"
+                     value.bind="messageFilterText"
+                     keydown.trigger="onMessageFilterKeydown($event)">
+              <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
+            </span>
             <button type="button"
                     class="layer-chip messaging-chip"
                     aria-pressed="${showFramework}"
@@ -67,14 +72,19 @@
 
         <div id="panel-subscribers" role="tabpanel" aria-labelledby="tab-subscribers" class="messaging-view" hidden.bind="!subscribersShown">
           <div class="pane-toolbar messaging-toolbar">
-            <input type="search"
-                   class="search-input filter-input messaging-filter"
-                   placeholder="Filter"
-                   aria-label="Filter channels and signals"
-                   aria-keyshortcuts="Control+F Meta+F"
-                   ref="filterInput"
-                   value.bind="filterText"
-                   keydown.trigger="onFilterKeydown($event)">
+            <span class="filter-field messaging-filter">
+              <input type="search"
+                     class="search-input filter-input"
+                     placeholder="Filter"
+                     aria-label="Filter channels and signals"
+                     aria-keyshortcuts="Control+F Meta+F"
+                     aria-invalid="${channelMatcher.invalid}"
+                     title.bind="filterTitle"
+                     ref="filterInput"
+                     value.bind="filterText"
+                     keydown.trigger="onFilterKeydown($event)">
+              <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
+            </span>
             <button type="button"
                     class="layer-chip messaging-chip"
                     aria-pressed="${showFramework}"
@@ -103,6 +113,7 @@
                        nodes.bind="treeItems"
                        selected-id.bind="selectedId"
                        filter.bind="filter"
+                       regex.bind="regex"
                        label="Channels and signals"
                        busy.bind="busy"
                        on-select.bind="onSelect"

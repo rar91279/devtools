@@ -112,7 +112,7 @@ A "Show framework channels" chip (`aria-pressed`, pressed by default, remembered
 - **THEN** no `au:router:*` row is in the tree, and pressing it again brings the group back
 
 ### Requirement: Name filter
-A filter box SHALL narrow the tree to names containing the text, case-insensitive, including names in the framework group; Escape SHALL clear it, a second Escape SHALL move focus to the tree, and no match SHALL show "No channels or signals match "<text>"."
+A filter box SHALL narrow the tree to names containing the text, case-insensitive, including names in the framework group; Escape SHALL clear it, a second Escape SHALL move focus to the tree, and no match SHALL show "No channels or signals match "<text>"." With the `.*` toggle on (see ui-theme "Filter regular expression toggle", shared with the Messages filter) names SHALL be matched by regular expression; an invalid pattern SHALL hide nothing and show no no-match line.
 
 #### Scenario: Filter narrows (panel e2e)
 - **WHEN** the user types `refresh` in the filter

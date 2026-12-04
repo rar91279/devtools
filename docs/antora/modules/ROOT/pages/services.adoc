@@ -20,7 +20,7 @@ An interface created without a name (such as Aurelia's own `IModuleLoader`) is n
 == Filtering
 
 * The *App*, *Framework* and *Resources* chips filter by origin (only App is on at first).
-* *Filter* filters services by name.
+* *Filter* filters services by name (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]).
 kbd:[Ctrl+F] (kbd:[Cmd+F]) focuses the filter.
 * The chips are remembered.
 

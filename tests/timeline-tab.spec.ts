@@ -269,6 +269,39 @@ describe('timeline-tab list', () => {
     await tearDown();
   });
 
+  it('filters by regular expression with the .* toggle, keeps all rows for an invalid pattern and remembers the toggle', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    shell.push(
+      row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined }),
+      row({ layer: 'event-bus', title: 'wizard:step', componentId: undefined, componentName: undefined }),
+      row({ layer: 'event-bus', title: 'user:login', componentId: undefined, componentName: undefined })
+    );
+    await settle();
+    const toggle = byLabel(appHost, 'Use regular expression');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    jest.useFakeTimers();
+    tab.filterText = 'counter|wizard';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    await settle();
+    expect(options(appHost)).toHaveLength(0);
+    toggle.click();
+    await settle();
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('au-devtools.filter-regex.timeline')).toBe('true');
+    expect(options(appHost)).toHaveLength(2);
+    tab.filterText = 'counter(';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    await settle();
+    const input = q(appHost, '.timeline-filter input')!;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('title')).toBe('Invalid regular expression');
+    expect(options(appHost)).toHaveLength(3);
+    await tearDown();
+    const again = await render();
+    expect(byLabel(again.appHost, 'Use regular expression').getAttribute('aria-pressed')).toBe('true');
+    await again.tearDown();
+  });
+
   it('names options "time, Layer, title, component" with a text tag', async () => {
     const { appHost, shell, tearDown } = await render();
     shell.push(row(), row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined }));

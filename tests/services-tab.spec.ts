@@ -190,6 +190,21 @@ describe('ServicesTab view model', () => {
     expect(tab.query).toBe('');
   });
 
+  it('filters by a regular expression with the toggle, keeps all rows for an invalid one and remembers the toggle', async () => {
+    await start();
+    tab.toggleRegex();
+    expect(localStorage.getItem('au-devtools.filter-regex.services')).toBe('true');
+    tab.filterText = '^api|^AUTH';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Api', 'Client'], ['', 'Auth', 'Service']]);
+    tab.filterText = 'Api(';
+    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    expect(tab.filterTitle).toBe('Invalid regular expression');
+    expect(tab.visibleRegistrations).toHaveLength(3);
+    create();
+    expect(tab.regex).toBe(true);
+  });
+
   it('shows the Registration properties and the state note per lifetime', async () => {
     await start();
     tab.selectService('AuthService');

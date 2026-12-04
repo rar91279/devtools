@@ -200,6 +200,31 @@ test.describe('Timeline tab', () => {
     await panel.close();
   });
 
+  test('the .* toggle filters by regular expression and an invalid pattern hides nothing', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    const options = tab.getByRole('option');
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await clickIncrement(app);
+    await expect(tab.getByRole('option', { name: /Event bus, counter:changed/ })).toHaveCount(1);
+    const total = await options.count();
+
+    const filter = tab.getByRole('searchbox', { name: 'Filter events' });
+    const toggle = tab.getByRole('button', { name: 'Use regular expression' });
+    await filter.fill('^click$|changed');
+    await expect(options).toHaveCount(0);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(options).toHaveCount(2);
+    await filter.fill('click(');
+    await expect(filter).toHaveAttribute('aria-invalid', 'true');
+    await expect(filter).toHaveAttribute('title', 'Invalid regular expression');
+    await expect(options).toHaveCount(total);
+    expect(await panel.evaluate(() => localStorage.getItem('au-devtools.filter-regex.timeline'))).toBe('true');
+    await app.close();
+    await panel.close();
+  });
+
   test('AC4: the panel caps its list and shows the dropped banner', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await panel.evaluate(() => (window as any).__vm.applySetting('bufferSize', 50));

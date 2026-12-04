@@ -46,6 +46,8 @@ On Aurelia 2, an in-app navigation that a redirect route moved ends with `naviga
 == Working with rows
 
 * *Filter* filters events by title, component, target and channel.
+The `.*` button inside the field (Use regular expression) reads the text as a case-insensitive regular expression; an invalid one gets a red border and hides nothing.
+The button is remembered per tab and is also in the Messaging and Services filters, but not in Find component or Find route, which step through matches.
 It only changes what is shown, not what is recorded.
 * Select a row to see its *Event*, *Payload* and *Component* sections.
 The component link (or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].

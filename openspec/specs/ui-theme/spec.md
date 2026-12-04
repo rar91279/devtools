@@ -66,3 +66,15 @@ The search and filter inputs of the Components tab, Timeline, Router (Find route
 #### Scenario: Six fields share the style
 - **WHEN** the templates are read in a unit test
 - **THEN** each of the six inputs has class `filter-input`, its placeholder as above and a specific `aria-label`
+
+### Requirement: Filter regular expression toggle
+The Filter fields of the Timeline, Messaging (Messages and Subscribers) and Services SHALL have a `.*` button inside the field with `aria-label` and title "Use regular expression" and `aria-pressed`. When pressed, the text SHALL be read as a case-insensitive regular expression (each line of a multi-line text is anchored on its own); otherwise it SHALL match as a case-insensitive substring. An invalid pattern SHALL set `aria-invalid="true"` on the input, show the `--danger` border with the title "Invalid regular expression" and hide no rows. The state SHALL be remembered per tab in `localStorage` under `au-devtools.filter-regex.<tab>` (`timeline`, `messaging`, `services`); both Messaging fields share it. Find component and Find route SHALL NOT have the toggle, because Enter steps through their matches. All filters SHALL use one shared matcher (`src/sidebar/text-match.ts`).
+
+#### Scenario: Pattern keeps both channels
+- **GIVEN** channels `refresh`, `user:saved` and others in Messaging › Subscribers
+- **WHEN** the toggle is pressed and `refresh|user:saved` is entered
+- **THEN** both rows stay visible and `au-devtools.filter-regex.messaging` is `true`
+
+#### Scenario: Invalid pattern hides nothing
+- **WHEN** the toggle is on and `click(` is entered in the Timeline filter
+- **THEN** the input has `aria-invalid="true"` and the title "Invalid regular expression", and every recorded row stays visible

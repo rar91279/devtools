@@ -2,7 +2,8 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { toProperties } from '../../sidebar/format';
-import { readPref, writePref } from '../../sidebar/preferences';
+import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import {
   ConsoleLogTarget,
@@ -107,6 +108,7 @@ export class ServicesTab {
   filters: ServiceFilters = readPref(PREF_SERVICES_FILTERS, parseFilters, DEFAULT_FILTERS);
   @observable filterText = '';
   query = '';
+  regex = readPref(regexPrefKey('services'), parseBoolean, false);
   loadingShown = false;
   busy = false;
   chipFocus = 0;
@@ -213,8 +215,16 @@ export class ServicesTab {
     return `Registrations in ${this.containerLabel}`;
   }
 
+  get matcher(): TextMatcher {
+    return textMatcher(this.query, this.regex);
+  }
+
+  get filterTitle(): string {
+    return this.matcher.invalid ? INVALID_REGEX : '';
+  }
+
   private matches(registration: ServiceRegistration): boolean {
-    return this.filters[registration.origin] && (!this.query || registration.name.toLowerCase().includes(this.query));
+    return this.filters[registration.origin] && this.matcher.test(registration.name);
   }
 
   private countFor(container: ServiceContainerInfo): number {
@@ -238,13 +248,13 @@ export class ServicesTab {
   }
 
   get visibleRegistrations(): ServiceRow[] {
-    const query = this.query;
+    const matcher = this.matcher;
     return this.registrations
       .filter((r) => this.matches(r))
       .sort(byGroupThenName)
       .map((registration) => {
         const name = registration.name;
-        const at = query ? name.toLowerCase().indexOf(query) : -1;
+        const hit = matcher.find(name);
         const state = stateWord(registration);
         const lifetime = lifetimeLabel(registration);
         return {
@@ -258,9 +268,9 @@ export class ServicesTab {
           markerTitle: state ?? '',
           originBadge: ORIGIN_WORDS[registration.origin].badge,
           originTitle: ORIGIN_WORDS[registration.origin].title,
-          matchBefore: at >= 0 ? name.slice(0, at) : name,
-          match: at >= 0 ? name.slice(at, at + query.length) : '',
-          matchAfter: at >= 0 ? name.slice(at + query.length) : '',
+          matchBefore: hit ? name.slice(0, hit.at) : name,
+          match: hit ? name.slice(hit.at, hit.at + hit.length) : '',
+          matchAfter: hit ? name.slice(hit.at + hit.length) : '',
         };
       });
   }
@@ -282,7 +292,7 @@ export class ServicesTab {
   }
 
   get showFrameworkButton(): boolean {
-    return !!this.emptyMessage && !this.filters.framework && this.registrations.some((r) => r.origin === 'framework' && (!this.query || r.name.toLowerCase().includes(this.query)));
+    return !!this.emptyMessage && !this.filters.framework && this.registrations.some((r) => r.origin === 'framework' && this.matcher.test(r.name));
   }
 
   get tabStopName(): string | null {
@@ -470,11 +480,16 @@ export class ServicesTab {
     if (!this.filters.framework) this.toggleFilter('framework');
   }
 
+  toggleRegex(): void {
+    this.regex = !this.regex;
+    writePref(regexPrefKey('services'), String(this.regex));
+  }
+
   filterTextChanged(): void {
     if (this.filterTimer) clearTimeout(this.filterTimer);
     this.filterTimer = setTimeout(() => {
       this.filterTimer = null;
-      this.query = this.filterText.trim().toLowerCase();
+      this.query = this.filterText.trim();
       if (this.query) this.announcer.announceThrottled(`${this.visibleRegistrations.length} services match`);
     }, FILTER_DEBOUNCE_MS);
   }

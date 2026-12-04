@@ -59,7 +59,7 @@ The tab SHALL offer toggle buttons App (default pressed), Framework and Resource
 - **THEN** the list shows "All categories are filtered out. Turn on App, Framework or Resources."
 
 ### Requirement: Text filter
-A search input named "Filter services" SHALL filter rows by case-insensitive substring of name or string key, combined with the categories by AND, update tree counts and the "N of M" header, and clear on Escape.
+A search input named "Filter services" SHALL filter rows by case-insensitive substring of name or string key, combined with the categories by AND, update tree counts and the "N of M" header, and clear on Escape. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression.
 
 #### Scenario: Filter by name
 - **WHEN** the user types "auth"

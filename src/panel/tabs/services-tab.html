@@ -26,14 +26,19 @@
           </button>
         </div>
         <div class="pane-toolbar">
-          <input type="search"
-                 class="search-input filter-input services-filter"
-                 placeholder="Filter"
-                 aria-label="Filter services"
-                 aria-controls="services-list"
-                 ref="filterInput"
-                 value.bind="filterText"
-                 keydown.trigger="onFilterKeydown($event)">
+          <span class="filter-field services-filter">
+            <input type="search"
+                   class="search-input filter-input"
+                   placeholder="Filter"
+                   aria-label="Filter services"
+                   aria-controls="services-list"
+                   aria-invalid="${matcher.invalid}"
+                   title.bind="filterTitle"
+                   ref="filterInput"
+                   value.bind="filterText"
+                   keydown.trigger="onFilterKeydown($event)">
+            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
+          </span>
         </div>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services...</div>
 

@@ -216,6 +216,28 @@ describe('MessagingTab rendered: tree and states', () => {
     await stop(true);
   });
 
+  it('narrows channels by a regular expression with the .* toggle and keeps all rows for an invalid one', async () => {
+    const { root, vm, row, click, stop } = await render();
+    vm.subTab = 'subscribers';
+    await settle();
+    const toggle = root.querySelector<HTMLElement>('#panel-subscribers button[aria-label="Use regular expression"]')!;
+    await click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('au-devtools.filter-regex.messaging')).toBe('true');
+    vm.filterText = 'refresh|user:saved';
+    vm.applyFilter();
+    await settle();
+    expect(row('refresh').hidden).toBe(false);
+    expect(row('user:saved').hidden).toBe(false);
+    vm.filterText = 'user(';
+    vm.applyFilter();
+    await settle();
+    expect(root.querySelector('#panel-subscribers input')!.getAttribute('title')).toBe('Invalid regular expression');
+    expect(root.textContent).not.toContain('No channels or signals match');
+    expect(row('refresh').hidden).toBe(false);
+    await stop(true);
+  });
+
   it('shows each empty group line, and no signaler is not an error', async () => {
     const { root, stop } = await render(makeHost(snap(app({ channels: [], types: [], signals: null }))));
     expect(root.textContent).toContain('No channels. Nothing has called ea.subscribe yet.');
@@ -744,6 +766,21 @@ describe('MessagingTab messages', () => {
     expect(messages()[0].querySelector('.messaging-delivered')!.getAttribute('title')).toBe('Published with no subscribers');
     expect(messages()[1].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('2');
     expect(root.querySelector('.messaging-message-count')!.textContent).toBe('2 messages');
+    await stop(true);
+  });
+
+  it('filters messages by a regular expression when the toggle is on', async () => {
+    localStorage.setItem('au-devtools.filter-regex.messaging', 'true');
+    const host = withLog([entry(1, 'counter:changed'), entry(2, 'wizard:step'), entry(3, 'user:saved')]);
+    const { root, vm, messages, stop } = await render(host);
+    expect(root.querySelector('#panel-messages button[aria-label="Use regular expression"]')!.getAttribute('aria-pressed')).toBe('true');
+    vm.messageFilterText = 'counter|wizard';
+    await settle();
+    expect(messages().map(nameOf)).toEqual(['wizard:step', 'counter:changed']);
+    vm.messageFilterText = '[';
+    await settle();
+    expect(root.querySelector('#panel-messages input')!.getAttribute('aria-invalid')).toBe('true');
+    expect(messages()).toHaveLength(3);
     await stop(true);
   });
 

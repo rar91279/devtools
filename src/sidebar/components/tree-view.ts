@@ -1,4 +1,5 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
+import { textMatcher, TextMatcher } from '../text-match';
 
 export interface TreeBadge {
   text: string;
@@ -9,7 +10,7 @@ export interface TreeBadge {
   title?: string;
 }
 
-const searchable = (badges: TreeBadge[], query: string) => badges.some((b) => !b.count && (b.word.includes(query) || b.text.includes(query)));
+const searchable = (badges: TreeBadge[], matcher: TextMatcher) => badges.some((b) => !b.count && (matcher.test(b.word) || matcher.test(b.text)));
 
 export interface TreeItem {
   id: string;
@@ -70,6 +71,7 @@ export class TreeView {
   @bindable nodes: TreeItem[] = [];
   @bindable selectedId: string | null = null;
   @bindable filter = '';
+  @bindable regex = false;
   @bindable label = 'Components';
   @bindable busy = false;
   /** row id -> `$auN`; kept out of badges so it is neither searchable nor stale between snapshots */
@@ -128,21 +130,22 @@ export class TreeView {
     return null;
   }
 
-  get query(): string {
-    return (this.filter ?? '').trim().toLowerCase();
+  get matcher(): TextMatcher | null {
+    const matcher = textMatcher(this.filter ?? '', this.regex);
+    return (this.filter ?? '').trim() && !matcher.invalid ? matcher : null;
   }
 
   get rows(): TreeRow[] {
-    const query = this.query;
+    const matcher = this.matcher;
     const rows: TreeRow[] = [];
     const visit = (items: TreeItem[], level: number, parentId: string | null): boolean => {
       let anyVisible = false;
       items.forEach((item, i) => {
         const badges = item.badges ?? [];
         const hasChildren = item.children.length > 0;
-        const at = query ? item.label.toLowerCase().indexOf(query) : -1;
-        const matches = !!query && (at >= 0 || searchable(badges, query));
-        const open = query ? true : !this.collapsed[item.id];
+        const hit = matcher?.find(item.label) ?? null;
+        const matches = !!matcher && (!!hit || searchable(badges, matcher));
+        const open = matcher ? true : !this.collapsed[item.id];
         const row: TreeRow = {
           id: item.id,
           label: item.label,
@@ -154,9 +157,9 @@ export class TreeView {
           hasChildren,
           expanded: hasChildren ? open : undefined,
           hidden: false,
-          matchBefore: at >= 0 ? item.label.slice(0, at) : item.label,
-          match: at >= 0 ? item.label.slice(at, at + query.length) : '',
-          matchAfter: at >= 0 ? item.label.slice(at + query.length) : '',
+          matchBefore: hit ? item.label.slice(0, hit.at) : item.label,
+          match: hit ? item.label.slice(hit.at, hit.at + hit.length) : '',
+          matchAfter: hit ? item.label.slice(hit.at + hit.length) : '',
           ariaLabel: [item.label, ...badges.map((b) => b.word)].filter(Boolean).join(', '),
           current: item.current,
           describedBy: item.describedBy,
@@ -167,7 +170,7 @@ export class TreeView {
         };
         rows.push(row);
         const childVisible = hasChildren && open ? visit(item.children, level + 1, item.id) : false;
-        row.hidden = !!query && !matches && !childVisible;
+        row.hidden = !!matcher && !matches && !childVisible;
         anyVisible ||= !row.hidden;
       });
       return anyVisible;
@@ -181,8 +184,8 @@ export class TreeView {
   }
 
   get matchIds(): string[] {
-    const query = this.query;
-    return query ? this.rows.filter((row) => !row.hidden && (row.match || searchable(row.badges, query))).map((row) => row.id) : [];
+    const matcher = this.matcher;
+    return matcher ? this.rows.filter((row) => !row.hidden && (row.match || searchable(row.badges, matcher))).map((row) => row.id) : [];
   }
 
   get matchCount(): number {
@@ -261,7 +264,7 @@ export class TreeView {
         else if (row.hasChildren) target = visible[at + 1]?.id;
         break;
       case 'ArrowLeft':
-        if (row.hasChildren && row.expanded && !this.query) this.collapsed[row.id] = true;
+        if (row.hasChildren && row.expanded && !this.matcher) this.collapsed[row.id] = true;
         else target = row.parentId;
         break;
       case 'Home':

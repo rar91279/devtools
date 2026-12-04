@@ -2,7 +2,8 @@ import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
-import { PREF_TIMELINE_LAYERS, readPref, writePref } from '../../sidebar/preferences';
+import { PREF_TIMELINE_LAYERS, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-popover';
 import { HookCallError, Property, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -100,6 +101,7 @@ export class TimelineTab {
   dropped = 0;
   @observable filterText = '';
   filter = '';
+  regex = readPref(regexPrefKey('timeline'), parseBoolean, false);
   selected: TimelineItem | null = null;
   selectedDropped = false;
   focusId: string | null = null;
@@ -171,9 +173,17 @@ export class TimelineTab {
     }));
   }
 
+  get matcher(): TextMatcher {
+    return textMatcher(this.filter, this.regex);
+  }
+
+  get filterTitle(): string {
+    return this.matcher.invalid ? INVALID_REGEX : '';
+  }
+
   get visibleItems(): TimelineItem[] {
-    const text = this.filter.toLowerCase();
-    return this.items.filter((item) => this.layerOn[item.row.layer] && (!text || item.search.includes(text)));
+    const matcher = this.matcher;
+    return this.items.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search));
   }
 
   get countText(): string {
@@ -459,6 +469,11 @@ export class TimelineTab {
       this.filterTimer = null;
       this.filter = this.filterText.trim();
     }, FILTER_DEBOUNCE_MS);
+  }
+
+  toggleRegex(): void {
+    this.regex = !this.regex;
+    writePref(regexPrefKey('timeline'), String(this.regex));
   }
 
   clearFilter(): void {
