@@ -104,6 +104,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(ROW_ID('counter')), { timeout: 10000 }).toBeTruthy();
     const counterId = await panel.eval<string>(ROW_ID('counter'));
     await panel.eval(`(document.getElementById('tree-${counterId}').querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('counter');
     const devtools = await frontend(port);
     expect(JSON.parse(await devtools.eval<string>(DRAWER)).visible).toBe(false);
 
