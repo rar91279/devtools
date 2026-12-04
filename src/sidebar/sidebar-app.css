@@ -1419,6 +1419,8 @@ settings-popover {
   gap: 4px;
   width: 220px;
   max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   padding: 8px 10px;
   background: var(--bg);
   border: 1px solid var(--divider);
@@ -1475,6 +1477,10 @@ settings-popover {
 .setting-field select {
   min-width: 0;
   font: inherit;
+}
+
+.setting-field ~ .setting-hint {
+  padding-left: 0;
 }
 
 .setting-field input[aria-invalid="true"] {

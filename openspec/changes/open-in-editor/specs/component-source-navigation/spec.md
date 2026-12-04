@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Open in editor action
-Every place that offers Open in Sources (inspector `⋯` menu, Router route detail, Messaging subscriber rows, Timeline error detail) SHALL also offer "Open in editor" with the same availability rules. Without a project root the action SHALL stay focusable with `aria-disabled="true"` and the title "Set a project root in Settings to open files in your editor.".
+Every place that offers Open in Sources (inspector `⋯` menu and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a project root the action SHALL stay focusable with `aria-disabled="true"` and the title "Set a project root in Settings to open files in your editor.".
 
 #### Scenario: No project root [unit]
 - **WHEN** the inspector menu opens with an empty project root
@@ -27,7 +27,7 @@ For a function target, the debug host SHALL take the function's source text from
 - **THEN** it returns the expected source, line and column
 
 ### Requirement: Fallback by component name
-When the function text is not found in any script, the debug host SHALL match the component's name (`user-card`) and class name (`UserCard`) against the basenames of the cached maps' sources and open the single match at line 1.
+When the function text is not found in any script, the debug host SHALL match the component's name (inspector components and Router route components) (`user-card`) and class name (`UserCard`) against the basenames of the cached maps' sources and open the single match at line 1.
 
 #### Scenario: Several matches [unit]
 - **WHEN** two sources are named `user-card.ts`

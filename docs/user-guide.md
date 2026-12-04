@@ -31,6 +31,7 @@ for what works on Aurelia 1 pages.
 - [Settings](#settings)
   - [Flash components on update](#flash-components-on-update)
   - [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
+  - [Open in editor](#open-in-editor)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Narrow layouts](#narrow-layouts)
 - [Opting out](#opting-out)
@@ -180,8 +181,10 @@ The inspector header shows the component name and kind, plus these actions:
 - **Scroll into view** (in the `⋯` menu) scrolls the page so the component
   is visible: its host element, or the first element a containerless
   component or template controller renders. Aurelia 1 and 2.
+- **Open in editor** (in the `⋯` menu) opens the component class in your
+  editor. See [Open in editor](#open-in-editor).
 - **More actions** (`⋯`) holds Reveal, Scroll into view, Open in Sources,
-  Copy and Log to console as a menu. In narrow layouts it replaces the
+  Open in editor, Copy and Log to console as a menu. In narrow layouts it replaces the
   separate buttons.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the
@@ -209,7 +212,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Custom attributes | Custom attributes on the element, with their bindables. |
-| Errors | The component's recorded errors, newest first, with time, message and **Open in Sources** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors. |
+| Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors. |
 | Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. |
 | Computed | Getters and setters, marked `get` and `set`. |
 | Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
@@ -473,8 +476,8 @@ runs into, even while the Timeline is not recording:
 The last 200 errors are kept. While the Timeline records the **Errors** layer,
 each one is also a red ERR row. Its Event section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
-when the message has one, **Open in Sources** for the first app frame of the
-stack, a **Docs** link only when the message itself contains one, and the
+when the message has one, **Open in Sources** and **Open in editor** for the
+first app frame of the stack, a **Docs** link only when the message itself contains one, and the
 stack. Errors of a component also give its tree row a red `!N` badge and its
 inspector an **Errors** section; errors without a component appear in the
 Timeline only.
@@ -558,7 +561,8 @@ state (Aurelia 1).
 - **Open in Sources** (Alt+O) opens the route's component class in Sources;
   the button on a hook row opens that hook. It is unavailable for a lazy
   route that has not loaded and for redirect routes. The tab never loads a
-  lazy route to read it.
+  lazy route to read it. **Open in editor** next to it opens the component
+  class in your editor (see [Open in editor](#open-in-editor)).
 - **Select in Components** (Alt+C) selects the route's component in the
   Components tab. It is disabled for routes that are not active.
 - **History** lists the navigations since the panel attached: time, id, kind
@@ -751,7 +755,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - **Open in Sources** (Alt+O) opens the subscriber's own function, also for
   `subscribeOnce`; for a bound function it opens the line that subscribed.
   When neither is possible the button is disabled and its tooltip says why,
-  instead of opening Aurelia's code. **Select component** (Alt+C) selects a
+  instead of opening Aurelia's code. **Open in editor** opens the same
+  function in your editor (see [Open in editor](#open-in-editor)). **Select component** (Alt+C) selects a
   signal listener's component in the Components tab, **Log to console**
   (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
   signal in the page. Double click or Alt+Enter on a listener runs Open in
@@ -884,6 +889,7 @@ stored per browser profile, and sync live between the panel and the pane.
 | Theme | Auto | Auto follows the DevTools theme, also when you change it in DevTools Settings > Appearance while DevTools is open. Light and Dark override it. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. See [Component tree](#component-tree). |
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
+| Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 Escape or a click outside closes the settings.
 
@@ -963,6 +969,39 @@ Notes:
 - If the page cannot be reached the checkbox reverts and shows "Could not reach
   the page: …".
 
+### Open in editor
+
+**Open in editor** opens the original source file in your editor at the right
+line. It sits next to every Open in Sources: the inspector's `⋯` menu and
+Errors rows, the Router route detail, Messaging subscribers and the Timeline
+event detail. Set it up once in the **Editor** group of the settings:
+
+| Field | Default | Effect |
+| --- | --- | --- |
+| Project root | empty | The project folder on disk, for example `C:\dev\my-app`. Open in editor stays unavailable until it is set. |
+| Open with | JetBrains IDEs | JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, or Custom URL. |
+| URL template | empty | Custom URL only. Placeholders `{path}` (absolute path), `{relativePath}` (relative to the project root), `{line}` and `{column}`. The template needs `{path}` or `{relativePath}`. |
+
+- **JetBrains IDEs** sends `http://localhost:63342/api/file/{path}:{line}:{column}`
+  to the IDE's built-in server. In the IDE, turn on Settings > Build,
+  Execution, Deployment > Debugger > "Allow unsigned requests", and keep the
+  project open.
+- **VS Code** opens `vscode://file/{path}:{line}:{column}`. Chrome may ask
+  once whether to open Visual Studio Code.
+- The extension finds the code in the page's scripts, follows the script's
+  source map and joins the original path with the project root, so the app
+  must ship source maps. If the code is in no script, a component is matched
+  by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
+- Files outside the project root are never opened ("The source file is
+  outside the project root.").
+- When the editor cannot be reached, the path is copied instead: "Copied
+  src/components/user-card.ts:12. Open it in your editor."
+- Other messages: "No source map for <file>. Ship source maps to open the
+  original file.", "Could not find this code in the page's scripts.",
+  "Several files match <name>: …" and "Unsupported source map (index map)".
+- Aurelia 1: Messaging subscribers and the Timeline. The inspector action is
+  not available, like Open in Sources.
+
 ## Keyboard shortcuts
 
 | Keys | Where | Action |
@@ -1039,6 +1078,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Containerless components are listed and marked `containerless`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan. |
 | Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
 | Open in Sources | Not available. |
+| Open in editor | Messaging subscribers and the Timeline; not in the inspector. |
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |
 | Show container | Not available. |
@@ -1126,6 +1166,12 @@ DevTools setting "JavaScript source maps" on (Settings > Preferences >
 Sources). To edit the files on disk from Sources, also set up Automatic
 Workspace Folders (localhost only, Chrome 135 or later). Minified production
 builds without maps cannot be traced back to the original class.
+
+**Open in editor says "Opened" but the editor shows nothing.** For JetBrains
+IDEs, turn on Settings > Build, Execution, Deployment > Debugger > "Allow
+unsigned requests" and open the project in the IDE. Check that the project
+root in the settings is the folder your source paths start from (the one with
+`src`).
 
 **Something else is wrong.** Right-click inside the panel or pane, choose
 **Inspect**, and check the console of that DevTools window for errors.

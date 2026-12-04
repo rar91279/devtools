@@ -40,6 +40,7 @@ For a route that has never rendered, `@lifecycleHooks` that its own component re
 Actions:
 
 * *Open in Sources* (kbd:[Alt+O]) opens the route's component class in Sources; the button on a hook row opens that hook.
+*Open in editor* next to it opens the component class in your editor (see xref:settings.adoc#editor[Open in editor]).
 It is unavailable for a lazy route that has not loaded and for redirect routes.
 The tab never loads a lazy route to read it.
 * *Select in Components* (kbd:[Alt+C]) selects the route's component in the xref:components.adoc[Components tab].

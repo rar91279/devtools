@@ -408,7 +408,10 @@ new extension dependency or the `chrome.debugger` permission.
     virtualising the Timeline, Store log and Messaging log.
 31. **`iframe-apps`** (round-2 later item). Med, M.
 32. **Child-container event aggregators** (round-2 later item). Low-med, M.
-33. **Open in editor** (`source-navigation` phase 2). Med, M-L.
+33. **Open in editor** (`source-navigation` phase 2). Med, M-L. Done in round 6
+    (`openspec/changes/open-in-editor`). Left: the `SourceMap:` header, index
+    maps, inline scripts, opening HTML views, a keyboard shortcut, and checking
+    in a headed Chrome that `vscode://` reaches the OS from the panel.
 34. **`profiler-tab`**, including flame graph, ranked chart and commit views.
     Med, L. Done in round 6 (`openspec/changes/profiler-tab`): frames, flame graph
     and ranked chart. Left: export/import and comparing profiles, recording

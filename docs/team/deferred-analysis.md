@@ -15,7 +15,7 @@ Update 2026-12-04: the user promoted six "later" items into roadmap "Next: round
 
 | Item | Value | Effort | Risk | Depends on | Decision | Reason |
 |---|---|---|---|---|---|---|
-| Open component in external editor | med | M-L | needs source maps; editor URL schemes differ | `source-navigation` phase 1 | later | Reopened as phase 2 of `source-navigation` (roadmap "Next: source navigation"); no longer rejected, but only after source maps are verified end to end. |
+| Open component in external editor - done in round 6 | med | M-L | needs source maps; editor URL schemes differ | `source-navigation` phase 1 | later | Reopened as phase 2 of `source-navigation` (roadmap "Next: source navigation"); no longer rejected, but only after source maps are verified end to end. |
 | Render/performance profiler (flame chart) | med | L | big UI, perf overhead | - | drop | `performance-track` puts the flame chart in Chrome's own Performance panel. What is left is `profiler-tab` below. |
 | Binding-update tracing | - | - | - | - | drop (done) | Shipped as `update-highlighting` (counts and flashes, no values). |
 | i18n / validation / dialog inspector tabs | low-med | M each | small audience, plugin APIs change | Plugin API v2 | done | Shipped in round 6 as built-in plugins (`plugin-api-v2`). |

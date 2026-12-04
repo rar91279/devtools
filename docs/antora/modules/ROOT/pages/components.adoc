@@ -57,7 +57,8 @@ For containerless components and template controllers it selects the first eleme
 See xref:console.adoc[].
 * *Scroll into view* (in the `⋯` menu) scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
 Aurelia 1 and 2.
-* *More actions* (`⋯`) holds Reveal, Scroll into view, Open in Sources, Copy and Log to console as a menu.
+* *Open in editor* (in the `⋯` menu) opens the component class in your editor. See xref:settings.adoc#editor[Open in editor].
+* *More actions* (`⋯`) holds Reveal, Scroll into view, Open in Sources, Open in editor, Copy and Log to console as a menu.
 In narrow layouts it replaces the separate buttons.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the header until you select another component.
@@ -91,7 +92,7 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 |Custom attributes on the element, with their bindables.
 
 |Errors
-|The component's recorded errors, newest first, with time, message and *Open in Sources* for the first app frame of the stack.
+|The component's recorded errors, newest first, with time, message, *Open in Sources* and *Open in editor* for the first app frame of the stack.
 *Clear errors* removes them.
 Shown only when there are errors.
 
