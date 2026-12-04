@@ -587,6 +587,8 @@ export class SidebarDebugHost {
     this.watchingComponentKey = options.componentKey;
 
     this.tryEventDrivenWatching(options.componentKey).then(success => {
+      // watchComponent may have stopped this fallback while the check was in flight
+      if (this.watchingComponentKey !== options.componentKey) return;
       if (success) {
         this.useEventDrivenWatching = true;
       } else {

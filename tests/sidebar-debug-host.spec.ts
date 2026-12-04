@@ -321,6 +321,17 @@ describe('SidebarDebugHost', () => {
       expect(host.propertyWatchInterval).toBeNull();
     });
 
+    it('does not start the poll when watching stopped before the event-driven check answered', async () => {
+      ChromeTest.setEvalToReturn([{ result: false }, { result: null }]);
+      host.startPropertyWatching({ componentKey: 'test-key', pollInterval: 500 });
+      host.stopPropertyWatching();
+
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(host.propertyWatchInterval).toBeNull();
+    });
+
     it('stopPropertyWatching clears watching state', async () => {
       ChromeTest.setEvalToReturn([
         { result: false },
