@@ -139,4 +139,36 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(panel.locator(`#tree-${second}`)).toHaveAttribute('aria-selected', 'true');
     await expect(searchBox).toBeFocused();
   });
+
+  test('the inspector filter narrows counter properties, keeps live values and resets on a new selection', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const ids = await idsByName(app);
+    await panel.locator(`#tree-${ids.counter[0]}`).click();
+    const filter = panel.getByRole('searchbox', { name: 'Filter properties' });
+    await expect(panel.locator('inspector-view .property-row', { hasText: /^\s*label/ })).toHaveCount(1);
+
+    await panel.locator('inspector-view .section-header').first().focus();
+    await panel.keyboard.press('Control+f');
+    await expect(filter).toBeFocused();
+    await panel.keyboard.type('val');
+    const bindables = panel.locator('inspector-view .section-header', { hasText: 'Bindables' });
+    await expect(bindables.locator('.section-count')).toHaveText('1 of 2');
+    await expect(panel.locator('inspector-view .property-row', { hasText: /^\s*label/ })).toHaveCount(0);
+    await expect(panel.locator('inspector-view .section-title', { hasText: 'Properties' })).toHaveCount(0);
+    await app.click('.increment-btn');
+    await expect(panel.locator('inspector-view .property-row', { hasText: /^\s*value/ }).locator('.property-value')).toHaveText('1');
+
+    await filter.fill('zzz');
+    await expect(panel.getByText('No properties match "zzz".')).toBeVisible();
+    await panel.getByRole('button', { name: 'Clear filter' }).click();
+    await expect(filter).toHaveValue('');
+    await filter.fill('val');
+    await filter.press('Escape');
+    await expect(filter).toHaveValue('');
+
+    await filter.fill('val');
+    await panel.locator(`#tree-${ids['user-card'][0]}`).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
+    await expect(filter).toHaveValue('');
+  });
 });

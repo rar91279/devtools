@@ -32,6 +32,25 @@ The inspector SHALL keep today's component sections (Bindables, Properties, Cont
 - **WHEN** any component is selected on either surface
 - **THEN** a section header with `data-section="reactivity"` and the text "Reactivity" exists inside `inspector-view`
 
+### Requirement: Property filter
+The inspector SHALL show a filter field above its sections on both surfaces (placeholder "Filter", `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed; only names are matched, not nested values. Those section headers SHALL show `n of m`, sections without a match SHALL be hidden, and the non-property sections (Lifecycle, Reactivity, Dependencies, Route, Slots, Template) SHALL be hidden while the filter is non-empty; Evaluate stays. With no match at all the inspector SHALL show `No properties match "<text>".` and a "Clear filter" button. Escape in the field SHALL clear it. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
+
+#### Scenario: Filter by name
+- **WHEN** a component has bindables `value` and `label` and property `count`, and the user types `val`
+- **THEN** only the `value` row is shown, the Bindables header shows `1 of 2` and the Properties section is hidden
+
+#### Scenario: No match
+- **WHEN** the user types `foo`
+- **THEN** `No properties match "foo".` is shown and "Clear filter" restores every row
+
+#### Scenario: Reset on a new selection
+- **WHEN** the filter is `val` and another component is selected
+- **THEN** the filter is empty
+
+#### Scenario: Panel on the fixture
+- **WHEN** the user selects `counter` in the panel, presses Ctrl+F inside the inspector and types `val`
+- **THEN** the field has focus, Bindables shows `1 of 2`, `label` is hidden and `value` keeps updating live
+
 ### Requirement: Timeline is not part of the inspector
 The inspector SHALL NOT render the per-component Timeline section; event timelines belong to the panel's Timeline tab.
 

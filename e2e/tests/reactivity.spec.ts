@@ -233,7 +233,7 @@ test.describe('Reactivity section placement, loading and open (panel, production
     await selectAndExpand(panel, 'user-card');
     const templateHeader = panel.locator('[data-section="template"]');
     const before = (await templateHeader.getAttribute('aria-expanded'))!;
-    const search = panel.locator('#panel-components .search-input');
+    const search = panel.locator('#panel-components .tree-search');
     await search.focus();
     await panel.keyboard.press('Alt+Enter');
     await panel.waitForTimeout(300);

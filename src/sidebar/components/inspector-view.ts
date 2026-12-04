@@ -124,6 +124,35 @@ const BINDING_MODE_CLASSES: Record<string, string> = {
 };
 
 
+interface FilteredSection<T> {
+  rows: T[];
+  count: string;
+  shown: boolean;
+}
+
+type Named = { name: string };
+
+export interface FilteredSections {
+  query: string;
+  none: boolean;
+  bindables: FilteredSection<Property>;
+  properties: FilteredSection<Property>;
+  context: FilteredSection<Property>;
+  controller: FilteredSection<Property>;
+  computed: FilteredSection<ComputedPropertyInfo>;
+  attributes: FilteredSection<IControllerInfo>;
+}
+
+function matching<T extends Named>(rows: T[] | undefined, query: string): T[] {
+  return (rows ?? []).filter((row) => row.name.toLowerCase().includes(query));
+}
+
+function section<T extends Named>(rows: T[] | undefined, query: string): FilteredSection<T> {
+  const all = rows ?? [];
+  const kept = query ? matching(all, query) : all;
+  return { rows: kept, count: query ? `${kept.length} of ${all.length}` : String(all.length), shown: kept.length > 0 };
+}
+
 export function componentKeyOf(info: IControllerInfo | null): string | null {
   if (!info) return null;
   return info.instanceId || info.key || info.name || null;
@@ -267,6 +296,10 @@ export class InspectorView {
   isExportCopied = false;
   isLogConfirmed = false;
 
+  propertyFilter = '';
+  filterInput: HTMLInputElement | null = null;
+  private filterOwnerKey: string | null = null;
+
   private readonly debugHost = resolve(IDebugHost);
   private readonly highlighter = resolve(IHighlightService);
   private readonly announcer = resolve(IAnnouncer);
@@ -290,6 +323,8 @@ export class InspectorView {
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
 
   componentChanged(): void {
+    if (this.componentKey !== this.filterOwnerKey) this.propertyFilter = '';
+    this.filterOwnerKey = this.componentKey;
     this.navError = null;
     this.isMoreOpen = false;
     this.clearReactivityTimer();
@@ -301,6 +336,7 @@ export class InspectorView {
   }
 
   binding(): void {
+    this.filterOwnerKey = this.componentKey;
     if (!this.component) return;
     this.loadEnhancedInfo();
     void this.loadReactivity();
@@ -533,26 +569,45 @@ export class InspectorView {
     this.expandedControllerIds = {};
   }
 
-  // Section visibility
+  // Property filter
 
-  get hasBindables(): boolean {
-    return (this.component?.bindables?.length ?? 0) > 0;
+  get filtered(): FilteredSections {
+    const query = this.propertyFilter.trim().toLowerCase();
+    const attributes = query
+      ? this.attributes.map((attr) => ({ ...attr, bindables: matching(attr.bindables, query) })).filter((attr) => attr.bindables.length)
+      : this.attributes;
+    const attributeTotal = this.attributes.reduce((total, attr) => total + (attr.bindables?.length ?? 0), 0);
+    const attributeKept = attributes.reduce((total, attr) => total + (attr.bindables?.length ?? 0), 0);
+    const computed = section(this.computedProperties, query);
+    const sections = {
+      bindables: section(this.component?.bindables, query),
+      properties: section(this.component?.properties, query),
+      context: section(this.component?.overrideContext, query),
+      controller: section(this.component?.controller?.properties, query),
+      computed: { ...computed, shown: query ? computed.shown : this.showComputed },
+      attributes: { rows: attributes, count: query ? `${attributeKept} of ${attributeTotal}` : String(this.attributes.length), shown: attributes.length > 0 },
+    };
+    return { ...sections, query, none: !!query && !Object.values(sections).some((s) => s.shown) };
   }
 
-  get hasProperties(): boolean {
-    return (this.component?.properties?.length ?? 0) > 0;
+  onFilterKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || !this.propertyFilter) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.clearFilter();
   }
 
-  get hasOverrideContext(): boolean {
-    return (this.component?.overrideContext?.length ?? 0) > 0;
+  clearFilter(): void {
+    this.propertyFilter = '';
+    this.filterInput?.focus();
   }
 
-  get hasController(): boolean {
-    return (this.component?.controller?.properties?.length ?? 0) > 0;
-  }
-
-  get hasCustomAttributes(): boolean {
-    return this.attributes.length > 0;
+  onInspectorKeydown(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.filterInput?.focus();
+    this.filterInput?.select();
   }
 
   // Watch and Break counts

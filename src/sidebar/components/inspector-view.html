@@ -1,7 +1,7 @@
 <template>
   <state-notice if.bind="!component" state="empty" message="Select a component in the tree or pick one on the page."></state-notice>
 
-  <div else class="inspector ${compact ? 'compact' : ''}" aria-busy.attr="busy">
+  <div else class="inspector ${compact ? 'compact' : ''}" aria-busy.attr="busy" keydown.trigger="onInspectorKeydown($event)">
     <div class="component-header" tabindex="-1">
       <div class="component-identity">
         <div class="component-title">
@@ -102,70 +102,87 @@
     </div>
     <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
 
-    <div class="sections" console-detached.trigger="onConsoleDetached()">
+    <div class="property-filter">
+      <input type="search"
+             class="search-input filter-input"
+             placeholder="Filter"
+             aria-label="Filter properties"
+             aria-keyshortcuts="Control+F Meta+F"
+             autocomplete="off"
+             spellcheck="false"
+             ref="filterInput"
+             value.bind="propertyFilter"
+             keydown.trigger="onFilterKeydown($event)">
+    </div>
+    <div if.bind="filtered.none" class="empty small no-property-match">
+      No properties match "${filtered.query}".
+      <button type="button" class="text-btn" click.trigger="clearFilter()">Clear filter</button>
+    </div>
+
+    <div class="sections ${filtered.query ? 'filtering' : ''}" console-detached.trigger="onConsoleDetached()">
       <p if.bind="liveNotice" class="live-notice">${liveNotice}</p>
-      <section if.bind="hasBindables" class="section">
+      <section if.bind="filtered.bindables.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.bindables}" click.trigger="toggleSection('bindables')">
           <span class="disclosure ${expandedSections.bindables ? 'open' : ''}"></span>
           <span class="section-title">Bindables</span>
           <span if.bind="bindablesWatched" class="watched-count" title="${bindablesWatched} watched"><span class="watched-long">${bindablesWatched} watched</span><span class="watched-short">${bindablesWatched} watch</span></span>
-          <span class="section-count">${component.bindables.length}</span>
+          <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="component.bindables" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.bindables.rows" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
-      <section if.bind="hasProperties" class="section">
+      <section if.bind="filtered.properties.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.properties}" click.trigger="toggleSection('properties')">
           <span class="disclosure ${expandedSections.properties ? 'open' : ''}"></span>
           <span class="section-title">Properties</span>
           <span if.bind="propertiesWatched" class="watched-count" title="${propertiesWatched} watched"><span class="watched-long">${propertiesWatched} watched</span><span class="watched-short">${propertiesWatched} watch</span></span>
-          <span class="section-count">${component.properties.length}</span>
+          <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="expandedSections.properties" class="section-body">
-          <property-list properties.bind="component.properties" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.properties.rows" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
-      <section if.bind="hasOverrideContext" class="section">
+      <section if.bind="filtered.context.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.context}" click.trigger="toggleSection('context')">
           <span class="disclosure ${expandedSections.context ? 'open' : ''}"></span>
           <span class="section-title">Repeat context</span>
-          <span class="section-count">${component.overrideContext.length}</span>
+          <span class="section-count">${filtered.context.count}</span>
         </button>
         <div if.bind="expandedSections.context" class="section-body">
-          <property-list properties.bind="component.overrideContext" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
+          <property-list properties.bind="filtered.context.rows" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
         </div>
       </section>
 
-      <section if.bind="hasController" class="section">
+      <section if.bind="filtered.controller.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.controller}" click.trigger="toggleSection('controller')">
           <span class="disclosure ${expandedSections.controller ? 'open' : ''}"></span>
           <span class="section-title">Controller</span>
-          <span class="section-count">${component.controller.properties.length}</span>
+          <span class="section-count">${filtered.controller.count}</span>
         </button>
         <div if.bind="expandedSections.controller" class="section-body">
-          <property-list properties.bind="component.controller.properties" copyable.bind="false"></property-list>
+          <property-list properties.bind="filtered.controller.rows" copyable.bind="false"></property-list>
         </div>
       </section>
 
-      <section if.bind="hasCustomAttributes" class="section">
+      <section if.bind="filtered.attributes.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.attributes}" click.trigger="toggleSection('attributes')">
           <span class="disclosure ${expandedSections.attributes ? 'open' : ''}"></span>
           <span class="section-title">Custom attributes</span>
           <span if.bind="attributesWatched" class="watched-count" title="${attributesWatched} watched"><span class="watched-long">${attributesWatched} watched</span><span class="watched-short">${attributesWatched} watch</span></span>
-          <span class="section-count">${attributes.length}</span>
+          <span class="section-count">${filtered.attributes.count}</span>
         </button>
         <div if.bind="expandedSections.attributes" class="section-body">
-          <div repeat.for="attr of attributes" class="attribute-group">
+          <div repeat.for="attr of filtered.attributes.rows" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
             <property-list properties.bind="attr.bindables" owner.bind="attr" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
           </div>
         </div>
       </section>
 
-      <section if.bind="showLifecycle" class="section">
+      <section if.bind="showLifecycle" class="section extra">
         <button type="button" class="section-header" data-section="lifecycle" aria-expanded="${expandedSections.lifecycle}" click.trigger="toggleSection('lifecycle')">
           <span class="disclosure ${expandedSections.lifecycle ? 'open' : ''}"></span>
           <span class="section-title">Lifecycle hooks</span>
@@ -181,15 +198,15 @@
         </div>
       </section>
 
-      <section if.bind="showComputed" class="section">
+      <section if.bind="filtered.computed.shown" class="section">
         <button type="button" class="section-header" data-section="computed" aria-expanded="${expandedSections.computed}" click.trigger="toggleSection('computed')">
           <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
           <span class="section-title">Computed</span>
-          <span class="section-count">${computedProperties.length}</span>
+          <span class="section-count">${filtered.computed.count}</span>
         </button>
         <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
         <div if.bind="expandedSections.computed" class="section-body">
-          <div repeat.for="computed of computedProperties" class="computed-row">
+          <div repeat.for="computed of filtered.computed.rows" class="computed-row">
             <span class="property-name">${computed.name}</span>
             <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
             <button if.bind="canLog"
@@ -207,7 +224,7 @@
         </div>
       </section>
 
-      <section if.bind="showReactivity" class="section reactivity">
+      <section if.bind="showReactivity" class="section extra reactivity">
         <button type="button" class="section-header" data-section="reactivity" title="Dependencies as of the last evaluation" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
           <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
           <span class="section-title">Reactivity</span>
@@ -229,7 +246,7 @@
         </div>
       </section>
 
-      <section if.bind="showDISection" class="section">
+      <section if.bind="showDISection" class="section extra">
         <button type="button" class="section-header" data-section="dependencies" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
           <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
           <span class="section-title">${diSectionTitle}</span>
@@ -301,7 +318,7 @@
         </div>
       </section>
 
-      <section if.bind="showRoute" class="section">
+      <section if.bind="showRoute" class="section extra">
         <button type="button" class="section-header" data-section="route" aria-expanded="${expandedSections.route}" click.trigger="toggleSection('route')">
           <span class="disclosure ${expandedSections.route ? 'open' : ''}"></span>
           <span class="section-title">Route</span>
@@ -317,7 +334,7 @@
         </div>
       </section>
 
-      <section if.bind="showSlots" class="section">
+      <section if.bind="showSlots" class="section extra">
         <button type="button" class="section-header" data-section="slots" aria-expanded="${expandedSections.slots}" click.trigger="toggleSection('slots')">
           <span class="disclosure ${expandedSections.slots ? 'open' : ''}"></span>
           <span class="section-title">Slots</span>
@@ -333,7 +350,7 @@
         </div>
       </section>
 
-      <section if.bind="showTemplate" class="section">
+      <section if.bind="showTemplate" class="section extra">
         <button type="button" class="section-header" data-section="template" aria-expanded="${expandedSections.template}" click.trigger="toggleSection('template')">
           <span class="disclosure ${expandedSections.template ? 'open' : ''}"></span>
           <span class="section-title">Template</span>

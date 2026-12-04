@@ -53,6 +53,12 @@ If Reveal or Open fails, a short error appears under the header until you select
 The sections below the header appear when the component has data for them.
 Each can be collapsed, and the open or closed state is shared by both surfaces.
 
+*Filter* above the sections narrows the property rows by name (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed.
+Section headers then show `n of m` and sections without a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots and Template are hidden too until the filter is empty; Evaluate stays.
+Only names are searched, not values inside collapsed objects.
+kbd:[Ctrl+F] or kbd:[Cmd+F] focuses the filter while focus is in the inspector (in the tree it still focuses *Find component*), kbd:[Esc] clears it, and it resets when you select another component.
+When nothing matches, `No properties match "foo".` and a *Clear filter* button appear.
+
 [cols="1,3"]
 |===
 |Section |Contents

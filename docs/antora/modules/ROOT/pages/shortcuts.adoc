@@ -50,8 +50,8 @@
 |Toggle Watch / Break on change
 
 |kbd:[Ctrl+F] / kbd:[Cmd+F]
-|Components, Timeline, Services, Router, Messaging
-|Focus the search or filter
+|Components, Timeline, Services, Router, Messaging, inspector
+|Focus the search or filter (inside the inspector: Filter properties)
 
 |kbd:[Ctrl+E] / kbd:[Cmd+E]
 |Timeline

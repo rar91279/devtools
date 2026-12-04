@@ -137,14 +137,14 @@ describe('InspectorView', () => {
       expect(view.lifecycleHooks).toBeNull();
     });
 
-    it('computes has* getters from the selection', () => {
+    it('shows only the property sections that have rows', () => {
       view.component = { ...ci('c'), bindables: [{ name: 'a' }], properties: [], overrideContext: [{ name: 'x' }], controller: { properties: [{ name: 'p' }] } };
-      expect(view.hasBindables).toBe(true);
-      expect(view.hasProperties).toBe(false);
-      expect(view.hasOverrideContext).toBe(true);
-      expect(view.hasController).toBe(true);
+      expect(view.filtered.bindables.shown).toBe(true);
+      expect(view.filtered.properties.shown).toBe(false);
+      expect(view.filtered.context.shown).toBe(true);
+      expect(view.filtered.controller.shown).toBe(true);
       view.attributes = [ci('attr')];
-      expect(view.hasCustomAttributes).toBe(true);
+      expect(view.filtered.attributes.shown).toBe(true);
     });
 
     it('toggleAvailableServices and previewRows', () => {
@@ -456,6 +456,81 @@ describe('InspectorView (rendered)', () => {
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
     expect(host.revealInElements).toHaveBeenCalledTimes(1);
     await tearDown();
+  });
+
+  describe('property filter', () => {
+    const counter = () => ({
+      ...ci('counter', 'aui-1'),
+      bindables: [{ name: 'value', value: 1, type: 'number' }, { name: 'label', value: 'x', type: 'string' }],
+      properties: [{ name: 'count', value: 2, type: 'number' }],
+    }) as IControllerInfo;
+    const rows = (root: Element) => [...root.querySelectorAll('.property-row .property-name')].map((el) => el.textContent!.trim());
+    const counts = (root: Element) => [...root.querySelectorAll('.section-header')]
+      .map((el) => `${el.querySelector('.section-title')!.textContent}:${el.querySelector('.section-count')?.textContent ?? ''}`);
+    const type = async (input: HTMLInputElement, text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    };
+
+    it('narrows rows by name, shows n of m and hides sections without a match', async () => {
+      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      const input = appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!;
+      expect(input.placeholder).toBe('Filter');
+      expect(counts(appHost)).toContain('Bindables:2');
+
+      await type(input, 'VAL');
+      expect(rows(appHost)).toEqual(['value']);
+      expect(counts(appHost)).toContain('Bindables:1 of 2');
+      expect(headers(appHost)).not.toContain('Properties');
+      expect(headers(appHost)).toContain('Evaluate');
+
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await settle();
+      expect(input.value).toBe('');
+      expect(rows(appHost)).toEqual(['value', 'label', 'count']);
+      await tearDown();
+    });
+
+    it('says when nothing matches and Clear filter brings the rows back', async () => {
+      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      const input = appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!;
+      await type(input, 'foo');
+      expect(appHost.textContent).toContain('No properties match "foo".');
+      const clear = [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear filter')!;
+      clear.click();
+      await settle();
+      expect(rows(appHost)).toEqual(['value', 'label', 'count']);
+      await tearDown();
+    });
+
+    it('resets when another component is selected but not when the same one refreshes', async () => {
+      const fixture = await render(stubDebugHost(), counter());
+      const input = fixture.appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!;
+      await type(input, 'val');
+      (fixture.component as any).component = counter();
+      await settle();
+      expect(input.value).toBe('val');
+      (fixture.component as any).component = { ...counter(), key: 'aui-2' };
+      await settle();
+      expect(input.value).toBe('');
+      expect(rows(fixture.appHost)).toEqual(['value', 'label', 'count']);
+      await fixture.tearDown();
+    });
+
+    it('Ctrl+F inside the inspector focuses the filter and does not bubble to the tab', async () => {
+      const { appHost, tearDown } = await render(stubDebugHost(), counter());
+      document.body.appendChild(appHost);
+      const outer = mock();
+      appHost.addEventListener('keydown', outer);
+      const header = appHost.querySelector<HTMLElement>('.section-header')!;
+      const event = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true });
+      header.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(appHost.querySelector('input[aria-label="Filter properties"]'));
+      await tearDown();
+    });
   });
 });
 

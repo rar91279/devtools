@@ -121,7 +121,7 @@ While the search has text, the Components tab SHALL show ↑ and ↓ buttons (`a
 - **THEN** no step buttons are rendered and the component count is shown
 
 ### Requirement: Ctrl/Cmd+F focuses panel search
-Pressing Ctrl+F (Cmd+F on macOS) anywhere in the Components tab SHALL focus the panel search and prevent the default action.
+Pressing Ctrl+F (Cmd+F on macOS) anywhere in the Components tab outside the inspector SHALL focus the panel search and prevent the default action. Inside the inspector it focuses the inspector's property filter instead.
 
 #### Scenario: Ctrl+F from a row
 - **WHEN** a tree row is focused and the user presses Ctrl+F

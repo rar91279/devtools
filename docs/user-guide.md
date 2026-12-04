@@ -171,6 +171,17 @@ The sections below the header appear when the component has data for them.
 Each can be collapsed, and the open or closed state is shared by both
 surfaces.
 
+**Filter** above the sections narrows the property rows by name
+(case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom
+attributes and Computed. Section headers then show `n of m` and sections without
+a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots and
+Template are hidden too until the filter is empty; Evaluate stays.
+Only names are searched, not values inside collapsed objects. Ctrl/Cmd+F
+focuses the filter while focus is in the inspector (in the tree it still
+focuses Find component), Escape clears it, and it resets when you select
+another component. When nothing matches, `No properties match "foo".` and a
+**Clear filter** button appear.
+
 | Section | Contents |
 | --- | --- |
 | Bindables | The component's bindable properties. |
@@ -742,7 +753,7 @@ Notes:
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, Reactivity, ...) | Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node) |
 | W / B | Focused property row | Toggle Watch / Break on change |
-| Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging | Focus the search or filter |
+| Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, inspector | Focus the search or filter (inside the inspector: Filter properties) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl+L | Timeline | Clear |
 | 1 to 4 | Timeline list | Toggle a layer |
