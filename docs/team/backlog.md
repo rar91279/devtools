@@ -309,8 +309,7 @@ lookup listed below is already gone.
   `properties`. Give them a narrower `{ properties: Property[] }` type when the
   shared types are next touched.
 - **Stale `devtools-background.html` entry** in `manifest.json`
-  `web_accessible_resources` (inherited from upstream). The file is not built;
-  drop the entry.
+  `web_accessible_resources` (inherited from upstream). Done: entry removed.
 
 ## feedback-round-3
 

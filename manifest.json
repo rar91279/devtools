@@ -15,7 +15,6 @@
     {
       "resources": [
         "devtools/devtools.html",
-        "devtools-background.html",
         "sidebar.html",
         "panel.html"
       ],
