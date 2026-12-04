@@ -59,6 +59,16 @@ export async function launchWithDevTools() {
       ...(process.env.HEADED ? [] : ['--headless=new']),
     ],
   });
+  // Each profile is ~12 MB; without this every run leaves one behind in the temp folder
+  const close = context.close.bind(context);
+  context.close = async (options) => {
+    await close(options);
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      /* Chrome may still hold a file; the OS temp cleanup gets it later */
+    }
+  };
   const port = fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
   return { context, port };
 }
