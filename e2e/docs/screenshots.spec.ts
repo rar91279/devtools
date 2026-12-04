@@ -102,6 +102,15 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler');
   });
 
+  extensionTest('plugins', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'plugins' });
+    await expect(app.locator('.forms-page')).toBeVisible();
+    await tab(panel, 'plugins').getByRole('option', { name: /^i18n/ }).click();
+    await expect(tab(panel, 'plugins').getByRole('button', { name: 'Change locale' })).toBeVisible();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'plugins');
+  });
+
   extensionTest('timeline errors', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'timeline');
     await tab(panel, 'timeline').locator('.record-btn').click();

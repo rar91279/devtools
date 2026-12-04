@@ -7,6 +7,7 @@
 ** xref:services.adoc[Services]
 ** xref:store.adoc[Store]
 ** xref:messaging.adoc[Messaging]
+** xref:plugins.adoc[Plugins]
 * xref:elements-pane.adoc[Elements pane]
 * xref:console.adoc[Console references]
 * xref:settings.adoc[Settings]

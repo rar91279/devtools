@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Feature tab list
-The panel SHALL render one `role=tablist` containing the tabs Components, Timeline, Profiler, Router, Services, Store and Messaging, in that order, followed by a Plugins tab only while at least one plugin panel exists, each a `role=tab` controlling a `role=tabpanel` via `aria-controls`/`aria-labelledby`.
+The panel SHALL render one `role=tablist` containing the tabs Components, Timeline, Profiler, Router, Services, Store and Messaging, in that order, then Plugins only while a plugin panel exists, each a `role=tab` controlling a `role=tabpanel` via `aria-controls`/`aria-labelledby`. The Profiler tab's title SHALL be "Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)".
 
 #### Scenario: Tabs are rendered
 - **WHEN** `panel.html` loads with detection state "detected" on a page without plugin panels

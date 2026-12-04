@@ -1,0 +1,73 @@
+= Plugins
+:description: Panels and inspector sections added by Aurelia plugins and by the app, with built-in i18n, Dialogs and Validation views.
+
+Aurelia plugins and the app itself can add their own state to the inspector and to a *Plugins* tab, on Aurelia 1 and 2.
+The tab is the last one and is shown only while at least one plugin panel exists.
+Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh*, when you expand a plugin section and after an action.
+
+.The i18n panel on a page that registers @aurelia/i18n
+image::plugins.png[Plugins tab with the plugin panel list and the i18n panel showing the current locale and Change locale]
+
+== Plugins tab
+
+* The "Plugin panels" list shows the panels; built-in ones say `built-in`.
+* The selected panel shows its rows, tables and actions.
+*Refresh* ("Ask the plugin for fresh data") asks the plugin again.
+* A plugin that fails shows "Cart failed: <message>" with *Retry*.
+A call over 50 ms shows "Took <n> ms", and content over the limits ends with "Some content was left out (limit reached)."
+* When the last panel goes away while the tab is shown, the panel switches to Components and says "Plugins tab closed: no plugin panels on this page."
+
+== Inspector sections
+
+Plugins with an inspector part get a section after the built-in ones, in the panel and in the Elements pane.
+It has a `plugin` badge, starts collapsed and remembers whether it is open.
+A failed action shows "Action failed: <message>".
+
+== Built-in views
+
+On Aurelia 2 apps that register the plugin:
+
+i18n (`@aurelia/i18n`)::
+Current locale, Available locales, Fallback and Namespaces, and *Change locale* with a list of the locales.
+Dialogs (`@aurelia/dialog`)::
+The "Open dialogs" table with Component, Modal, Lock and Order, or "No open dialogs".
+Validation (`@aurelia/validation-html`)::
+An inspector section for a component whose view-model holds a validation controller: Errors, one row per error, Objects and *Validate now*.
+
+== Plugin API (experimental)
+
+A plugin registers with a window event.
+No import is needed, and the hook may load before or after the plugin:
+
+[source,js]
+----
+const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
+  detail: {
+    id: 'cart',
+    label: 'Cart',
+    api: 2,
+    panel: () => ({
+      sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length }] }],
+      actions: [{ id: 'clear', label: 'Clear cart' }],
+    }),
+    inspector: ({ name, viewModel }) =>
+      viewModel.cartLine ? { sections: [{ title: 'Line', rows: [{ label: 'Sku', value: viewModel.cartLine.sku }] }] } : null,
+    onAction: (actionId, value, context) => { if (actionId === 'clear') cart.clear(); },
+  },
+}));
+register();
+window.addEventListener('aurelia-devtools-ready', register);
+----
+
+* `panel()` returns the plugin panel's content.
+`inspector(context)` returns a section for the selected component; `context` has `componentId`, `name`, `viewModel`, `host` and `version` (1 or 2).
+Return `null` for nothing.
+* Content is `{ summary?, sections: [{ title, rows?: [{ label, value, hint? }], table?: { columns, rows } }], actions?: [{ id, label, choices?, value? }] }`.
+An action with `choices` shows a list next to its button, and the choice is passed to `onAction` as `value`.
+* Values are copied like other inspector values and shown as text.
+Limits per pull: 20 sections, 200 rows or table rows per section and 64 KB per plugin.
+* `aurelia-devtools-plugin-unregister` with `{ id }` removes the plugin.
+* The older `aurelia-devtools-panel-data` events (with `rows`, `sections` or `table`) still work and show as static panels; `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` remove them.
+
+The API is experimental and may change.
+Values cannot be edited, there is no custom rendering and plugins cannot add Timeline layers.

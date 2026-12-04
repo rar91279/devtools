@@ -26,6 +26,7 @@ for what works on Aurelia 1 pages.
 - [Services tab](#services-tab)
 - [Store tab](#store-tab)
 - [Messaging tab](#messaging-tab)
+- [Plugins](#plugins)
 - [Elements pane](#elements-pane)
 - [Settings](#settings)
   - [Flash components on update](#flash-components-on-update)
@@ -773,6 +774,79 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   listeners** link that opens Subscribers filtered to that channel and
   selects it.
 
+## Plugins
+
+Aurelia plugins and the app itself can add their own state to the
+inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab is the last
+one and is shown only while at least one plugin panel exists. Plugin
+functions run only when you look: when the Plugins tab is shown, when you
+press **Refresh** ("Ask the plugin for fresh data"), when you expand a
+plugin section and after an action.
+
+- The **Plugins** tab lists the panels in the "Plugin panels" list (built-in
+  ones say `built-in`) and shows the selected panel: rows, tables and the
+  plugin's actions. A plugin that fails shows "Cart failed: <message>" with
+  **Retry**; a call over 50 ms shows "Took <n> ms"; content over the limits
+  ends with "Some content was left out (limit reached)."
+- Plugins with an inspector part get a section after the built-in ones in
+  the inspector, in the panel and in the Elements pane. It has a `plugin`
+  badge, starts collapsed and remembers whether it is open. A failed action
+  shows "Action failed: <message>".
+- When the last panel goes away while the tab is shown, the panel switches
+  to Components and says "Plugins tab closed: no plugin panels on this page."
+
+Built in, on Aurelia 2 apps that register the plugin:
+
+- **i18n** (`@aurelia/i18n`): Current locale, Available locales, Fallback and
+  Namespaces, and **Change locale** with a list of the locales.
+- **Dialogs** (`@aurelia/dialog`): the "Open dialogs" table with Component,
+  Modal, Lock and Order, or "No open dialogs".
+- **Validation** (`@aurelia/validation-html`): an inspector section for a
+  component whose view-model holds a validation controller, with Errors, one
+  row per error (`name: Name is required.`), Objects and **Validate now**.
+
+### Plugin API (experimental)
+
+A plugin registers with a window event. No import is needed, and the hook
+may load before or after the plugin:
+
+```js
+const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
+  detail: {
+    id: 'cart',
+    label: 'Cart',
+    api: 2,
+    panel: () => ({
+      sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length }] }],
+      actions: [{ id: 'clear', label: 'Clear cart' }],
+    }),
+    inspector: ({ name, viewModel }) =>
+      viewModel.cartLine ? { sections: [{ title: 'Line', rows: [{ label: 'Sku', value: viewModel.cartLine.sku }] }] } : null,
+    onAction: (actionId, value, context) => { if (actionId === 'clear') cart.clear(); },
+  },
+}));
+register();
+window.addEventListener('aurelia-devtools-ready', register);
+```
+
+- `panel()` returns the content of the plugin's panel; `inspector(context)`
+  returns a section for the selected component, where `context` has
+  `componentId`, `name`, `viewModel`, `host` and `version` (1 or 2). Return
+  `null` for nothing.
+- Content is `{ summary?, sections: [{ title, rows?: [{ label, value, hint? }],
+  table?: { columns, rows } }], actions?: [{ id, label, choices?, value? }] }`.
+  An action with `choices` shows a list next to its button; the choice is
+  passed to `onAction` as `value`.
+- Values are copied like other inspector values and shown as text. Limits per
+  pull: 20 sections, 200 rows or table rows per section and 64 KB per plugin.
+- `aurelia-devtools-plugin-unregister` with `{ id }` removes the plugin.
+- The older `aurelia-devtools-panel-data` events (with `rows`, `sections` or
+  `table`) still work and show as static panels; `aurelia-devtools-panel-remove`
+  and `aurelia-devtools-panel-clear` remove them.
+
+The API is experimental and may change. Values cannot be edited, there is no
+custom rendering and plugins cannot add Timeline layers.
+
 ## Elements pane
 
 The Aurelia pane in the Elements panel is a quick inspector, built to fit
@@ -975,6 +1049,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. |
 | Profiler | "Not supported in this version". |
+| Plugins | The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
 | Router | Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
@@ -1008,8 +1083,6 @@ The Router tab also shows "Not supported in this version" for
 - Profiler times are wall time, so an `activate` that awaits data includes
   the wait. Profiles cannot be exported or compared, and recording cannot
   start before the page loads.
-- The hook still accepts the `aurelia-devtools-panel-data` events described in
-  older docs, but the panel does not show custom panels.
 
 ## Troubleshooting
 

@@ -88,3 +88,13 @@ Page API, legacy events, inspector sections and the Plugins tab work on both (th
 ## Open Questions
 
 - Visibility of the Plugins tab when nothing registered: see roadmap round 6 ASK USER; the default is "only when a panel exists".
+
+## Changes while building
+
+- **`getPlugins()` added.** Collapsed inspector headers and the Plugins tab decision need the plugin list without running plugin code, so the hook lists `{ id, label, order, builtIn, hasPanel, hasInspector }` without calling anything. `getPluginSections(componentId, ids?)` calls only the expanded plugins. The Plugins tab shows when a plugin has a panel, even if its `panel()` later returns `null` ("Nothing to show.").
+- **The tab check.** The panel asks for the list after detection (up to five more times, one second apart, while the hook is not installed yet), on `plugins-changed` and `app-started` and after navigation. The Plugins tab pulls panels only while it is shown.
+- **Built-in service access.** A new `registeredInstance(container, name)` in `src/hook/di.ts` reads the created instance from the resolver map and follows one alias (`IDialogService` is an alias of the `DialogService` singleton). `IValidationController` is registered with `registerFactory` and is not in the resolver map, so Validation is offered when an `IValidator` registration exists. `objects` is a Map in rc.2.
+- **Legacy events.** The old normaliser is replaced by a small mapping (`rows|entries|items`, `sections|blocks|groups`, `label|name`, `value|text|details`, top-level `table`) into D2 content, which then goes through the same caps and sanitizing; `icon`, `status`, `data` and `raw` are dropped because nothing shows them.
+- **Fixture behind `?plugins`.** The packages are installed, but i18n, validation, dialog, the `/forms` route and the Cart plugin are registered only with `?plugins`, so no existing e2e or route count changed.
+- **Row hints** are carried in the contract but not shown yet (backlog #36).
+- **The inspector header badge** uses the existing muted `section-count` style; plugin sections are not shown in a stale (read-only) inspector.

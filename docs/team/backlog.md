@@ -419,4 +419,11 @@ new extension dependency or the `chrome.debugger` permission.
 35. **SVG reactivity graph** (`reactivity-graph` step 2). Med, L. Done in round 6
     (`openspec/changes/reactivity-graph-svg`). Left: zoom and pan, a graph across
     components, edge crossing reduction beyond one barycenter pass each way.
-36. **Plugin API v2**, then i18n, validation and dialog sections. Med, L.
+36. **Plugin API v2**, then i18n, validation and dialog sections. Med, L. Done in round 6
+    (`openspec/changes/plugin-api-v2`). Left: show row hints, plugin Timeline
+    layers, an npm helper package, editing plugin values, i18n missing-key
+    tracking, closing dialogs from the panel, v1 `aurelia-i18n` /
+    `aurelia-validation` / `aurelia-dialog` built-ins, a hook-ready event to
+    replace the panel's five retries for the plugin list, and refreshing an
+    expanded plugin section on property pushes (today: on selection, Retry and
+    after an action).

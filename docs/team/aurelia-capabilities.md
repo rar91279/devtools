@@ -116,6 +116,7 @@ v1: EA channels `router:navigation:processing|success|error|canceled|complete|ch
 - i18n: `getByName(c,'I18N')`: `getLocale()`, `setLocale()`, `i18next` (resources, missing keys); EA channel `i18n:locale:changed`.
 - validation: `IValidationController` per component container (`validation-html`): `results`, `errors`, `validate()`; rules via `IValidationRules`.
 - dialog: `IDialogService.controllers` (`dialog/src/dialog-service.ts:53`) → open dialogs list, `controller.settings`.
+- Verified 2026-12-04 on the production fixture build (rc.2, `e2e/tests/plugins.spec.ts`): `I18N`, `IDialogService` and `IValidator` keep their friendly names; `getLocale`, `setLocale`, `i18next`, `controllers`, `settings`, `results`, `objects` (a Map), `addObject` and `validate` keep their names. `IDialogService` is an alias of the `DialogService` singleton, and `IValidationController` is registered with `registerFactory`, so it is not in the resolver map.
 - fetch-client: interceptors could be patched for a network-ish timeline (low value vs Network panel).
 
 ## 8. Performance / render profiling — **Medium**
