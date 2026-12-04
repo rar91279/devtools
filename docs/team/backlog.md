@@ -3,9 +3,9 @@
 Deferred follow-ups from feature triage. Each entry names the feature it came
 from and why it was not done in that iteration.
 
-Deferred round 2 has shipped. Round 3 (Store tools, Errors, Reload and
-record with the route tester, tree and inspector polish) is planned in roadmap
-"Next: deferred round 3"; what did not fit is the ordered list
+Deferred rounds 2 and 3 have shipped. Round 3 (Store tools, Errors, Reload
+and record with the route tester, tree and inspector polish) is described in
+roadmap "Next: deferred round 3"; what did not fit is the ordered list
 "deferred-round-3: next round" at the end of this file. The
 `globalThis.Aurelia.ListenerBinding` lookup listed below is already gone.
 

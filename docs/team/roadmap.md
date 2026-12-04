@@ -244,6 +244,8 @@ Ordered by user value. Groups run one after the other; each is about a day.
 
 ## Next: deferred round 3 (deferred items and competitive ideas)
 
+Status: shipped (`19adab7`..`c4536f5`) and QA-verified. Changes from the plan: no "Hide synthetic views" checkbox (the hook already folds synthetic views into their parent), the `⋯` menu shows in every layout, and the fixture's broken widget throws in `binding` instead of rejecting.
+
 Decided 2026-12-04 by the Project Owner after the user said "proceed with deferred, check dev tools of other frameworks for further ideas". This approves the "later" items of deferred round 2 and adds the best ideas from [competitive-research.md](competitive-research.md). Local only: no push, no PR, no publish. Rules per group as in round 2: TDD for product code; `bun test`, `bun run lint` and `bun run build` green; e2e for the touched tab green; `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; no new dependencies in the extension's `package.json`; no `chrome.debugger` permission.
 
 Already done, so not in the list: Store for `aurelia-store` (`7aeb5c8`), filter regex toggle (`9779c19`), Aurelia 1 containerless tree (`2e777a0`) and the rest of round 2. Still rejected (no new facts): render profiler as its own item, `router-direct`, `@aurelia/state` subscriber count, naming router subscribers, creating observers for Watch/Break, owning component of a subscription, R1-R9 of the Angular analysis. Newly rejected: Redux skip/reorder (see the research file).
