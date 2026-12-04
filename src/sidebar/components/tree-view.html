@@ -1,37 +1,38 @@
-<div ref="body" class="tree-body" role="tree" aria-label.bind="label" aria-busy.bind="busy" tabindex.attr="bodyTabIndex" focus.trigger="onBodyFocus()" keydown.trigger="onKeydown($event)">
-  <div if.bind="virtual" class="tree-spacer" role="none" aria-hidden="true" style="height: ${topSpacer}px"></div>
-  <div repeat.for="row of windowRows; key: id"
-       id="tree-${row.id}"
-       highlight-source.bind="row.highlightId"
-       class="tree-node ${row.className} ${row.id === selectedId ? 'selected' : ''} ${row.id === hoverId ? 'picker-hover' : ''}"
-       role="treeitem"
-       aria-level.bind="row.level"
-       aria-setsize.bind="row.setsize"
-       aria-posinset.bind="row.posinset"
-       aria-selected="${row.id === selectedId}"
-       aria-expanded.bind="row.expanded"
-       aria-label.bind="row.ariaLabel"
-       aria-current.bind="row.current"
-       aria-describedby.bind="row.describedBy"
-       aria-description.bind="hintDescriptions[row.id]"
-       aria-keyshortcuts.bind="row.keyshortcuts"
-       title.bind="row.title"
-       tabindex="${row.id === tabbableId ? 0 : -1}"
-       hidden.bind="row.hidden"
-       style="padding-left: ${row.level * 14 - 8}px"
-       click.trigger="activate(row.id)"
-       dblclick.trigger="open(row.id)"
-       focus.trigger="onRowFocus(row.id)">
-    <button if.bind="row.hasChildren"
-            type="button"
-            tabindex="-1"
-            aria-hidden="true"
-            class="disclosure ${row.expanded ? 'open' : ''}"
-            click.trigger="toggle(row.id, $event)"></button>
-    <span else class="disclosure-spacer"></span>
-    <span class="node-name" title="${row.label}">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
-    <span repeat.for="badge of row.badges" class="node-kind ${badge.className}" title="${badge.title}" aria-hidden="true">${badge.text}</span>
-    <span if.bind="hints[row.id]" class="console-hint" aria-hidden="true">== ${hints[row.id]}</span>
+<div ref="body" class="tree-body" virtual.class="virtual" role="tree" aria-label.bind="label" aria-busy.bind="busy" tabindex.attr="bodyTabIndex" focus.trigger="onBodyFocus()" keydown.trigger="onKeydown($event)">
+  <div if.bind="virtual" class="tree-spacer" role="none" aria-hidden="true" style="height: ${totalHeight}px"></div>
+  <div class="tree-window" role="none" style="top: ${topSpacer}px">
+    <div repeat.for="row of windowRows; key: id"
+         id="tree-${row.id}"
+         highlight-source.bind="row.highlightId"
+         class="tree-node ${row.className} ${row.id === selectedId ? 'selected' : ''} ${row.id === hoverId ? 'picker-hover' : ''}"
+         role="treeitem"
+         aria-level.bind="row.level"
+         aria-setsize.bind="row.setsize"
+         aria-posinset.bind="row.posinset"
+         aria-selected="${row.id === selectedId}"
+         aria-expanded.bind="row.expanded"
+         aria-label.bind="row.ariaLabel"
+         aria-current.bind="row.current"
+         aria-describedby.bind="row.describedBy"
+         aria-description.bind="hintDescriptions[row.id]"
+         aria-keyshortcuts.bind="row.keyshortcuts"
+         title.bind="row.title"
+         tabindex="${row.id === tabbableId ? 0 : -1}"
+         hidden.bind="row.hidden"
+         style="padding-left: ${row.level * 14 - 8}px"
+         click.trigger="activate(row.id)"
+         dblclick.trigger="open(row.id)"
+         focus.trigger="onRowFocus(row.id)">
+      <button if.bind="row.hasChildren"
+              type="button"
+              tabindex="-1"
+              aria-hidden="true"
+              class="disclosure ${row.expanded ? 'open' : ''}"
+              click.trigger="toggle(row.id, $event)"></button>
+      <span else class="disclosure-spacer"></span>
+      <span class="node-name" title="${row.label}">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
+      <span repeat.for="badge of row.badges" class="node-kind ${badge.className}" title="${badge.title}" aria-hidden="true">${badge.text}</span>
+      <span if.bind="hints[row.id]" class="console-hint" aria-hidden="true">== ${hints[row.id]}</span>
+    </div>
   </div>
-  <div if.bind="virtual" class="tree-spacer" role="none" aria-hidden="true" style="height: ${bottomSpacer}px"></div>
 </div>

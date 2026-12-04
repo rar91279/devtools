@@ -260,8 +260,8 @@ export class TreeView {
     return this.range.start * this.rowHeight;
   }
 
-  get bottomSpacer(): number {
-    return (this.visibleRows.length - this.range.end) * this.rowHeight;
+  get totalHeight(): number {
+    return this.visibleRows.length * this.rowHeight;
   }
 
   get bodyTabIndex(): number | null {
@@ -353,10 +353,12 @@ export class TreeView {
     if (!id) return;
     this.focusedId = id;
     this.scrollToRow(id);
+    // scrollToRow placed a virtual row already, and its window offset may not be applied yet
+    const options = { preventScroll: this.virtual };
     const row = this.rowElement(id);
     // a row outside the window renders on the next task
-    if (row) row.focus();
-    else queueTask(() => this.rowElement(id)?.focus());
+    if (row) row.focus(options);
+    else queueTask(() => this.rowElement(id)?.focus(options));
     this.onFocus?.(id);
   }
 

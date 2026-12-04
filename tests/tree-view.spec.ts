@@ -351,6 +351,7 @@ describe('tree-view', () => {
 const many = (n: number, prefix = 'item'): TreeItem[] => [{ id: 'root', label: 'root', children: Array.from({ length: n }, (_, i) => leaf(`${prefix}-${i}`)) }];
 const body = (root: Element) => root.querySelector<HTMLElement>('.tree-body')!;
 const spacers = (root: Element) => [...root.querySelectorAll<HTMLElement>('.tree-spacer')];
+const windowTop = (root: Element) => root.querySelector<HTMLElement>('.tree-window')!.style.top;
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 async function scrollTo(root: Element, top: number) {
@@ -373,21 +374,22 @@ describe('tree-view virtualisation', () => {
     await tearDown();
   });
 
-  it('renders only the viewport plus 20 rows above and below, with spacers keeping the height', async () => {
+  it('renders only the viewport plus 20 rows above and below, over a spacer keeping the height', async () => {
     const { appHost, tearDown } = await render(many(1999));
     await viewport(appHost, 200);
     expect(rows(appHost)[0].id).toBe('tree-root');
     expect(rows(appHost)).toHaveLength(30);
-    const [top, bottom] = spacers(appHost);
-    expect(top.getAttribute('aria-hidden')).toBe('true');
-    expect(top.style.height).toBe('0px');
-    expect(bottom.style.height).toBe(`${(2000 - 30) * 20}px`);
+    const [spacer] = spacers(appHost);
+    expect(spacers(appHost)).toHaveLength(1);
+    expect(spacer.getAttribute('aria-hidden')).toBe('true');
+    expect(spacer.style.height).toBe(`${2000 * 20}px`);
+    expect(windowTop(appHost)).toBe('0px');
 
     await scrollTo(appHost, 1000 * 20);
     expect(rows(appHost)[0].id).toBe('tree-item-979');
     expect(rows(appHost)).toHaveLength(50);
-    expect(spacers(appHost)[0].style.height).toBe(`${980 * 20}px`);
-    expect(spacers(appHost)[1].style.height).toBe(`${(2000 - 1030) * 20}px`);
+    expect(windowTop(appHost)).toBe(`${980 * 20}px`);
+    expect(spacers(appHost)[0].style.height).toBe(`${2000 * 20}px`);
     await tearDown();
   });
 
@@ -397,7 +399,7 @@ describe('tree-view virtualisation', () => {
     await viewport(appHost, 250);
     await scrollTo(appHost, 100 * 25);
     expect(rows(appHost)[0].id).toBe('tree-item-79');
-    expect(spacers(appHost)[0].style.height).toBe(`${80 * 25}px`);
+    expect(windowTop(appHost)).toBe(`${80 * 25}px`);
     await tearDown();
   });
 
@@ -429,7 +431,7 @@ describe('tree-view virtualisation', () => {
     await viewport(appHost, 200);
     app.filter = 'item-1';
     await tasksSettled();
-    expect(spacers(appHost)).toHaveLength(2);
+    expect(spacers(appHost)).toHaveLength(1);
     expect(rows(appHost).length).toBeGreaterThan(0);
     expect(rows(appHost).every((r) => !r.hidden)).toBe(true);
     await tearDown();

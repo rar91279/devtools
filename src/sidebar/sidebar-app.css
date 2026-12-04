@@ -525,6 +525,20 @@ component-search {
   max-height: 240px;
   overflow-y: auto;
   padding: 2px 0;
+  /* scroll anchoring would undo the scroll position a large tree sets while its window changes */
+  overflow-anchor: none;
+}
+
+/* A virtual tree keeps its full height in one spacer and positions the rendered rows over it,
+   so re-rendering the window never shrinks the scroll height for a moment */
+.tree-body.virtual {
+  position: relative;
+}
+
+.tree-body.virtual > .tree-window {
+  position: absolute;
+  left: 0;
+  right: 0;
 }
 
 .tree-node {
