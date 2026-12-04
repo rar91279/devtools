@@ -40,6 +40,9 @@ export const PANEL_TABS: PanelTab[] = [
 
 const PLUGINS_TAB: PanelTab = { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab };
 
+const PLUGIN_RETRIES = 5;
+const PLUGIN_RETRY_MS = 1000;
+
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
 const CYCLE_CODES: Record<string, number> = { BracketLeft: -1, BracketRight: 1 };
@@ -53,6 +56,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   servicesTab: ServicesTab | null = null;
   messagingTab: MessagingTab | null = null;
   pluginsTab: PluginsTab | null = null;
+  private pluginRetries = 0;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
@@ -87,6 +91,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** Shows the Plugins tab only while a plugin panel exists; plugins are listed without calling them */
   async refreshPluginsTab(): Promise<void> {
     const list = await this.debugHost.getPlugins();
+    // shortcut: detection can finish before DevTools installs the hook, so retry a few times; a hook-ready event would replace this
+    if (!Array.isArray(list)) {
+      if (this.pluginRetries++ < PLUGIN_RETRIES) setTimeout(() => void this.refreshPluginsTab(), PLUGIN_RETRY_MS);
+      return;
+    }
+    this.pluginRetries = 0;
     const show = Array.isArray(list) && list.some((plugin) => plugin.hasPanel);
     const index = this.tabs.findIndex((tab) => tab.id === PLUGINS_TAB.id);
     if (show && index < 0) this.tabs.push({ ...PLUGINS_TAB });

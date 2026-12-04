@@ -836,6 +836,18 @@ describe('PanelApp plugins tab', () => {
     expect(app.tabs.filter((tab: any) => tab.id === 'plugins')).toHaveLength(1);
   });
 
+  it('asks again while the hook is not installed yet', async () => {
+    jest.useFakeTimers();
+    debugHost.getPlugins.mockResolvedValueOnce({ error: 'DevTools hook not available' });
+    debugHost.getPlugins.mockResolvedValue([plugin(true)]);
+    await app.refreshPluginsTab();
+    expect(app.tabs.some((tab: any) => tab.id === 'plugins')).toBe(false);
+    jest.advanceTimersByTime(1000);
+    jest.useRealTimers();
+    await flushAsync();
+    expect(app.tabs.at(-1).id).toBe('plugins');
+  });
+
   it('shows no Plugins tab for inspector-only plugins', async () => {
     debugHost.getPlugins.mockResolvedValue([plugin(false)]);
     await app.refreshPluginsTab();
