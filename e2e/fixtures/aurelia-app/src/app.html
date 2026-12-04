@@ -35,6 +35,12 @@
     <static-badge></static-badge>
   </section>
 
+  <section class="services card">
+    <h2>Services</h2>
+    <p class="hint">Registrations in every DI mode, listed in the Services tab (Root container): <code>AuthService</code> (Registration.singleton, a plain class key, minified in the production build), <code>ApiClient</code> (transient), <code>IAppConfig</code> (instance), <code>IClock</code> (callback), <code>IFeatureFlags</code> (cachedCallback), <code>ISettings</code> (alias &rarr; IAppConfig), <code>IGreeter</code> twice (array (2)), <code>BuildInfo</code> (a Symbol key), <code>SessionStore</code> (<code>@singleton</code>) and <code>RequestId</code> (<code>@transient</code>). <code>di-modes</code> resolves them plus <code>lazy</code>, <code>optional(IMissing)</code>, <code>all</code>, <code>factory</code> and <code>newInstanceOf</code>, which leave no registration, and <code>newInstanceForScope(IScopedLogger)</code>, which shows up as the <code>di-modes</code> container.</p>
+    <di-modes></di-modes>
+  </section>
+
   <section class="controls card">
     <h2>App Controls</h2>
     <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>: Main Counter's <code>value</code> updates live, and both <code>app</code> and the counter flash. <b>Log in</b> resolves the <code>AuthService</code> singleton: Services tab turns &#9675; into &#9679; and its State shows <code>loggedIn: true</code>.</p>

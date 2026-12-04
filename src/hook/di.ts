@@ -32,7 +32,7 @@ export function listRegistrations(container: any): Array<{ key: unknown; resolve
 }
 
 export function resolverInstance(resolver: any): unknown {
-  return resolver?._state;
+  return isInstanceProvider(resolver) ? providedInstance(resolver) : resolver?._state;
 }
 
 export function protoOf(obj: any, ctorName: string): any {
@@ -40,4 +40,16 @@ export function protoOf(obj: any, ctorName: string): any {
     if (p.constructor?.name === ctorName) return p;
   }
   return undefined;
+}
+
+// The kernel's InstanceProvider (newInstanceForScope, IController, INode, ...): its class and fields are mangled, its methods are not
+export const isInstanceProvider = (resolver: any): boolean =>
+  resolver?.$isResolver === true && typeof resolver.prepare === 'function' && 'friendlyName' in resolver;
+
+export function providedInstance(resolver: any): unknown {
+  try {
+    return resolver.resolve();
+  } catch {
+    return undefined;
+  }
 }

@@ -57,6 +57,33 @@ test.describe('Services hook contract on the production fixture', () => {
     await page.close();
   });
 
+  test('every DI mode has a readable name and its lifetime', async ({ context }) => {
+    const page = await openApp(context);
+    await injectHook(page);
+    const names = await page.evaluate(() => (window as any).__fixtureServiceNames) as Record<string, string>;
+    const app = (await rows(page)).filter((r) => r.origin === 'app');
+    const lifetimes = Object.fromEntries(app.map((r) => [r.name, r.aliasOf ? `alias → ${r.aliasOf}` : r.count !== undefined ? `array (${r.count})` : r.lifetime]));
+    // JIT registrations (classes resolved by type) may add more rows; these are the registrations the fixture makes
+    expect(lifetimes).toEqual(expect.objectContaining({
+      [names.AuthService]: 'singleton',
+      [names.ApiClient]: 'transient',
+      [names.SessionStore]: 'singleton',
+      [names.RequestId]: 'transient',
+      IAppConfig: 'instance',
+      IClock: 'callback',
+      IFeatureFlags: 'callback',
+      ISettings: 'alias → IAppConfig',
+      IGreeter: 'array (2)',
+      BuildInfo: 'instance',
+    }));
+
+    const containers = await hookCall<ServiceContainerInfo[]>(page, 'listContainers');
+    const diModes = containers.find((c) => c.label === 'di-modes')!;
+    expect((await rows(page, diModes.containerId)).find((r) => r.name === 'IScopedLogger')).toMatchObject({ lifetime: 'instance', instantiated: true, origin: 'app' });
+    expect(await hookCall(page, 'getServiceState', diModes.containerId, 'IScopedLogger')).toEqual([expect.objectContaining({ name: 'lines' })]);
+    await page.close();
+  });
+
   test('component containers, Show container lookup and inspector DI data', async ({ context }) => {
     const page = await openApp(context);
     await injectHook(page);
@@ -67,7 +94,7 @@ test.describe('Services hook contract on the production fixture', () => {
     const scope = containers.find((c) => c.label === 'service-scope')!;
     expect(scope).toMatchObject({ parentId: 'root:0', componentId: scope.containerId });
     expect(scope.ownCount.app).toBe(1);
-    expect(containers.map((c) => c.label).sort()).toEqual(['Root container', 'service-scope']);
+    expect(containers.map((c) => c.label).sort()).toEqual(['Root container', 'di-modes', 'service-scope']);
     expect((await rows(page, scope.containerId)).map((r) => r.name)).toContain(names.ScopedCounter);
     expect(await hookCall(page, 'findContainerId', scope.containerId)).toEqual({ containerId: scope.containerId, own: true });
 
@@ -100,6 +127,8 @@ test.describe('Services tab', () => {
     await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${names.AuthService}, singleton, app, not instantiated`);
     await expect(option(panel, names.ApiClient)).toHaveAttribute('aria-label', `${names.ApiClient}, transient, app`);
     await expect(option(panel, 'IAppConfig')).toHaveCount(1);
+    await expect(option(panel, 'IGreeter')).toHaveAttribute('aria-label', 'IGreeter, array (2), app');
+    await expect(option(panel, 'ISettings').locator('.services-lifetime')).toHaveText('alias → IAppConfig');
     await expect(option(panel, 'IEventAggregator')).toHaveCount(0);
 
     const framework = chips(panel).getByRole('button', { name: 'Framework' });

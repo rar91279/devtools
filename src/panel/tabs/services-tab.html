@@ -70,7 +70,7 @@
                    tabindex="${row.name === tabStopName ? 0 : -1}"
                    click.trigger="selectService(row.name)">
                 <span class="timeline-title services-name">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
-                <span class="services-lifetime" aria-hidden="true">${row.registration.lifetime}</span>
+                <span class="services-lifetime" aria-hidden="true">${row.lifetime}</span>
                 <span class="services-origin" aria-hidden="true" title.bind="row.registration.origin">${row.originBadge}</span>
                 <span class="services-marker ${row.registration.instantiated ? 'on' : ''}" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
               </div>
@@ -88,7 +88,7 @@
         <template else>
           <div class="pane-toolbar services-detail-toolbar">
             <span class="services-detail-name">${selected.name}</span>
-            <span class="services-lifetime-chip">${selected.lifetime}</span>
+            <span class="services-lifetime-chip">${selectedLifetime}</span>
             <span class="services-summary">${stateMarker}</span>
           </div>
           <section class="section" role="region" aria-label="Registration">

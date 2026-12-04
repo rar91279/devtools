@@ -11,7 +11,8 @@ import { NavBar } from './components/nav-bar';
 import { ServiceScope } from './components/service-scope';
 import { StorePanel } from './components/store-panel';
 import { StaticBadge } from './components/static-badge';
-import { ApiClient, AuthService, IAppConfig, ScopedCounter } from './services';
+import { DiModes } from './components/di-modes';
+import { ApiClient, AuthService, DiModeRegistrations, IAppConfig, RequestId, ScopedCounter, SessionStore } from './services';
 import { IStore } from '@aurelia/state';
 import { StoreConfiguration, StoreWithCartConfiguration } from './store';
 import { AuditHooks } from './audit-hooks';
@@ -25,14 +26,15 @@ if (params.has('hideProp')) {
 const delayStart = Number(params.get('delayStart') ?? 0);
 
 // The production build minifies class names; e2e tests read the names the DI keys really have
-(window as any).__fixtureServiceNames = { AuthService: AuthService.name, ApiClient: ApiClient.name, ScopedCounter: ScopedCounter.name, AuditHooks: AuditHooks.name };
+(window as any).__fixtureServiceNames = { AuthService: AuthService.name, ApiClient: ApiClient.name, ScopedCounter: ScopedCounter.name, AuditHooks: AuditHooks.name, SessionStore: SessionStore.name, RequestId: RequestId.name };
 
 function start() {
   const au = new Aurelia().register(
-    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, ServiceScope, StaticBadge,
+    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, ServiceScope, StaticBadge, DiModes,
     Registration.singleton(AuthService, AuthService),
     Registration.transient(ApiClient, ApiClient),
     Registration.instance(IAppConfig, { apiUrl: '/api' }),
+    ...DiModeRegistrations,
   );
   // ?noRouter leaves <nav-bar> and <au-viewport> as unknown, inert elements
   if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar, AuditHooks);

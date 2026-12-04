@@ -104,7 +104,18 @@ describe('services: registration rows', () => {
     expect(row('ApiClient')).toMatchObject({ keyKind: 'class', lifetime: 'transient' });
     expect(row('IAppConfig')).toMatchObject({ keyKind: 'interface', lifetime: 'instance' });
     expect(row('au:resource:custom-element:counter')).toMatchObject({ keyKind: 'string' });
-    expect(row('Symbol(token)')).toMatchObject({ keyKind: 'other' });
+    expect(row('token')).toMatchObject({ keyKind: 'other' });
+  });
+
+  it('names keys without a readable name after what they resolve to', () => {
+    class Clock {}
+    const c = container([
+      [{}, resolver(0, new Clock())],
+      [{}, resolver(3, function createClock() {})],
+      [Symbol(), resolver(0, 1)],
+    ]);
+    const { services: s } = setup(() => [record(c)]);
+    expect((s.listRegistrations('root:0') as any[]).slice(1).map((r) => r.name)).toEqual(['instance of Clock', 'callback createClock', 'Symbol()']);
   });
 
   it('classifies origins', () => {
@@ -157,6 +168,26 @@ describe('services: registration rows', () => {
     const c = container([[Counter, new InstanceProvider()], [HTMLElement, new InstanceProvider()]]);
     const { services: s } = setup(() => [record(c)]);
     expect((s.listRegistrations('root:0') as any[]).map((r) => r.origin)).toEqual(['framework', 'framework', 'framework']);
+  });
+
+  it('lists a newInstanceForScope registration as an instance with its state', () => {
+    // Shaped like the kernel's InstanceProvider after production mangling
+    class Ra {
+      constructor(public I: string, public A: unknown = null) {}
+      get friendlyName() { return this.I; }
+      get $isResolver() { return true; }
+      prepare(instance: unknown) { this.A = instance; }
+      resolve() { if (this.A == null) throw new Error('AUR0013'); return this.A; }
+    }
+    const ILogger = iface('IScopedLogger');
+    Object.assign(ILogger, { toString: () => 'InterfaceSymbol<IScopedLogger>' });
+    const c = container([[ILogger, new Ra(String(ILogger), { lines: 2 })], [IController, new Ra('IController', {})], [iface('IAppRoot'), new Ra('IAppRoot')]]);
+    const { services: s } = setup(() => [record(c)]);
+    const rows = s.listRegistrations('root:0') as any[];
+    expect(rows.find((r) => r.name === 'IScopedLogger')).toMatchObject({ lifetime: 'instance', instantiated: true, origin: 'app' });
+    expect(rows.find((r) => r.name === 'IController')).toMatchObject({ lifetime: 'instance', origin: 'framework' });
+    expect(rows.find((r) => r.name === 'IAppRoot')).toMatchObject({ lifetime: 'instance', instantiated: false, origin: 'framework' });
+    expect(s.getServiceState('root:0', 'IScopedLogger')).toEqual([{ name: 'lines', value: 2, type: 'number' }]);
   });
 
   it('suffixes duplicate names in map order', () => {

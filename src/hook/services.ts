@@ -13,6 +13,7 @@ import type {
 import type { AppRecord } from './apps';
 import type { WalkedController } from './tree';
 import { FRAMEWORK_NAMES } from './framework-names';
+import { isInstanceProvider, providedInstance } from './di';
 
 type Controller = any;
 
@@ -54,11 +55,23 @@ function safeString(value: unknown): string {
   }
 }
 
-export function keyName(key: any): { name: string; keyKind: ServiceKeyKind } {
+// A key without a name of its own (a plain object, an anonymous class) is named after what its resolver holds
+function resolvedName(resolver: any): string | undefined {
+  const strategy = strategyOf(resolver);
+  const state = resolver?._state;
+  if (strategy === 0 && typeof state === 'object' && state?.constructor?.name && state.constructor !== Object) return `instance of ${state.constructor.name}`;
+  if (strategy === 3 && typeof state === 'function' && state.name) return `callback ${state.name}`;
+  return undefined;
+}
+
+export function keyName(key: any, resolver?: unknown): { name: string; keyKind: ServiceKeyKind } {
   if (typeof key?.friendlyName === 'string') return { name: key.friendlyName, keyKind: 'interface' };
-  if (typeof key === 'function') return { name: key.name || 'Anonymous', keyKind: 'class' };
+  if (typeof key === 'function' && key.name) return { name: key.name, keyKind: 'class' };
   if (typeof key === 'string') return { name: key, keyKind: 'string' };
-  return { name: safeString(key), keyKind: 'other' };
+  if (typeof key === 'symbol') return { name: key.description || String(key), keyKind: 'other' };
+  const resolved = resolvedName(resolver);
+  if (typeof key === 'function') return { name: resolved ?? 'Anonymous', keyKind: 'class' };
+  return { name: resolved ?? safeString(key), keyKind: 'other' };
 }
 
 // Only Aurelia's Resolver keeps the reserved _state; its class name and other fields are minified in production builds
@@ -75,6 +88,7 @@ const hasCachedFactory = (resolver: any): boolean =>
   Object.keys(resolver).some((k) => k !== '_state' && typeof resolver[k]?.construct === 'function');
 
 function lifetimeOf(resolver: any): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count'> {
+  if (isInstanceProvider(resolver)) return { lifetime: 'instance', instantiated: providedInstance(resolver) != null };
   const strategy = strategyOf(resolver);
   const lifetime = strategy === undefined ? 'unknown' : LIFETIMES[strategy];
   switch (lifetime) {
@@ -96,9 +110,12 @@ function originOf(key: unknown, name: string, resolver: any, row: Pick<ServiceRe
   if (row.aliasOf?.startsWith(RESOURCE_PREFIX)) return 'resource';
   if (typeof key === 'string' && key.startsWith('au:')) return 'framework';
   // Registration.* always creates a Resolver; other resolver classes (InstanceProvider, ...) come from the framework
-  if (!isResolver(resolver)) return 'framework';
+  if (!isResolver(resolver) && !isScopedInstance(key, resolver)) return 'framework';
   return FRAMEWORK_NAMES.has(name) ? 'framework' : 'app';
 }
+
+// newInstanceForScope names its provider String(key); the framework's own providers carry fixed names such as 'IController'
+const isScopedInstance = (key: unknown, resolver: any): boolean => isInstanceProvider(resolver) && resolver.friendlyName === safeString(key);
 
 const isReference = (value: unknown): value is object => (typeof value === 'object' || typeof value === 'function') && value !== null;
 
@@ -179,7 +196,7 @@ export function createServices(deps: ServicesDeps) {
       const described: DescribedRegistration[] = [];
       const copies = new Map<string, number>();
       for (const { key, resolver } of deps.di.listRegistrations(container)) {
-        const named = keyName(key);
+        const named = keyName(key, resolver);
         const life = lifetimeOf(resolver);
         const copy = (copies.get(named.name) ?? 0) + 1;
         copies.set(named.name, copy);

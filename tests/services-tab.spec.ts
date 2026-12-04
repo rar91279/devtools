@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { ServicesTab, LOADING_DELAY_MS, POLL_MS, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS, PREF_SERVICES_FILTERS, parseFilters } from '@/panel/tabs/services-tab';
+import { ServicesTab, LOADING_DELAY_MS, POLL_MS, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS, PREF_SERVICES_FILTERS, parseFilters, lifetimeLabel } from '@/panel/tabs/services-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
@@ -478,5 +478,13 @@ describe('ServicesTab rendering', () => {
     await key(root.querySelector('[role="tree"]')!, 'f', { ctrlKey: true });
     expect(document.activeElement).toBe(root.querySelector('input[aria-label="Filter services"]'));
     await tearDown();
+  });
+});
+
+describe('lifetimeLabel', () => {
+  it('names the alias target and the array size', () => {
+    expect(lifetimeLabel(reg('ISettings', { lifetime: 'alias', aliasOf: 'IAppConfig' }))).toBe('alias → IAppConfig');
+    expect(lifetimeLabel(reg('IGreeter', { lifetime: 'array', count: 2 }))).toBe('array (2)');
+    expect(lifetimeLabel(reg('IClock', { lifetime: 'callback' }))).toBe('callback');
   });
 });

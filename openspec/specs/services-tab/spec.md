@@ -29,7 +29,7 @@ The tree SHALL show the containers from the hook nested by `parentId`, label com
 - **THEN** its nearest listed ancestor is selected and the live region says "Container removed, showing <parent>"
 
 ### Requirement: Registration rows
-Class keys show their real, possibly minified names. The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.
+Class keys show their real, possibly minified names. The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. The lifetime reads `alias → <target>` for an alias and `array (<n>)` for a key registered n times, in the row, its accessible name and the detail chip. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.
 
 #### Scenario: Singleton row before first use
 - **WHEN** the fixture has not used `AuthService`

@@ -454,7 +454,15 @@ The Services tab shows the app's dependency injection containers (Aurelia 2).
   components that have their own registrations (for example through
   `dependencies`), nested by component ancestry.
 - The list shows the selected container's **own** registrations, with lifetime
-  (singleton, transient, instance, callback, alias, array) and origin.
+  (singleton, transient, instance, callback, `alias → Target`, `array (n)`)
+  and origin. A key registered twice shows as one `array (2)` row.
+- Names come from the interface name, the class name or a Symbol's
+  description. A key without any of these is named after what it holds:
+  `instance of Clock` or `callback createClock`.
+- `newInstanceForScope` registers its instance in the requesting component's
+  container, so that component appears in the tree. `lazy`, `optional`,
+  `all`, `factory` and `newInstanceOf` resolve without registering anything,
+  so they are not listed.
 - The **App**, **Framework** and **Resources** chips filter by origin (only App
   is on at first), and **Filter** filters services by name. Ctrl/Cmd+F focuses
   the filter. The chips are remembered.

@@ -55,6 +55,7 @@ export interface ServiceRow {
   name: string;
   domId: string;
   ariaLabel: string;
+  lifetime: string;
   marker: string;
   markerTitle: string;
   originBadge: string;
@@ -83,6 +84,12 @@ const byGroupThenName = (a: ServiceRegistration, b: ServiceRegistration): number
   ORIGINS.indexOf(a.origin) - ORIGINS.indexOf(b.origin) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
 const stateWord = (r: ServiceRegistration): string | null => (r.lifetime === 'singleton' ? (r.instantiated ? 'instantiated' : 'not instantiated') : null);
+
+export function lifetimeLabel(r: ServiceRegistration): string {
+  if (r.lifetime === 'alias' && r.aliasOf) return `alias → ${r.aliasOf}`;
+  if (r.lifetime === 'array' && r.count !== undefined) return `array (${r.count})`;
+  return r.lifetime;
+}
 
 const domIdOf = (name: string): string => `service-${name.replace(/[^\w-]/g, '_')}`;
 
@@ -240,11 +247,13 @@ export class ServicesTab {
         const name = registration.name;
         const at = query ? name.toLowerCase().indexOf(query) : -1;
         const state = stateWord(registration);
+        const lifetime = lifetimeLabel(registration);
         return {
           registration,
           name,
           domId: domIdOf(name),
-          ariaLabel: [name, registration.lifetime, registration.origin, state].filter(Boolean).join(', '),
+          lifetime,
+          ariaLabel: [name, lifetime, registration.origin, state].filter(Boolean).join(', '),
           marker: state ? (registration.instantiated ? '●' : '○') : '',
           markerTitle: state ?? '',
           originBadge: ORIGIN_WORDS[registration.origin].badge,
@@ -285,6 +294,11 @@ export class ServicesTab {
 
   get selected(): ServiceRegistration | null {
     return this.registrations.find((r) => r.name === this.selectedName) ?? null;
+  }
+
+  get selectedLifetime(): string {
+    const selected = this.selected;
+    return selected ? lifetimeLabel(selected) : '';
   }
 
   get registrationProperties(): Property[] {
