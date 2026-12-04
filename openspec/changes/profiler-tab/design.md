@@ -39,13 +39,21 @@
 
 ```ts
 export interface ProfileSpan { componentId: string; name: string; hook: 'activate' | 'deactivate'; start: number; end: number; parentId: string | null; async?: true }
-export interface ProfileUpdate { componentId: string; name: string; count: number; time: number }
+export interface ProfileUpdate { componentId: string; name: string; count: number; time: number; start: number }
 export interface ProfileFrame { index: number; start: number; end: number; spans: ProfileSpan[]; updates: ProfileUpdate[] }
 export interface ProfileSnapshot { version: 2; startedAt: number; stoppedAt: number; truncated: boolean; frames: ProfileFrame[] }
 export interface ProfilingStatus { recording: boolean; frames: number; spans: number; truncated: boolean }
 ```
 
 Hook methods (optional on `AureliaHooks`): `startProfiling(): ProfilingStatus | { error: string }` (`{ error: 'unsupported' }` on Aurelia 1), `stopProfiling(): ProfileSnapshot | { error: string }`, `getProfilingStatus(): ProfilingStatus`. Debug host: same three, through the existing `callHook` helper.
+
+## Changes made while building
+
+- **Update bars in the flame graph.** The acceptance scenario (two counter increments, then a `counter` bar) records no activation at all: an increment only updates bindings. `ProfileUpdate` therefore carries `start` (the first update of the component in the frame), and `layoutFlame` draws each component's updates as one "update" bar from that start, as wide as the total update time, under the component's own span when it has one and on the top row otherwise. The e2e checks for "counter update <ms> ms".
+- **Auto-stopped recordings.** After a cap stops the recording, the next `stopProfiling()` still returns the profile, once, so the tab can show it; only when there is nothing to return does it answer `{ error: 'not recording' }`.
+- **SVG budget.** Beyond merging spans under 1 px, `layoutFlame` keeps at most 1,900 drawn bars (the widest) and merges the rest into the per-row "small spans" bar, so overlapping siblings cannot exceed about 2,000 nodes.
+- **Bars as nested `<svg>`.** Each bar is a nested `<svg>` positioned in percent, so its text is clipped to the bar and the graph follows the panel width without re-layout; the 1 px merge uses the width measured at Stop.
+- **Live region.** The recording text uses `role=status` instead of a second `aria-live` element, so the panel keeps one `aria-live` announcer.
 
 ## Data flow
 

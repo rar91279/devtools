@@ -57,6 +57,10 @@
 |Timeline
 |Start or stop recording
 
+|kbd:[Ctrl+E] / kbd:[Cmd+E]
+|Profiler
+|Start or stop recording
+
 |kbd:[Ctrl+Shift+E] / kbd:[Cmd+Shift+E]
 |Timeline
 |Reload the page and record from the start

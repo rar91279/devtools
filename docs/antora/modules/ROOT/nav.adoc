@@ -2,6 +2,7 @@
 * Aurelia panel
 ** xref:components.adoc[Components]
 ** xref:timeline.adoc[Timeline]
+** xref:profiler.adoc[Profiler]
 ** xref:router.adoc[Router]
 ** xref:services.adoc[Services]
 ** xref:store.adoc[Store]

@@ -21,6 +21,7 @@ for what works on Aurelia 1 pages.
 - [Components tab](#components-tab)
 - [Highlight, picker and reveal](#highlight-picker-and-reveal)
 - [Timeline tab](#timeline-tab)
+- [Profiler tab](#profiler-tab)
 - [Router tab](#router-tab)
 - [Services tab](#services-tab)
 - [Store tab](#store-tab)
@@ -465,6 +466,39 @@ When an Aurelia 2 component inside `if` fails with a rejected promise (an
 async hook), Aurelia removes it again, so it has no tree row: its error is in
 the Timeline only.
 
+## Profiler tab
+
+The Profiler tab shows which components take time. Press **Record**
+(Ctrl/Cmd+E while the tab is shown), use the app, then press **Record** again
+to stop. Nothing is measured until you press Record. Aurelia 2 only: on an
+Aurelia 1 page the tab shows "Not supported in this version".
+
+- While recording, the toolbar shows "Recording… 3 s, 12 frames".
+  Recording stops by itself at 500 frames or 20,000 spans and then says
+  "Recording stopped at the limit of 500 frames." Closing DevTools stops it
+  and drops the data.
+- A **frame** is everything that happened before the browser drew the next
+  frame. The frame strip has one bar per frame, as tall as the frame took;
+  after Stop the longest frame is selected. Arrow keys, Home and End change
+  the frame.
+- **Flame graph** shows the selected frame: one bar per custom element
+  `activate` or `deactivate` (hatched), its children one row below, as wide as
+  the call took. A component's binding updates are one "update" bar, under
+  the component when it also activated and on the top row otherwise. Bars
+  narrower than 1 px are merged into one "N small spans" bar per row.
+  Up/Down move between bars and Enter selects one.
+- **Ranked** lists the frame's components by self time plus update time.
+  Self time is the bar's time minus its children.
+- Selecting a bar shows a detail line, for example `user-card · activate ·
+  wall time 5.0 ms · self 3.0 ms · parent app`, and **Show in Components**,
+  which selects the component in the Components tab. For a component that is
+  no longer on the page the button is disabled.
+- **Clear** drops the shown profile.
+
+Times are wall time: an `activate` that awaits data (in `loading` or
+`binding`) includes the wait. The Profiler does not record anything before
+you press Record, and its profiles cannot be saved or compared.
+
 ## Router tab
 
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`
@@ -856,6 +890,7 @@ Notes:
 | W / B | Focused property row | Toggle Watch / Break on change |
 | Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, inspector | Focus the search or filter (inside the inspector: Filter properties) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
+| Ctrl/Cmd+E | Profiler | Start or stop recording |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
 | Ctrl+L | Timeline | Clear |
 | 1 to 5 | Timeline list | Toggle a layer |
@@ -923,6 +958,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Timeline | Event bus, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. Events and Lifecycle are disabled, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. |
+| Profiler | "Not supported in this version". |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
 | Router | Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
@@ -952,6 +988,9 @@ The Router tab also shows "Not supported in this version" for
   inside a `subscribeOnce`, are known only for subscriptions made after
   DevTools attached, which is after the app started; reload the page or use
   **Reload and record** in the Timeline.
+- Profiler times are wall time, so an `activate` that awaits data includes
+  the wait. Profiles cannot be exported or compared, and recording cannot
+  start before the page loads.
 - The hook still accepts the `aurelia-devtools-panel-data` events described in
   older docs, but the panel does not show custom panels.
 

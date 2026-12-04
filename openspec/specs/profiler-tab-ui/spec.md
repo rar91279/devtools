@@ -1,0 +1,87 @@
+# profiler-tab-ui Specification
+
+## Purpose
+
+The Profiler tab of the Aurelia panel records component activity and shows, per frame, a flame graph of activations and updates and a ranked chart of the most expensive components, with a way to jump to a component in the Components tab.
+
+## Requirements
+
+### Requirement: Profiler toolbar
+The Profiler tab SHALL show a toolbar with a Record toggle button (`aria-pressed`, text "Record", title "Record component activity (Ctrl+E)" or "Stop recording (Ctrl+E)", `aria-keyshortcuts="Control+E"`), a "Clear" button (title "Clear the profile") and a view switch of two `aria-pressed` buttons "Flame graph" and "Ranked". Ctrl+E SHALL toggle recording only while the Profiler tab is active; Ctrl+E on the Timeline tab keeps its own meaning.
+
+#### Scenario: Record and stop
+- **WHEN** the user presses Record, clicks the fixture's increment button twice and presses Stop
+- **THEN** the frame strip shows at least one frame and the Flame graph shows a bar "counter update <ms> ms"
+
+#### Scenario: Shortcut scoped to the tab [unit]
+- **WHEN** Ctrl+E is pressed while the Timeline tab is active
+- **THEN** the profiler does not start
+
+### Requirement: Profiler states and copy
+The tab SHALL show one state text for each of: no recording yet, recording, an empty recording, an automatic stop, Aurelia 1 and a hook error, as given in the scenarios.
+
+#### Scenario: Before recording [unit]
+- **WHEN** the tab opens on a v2 page
+- **THEN** it shows "Press Record, use the app, then press Stop to see which components take time."
+
+#### Scenario: While recording [unit]
+- **WHEN** recording runs for 3 seconds with 12 frames
+- **THEN** a polite live region shows "Recording… 3 s, 12 frames", updated at most once per second
+
+#### Scenario: Automatic stop [unit]
+- **WHEN** the status reports `truncated: true`
+- **THEN** "Recording stopped at the limit of 500 frames." is shown above the results (or "Recording stopped at the limit of 20,000 spans." when the span cap was reached first)
+
+#### Scenario: Hook error [unit]
+- **WHEN** `startProfiling` returns `{ error: 'boom' }`
+- **THEN** the state notice shows the error with a Retry button
+
+#### Scenario: Empty recording [unit]
+- **WHEN** a recording is stopped with no frames
+- **THEN** the tab shows "No component activity was recorded."
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** the page runs only Aurelia 1
+- **THEN** the tab shows "Not supported in this version" and no Record button
+
+### Requirement: Frame strip
+After a recording the tab SHALL show the frames as a `role=listbox` labelled "Frames", one bar per frame with height proportional to its duration, each option named "Frame <n>: <ms> ms, <k> components". The longest frame SHALL be selected after Stop. Arrow keys, Home and End SHALL change the selected frame.
+
+#### Scenario: Longest frame selected [unit]
+- **WHEN** a profile with frames of 2, 9 and 4 ms is shown
+- **THEN** "Frame 2: 9.0 ms" is selected
+
+### Requirement: Flame graph
+The Flame graph view SHALL draw the selected frame's spans as SVG bars: x from start time, width from duration, one row per depth (parent above child). Each bar SHALL be labelled "<name> <hook> <ms> ms" (text clipped to the bar, full text in its title) and belong to a `role=list` named "Flame graph" in depth-first order with one tab stop; Up/Down move between bars and Enter selects. Spans narrower than 1 px SHALL be merged per row into one bar "<n> small spans".
+
+#### Scenario: Keyboard through bars [unit]
+- **WHEN** focus is on the first bar and the user presses Down then Enter
+- **THEN** the second bar in depth-first order is selected and the detail line names it
+
+### Requirement: Update bars
+The Flame graph SHALL draw each component's binding updates in the frame as one bar "<name> update <ms> ms" that starts at its first update and is as wide as its total update time, one row below the component's own span when it has one in the frame and on the top row otherwise. Selecting it SHALL show "<name> · update · <k> binding updates · <ms> ms".
+
+#### Scenario: Update bar [unit]
+- **WHEN** a frame has `user-card` updates of 2 ms starting inside its activate span and the user selects that bar
+- **THEN** the bar is labelled "user-card update 2.0 ms", sits one row below `user-card`, and the detail line reads "user-card · update · 2 binding updates · 2.0 ms"
+
+### Requirement: Ranked chart
+The Ranked view SHALL list the components of the selected frame sorted by self time plus update time, descending, as a `role=listbox` named "Ranked components"; each option shows the name, a bar proportional to its time and "<ms> ms (<k> updates)", and is named "<name>, <ms> ms (<k> updates)". Up/Down, Home and End SHALL move the selection.
+
+#### Scenario: Order [unit]
+- **WHEN** a frame has `app-root` with 1 ms self time and `user-card` with 4 ms self time and 2 ms update time
+- **THEN** `user-card` is first with "6.0 ms (… updates)"
+
+### Requirement: Detail line and navigation
+Selecting a span bar SHALL show a detail line "<name> · <hook> · wall time <ms> ms · self <ms> ms · parent <parent name>" (no parent part for roots) and a "Show in Components" button that selects the component in the Components tab. Selecting a ranked row SHALL show "<name> · self <ms> ms · updates <ms> ms (<k> updates)" with the same button. For a component no longer on the page, the button SHALL be `aria-disabled` with the title "This component is no longer on the page.".
+
+#### Scenario: Show in Components
+- **WHEN** the user selects the `counter` bar and activates "Show in Components"
+- **THEN** the Components tab is shown with `counter` selected in the tree
+
+### Requirement: Clear
+"Clear" SHALL drop the shown profile and return the tab to its first empty text; while recording it SHALL be disabled.
+
+#### Scenario: Clear [unit]
+- **WHEN** a profile is shown and the user presses Clear
+- **THEN** the frame strip is gone and the first empty text is shown

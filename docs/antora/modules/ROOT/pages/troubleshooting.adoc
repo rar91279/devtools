@@ -71,6 +71,8 @@ There is no graph view yet.
 * The Messaging tab reads only the root container's event aggregator and shows router channels as a count only.
 Subscribe sites, and the callback inside a `subscribeOnce`, are known only for subscriptions made after DevTools attached, which is after the app started; reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
+* Profiler times are wall time, so an `activate` that awaits data includes the wait.
+Profiles cannot be exported or compared, and recording cannot start before the page loads.
 * The hook still accepts the `aurelia-devtools-panel-data` events described in older docs, but the panel does not show custom panels.
 
 See xref:aurelia-1.adoc[] for the Aurelia 1 limits.

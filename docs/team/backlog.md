@@ -410,6 +410,11 @@ new extension dependency or the `chrome.debugger` permission.
 32. **Child-container event aggregators** (round-2 later item). Low-med, M.
 33. **Open in editor** (`source-navigation` phase 2). Med, M-L.
 34. **`profiler-tab`**, including flame graph, ranked chart and commit views.
-    Med, L.
+    Med, L. Done in round 6 (`openspec/changes/profiler-tab`): frames, flame graph
+    and ranked chart. Left: export/import and comparing profiles, recording
+    from page start (on top of Reload and record), per-binding detail, a
+    recording dot on the tab label, re-layout on panel resize (the 1 px merge
+    uses the width measured at Stop), and update time that falls inside the
+    component's own activate counted in both self and update time.
 35. **SVG reactivity graph** (`reactivity-graph` step 2). Med, L.
 36. **Plugin API v2**, then i18n, validation and dialog sections. Med, L.

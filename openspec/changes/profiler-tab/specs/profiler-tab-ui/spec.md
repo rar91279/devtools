@@ -5,7 +5,7 @@ The Profiler tab SHALL show a toolbar with a Record toggle button (`aria-pressed
 
 #### Scenario: Record and stop
 - **WHEN** the user presses Record, clicks the fixture's increment button twice and presses Stop
-- **THEN** the frame strip shows at least one frame and the Flame graph shows a bar for `counter`
+- **THEN** the frame strip shows at least one frame and the Flame graph shows a bar "counter update <ms> ms"
 
 #### Scenario: Shortcut scoped to the tab [unit]
 - **WHEN** Ctrl+E is pressed while the Timeline tab is active
@@ -24,7 +24,7 @@ The tab SHALL show one state text for each of: no recording yet, recording, an e
 
 #### Scenario: Automatic stop [unit]
 - **WHEN** the status reports `truncated: true`
-- **THEN** "Recording stopped at the limit of 500 frames." is shown above the results
+- **THEN** "Recording stopped at the limit of 500 frames." is shown above the results (or "Recording stopped at the limit of 20,000 spans." when the span cap was reached first)
 
 #### Scenario: Hook error [unit]
 - **WHEN** `startProfiling` returns `{ error: 'boom' }`
@@ -52,19 +52,26 @@ The Flame graph view SHALL draw the selected frame's spans as SVG bars: x from s
 - **WHEN** focus is on the first bar and the user presses Down then Enter
 - **THEN** the second bar in depth-first order is selected and the detail line names it
 
+### Requirement: Update bars
+The Flame graph SHALL draw each component's binding updates in the frame as one bar "<name> update <ms> ms" that starts at its first update and is as wide as its total update time, one row below the component's own span when it has one in the frame and on the top row otherwise. Selecting it SHALL show "<name> · update · <k> binding updates · <ms> ms".
+
+#### Scenario: Update bar [unit]
+- **WHEN** a frame has `user-card` updates of 2 ms starting inside its activate span and the user selects that bar
+- **THEN** the bar is labelled "user-card update 2.0 ms", sits one row below `user-card`, and the detail line reads "user-card · update · 2 binding updates · 2.0 ms"
+
 ### Requirement: Ranked chart
-The Ranked view SHALL list the components of the selected frame sorted by self time plus update time, descending, as a `role=listbox` named "Ranked components"; each option shows the name, a bar proportional to its time and "<ms> ms (<k> updates)".
+The Ranked view SHALL list the components of the selected frame sorted by self time plus update time, descending, as a `role=listbox` named "Ranked components"; each option shows the name, a bar proportional to its time and "<ms> ms (<k> updates)", and is named "<name>, <ms> ms (<k> updates)". Up/Down, Home and End SHALL move the selection.
 
 #### Scenario: Order [unit]
 - **WHEN** a frame has `app-root` with 1 ms self time and `user-card` with 4 ms self time and 2 ms update time
 - **THEN** `user-card` is first with "6.0 ms (… updates)"
 
 ### Requirement: Detail line and navigation
-Selecting a bar SHALL show a detail line "<name> · <hook> · wall time <ms> ms · self <ms> ms · parent <parent name>" (no parent part for roots) and a "Show in Components" button that selects the component in the Components tab. For a component no longer on the page, the button SHALL be `aria-disabled` with the title "This component is no longer on the page.".
+Selecting a span bar SHALL show a detail line "<name> · <hook> · wall time <ms> ms · self <ms> ms · parent <parent name>" (no parent part for roots) and a "Show in Components" button that selects the component in the Components tab. Selecting a ranked row SHALL show "<name> · self <ms> ms · updates <ms> ms (<k> updates)" with the same button. For a component no longer on the page, the button SHALL be `aria-disabled` with the title "This component is no longer on the page.".
 
 #### Scenario: Show in Components
 - **WHEN** the user selects the `counter` bar and activates "Show in Components"
-- **THEN** the Components tab is shown with `counter` selected in the tree and the inspector
+- **THEN** the Components tab is shown with `counter` selected in the tree
 
 ### Requirement: Clear
 "Clear" SHALL drop the shown profile and return the tab to its first empty text; while recording it SHALL be disabled.

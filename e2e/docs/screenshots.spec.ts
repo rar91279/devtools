@@ -70,6 +70,22 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'timeline');
   });
 
+  extensionTest('profiler', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'profiler');
+    const record = tab(panel, 'profiler').getByRole('button', { name: 'Record' });
+    await record.click();
+    await clickInPage(app, 'counter .increment');
+    await app.waitForTimeout(300);
+    await clickInPage(app, '.add-user-btn');
+    await app.waitForTimeout(300);
+    await record.click();
+    const bar = tab(panel, 'profiler').getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^user-card activate/ });
+    await bar.first().click();
+    await expect(tab(panel, 'profiler').locator('.profiler-detail-text')).toContainText('user-card');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'profiler');
+  });
+
   extensionTest('timeline errors', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'timeline');
     await tab(panel, 'timeline').locator('.record-btn').click();

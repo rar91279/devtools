@@ -1,0 +1,48 @@
+= Profiler
+:description: Record which components take time to activate, deactivate and update, frame by frame.
+
+The Profiler tab shows which components take time.
+Nothing is measured until you press *Record*.
+Aurelia 2 only: on an Aurelia 1 page the tab shows "Not supported in this version".
+
+.Profiler after a click on + and Add User, with the new user-card selected
+image::profiler.png[Profiler tab with the frame strip, a flame graph of the Add User frame and the detail line of the new user-card with Show in Components]
+
+* *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; press it again to stop.
+While recording, the toolbar shows "Recording… 3 s, 12 frames".
+* Recording stops by itself at 500 frames or 20,000 spans and then says "Recording stopped at the limit of 500 frames."
+Closing DevTools stops it and drops the data.
+* *Clear* drops the shown profile.
+
+== Frames
+
+A frame is everything that happened before the browser drew the next frame.
+The frame strip has one bar per frame, as tall as the frame took.
+After Stop the longest frame is selected.
+kbd:[←], kbd:[→], kbd:[Home] and kbd:[End] change the frame.
+
+== Flame graph
+
+The flame graph shows the selected frame:
+
+* one bar per custom element `activate` or `deactivate` (hatched), as wide as the call took, with the components it activated one row below;
+* one *update* bar per component for its binding updates, under the component when it also activated in the frame and on the top row otherwise;
+* one "N small spans" bar per row for bars narrower than 1 px.
+
+kbd:[↑] and kbd:[↓] move between bars and kbd:[Enter] selects one.
+
+== Ranked
+
+*Ranked* lists the frame's components by self time plus update time.
+Self time is a bar's time minus its children's.
+
+== Detail line
+
+Selecting a bar shows a line such as `user-card · activate · wall time 5.0 ms · self 3.0 ms · parent app`, and *Show in Components*, which selects the component in the xref:components.adoc[Components] tab.
+For a component that is no longer on the page the button is disabled.
+
+== Limits
+
+* Times are wall time: an `activate` that awaits data (in `loading` or `binding`) includes the wait.
+* Profiles cannot be exported or compared.
+* Recording starts when you press Record, not at page load.

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Profiling hook contract
-The hook SHALL expose `startProfiling()`, `stopProfiling()` and `getProfilingStatus()`. `startProfiling` SHALL return a `ProfilingStatus` with `recording: true`, or `{ error: 'unsupported' }` when only Aurelia 1 apps are on the page. `stopProfiling` SHALL return a `ProfileSnapshot` and end the recording; called while not recording it SHALL return `{ error: 'not recording' }`. No method SHALL throw.
+The hook SHALL expose `startProfiling()`, `stopProfiling()` and `getProfilingStatus()`. `startProfiling` SHALL return a `ProfilingStatus` with `recording: true`, or `{ error: 'unsupported' }` when only Aurelia 1 apps are on the page. `stopProfiling` SHALL return a `ProfileSnapshot` and end the recording; a recording that stopped itself at a cap SHALL be returned by the next `stopProfiling`, once; with no recording to return it SHALL return `{ error: 'not recording' }`. No method SHALL throw.
 
 #### Scenario: Start and stop [unit]
 - **WHEN** `startProfiling()` is called on a v2 page, a component activates, and `stopProfiling()` is called
@@ -23,11 +23,11 @@ While profiling, every custom element `activate` and `deactivate` SHALL produce 
 - **THEN** the caller receives the same rejection and the span is recorded
 
 ### Requirement: Update cost per component
-While profiling, each binding `updateTarget` SHALL add one to its owning component's update count and its duration to the component's update time, per frame. No values SHALL be recorded.
+While profiling, each binding `updateTarget` SHALL add one to its owning component's update count and its duration to the component's update time, per frame. Each component's entry SHALL also carry `start`, when its first update in the frame began. No values SHALL be recorded.
 
 #### Scenario: Counter click [unit]
 - **WHEN** a click updates two bindings of `counter` while profiling
-- **THEN** the frame's updates contain `counter` with `count: 2` and a time ≥ 0
+- **THEN** the frame's updates contain `counter` with `count: 2`, a time ≥ 0 and the start of the first update
 
 ### Requirement: Frames
 Records SHALL be grouped into frames: a frame opens at the first record after an idle period and closes on the next animation frame, or after 100 ms when no animation frame came. A span SHALL belong to the frame in which it started; a span that ends after its frame closed SHALL be marked `async: true`. No animation frame SHALL be requested while nothing is recorded.

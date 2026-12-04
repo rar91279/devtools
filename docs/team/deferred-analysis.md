@@ -30,7 +30,7 @@ Update 2026-12-04: the user promoted six "later" items into roadmap "Next: round
 
 | Item | Value | Effort | Risk | Depends on | Decision | Reason |
 |---|---|---|---|---|---|---|
-| A6 `profiler-tab` (in-panel frames, flame graph, bar chart) | med | L | hand-rolled SVG charts, overhead | `performance-track`, `update-highlighting` (both shipped) | later | Chrome's Performance panel already shows the Aurelia track. Build only if users ask for an in-panel view. |
+| A6 `profiler-tab` (in-panel frames, flame graph, bar chart) - done in round 6 | med | L | hand-rolled SVG charts, overhead | `performance-track`, `update-highlighting` (both shipped) | later | Chrome's Performance panel already shows the Aurelia track. Build only if users ask for an in-panel view. |
 | A8 `services-resolution-path` | med | S-M | must never call `container.get` | - | later | Useful for DI puzzles, but nobody has asked; pull in when the Services tab is next touched. |
 | A9 `tree-search-cycling` | med | S | low; the Router tab already cycles | - | **adopt-next** | Small, and makes the Components search consistent with Find route. |
 | A10 `hide-synthetic-rows` | med | S-M | reparenting children breaks `aria-level` and selection if done wrong | - | later | Helps deep `if`/`repeat` trees; pair with tree virtualisation, which reworks the same row model. |
