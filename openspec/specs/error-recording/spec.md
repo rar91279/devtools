@@ -1,0 +1,49 @@
+# error-recording Specification
+
+## Purpose
+
+Records the errors an Aurelia app runs into on the page side, from the moment the hook is installed, so the Timeline, the Components tree and the inspector can show them. Recording never changes what the app sees.
+
+## Requirements
+
+### Requirement: Error sources
+From hook install, on Aurelia 1 and 2, the hook SHALL record:
+- `window` `error` events (source `error`) and `unhandledrejection` events (source `promise`), through passive listeners that never call `preventDefault`;
+- router navigation errors (source `navigation`): `au:router:navigation-error` on Aurelia 2 and `router:navigation:error` on Aurelia 1, through the router taps that feed Router History;
+- on Aurelia 2, throws and rejections of a custom element `Controller`'s `activate` and `deactivate` (source `lifecycle`), through the lifecycle wrapper the Timeline uses, which SHALL be installed even when the Lifecycle layer is off.
+
+#### Scenario: A throwing hook is recorded and rethrown
+- **GIVEN** a custom element whose `attaching` throws
+- **WHEN** its controller is activated
+- **THEN** an entry with source `lifecycle`, the component id and name is recorded, and the same error is thrown to the caller
+
+#### Scenario: A rejecting hook is recorded and the caller still gets the rejection
+- **GIVEN** a custom element whose `binding` returns a promise rejecting with `new Error('AUR0000: fixture failure')`
+- **WHEN** its controller is activated
+- **THEN** `activate` returns the original promise, which still rejects with that error, and an entry with code `AUR0000` and the component id is recorded
+
+#### Scenario: A thrown click handler is recorded
+- **WHEN** a click handler throws and the browser reports it as a window `error` event
+- **THEN** an entry with source `error` and the error's message is recorded, and the event's default is not prevented
+
+### Requirement: Entry contents
+Each entry SHALL carry an id, the time, the message, the source, the `AURnnnn` code when the message contains one, the stack when there is one, the first app frame of the stack (frames of Aurelia packages, `node_modules` and the hook are skipped), the component id and name when known, and a docs URL only when the message itself contains one; the hook SHALL NOT build docs links itself.
+
+#### Scenario: Same error reported twice
+- **WHEN** the same error object is recorded as a lifecycle rejection and later reaches `unhandledrejection`
+- **THEN** only the first entry is kept, with its component
+
+### Requirement: Buffer and API
+The hook SHALL keep the newest 200 entries. It SHALL expose `getErrors(componentId?)` (oldest first, filtered by component when given), `getErrorCounts()` (entries per component id) and `clearErrors(componentId?)`, and SHALL push each new entry on the event stream as an `error` event.
+
+#### Scenario: Clear one component
+- **WHEN** the UI calls `clearErrors('aui-3')`
+- **THEN** that component's entries are removed, and other entries are kept
+
+### Requirement: Errors Timeline layer
+`configureTimeline` SHALL accept the layer `errors` on Aurelia 1 and 2. While it records, each new entry SHALL also become a Timeline row with layer `errors`, the entry's time, the message as title, `detail` `{ error, source, code?, docs? }`, the component when known, and the entry's `stack` and `site`.
+
+#### Scenario: Error row while recording
+- **GIVEN** recording with the `errors` layer
+- **WHEN** an entry is recorded for `<counter>`
+- **THEN** a row `{ layer: 'errors', title: <message>, componentName: 'counter' }` is pushed; with the layer off, no row is pushed but the entry is still kept

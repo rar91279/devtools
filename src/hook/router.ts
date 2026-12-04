@@ -348,25 +348,32 @@ export function pageLoadNavigation(load: PageLoad): RouterNavigationEvent {
 }
 
 // Router History source only; Timeline Navigation rows come from the timeline's own publish patch
-export function installRouterTap(container: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void): boolean {
+type OnNavigationError = (error: unknown) => void;
+
+export function installRouterTap(container: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: OnNavigationError): boolean {
   const ea = getByName(container, 'IEventAggregator');
   if (typeof ea?.subscribe !== 'function') return false;
   if (tapped.has(ea)) return true;
   tapped.add(ea);
-  for (const channel of CHANNELS) ea.subscribe(channel, (e: unknown) => emit('navigation', toEvent(channel, e)));
+  for (const channel of CHANNELS) {
+    ea.subscribe(channel, (e: any) => {
+      if (channel.endsWith('error')) onError?.(e?.error);
+      emit('navigation', toEvent(channel, e));
+    });
+  }
   return true;
 }
 
-export function installRouterTaps(records: AppRecord[], emit: (kind: 'navigation', event: RouterNavigationEvent) => void): void {
+export function installRouterTaps(records: AppRecord[], emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: OnNavigationError): void {
   for (const record of records) {
     if (record.version === 2) {
-      installRouterTap(record.container, emit);
+      installRouterTap(record.container, emit, onError);
       continue;
     }
     const ea = eventAggregatorOf(record, getByName);
     if (typeof ea?.subscribe !== 'function' || tapped.has(ea)) continue;
     tapped.add(ea);
-    installV1RouterTap(ea, emit);
+    installV1RouterTap(ea, emit, onError);
   }
 }
 

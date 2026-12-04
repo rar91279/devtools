@@ -520,6 +520,16 @@ describe('installRouterTap', () => {
     expect(emit.mock.calls[0][1].error).toBe(message);
   });
 
+  it('hands the raw navigation error to onError', () => {
+    const ea = fakeEa();
+    const onError = mock();
+    const error = new Error('AUR3401: no route');
+    installRouterTap(fakeContainer([[IEventAggregator, ea]]), mock(), onError);
+    ea.publish('au:router:navigation-end', { id: 1, instructions: tree('x') });
+    ea.publish('au:router:navigation-error', { id: 2, instructions: tree('x'), error });
+    expect(onError.mock.calls).toEqual([[error]]);
+  });
+
   it('subscribes once when installed twice', () => {
     const ea = fakeEa();
     const container = fakeContainer([[IEventAggregator, ea]]);
@@ -733,6 +743,16 @@ describe('Aurelia 1 router', () => {
       { channel: 'au:router:navigation-error', id: 2, instructions: 'nope?x=1', trigger: null, error: 'no route' },
       { channel: 'au:router:navigation-cancel', id: 2, instructions: 'nope?x=1', trigger: null },
     ]);
+  });
+
+  it('hands the raw v1 navigation error to onError', () => {
+    const { record, ea } = v1RouterFixture();
+    const onError = mock();
+    const error = new Error('no route');
+    installRouterTaps([record], mock(), onError);
+    ea.publish('router:navigation:success', { instruction: { fragment: 'a' }, result: {} });
+    ea.publish('router:navigation:error', { instruction: { fragment: 'b' }, result: { output: error } });
+    expect(onError.mock.calls).toEqual([[error]]);
   });
 
   it('marks a v1 navigation that the router redirected to another instruction', () => {

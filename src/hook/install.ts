@@ -5,6 +5,7 @@ import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance } 
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
+import { createErrorLog } from './errors';
 import { bindingAst, bindingTarget, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import type { ContentToPageMessage, MessagingGroup, RouteSourceTarget } from '../shared/types';
@@ -106,6 +107,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
   const track = createPerformanceTrack({ perf: performance });
+  const errors = createErrorLog({
+    now: () => performance.timeOrigin + performance.now(),
+    emit: (entry) => {
+      stream.emit('error', entry);
+      timeline.recordError(entry);
+    },
+  });
+  errors.listen(window);
   const timeline = createTimeline({
     getAppRecords: () => getAppRecords(window, pre),
     walkControllers,
@@ -118,7 +127,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     now: () => performance.timeOrigin + performance.now(),
     track,
     pageLoad: () => pre?.pageLoad,
+    onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: String(controller?.definition?.name ?? '') }),
   });
+  timeline.onTreeChanged();
   const updates = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
     getRoots: v2Roots,
@@ -210,7 +221,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
   });
-  const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
+  const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit, (error) => void errors.record(error, 'navigation'));
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
   document.addEventListener('aurelia-composed', tapRouters, true);
@@ -290,6 +301,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUpdateCounts: updates.counts,
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
+    getErrors: errors.list,
+    getErrorCounts: errors.counts,
+    clearErrors: errors.clear,
     getRouterSnapshot: () => router.getRouterSnapshot(getAppRecords(window, pre), routerDeps),
     getRouteSource: (routeId: string, target?: RouteSourceTarget) => {
       try {

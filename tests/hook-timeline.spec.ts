@@ -4,7 +4,7 @@ import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
 import type { PageLoad, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
 
-const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
 
 // Fresh classes per test: the recorder patches prototypes for good
 function classes() {
@@ -45,7 +45,7 @@ function classes() {
   return { ListenerBinding, EventAggregator, Controller };
 }
 
-function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad } = {}) {
+function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad; onError?: TimelineDeps['onError'] } = {}) {
   const { ListenerBinding, EventAggregator, Controller } = classes();
   const ea = new EventAggregator();
   const root = new Controller('customElement', 'app');
@@ -84,6 +84,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     win,
     track,
     pageLoad: () => options.pageLoad,
+    onError: options.onError,
   };
   const timeline = createTimeline(deps);
   return {
@@ -152,7 +153,7 @@ describe('timeline recorder: config and buffer', () => {
 
   it('reduces layers to event bus and navigation on a v1 page', () => {
     const { record } = setup({ version: 1 });
-    expect(record()).toEqual({ recording: true, layers: ['event-bus', 'navigation'], bufferSize: 500 });
+    expect(record()).toEqual({ recording: true, layers: ['event-bus', 'navigation', 'errors'], bufferSize: 500 });
   });
 
   it('records publishes on the Aurelia 1 event aggregator found in the v1 container', () => {
@@ -826,5 +827,98 @@ describe('timeline recorder: publish tap', () => {
     timeline.tapPublish(null);
     ea.publish('a');
     expect(tap).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('timeline recorder: lifecycle errors', () => {
+  const failing = () => {
+    const onError = mock((_error: unknown, _controller: unknown) => undefined);
+    const s = setup({ onError });
+    s.timeline.onTreeChanged();
+    return { ...s, onError };
+  };
+
+  it('reports a throwing activate with its controller while nothing records, and rethrows', () => {
+    const s = failing();
+    const error = new Error('AUR0000: attaching failed');
+    Object.defineProperty(s.counter, 'result', { get: () => { throw error; } });
+    expect(() => s.counter.activate()).toThrow(error);
+    expect(s.onError).toHaveBeenCalledWith(error, s.counter);
+    expect(s.rows()).toHaveLength(0);
+  });
+
+  it('reports a rejecting activate, still returns the original promise and keeps it rejecting', async () => {
+    const s = failing();
+    const error = new Error('AUR0000: fixture failure');
+    const promise = Promise.reject(error);
+    s.counter.result = promise;
+    const returned = s.counter.activate();
+    expect(returned).toBe(promise);
+    await expect(returned as Promise<unknown>).rejects.toBe(error);
+    await Promise.resolve();
+    expect(s.onError).toHaveBeenCalledWith(error, s.counter);
+  });
+
+  it('reports a sync throw from deactivate and rethrows it', () => {
+    const onError = mock((_error: unknown, _controller: unknown) => undefined);
+    const { Controller } = classes();
+    const error = new Error('detaching failed');
+    class Throwing extends Controller {
+      override deactivate(): never {
+        throw error;
+      }
+    }
+    const root = new Throwing('customElement', 'app');
+    const records = [{ aurelia: { root: { controller: root } }, container: {}, host: null, version: 2 as const }];
+    const timeline = createTimeline({
+      getAppRecords: () => records as any,
+      walkControllers: function* () {},
+      getInstanceId: () => 'aui-1',
+      sanitize: (v) => v,
+      emit: mock(),
+      protoOf: () => Throwing.prototype,
+      getByName: () => undefined,
+      now: () => 0,
+      onError,
+    });
+    timeline.onTreeChanged();
+    expect(() => root.deactivate()).toThrow(error);
+    expect(onError).toHaveBeenCalledWith(error, root);
+  });
+
+  it('does not patch lifecycle when nothing asks for it', () => {
+    const s = setup();
+    const before = s.Controller.prototype.activate;
+    s.timeline.onTreeChanged();
+    expect(s.Controller.prototype.activate).toBe(before);
+  });
+});
+
+describe('timeline recorder: errors layer', () => {
+  const entry = { id: 1, t: 5, message: 'AUR0000: boom', source: 'lifecycle' as const, code: 'AUR0000', stack: 'Error: boom', site: { url: 'http://x/a.js', line: 1, column: 2 }, componentId: 'aui-2', componentName: 'counter' };
+
+  it('pushes an error row while the errors layer records', () => {
+    const s = setup();
+    s.timeline.recordError(entry);
+    expect(s.rows()).toHaveLength(0);
+    s.record(['errors']);
+    s.timeline.recordError(entry);
+    expect(s.rows()[0]).toMatchObject({
+      layer: 'errors',
+      t: 5,
+      title: 'AUR0000: boom',
+      componentId: 'aui-2',
+      componentName: 'counter',
+      detail: { error: 'AUR0000: boom', source: 'lifecycle', code: 'AUR0000' },
+      stack: 'Error: boom',
+      site: entry.site,
+    });
+  });
+
+  it('keeps the errors layer on Aurelia 1', () => {
+    const s = setup({ version: 1 });
+    s.record(['errors']);
+    s.timeline.recordError({ id: 2, t: 1, message: 'thrown', source: 'error' });
+    expect(s.rows()[0]).toMatchObject({ layer: 'errors', title: 'thrown', detail: { error: 'thrown', source: 'error' } });
   });
 });

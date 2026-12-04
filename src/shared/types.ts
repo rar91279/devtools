@@ -142,6 +142,9 @@ export interface AureliaHooks {
   getUpdateCounts?(): Record<string, number>;
   clearUpdateCounts?(): true;
   getUpdateFlashes?(): UpdateFlash[];
+  getErrors?(componentId?: string): ErrorEntry[];
+  getErrorCounts?(): Record<string, number>;
+  clearErrors?(componentId?: string): true;
   getRouterSnapshot?(): RouterSnapshot | HookCallError;
   routerLoad?(path: string): boolean | HookCallError;
   listContainers?(): ServiceContainerInfo[] | HookCallError;
@@ -420,7 +423,8 @@ export type HookEventKind =
   | 'store-action'
   | 'picked'
   | 'picker-cancelled'
-  | 'update-counts';
+  | 'update-counts'
+  | 'error';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 
@@ -523,7 +527,7 @@ export interface PickedPayload { componentId: string }
 export type SourceNavResult = boolean | HookCallError;
 
 // app-timeline-tab
-export type TimelineLayer = 'events' | 'event-bus' | 'lifecycle' | 'navigation';
+export type TimelineLayer = 'events' | 'event-bus' | 'lifecycle' | 'navigation' | 'errors';
 export interface TimelineRow {
   id: string; layer: TimelineLayer; t: number; duration?: number;
   title: string;
@@ -531,6 +535,15 @@ export interface TimelineRow {
   payload?: unknown;
   seq: number;
   detail?: Record<string, string | number | boolean | null>;
+  stack?: string; site?: SourceSite;
+}
+
+// errors
+export type ErrorSource = 'error' | 'promise' | 'lifecycle' | 'navigation';
+export interface ErrorEntry {
+  id: number; t: number; message: string; source: ErrorSource;
+  code?: string; stack?: string; site?: SourceSite; docsUrl?: string;
+  componentId?: string; componentName?: string;
 }
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
 export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig }

@@ -95,7 +95,7 @@ export class TimelineTab {
   shell: TimelineShell | null = null;
 
   items: TimelineItem[] = [];
-  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, lifecycle: true, navigation: true };
+  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, lifecycle: true, navigation: true, errors: true };
   recording = false;
   bufferSize = 500;
   dropped = 0;

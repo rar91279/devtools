@@ -263,3 +263,45 @@ describe('update highlighting on the hook', () => {
     hook.enableUpdateHighlight(false);
   });
 });
+
+describe('errors on the hook', () => {
+  function v2App(fail: unknown) {
+    class Controller {
+      vmKind = 'customElement';
+      definition = { name: 'widget' };
+      children = [];
+      activate() {
+        return Promise.reject(fail);
+      }
+    }
+    const controller = new Controller();
+    const container = { parent: null, r: new Map(), get: () => undefined };
+    return { controller, app: { aurelia: { container, root: { controller } }, host: null, startedAt: 1 } };
+  }
+
+  it('records a rejecting activate with its component from install on, and as a Timeline row while recording', async () => {
+    const error = new Error('AUR0000: fixture failure');
+    const { controller, app } = v2App(error);
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [app], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    hook.configureTimeline({ recording: true, layers: ['errors'] });
+    await expect(controller.activate()).rejects.toBe(error);
+    await Promise.resolve();
+    const [entry] = hook.getErrors();
+    expect(entry).toMatchObject({ message: 'AUR0000: fixture failure', code: 'AUR0000', source: 'lifecycle', componentName: 'widget' });
+    expect(hook.getErrorCounts()).toEqual({ [entry.componentId]: 1 });
+    expect(hook.getErrors(entry.componentId)).toHaveLength(1);
+    expect(hook.getTimeline().rows.map((r: any) => [r.layer, r.title])).toEqual([['errors', 'AUR0000: fixture failure']]);
+    expect(hook.clearErrors(entry.componentId)).toBe(true);
+    expect(hook.getErrorCounts()).toEqual({});
+  });
+
+  it('records a window error event', async () => {
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    window.dispatchEvent(Object.assign(new Event('error'), { error: new Error('thrown in a handler') }));
+    expect(hook.getErrors().map((e: any) => [e.source, e.message])).toEqual([['error', 'thrown in a handler']]);
+  });
+});

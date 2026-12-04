@@ -1,4 +1,4 @@
-import type { HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
+import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { viewsOf, type WalkedController } from './tree';
@@ -21,6 +21,8 @@ export interface TimelineDeps {
   win?: any;
   track?: PerformanceTrack;
   pageLoad?: () => PageLoad | undefined;
+  /** Throws and rejections of activate/deactivate; when set, the lifecycle wrapper is installed even while nothing records. */
+  onError?: (error: unknown, controller: Controller) => void;
 }
 
 export interface Timeline {
@@ -31,12 +33,13 @@ export interface Timeline {
   configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
+  recordError(entry: ErrorEntry): void;
 }
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
-const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
-const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation'];
+const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
+const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors'];
 const MIN_BUFFER = 50;
 const MAX_BUFFER = 5000;
 const TARGET_MAX = 60;
@@ -84,7 +87,7 @@ const pathOf = (href: string): string => {
   }
 };
 
-type Flags = { events: boolean; bus: boolean; lifecycle: boolean; nav: boolean; tap?: boolean };
+type Flags = { events: boolean; bus: boolean; lifecycle: boolean; nav: boolean; errors: boolean; tap?: boolean };
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
@@ -97,7 +100,7 @@ const gateFor = (rec: Flags, tracking: boolean): Gate => ({
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...ALL_LAYERS], bufferSize: 500 };
   const track = deps.track ?? createPerformanceTrack({ perf: performance });
-  const rec: Flags = { events: false, bus: false, lifecycle: false, nav: false };
+  const rec: Flags = { events: false, bus: false, lifecycle: false, nav: false, errors: false };
   // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
   const gate: Gate = gateFor(rec, false);
   const patched = { bus: false, lifecycle: false, nav: false };
@@ -321,18 +324,29 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const lifecycleWrapper = (title: 'activate' | 'deactivate') => (orig: (...args: any[]) => any) =>
     function (this: any) {
-      if (!gate.lifecycle || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
+      if (!(gate.lifecycle || deps.onError) || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
       const recording = rec.lifecycle;
       const tracking = track.on;
       const t = recording ? deps.now() : 0;
       const start = tracking ? track.now() : 0;
-      const result = orig.apply(this, arguments as any);
+      let result: any;
+      try {
+        result = orig.apply(this, arguments as any);
+      } catch (error) {
+        deps.onError?.(error, this);
+        throw error;
+      }
       const end = () => {
         if (recording) push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
         if (tracking) spanLifecycle(this, title, start);
       };
-      if (result && typeof result.then === 'function') result.then(end, end);
-      else end();
+      // The handlers go on the original promise, which is returned unchanged, so its caller still sees the rejection
+      if (result && typeof result.then === 'function') {
+        result.then(end, (error: unknown) => {
+          deps.onError?.(error, this);
+          end();
+        });
+      } else end();
       return result;
     };
 
@@ -397,7 +411,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
       if (flags.events) patchEvents();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
-      if (flags.lifecycle && !patched.lifecycle) patched.lifecycle = patchLifecycle();
+      if ((flags.lifecycle || deps.onError) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = patchHistory();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
@@ -417,7 +431,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const flagsFor = (cfg: TimelineConfig): Flags => {
     const has = (layer: TimelineLayer) => cfg.recording && cfg.layers.includes(layer);
-    return { events: has('events'), bus: has('event-bus'), lifecycle: has('lifecycle'), nav: has('navigation') };
+    return { events: has('events'), bus: has('event-bus'), lifecycle: has('lifecycle'), nav: has('navigation'), errors: has('errors') };
   };
 
   return {
@@ -472,6 +486,17 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       } catch (error) {
         return { error: errorOf(error) };
       }
+    },
+    recordError(entry) {
+      if (!rec.errors) return;
+      const detail: Record<string, string> = { error: entry.message, source: entry.source };
+      if (entry.code) detail.code = entry.code;
+      if (entry.docsUrl) detail.docs = entry.docsUrl;
+      const row: Omit<TimelineRow, 'id' | 'seq'> = { layer: 'errors', t: entry.t, title: entry.message, detail };
+      if (entry.componentId) Object.assign(row, { componentId: entry.componentId, componentName: entry.componentName });
+      if (entry.stack) row.stack = entry.stack;
+      if (entry.site) row.site = entry.site;
+      push(row);
     },
     tapPublish(listener) {
       publishTap = listener;

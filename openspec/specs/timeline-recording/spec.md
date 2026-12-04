@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Records what happens across an Aurelia app (template events, event-bus messages, controller lifecycle and navigation) on the page side, so the Timeline tab can show it. The recording is cheap when off and survives production builds.
+Records what happens across an Aurelia app (template events, event-bus messages, controller lifecycle, navigation and errors) on the page side, so the Timeline tab can show it. The recording is cheap when off and survives production builds.
 
 ## Requirements
 
@@ -10,8 +10,8 @@ Records what happens across an Aurelia app (template events, event-bus messages,
 The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `clearTimeline()` on the global hook object. All three SHALL return JSON-safe results. On failure they SHALL return `{ error: string }` instead of throwing. `configureTimeline` SHALL return the effective configuration after clamping and version checks.
 
 #### Scenario: Configure returns effective config
-- **WHEN** the UI calls `configureTimeline({ recording: true, layers: ['events','event-bus','lifecycle','navigation'], bufferSize: 10 })` on a v2 page
-- **THEN** the result is `{ recording: true, layers: [all four], bufferSize: 50 }`, because the buffer size is clamped to the 50–5000 range
+- **WHEN** the UI calls `configureTimeline({ recording: true, layers: ['events','event-bus','lifecycle','navigation','errors'], bufferSize: 10 })` on a v2 page
+- **THEN** the result is `{ recording: true, layers: [all five], bufferSize: 50 }`, because the buffer size is clamped to the 50–5000 range
 
 #### Scenario: Failure is returned, not thrown
 - **WHEN** an internal error happens while installing a patch
@@ -19,7 +19,7 @@ The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `cl
 
 #### Scenario: Read current config without changing it
 - **WHEN** the UI calls `configureTimeline()` with no argument
-- **THEN** the current configuration is returned unchanged (default `{ recording: false, layers: [all four], bufferSize: 500 }`)
+- **THEN** the current configuration is returned unchanged (default `{ recording: false, layers: [all five], bufferSize: 500 }`)
 
 ### Requirement: Patches reached through instances
 Each layer's patch SHALL be applied to a prototype found by walking a live instance's prototype chain to the constructor whose `constructor.name` matches (`ListenerBinding`, `EventAggregator`, `Controller`). When the app bundler has mangled those names, the recorder SHALL fall back to the prototype that owns the patched method on a known instance: the DI `IEventAggregator`, the app root controller, and a binding with a `handleEvent` method, a string `targetEvent` and an `ast`. Globals SHALL NOT be used. Each prototype SHALL be patched at most once.
@@ -46,7 +46,7 @@ The recorder SHALL take app roots from `getAppRecords()` in `src/hook/apps.ts`. 
 - **THEN** `EventAggregator.prototype.publish` and `Controller.prototype.activate` are wrapped through the v2 record, and the v1 record is skipped without an error
 
 ### Requirement: Flag-only cost when not recording
-While recording is off, or a layer is off, the patched functions SHALL do no work beyond one boolean check before they call the original. They SHALL NOT allocate, read the clock or write to the buffer.
+While recording is off, or a layer is off, the patched functions SHALL do no work beyond one boolean check before they call the original. They SHALL NOT allocate, read the clock or write to the buffer. The lifecycle wrapper is the exception: it always catches throws and rejections of `activate`/`deactivate` for error recording (see error-recording), and returns or rethrows the original result unchanged.
 
 #### Scenario: Patched function with recording off
 - **GIVEN** the `events` patch was installed and recording was then stopped
@@ -144,12 +144,12 @@ On v2, the `EventAggregator.publish` patch SHALL be the only source of Navigatio
 - **WHEN** `publish('au:router:navigation-start', msg)` is called while the `navigation` layer is recorded
 - **THEN** exactly one `navigation` row titled `navigation-start` is added, and the injected `emit` receives only kind `timeline`
 
-### Requirement: Aurelia 1 supports Event bus and Navigation
-On a v1 page, `configureTimeline` SHALL record only the `event-bus` and `navigation` layers, and SHALL drop the other layers from the effective `layers` it returns. Event bus rows come from the same `publish` patch, applied to the `aurelia-event-aggregator` instance found by shape in the v1 container; the v1 router's `router:navigation:*` publishes are Event bus rows.
+### Requirement: Aurelia 1 supports Event bus, Navigation and Errors
+On a v1 page, `configureTimeline` SHALL record only the `event-bus`, `navigation` and `errors` layers, and SHALL drop the other layers from the effective `layers` it returns. Event bus rows come from the same `publish` patch, applied to the `aurelia-event-aggregator` instance found by shape in the v1 container; the v1 router's `router:navigation:*` publishes are Event bus rows.
 
 #### Scenario: v1 configure
-- **WHEN** `configureTimeline({ recording: true, layers: [all four], bufferSize: 500 })` is called on a v1 page
-- **THEN** the result's `layers` is `['event-bus', 'navigation']`
+- **WHEN** `configureTimeline({ recording: true, layers: [all five], bufferSize: 500 })` is called on a v1 page
+- **THEN** the result's `layers` is `['event-bus', 'navigation', 'errors']`
 
 ### Requirement: Capped ring buffer
 Rows SHALL be kept in a buffer whose size is the configured `bufferSize` (default 500). When the buffer is full, the oldest rows SHALL be dropped first and counted in `dropped`. Shrinking `bufferSize` SHALL drop the oldest rows at once. Every row SHALL carry a strictly increasing `seq`.

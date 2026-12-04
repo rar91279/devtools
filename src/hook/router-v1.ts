@@ -86,7 +86,7 @@ export function buildV1Snapshot(router: Router, deps: Deps): RouterSnapshot {
 // router:navigation:* in the shape of @aurelia/router's au:router:navigation-*, so Router History reads both alike
 const KINDS: Record<string, string> = { processing: 'start', success: 'end', canceled: 'cancel', error: 'error' };
 
-export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void): void {
+export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: (error: unknown) => void): void {
   const ids = new WeakMap<object, number>();
   let next = 0;
   const idOf = (instruction: unknown): number | null => {
@@ -106,6 +106,7 @@ export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: Ro
       }
       if (kind === 'error') {
         const output = args?.result?.output;
+        onError?.(output);
         event.error = typeof output?.message === 'string' ? output.message : String(output);
       }
       emit('navigation', event);

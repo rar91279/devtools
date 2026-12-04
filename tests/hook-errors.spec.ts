@@ -1,0 +1,97 @@
+import { describe, it, expect, mock } from 'bun:test';
+import { createErrorLog } from '@/hook/errors';
+import type { ErrorEntry } from '@/shared/types';
+
+function setup(capacity?: number) {
+  let clock = 1000;
+  const emit = mock((_entry: ErrorEntry) => undefined);
+  const log = createErrorLog({ now: () => clock++, emit, capacity });
+  return { log, emit };
+}
+
+const appError = (message: string) => {
+  const error = new Error(message);
+  error.stack = `Error: ${message}\n    at Widget.binding (http://localhost:4173/src/widget.ts:12:11)\n    at x (http://localhost:4173/node_modules/.vite/deps/aurelia.js:5:1)`;
+  return error;
+};
+
+describe('error log', () => {
+  it('keeps the message, the AUR code, the stack, the first app frame and the component', () => {
+    const { log, emit } = setup();
+    const entry = log.record(appError('AUR0000: fixture failure'), 'lifecycle', { componentId: 'aui-3', componentName: 'widget' });
+    expect(entry).toMatchObject({
+      message: 'AUR0000: fixture failure',
+      code: 'AUR0000',
+      source: 'lifecycle',
+      componentId: 'aui-3',
+      componentName: 'widget',
+      site: { url: 'http://localhost:4173/src/widget.ts', line: 12, column: 11 },
+    });
+    expect(entry!.stack).toContain('widget.ts');
+    expect(entry!.docsUrl).toBeUndefined();
+    expect(emit).toHaveBeenCalledWith(entry);
+  });
+
+  it('keeps a docs link only when the message has one', () => {
+    const { log } = setup();
+    const entry = log.record(new Error('AUR0101: bad. For more information, see: https://docs.aurelia.io/errors/0101'), 'error');
+    expect(entry!.docsUrl).toBe('https://docs.aurelia.io/errors/0101');
+  });
+
+  it('records a thrown value that is not an Error', () => {
+    const { log } = setup();
+    expect(log.record('plain', 'promise')).toMatchObject({ message: 'plain', source: 'promise' });
+  });
+
+  it('records the same error object once, with the first source', () => {
+    const { log, emit } = setup();
+    const error = appError('boom');
+    log.record(error, 'lifecycle', { componentId: 'aui-2', componentName: 'counter' });
+    expect(log.record(error, 'promise')).toBeNull();
+    expect(log.list()).toHaveLength(1);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the newest entries in a ring buffer', () => {
+    const { log } = setup(3);
+    for (let i = 1; i <= 5; i++) log.record(`e${i}`, 'error');
+    expect(log.list().map((e) => e.message)).toEqual(['e3', 'e4', 'e5']);
+  });
+
+  it('lists, counts and clears per component', () => {
+    const { log } = setup();
+    log.record('a', 'lifecycle', { componentId: 'aui-1', componentName: 'app' });
+    log.record('b', 'lifecycle', { componentId: 'aui-2', componentName: 'counter' });
+    log.record('c', 'lifecycle', { componentId: 'aui-2', componentName: 'counter' });
+    log.record('d', 'error');
+    expect(log.counts()).toEqual({ 'aui-1': 1, 'aui-2': 2 });
+    expect(log.list('aui-2').map((e) => e.message)).toEqual(['b', 'c']);
+    log.clear('aui-2');
+    expect(log.counts()).toEqual({ 'aui-1': 1 });
+    expect(log.list()).toHaveLength(2);
+    log.clear();
+    expect(log.list()).toEqual([]);
+  });
+
+  it('records window error and unhandledrejection events without preventing them', () => {
+    const { log } = setup();
+    const target = new EventTarget() as any;
+    log.listen(target);
+    const error = appError('thrown');
+    const event = Object.assign(new Event('error', { cancelable: true }), { error, message: 'Uncaught Error: thrown' });
+    target.dispatchEvent(event);
+    const rejection = Object.assign(new Event('unhandledrejection', { cancelable: true }), { reason: 'nope' });
+    target.dispatchEvent(rejection);
+    expect(log.list().map((e) => [e.source, e.message])).toEqual([['error', 'thrown'], ['promise', 'nope']]);
+    expect(event.defaultPrevented).toBe(false);
+    expect(rejection.defaultPrevented).toBe(false);
+  });
+
+  it('uses the event message when a window error carries no error object', () => {
+    const { log } = setup();
+    const target = new EventTarget() as any;
+    log.listen(target);
+    target.dispatchEvent(Object.assign(new Event('error'), { error: null, message: 'Script error.' }));
+    expect(log.list()[0].message).toBe('Script error.');
+  });
+});
