@@ -3,6 +3,12 @@
 Deferred follow-ups from feature triage. Each entry names the feature it came
 from and why it was not done in that iteration.
 
+The deferred batch that is still open (sidebar search on the controller tree,
+tree search cycling, inspector property filter, message publish, the Router
+and Components source-file probes, the maintenance sweep) is planned in
+roadmap "Next: deferred round 2". The `globalThis.Aurelia.ListenerBinding`
+lookup listed below is already gone.
+
 ## main-world-early-hook
 
 - **Pre-existing `globalThis.Aurelia.ListenerBinding` lookup in
@@ -312,16 +318,18 @@ from and why it was not done in that iteration.
 
 Deferred from [feedback-round-3.md](feedback-round-3.md).
 
-- **Regex toggle on filter fields** (F2). Reason: no list is large enough to
-  need regex, and it adds a mode to every filter. Promote when a user asks for
-  it in one specific tab.
-- **Switch DevTools to the Console after Log to console** (F3). Reason: the
-  extension API has no call that shows the Console; a hint is shown instead.
-  Revisit if `chrome.devtools.panels` gains one.
-- **Containerless components in the Aurelia 1 tree** (F15). Reason: needs a
-  `View.controllers`/`children` walk instead of the DOM scan (M-L), low demand.
-- **`aurelia-store` (store-v1) in the Store tab** (F15). Reason: unchanged from
-  deferred-analysis §5.
+- **Regex toggle on filter fields** (F2). Scheduled: roadmap "Next: deferred
+  round 2", group 4 (Timeline, Messaging and Services only).
+- **Switch DevTools to the Console after Log to console** (F3). Done: the
+  Console drawer opens after a log (`2232962`).
+- **In-app redirect marker on navigation-end rows** (F4 remainder). Scheduled:
+  deferred round 2, group 2.
+- **Containerless components in the Aurelia 1 tree** (F15). Scheduled:
+  deferred round 2, group 3.
+- **`aurelia-store` (store-v1) in the Store tab** (F15). Ask user: needs
+  `aurelia-store` and `rxjs` in the Aurelia 1 fixture; see deferred round 2.
+- **Minified names in the inspector's Available services**. Scheduled:
+  deferred round 2, group 2.
 - **Owning component of a message subscription** (F6). Reason: no runtime link
   from a callback to a component; the subscribe site (file:line) is shown.
 - **Manual check: live theme switch** (F10). OS dark, DevTools forced Light
