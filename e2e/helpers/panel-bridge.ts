@@ -36,6 +36,9 @@ const BRIDGED = [
   'getMessageLog',
   'clearMessageLog',
   'getMessageJson',
+  'startProfiling',
+  'stopProfiling',
+  'getProfilingStatus',
 ];
 
 export interface BridgeOptions {

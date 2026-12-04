@@ -234,7 +234,7 @@ describe('profiler-tab results', () => {
     await recordAndStop(f);
     button(f.appHost, 'Ranked').click();
     await settle();
-    expect(ranked(f.appHost).map((o) => text(o).trim())).toEqual(['user-card 7.0 ms (2 updates)', 'app-root 2.0 ms (0 updates)', 'counter 1.0 ms (0 updates)']);
+    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['user-card, 7.0 ms (2 updates)', 'app-root, 2.0 ms (0 updates)', 'counter, 1.0 ms (0 updates)']);
     key(ranked(f.appHost)[0], 'ArrowDown');
     await settle();
     expect(ranked(f.appHost)[1].getAttribute('aria-selected')).toBe('true');

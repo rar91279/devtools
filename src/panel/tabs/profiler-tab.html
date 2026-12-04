@@ -90,6 +90,7 @@
                  id.bind="item.domId"
                  class="ranked-row ${item.componentId === selectedComponentId ? 'selected' : ''}"
                  aria-selected="${item.componentId === selectedComponentId}"
+                 aria-label="${item.name}, ${item.text}"
                  tabindex="${item.componentId === rankedTabStop ? 0 : -1}"
                  click.trigger="selectRanked(item.componentId)">
               <span class="ranked-name">${item.name}</span>

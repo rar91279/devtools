@@ -356,6 +356,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Profiler is not supported and offers no Record button', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Profiler');
+    await expect.poll(() => visiblePanelText(panel, 'panel-profiler')).toContain('Not supported in this version');
+    expect(await panel.eval<number>(`document.querySelectorAll('#panel-profiler button[aria-keyshortcuts="Control+E"]').length`)).toBe(0);
+    panel.close();
+  });
+
   test('Messaging logs a counter publish with the named v1 subscriber', async () => {
     const app = await openV1(context);
     await app.locator('a.nav-about').click();
