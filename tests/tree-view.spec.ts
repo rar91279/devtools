@@ -33,6 +33,7 @@ async function render(nodes = fixtureTree()) {
     filter = '';
     hints: Record<string, string> = {};
     hintDescriptions: Record<string, string> = {};
+    hoverId: string | null = null;
     tree!: TreeView;
     open = open;
     select = (id: string) => {
@@ -41,7 +42,7 @@ async function render(nodes = fixtureTree()) {
     };
   };
   const fixture = createFixture(
-    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" on-select.bind="select" on-open.bind="open"></tree-view>',
+    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" hover-id.bind="hoverId" on-select.bind="select" on-open.bind="open"></tree-view>',
     App,
     [TreeViewElement, Registration.instance(IPlatform, PLATFORM)],
   );
@@ -64,6 +65,22 @@ async function press(key: string, init: KeyboardEventInit = {}) {
 describe('tree-view', () => {
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('marks the picker-hovered row and scrolls it into view without taking focus', async () => {
+    const { appHost, app, tearDown } = await render();
+    const scroll = mock();
+    row(appHost, 'note').scrollIntoView = scroll;
+    const before = document.activeElement;
+    app.hoverId = 'note';
+    await tasksSettled();
+    expect(row(appHost, 'note').classList.contains('picker-hover')).toBe(true);
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(document.activeElement).toBe(before);
+    app.hoverId = null;
+    await tasksSettled();
+    expect(appHost.querySelectorAll('.picker-hover')).toHaveLength(0);
+    await tearDown();
   });
 
   it('renders ARIA tree attributes and badge words in the accessible name', async () => {

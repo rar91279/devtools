@@ -65,6 +65,7 @@
                  hints.bind="consoleHints"
                  hint-descriptions.bind="consoleHintDescriptions"
                  on-select.bind="onSelect"
+                 hover-id.bind="pickerHoverId"
                  on-open.bind="onOpen"></tree-view>
     </div>
     <div au-slot="end" class="inspector-pane" errors-cleared.trigger="onErrorsCleared($event.detail)">

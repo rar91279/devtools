@@ -425,6 +425,22 @@ describe('hook overlay', () => {
       expect(overlayHost()!.dataset.component).toBe('counter');
     });
 
+    it('reports the hovered component once per change, and null when the pointer leaves every component', () => {
+      overlay.startPicker();
+      move();
+      move();
+      (document as any).elementsFromPoint = () => [document.body];
+      move();
+      move();
+      const id = getInstanceId(counter);
+      expect(emit.mock.calls).toEqual([['picker-hover', { componentId: id }], ['picker-hover', { componentId: null }]]);
+      overlay.stopPicker();
+      overlay.startPicker();
+      (document as any).elementsFromPoint = () => [counter.host];
+      move();
+      expect(emit.mock.calls.at(-1)).toEqual(['picker-hover', { componentId: id }]);
+    });
+
     it('click emits picked, stops, and returns the id once', () => {
       overlay.startPicker();
       move();
@@ -441,7 +457,7 @@ describe('hook overlay', () => {
       overlay.startPicker();
       move();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      expect(emit.mock.calls).toEqual([['picker-cancelled', {}]]);
+      expect(emit.mock.calls.filter(([kind]) => kind !== 'picker-hover')).toEqual([['picker-cancelled', {}]]);
       expect(overlay.getPickedComponentId()).toBeNull();
       expect(catcher()).toBeNull();
       expect(style().display).toBe('none');
@@ -452,7 +468,7 @@ describe('hook overlay', () => {
       overlay.startPicker();
       move();
       overlay.stopPicker();
-      expect(emit).not.toHaveBeenCalled();
+      expect(emit.mock.calls.filter(([kind]) => kind !== 'picker-hover')).toEqual([]);
       expect(catcher()).toBeNull();
       expect(style().display).toBe('none');
     });
@@ -469,7 +485,7 @@ describe('hook overlay', () => {
       catcher()!.dispatchEvent(click);
       expect(click.defaultPrevented).toBe(true);
       expect(catcher()).not.toBeNull();
-      expect(emit).not.toHaveBeenCalled();
+      expect(emit.mock.calls.filter(([kind]) => kind !== 'picker-hover')).toEqual([]);
     });
 
     it('forwards the wheel to window.scrollBy', () => {

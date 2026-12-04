@@ -376,6 +376,36 @@ describe('PanelApp', () => {
       expect(announce).toHaveBeenLastCalledWith('Selected counter');
     });
 
+    it('follows the picker hover and clears it on pick, cancel, reload and navigation', async () => {
+      const hover = (componentId: string | null) => app.onHookEvents([{ kind: 'picker-hover', seq: 1, t: 0, payload: { componentId } }]);
+      hover('aui-2');
+      expect(app.pickerHoverId).toBeNull();
+      await app.togglePicker();
+      hover('aui-2');
+      expect(app.pickerHoverId).toBe('aui-2');
+      hover(null);
+      expect(app.pickerHoverId).toBeNull();
+      hover('aui-3');
+      app.componentsTab = { selectComponent: mock() };
+      app.onComponentPicked('aui-3');
+      expect(app.pickerHoverId).toBeNull();
+      await app.togglePicker();
+      hover('aui-3');
+      app.cancelPicker();
+      expect(app.pickerHoverId).toBeNull();
+      await app.togglePicker();
+      hover('aui-3');
+      app.onPickerCancelled();
+      expect(app.pickerHoverId).toBeNull();
+      await app.togglePicker();
+      hover('aui-3');
+      app.onPickerInterrupted();
+      expect(app.pickerHoverId).toBeNull();
+      app.pickerHoverId = 'aui-3';
+      app.onInspectedPageNavigated();
+      expect(app.pickerHoverId).toBeNull();
+    });
+
     it('a reload while picking leaves an error and an unpressed [pick]', async () => {
       await app.togglePicker();
       app.onPickerInterrupted();

@@ -208,4 +208,5 @@ The page does not receive the click.
 The picked component is selected in the tree (or in the Elements pane).
 Press kbd:[Esc] or *Cancel* to stop.
 Scrolling with the wheel still works while picking.
+In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view.
 Reveal:: See *Reveal in Elements* and *Open in Sources* in the <<_inspector,inspector>>.

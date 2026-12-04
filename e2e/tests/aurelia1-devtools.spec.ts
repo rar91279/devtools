@@ -244,8 +244,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await overlay.getAttribute('data-component')).not.toBe('plain-note');
     const button = (await app.locator('counter .counter-label').first().boundingBox())!;
     await app.mouse.move(button.x + 2, button.y + 2);
+    await expect.poll(() => panel.eval<boolean>(`${ROW('counter')}.classList.contains('picker-hover')`)).toBe(true);
     await app.mouse.click(button.x + 2, button.y + 2);
     await expect.poll(() => panel.eval<string>(`${ROW('counter')}.getAttribute('aria-selected')`)).toBe('true');
+    expect(await panel.eval<number>(`document.querySelectorAll('.picker-hover').length`)).toBe(0);
     panel.close();
   });
 

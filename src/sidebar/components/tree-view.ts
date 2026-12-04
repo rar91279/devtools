@@ -80,6 +80,8 @@ export class TreeView {
   @bindable onSelect: ((id: string) => void) | null = null;
   @bindable onFocus: ((id: string) => void) | null = null;
   @bindable onOpen: ((id: string) => void) | null = null;
+  /** the row under the page picker's pointer */
+  @bindable hoverId: string | null = null;
 
   collapsed: Record<string, boolean> = {};
   focusedId: string | null = null;
@@ -103,6 +105,10 @@ export class TreeView {
   detaching(): void {
     if (this.typedTimer) clearTimeout(this.typedTimer);
     this.typedTimer = null;
+  }
+
+  hoverIdChanged(id: string | null): void {
+    if (id) queueMicrotask(() => this.rowElement(id)?.scrollIntoView({ block: 'nearest' }));
   }
 
   nodesChanged(nodes: TreeItem[]): void {

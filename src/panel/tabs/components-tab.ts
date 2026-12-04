@@ -108,6 +108,10 @@ export class ComponentsTab {
     else void this.pullUpdateCounts();
   };
 
+  get pickerHoverId(): string | null {
+    return this.shell?.pickerHoverId ?? null;
+  }
+
   activate(shell: ComponentsShell): void {
     this.shell = shell;
     shell.componentsTab = this;

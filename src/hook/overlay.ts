@@ -1,4 +1,4 @@
-import type { HighlightRequest, PickedPayload } from '../shared/types';
+import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
 import { isV1Containerless, viewsOf } from './tree';
 import { componentName } from './v1';
 
@@ -8,7 +8,7 @@ type Controller = any;
 export interface OverlayDeps {
   getController: (id: string) => Controller | null;
   getInstanceId: (controller: Controller) => string;
-  emit: (kind: 'picked' | 'picker-cancelled', payload: PickedPayload | Record<string, never>) => void;
+  emit: (kind: 'picked' | 'picker-cancelled' | 'picker-hover', payload: PickedPayload | PickerHoverPayload | Record<string, never>) => void;
 }
 
 export type Overlay = ReturnType<typeof createOverlay>;
@@ -82,6 +82,7 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
   let frame = 0;
   let listening = false;
   let picked: string | null = null;
+  let hovered: string | null | undefined;
 
   function v1Id(el: Element, controller: Controller = (el as any).au.controller): string {
     v1Hosts.set(controller, el);
@@ -257,6 +258,10 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
     const hit = controllerAt(event.clientX, event.clientY);
     if (hit) show(hit.controller);
     else if (current) hide();
+    const id = hit?.id ?? null;
+    if (id === hovered) return;
+    hovered = id;
+    emit('picker-hover', { componentId: id });
   };
 
   const onClick = (event: MouseEvent) => {
@@ -283,6 +288,7 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
 
   function startPicker(): boolean {
     if (catcher) return true;
+    hovered = undefined;
     ensureHost();
     if (!current) setHostStyle({ left: 0, top: 0, width: 0, height: 0 });
     box.hidden = true;

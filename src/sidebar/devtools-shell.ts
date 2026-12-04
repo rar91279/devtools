@@ -19,7 +19,7 @@ import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -61,6 +61,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   isElementPickerActive = false;
   pickerError: string | null = null;
+  pickerHoverId: string | null = null;
   followChromeSelection = true;
   hoverHighlight = true;
   themeSetting: ThemeSetting = 'auto';
@@ -271,17 +272,20 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   cancelPicker(): void {
     if (!this.isElementPickerActive) return;
     this.isElementPickerActive = false;
+    this.pickerHoverId = null;
     this.debugHost.stopPicker();
     this.announcer.announce('Picker cancelled');
   }
 
   onComponentPicked(componentId: string): void {
     this.isElementPickerActive = false;
+    this.pickerHoverId = null;
     this.announcePick = true;
     this.selectPicked(componentId);
   }
 
   onPickerCancelled(): void {
+    this.pickerHoverId = null;
     if (!this.isElementPickerActive) return;
     this.isElementPickerActive = false;
     this.announcer.announce('Picker cancelled');
@@ -289,6 +293,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   onPickerInterrupted(): void {
     this.isElementPickerActive = false;
+    this.pickerHoverId = null;
     this.pickerError = 'Picker stopped: page reloaded';
   }
 
@@ -450,6 +455,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   onInspectedPageNavigated(): void {
+    this.pickerHoverId = null;
     this.pageListeners.forEach((listener) => listener());
   }
 
@@ -468,6 +474,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
+      else if (event.kind === 'picker-hover' && this.isElementPickerActive) this.pickerHoverId = (event.payload as PickerHoverPayload).componentId;
       else if (event.kind === 'update-counts') this.updateCountListeners.forEach((listener) => listener((event.payload as UpdateCountsPayload).counts, false));
     }
   }

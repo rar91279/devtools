@@ -372,7 +372,9 @@ longer exists". DevTools stays on the current panel.
 - **Picker**: click the arrow button or press Alt+P, then click a component in
   the page. The page does not receive the click. The picked component is
   selected in the tree (or in the Elements pane). Press Escape or **Cancel** to
-  stop. Scrolling with the wheel still works while picking.
+  stop. Scrolling with the wheel still works while picking. In the panel, the
+  tree row of the component under the pointer gets the hover background and is
+  scrolled into view.
 - **Reveal**: see **Reveal in Elements** and **Open in Sources** in the
   [inspector](#inspector).
 
@@ -918,7 +920,6 @@ The Router tab also shows "Not supported in this version" for
 
 ## Known limitations
 
-- While picking, the tree row under the pointer is not highlighted.
 - Open in Sources stays enabled for an Aurelia 2 hook that cannot report the
   component class, and shows "Could not open in Sources" when used.
 - In the Services tab, only the selected container's count follows the text

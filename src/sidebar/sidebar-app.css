@@ -530,7 +530,8 @@ component-search {
   user-select: none;
 }
 
-.tree-node:hover {
+.tree-node:hover,
+.tree-node.picker-hover {
   background: var(--bg-hover);
 }
 

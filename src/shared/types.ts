@@ -437,6 +437,7 @@ export type HookEventKind =
   | 'store-action'
   | 'picked'
   | 'picker-cancelled'
+  | 'picker-hover'
   | 'update-counts'
   | 'error';
 
@@ -538,6 +539,7 @@ export type SetPropertyWatchResult = PropertyWatchState | HookCallError;
 // overlay-highlight-and-reveal
 export interface HighlightRequest { componentId: string | null }
 export interface PickedPayload { componentId: string }
+export interface PickerHoverPayload { componentId: string | null }
 export type SourceNavResult = boolean | HookCallError;
 
 // app-timeline-tab

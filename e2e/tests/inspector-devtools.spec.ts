@@ -103,6 +103,28 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
+  test('while picking, the tree row under the page pointer is marked and clears on Escape', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('shadow-card')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(COMPONENT_ID('shadow-card')), { timeout: 10000 }).toBeTruthy();
+    const hovered = `[...document.querySelectorAll('.picker-hover .node-name')].map((n) => n.textContent.trim())`;
+    await panel.eval(`(document.querySelector('button[aria-keyshortcuts="Alt+P"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('button[aria-keyshortcuts="Alt+P"]').getAttribute('aria-pressed')`)).toBe('true');
+    await app.locator('shadow-card').scrollIntoViewIfNeeded();
+    const card = (await app.locator('shadow-card').boundingBox())!;
+    await app.mouse.move(card.x + 4, card.y + 4);
+    await expect.poll(() => panel.eval<string[]>(hovered)).toEqual(['shadow-card']);
+    await app.locator('static-badge').scrollIntoViewIfNeeded();
+    const badge = (await app.locator('static-badge').boundingBox())!;
+    await app.mouse.move(badge.x + 2, badge.y + 2);
+    await expect.poll(() => panel.eval<string[]>(hovered)).toEqual(['static-badge']);
+    await app.keyboard.press('Escape');
+    await expect.poll(() => panel.eval<string[]>(hovered)).toEqual([]);
+    panel.close();
+  });
+
   test('Open in Sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');
