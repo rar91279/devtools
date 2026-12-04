@@ -65,4 +65,3 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 * `aurelia-store`.
 * Route hooks and Open in Sources in the Router tab.
 * Show container and Open in Services from the inspector.
-* A marker for in-app redirects in Router History: Aurelia 1 publishes a navigation for the redirect source and then for the target, so History shows both instructions.
