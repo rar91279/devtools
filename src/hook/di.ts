@@ -57,3 +57,24 @@ export function providedInstance(resolver: any): unknown {
     return undefined;
   }
 }
+
+/** The resolver and its map for a key with this friendlyName or name, nearest container first; never creates an instance */
+export function findResolver(container: any, name: string): { map: Map<unknown, any>; resolver: any } | undefined {
+  for (let x = container; x; x = x.parent) {
+    const map = resolverMap(x);
+    if (!map) continue;
+    for (const [key, resolver] of map) {
+      if ((key as any)?.friendlyName === name || (key as any)?.name === name) return { map, resolver };
+    }
+  }
+  return undefined;
+}
+
+/** The instance already created for a registration, following one alias (IDialogService -> DialogService) */
+export function registeredInstance(container: any, name: string): object | undefined {
+  const found = findResolver(container, name);
+  if (!found) return undefined;
+  const target = found.map.get(found.resolver?._state);
+  const instance = resolverInstance(target && target !== found.resolver ? target : found.resolver);
+  return instance && typeof instance === 'object' ? instance : undefined;
+}

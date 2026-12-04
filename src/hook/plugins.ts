@@ -1,0 +1,189 @@
+import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
+
+export const MAX_SECTIONS = 20;
+export const MAX_ROWS = 200;
+export const MAX_BYTES = 64 * 1024;
+export const SLOW_MS = 50;
+
+export interface PluginContext { componentId: string; name: string; viewModel: object; host: Element | null; version: 1 | 2 }
+
+export interface PluginRegistration {
+  id: string;
+  label: string;
+  api: 2;
+  order?: number;
+  panel?: () => PluginContent | null;
+  inspector?: (ctx: PluginContext) => PluginContent | null;
+  onAction?: (actionId: string, value: string | undefined, ctx: PluginContext | null) => unknown;
+}
+
+export interface PluginDeps {
+  target: EventTarget;
+  emit: (ids: string[]) => void;
+  now: () => number;
+  sanitize: (value: unknown) => unknown;
+  context: (componentId: string) => PluginContext | null;
+  builtIns: () => PluginRegistration[];
+}
+
+type Entry = PluginRegistration & { builtIn: boolean; legacy?: boolean };
+
+const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+const isObject = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object';
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+export function createPlugins(deps: PluginDeps) {
+  const registry = new Map<string, Entry>();
+  const changed = () => deps.emit([...registry.keys()]);
+
+  const all = (): Entry[] =>
+    [...registry.values(), ...deps.builtIns().map((p) => ({ ...p, builtIn: true }))].sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.label.localeCompare(b.label)
+    );
+  const find = (id: string) => all().find((p) => p.id === id);
+  const head = (p: Entry) => ({ id: p.id, label: p.label, order: p.order ?? 0, builtIn: p.builtIn });
+
+  function rows(raw: unknown): PluginRow[] {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(isObject).filter((row) => typeof row.label === 'string').map((row) => {
+      const out: PluginRow = { label: row.label, value: deps.sanitize(row.value) };
+      if (typeof row.hint === 'string') out.hint = row.hint;
+      return out;
+    });
+  }
+
+  function table(raw: unknown): PluginTable | undefined {
+    if (!isObject(raw) || !Array.isArray(raw.columns)) return undefined;
+    return { columns: raw.columns.map(String), rows: Array.isArray(raw.rows) ? raw.rows.filter(Array.isArray).map((r: unknown[]) => r.map((c) => deps.sanitize(c))) : [] };
+  }
+
+  function normalize(raw: unknown): PluginContent | null {
+    if (!isObject(raw)) return null;
+    let truncated = false;
+    const cap = <T>(list: T[], max: number) => {
+      if (list.length > max) truncated = true;
+      return list.slice(0, max);
+    };
+    const sections = cap((Array.isArray(raw.sections) ? raw.sections : []).filter(isObject), MAX_SECTIONS).map((s): PluginSection => {
+      const section: PluginSection = { title: String(s.title ?? '') };
+      const r = rows(s.rows);
+      if (r.length) section.rows = cap(r, MAX_ROWS);
+      const t = table(s.table);
+      if (t) section.table = { ...t, rows: cap(t.rows, MAX_ROWS) };
+      return section;
+    });
+    const content: PluginContent = { sections };
+    if (typeof raw.summary === 'string') content.summary = raw.summary;
+    const actions = (Array.isArray(raw.actions) ? raw.actions : [])
+      .filter((a: any) => isObject(a) && typeof a.id === 'string' && typeof a.label === 'string')
+      .map((a: any): PluginAction => {
+        const action: PluginAction = { id: a.id, label: a.label };
+        if (Array.isArray(a.choices)) action.choices = a.choices.map(String);
+        if (typeof a.value === 'string') action.value = a.value;
+        return action;
+      });
+    if (actions.length) content.actions = actions;
+    while (JSON.stringify(content).length > MAX_BYTES && content.sections.length) {
+      truncated = true;
+      const last = content.sections[content.sections.length - 1];
+      const size = Math.max(last.rows?.length ?? 0, last.table?.rows.length ?? 0);
+      if (size > 1) {
+        if (last.rows) last.rows = last.rows.slice(0, Math.floor(last.rows.length / 2));
+        if (last.table) last.table.rows = last.table.rows.slice(0, Math.floor(last.table.rows.length / 2));
+      } else content.sections.pop();
+    }
+    if (truncated) content.truncated = true;
+    return content;
+  }
+
+  function call(p: Entry, fn: () => unknown): PluginResult {
+    const start = deps.now();
+    try {
+      const result: PluginResult = { ...head(p), content: normalize(fn()) };
+      const ms = deps.now() - start;
+      if (ms > SLOW_MS) result.slowMs = Math.round(ms);
+      return result;
+    } catch (error) {
+      return { ...head(p), error: errorText(error) };
+    }
+  }
+
+  function legacyContent(detail: Record<string, any>, label: string): PluginContent {
+    const legacyRows = (raw: unknown) =>
+      (Array.isArray(raw) ? raw : []).filter((r) => r != null).map((r) =>
+        isObject(r) ? { label: text(r.label) ?? text(r.name) ?? '', value: r.value ?? r.text ?? r.details, hint: r.hint } : { label: '', value: r }
+      );
+    const groups = detail.sections ?? detail.blocks ?? detail.groups;
+    const sections: unknown[] = Array.isArray(groups)
+      ? groups.filter(isObject).map((g) => ({ title: g.title ?? '', rows: legacyRows(g.rows ?? g.entries ?? g.items), table: g.table }))
+      : [{ title: label, rows: legacyRows(detail.rows ?? detail.entries ?? detail.items) }];
+    if (detail.table) sections.push({ title: label, table: detail.table });
+    const summary = text(detail.summary) ?? text(detail.description);
+    return { ...(summary ? { summary } : {}), sections } as PluginContent;
+  }
+
+  const on = (name: string, handler: (detail: any) => void) =>
+    deps.target.addEventListener(name, (event) => handler((event as CustomEvent).detail), true);
+
+  on('aurelia-devtools-plugin-register', (detail) => {
+    if (!isObject(detail) || detail.api !== 2 || !text(detail.id) || !text(detail.label)) return;
+    const fn = (f: unknown) => (typeof f === 'function' ? f : undefined) as any;
+    registry.set(detail.id, {
+      id: detail.id, label: detail.label, api: 2, builtIn: false,
+      order: typeof detail.order === 'number' && Number.isFinite(detail.order) ? detail.order : 0,
+      panel: fn(detail.panel), inspector: fn(detail.inspector), onAction: fn(detail.onAction),
+    });
+    changed();
+  });
+  on('aurelia-devtools-plugin-unregister', (detail) => {
+    if (isObject(detail) && registry.delete(String(detail.id))) changed();
+  });
+  on('aurelia-devtools-panel-data', (detail) => {
+    const id = isObject(detail) ? text(String(detail.id ?? detail.panelId ?? detail.name ?? '')) : undefined;
+    if (!id) return;
+    const label = text(detail.label) ?? text(detail.title) ?? text(detail.name) ?? id;
+    const content = legacyContent(detail, label);
+    const order = typeof detail.order === 'number' && Number.isFinite(detail.order) ? detail.order : 0;
+    registry.set(id, { id, label, api: 2, order, builtIn: false, legacy: true, panel: () => content });
+    changed();
+  });
+  on('aurelia-devtools-panel-remove', (detail) => {
+    const id = isObject(detail) ? String(detail.id ?? detail.panelId ?? '') : '';
+    if (registry.get(id)?.legacy && registry.delete(id)) changed();
+  });
+  on('aurelia-devtools-panel-clear', () => {
+    const legacy = [...registry.values()].filter((p) => p.legacy);
+    legacy.forEach((p) => registry.delete(p.id));
+    if (legacy.length) changed();
+  });
+  try {
+    deps.target.dispatchEvent(new CustomEvent('aurelia-devtools-ready', { detail: { api: 2 } }));
+  } catch {
+    // a page that throws in its ready listener must not break the hook
+  }
+
+  return {
+    list: (): PluginInfo[] => all().map((p) => ({ ...head(p), hasPanel: !!p.panel, hasInspector: !!p.inspector })),
+    panels: (): PluginResult[] => all().filter((p) => p.panel).map((p) => call(p, () => p.panel!())),
+    sections(componentId: string, ids?: string[]): PluginResult[] | HookCallError {
+      const ctx = deps.context(componentId);
+      if (!ctx) return { error: `Component ${componentId} is no longer on the page` };
+      return all()
+        .filter((p) => p.inspector && (!ids || ids.includes(p.id)))
+        .map((p) => call(p, () => p.inspector!(ctx)));
+    },
+    runAction(pluginId: string, actionId: string, value?: string, componentId?: string): PluginActionResult {
+      const p = find(pluginId);
+      if (!p) return { error: `Unknown plugin ${pluginId}` };
+      if (!p.onAction) return { error: `${p.label} has no actions` };
+      try {
+        p.onAction(actionId, value, componentId ? deps.context(componentId) : null);
+        return { ok: true };
+      } catch (error) {
+        return { error: errorText(error) };
+      }
+    },
+  };
+}
+
+export type Plugins = ReturnType<typeof createPlugins>;

@@ -56,58 +56,17 @@ export interface AureliaComponentSnapshot {
   flat: AureliaInfo[];
 }
 
-export interface PluginDevtoolsTable {
-  columns?: string[];
-  rows?: unknown[][];
-}
-
-export interface PluginDevtoolsSectionRow {
-  label: string;
-  value: unknown;
-  format?: 'text' | 'code' | 'json';
-  hint?: string;
-}
-
-export interface PluginDevtoolsSection {
-  title?: string;
-  description?: string;
-  rows?: PluginDevtoolsSectionRow[];
-  table?: PluginDevtoolsTable;
-}
-
-export interface PluginDevtoolsResult {
-  status: 'ok' | 'empty' | 'error';
-  pluginId?: string;
-  title?: string;
-  summary?: string;
-  sections?: PluginDevtoolsSection[];
-  data?: unknown;
-  raw?: unknown;
-  table?: PluginDevtoolsTable;
-  error?: string;
-  timestamp?: number;
-}
-
-export interface ExternalPanelDefinition extends PluginDevtoolsResult {
-  id: string;
-  label: string;
-  icon?: string;
-  description?: string;
-  order?: number;
-}
-
-export interface ExternalPanelSnapshot {
-  version: number;
-  panels: ExternalPanelDefinition[];
-}
-
-export interface ExternalPanelContext extends Record<string, unknown> {
-  selectedComponentId?: string;
-  selectedNodeType?: 'custom-element' | 'custom-attribute';
-  selectedDomPath?: string;
-  aureliaVersion?: number | null;
-  selectedInfo?: AureliaInfo;
-}
+// plugin-api-v2
+export interface PluginRow { label: string; value: unknown; hint?: string }
+export interface PluginTable { columns: string[]; rows: unknown[][] }
+export interface PluginSection { title: string; rows?: PluginRow[]; table?: PluginTable }
+export interface PluginAction { id: string; label: string; choices?: string[]; value?: string }
+export interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[]; truncated?: true }
+/** A registry entry, listed without calling the plugin */
+export interface PluginInfo { id: string; label: string; order: number; builtIn: boolean; hasPanel: boolean; hasInspector: boolean }
+export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; content?: PluginContent | null; error?: string; slowMs?: number }
+export type PluginActionResult = { ok: true } | { error: string };
+export interface PluginsChangedPayload { ids: string[] }
 
 export interface AureliaHooks {
   currentAttributes: unknown[];
@@ -123,7 +82,10 @@ export interface AureliaHooks {
   getExpandedDebugValueForId?: (
     id: string
   ) => ExpandedValue;
-  getExternalPanelsSnapshot?: () => ExternalPanelSnapshot;
+  getPlugins?(): PluginInfo[];
+  getPluginPanels?(): PluginResult[] | HookCallError;
+  getPluginSections?(componentId: string, ids?: string[]): PluginResult[] | HookCallError;
+  runPluginAction?(pluginId: string, actionId: string, value?: string, componentId?: string): PluginActionResult;
   emitDevtoolsEvent?: (eventName: string, payload?: unknown) => boolean;
   setStreaming?: (on: boolean) => void;
   getComponentTreeV2?: () => ComponentTreeSnapshot | HookCallError;
@@ -442,7 +404,8 @@ export type HookEventKind =
   | 'picker-cancelled'
   | 'picker-hover'
   | 'update-counts'
-  | 'error';
+  | 'error'
+  | 'plugins-changed';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 

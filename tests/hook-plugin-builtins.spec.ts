@@ -1,0 +1,153 @@
+import { describe, it, expect, mock } from 'bun:test';
+import { i18nPlugin } from '@/hook/plugins/i18n';
+import { dialogPlugin } from '@/hook/plugins/dialog';
+import { validationPlugin, findValidationController } from '@/hook/plugins/validation';
+import { registeredInstance } from '@/hook/di';
+import type { PluginContext } from '@/hook/plugins';
+
+function fakeI18n(locale = 'en') {
+  return {
+    locale,
+    getLocale() { return this.locale; },
+    setLocale: mock(function (this: any, next: string) { this.locale = next; return Promise.resolve(); }),
+    i18next: { options: { supportedLngs: ['en', 'de', 'cimode'], fallbackLng: ['en'], ns: ['translation'] }, store: { data: { en: {}, de: {}, fr: {} } } },
+  };
+}
+
+describe('i18n built-in', () => {
+  it('shows locale rows and a Change locale action', () => {
+    const plugin = i18nPlugin(fakeI18n())!;
+    expect(plugin).toMatchObject({ id: 'au:i18n', label: 'i18n', api: 2 });
+    expect(plugin.panel!()).toEqual({
+      sections: [{
+        title: 'Locale',
+        rows: [
+          { label: 'Current locale', value: 'en' },
+          { label: 'Available locales', value: 'en, de' },
+          { label: 'Fallback', value: 'en' },
+          { label: 'Namespaces', value: 'translation' },
+        ],
+      }],
+      actions: [{ id: 'locale', label: 'Change locale', choices: ['en', 'de'], value: 'en' }],
+    });
+  });
+
+  it('falls back to the loaded resources for the locales', () => {
+    const i18n = fakeI18n();
+    (i18n.i18next.options as any).supportedLngs = false;
+    expect(i18nPlugin(i18n)!.panel!()!.actions![0].choices).toEqual(['en', 'de', 'fr']);
+  });
+
+  it('changes the locale', () => {
+    const i18n = fakeI18n();
+    i18nPlugin(i18n)!.onAction!('locale', 'de', null);
+    expect(i18n.setLocale).toHaveBeenCalledWith('de');
+    expect(() => i18nPlugin(i18n)!.onAction!('locale', undefined, null)).toThrow('Pick a locale');
+  });
+
+  it('is skipped when the service does not have the expected shape', () => {
+    expect(i18nPlugin(undefined)).toBeNull();
+    expect(i18nPlugin({ getLocale: () => 'en' })).toBeNull();
+  });
+});
+
+describe('dialog built-in', () => {
+  it('lists open dialogs', () => {
+    const service = {
+      controllers: [
+        { controller: { definition: { name: 'confirm-dialog' } }, settings: { options: { modal: true } } },
+        { settings: { component: function EditUser() {}, options: { lock: false } } },
+      ],
+    };
+    expect(dialogPlugin(service)!.panel!()).toEqual({
+      sections: [{
+        title: 'Open dialogs',
+        table: { columns: ['Component', 'Modal', 'Lock', 'Order'], rows: [['confirm-dialog', true, '', 0], ['EditUser', '', false, 1]] },
+      }],
+    });
+  });
+
+  it('says when no dialog is open', () => {
+    expect(dialogPlugin({ controllers: [] })!.panel!()).toEqual({
+      sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }],
+    });
+  });
+
+  it('is skipped without a controllers list', () => {
+    expect(dialogPlugin({})).toBeNull();
+    expect(dialogPlugin(undefined)).toBeNull();
+  });
+});
+
+describe('validation built-in', () => {
+  const controller = (results: unknown[] = []) => ({
+    results,
+    objects: new Map([[{}, undefined]]),
+    addObject() {},
+    validate: mock(() => Promise.resolve()),
+  });
+  const ctx = (viewModel: object): PluginContext => ({ componentId: 'aui-1', name: 'my-form', viewModel, host: null, version: 2 });
+
+  it('finds the controller by shape among own properties', () => {
+    const vc = controller();
+    expect(findValidationController({ other: { results: [] }, vc })).toBe(vc);
+    expect(findValidationController({ results: [] })).toBeUndefined();
+  });
+
+  it('shows the error count, one row per invalid result and the object count', () => {
+    const vc = controller([
+      { valid: false, propertyName: 'name', message: 'Name is required.' },
+      { valid: true, propertyName: 'email' },
+    ]);
+    expect(validationPlugin().inspector!(ctx({ vc }))).toEqual({
+      sections: [{
+        title: 'Validation',
+        rows: [
+          { label: 'Errors', value: 1 },
+          { label: 'name', value: 'Name is required.' },
+          { label: 'Objects', value: 1 },
+        ],
+      }],
+      actions: [{ id: 'validate', label: 'Validate now' }],
+    });
+  });
+
+  it('returns null for a component without a controller', () => {
+    expect(validationPlugin().inspector!(ctx({ name: 'x' }))).toBeNull();
+  });
+
+  it('validates now', () => {
+    const vc = controller();
+    validationPlugin().onAction!('validate', undefined, ctx({ vc }));
+    expect(vc.validate).toHaveBeenCalled();
+    expect(() => validationPlugin().onAction!('validate', undefined, ctx({}))).toThrow('No validation controller');
+  });
+});
+
+describe('registeredInstance', () => {
+  const iface = (friendlyName: string) => ({ friendlyName });
+  const resolver = (state: unknown) => ({ $isResolver: true, _state: state });
+  const container = (entries: Array<[unknown, unknown]>, parent: any = null) => {
+    const map = new Map<unknown, unknown>([[iface('IContainer'), resolver(null)], ...entries.map(([k, v]) => [k, resolver(v)] as [unknown, unknown])]);
+    return { parent, _r: map, get: mock(() => { throw new Error('get must not be called'); }) };
+  };
+
+  it('reads a resolved singleton without calling get', () => {
+    const i18n = { locale: 'en' };
+    const root = container([[iface('I18N'), i18n]]);
+    expect(registeredInstance(container([], root), 'I18N')).toBe(i18n);
+  });
+
+  it('follows an alias to the registered instance', () => {
+    class DialogService {}
+    const service = new DialogService();
+    const root = container([[iface('IDialogService'), DialogService], [DialogService, service]]);
+    expect(registeredInstance(root, 'IDialogService')).toBe(service);
+  });
+
+  it('gives undefined for an unresolved singleton or a missing key', () => {
+    class I18nService {}
+    expect(registeredInstance(container([[iface('I18N'), I18nService]]), 'I18N')).toBeUndefined();
+    expect(registeredInstance(container([]), 'I18N')).toBeUndefined();
+  });
+});

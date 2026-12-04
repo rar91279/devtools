@@ -1,7 +1,12 @@
 // Page-side devtools hook. This entire module is injected into the inspected
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
-import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance } from './di';
+import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance, findResolver, registeredInstance } from './di';
+import { createPlugins } from './plugins';
+import { i18nPlugin } from './plugins/i18n';
+import { dialogPlugin } from './plugins/dialog';
+import { validationPlugin } from './plugins/validation';
+import { componentName } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
@@ -94,10 +99,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     typeof Symbol === "function"
       ? Symbol("au-devtools-map-entry")
       : "__au_devtools_map_entry__";
-  const externalPanels = new Map();
-  let externalPanelsVersion = 0;
   const activePropertyWatchers = new Map();
-  registerExternalPanelBridge();
 
   const v2Roots = () =>
     getAppRecords(window, pre)
@@ -288,6 +290,27 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return result;
   };
 
+  const plugins = createPlugins({
+    target: window,
+    emit: (ids) => stream.emit('plugins-changed', { ids }),
+    now: () => performance.now(),
+    sanitize: (value) => sanitizeForTransport(value),
+    context: (componentId) => {
+      const controller = getControllerByInstanceId(componentId);
+      if (!controller?.viewModel) return null;
+      return { componentId, name: componentName(controller), viewModel: controller.viewModel, host: getControllerHost(controller), version: controller.definition ? 2 : 1 };
+    },
+    builtIns: () => {
+      const containers = getAppRecords(window, pre).filter((record) => record.version === 2).map((record) => record.aurelia?.container).filter(Boolean);
+      const instance = (name: string) => containers.map((container) => registeredInstance(container, name)).find(Boolean);
+      return [
+        i18nPlugin(instance('I18N')),
+        dialogPlugin(instance('IDialogService')),
+        containers.some((container) => findResolver(container, 'IValidator')) ? validationPlugin() : null,
+      ].filter((plugin) => plugin !== null);
+    },
+  });
+
   const routerDeps: router.SnapshotDeps = {
     controllers: () => collectTree(v2Roots(), getInstanceId).controllers,
     getInstanceId,
@@ -313,10 +336,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getComponentType: overlay.getComponentType,
     currentElement: undefined,
     currentAttributes: [],
-    getExternalPanelsSnapshot: () => ({
-      version: externalPanelsVersion,
-      panels: Array.from(externalPanels.values()),
-    }),
+    getPlugins: plugins.list,
+    getPluginPanels: plugins.panels,
+    getPluginSections: plugins.sections,
+    runPluginAction: plugins.runAction,
     emitDevtoolsEvent: (eventName, payload) => emitDevtoolsEvent(eventName, payload),
     getOverrideContextForNode: (node) => resolveOverrideContextFromNode(node),
     configureTimeline: timeline.configure,
@@ -1868,130 +1891,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
   return { hooks, debugValueLookup };
 
-  function registerExternalPanelBridge() {
-    try {
-      window.addEventListener('aurelia-devtools-panel-data', handleExternalPanelData, true);
-      window.addEventListener('aurelia-devtools-panel-remove', handleExternalPanelRemove, true);
-      window.addEventListener('aurelia-devtools-panel-clear', clearExternalPanels, true);
-      window.dispatchEvent(
-        new CustomEvent('aurelia-devtools-ready', {
-          detail: {
-            version: (window as any).__AURELIA_DEVTOOLS_VERSION__ || (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null,
-          },
-        })
-      );
-    } catch {}
-  }
-
-  function handleExternalPanelData(event) {
-    if (!event || !event.detail) {
-      return;
-    }
-    upsertExternalPanel(event.detail);
-  }
-
-  function handleExternalPanelRemove(event) {
-    if (!event || !event.detail) {
-      return;
-    }
-    const identifier = event.detail.id || event.detail.panelId;
-    if (!identifier) {
-      return;
-    }
-    const id = String(identifier);
-    if (externalPanels.delete(id)) {
-      externalPanelsVersion += 1;
-    }
-  }
-
-  function clearExternalPanels() {
-    externalPanels.clear();
-    externalPanelsVersion += 1;
-  }
-
-  function upsertExternalPanel(detail) {
-    const normalized = normalizeExternalPanel(detail);
-    if (!normalized) {
-      return;
-    }
-    externalPanels.set(normalized.id, normalized);
-    externalPanelsVersion += 1;
-  }
-
-  function normalizeExternalPanel(detail) {
-    if (!detail) {
-      return null;
-    }
-
-    const identifier = detail.id || detail.panelId || detail.name;
-    if (!identifier) {
-      return null;
-    }
-
-    const id = String(identifier);
-    const labelSource = detail.label || detail.title || detail.name || id;
-    const label =
-      typeof labelSource === 'string' && labelSource.trim()
-        ? labelSource.trim().slice(0, 80)
-        : id;
-    const icon =
-      typeof detail.icon === 'string' && detail.icon.trim()
-        ? detail.icon.trim().slice(0, 4)
-        : '🧩';
-    const description =
-      typeof detail.description === 'string'
-        ? detail.description.trim().slice(0, 400)
-        : undefined;
-    const order =
-      typeof detail.order === 'number' && !isNaN(detail.order)
-        ? detail.order
-        : 0;
-
-    const result = normalizePanelResult(detail, id, label);
-    return {
-      id,
-      label,
-      icon,
-      description,
-      order,
-      ...result,
-    };
-  }
-
-  function normalizePanelResult(detail: any, id?: any, label?: any): any {
-    const normalized: any = {
-      status: typeof detail.status === 'string' ? detail.status : 'ok',
-      pluginId: id,
-      title: typeof detail.title === 'string' ? detail.title : undefined,
-      summary:
-        typeof detail.summary === 'string'
-          ? detail.summary
-          : typeof detail.description === 'string'
-            ? detail.description
-            : undefined,
-      sections: normalizeSections(detail.sections || detail.blocks || detail.groups) || undefined,
-      data:
-        detail.data !== undefined
-          ? sanitizeForTransport(detail.data)
-          : detail.payload !== undefined
-            ? sanitizeForTransport(detail.payload)
-            : undefined,
-      raw: detail.raw !== undefined ? sanitizeForTransport(detail.raw) : undefined,
-      table: normalizeTable(detail.table),
-      error: typeof detail.error === 'string' ? detail.error : undefined,
-      timestamp: typeof detail.timestamp === 'number' ? detail.timestamp : Date.now(),
-    };
-
-    if (!normalized.sections) {
-      const fallbackRows = normalizeRows(detail.rows || detail.entries || detail.items);
-      if (fallbackRows) {
-        normalized.sections = [{ title: label, rows: fallbackRows }];
-      }
-    }
-
-    return normalized;
-  }
-
   function emitDevtoolsEvent(eventName, payload) {
     if (!eventName || typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') {
       return false;
@@ -2002,94 +1901,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     } catch {
       return false;
     }
-  }
-
-  function normalizeSections(sections) {
-    if (!Array.isArray(sections)) {
-      return undefined;
-    }
-
-    const normalized = sections
-      .map((section) => {
-        if (!section || typeof section !== 'object') {
-          return null;
-        }
-
-        const rows = normalizeRows(section.rows || section.entries || section.items);
-        const table = normalizeTable(section.table);
-
-        if (!rows && !table) {
-          return null;
-        }
-
-        return {
-          title: typeof section.title === 'string' ? section.title : undefined,
-          description: typeof section.description === 'string' ? section.description : undefined,
-          rows,
-          table,
-        };
-      })
-      .filter((section) => !!section);
-
-    return normalized.length ? normalized : undefined;
-  }
-
-  function normalizeRows(rows) {
-    if (!Array.isArray(rows)) {
-      return undefined;
-    }
-
-    const normalized = rows
-      .map((row) => {
-        if (row == null) {
-          return null;
-        }
-
-        if (typeof row === 'string' || typeof row === 'number' || typeof row === 'boolean') {
-          return {
-            label: '',
-            value: sanitizeForTransport(row),
-            format: typeof row === 'object' ? 'json' : 'text',
-          };
-        }
-
-        if (typeof row === 'object') {
-          const label = typeof row.label === 'string'
-            ? row.label
-            : (typeof row.name === 'string' ? row.name : '');
-          const valueSource = row.value !== undefined ? row.value : (row.text !== undefined ? row.text : row.details);
-          const value = sanitizeForTransport(valueSource);
-          const format = typeof row.format === 'string' ? row.format : (typeof value === 'object' ? 'json' : 'text');
-          const hint = typeof row.hint === 'string' ? row.hint : undefined;
-          return { label, value, format, hint };
-        }
-
-        return null;
-      })
-      .filter((row) => !!row);
-
-    return normalized.length ? normalized : undefined;
-  }
-
-  function normalizeTable(table) {
-    if (!table || typeof table !== 'object') {
-      return undefined;
-    }
-
-    const columns = Array.isArray(table.columns)
-      ? table.columns.map((column) => String(column))
-      : undefined;
-    const rows = Array.isArray(table.rows)
-      ? table.rows
-          .map((row) => (Array.isArray(row) ? row.map((cell) => sanitizeForTransport(cell)) : null))
-          .filter((row) => !!row)
-      : undefined;
-
-    if ((!columns || !columns.length) && (!rows || !rows.length)) {
-      return undefined;
-    }
-
-    return { columns, rows };
   }
 
   function sanitizeForTransport(value: any, seen?: WeakSet<object>, depth?: number) {
