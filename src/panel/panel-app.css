@@ -28,6 +28,19 @@ panel-app {
   flex: 1 1 auto;
 }
 
+.frame-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 240px;
+  height: 20px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: 2px;
+  text-overflow: ellipsis;
+}
+
 .panel-actions {
   display: flex;
   gap: 2px;
@@ -170,6 +183,7 @@ button.crumb:hover {
 }
 
 @container (max-width: 399.98px) {
+  .frame-select { max-width: 120px; }
   .tablist { display: none; }
   .tab-menu { display: block; }
 }

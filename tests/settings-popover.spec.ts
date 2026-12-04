@@ -99,6 +99,8 @@ function stubHost() {
     refreshSelection: mock(),
     getDetectionState: mock().mockResolvedValue(null),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
+    listFrames: mock().mockResolvedValue([]),
+    onFrameDocumentAdded: mock().mockReturnValue(mock()),
   };
 }
 

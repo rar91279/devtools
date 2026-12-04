@@ -76,6 +76,19 @@ describe('SidebarApp', () => {
     app.debugHost = debugHost;
   });
 
+  describe('frames', () => {
+    it('asks the debug host to follow the Elements selection into its frame', () => {
+      expect(app.followSelectionFrame).toBe(true);
+    });
+
+    it('reads the detection state of the new frame when the selection moves there', async () => {
+      debugHost.getDetectionState.mockResolvedValue({ state: 'detected', version: 1 });
+      app.onFrameChanged();
+      await flush();
+      expect(app.aureliaVersion).toBe(1);
+    });
+  });
+
   describe('lifecycle', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());

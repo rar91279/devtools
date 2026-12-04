@@ -473,6 +473,16 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.pageListeners.delete(listener);
   }
 
+  /** The selected frame went away; the debug host already targets the top frame again */
+  onFrameGone(): void | Promise<void> {
+    void this.refreshDetectionState();
+  }
+
+  /** The sidebar moved to the frame of the Elements selection */
+  onFrameChanged(): void {
+    void this.refreshDetectionState();
+  }
+
   onInspectedPageNavigated(): void {
     this.pickerHoverId = null;
     this.pageListeners.forEach((listener) => listener());

@@ -10,7 +10,7 @@ import {
   writePref,
 } from '../sidebar/preferences';
 import type { SettingKey, SettingValue, SettingsPopover } from '../sidebar/components/settings-popover';
-import { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
+import { InspectedFrame, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab } from './tabs/profiler-tab';
@@ -61,6 +61,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
   settings: SettingsPopover | null = null;
+  frames: InspectedFrame[] = [];
+  /** url of the inspected iframe, null for the top frame */
+  selectedFrame: string | null = null;
+  /** false while switching frames, so every tab mounts again against the new frame */
+  tabsShown = true;
+  private visible = true;
 
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
@@ -76,6 +82,49 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     const index = this.tabs.findIndex((tab) => tab.id === this.activeTab);
     this.activeTab = this.tabs[(index + step + this.tabs.length) % this.tabs.length].id;
   };
+
+  get showFrameSelect(): boolean {
+    return this.frames.some((frame) => frame.url !== null && frame.apps > 0);
+  }
+
+  get showTabs(): boolean {
+    return this.isDetected && this.tabsShown;
+  }
+
+  async refreshFrames(): Promise<void> {
+    const frames = await this.debugHost.listFrames();
+    if (JSON.stringify(frames) !== JSON.stringify(this.frames)) this.frames = frames;
+    const current = this.debugHost.frameURL ?? null;
+    if (current !== null && !frames.some((frame) => frame.url === current && frame.apps > 0)) return this.onFrameGone();
+    this.selectedFrame = current;
+  }
+
+  async chooseFrame(): Promise<void> {
+    const frame = this.frames.find((f) => f.url === this.selectedFrame);
+    await this.switchFrame(this.selectedFrame);
+    this.announcer.announce(`Inspecting ${frame?.label ?? 'Top frame'}.`);
+  }
+
+  override onFrameGone(): Promise<void> {
+    this.announcer.announce('The selected frame is gone. Showing the top frame.');
+    return this.switchFrame(null);
+  }
+
+  private async switchFrame(url: string | null): Promise<void> {
+    this.selectedFrame = url;
+    this.tabsShown = false;
+    this.clearSelection();
+    await this.debugHost.selectFrame(url, 'panel');
+    await this.refreshDetectionState();
+    this.tabsShown = true;
+    void this.refreshPluginsTab();
+  }
+
+  override onInspectedPageNavigated(): void {
+    super.onInspectedPageNavigated();
+    this.selectedFrame = null;
+    void this.refreshFrames();
+  }
 
   get shell(): PanelApp {
     return this;
@@ -134,8 +183,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage)),
       this.onPluginsChanged(() => void this.refreshPluginsTab()),
-      this.onPageNavigated(() => void this.refreshPluginsTab())
+      this.onPageNavigated(() => void this.refreshPluginsTab()),
+      this.debugHost.onFrameDocumentAdded(() => {
+        if (this.visible) void this.refreshFrames();
+      })
     );
+    void this.refreshFrames();
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.addEventListener('keydown', this.onKeydown, true);
   }
@@ -147,7 +200,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   setVisible(visible: boolean): void {
+    this.visible = visible;
     if (visible) {
+      void this.refreshFrames();
       this.startDetectionPolling();
       this.status.start();
     } else {

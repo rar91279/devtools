@@ -7,6 +7,7 @@ export type { PickedElementInfo } from './devtools-shell';
 
 export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel {
   panelFallback = false;
+  readonly followSelectionFrame = true;
 
   get earlyEventsNote(): string | null {
     const { count, dropped } = this.status.earlyEvents;

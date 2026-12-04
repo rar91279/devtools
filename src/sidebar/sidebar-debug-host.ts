@@ -76,6 +76,7 @@ export interface DebugHostConsumer {
   /** The sidebar evaluates in the frame that owns the Elements selection; the panel keeps its chosen frame */
   followSelectionFrame?: boolean;
   onFrameGone?(): void;
+  onFrameChanged?(): void;
 }
 
 export type EditorTarget =
@@ -437,7 +438,8 @@ export class SidebarDebugHost {
     if (documents.length < 2) return [{ url: null, label: 'Top frame', title: documents[0] ?? '', apps: 0, version: null, inspectable: true }];
     const top = await this.probeFrame(null);
     const topOrigin = top ? originOf(top.href) : null;
-    const candidates = [...new Set([...documents, ...(top?.frames ?? [])])].filter((url) => url !== top?.href);
+    // The selected frame's url follows pushState, so it may be newer than its document resource
+    const candidates = [...new Set([...documents, ...(top?.frames ?? []), ...(this.selectedFrame ? [this.selectedFrame] : [])])].filter((url) => url !== top?.href);
     const probed = await Promise.all(candidates.map(async (url) => ({ url, probe: await this.probeFrame(url) })));
     const frames: InspectedFrame[] = probed
       // A same-origin frame DevTools cannot find has moved on; the top frame already reported its current url
@@ -632,7 +634,10 @@ export class SidebarDebugHost {
     if (!chrome?.devtools) return;
     if (this.consumer?.followSelectionFrame) {
       const frame = await this.selectionFrame();
-      if (frame !== undefined && frame !== this.selectedFrame) await this.selectFrame(frame, 'sidebar');
+      if (frame !== undefined && frame !== this.selectedFrame) {
+        await this.selectFrame(frame, 'sidebar');
+        this.consumer?.onFrameChanged?.();
+      }
     }
 
     const selectionEval = `

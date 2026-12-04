@@ -74,6 +74,9 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     clearUpdateCounts: mock().mockResolvedValue(true),
     configureMessageLog: mock().mockResolvedValue({ recording: true }),
     getMessageLog: mock().mockResolvedValue({ entries: [], recording: true, dropped: 0 }),
+    listFrames: mock().mockResolvedValue([]),
+    selectFrame: mock().mockResolvedValue(true),
+    onFrameDocumentAdded: mock().mockReturnValue(mock()),
     ...overrides,
   };
 }
@@ -864,5 +867,147 @@ describe('PanelApp plugins tab', () => {
     expect(app.tabs.some((tab: any) => tab.id === 'plugins')).toBe(false);
     expect(app.activeTab).toBe('components');
     expect(app.announcer.announce).toHaveBeenCalledWith('Plugins tab closed: no plugin panels on this page.');
+  });
+});
+
+describe('PanelApp frames', () => {
+  const TOP = { url: null, label: 'Top frame (no Aurelia)', title: 'http://localhost:4173/frames.html', apps: 0, version: null, inspectable: true };
+  const IFRAME = { url: 'http://localhost:4173/', label: 'localhost:4173/', title: 'http://localhost:4173/', apps: 1, version: 2, inspectable: true };
+  const CROSS = { url: 'http://localhost:4174/', label: 'localhost:4174/ (cannot inspect)', title: 'http://localhost:4174/', apps: 0, version: null, inspectable: false };
+  let app: any;
+  let debugHost: ReturnType<typeof stubDebugHost>;
+  let frameURL: string | null;
+
+  beforeEach(() => {
+    localStorage.clear();
+    frameURL = null;
+    debugHost = stubDebugHost({
+      listFrames: mock().mockResolvedValue([TOP, IFRAME, CROSS]),
+      selectFrame: mock(async (url: string | null) => {
+        frameURL = url;
+        return true;
+      }),
+      onFrameDocumentAdded: mock().mockReturnValue(mock()),
+    });
+    Object.defineProperty(debugHost, 'frameURL', { get: () => frameURL });
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
+    app.attaching();
+    app.announcer.announce = mock();
+  });
+
+  afterEach(() => app.detaching());
+
+  it('shows the Frame select only when an iframe has an Aurelia app', async () => {
+    await app.refreshFrames();
+    expect(app.showFrameSelect).toBe(true);
+    expect(app.frames.map((frame: any) => frame.label)).toEqual(['Top frame (no Aurelia)', 'localhost:4173/', 'localhost:4174/ (cannot inspect)']);
+    debugHost.listFrames.mockResolvedValue([{ ...TOP, label: 'Top frame', apps: 1 }, CROSS]);
+    await app.refreshFrames();
+    expect(app.showFrameSelect).toBe(false);
+  });
+
+  it('switches the debug host to the chosen frame, remounts the tabs and announces it', async () => {
+    await app.refreshFrames();
+    app.selectedFrame = IFRAME.url;
+    const switching = app.chooseFrame();
+    expect(app.tabsShown).toBe(false);
+    await switching;
+    expect(debugHost.selectFrame).toHaveBeenCalledWith(IFRAME.url, 'panel');
+    expect(app.tabsShown).toBe(true);
+    expect(debugHost.getDetectionState).toHaveBeenCalled();
+    expect(app.announcer.announce).toHaveBeenCalledWith('Inspecting localhost:4173/.');
+  });
+
+  it('falls back to the top frame and announces it when the selected frame is gone', async () => {
+    await app.refreshFrames();
+    app.selectedFrame = IFRAME.url;
+    await app.chooseFrame();
+    debugHost.listFrames.mockResolvedValue([TOP]);
+    await app.refreshFrames();
+    expect(app.selectedFrame).toBeNull();
+    expect(debugHost.selectFrame).toHaveBeenLastCalledWith(null, 'panel');
+    expect(app.announcer.announce).toHaveBeenCalledWith('The selected frame is gone. Showing the top frame.');
+  });
+
+  it('handles a frame the debug host could not find the same way', async () => {
+    await app.refreshFrames();
+    app.selectedFrame = IFRAME.url;
+    await app.chooseFrame();
+    frameURL = null;
+    app.onFrameGone();
+    await Promise.resolve();
+    expect(app.selectedFrame).toBeNull();
+    expect(app.announcer.announce).toHaveBeenCalledWith('The selected frame is gone. Showing the top frame.');
+  });
+
+  it('goes back to the top frame and lists the frames again after the page navigates', async () => {
+    await app.refreshFrames();
+    app.selectedFrame = IFRAME.url;
+    await app.chooseFrame();
+    debugHost.listFrames.mockClear();
+    frameURL = null;
+    app.onInspectedPageNavigated();
+    expect(app.selectedFrame).toBeNull();
+    expect(debugHost.listFrames).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists frames when shown and on new documents, but not while hidden', async () => {
+    let added: () => void = () => undefined;
+    debugHost.onFrameDocumentAdded.mockImplementation((listener: () => void) => {
+      added = listener;
+      return mock();
+    });
+    app.detaching();
+    app.attaching();
+    debugHost.listFrames.mockClear();
+    app.setVisible(false);
+    added();
+    expect(debugHost.listFrames).not.toHaveBeenCalled();
+    app.setVisible(true);
+    expect(debugHost.listFrames).toHaveBeenCalledTimes(1);
+    added();
+    expect(debugHost.listFrames).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('PanelApp Frame select (rendered)', () => {
+  it('renders the labelled select with the frames, disabling the ones it cannot inspect', async () => {
+    const elements = await Promise.all([
+      defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
+      defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+    ]);
+    localStorage.clear();
+    const host = stubDebugHost({
+      getDetectionState: mock().mockResolvedValue({ state: 'not-found', version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } }),
+      listFrames: mock().mockResolvedValue([
+        { url: null, label: 'Top frame (no Aurelia)', title: 'http://localhost:4173/frames.html', apps: 0, version: null, inspectable: true },
+        { url: 'http://localhost:4173/', label: 'localhost:4173/', title: 'http://localhost:4173/', apps: 1, version: 2, inspectable: true },
+        { url: 'http://localhost:4174/', label: 'localhost:4174/ (cannot inspect)', title: 'http://localhost:4174/', apps: 0, version: null, inspectable: false },
+      ]),
+      selectFrame: mock().mockResolvedValue(true),
+      onFrameDocumentAdded: mock().mockReturnValue(mock()),
+    });
+    const { appHost, startPromise, tearDown } = createFixture('<panel-app></panel-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    await tasksSettled();
+    const select = appHost.querySelector<HTMLSelectElement>('.panel-bar select.frame-select')!;
+    expect([select.getAttribute('aria-label'), select.title]).toEqual(['Frame', "Choose which frame's Aurelia app to inspect"]);
+    expect([...select.options].map((option) => [option.textContent!.trim(), option.title, option.disabled])).toEqual([
+      ['Top frame (no Aurelia)', 'http://localhost:4173/frames.html', false],
+      ['localhost:4173/', 'http://localhost:4173/', false],
+      ['localhost:4174/ (cannot inspect)', 'http://localhost:4174/', true],
+    ]);
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    await tasksSettled();
+    expect(host.selectFrame).toHaveBeenCalledWith('http://localhost:4173/', 'panel');
+    await tearDown();
   });
 });

@@ -6,6 +6,15 @@
     <tab-bar if.bind="isDetected" tabs.bind="tabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="isDetected" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
+    <select if.bind="showFrameSelect"
+            class="frame-select"
+            aria-label="Frame"
+            title="Choose which frame's Aurelia app to inspect"
+            value.bind="selectedFrame"
+            change.trigger="chooseFrame()"
+            focus.trigger="refreshFrames()">
+      <option repeat.for="frame of frames" model.bind="frame.url" disabled.bind="!frame.inspectable" title.bind="frame.title">${frame.label}</option>
+    </select>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">
       <button type="button"
               class="tool-btn ${isElementPickerActive ? 'active' : ''}"
@@ -59,7 +68,7 @@
 
   <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
 
-  <main if.bind="isDetected" class="panel-tabs">
+  <main if.bind="showTabs" class="panel-tabs">
     <div repeat.for="tab of tabs"
          class="tab-panel"
          role="tabpanel"
