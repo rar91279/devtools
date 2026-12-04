@@ -1,6 +1,7 @@
 import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -137,6 +138,7 @@ export class MessagingTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   private panelVisible = true;
   private counts = new Map<string, number>();
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -679,6 +681,18 @@ export class MessagingTab {
     return this.selectedRow ? `Open ${this.selectedRow.label} in Sources` : 'Open in Sources';
   }
 
+  get canOpenInEditor(): boolean {
+    return this.canOpenSource && !this.editor.unavailableReason;
+  }
+
+  get editorTitle(): string {
+    return this.rowReason ?? this.selectedRow?.listener.sourceless ?? this.editor.unavailableReason ?? 'Open in your editor';
+  }
+
+  get editorLabel(): string {
+    return this.selectedRow ? `Open ${this.selectedRow.label} in editor` : 'Open in editor';
+  }
+
   get selectTitle(): string {
     if (this.rowReason) return this.rowReason;
     return this.canSelectComponent ? "Select the listener's component in Components (Alt+C)" : 'This listener has no component';
@@ -827,6 +841,13 @@ export class MessagingTab {
       this.announcer.announce(`Could not open ${row.label} in Sources`);
       void this.loadListeners();
     }
+  }
+
+  async openInEditor(): Promise<void> {
+    const key = this.selectedKey;
+    const row = this.selectedRow;
+    if (!key || !row || !this.canOpenInEditor) return;
+    await this.editor.open({ kind: 'messaging', appIndex: key.appIndex, group: key.group, name: key.name, index: row.index });
   }
 
   async selectOwner(): Promise<void> {

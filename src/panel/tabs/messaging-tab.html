@@ -176,6 +176,13 @@
                         aria-disabled="${!canOpenSource}"
                         title.bind="openTitle"
                         click.trigger="openSource()">Open in Sources</button>
+                <button if.bind="!isSignal"
+                        type="button"
+                        class="text-btn"
+                        aria-label.bind="editorLabel"
+                        aria-disabled="${!canOpenInEditor}"
+                        title.bind="editorTitle"
+                        click.trigger="openInEditor()">Open in editor</button>
                 <button if.bind="isSignal"
                         type="button"
                         class="text-btn"

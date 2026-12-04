@@ -743,6 +743,21 @@ describe('timeline-tab errors layer', () => {
     await tearDown();
   });
 
+  it('opens the top app frame in the editor', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const host = Object.assign(makeHost(), { openInEditor: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in JetBrains IDEs' })) });
+    const { appHost, shell, tearDown } = await render({ host });
+    shell.push(errorRow());
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    byLabel(appHost, 'Open broken-widget.ts:5 in editor').click();
+    await settle();
+    expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 } });
+    localStorage.clear();
+    await tearDown();
+  });
+
   it('links the docs only when the message carries a link', async () => {
     const { appHost, shell, tearDown } = await render();
     shell.push(errorRow({ detail: { error: 'x', source: 'error', docs: 'https://docs.aurelia.io/aur0000' }, stack: undefined, site: undefined }));

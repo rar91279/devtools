@@ -141,6 +141,13 @@
                     click.trigger="openSource()">
               <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
             </button>
+            <button if.bind="selected"
+                    type="button"
+                    class="text-btn open-editor"
+                    aria-label.bind="openEditorLabel"
+                    aria-disabled.bind="openEditorDisabled"
+                    title.bind="openEditorTitle"
+                    click.trigger="openInEditor()">Open in editor</button>
           </div>
           <p if.bind="openError" class="notice-error route-open-error" role="alert">${openError}</p>
           <p if.bind="!selected" class="empty">Select a route in the tree</p>

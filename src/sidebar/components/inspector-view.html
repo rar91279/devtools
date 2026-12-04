@@ -93,6 +93,7 @@
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="scrollDisabled" click.trigger="scrollIntoView()">Scroll into view</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
+          <button type="button" role="menuitem" class="more-item" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
           <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy component as JSON</button>
           <button if.bind="canLog" type="button" role="menuitem" class="more-item" click.trigger="logComponent()">Log to console</button>
         </div>
@@ -194,6 +195,7 @@
             <span class="error-time">${item.time}</span>
             <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
             <button if.bind="item.siteName" type="button" class="text-btn" aria-label="Open ${item.siteName} in Sources" title="Open ${item.siteName} in Sources" click.trigger="openErrorSite(item.entry)">Open in Sources</button>
+            <button if.bind="item.siteName" type="button" class="text-btn" aria-label="Open ${item.siteName} in editor" title.bind="errorEditorTitle" aria-disabled.bind="errorEditorDisabled" click.trigger="openErrorSiteInEditor(item.entry)">Open in editor</button>
           </div>
           <button type="button" class="text-btn" aria-label="Clear errors" title="Clear the errors of this component" click.trigger="clearErrors()">Clear errors</button>
         </div>

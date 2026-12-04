@@ -9,6 +9,7 @@ import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 import { defineElement } from './helpers';
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
@@ -533,11 +534,11 @@ describe('InspectorView (rendered)', () => {
     const { appHost, tearDown } = await render(host, ci('my-comp'));
     const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
     expect(more.getAttribute('aria-haspopup')).toBe('menu');
-    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources, copy as JSON');
+    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources or your editor, copy as JSON');
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).toEqual(['Reveal in Elements panel', 'Scroll into view', 'Open in Sources', 'Copy component as JSON']);
+    expect(items).toEqual(['Reveal in Elements panel', 'Scroll into view', 'Open in Sources', 'Open in editor', 'Copy component as JSON']);
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
     expect(host.revealInElements).toHaveBeenCalledTimes(1);
     await tearDown();
@@ -774,6 +775,73 @@ describe('InspectorView source navigation (rendered)', () => {
   });
 });
 
+describe('InspectorView open in editor (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  async function render(openInEditor: ReturnType<typeof mock>, state: { version?: number; root?: string } = {}) {
+    if (state.root !== undefined) localStorage.setItem('au-devtools.editor', JSON.stringify({ root: state.root, preset: 'jetbrains', template: '' }));
+    const host = stubDebugHost({ openInEditor, highlight: mock().mockResolvedValue(true) });
+    const App = class {
+      component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+      version = state.version ?? 2;
+    };
+    const container = DI.createContainer();
+    container.register(Registration.instance(SidebarDebugHost, host));
+    container.get(IEditorOpener).load();
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IEditorOpener, container.get(IEditorOpener))]
+    );
+    await fixture.startPromise;
+    await settle();
+    fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    const item = [...fixture.appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Open in editor')!;
+    return Object.assign(fixture, { item });
+  }
+
+  it('stays focusable but unavailable without a project root', async () => {
+    const openInEditor = mock();
+    const { item, tearDown } = await render(openInEditor);
+    expect(item.getAttribute('aria-disabled')).toBe('true');
+    expect(item.title).toBe('Set a project root in Settings to open files in your editor.');
+    item.click();
+    await settle();
+    expect(openInEditor).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('is not supported on Aurelia 1', async () => {
+    const { item, tearDown } = await render(mock(), { version: 1, root: 'C:/app' });
+    expect(item.getAttribute('aria-disabled')).toBe('true');
+    expect(item.title).toBe('Not supported in Aurelia 1');
+    await tearDown();
+  });
+
+  it('opens the component class by id and name, and shows a failure inline', async () => {
+    const openInEditor = mock().mockResolvedValue({ ok: false, message: "Could not find this code in the page's scripts." });
+    const { appHost, item, tearDown } = await render(openInEditor, { root: 'C:/app' });
+    expect(item.getAttribute('aria-disabled')).toBeNull();
+    expect(item.title).toBe('Open the component class in your editor');
+    item.click();
+    await settle();
+    expect(openInEditor).toHaveBeenCalledWith({ kind: 'component', id: 'aui-4', componentName: 'user-card' }, { root: 'C:/app', preset: 'jetbrains', template: '' });
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain("Could not find this code in the page's scripts.");
+    await tearDown();
+  });
+});
+
 describe('InspectorView services links (rendered)', () => {
   const elements = Promise.all([
     defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
@@ -967,7 +1035,7 @@ describe('InspectorView console references (rendered)', () => {
     const host = logHost();
     const { appHost, tearDown } = await render(host, { compact: true });
     const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
-    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources, copy as JSON, log to console');
+    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources or your editor, copy as JSON, log to console');
     more.click();
     await tasksSettled();
     const item = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Log to console')!;

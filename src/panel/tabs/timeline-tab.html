@@ -115,6 +115,7 @@
               <button if.bind="isBusRow" type="button" class="link-btn timeline-show-listeners" aria-label="Show listeners of ${busChannel} in Messaging" click.trigger="showListeners()">Show listeners</button>
               <p if.bind="site || docsUrl" class="timeline-error-links">
                 <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in Sources" title="Open ${siteName} in Sources" click.trigger="openSite()">Open in Sources</button>
+                <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in editor" aria-disabled.bind="siteEditorDisabled" title.bind="siteEditorTitle" click.trigger="openSiteInEditor()">Open in editor</button>
                 <a if.bind="docsUrl" class="text-btn timeline-docs" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
               </p>
               <pre if.bind="stack" class="timeline-stack">${stack}</pre>

@@ -845,6 +845,24 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
+  it('opens the route component in the editor once a project root is set', async () => {
+    const openInEditor = mock(async () => ({ ok: false, message: 'The source file is outside the project root.' }));
+    const noRoot = await renderDetail(routeHost({ openInEditor }));
+    expect(noRoot.button('Open user-detail in editor').getAttribute('aria-disabled')).toBe('true');
+    expect(noRoot.button('Open user-detail in editor').title).toBe('Set a project root in Settings to open files in your editor.');
+    await noRoot.stop(true);
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
+    const { button, root, stop } = await renderDetail(routeHost({ openInEditor }));
+    const open = button('Open user-detail in editor');
+    expect(open.getAttribute('aria-disabled')).toBe('false');
+    open.click();
+    await settle();
+    expect(openInEditor.mock.calls as unknown[]).toEqual([[{ kind: 'route', routeId: '//users/:id', componentName: 'user-detail' }, { root: 'C:/app', preset: 'vscode', template: '' }]]);
+    expect(root.querySelector('.route-open-error')!.textContent).toBe('The source file is outside the project root.');
+    localStorage.clear();
+    await stop(true);
+  });
+
   it('disables Open in Sources with a reason for lazy and redirect routes', async () => {
     const { host, item, root, stop } = await renderDetail();
     const toolbarOpen = () => root.querySelector('.router-detail-toolbar .open-source') as HTMLButtonElement;

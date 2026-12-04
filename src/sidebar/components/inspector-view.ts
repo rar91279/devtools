@@ -2,6 +2,7 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
+import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut } from './property-list';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
@@ -60,8 +61,8 @@ export interface SnapshotRow {
   value: string;
 }
 
-type NavAction = 'reveal' | 'open' | 'scroll';
-const NAV_ERRORS: Record<NavAction, string> = { reveal: 'Could not reveal in Elements', open: 'Could not open in Sources', scroll: 'Could not scroll into view' };
+type NavAction = 'reveal' | 'open' | 'scroll' | 'editor';
+const NAV_ERRORS: Record<NavAction, string> = { reveal: 'Could not reveal in Elements', open: 'Could not open in Sources', scroll: 'Could not scroll into view', editor: 'Could not open in editor' };
 
 const COPIED_FEEDBACK_MS = 1500;
 export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
@@ -310,6 +311,7 @@ export class InspectorView {
   private readonly debugHost = resolve(IDebugHost);
   private readonly highlighter = resolve(IHighlightService);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   // A window listener: the Components tab stays attached while another tab is shown
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.host.closest('[hidden]')) return;
@@ -1046,7 +1048,7 @@ export class InspectorView {
   }
 
   get moreActionsTitle(): string {
-    return `More actions: reveal in Elements, scroll into view, open in Sources, copy as JSON${this.canLog ? ', log to console' : ''}`;
+    return `More actions: reveal in Elements, scroll into view, open in Sources or your editor, copy as JSON${this.canLog ? ', log to console' : ''}`;
   }
 
   get componentLogTarget(): ConsoleLogTarget | null {
@@ -1164,6 +1166,31 @@ export class InspectorView {
     return this.readonly ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
   }
 
+  get editorDisabled(): 'true' | null {
+    return this.openUnavailable || !!this.editor.unavailableReason || this.navBusy === 'editor' ? 'true' : null;
+  }
+
+  get editorTitle(): string {
+    if (this.openUnavailable) return this.openTitle;
+    return this.editor.unavailableReason ?? 'Open the component class in your editor';
+  }
+
+  get errorEditorDisabled(): 'true' | null {
+    return this.editor.unavailableReason ? 'true' : null;
+  }
+
+  get errorEditorTitle(): string {
+    return this.editor.unavailableReason ?? 'Open this error in your editor';
+  }
+
+  openInEditor(): Promise<void> {
+    return this.navigate('editor');
+  }
+
+  async openErrorSiteInEditor(entry: ErrorEntry): Promise<void> {
+    if (entry.site) await this.editor.open({ kind: 'site', site: entry.site });
+  }
+
   revealInElements(): Promise<void> {
     return this.navigate('reveal');
   }
@@ -1186,11 +1213,17 @@ export class InspectorView {
   private async navigate(action: NavAction): Promise<void> {
     this.isMoreOpen = false;
     const id = this.componentKey;
-    const unavailable = action === 'open' ? this.openUnavailable : this.revealUnavailable;
+    const unavailable = action === 'open' ? this.openUnavailable : action === 'editor' ? !!this.editorDisabled : this.revealUnavailable;
     if (!id || unavailable || this.navBusy) return;
     this.navBusy = action;
     this.navError = null;
     this.highlighter.clear();
+    if (action === 'editor') {
+      const opened = await this.editor.open({ kind: 'component', id, componentName: this.component?.name });
+      this.navBusy = null;
+      if (!opened.ok && id === this.componentKey) this.navError = `${NAV_ERRORS.editor}: ${opened.message}`;
+      return;
+    }
     const result = await (action === 'reveal' ? this.debugHost.revealInElements(id) : action === 'open' ? this.debugHost.openInSources(id) : this.debugHost.scrollIntoView(id));
     this.navBusy = null;
     if (result === true || id !== this.componentKey) return;

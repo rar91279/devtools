@@ -392,6 +392,20 @@ describe('MessagingTab rendered: selection and actions', () => {
     await stop(true);
   });
 
+  it('opens the selected subscriber in the editor and announces the result', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const host = Object.assign(makeHost(), { openInEditor: mock(async () => ({ ok: true, message: 'Opened src/a.ts:3 in JetBrains IDEs' })) });
+    const { row, options, click, button, announcer, stop } = await render(host);
+    await click(row('user:saved'));
+    await click(options()[1]);
+    const open = button('Open in editor');
+    expect(open.getAttribute('aria-label')).toBe('Open handleSave in editor');
+    await click(open);
+    expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'messaging', appIndex: 0, group: 'channel', name: 'user:saved', index: 1 });
+    expect(announcer.message).toBe('Opened src/a.ts:3 in JetBrains IDEs');
+    await stop(true);
+  });
+
   it('opens a subscriber on double click and explains Open outside DevTools', async () => {
     const host = makeHost();
     host.openMessagingSource.mockResolvedValue({ error: 'DevTools not available' });

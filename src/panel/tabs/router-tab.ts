@@ -1,6 +1,7 @@
 import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
@@ -146,6 +147,7 @@ export class RouterTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   private manualSelection = false;
   private visible = true;
   private load: { path: string; id: number | null } | null = null;
@@ -363,6 +365,32 @@ export class RouterTab {
 
   get openSourceTitle(): string {
     return this.openSourceReason ?? `Open ${this.sourceName} in Sources (Alt+O)`;
+  }
+
+  get openEditorLabel(): string {
+    return `Open ${this.sourceName} in editor`;
+  }
+
+  get openEditorReason(): string | null {
+    return this.openSourceReason ?? this.editor.unavailableReason;
+  }
+
+  get openEditorDisabled(): boolean {
+    return this.openPending || !!this.openEditorReason;
+  }
+
+  get openEditorTitle(): string {
+    return this.openEditorReason ?? `Open ${this.sourceName} in your editor`;
+  }
+
+  async openInEditor(): Promise<void> {
+    const node = this.selected;
+    if (!node || this.openEditorDisabled) return;
+    this.openPending = true;
+    this.openError = null;
+    const result = await this.editor.open({ kind: 'route', routeId: node.id, componentName: node.component ?? undefined });
+    this.openPending = false;
+    if (!result.ok) this.openError = result.message;
   }
 
   get detailSections(): DetailSection[] {

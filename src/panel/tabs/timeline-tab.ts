@@ -1,6 +1,7 @@
 import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
@@ -119,6 +120,7 @@ export class TimelineTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   private lastSeq = 0;
   private stick = true;
   private retryAction: (() => void) | null = null;
@@ -302,6 +304,18 @@ export class TimelineTab {
     if (!site) return;
     const result = await this.debugHost.openSourceSite(site);
     if (result !== true) this.announcer.announce(`Could not open ${siteLabel(site)} in Sources`);
+  }
+
+  get siteEditorTitle(): string {
+    return this.editor.unavailableReason ?? `Open ${this.siteName} in your editor`;
+  }
+
+  get siteEditorDisabled(): boolean {
+    return !!this.editor.unavailableReason;
+  }
+
+  async openSiteInEditor(): Promise<void> {
+    if (this.site) await this.editor.open({ kind: 'site', site: this.site });
   }
 
   get hasComponent(): boolean {
