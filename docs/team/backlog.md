@@ -333,6 +333,12 @@ Deferred from [feedback-round-3.md](feedback-round-3.md).
 
 ## deferred-round-3: next round
 
+Round 6 (roadmap "Next: round 6", decided 2026-12-04) pulls #30, #34, #35,
+#36, #33 and #31 forward, in that build order, as the OpenSpec changes
+`tree-virtualisation`, `profiler-tab`, `reactivity-graph-svg`,
+`plugin-api-v2`, `open-in-editor` and `iframe-apps`. The rest of the list is
+unchanged.
+
 Ordered by user value per effort; take from the top when round 3 is done.
 Ideas and sources: [competitive-research.md](competitive-research.md).
 Round 3 groups are in roadmap "Next: deferred round 3". None of these needs a

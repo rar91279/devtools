@@ -7,6 +7,8 @@ Scale. Value: what a user debugging an Aurelia app gains (high / med / low). Eff
 
 Manual "check in real Chrome" items in `backlog.md` are QA work, not features. They are listed once in §3 and not triaged one by one.
 
+Update 2026-12-04: the user promoted six "later" items into roadmap "Next: round 6" (tree virtualisation, `profiler-tab`, the SVG reactivity graph, Plugin API v2 with i18n/validation/dialog sections, open-in-editor, `iframe-apps`). Their designs are in `openspec/changes/<id>/` and `architecture.md` §12; the rows below keep the original triage.
+
 ## 1. Decision table
 
 ### Roadmap: "Rejected or deferred"

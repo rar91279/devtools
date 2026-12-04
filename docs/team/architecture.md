@@ -340,3 +340,80 @@ Notes:
 | Opt-out can only be checked after parse, so the global briefly exists on opted-out pages. | It is deleted at `DOMContentLoaded`. Document this in README "Opting out". |
 | There is no v1 fixture, so v1 regressions are only caught by unit tests. | Accepted for this iteration (roadmap defers v1 parity). |
 | `install.ts` is a 3.9k-line hot spot, which causes merge conflicts between changes. | Sequential order in §9. New logic lives in sibling modules. |
+
+## 12. Round 6 decisions (2026-12-04)
+
+Owner: Architect with the Project Owner. Binding for the six changes of roadmap "Next: round 6"; each change's `design.md` under `openspec/changes/<id>/` holds the detail. Principles §1 hold unchanged. **No new manifest permission and no new extension dependency** in any of the six.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R6-1 | `tree-virtualisation` | Windowing lives inside `<tree-view>` only, above 300 visible rows, with spacer elements and a cached flat row list (no tree walk on scroll). Callers scroll with `TreeView.scrollToRow(id)`. The scroll container is the nearest scrolling ancestor. | One shared component serves five trees; below the threshold nothing changes, so existing specs stay valid. |
+| R6-2 | `profiler-tab` | Pull only: `startProfiling` / `stopProfiling` / `getProfilingStatus`. Spans come from the existing lifecycle wrapper and update times from the existing `updateTarget` wrapper, whose gates gain a profiler flag. Frames close on `requestAnimationFrame` (100 ms timeout fallback). Pure helpers in `src/shared/profile.ts`; SVG drawn by Aurelia templates. | No new patches, one flag check while off; a profile is read once, so pushing would only compete with the app. |
+| R6-3 | `reactivity-graph-svg` | Pure model and layered layout in `src/sidebar/reactivity-graph.ts` (columns by getter depth, one barycenter pass each way, Bézier edges); no hook change; graph only at ≥ 480 px inspector width, capped at 120 vertices. | The data exists (`getReactivity`); a small deterministic layout is testable without a DOM and needs no library. |
+| R6-4 | `plugin-api-v2` | Page API = window CustomEvents in the MAIN world (`aurelia-devtools-plugin-register` / `-unregister`, `api: 2`, functions in `detail`), re-registration on `aurelia-devtools-ready`; providers are called only on pull and isolated per plugin; only the plugin list is pushed (`plugins-changed`). Built-in i18n / dialog / validation use the same registry and read services through `getByName` + `resolverInstance` (never `container.get`). Legacy `aurelia-devtools-panel-*` events feed the registry. The pre-hook is not touched. | Framework-neutral, works on v1 and v2 with no import; keeps the 4 KB pre-hook budget; one path for built-ins and third parties. |
+| R6-5 | `open-in-editor` | Resolution in the debug host: the page returns `Function.prototype.toString` text (or a known stack site); scripts come from `chrome.devtools.inspectedWindow.getResources()` + `getContent`; the map from `sourceMappingURL` (inline or `fetch`); hand-rolled VLQ in `src/shared/source-map.ts`; path join, root guard and template fill in `src/shared/editor-link.ts`. `http(s)` templates are fetched, other schemes go through `window.open`, the clipboard is the fallback. | `getResources` is part of the devtools API; map fetches are covered by the existing `host_permissions` (`http://*/*`, `https://*/*`, `file:///*`). No `chrome.debugger`. Only paths inside the user-set root reach a URL. |
+| R6-6 | `iframe-apps` | One frame at a time. Every debug-host eval goes through `evalIn`, which adds `{ frameURL }`; `devtools.ts` installs the hook, streaming and the pref table in the selected frame on `au-devtools:frame`; the stream receiver accepts the selected frame by `sender.url` (the top frame stays `frameId === 0`). Discovery = `getResources()` documents + one probe eval per frame reading the pre-hook's `apps`. | No `webNavigation` permission needed; the pre-hook already runs in all frames; one targeted frame keeps every contract (`aui-N` ids, pull/push) unchanged. The Elements sidebar stays on the top frame this round. |
+
+### 12.1 Contract additions (`src/shared/types.ts`)
+
+Each change appends its own block, as in §9.
+
+```ts
+// --- profiler-tab
+export interface ProfileSpan { componentId: string; name: string; hook: 'activate' | 'deactivate'; start: number; end: number; parentId: string | null; async?: true }
+export interface ProfileUpdate { componentId: string; name: string; count: number; time: number }
+export interface ProfileFrame { index: number; start: number; end: number; spans: ProfileSpan[]; updates: ProfileUpdate[] }
+export interface ProfileSnapshot { version: 2; startedAt: number; stoppedAt: number; truncated: boolean; frames: ProfileFrame[] }
+export interface ProfilingStatus { recording: boolean; frames: number; spans: number; truncated: boolean }
+
+// --- plugin-api-v2   (HookEventKind gains 'plugins-changed', payload { ids: string[] })
+export interface PluginRow { label: string; value: unknown; hint?: string }
+export interface PluginTable { columns: string[]; rows: unknown[][] }
+export interface PluginSection { title: string; rows?: PluginRow[]; table?: PluginTable }
+export interface PluginAction { id: string; label: string; choices?: string[]; value?: string }
+export interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[]; truncated?: true }
+export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; content?: PluginContent; error?: string; slowMs?: number }
+export type PluginActionResult = { ok: true } | { error: string };
+
+// --- iframe-apps
+export interface InspectedFrame { url: string | null; label: string; apps: number; version: 1 | 2 | null; inspectable: boolean }
+export interface FrameSelectMessage { type: 'au-devtools:frame'; tabId: number; frameURL: string | null }
+```
+
+`tree-virtualisation`, `reactivity-graph-svg` and `open-in-editor` add no contract types (`open-in-editor` keeps its `EditorTarget` local to the debug host).
+
+### 12.2 Hook methods (additions to §4.1)
+
+| Feature | Methods |
+|---|---|
+| profiler-tab | `startProfiling(): ProfilingStatus \| { error }` (`{ error: 'unsupported' }` on Aurelia 1), `stopProfiling(): ProfileSnapshot \| { error }`, `getProfilingStatus(): ProfilingStatus`. Stopped and cleared by the devtools-closed message |
+| plugin-api-v2 | `getPluginPanels(): PluginResult[] \| { error }`, `getPluginSections(componentId): PluginResult[] \| { error }`, `runPluginAction(pluginId, actionId, value?, componentId?): PluginActionResult`; replaces `getExternalPanelsSnapshot` |
+| open-in-editor | none; a page-only eval returns the function text from the existing `getComponentType` / `getRouteSource` / `getMessagingSource` lookups |
+| iframe-apps | none; the same methods, evaluated with `{ frameURL }` |
+
+### 12.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Tree with 1,000 components | ≤ 120 rendered rows; snapshot to paint ≤ 100 ms; no tree walk on scroll |
+| Profiler | off: one flag check per wrapped call; on: ≤ 2 `now()` + 1 allocation per span; caps 500 frames / 20,000 spans; snapshot ≤ 4 MB |
+| Reactivity graph | layout of 120 vertices ≤ 10 ms; re-layout only on a new snapshot |
+| Plugin providers | called only on pull; > 50 ms flagged; ≤ 64 KB per plugin per pull |
+| Open in editor | first open ≤ 1.5 s, cached ≤ 100 ms; caches dropped on navigation |
+| Frame discovery | one probe per document per run, debounced 300 ms, only while the panel is shown |
+
+### 12.4 Drift checklist additions (§10)
+
+- [ ] No `chrome.devtools.inspectedWindow.eval` outside `SidebarDebugHost.evalIn` and `devtools.ts` (after `iframe-apps`).
+- [ ] Plugin provider functions are called only from `getPluginPanels` / `getPluginSections` / `runPluginAction`.
+- [ ] Editor URLs are built only by `editor-link.ts`, and only for paths inside the root.
+- [ ] The profiler and update timing read the clock only while profiling.
+
+### 12.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| `inspectedWindow.eval` with `frameURL` may not reach cross-origin (out-of-process) iframes from an extension | `iframe-apps` task 1.1 spike; such frames are listed as "(cannot inspect)" |
+| DevTools extension pages may not hand custom URL schemes (`vscode://`) to the OS | `open-in-editor` task 1.1 spike; clipboard fallback |
+| The plugin page API becomes a public contract | `api: 2` field, unknown fields ignored, documented as experimental |
+| Profiler wall time includes awaited work in `activate` | Labelled "wall time" in the UI and the guide |
