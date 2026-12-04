@@ -9,7 +9,9 @@
   "devDependencies": {
     "aurelia-bootstrapper": "^2.4.0",
     "aurelia-loader-webpack": "^2.2.5",
+    "aurelia-store": "^2.0.1",
     "aurelia-webpack-plugin": "^5.0.6",
+    "rxjs": "^7.8.2",
     "webpack": "^5.101.0"
   }
 }

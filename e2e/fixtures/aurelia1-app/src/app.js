@@ -1,7 +1,9 @@
 import { Container } from 'aurelia-dependency-injection';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { PLATFORM } from 'aurelia-pal';
+import { Store } from 'aurelia-store';
 import { AuthService } from './services';
+import { addTodo, toggleFilter } from './store';
 
 export class CounterChanged {
   constructor(value) {
@@ -10,9 +12,9 @@ export class CounterChanged {
 }
 
 export class App {
-  static inject = [EventAggregator, Container];
+  static inject = [EventAggregator, Container, Store];
 
-  constructor(ea, container) {
+  constructor(ea, container, store) {
     this.ea = ea;
     // Container rather than AuthService, so the singleton stays unresolved until the login click
     this.container = container;
@@ -30,6 +32,13 @@ export class App {
       void message;
     });
     ea.subscribeOnce('wizard:step', () => undefined);
+    this.store = store;
+    store.registerAction('addTodo', addTodo);
+    store.registerAction('toggleFilter', toggleFilter);
+    store.state.subscribe((state) => {
+      this.todoCount = state.todos.length;
+      this.filter = state.filter;
+    });
   }
 
   configureRouter(config, router) {
@@ -54,6 +63,14 @@ export class App {
     const auth = this.container.get(AuthService);
     auth.login();
     this.loggedIn = auth.loggedIn;
+  }
+
+  addTodo() {
+    void this.store.dispatch('addTodo', `Todo ${this.todoCount + 1}`);
+  }
+
+  toggleFilter() {
+    void this.store.dispatch('toggleFilter');
   }
 
   togglePanel() {

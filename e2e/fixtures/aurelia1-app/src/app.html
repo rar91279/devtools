@@ -2,7 +2,7 @@
   <div id="app-root">
     <header class="intro card">
       <h1>${message}</h1>
-      <p class="hint">Manual test bench for Aurelia DevTools on Aurelia 1 (webpack build of aurelia-framework 1.4). It mirrors the Aurelia 2 fixture without shadow DOM and store. The Aurelia panel toolbar says <b>Aurelia 1</b>; tabs that do not support Aurelia 1 yet say <b>Not supported in this version</b>.</p>
+      <p class="hint">Manual test bench for Aurelia DevTools on Aurelia 1 (webpack build of aurelia-framework 1.4). It mirrors the Aurelia 2 fixture without shadow DOM. The Aurelia panel toolbar says <b>Aurelia 1</b>; tabs that do not support Aurelia 1 yet say <b>Not supported in this version</b>.</p>
     </header>
 
     <section class="counters card">
@@ -43,6 +43,14 @@
       <button class="toggle-panel-btn" click.trigger="togglePanel()">Toggle Panel</button>
       <button class="login-btn" click.trigger="login()">Log in</button>
       <span class="login-state">${loggedIn ? 'Logged in' : 'Logged out'}</span>
+    </section>
+
+    <section class="store card">
+      <h2>Store</h2>
+      <p class="hint"><code>aurelia-store</code> with the registered actions <code>addTodo</code> and <code>toggleFilter</code>. The Store tab shows store <b>default</b> with the current state (<code>todos</code>, <code>filter</code>) and the actions newest first, <code>@init</code> at the bottom. Click <b>Add Todo</b>: an <code>addTodo</code> row appears and <code>todos</code> grows. Select an older row and press <b>Jump to state</b>: the count here follows; <b>Reset</b> goes back to the initial state.</p>
+      <button class="add-todo-btn" click.trigger="addTodo()">Add Todo</button>
+      <button class="toggle-filter-btn" click.trigger="toggleFilter()">Toggle Filter</button>
+      <span class="store-state">${todoCount} todos, filter ${filter}</span>
     </section>
 
     <section class="routing card">

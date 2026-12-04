@@ -1,9 +1,11 @@
 import { PLATFORM } from 'aurelia-pal';
 import { ApiClient, AuthService, IAppConfig, registerServices } from './services';
+import { initialState } from './store';
 
 export function configure(aurelia) {
   aurelia.use
     .standardConfiguration()
+    .plugin(PLATFORM.moduleName('aurelia-store'), { initialState })
     .globalResources([
       PLATFORM.moduleName('components/counter'),
       PLATFORM.moduleName('components/user-card'),
