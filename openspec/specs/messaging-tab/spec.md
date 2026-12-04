@@ -2,16 +2,62 @@
 
 ## Purpose
 
-The Messaging tab of the Aurelia panel shows who listens on the event aggregator and the binding signaler right now, so developers can find subscribers, spot subscriptions that are never disposed and trigger a signal.
+The Messaging tab of the Aurelia panel shows the messages published on the event aggregator while the panel is open, with their payloads and who received them, and who listens on the event aggregator and the binding signaler right now, so developers can follow what happens, find subscribers, spot subscriptions that are never disposed and trigger a signal.
 
 ## Requirements
 
-### Requirement: Split layout with names and detail
-The Messaging tab SHALL render a split pane: the start pane holds a toolbar, a filter and one tree named "Channels and signals" with names and counts only; the end pane holds the selected name's header, action buttons and a flat listener list.
+### Requirement: Messages and Subscribers views
+The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a toolbar, a filter and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right. There SHALL be no "More actions" menu.
+
+#### Scenario: Default view (unit)
+- **WHEN** the Messaging tab is first shown
+- **THEN** the Messages sub-tab is selected
 
 #### Scenario: Default layout (panel e2e)
-- **WHEN** the Messaging tab is shown on the fixture
+- **WHEN** the Subscribers sub-tab is shown on the fixture
 - **THEN** the names tree has the groups Channels, Message types, Framework channels and Signals, and the detail shows "Select a channel or signal to see who is listening."
+
+#### Scenario: Timeline link (CDP e2e)
+- **WHEN** Show listeners is used on a Timeline Event bus row
+- **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
+
+### Requirement: Message log
+The Messages view SHALL list the messages published on the event aggregator, newest on top, one row per publish with the time, the channel or `Name (class)`, a one-line payload preview, and the number of subscribers it was delivered to. A publish with no subscribers SHALL show `0⚠` with the title "Published with no subscribers". A message class name of 2 characters or fewer SHALL have the title "Class names are minified in production builds". The toolbar SHALL show a Filter field (matching channel and preview), the Framework chip (shared with Subscribers; hides `au:` and `i18n:` messages), Pause, Clear and the count "N messages". With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+
+#### Scenario: Newest first (unit)
+- **GIVEN** the hook logged `user:saved` (2 subscribers) and then `counter:changed` (0 subscribers)
+- **WHEN** Messages renders
+- **THEN** `counter:changed` is first with `0⚠`, `user:saved` second with `2`, and the count is "2 messages"
+
+#### Scenario: Counter publish (panel e2e and CDP e2e)
+- **WHEN** the user clicks + on the fixture's About page
+- **THEN** a `counter:changed` row appears with `value:` in its preview and 1 subscriber, and its detail names `onCounterChanged`, not "anonymous"
+
+### Requirement: Message recording
+The tab SHALL turn the hook's message recording on when the panel opens, read only messages newer than the last one it has every 500 ms while the Messages view is visible, and keep at most 500 messages. Pause SHALL stop recording in the page (and stay paused when a read finds recording off); otherwise a read that finds recording off (a new page) SHALL turn it on again. Clear SHALL empty the log in the page and in the panel. A full page load SHALL clear the list and read the new page from the start.
+
+#### Scenario: Incremental reads (unit)
+- **WHEN** a read follows one that ended at seq 1
+- **THEN** it asks for messages after seq 1 and puts the new ones on top
+
+#### Scenario: Snapshot reads do not stop the log (unit, fake timers)
+- **WHEN** the Subscribers snapshot is refreshed while Messages is visible
+- **THEN** the message log keeps being read every 500 ms, and reads stop while the tab is hidden
+
+#### Scenario: Overlapping reads (unit)
+- **WHEN** two reads run at the same time
+- **THEN** each message is added once
+
+#### Scenario: Pause (unit, panel e2e)
+- **WHEN** the user presses Pause and the page then publishes
+- **THEN** recording is off in the page, Pause shows pressed, the live region says "Message recording paused", and no new row appears
+
+### Requirement: Message detail
+Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Delivered to" with each subscriber's name, its subscribe site (`file:line`) when it differs from the name, and `subscribeOnce` or `bound`. **Log payload** (Alt+L) SHALL log the payload to the console and **Copy JSON** SHALL copy the hook's JSON of the payload.
+
+#### Scenario: Detail and actions (unit)
+- **WHEN** a `user:saved` message delivered to `onUserSaved` (site `app.ts:39`) and to a subscribeOnce arrow (site `app.ts:41`) is selected
+- **THEN** "Delivered to" lists "onUserSaved app.ts:39" and "app.ts:41 subscribeOnce"; Log payload logs console target `{ kind: 'message', seq }` and Copy JSON writes the hook's JSON and announces "Copied the user:saved payload as JSON"
 
 #### Scenario: Group defaults
 - **WHEN** the tab is first shown
@@ -27,7 +73,12 @@ When the page has more than one Aurelia 2 app, the names tree SHALL show one top
 - **THEN** the tree's top level is "App 1" and "App 2", each with its own groups
 
 ### Requirement: Name rows with counts
-Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers" (channels, types) or "N listeners" (signals). A message type SHALL be labelled `class <name>` with the title "Class name in this build (may be minified)".
+Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers" (channels, types) or "N listeners" (signals). A message type SHALL be labelled `<name> (class)` with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer. A channel or type published since the panel opened SHALL add a badge "N published" (title with the last publish time); one published with 0 subscribers SHALL get a warning badge spoken "published with no subscribers" instead of the muted "disposed" style.
+
+#### Scenario: Publish counts (unit)
+- **GIVEN** `user:saved` with 2 subscribers published 14 times and `counter:changed` with 0 subscribers published 9 times
+- **WHEN** the Subscribers view renders
+- **THEN** the accessible names are "user:saved, 2 subscribers, 14 published" and "counter:changed, 0 subscribers, 9 published, published with no subscribers"
 
 #### Scenario: Accessible name of a row (unit)
 - **WHEN** the snapshot has `user:saved` with 2 subscribers
@@ -103,6 +154,14 @@ The detail SHALL offer, for the selected listener row, Open in Sources (channel 
 - **WHEN** a channel is selected but no subscriber row
 - **THEN** Open in Sources and Log to console are disabled with title "Select a subscriber"
 
+#### Scenario: Subscriber without a source (unit, panel e2e)
+- **WHEN** the selected subscriber is a subscribeOnce made before DevTools attached, or a bound function without a subscribe site
+- **THEN** Open in Sources is disabled with the hook's reason as title, for example "Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached."
+
+#### Scenario: Listener row text (unit)
+- **WHEN** a subscriber `onStep` made with subscribeOnce at `wizard.ts:12` is listed
+- **THEN** its row reads "onStep once wizard.ts:12"
+
 #### Scenario: Flush row (unit)
 - **WHEN** a `flush` listener row is selected
 - **THEN** Select component is disabled and the row has no `aria-keyshortcuts`
@@ -133,7 +192,7 @@ A Dispatch button (no shortcut, no confirmation) SHALL dispatch the selected sig
 - **THEN** the live region says "Dispatched refresh" and the signalled text in the page changes (polled)
 
 ### Requirement: Tab-scoped keyboard shortcuts
-While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter and Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select component and Log on the selected listener. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
+While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select component and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
 
 #### Scenario: Alt+C with focus on the tab bar (panel e2e)
 - **GIVEN** an owned `refresh` listener is selected and focus is on the tab bar
@@ -192,11 +251,11 @@ On an Aurelia 1 page the tab SHALL show "Not supported in this version" with "Th
 - **THEN** the notice is shown and no snapshot call is made
 
 ### Requirement: Narrow layout
-Below 720px the panes SHALL stack; below 400px tab width (container query) the chip SHALL read "Fw" with the full label kept in its accessible name, and Open in Sources, Select component and Log SHALL fold into a "More actions" menu while Dispatch stays visible. There SHALL be no horizontal scroll.
+Below 720px the panes SHALL stack; below 400px tab width (container query) the chip SHALL read "Fw" with the full label kept in its accessible name, the detail summary and the message time SHALL be hidden, and the action buttons SHALL wrap. There SHALL be no horizontal scroll and no "More actions" menu.
 
 #### Scenario: 380px panel (panel e2e)
-- **WHEN** the panel is 380px wide and `refresh` is selected
-- **THEN** Dispatch and "More actions" are visible, the page has no horizontal scrollbar, and the chip's accessible name is "Show framework channels"
+- **WHEN** the panel is 380px wide and `refresh` is selected in Subscribers
+- **THEN** Dispatch and Select component are visible, there is no "More actions" button, the page has no horizontal scrollbar, and the chip's accessible name is "Show framework channels"
 
 ### Requirement: Accessible actions
 Every action button SHALL have an `aria-label` naming its target (for example "Dispatch signal refresh") and `aria-keyshortcuts` where a shortcut exists; listener rows with a primary action SHALL carry `aria-keyshortcuts="Alt+Enter"`.
@@ -210,4 +269,4 @@ Visual contrast of muted rows in light and dark themes and the real Sources-pane
 
 #### Scenario: Manual pass
 - **WHEN** the change is ready to archive
-- **THEN** the tester confirms in real Chrome that muted rows are readable in both themes and that Open in Sources on an arrow subscriber lands on the arrow function
+- **THEN** the tester confirms in real Chrome that muted rows and the `0⚠` and `⚠` warnings are readable in both themes and that Open in Sources on an arrow subscriber lands on the arrow function

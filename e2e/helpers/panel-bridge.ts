@@ -25,6 +25,10 @@ const BRIDGED = [
   'getMessagingSnapshot',
   'getMessagingListeners',
   'dispatchSignal',
+  'configureMessageLog',
+  'getMessageLog',
+  'clearMessageLog',
+  'getMessageJson',
 ];
 
 export interface BridgeOptions {

@@ -302,8 +302,8 @@ test.describe('Aurelia panel shell acceptance', () => {
     await detect(page);
 
     const tab = (name: string) => page.getByRole('tab', { name });
-    await expect(page.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
-    await expect(page.locator('[role="tab"][tabindex="-1"]')).toHaveCount(5);
+    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
+    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(5);
     await expect(tab('Components')).toHaveAttribute('tabindex', '0');
 
     await tab('Components').focus();

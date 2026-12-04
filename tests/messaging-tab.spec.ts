@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MessagingTab, LOADING_DELAY_MS, NAVIGATION_COALESCE_MS, PREF_MESSAGING_FRAMEWORK } from '@/panel/tabs/messaging-tab';
+import { MessagingTab, LOADING_DELAY_MS, MESSAGE_POLL_MS, NAVIGATION_COALESCE_MS, PREF_MESSAGING_FRAMEWORK } from '@/panel/tabs/messaging-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
@@ -11,8 +11,9 @@ import { IHighlightService } from '@/sidebar/highlight-service';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
+import { TabBar } from '@/sidebar/components/tab-bar';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
-import type { HookEvent, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
+import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { defineElement } from './helpers';
 
@@ -51,6 +52,10 @@ function makeHost(snapshot: unknown = snap()) {
     openMessagingSource: mock(async (_app: number, _group: string, _name: string, _index: number): Promise<unknown> => true),
     logToConsole: mock(async (_target: unknown, _path: unknown[], _label: string): Promise<unknown> => ({ ok: true, found: true })),
     highlight: mock(async () => true),
+    configureMessageLog: mock(async (config: { recording: boolean }): Promise<unknown> => config),
+    getMessageLog: mock(async (_since?: number): Promise<unknown> => ({ entries: [] as MessageLogEntry[], recording: true, dropped: 0 })),
+    clearMessageLog: mock(async (): Promise<unknown> => true),
+    getMessageJson: mock(async (_seq: number): Promise<unknown> => '{\n  "id": 1\n}'),
   };
 }
 
@@ -81,6 +86,7 @@ const elements = await Promise.all([
   defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
   defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
 ]);
 
 async function settle() {
@@ -106,7 +112,9 @@ async function render(host = makeHost(), shell = makeShell()) {
   const root = fixture.appHost;
   const row = (name: string) => [...root.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((r) => r.getAttribute('aria-label')?.split(', ')[0] === name)!;
   const button = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('.messaging-actions button')].find((b) => b.textContent?.trim() === text)!;
-  const options = () => [...root.querySelectorAll<HTMLElement>('[role="option"]')];
+  const options = () => [...root.querySelectorAll<HTMLElement>('.messaging-listeners [role="option"]')];
+  const messages = () => [...root.querySelectorAll<HTMLElement>('.messaging-log [role="option"]')];
+  const subTab = (name: string) => root.querySelector<HTMLElement>(`#tab-${name}`)!;
   const click = async (el: Element) => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
@@ -116,7 +124,7 @@ async function render(host = makeHost(), shell = makeShell()) {
     await settle();
   };
   const vm = shell.messagingTab!;
-  return Object.assign(fixture, { host, shell, root, row, button, options, click, dblclick, announcer, vm });
+  return Object.assign(fixture, { host, shell, root, row, button, options, messages, subTab, click, dblclick, announcer, vm });
 }
 
 const press = (target: EventTarget, init: KeyboardEventInit) => {
@@ -153,7 +161,7 @@ describe('MessagingTab rendered: tree and states', () => {
   it('names rows with counts, labels types as classes and mutes disposed channels', async () => {
     const { row, stop } = await render();
     expect(row('user:saved').getAttribute('aria-label')).toBe('user:saved, 2 subscribers');
-    expect(row('class Qx').getAttribute('title')).toBe('Class name in this build (may be minified)');
+    expect(row('Qx (class)').getAttribute('title')).toBe('Class names are minified in production builds');
     expect(row('refresh').getAttribute('aria-label')).toBe('refresh, 3 listeners');
     expect(row('wizard:step').getAttribute('aria-label')).toBe('wizard:step, 0 subscribers, disposed');
     expect(row('wizard:step').classList.contains('messaging-muted')).toBe(true);
@@ -287,7 +295,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     expect(host.getMessagingListeners).not.toHaveBeenCalled();
     await click(row('user:saved'));
     expect(host.getMessagingListeners.mock.calls).toEqual([[0, 'channel', 'user:saved']]);
-    expect(root.querySelector('[role="listbox"]')!.getAttribute('aria-label')).toBe('Subscribers of user:saved');
+    expect(root.querySelector('.messaging-listeners')!.getAttribute('aria-label')).toBe('Subscribers of user:saved');
     expect(options().map((o) => o.getAttribute('aria-label'))).toEqual(['onUserSaved', 'handleSave, bound']);
     expect(root.querySelector('.messaging-summary')!.textContent).toBe('channel · 2 subscribers');
     expect(host.dispatchSignal).not.toHaveBeenCalled();
@@ -404,7 +412,8 @@ describe('MessagingTab keyboard', () => {
   afterEach(() => mock.restore());
 
   it('runs Ctrl+F, Alt+O, Alt+C and Alt+L with focus outside the tab body', async () => {
-    const { host, shell, root, row, options, click, stop } = await render();
+    const { host, shell, root, row, options, click, subTab, stop } = await render();
+    await click(subTab('subscribers'));
     press(window, { key: 'f', code: 'KeyF', ctrlKey: true });
     await settle();
     expect(document.activeElement).toBe(root.querySelector('input[aria-label="Filter channels and signals"]'));
@@ -432,6 +441,7 @@ describe('MessagingTab keyboard', () => {
   it('does nothing and prevents nothing without a target or while hidden', async () => {
     const fixture = await render();
     const { host, row, options, click, stop } = fixture;
+    await click(fixture.subTab('subscribers'));
     const none = press(window, { key: 'o', code: 'KeyO', altKey: true });
     expect(none.defaultPrevented).toBe(false);
     await click(row('user:saved'));
@@ -453,6 +463,7 @@ describe('MessagingTab keyboard', () => {
     document.addEventListener('keydown', forwarder);
     const fixture = await render();
     const { host, row, options, click, stop } = fixture;
+    await click(fixture.subTab('subscribers'));
     try {
       press(document.body, { key: 'f', code: 'KeyF', ctrlKey: true });
       await click(row('user:saved'));
@@ -581,6 +592,28 @@ describe('MessagingTab freshness', () => {
     expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps reading the message log every 500 ms, also after a snapshot read, and stops while hidden', async () => {
+    host.getMessageLog.mockClear();
+    await tab.refresh();
+    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    await flush();
+    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    await flush();
+    expect(host.getMessageLog.mock.calls.length).toBeGreaterThanOrEqual(2);
+    shell.activeTab = 'timeline';
+    tab.onTabActive();
+    host.getMessageLog.mockClear();
+    jest.advanceTimersByTime(MESSAGE_POLL_MS * 4);
+    await flush();
+    expect(host.getMessageLog).not.toHaveBeenCalled();
+  });
+
+  it('adds each message once when two reads overlap', async () => {
+    host.getMessageLog.mockImplementation(async () => ({ entries: [entry(1, 'a')], recording: true, dropped: 0 }));
+    await Promise.all([tab.pollMessages(), tab.pollMessages()]);
+    expect(tab.messages.map((m) => m.seq)).toEqual([1]);
+  });
+
   it('keeps the selection by name and reloads its listeners', async () => {
     tab.onSelect('0:signal:refresh');
     await flush();
@@ -603,7 +636,8 @@ describe('MessagingTab showChannel', () => {
     await settle();
     expect(vm.filterText).toBe('user:saved');
     expect(vm.selectedId).toBe('0:channel:user:saved');
-    expect(host.getMessagingListeners.mock.calls).toEqual([[0, 'channel', 'user:saved']]);
+    expect(vm.subTab).toBe('subscribers');
+    expect(new Set(host.getMessagingListeners.mock.calls.map((call) => call.join()))).toEqual(new Set(['0,channel,user:saved']));
     expect(document.activeElement).toBe(row('user:saved'));
     await stop(true);
   });
@@ -614,6 +648,171 @@ describe('MessagingTab showChannel', () => {
     await settle();
     expect(vm.filterText).toBe('nope:never');
     expect(root.textContent).toContain('No channels or signals match "nope:never".');
+    await stop(true);
+  });
+});
+
+const entry = (seq: number, name: string, extra: Partial<MessageLogEntry> = {}): MessageLogEntry => ({
+  seq,
+  t: Date.UTC(2026, 0, 1, 12, 1, 2, seq),
+  appIndex: 0,
+  name,
+  group: 'channel',
+  framework: name.startsWith('au:'),
+  preview: '{id: 1}',
+  payload: { id: 1 },
+  delivered: [],
+  ...extra,
+});
+
+function withLog(entries: MessageLogEntry[], host = makeHost()) {
+  host.getMessageLog.mockImplementation(async (since = 0) => ({ entries: entries.filter((e) => e.seq > since), recording: true, dropped: 0 }));
+  return host;
+}
+
+const nameOf = (row: HTMLElement) => row.querySelector('.messaging-message-name')!.textContent;
+
+describe('MessagingTab messages', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => mock.restore());
+
+  it('opens on Messages, starts recording and lists the newest message first', async () => {
+    const host = withLog([
+      entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved' }, { label: 'app.ts:41', site: 'app.ts:41', once: true }] }),
+      entry(2, 'counter:changed', { preview: '5', payload: 5 }),
+    ]);
+    const { root, messages, subTab, stop } = await render(host);
+    expect(subTab('messages').getAttribute('aria-selected')).toBe('true');
+    expect(host.configureMessageLog.mock.calls[0]).toEqual([{ recording: true }]);
+    expect(messages().map(nameOf)).toEqual(['counter:changed', 'user:saved']);
+    expect(messages()[0].getAttribute('aria-label')).toMatch(/, counter:changed, 5, no subscribers$/);
+    expect(messages()[0].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('0⚠');
+    expect(messages()[0].querySelector('.messaging-delivered')!.getAttribute('title')).toBe('Published with no subscribers');
+    expect(messages()[1].querySelector('.messaging-delivered')!.textContent!.trim()).toBe('2');
+    expect(root.querySelector('.messaging-message-count')!.textContent).toBe('2 messages');
+    await stop(true);
+  });
+
+  it('reads only newer messages and puts them on top', async () => {
+    const log = [entry(1, 'a')];
+    const host = withLog(log);
+    const { vm, messages, stop } = await render(host);
+    log.push(entry(2, 'b'));
+    await vm.pollMessages();
+    await settle();
+    expect(host.getMessageLog.mock.calls.at(-1)).toEqual([1]);
+    expect(messages().map(nameOf)).toEqual(['b', 'a']);
+    await stop(true);
+  });
+
+  it('labels classes, hides framework messages with the chip, and Clear shows the empty text', async () => {
+    const host = withLog([entry(1, 'au:router:navigation-end'), entry(2, 'md', { group: 'type' })]);
+    const { root, messages, click, stop } = await render(host);
+    expect(messages().map(nameOf)).toEqual(['md (class)', 'au:router:navigation-end']);
+    expect(messages()[0].querySelector('.messaging-message-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
+    await click(root.querySelector('.messaging-log-toolbar .messaging-chip')!);
+    expect(messages()).toHaveLength(1);
+    host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
+    await click(root.querySelector('button[aria-label="Clear messages"]')!);
+    expect(host.clearMessageLog).toHaveBeenCalledTimes(1);
+    expect(messages()).toHaveLength(0);
+    expect(root.textContent).toContain('No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.');
+    await stop(true);
+  });
+
+  it('Pause stops recording and is not undone by the next read', async () => {
+    const { host, vm, root, click, announcer, stop } = await render();
+    const pause = root.querySelector<HTMLButtonElement>('button[aria-label="Pause recording"]')!;
+    await click(pause);
+    expect(host.configureMessageLog.mock.calls.at(-1)).toEqual([{ recording: false }]);
+    expect(pause.getAttribute('aria-pressed')).toBe('true');
+    expect(announcer.message).toBe('Message recording paused');
+    host.getMessageLog.mockResolvedValue({ entries: [], recording: false, dropped: 0 });
+    const calls = host.configureMessageLog.mock.calls.length;
+    await vm.pollMessages();
+    expect(host.configureMessageLog.mock.calls.length).toBe(calls);
+    await stop(true);
+  });
+
+  it('restarts recording when a read finds it off on a new page', async () => {
+    const { host, vm, stop } = await render();
+    host.getMessageLog.mockResolvedValue({ entries: [], recording: false, dropped: 0 });
+    await vm.pollMessages();
+    expect(host.configureMessageLog.mock.calls.at(-1)).toEqual([{ recording: true }]);
+    await stop(true);
+  });
+
+  it('shows payload and delivery in the detail, logs the payload and copies it as JSON', async () => {
+    const writeText = mock(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const host = withLog([entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved', site: 'app.ts:39' }, { label: 'app.ts:41', site: 'app.ts:41', once: true }] })]);
+    const { root, messages, click, announcer, stop } = await render(host);
+    await click(messages()[0]);
+    const detail = root.querySelector('.messaging-message-detail')!;
+    expect(detail.querySelector('.messaging-detail-name')!.textContent).toBe('user:saved');
+    expect(detail.querySelector('.messaging-summary')!.textContent).toContain('2 subscribers');
+    expect(detail.querySelector('property-list')).not.toBeNull();
+    expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app.ts:39', 'app.ts:41 subscribeOnce']);
+    const action = (text: string) => [...detail.querySelectorAll<HTMLButtonElement>('.messaging-message-actions button')].find((b) => b.textContent!.trim() === text)!;
+    await click(action('Log payload'));
+    expect(host.logToConsole.mock.calls[0]).toEqual([{ kind: 'message', seq: 1 }, [], 'user:saved payload']);
+    await click(action('Copy JSON'));
+    expect(host.getMessageJson.mock.calls[0]).toEqual([1]);
+    expect(writeText.mock.calls[0]).toEqual(['{\n  "id": 1\n}']);
+    expect(announcer.message).toBe('Copied the user:saved payload as JSON');
+    await stop(true);
+  });
+
+  it('clears the log on a page load and reads the new page from the start', async () => {
+    const host = withLog([entry(1, 'a')]);
+    const { vm, shell, messages, stop } = await render(host);
+    host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
+    shell.pageNavigated();
+    await settle();
+    expect(messages()).toHaveLength(0);
+    await vm.pollMessages();
+    expect(host.getMessageLog.mock.calls.at(-1)).toEqual([0]);
+    await stop(true);
+  });
+});
+
+describe('MessagingTab subscribers', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => mock.restore());
+
+  it('shows publish counts and warns about a channel published with no subscribers', async () => {
+    const t = Date.UTC(2026, 0, 1, 12, 1, 2, 3);
+    const host = makeHost(snap(app({ channels: [
+      { name: 'user:saved', count: 2, framework: false, opaque: false, published: 14, lastT: t },
+      { name: 'counter:changed', count: 0, framework: false, opaque: false, published: 9, lastT: t },
+    ] })));
+    const { row, subTab, click, root, stop } = await render(host);
+    await click(subTab('subscribers'));
+    expect(root.querySelector('#panel-subscribers')!.hasAttribute('hidden')).toBe(false);
+    expect(row('user:saved').getAttribute('aria-label')).toBe('user:saved, 2 subscribers, 14 published');
+    expect(row('counter:changed').getAttribute('aria-label')).toBe('counter:changed, 0 subscribers, 9 published, published with no subscribers');
+    expect(row('counter:changed').classList.contains('messaging-warn')).toBe(true);
+    await stop(true);
+  });
+
+  it('disables Open in Sources with the reason for a subscriber without a source', async () => {
+    const host = makeHost();
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'subscribeOnce (registered before DevTools attached)', sourceless: 'Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.' }, { label: 'onStep', once: true, site: 'wizard.ts:12' }] });
+    const { row, options, button, click, stop } = await render(host);
+    await click(row('user:saved'));
+    await click(options()[0]);
+    expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('true');
+    expect(button('Open in Sources').title).toBe('Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.');
+    expect(options()[1].textContent!.replace(/\s+/g, ' ').trim()).toBe('onStep once wizard.ts:12');
+    await click(options()[1]);
+    expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('false');
+    await stop(true);
+  });
+
+  it('has no More actions menu', async () => {
+    const { root, row, click, stop } = await render();
+    await click(row('user:saved'));
+    expect([...root.querySelectorAll('button')].some((b) => b.textContent!.trim() === 'More actions')).toBe(false);
     await stop(true);
   });
 });

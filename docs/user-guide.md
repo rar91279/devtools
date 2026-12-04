@@ -501,15 +501,41 @@ Notes:
 
 ## Messaging tab
 
-The Messaging tab shows who listens on the event aggregator and on binding
-signals right now (Aurelia 2).
+The Messaging tab shows what is published on the event aggregator and who
+listens on it and on binding signals (Aurelia 2). It has two views:
+**Messages** (shown first) and **Subscribers**.
+
+### Messages
+
+- A live log of `ea.publish` calls while the panel is open, newest on top.
+  Each row shows the time, the channel (or `Name (class)` for a message
+  class), a one-line payload preview, and how many subscribers received it.
+  `0⚠` means nobody was listening.
+- Recording starts when the panel opens, so messages published while another
+  tab is shown are there when you switch. The log keeps the last 500
+  messages. **Pause** stops recording in the page, **Clear** empties the log,
+  and a full page load starts a new log.
+- The Filter field matches channel names and payload previews. The Framework
+  chip hides `au:` (router) and `i18n:` messages; it is shared with
+  Subscribers and remembered.
+- Selecting a message shows its payload (objects in the same property list as
+  the Components tab) and **Delivered to**: each subscriber's name, where it
+  subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
+  function. **Log payload** (Alt+L) logs the payload to the console and
+  **Copy JSON** copies it as JSON.
+- Message class names of 2 characters or fewer are probably minified by the
+  production build; their tooltip says so.
+
+### Subscribers
 
 - The tree on the left has four groups: **Channels** (string channels of
   `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, labelled
-  `class <name>`), **Framework channels** (`au:` and `i18n:` channels,
+  `<name> (class)`), **Framework channels** (`au:` and `i18n:` channels,
   collapsed at first) and **Signals** (`& signal` bindings and value converters
-  with `signals`). Each name shows its subscriber or listener count. With
-  several apps on the page each app gets its own top level.
+  with `signals`). Each name shows its subscriber or listener count, and how
+  often it was published since the panel opened ("14 published"; the tooltip
+  has the last time). A channel published while nobody listens is listed too,
+  with a ⚠. With several apps on the page each app gets its own top level.
 - Only the root container's event aggregator is read; child-container event
   aggregators are not listed (the Channels group's tooltip says "Root
   container only").
@@ -521,31 +547,38 @@ signals right now (Aurelia 2).
 - A `+N` badge means the count is higher than in the previous snapshot. Growth
   on a first visit to a route is normal; only growth on every repeated visit
   suggests a leak.
-- **Show framework channels** (the Framework chip) hides or shows the
-  framework group and is remembered. The filter matches names in every
-  shown group. In the filter, Escape clears it (or, when empty, moves focus
-  to the tree) and Down arrow moves focus to the tree.
+- In the filter, Escape clears it (or, when empty, moves focus to the tree)
+  and Down arrow moves focus to the tree.
 - A single click selects a name and loads its listeners; double click or
   Alt+Enter on a name also moves focus to its first listener. In the
-  listener list, the arrow keys, Home and End move between rows. Channel and type subscribers show the
-  function name (`anonymous` for arrows and `subscribeOnce`, `bound` for
-  bound functions); signal listeners show the binding expression, its kind and
-  the owning component.
-- **Open in Sources** (Alt+O) opens a channel or type subscriber, **Select
-  component** (Alt+C) selects a signal listener's component in the Components
-  tab, **Log to console** (Alt+L) logs the subscriber or binding, and
-  **Dispatch** fires the selected signal in the page. Double click or
-  Alt+Enter on a listener runs Open in Sources or Select component.
+  listener list, the arrow keys, Home and End move between rows.
+- Subscribers are named by their function name; an arrow function by where it
+  subscribed (`about-page.ts:10`), otherwise "anonymous function". `once`
+  marks a `subscribeOnce` and `bound` a bound function. Signal listeners show
+  the binding expression, its kind and the owning component.
+- Where a subscriber subscribed is only known for subscriptions made after
+  DevTools attached to the page. DevTools attaches after the app has started,
+  so subscriptions made at startup (for example in the root component's
+  constructor) show only their function name. A `subscribeOnce` made at
+  startup is shown as "subscribeOnce (registered before DevTools attached)";
+  its callback is hidden inside Aurelia's wrapper.
+- **Open in Sources** (Alt+O) opens the subscriber's own function, also for
+  `subscribeOnce`; for a bound function it opens the line that subscribed.
+  When neither is possible the button is disabled and its tooltip says why,
+  instead of opening Aurelia's code. **Select component** (Alt+C) selects a
+  signal listener's component in the Components tab, **Log to console**
+  (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
+  signal in the page. Double click or Alt+Enter on a listener runs Open in
+  Sources or Select component.
 - Router channels (`au:router:*`) only show a count: their subscribers are the
   router's event wrapper and cannot be named or opened.
-- The tab reads a new snapshot when it is shown, on Refresh, after the page
+- The view reads a new snapshot when it is shown, on Refresh, after the page
   navigates and after router navigations while it is visible. After a page
   reload it waits until the reloaded app answers (up to 10 seconds) and keeps
   the old list until then.
 - An Event bus row in the [Timeline tab](#timeline-tab) has a **Show
-  listeners** link that opens this tab filtered to that channel and selects
-  it.
-- Message type names come from the build and may be minified.
+  listeners** link that opens Subscribers filtered to that channel and
+  selects it.
 
 ## Elements pane
 
@@ -677,7 +710,7 @@ Notes:
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
-| Alt+O / Alt+C / Alt+L | Messaging | Open the selected subscriber in Sources / Select the listener's component / Log it to the console |
+| Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload |
 | Alt+O | Router | Open the selected route's component in Sources |
 | Enter / Shift+Enter | Find route | Next / previous match |
 | Shift+Enter | Router tree | Copy the route path into Navigate |
@@ -761,7 +794,9 @@ The Router tab also shows "Not supported in this version" for
 - In the Router tab, hooks of a lazy route are listed only after the route
   has loaded, and Open in Sources is unavailable until then.
 - The Messaging tab reads only the root container's event aggregator and
-  shows router channels as a count only.
+  shows router channels as a count only. Subscribe sites, and the callback
+  inside a `subscribeOnce`, are known only for subscriptions made after
+  DevTools attached, which is after the app started.
 - The hook still accepts the `aurelia-devtools-panel-data` events described in
   older docs, but the panel does not show custom panels.
 

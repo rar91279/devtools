@@ -64,6 +64,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     enableUpdateHighlight: mock().mockResolvedValue({ enabled: true, status: 'ok' }),
     getUpdateCounts: mock().mockResolvedValue({}),
     clearUpdateCounts: mock().mockResolvedValue(true),
+    configureMessageLog: mock().mockResolvedValue({ recording: true }),
+    getMessageLog: mock().mockResolvedValue({ entries: [], recording: true, dropped: 0 }),
     ...overrides,
   };
 }
@@ -415,7 +417,7 @@ describe('PanelApp (rendered)', () => {
     vm.detectionState = 'detected';
     await tasksSettled();
 
-    const panels = () => [...appHost.querySelectorAll('[role="tabpanel"]')] as HTMLElement[];
+    const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
     expect(panels()).toHaveLength(6);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');

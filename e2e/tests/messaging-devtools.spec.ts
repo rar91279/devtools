@@ -7,7 +7,7 @@ import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type 
 const PROD_URL = 'http://localhost:4174';
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const ROW = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name + ',')}))`;
-const FIRST_LISTENER = `document.querySelector('#panel-messaging [role="option"]')`;
+const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
 const OPEN = `document.querySelector('#panel-messaging .messaging-actions button[aria-keyshortcuts="Alt+O"]')`;
 
 async function openApp(context: BrowserContext, path: string): Promise<Page> {
@@ -20,7 +20,7 @@ async function openApp(context: BrowserContext, path: string): Promise<Page> {
 async function openMessaging(port: string, waitFor = 'counter:changed'): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
-  await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
+  await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${ROW(waitFor)}`), { timeout: 10000 }).toBe(true);
   return panel;
 }
@@ -33,7 +33,16 @@ async function selectFirstSubscriber(panel: Cdp, name: string): Promise<void> {
 }
 
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
-const FILTER = `document.querySelector('#panel-messaging input[type="search"]')`;
+const FILTER = `document.querySelector('#panel-messaging input[aria-label="Filter channels and signals"]')`;
+// The open file in Sources and the text of the line its cursor is on
+const SOURCES_SELECTION = `(async () => {
+  const Sources = await import('./panels/sources/sources.js');
+  const view = Sources.SourcesPanel.SourcesPanel.instance().sourcesView();
+  const code = view.currentUISourceCode();
+  const editor = view.currentSourceFrame?.()?.textEditor;
+  const line = editor ? editor.state.doc.lineAt(editor.state.selection.main.head).text : '';
+  return (code ? code.url() : '') + ' ' + line;
+})()`;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
 
 const countOf = (panel: Cdp, name: string) => panel.eval<string>(`${ROW(name)}?.getAttribute('aria-label') ?? ''`);
@@ -89,7 +98,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await panel.eval(`(document.querySelector('#panel-timeline .timeline-show-listeners').click(), true)`);
 
     await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-messaging').getAttribute('aria-selected')`)).toBe('true');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging input[type="search"]').value`)).toBe('counter:changed');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging input[aria-label="Filter channels and signals"]').value`)).toBe('counter:changed');
     await expect.poll(() => panel.eval<string>(`${ROW('counter:changed')}?.getAttribute('aria-selected')`)).toBe('true');
     await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${ROW('counter:changed')}`)).toBe(true);
     panel.close();
@@ -165,6 +174,48 @@ test.describe('Messaging tab in real DevTools', () => {
     await realKey(panel, 'KeyC', 'c', 1);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^home-page/);
+    panel.close();
+  });
+
+  test('Open in Sources on a subscribeOnce subscriber reveals the app callback, not @aurelia/kernel', async () => {
+    const app = await openApp(context, '/');
+    const panel = await openMessaging(port, 'refresh');
+    await app.evaluate(() => (document.querySelector('a.nav-about') as HTMLElement).click());
+    await expect(app.locator('p.about-page')).toBeVisible();
+    await panel.eval(`(${VM}.messagingTab.refresh(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('about:ready')}`), { timeout: 10000 }).toBe(true);
+    await selectFirstSubscriber(panel, 'about:ready');
+    expect(await panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(/^index-[\w-]+\.js:\d+, once$/);
+    await panel.eval(`(${OPEN}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(/about-page\.ts|\.changes/);
+    devtools.close();
+    panel.close();
+  });
+
+  test('the startup subscribeOnce explains why it cannot be opened', async () => {
+    await openApp(context, '/');
+    const panel = await openMessaging(port, 'wizard:step');
+    await panel.eval(`(${ROW('wizard:step')}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
+    await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${OPEN}?.getAttribute('aria-disabled')`)).toBe('true');
+    expect(await panel.eval<string>(`${OPEN}.title`)).toBe('Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.');
+    panel.close();
+  });
+
+  test('Messages records a counter publish with the named subscriber while the panel is open', async () => {
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
+    await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+    const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
+    expect(await panel.eval<string>(`${message}.querySelector('.messaging-preview').textContent`)).toContain('value: ');
+    await panel.eval(`(${message}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .messaging-delivered-row')?.textContent ?? ''`)).toContain('onCounterChanged');
     panel.close();
   });
 });

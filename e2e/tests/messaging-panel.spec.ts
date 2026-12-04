@@ -1,16 +1,23 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
-import { openBridgedPanel } from '../helpers/panel-bridge';
+import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
 const tab = (panel: Page) => panel.locator('#panel-messaging');
 const tree = (panel: Page) => tab(panel).getByRole('tree', { name: 'Channels and signals' });
 const row = (panel: Page, name: string) => tree(panel).locator(`[role="treeitem"][aria-label^="${name},"], [role="treeitem"][aria-label="${name}"]`);
 const live = (panel: Page) => panel.locator('.sr-only[role="status"]');
-const listeners = (panel: Page) => tab(panel).getByRole('option');
+const listeners = (panel: Page) => tab(panel).locator('.messaging-listeners [role="option"]');
+const messages = (panel: Page) => tab(panel).getByRole('listbox', { name: 'Messages, newest first' }).getByRole('option');
+
+async function openSubscribers(context: Parameters<typeof openBridgedPanel>[0], extensionId: string, options: Parameters<typeof openBridgedPanel>[2] = {}) {
+  const opened = await openBridgedPanel(context, extensionId, { tab: 'messaging', ...options });
+  await opened.panel.evaluate(() => ((window as any).__vm.messagingTab.subTab = 'subscribers'));
+  return opened;
+}
 
 test.describe('Messaging tab (panel bridge)', () => {
   test('renders the groups and the framework chip hides router channels', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const { app, panel } = await openSubscribers(context, extensionId);
     for (const group of ['Channels', 'Message types', 'Framework channels', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
     await expect(tab(panel)).toContainText('Select a channel or signal to see who is listening.');
     await row(panel, 'Framework channels').locator('.disclosure').click();
@@ -26,7 +33,7 @@ test.describe('Messaging tab (panel bridge)', () => {
   });
 
   test('groups start with Framework channels collapsed, and a router channel explains why it has no rows', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const { app, panel } = await openSubscribers(context, extensionId);
     for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveAttribute('aria-expanded', 'true');
     await expect(row(panel, 'Framework channels')).toHaveAttribute('aria-expanded', 'false');
     await expect(row(panel, 'Channels')).toHaveAttribute('title', 'Root container only');
@@ -42,7 +49,7 @@ test.describe('Messaging tab (panel bridge)', () => {
   });
 
   test('the filter narrows to refresh and Dispatch updates the page', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const { app, panel } = await openSubscribers(context, extensionId);
     await tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' }).fill('refresh');
     await expect(row(panel, 'refresh')).toBeVisible();
     await expect(row(panel, 'wizard:step')).toBeHidden();
@@ -57,7 +64,7 @@ test.describe('Messaging tab (panel bridge)', () => {
   });
 
   test('the filter keeps only matching names and their ancestors, including framework names, and a second Escape moves to the tree', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const { app, panel } = await openSubscribers(context, extensionId);
     const filter = tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' });
     const visibleLabels = () => tree(panel).locator('[role="treeitem"]:visible').evaluateAll((rows) => rows.map((el) => el.getAttribute('aria-label')!.split(',')[0]));
     await filter.fill('REFRESH');
@@ -75,7 +82,7 @@ test.describe('Messaging tab (panel bridge)', () => {
   });
 
   test('Refresh keeps the selected name and reloads its listeners', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const { app, panel } = await openSubscribers(context, extensionId);
     await row(panel, 'refresh').click();
     await expect(listeners(panel).first()).toBeVisible();
     await tab(panel).getByRole('button', { name: 'Refresh channels and signals' }).click();
@@ -86,7 +93,7 @@ test.describe('Messaging tab (panel bridge)', () => {
   });
 
   test('shortcuts do nothing while another tab is visible', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const { app, panel } = await openSubscribers(context, extensionId);
     await row(panel, 'refresh').click();
     await listeners(panel).first().click();
     await panel.locator('#tab-timeline').click();
@@ -110,6 +117,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.locator('#tab-store').focus();
     await panel.keyboard.press('End');
     await expect(panel.locator('#tab-messaging')).toHaveAttribute('aria-selected', 'true');
+    await panel.locator('#tab-subscribers').click();
     await expect(row(panel, 'refresh')).toHaveCount(1);
     await panel.keyboard.press('Control+f');
     const filter = tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' });
@@ -136,10 +144,15 @@ test.describe('Messaging tab (panel bridge)', () => {
   });
 
   test('Alt+C works with focus on the tab bar, and Open in Sources needs DevTools', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    const { app, panel } = await openSubscribers(context, extensionId);
     await row(panel, 'wizard:step').click();
     await listeners(panel).first().click();
-    await tab(panel).getByRole('button', { name: 'Open anonymous in Sources' }).click();
+    const open = tab(panel).getByRole('button', { name: /in Sources$/ });
+    await expect(open).toHaveAttribute('aria-disabled', 'true');
+    await expect(open).toHaveAttribute('title', 'Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.');
+    await tree(panel).locator('[role="treeitem"][aria-label*="(class), 1 subscriber"]').first().click();
+    await listeners(panel).first().click();
+    await tab(panel).getByRole('button', { name: /^Open .+ in Sources$/ }).click();
     await expect(live(panel)).toHaveText('Open in Sources needs DevTools');
 
     await row(panel, 'refresh').click();
@@ -152,17 +165,40 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.close();
   });
 
-  test('380px keeps Dispatch and More actions without horizontal scroll', async ({ context, extensionId }) => {
-    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging', width: 380 });
+  test('380px keeps every action visible without horizontal scroll', async ({ context, extensionId }) => {
+    const { app, panel } = await openSubscribers(context, extensionId, { width: 380 });
     await row(panel, 'refresh').click();
     await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
-    await expect(tab(panel).getByRole('button', { name: 'More actions' })).toBeVisible();
-    await expect(tab(panel).getByRole('button', { name: /^Select .* in Components$|^Select component$/ })).toBeHidden();
+    await expect(tab(panel).getByRole('button', { name: 'More actions' })).toHaveCount(0);
+    await expect(tab(panel).getByRole('button', { name: /^Select .* in Components$|^Select component$/ })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'Show framework channels', exact: true })).toHaveText(/Fw/);
     const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     const page = await panel.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
     expect(page.scroll).toBeLessThanOrEqual(page.client);
+    await app.close();
+    await panel.close();
+  });
+
+  test('Messages logs a counter publish with its payload and the named subscriber', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    await expect(panel.locator('#tab-messages')).toHaveAttribute('aria-selected', 'true');
+    await clickInPage(app, '.nav-about');
+    await expect(app.locator('.about-page')).toBeVisible();
+    await clickInPage(app, 'counter .increment');
+    const row = messages(panel).filter({ hasText: 'counter:changed' }).first();
+    await expect(row).toBeVisible({ timeout: 5000 });
+    await expect(row.locator('.messaging-preview')).toContainText('value: ');
+    await expect(row.locator('.messaging-delivered')).toHaveText('1');
+    await row.click();
+    const detail = tab(panel).locator('.messaging-message-detail');
+    await expect(detail.locator('.messaging-delivered-row')).toHaveCount(1);
+    await expect(detail.locator('.messaging-delivered-row')).toContainText('onCounterChanged');
+    await expect(detail.locator('.messaging-delivered-row')).not.toContainText('anonymous');
+    await tab(panel).getByRole('button', { name: 'Pause recording' }).click();
+    await clickInPage(app, 'counter .increment');
+    await panel.waitForTimeout(1200);
+    await expect(messages(panel).filter({ hasText: 'counter:changed' })).toHaveCount(1);
     await app.close();
     await panel.close();
   });

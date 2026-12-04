@@ -48,7 +48,7 @@
   <section class="routing card">
     <h2>Router</h2>
     <p class="hint">Each link &rarr; Router tab history and a NAV row. <b>About</b> subscribes to <code>counter:changed</code> (Messaging: 1 subscriber; leaving shows "0 subscribers, disposed"). <b>Home</b> has signals <code>refresh</code> and <code>locale</code>: Messaging &rsaquo; Signals &rsaquo; Dispatch refreshes the tick. In Router &rsaquo; Navigate try <code>/reports</code> (lazy), <code>/old-users</code> (redirect) and <code>/users/fail</code> (error). <code>user-detail</code> lists <code>canLoad</code>, <code>loading</code> and the <code>AuditHooks</code> lifecycle hook.</p>
-    <p class="hint">Messaging also lists <code>class CounterChanged</code> (1 subscriber) and <code>wizard:step</code> (subscribeOnce). Publish from the Console: <code>__fixtureEa.publish(new __fixtureMessages.CounterChanged(1))</code>.</p>
+    <p class="hint">Messaging &rsaquo; Messages logs every publish, newest first: <b>+</b> on About shows <code>counter:changed</code> delivered to <code>onCounterChanged</code>. Subscribers lists <code>CounterChanged (class)</code> (1 subscriber), <code>wizard:step</code> (subscribeOnce made at startup) and About's <code>about:ready</code> (subscribeOnce; Open in Sources shows <code>about-page.ts</code>). Publish from the Console: <code>__fixtureEa.publish(new __fixtureMessages.CounterChanged(1))</code>.</p>
     <nav-bar></nav-bar>
     <au-viewport></au-viewport>
   </section>

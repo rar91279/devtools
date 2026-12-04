@@ -3,10 +3,14 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
+import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   ConsoleLogTarget,
   HookEvent,
+  MessageLogEntry,
+  Property,
   MessagingApp,
   MessagingChannel,
   MessagingGroup,
@@ -28,6 +32,10 @@ const NAVIGATION_END = 'au:router:navigation-end';
 const NO_ROW = 'Select a subscriber';
 const GROWTH_TITLE = 'More than in the previous snapshot. Growth on a first visit to a route is normal; only growth on every repeated visit suggests a leak.';
 const TYPE_TITLE = 'Class name in this build (may be minified)';
+const MINIFIED_TITLE = 'Class names are minified in production builds';
+const NO_SUBSCRIBERS = 'Published with no subscribers';
+export const MESSAGE_POLL_MS = 500;
+export const MESSAGE_CAP = 500;
 const UNAVAILABLE = 'Not available in this Aurelia version.';
 
 export interface MessagingShell {
@@ -47,6 +55,8 @@ interface NameEntry {
   label: string;
   count: number;
   opaque: boolean;
+  published?: number;
+  lastT?: number;
 }
 
 export interface ListenerRow {
@@ -64,6 +74,30 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 const unitOf = (group: MessagingGroup) => (group === 'signal' ? 'listener' : 'subscriber');
 const nameId = (appIndex: number, group: MessagingGroup, name: string) => `${appIndex}:${group}:${name}`;
 const listOf = <T>(part: MessagingPart<T>): T[] => (Array.isArray(part) ? part : []);
+const displayName = (name: string, group: MessagingGroup) => (group === 'type' ? `${name} (class)` : name);
+const typeTitle = (name: string) => (name.length <= 2 ? MINIFIED_TITLE : TYPE_TITLE);
+
+export type MessagingSubTab = 'messages' | 'subscribers';
+
+export interface MessageRow {
+  seq: number;
+  domId: string;
+  time: string;
+  label: string;
+  title: string | null;
+  preview: string;
+  countText: string;
+  countTitle: string;
+  none: boolean;
+  ariaLabel: string;
+}
+
+export interface DeliveredRow {
+  key: number;
+  label: string;
+  site: string;
+  kind: string;
+}
 
 export class MessagingTab {
   shell: MessagingShell | null = null;
@@ -81,12 +115,19 @@ export class MessagingTab {
   listenerError: string | null = null;
   rowIndex: number | null = null;
   growth: Record<string, number> = {};
-  menuOpen = false;
+  @observable subTab: MessagingSubTab = 'messages';
+  messages: MessageLogEntry[] = [];
+  @observable messageFilterText = '';
+  messageFilter = '';
+  paused = false;
+  selectedSeq: number | null = null;
 
   root: HTMLElement | null = null;
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
+  messageFilterInput: HTMLInputElement | null = null;
   list: HTMLElement | null = null;
+  messageList: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -96,6 +137,10 @@ export class MessagingTab {
   private navigationTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retriesLeft = 0;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private sinceSeq = 0;
+  private live = false;
+  private polling = false;
   private unsubscribers: Array<() => void> = [];
   private readonly onVisibility = (event: Event) => {
     this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
@@ -113,10 +158,12 @@ export class MessagingTab {
     if (this.root?.closest('[hidden]') || !this.isVisible || this.unsupported) return;
     const mod = event.ctrlKey || event.metaKey;
     const alt = event.altKey && !mod && !event.shiftKey;
+    const subscribers = this.subTab === 'subscribers';
     if (mod && !event.altKey && !event.shiftKey && event.code === 'KeyF') this.focusFilter();
-    else if (alt && event.code === 'KeyO' && this.canOpenSource) void this.openSource();
-    else if (alt && event.code === 'KeyC' && this.canSelectComponent) void this.selectOwner();
-    else if (alt && event.code === 'KeyL' && this.canLog) void this.log();
+    else if (subscribers && alt && event.code === 'KeyO' && this.canOpenSource) void this.openSource();
+    else if (subscribers && alt && event.code === 'KeyC' && this.canSelectComponent) void this.selectOwner();
+    else if (subscribers && alt && event.code === 'KeyL' && this.canLog) void this.log();
+    else if (!subscribers && alt && event.code === 'KeyL' && this.selectedMessage) void this.logPayload();
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -137,16 +184,19 @@ export class MessagingTab {
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.addEventListener('keydown', this.onShortcut, true);
+    this.live = true;
+    if (!this.unsupported) void this.debugHost.configureMessageLog({ recording: true });
     this.syncVisibility();
   }
 
   detaching(): void {
+    this.live = false;
     this.unsubscribers.forEach((stop) => stop());
     this.unsubscribers = [];
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onShortcut, true);
-    for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer]) if (timer) clearTimeout(timer);
-    this.loadingTimer = this.navigationTimer = this.retryTimer = null;
+    for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer, this.pollTimer]) if (timer) clearTimeout(timer);
+    this.loadingTimer = this.navigationTimer = this.retryTimer = this.pollTimer = null;
     if (this.shell?.messagingTab === this) this.shell.messagingTab = null;
   }
 
@@ -163,8 +213,18 @@ export class MessagingTab {
   }
 
   private syncVisibility(): void {
-    if (this.isVisible && !this.unsupported) void this.refresh();
-    else this.clearTimers();
+    if (this.isVisible && !this.unsupported) {
+      void this.refresh();
+      if (this.subTab === 'messages') void this.pollMessages();
+    } else {
+      this.clearTimers();
+      this.stopPolling();
+    }
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
   }
 
   private clearTimers(): void {
@@ -175,7 +235,209 @@ export class MessagingTab {
   // The new page answers only once it has loaded and its app has started, so retry until then
   private onPageNavigated(): void {
     this.retriesLeft = NAVIGATION_RETRIES;
+    this.messages = [];
+    this.sinceSeq = 0;
+    this.selectedSeq = null;
+    if (!this.paused && !this.unsupported) void this.debugHost.configureMessageLog({ recording: true });
     this.syncVisibility();
+  }
+
+  subTabChanged(): void {
+    if (this.subTab === 'subscribers') this.stopPolling();
+    this.syncVisibility();
+  }
+
+  get messagesShown(): boolean {
+    return this.subTab === 'messages';
+  }
+
+  get subscribersShown(): boolean {
+    return this.subTab === 'subscribers';
+  }
+
+  get messagePreview(): string {
+    return this.selectedMessage?.preview ?? '';
+  }
+
+  get noDelivery(): boolean {
+    return !!this.selectedMessage && this.selectedMessage.delivered.length === 0;
+  }
+
+  get subTabs(): TabDefinition[] {
+    return [
+      { id: 'messages', label: 'Messages' },
+      { id: 'subscribers', label: 'Subscribers' },
+    ];
+  }
+
+  // Message log: the hook records while the panel is open; the visible Messages view reads what is new
+
+  async pollMessages(): Promise<void> {
+    this.stopPolling();
+    // One read at a time, so two reads from the same seq never add a message twice
+    if (this.polling) return;
+    this.polling = true;
+    try {
+      const result = await this.debugHost.getMessageLog(this.sinceSeq);
+      if (result && !isHookCallError(result) && Array.isArray(result.entries)) {
+        if (result.recording === this.paused) void this.debugHost.configureMessageLog({ recording: !this.paused });
+        const fresh = result.entries.filter((entry) => entry.seq > this.sinceSeq);
+        if (fresh.length) {
+          this.sinceSeq = fresh[fresh.length - 1].seq;
+          this.messages = [...fresh.reverse(), ...this.messages].slice(0, MESSAGE_CAP);
+        }
+      }
+    } catch {
+      // The page is navigating or the hook is not there yet; the next read tries again
+    } finally {
+      this.polling = false;
+    }
+    if (this.live && this.isVisible && this.subTab === 'messages' && !this.unsupported && !this.pollTimer) {
+      this.pollTimer = setTimeout(() => void this.pollMessages(), MESSAGE_POLL_MS);
+    }
+  }
+
+
+  get messageRows(): MessageRow[] {
+    const query = this.messageFilter.toLowerCase();
+    return this.messages
+      .filter((m) => (this.showFramework || !m.framework) && (!query || m.name.toLowerCase().includes(query) || m.preview.toLowerCase().includes(query)))
+      .map((m) => {
+        const count = m.delivered.length;
+        const label = displayName(m.name, m.group);
+        const time = formatTimestamp(m.t);
+        return {
+          seq: m.seq,
+          domId: `messaging-message-${m.seq}`,
+          time,
+          label,
+          title: m.group === 'type' ? typeTitle(m.name) : null,
+          preview: m.preview,
+          countText: count ? String(count) : '0⚠',
+          countTitle: count ? plural(count, 'subscriber') : NO_SUBSCRIBERS,
+          none: !count,
+          ariaLabel: `${time}, ${label}, ${m.preview}, ${count ? plural(count, 'subscriber') : 'no subscribers'}`,
+        };
+      });
+  }
+
+  get messageCountText(): string {
+    return plural(this.messageRows.length, 'message');
+  }
+
+  get noMessages(): boolean {
+    return this.messages.length === 0;
+  }
+
+  get noMessageMatches(): boolean {
+    return this.messages.length > 0 && this.messageRows.length === 0;
+  }
+
+  get selectedMessage(): MessageLogEntry | null {
+    return this.messages.find((m) => m.seq === this.selectedSeq) ?? null;
+  }
+
+  get messageTitle(): string {
+    const m = this.selectedMessage;
+    return m ? displayName(m.name, m.group) : '';
+  }
+
+  get messageSummary(): string {
+    const m = this.selectedMessage;
+    if (!m) return '';
+    return `${formatTimestamp(m.t)} · ${m.delivered.length ? plural(m.delivered.length, 'subscriber') : 'no subscribers'}`;
+  }
+
+  get payloadProperties(): Property[] {
+    return toProperties(this.selectedMessage?.payload);
+  }
+
+  get payloadIsObject(): boolean {
+    return this.payloadProperties.length > 0;
+  }
+
+  get deliveredRows(): DeliveredRow[] {
+    return (this.selectedMessage?.delivered ?? []).map((listener, key) => ({
+      key,
+      label: listener.label,
+      site: listener.site && listener.site !== listener.label ? listener.site : '',
+      kind: [listener.once ? 'subscribeOnce' : '', listener.bound ? 'bound' : ''].filter(Boolean).join(' '),
+    }));
+  }
+
+  get messageTabStop(): number | null {
+    return this.selectedSeq ?? this.messageRows[0]?.seq ?? null;
+  }
+
+  selectMessage(seq: number): void {
+    this.selectedSeq = seq;
+  }
+
+  onMessageKeydown(event: KeyboardEvent): boolean {
+    const rows = this.messageRows;
+    const at = Math.max(0, rows.findIndex((row) => row.seq === this.selectedSeq));
+    const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 };
+    if (!(event.key in moves) || !rows.length) return true;
+    this.selectedSeq = rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))].seq;
+    queueTask(() => this.messageList?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
+    event.preventDefault();
+    return false;
+  }
+
+  togglePause(): void {
+    this.paused = !this.paused;
+    void this.debugHost.configureMessageLog({ recording: !this.paused });
+    this.announcer.announce(this.paused ? 'Message recording paused' : 'Message recording resumed');
+  }
+
+  get pauseIcon(): string {
+    return this.paused ? '▶' : '⏸';
+  }
+
+  get pauseLabel(): string {
+    return this.paused ? 'Resume recording' : 'Pause recording';
+  }
+
+  async clearMessages(): Promise<void> {
+    await this.debugHost.clearMessageLog();
+    this.messages = [];
+    this.selectedSeq = null;
+    this.announcer.announce('Messages cleared');
+  }
+
+  async logPayload(): Promise<void> {
+    const m = this.selectedMessage;
+    if (!m) return;
+    const result = await this.debugHost.logToConsole({ kind: 'message', seq: m.seq }, [], `${m.name} payload`);
+    if (isHookCallError(result)) this.announcer.announce(`Could not log the payload: ${result.error}`);
+    else if (!result.found) this.announcer.announce('This message is no longer kept in the page');
+    else this.announcer.announce(`Logged the ${m.name} payload to the console`);
+  }
+
+  async copyPayload(): Promise<void> {
+    const m = this.selectedMessage;
+    if (!m) return;
+    const json = await this.debugHost.getMessageJson(m.seq);
+    if (isHookCallError(json)) {
+      this.announcer.announce(`Could not copy the payload: ${json.error}`);
+      return;
+    }
+    await navigator.clipboard?.writeText(json);
+    this.announcer.announce(`Copied the ${m.name} payload as JSON`);
+  }
+
+  messageFilterTextChanged(): void {
+    this.messageFilter = this.messageFilterText.trim();
+  }
+
+  onMessageFilterKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Escape' && this.messageFilterText) this.messageFilterText = '';
+    else if (event.key === 'ArrowDown' && this.messageRows.length) {
+      this.selectedSeq ??= this.messageRows[0].seq;
+      queueTask(() => this.messageList?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
+    } else return true;
+    event.preventDefault();
+    return false;
   }
 
   private onNavigation(events: HookEvent<RouterNavigationEvent>[]): void {
@@ -200,7 +462,7 @@ export class MessagingTab {
     const entries = new Map<string, NameEntry>();
     const add = (appIndex: number, group: MessagingGroup, item: MessagingName, opaque = false) => {
       const id = nameId(appIndex, group, item.name);
-      entries.set(id, { id, appIndex, group, name: item.name, label: group === 'type' ? `class ${item.name}` : item.name, count: item.count, opaque });
+      entries.set(id, { id, appIndex, group, name: item.name, label: displayName(item.name, group), count: item.count, opaque, published: item.published, lastT: item.lastT });
     };
     for (const app of this.apps) {
       listOf(app.channels).forEach((c) => add(app.appIndex, 'channel', c, c.opaque));
@@ -214,16 +476,22 @@ export class MessagingTab {
     const growth = this.growth;
     const nameItem = (appIndex: number, group: MessagingGroup, item: MessagingName): TreeItem => {
       const id = nameId(appIndex, group, item.name);
-      const disposed = group !== 'signal' && item.count === 0;
+      const unheard = group !== 'signal' && item.count === 0 && !!item.published;
+      const disposed = group !== 'signal' && item.count === 0 && !unheard;
       const badges: TreeBadge[] = [{ text: String(item.count), word: plural(item.count, unitOf(group)) + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
       if (growth[id]) badges.push({ text: `+${growth[id]}`, word: `${growth[id]} more than the previous snapshot`, count: true, className: 'messaging-growth', title: GROWTH_TITLE });
+      if (item.published) {
+        const last = item.lastT ? `, last ${formatTimestamp(item.lastT)}` : '';
+        badges.push({ text: `${item.published} published`, word: `${item.published} published`, count: true, className: 'messaging-published', title: `${item.published} published since the panel opened${last}` });
+      }
+      if (unheard) badges.push({ text: '⚠', word: 'published with no subscribers', count: true, className: 'messaging-warning', title: NO_SUBSCRIBERS });
       return {
         id,
-        label: group === 'type' ? `class ${item.name}` : item.name,
+        label: displayName(item.name, group),
         badges,
         children: [],
-        className: disposed ? 'messaging-muted' : undefined,
-        title: group === 'type' ? TYPE_TITLE : undefined,
+        className: unheard ? 'messaging-warn' : disposed ? 'messaging-muted' : undefined,
+        title: group === 'type' ? typeTitle(item.name) : undefined,
         keyshortcuts: 'Alt+Enter',
         highlightId: null,
       };
@@ -311,7 +579,8 @@ export class MessagingTab {
     const entry = this.selected;
     if (!entry) return '';
     const kind = entry.group === 'type' ? 'message type' : entry.group;
-    return `${kind} · ${plural(entry.count, unitOf(entry.group))}`;
+    const published = entry.published ? ` · ${entry.published} published` : '';
+    return `${kind} · ${plural(entry.count, unitOf(entry.group))}${published}`;
   }
 
   get isOpaque(): boolean {
@@ -334,14 +603,16 @@ export class MessagingTab {
   get listenerRows(): ListenerRow[] {
     const signal = this.isSignal;
     return (this.listeners?.rows ?? []).map((listener, index) => {
-      const owner = listener.ownerName ? `<${listener.ownerName}>` : '';
+      const site = listener.site && listener.site !== listener.label ? listener.site : '';
+      const owner = listener.ownerName ? `<${listener.ownerName}>` : site;
+      const kind = listener.kind ?? (listener.once ? 'once' : '');
       const primary = signal ? !!listener.ownerId : true;
       return {
         index,
         domId: `messaging-listener-${index}`,
         label: listener.label,
-        ariaLabel: [listener.label, listener.bound ? 'bound' : '', listener.kind ?? '', owner].filter(Boolean).join(', '),
-        kind: listener.kind ?? '',
+        ariaLabel: [listener.label, listener.bound ? 'bound' : '', kind, owner].filter(Boolean).join(', '),
+        kind,
         owner,
         keyshortcuts: primary ? 'Alt+Enter' : null,
         listener,
@@ -362,7 +633,7 @@ export class MessagingTab {
   }
 
   get canOpenSource(): boolean {
-    return !!this.selectedRow && !this.isSignal && !this.isOpaque;
+    return !!this.selectedRow && !this.isSignal && !this.isOpaque && !this.selectedRow.listener.sourceless;
   }
 
   get canSelectComponent(): boolean {
@@ -379,7 +650,7 @@ export class MessagingTab {
   }
 
   get openTitle(): string {
-    return this.rowReason ?? 'Open in Sources (Alt+O)';
+    return this.rowReason ?? this.selectedRow?.listener.sourceless ?? 'Open in Sources (Alt+O)';
   }
 
   get openLabel(): string {
@@ -464,7 +735,6 @@ export class MessagingTab {
     this.selectedKey = { appIndex: entry.appIndex, group: entry.group, name: entry.name };
     this.rowIndex = null;
     this.listeners = null;
-    this.menuOpen = false;
     await this.loadListeners();
   }
 
@@ -523,7 +793,6 @@ export class MessagingTab {
     const key = this.selectedKey;
     const row = this.selectedRow;
     if (!key || !row || !this.canOpenSource) return;
-    this.menuOpen = false;
     const result = await this.debugHost.openMessagingSource(key.appIndex, key.group, key.name, row.index);
     if (result === true) return;
     if (isHookCallError(result) && result.error === 'DevTools not available') this.announcer.announce('Open in Sources needs DevTools');
@@ -536,7 +805,6 @@ export class MessagingTab {
   async selectOwner(): Promise<void> {
     const ownerId = this.selectedRow?.listener.ownerId;
     if (!ownerId) return;
-    this.menuOpen = false;
     await this.loadListeners();
     if (!this.listeners?.rows.some((row) => row.ownerId === ownerId)) {
       this.announcer.announce('Component was detached');
@@ -549,7 +817,6 @@ export class MessagingTab {
     const key = this.selectedKey;
     const row = this.selectedRow;
     if (!key || !row || !this.canLog) return;
-    this.menuOpen = false;
     const target: ConsoleLogTarget = { kind: 'listener', appIndex: key.appIndex, group: key.group, name: key.name, index: row.index };
     const result = await this.debugHost.logToConsole(target, [], `${key.name} ${row.label}`);
     if (isHookCallError(result)) this.announcer.announce(`Could not log ${row.label}: ${result.error}`);
@@ -564,10 +831,6 @@ export class MessagingTab {
     if (!key || key.group !== 'signal') return;
     const result = await this.debugHost.dispatchSignal(key.appIndex, key.name);
     this.announcer.announce(isHookCallError(result) ? `Could not dispatch ${key.name}: ${result.error}` : `Dispatched ${key.name}`);
-  }
-
-  toggleMenu(): void {
-    this.menuOpen = !this.menuOpen;
   }
 
   // Toolbar
@@ -592,9 +855,10 @@ export class MessagingTab {
   }
 
   focusFilter(): void {
+    const input = this.subTab === 'messages' ? this.messageFilterInput : this.filterInput;
     queueTask(() => {
-      this.filterInput?.focus();
-      this.filterInput?.select();
+      input?.focus();
+      input?.select();
     });
   }
 
@@ -612,6 +876,7 @@ export class MessagingTab {
 
   /** Cross-tab entry point from the Timeline: filter to one channel, select and focus it. */
   async showChannel(name: string): Promise<void> {
+    this.subTab = 'subscribers';
     this.filterText = name;
     this.applyFilter();
     if (!this.snapshot) await this.refresh();
