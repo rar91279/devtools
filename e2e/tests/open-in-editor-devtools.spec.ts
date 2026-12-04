@@ -1,0 +1,144 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Open in editor in real DevTools: the panel finds the page code through getResources and the fixture's
+// source maps, then requests the Custom URL; a local server stands in for the editor.
+
+const js = JSON.stringify;
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const INSPECTOR = '#panel-components inspector-view';
+const COMPONENT_ID = (name: string) =>
+  `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
+const MENU_ITEM = (text: string) => `[...document.querySelectorAll(${js(`${INSPECTOR} [role="menuitem"]`)})].find((el) => el.textContent.trim() === ${js(text)})`;
+const ROUTE = (label: string) => `[...document.querySelectorAll('#panel-router [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(label + ',')}))`;
+const CHANNEL = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(name + ',')}))`;
+const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
+const MESSAGING_EDITOR = `[...document.querySelectorAll('#panel-messaging .messaging-actions button')].find((b) => b.textContent.trim() === 'Open in editor')`;
+const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
+
+let server: http.Server;
+let opened: URL[] = [];
+let template = '';
+
+test.beforeAll(async () => {
+  server = http.createServer((request, response) => {
+    opened.push(new URL(request.url ?? '/', 'http://editor.test'));
+    response.end('ok');
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  template = `http://127.0.0.1:${(server.address() as AddressInfo).port}/open?file={relativePath}&line={line}`;
+});
+
+test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+async function openPanel(context: BrowserContext, port: string, url: string, ready: (app: Page) => Promise<void>): Promise<Cdp> {
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(url);
+  await ready(app);
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  return panel;
+}
+
+const useCustomEditor = (panel: Cdp) => panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(template)} }), true)`);
+
+async function expectOpened(file: string) {
+  await expect.poll(() => opened.map((url) => url.searchParams.get('file')), { timeout: 10000 }).toEqual([file]);
+  expect(Number(opened[0].searchParams.get('line'))).toBeGreaterThan(0);
+}
+
+async function selectComponent(panel: Cdp, name: string) {
+  await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 10000 }).toBeTruthy();
+  const id = await panel.eval<string>(COMPONENT_ID(name));
+  await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
+}
+
+async function openSubscriberInEditor(panel: Cdp, channel: string) {
+  await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${CHANNEL(channel)}`), { timeout: 10000 }).toBe(true);
+  await panel.eval(`(${CHANNEL(channel)}.click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
+  await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
+  await expect.poll(() => panel.eval<string>(`${MESSAGING_EDITOR}?.getAttribute('aria-disabled')`)).toBe('false');
+  await panel.eval(`(${MESSAGING_EDITOR}.click(), true)`);
+}
+
+test.describe('Open in editor in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    opened = [];
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('without a project root the inspector action explains how to enable it', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await selectComponent(panel, 'user-card');
+    expect(await panel.eval<string>(`${MENU_ITEM('Open in editor')}.getAttribute('aria-disabled')`)).toBe('true');
+    expect(await panel.eval<string>(`${MENU_ITEM('Open in editor')}.title`)).toBe('Set a project root in Settings to open files in your editor.');
+    panel.close();
+  });
+
+  test('settings entered in the dialog open user-card.ts through the source map', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+    const field = (label: string) => `[...document.querySelectorAll('.settings-dialog fieldset label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input, select')`;
+    const change = (label: string, value: string) => panel.eval(`(() => { const f = ${field(label)}; f.value = ${js(value)}; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('.settings-dialog')`)).toBe(true);
+    expect(await panel.eval<string>(`${field('Open with')}.value`)).toBe('jetbrains');
+    await change('Project root', 'C:\\dev\\fixture');
+    await change('Open with', 'custom');
+    await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${field('URL template')}`)).toBe(true);
+    await change('URL template', template);
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+
+    await selectComponent(panel, 'user-card');
+    expect(await panel.eval<string | null>(`${MENU_ITEM('Open in editor')}.getAttribute('aria-disabled')`)).toBeNull();
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expectOpened('src/components/user-card.ts');
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/user-card\.ts:\d+ in your editor$/);
+    panel.close();
+  });
+
+  test('the Router detail opens the user-detail route component', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/users/1', (app) => expect(app.locator('p.user-detail')).toHaveText('User 1'));
+    await useCustomEditor(panel);
+    await panel.eval(`(${VM}.activeTab = 'router', true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('users/:id')}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
+    const button = `document.querySelector('#panel-router .router-detail-toolbar .open-editor')`;
+    await expect.poll(() => panel.eval<string>(`${button}?.getAttribute('aria-label')`)).toBe('Open user-detail in editor');
+    await panel.eval(`(${button}.click(), true)`);
+    await expectOpened('src/pages/user-detail.ts');
+    panel.close();
+  });
+
+  test('a Messaging subscriber on the production build opens its original file', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4174/about', (app) => expect(app.locator('p.about-page')).toBeVisible());
+    await useCustomEditor(panel);
+    await openSubscriberInEditor(panel, 'counter:changed');
+    await expectOpened('src/pages/about-page.ts');
+    panel.close();
+  });
+
+  test('Aurelia 1: a Messaging subscriber opens through the webpack source map', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4175/', (app) => expect(app.locator('counter').first()).toBeVisible());
+    const app = context.pages()[0];
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('message-log')).toBeVisible();
+    await useCustomEditor(panel);
+    await openSubscriberInEditor(panel, 'counter:changed');
+    await expectOpened('src/components/message-log.js');
+    panel.close();
+  });
+});
