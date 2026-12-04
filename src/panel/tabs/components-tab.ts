@@ -404,7 +404,7 @@ export class ComponentsTab {
   }
 
   onSearchKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter') this.step(event.shiftKey ? -1 : 1);
+    if (event.key === 'Enter' && !event.altKey) this.step(event.shiftKey ? -1 : 1);
     else if (event.key === 'ArrowDown') this.treeView?.focusRow(this.matchId ?? this.searchMatches[0] ?? this.treeView.tabbableId);
     else if (event.key === 'Escape') this.clearSearch();
     else return;

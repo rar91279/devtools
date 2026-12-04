@@ -263,6 +263,11 @@ describe('ComponentsTab', () => {
       expect(tab.selectedKey).toBe('m1');
     });
 
+    it('Alt+Enter in the search does not step', () => {
+      tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter', altKey: true }));
+      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+    });
+
     it('ArrowDown moves focus to the current match', () => {
       enter();
       enter();
