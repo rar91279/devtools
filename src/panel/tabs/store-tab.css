@@ -50,6 +50,10 @@ store-tab {
   text-overflow: ellipsis;
 }
 
+.store-filter {
+  flex: 1 1 auto;
+}
+
 .store-spacer {
   flex: 1 1 auto;
 }

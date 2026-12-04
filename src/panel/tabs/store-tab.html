@@ -41,6 +41,23 @@
             <span aria-hidden="true">⊘</span>
           </button>
         </div>
+        <div class="pane-toolbar store-toolbar">
+          <span class="filter-field store-filter">
+            <input type="search"
+                   class="search-input filter-input"
+                   placeholder="Filter actions"
+                   aria-label="Filter actions"
+                   aria-invalid="${matcher.invalid}"
+                   title.bind="filterTitle"
+                   value.bind="filterText">
+            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
+          </span>
+          <button type="button"
+                  class="layer-chip"
+                  aria-pressed="${hideMatching}"
+                  title="Hide matching actions instead of showing only them"
+                  click.trigger="toggleHideMatching()">Hide matching</button>
+        </div>
         <div if.bind="dispatchOpen" id="store-dispatch" class="messaging-publish">
           <template if.bind="isV1Store">
             <label for="store-dispatch-action" class="messaging-section-title">Action</label>

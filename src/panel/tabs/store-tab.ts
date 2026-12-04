@@ -5,6 +5,8 @@ import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { diffStates, type StateChange } from '../../shared/state-diff';
 import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
+import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import {
   ConsoleLogTarget,
   HookEvent,
@@ -109,6 +111,9 @@ export class StoreTab {
   importOpen = false;
   importText = '';
   importError: string | null = null;
+  filterText = '';
+  regex = readPref(regexPrefKey('store'), parseBoolean, false);
+  hideMatching = false;
 
   log: HTMLElement | null = null;
   dispatchInput: HTMLTextAreaElement | null = null;
@@ -202,10 +207,30 @@ export class StoreTab {
     return this.records.length === 1;
   }
 
+  get matcher(): TextMatcher {
+    return textMatcher(this.filterText, this.regex);
+  }
+
+  get filterTitle(): string {
+    return this.matcher.invalid ? INVALID_REGEX : '';
+  }
+
+  toggleRegex(): void {
+    this.regex = !this.regex;
+    writePref(regexPrefKey('store'), String(this.regex));
+  }
+
+  toggleHideMatching(): void {
+    this.hideMatching = !this.hideMatching;
+  }
+
   get rows(): LogRow[] {
     const rows: LogRow[] = [];
+    const matcher = this.matcher;
+    const filtering = !!this.filterText.trim() && !matcher.invalid;
     for (const record of this.records) {
-      for (const note of this.notes) {
+      if (filtering && record !== this.records[0] && matcher.test(actionLabel(record.action)) === this.hideMatching) continue;
+      for (const note of filtering ? [] : this.notes) {
         if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, label: note.text, time: '', changes: '', changesTitle: '' });
       }
       rows.push({
@@ -610,7 +635,7 @@ export class StoreTab {
   // Keyboard
 
   onLogKeydown(event: KeyboardEvent): boolean {
-    const indices = this.records.map((record) => record.index).reverse();
+    const indices = this.rows.filter((row) => row.isOption).map((row) => row.index);
     const at = indices.indexOf(this.selectedIndex);
     const step = Math.floor((this.log?.clientHeight ?? 0) / ROW_HEIGHT) || PAGE_ROWS;
     const moves: Record<string, number> = {

@@ -284,6 +284,19 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
+  test('Filter actions shows or hides matching rows and keeps the first row', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await dispatchTwo(app, panel);
+    await storeTab(panel).getByRole('searchbox', { name: 'Filter actions' }).fill('incr');
+    await expect(log(panel).locator('.store-label')).toHaveText(['increment', '@init']);
+    await storeTab(panel).getByRole('button', { name: 'Hide matching' }).click();
+    await expect(storeTab(panel).getByRole('button', { name: 'Hide matching' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(log(panel).locator('.store-label')).toHaveText(['addItem', '@init']);
+    await app.close();
+    await panel.close();
+  });
+
   test('Enter jumps, a new action branches, Shift+R resets', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);

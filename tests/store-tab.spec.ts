@@ -491,6 +491,48 @@ describe('StoreTab view model', () => {
     });
   });
 
+  describe('filter', () => {
+    const labels = () => options().map((row) => `${row.index} ${row.label}`);
+    const filtered = () =>
+      snapshot({ actions: [rec(0, '@init', {}), rec(1, 'increment', {}), rec(2, 'addItem', {}), rec(3, 'increment', {})], currentIndex: 3 });
+
+    beforeEach(() => localStorage.removeItem('au-devtools.filter-regex.store'));
+
+    it('shows only matching rows and always keeps the first row', async () => {
+      host.getStoreSnapshot.mockResolvedValue(filtered());
+      await start();
+      tab.filterText = 'incr';
+      expect(labels()).toEqual(['3 increment', '1 increment', '0 @init']);
+      tab.toggleHideMatching();
+      expect(tab.hideMatching).toBe(true);
+      expect(labels()).toEqual(['2 addItem', '0 @init']);
+    });
+
+    it('matches a regular expression and hides nothing for an invalid one', async () => {
+      host.getStoreSnapshot.mockResolvedValue(filtered());
+      await start();
+      tab.toggleRegex();
+      expect(localStorage.getItem('au-devtools.filter-regex.store')).toBe('true');
+      tab.filterText = '^add';
+      expect(labels()).toEqual(['2 addItem', '0 @init']);
+      tab.filterText = '(';
+      expect(tab.matcher.invalid).toBe(true);
+      expect(tab.filterTitle).toBe('Invalid regular expression');
+      tab.toggleHideMatching();
+      expect(labels()).toHaveLength(4);
+    });
+
+    it('moves the keyboard selection over the shown rows only', async () => {
+      host.getStoreSnapshot.mockResolvedValue(filtered());
+      await start();
+      tab.filterText = 'increment';
+      tab.onLogKeydown(key('ArrowDown'));
+      expect(tab.selectedIndex).toBe(1);
+      tab.onLogKeydown(key('ArrowDown'));
+      expect(tab.selectedIndex).toBe(0);
+    });
+  });
+
   describe('export and import', () => {
     it('exports the shown state as <store>-state.json', async () => {
       await start();

@@ -162,6 +162,17 @@ The state pane toolbar SHALL offer "Export" (title "Download the shown state as 
 - **WHEN** the user imports `{ "count": 5, "items": [] }`
 - **THEN** the page shows 5 and the log's newest row is the current `@import`
 
+### Requirement: Filter actions
+A filter field above the log (placeholder and label "Filter actions") with the shared filter look and `.*` toggle (remembered as `au-devtools.filter-regex.store`) SHALL show only the rows whose label matches; a "Hide matching" toggle (`aria-pressed`, title "Hide matching actions instead of showing only them") SHALL hide the matching rows instead. It SHALL change what is shown, not what is recorded. Row 0 SHALL always stay, an invalid pattern SHALL hide nothing, gap and branch notes SHALL be hidden while filtering, and keyboard navigation SHALL move over the shown rows only.
+
+#### Scenario: Show only increments
+- **WHEN** the log has `increment`, `addItem` and `increment` and the filter is `incr`
+- **THEN** the log shows both `increment` rows and row 0
+
+#### Scenario: Hide matching
+- **WHEN** "Hide matching" is pressed with the filter `incr`
+- **THEN** the log shows `addItem` and row 0
+
 ### Requirement: Time travel disabled
 When the snapshot reports `timeTravel: false`, Jump to state and Reset SHALL be disabled with a visible note "Time travel unavailable on this page"; the log and state tree SHALL still work.
 

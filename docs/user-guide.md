@@ -543,6 +543,10 @@ store (Aurelia 1).
   that row's state. **Reset** (Shift+R) restores the initial state. Rows after
   the current one stay, so you can jump forward again.
 - **Clear action log** (Ctrl/Cmd+K) only clears the tab.
+- **Filter actions** shows only the rows whose label matches (`.*` for a
+  regular expression, as in the Timeline). **Hide matching** hides those rows
+  instead. The filter changes what is shown, not what is recorded; the first
+  row always stays.
 - **Dispatch…** opens an editor for an action: on `@aurelia/state` the action
   as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action
   and its arguments as a JSON array (`["Buy milk"]`). Ctrl/Cmd+Enter
