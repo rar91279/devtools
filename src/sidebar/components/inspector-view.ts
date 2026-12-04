@@ -6,8 +6,8 @@ import { isLogShortcut } from './property-list';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, serializeProperties, siteLabel } from '../format';
-import { ENTRY_WORDS, nodeId, plural } from '../reactivity-graph';
-import { PREF_SECTIONS, readPref, writePref } from '../preferences';
+import { ENTRY_WORDS, nodeId, plural, type GraphVertex } from '../reactivity-graph';
+import { parseReactivityView, PREF_REACTIVITY_VIEW, PREF_SECTIONS, readPref, writePref, type ReactivityView } from '../preferences';
 import {
   AvailableService,
   ComputedPropertyInfo,
@@ -278,6 +278,7 @@ export class InspectorView {
   errors: ErrorEntry[] = [];
   isReactivityLoading = false;
   reactivitySelectedId: string | null = null;
+  reactivityView: ReactivityView = readPref(PREF_REACTIVITY_VIEW, parseReactivityView, 'list');
   reactivityTree: TreeView | null = null;
   expandedBindingIds: Record<string, boolean> = {};
   expandedControllerIds: Record<string, boolean> = {};
@@ -538,6 +539,33 @@ export class InspectorView {
   get hasReactivityNodes(): boolean {
     return this.aureliaVersion !== 1 && (this.reactivity?.nodes.length ?? 0) > 0;
   }
+
+  get showReactivityGraph(): boolean {
+    return this.hasReactivityNodes && this.reactivityView === 'graph';
+  }
+
+  setReactivityView(view: ReactivityView): void {
+    this.reactivityView = view;
+    writePref(PREF_REACTIVITY_VIEW, view);
+  }
+
+  readonly showReactivityList = (): void => {
+    this.setReactivityView('list');
+  };
+
+  readonly openGraphVertex = (vertex: GraphVertex): void => {
+    if (this.readonly) return;
+    if (vertex.bindingId) {
+      void this.showBinding(vertex.bindingId);
+      return;
+    }
+    const tree = this.reactivityTree;
+    if (!tree) return;
+    const id = vertex.id.slice(2);
+    this.reactivityView = 'list';
+    tree.setCollapsed(id, false);
+    tree.focusLater(id);
+  };
 
   readonly selectReactivity = (id: string): void => {
     this.reactivitySelectedId = id;

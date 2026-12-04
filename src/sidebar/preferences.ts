@@ -10,6 +10,11 @@ export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
 export const PREF_ROUTER_FULL_PATH = 'aurelia-devtools.router.fullPath';
 
 export const PREF_TREE_HIDE = 'au-devtools.tree.hide';
+export const PREF_REACTIVITY_VIEW = 'au-devtools.reactivity.view';
+
+export type ReactivityView = 'list' | 'graph';
+
+export const parseReactivityView: PrefParser<ReactivityView> = (raw) => (raw === 'list' || raw === 'graph' ? raw : undefined);
 
 export interface TreeHide {
   templateControllers: boolean;

@@ -1611,6 +1611,128 @@ settings-popover {
   .reactivity-body .node-kind.compact-count { display: inline; }
 }
 
+.reactivity-switch,
+reactivity-graph-view {
+  display: none;
+}
+
+@container reactivity (min-width: 480px) {
+  .reactivity-switch { display: flex; }
+  reactivity-graph-view { display: block; }
+  .reactivity-body tree-view.behind-graph { display: none; }
+}
+
+.reactivity-switch {
+  gap: 2px;
+  padding: 4px 6px;
+}
+
+.reactivity-switch .text-btn[aria-pressed="true"] {
+  background: var(--bg-active);
+}
+
+.graph-scroll {
+  overflow: auto;
+  padding: 2px 6px 6px;
+}
+
+.graph-capped {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+}
+
+.reactivity-graph {
+  display: block;
+  overflow: visible;
+}
+
+.graph-edge {
+  fill: none;
+  stroke: var(--divider);
+  stroke-width: 1.2;
+}
+
+.graph-edge.related {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.graph-edge.dim {
+  opacity: 0.35;
+}
+
+.graph-vertex {
+  overflow: visible;
+  cursor: default;
+  outline: none;
+}
+
+.graph-box {
+  fill: var(--bg-inset);
+  stroke: var(--divider);
+}
+
+.graph-vertex.binding .graph-box,
+.graph-vertex.watch .graph-box {
+  rx: 8px;
+}
+
+.graph-vertex.foreign .graph-box {
+  stroke-dasharray: 3 2;
+}
+
+.graph-label,
+.graph-kind {
+  font: var(--size-code) var(--font-code);
+  fill: var(--text);
+}
+
+.graph-kind {
+  fill: var(--syntax-name);
+}
+
+.graph-vertex.dim .graph-label,
+.graph-vertex.dim .graph-kind {
+  fill: var(--text-faint);
+}
+
+.graph-vertex.dim .graph-box {
+  stroke: var(--divider-soft);
+}
+
+.graph-vertex.related .graph-box,
+.graph-vertex.active .graph-box {
+  stroke: var(--accent);
+}
+
+.graph-vertex[aria-current="true"] .graph-box {
+  fill: var(--bg-selected);
+}
+
+.graph-vertex:focus-visible .graph-box {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+@media (forced-colors: active) {
+  .graph-edge,
+  .graph-box,
+  .graph-vertex.dim .graph-box { stroke: CanvasText; }
+  .graph-box { fill: Canvas; }
+  .graph-label,
+  .graph-kind,
+  .graph-vertex.dim .graph-label { fill: CanvasText; }
+  .graph-edge.related,
+  .graph-vertex.related .graph-box,
+  .graph-vertex.active .graph-box,
+  .graph-vertex:focus-visible .graph-box { stroke: Highlight; }
+  .graph-vertex[aria-current="true"] .graph-box { fill: Highlight; }
+  .graph-vertex[aria-current="true"] .graph-label,
+  .graph-vertex[aria-current="true"] .graph-kind { fill: HighlightText; }
+}
+
 .search .filter-input {
   padding-right: 18px;
 }
