@@ -45,6 +45,12 @@ const SOURCES_SELECTION = `(async () => {
 })()`;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
 
+// Sources must show the subscriber's own file through the source map, not the bundle or Aurelia's kernel
+async function expectAppSource(devtools: Cdp, file: RegExp): Promise<void> {
+  await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(file);
+  expect(await devtools.eval<string>(SOURCES_SELECTION)).not.toMatch(/\/assets\/index-[\w-]+\.js|@aurelia|kernel/);
+}
+
 const countOf = (panel: Cdp, name: string) => panel.eval<string>(`${ROW(name)}?.getAttribute('aria-label') ?? ''`);
 
 test.describe('Messaging tab in real DevTools', () => {
@@ -67,6 +73,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /about-page\.ts .*onCounterChanged/);
     devtools.close();
     panel.close();
   });
@@ -80,6 +87,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /about-page\.ts .*onCounterChanged/);
     devtools.close();
     panel.close();
   });
