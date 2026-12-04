@@ -154,6 +154,7 @@ export interface AureliaHooks {
   storeJumpTo?(name: string, index: number): StoreCommandResult;
   storeReset?(name: string): StoreCommandResult;
   storeDispatch?(name: string, json: string, action?: string): StoreCommandResult;
+  storeImport?(name: string, json: string): StoreCommandResult;
   selectConsoleReference?(componentId: string): ConsoleSlots;
   getConsoleReferences?(): ConsoleSlots;
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;

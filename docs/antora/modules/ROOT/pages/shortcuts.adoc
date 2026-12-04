@@ -107,7 +107,7 @@
 
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
 |Store editor
-|Dispatch the action
+|Dispatch the action, or apply the imported state
 |===
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown.

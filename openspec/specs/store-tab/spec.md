@@ -151,6 +151,17 @@ A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an
 - **WHEN** the field holds `{ type`
 - **THEN** "Invalid JSON: …" is shown under it and the host is not called
 
+### Requirement: Export and import state
+The state pane toolbar SHALL offer "Export" (title "Download the shown state as JSON") and "Import…" (title "Replace the store state with JSON"). Export SHALL download the shown state, pretty-printed, as `<store>-state.json` through a Blob link from the panel; it SHALL be disabled while the shown state is not available. Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Import failed: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again. Import SHALL be disabled with the title "Time travel unavailable on this page" when time travel is unavailable.
+
+#### Scenario: Export on the fixture
+- **WHEN** the user selects the `increment` row and activates Export
+- **THEN** a file `default-state.json` with `{ "count": 1, "items": [] }` is downloaded
+
+#### Scenario: Import on the fixture
+- **WHEN** the user imports `{ "count": 5, "items": [] }`
+- **THEN** the page shows 5 and the log's newest row is the current `@import`
+
 ### Requirement: Time travel disabled
 When the snapshot reports `timeTravel: false`, Jump to state and Reset SHALL be disabled with a visible note "Time travel unavailable on this page"; the log and state tree SHALL still work.
 

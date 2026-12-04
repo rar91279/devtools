@@ -102,12 +102,42 @@
         <div class="pane-toolbar store-toolbar">
           <span class="store-title">${paneTitle}</span>
           <span class="store-spacer"></span>
+          <button type="button"
+                  class="text-btn"
+                  disabled.bind="exportDisabled"
+                  title="Download the shown state as JSON"
+                  click.trigger="exportState()">Export</button>
+          <button type="button"
+                  class="text-btn"
+                  disabled.bind="importDisabled"
+                  aria-expanded="${importOpen}"
+                  aria-controls="store-import"
+                  title.bind="importTitle"
+                  click.trigger="openImport()">Import…</button>
           <button if.bind="showJump"
                   type="button"
                   class="text-btn store-jump"
                   disabled.bind="jumpDisabled"
                   title.bind="jumpTitle"
                   click.trigger="jump()">Jump to state</button>
+        </div>
+        <div if.bind="importOpen" id="store-import" class="messaging-publish">
+          <label for="store-import-input" class="messaging-section-title">State (JSON)</label>
+          <textarea id="store-import-input"
+                    class="messaging-publish-input"
+                    rows="8"
+                    spellcheck="false"
+                    aria-keyshortcuts="Control+Enter Meta+Enter"
+                    aria-invalid="${!!importError}"
+                    aria-describedby="store-import-error"
+                    ref="importInput"
+                    value.bind="importText"
+                    keydown.trigger="onImportKeydown($event)"></textarea>
+          <p if.bind="importError" id="store-import-error" class="messaging-publish-error" role="alert">${importError}</p>
+          <div class="messaging-publish-actions">
+            <button type="button" class="text-btn messaging-publish-send" title="Apply (Ctrl+Enter)" click.trigger="applyImport()">Apply</button>
+            <button type="button" class="text-btn" click.trigger="closeImport()">Cancel</button>
+          </div>
         </div>
         <div if.bind="commandError" class="notice notice-error" role="alert">
           <p class="notice-title">${commandError}</p>

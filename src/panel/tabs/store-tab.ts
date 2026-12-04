@@ -71,6 +71,15 @@ interface Note {
   text: string;
 }
 
+function editorKey(event: KeyboardEvent, submit: () => Promise<void>, close: () => void): boolean {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void submit();
+  else if (event.key === 'Escape') close();
+  else return true;
+  event.preventDefault();
+  event.stopPropagation();
+  return false;
+}
+
 const hasState = (record: StoreActionRecord | undefined): boolean => !!record && 'state' in record;
 
 export class StoreTab {
@@ -97,9 +106,13 @@ export class StoreTab {
   dispatchText = '';
   dispatchActionName = '';
   dispatchError: string | null = null;
+  importOpen = false;
+  importText = '';
+  importError: string | null = null;
 
   log: HTMLElement | null = null;
   dispatchInput: HTMLTextAreaElement | null = null;
+  importInput: HTMLTextAreaElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -499,12 +512,70 @@ export class StoreTab {
   }
 
   onDispatchKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void this.dispatch();
-    else if (event.key === 'Escape') this.closeDispatch();
-    else return true;
-    event.preventDefault();
-    event.stopPropagation();
-    return false;
+    return editorKey(event, () => this.dispatch(), () => this.closeDispatch());
+  }
+
+  // Export and import
+
+  get exportDisabled(): boolean {
+    return this.stateNotKept || (!!this.selected && !hasState(this.selected));
+  }
+
+  get importDisabled(): boolean {
+    return this.busy || !this.timeTravel;
+  }
+
+  get importTitle(): string {
+    return this.timeTravel ? 'Replace the store state with JSON' : 'Time travel unavailable on this page';
+  }
+
+  private get shownState(): unknown {
+    return hasState(this.selected) ? this.selected!.state : this.snapshot?.state;
+  }
+
+  exportState(): void {
+    if (this.exportDisabled || !this.storeName) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(this.shownState, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${this.storeName}-state.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url));
+  }
+
+  openImport(): void {
+    if (this.importDisabled) return;
+    this.importOpen = true;
+    this.importText = JSON.stringify(this.shownState ?? {}, null, 2);
+    this.importError = null;
+    queueTask(() => this.importInput?.focus());
+  }
+
+  closeImport(): void {
+    this.importOpen = false;
+    this.importError = null;
+  }
+
+  async applyImport(): Promise<void> {
+    if (this.importDisabled || !this.storeName) return;
+    try {
+      JSON.parse(this.importText);
+    } catch (error) {
+      this.importError = `Invalid JSON: ${error instanceof Error ? error.message : String(error)}`;
+      return;
+    }
+    const result = await this.debugHost.storeImport(this.storeName, this.importText);
+    if (isHookCallError(result)) {
+      this.importError = `Import failed: ${result.error}`;
+      return;
+    }
+    this.closeImport();
+    this.announcer.announce('Store state replaced');
+    await this.refresh(false);
+  }
+
+  onImportKeydown(event: KeyboardEvent): boolean {
+    return editorKey(event, () => this.applyImport(), () => this.closeImport());
   }
 
   async retryCommand(): Promise<void> {

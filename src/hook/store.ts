@@ -27,6 +27,7 @@ export interface StoreInspector {
   storeJumpTo(name: string, index: number): StoreCommandResult;
   storeReset(name: string): StoreCommandResult;
   storeDispatch(name: string, json: string, action?: string): StoreCommandResult;
+  storeImport(name: string, json: string): StoreCommandResult;
   attachAll(): void;
 }
 
@@ -295,6 +296,19 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       } catch (error) {
         return { error: errorOf(error) };
       }
+    },
+    storeImport(name, json) {
+      let state: unknown;
+      try {
+        state = JSON.parse(json);
+      } catch (error) {
+        return { error: `Invalid JSON: ${errorOf(error)}` };
+      }
+      return command(name, (entry, listener) => {
+        listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify(state) });
+        push(entry, { type: '@import' }, state);
+        return { ok: true };
+      });
     },
     storeReset(name) {
       return command(name, (entry, listener) => {

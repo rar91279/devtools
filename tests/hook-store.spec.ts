@@ -768,3 +768,35 @@ describe('dispatch from the panel', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 });
+
+describe('import a state', () => {
+  it('sets the parsed state through the jump handler and logs an @import row', () => {
+    const { inspector, store, snapshot } = setup();
+    snapshot();
+    store.dispatch({ type: 'increment' });
+    expect(inspector.storeImport('default', '{ "count": 5, "items": ["a"] }')).toEqual({ ok: true });
+    expect(store.getState()).toEqual({ count: 5, items: ['a'] });
+    const snap = snapshot();
+    expect(types(snap)).toEqual(['@init', 'increment', '@import']);
+    expect(snap.actions[2]).toMatchObject({ prev: 1, changes: 2, state: { count: 5, items: ['a'] } });
+    expect(snap.currentIndex).toBe(2);
+  });
+
+  it('changes nothing for invalid JSON or without time travel', () => {
+    const { inspector, store, snapshot } = setup();
+    snapshot();
+    expect(inspector.storeImport('default', '{ count')).toMatchObject({ error: expect.stringMatching(/^Invalid JSON: /) });
+    expect(store.getState()).toEqual(initial());
+    expect(types(snapshot())).toEqual(['@init']);
+    const off = setup({ shim: false });
+    off.snapshot();
+    expect(off.inspector.storeImport('default', '{}')).toEqual({ error: 'time-travel-unavailable' });
+  });
+
+  it('imports on aurelia-store through its own connection', () => {
+    const { inspector, store, snapshot } = setupV1();
+    snapshot();
+    expect(inspector.storeImport('default', '{ "count": 9 }')).toEqual({ ok: true });
+    expect(store.current()).toEqual({ count: 9 });
+  });
+});

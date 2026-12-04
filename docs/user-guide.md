@@ -547,11 +547,15 @@ store (Aurelia 1).
   as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action
   and its arguments as a JSON array (`["Buy milk"]`). Ctrl/Cmd+Enter
   dispatches, Escape cancels. The action appears in the log like any other.
+- **Export** downloads the shown state as `<store>-state.json`. **Import…**
+  opens the shown state as JSON; edit it and **Apply** (Ctrl/Cmd+Enter) to set
+  it as the page's state. The log gets an `@import` row.
 
 Notes:
 
-- Time travel restores a JSON copy of the state, like Redux DevTools: class
-  instances, Maps and other non-JSON values come back as plain data.
+- Time travel and Import restore a JSON copy of the state, like Redux
+  DevTools: class instances, Maps and other non-JSON values come back as plain
+  data. Import needs time travel, so it is off when time travel is.
 - Actions dispatched before DevTools attached are not recorded. The log then
   starts with an `@attached` row holding the state at that moment.
 - Time travel needs the extension's early page hook. On a page where it did
@@ -798,7 +802,7 @@ Notes:
 | Enter | Store log | Jump to state |
 | Shift+R | Store | Reset |
 | Ctrl/Cmd+K | Store | Clear action log |
-| Ctrl/Cmd+Enter | Store editor | Dispatch the action |
+| Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
 ones only while their tab is shown. The Router and Messaging tabs' Ctrl/Cmd+F,

@@ -1,5 +1,8 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { connect, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Unlike the bridged specs, this drives the real chrome.devtools path: devtools.ts injects the hook and
 // toggles streaming, and pushed batches travel through the content script and runtime messaging.
@@ -39,6 +42,31 @@ test.describe('Store tab in real DevTools', () => {
     await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
     await app.locator('.store-increment-btn').click();
     await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
+    panel.close();
+  });
+
+  test('Export downloads the state from the DevTools panel', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    const panel = await showAureliaPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel)).toEqual(['@init']);
+    await app.locator('.store-increment-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
+
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'au-devtools-download-'));
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+    const browser = await connect(webSocketDebuggerUrl);
+    await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
+    const names: string[] = [];
+    browser.on('Browser.downloadWillBegin', (event) => names.push(event.suggestedFilename));
+    await panel.eval(`([...document.querySelectorAll('#panel-store button')].find((b) => b.textContent.trim() === 'Export').click(), true)`);
+    await expect.poll(() => names).toEqual(['default-state.json']);
+    const file = path.join(downloads, 'default-state.json');
+    await expect.poll(() => fs.existsSync(file)).toBe(true);
+    await expect.poll(() => fs.readFileSync(file, 'utf8')).toContain('"count": 1');
+    browser.close();
     panel.close();
   });
 });

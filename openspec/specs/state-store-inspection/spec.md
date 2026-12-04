@@ -132,6 +132,13 @@ For each recorded action the hook SHALL emit a `store-action` `HookEvent` whose 
 - **WHEN** `storeDispatch('default', '[3]', 'increment')` is called on `aurelia-store`
 - **THEN** `store.dispatch('increment', 3)` runs
 
+### Requirement: Import a state
+`storeImport(name, json)` SHALL parse `json` and set it as the store state through the same handler as a jump (`DISPATCH` with `JUMP_TO_STATE`), then add a record `@import` with that state and make it current. Invalid JSON SHALL return `{ error: 'Invalid JSON: …' }` and change nothing; without time travel it SHALL return `{ error: 'time-travel-unavailable' }`.
+
+#### Scenario: Import after an action
+- **WHEN** `increment` was logged and `storeImport('default', '{ "count": 5, "items": ["a"] }')` is called
+- **THEN** `getState()` is that state, the log ends with `@import` (with `prev: 1`), and `currentIndex` points at it
+
 ### Requirement: Own DevTools connection per store
 When it attaches to a store and the pre-hook shim is present (pre-hook Redux state exists and `window.__REDUX_DEVTOOLS_EXTENSION__` is the shim), the hook SHALL open its own connection through the store's public DevTools API, independent of any connection the app made, so jump and reset work. Otherwise the hook SHALL NOT call the store's DevTools API.
 

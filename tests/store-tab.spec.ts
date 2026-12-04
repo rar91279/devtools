@@ -45,6 +45,7 @@ function makeHost() {
     storeJumpTo: mock(async (_name: string, _index: number): Promise<unknown> => ({ ok: true })),
     storeReset: mock(async (_name: string): Promise<unknown> => ({ ok: true })),
     storeDispatch: mock(async (_name: string, _json: string, _action?: string): Promise<unknown> => ({ ok: true })),
+    storeImport: mock(async (_name: string, _json: string): Promise<unknown> => ({ ok: true })),
   };
 }
 
@@ -487,6 +488,59 @@ describe('StoreTab view model', () => {
       tab.onDispatchKeydown(key('Escape'));
       expect(tab.dispatchOpen).toBe(false);
       expect(tab.onDispatchKeydown(key('a'))).toBe(true);
+    });
+  });
+
+  describe('export and import', () => {
+    it('exports the shown state as <store>-state.json', async () => {
+      await start();
+      tab.select(1);
+      const click = spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        expect(this.download).toBe('default-state.json');
+      });
+      const blobs: Blob[] = [];
+      const create = spyOn(URL, 'createObjectURL').mockImplementation((blob) => (blobs.push(blob as Blob), 'blob:x'));
+      const revoke = spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      tab.exportState();
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(await blobs[0].text())).toEqual({ count: 1, todos: [{ id: 1 }] });
+      jest.runAllTimers();
+      expect(revoke).toHaveBeenCalledWith('blob:x');
+      [click, create, revoke].forEach((s) => s.mockRestore());
+    });
+
+    it('opens Import prefilled with the shown state and applies parsed JSON', async () => {
+      await start();
+      tab.openImport();
+      expect(JSON.parse(tab.importText)).toEqual({ count: 2, todos: [{ id: 1 }] });
+      tab.importText = '{ "count": 5 }';
+      await tab.applyImport();
+      expect(host.storeImport.mock.calls).toEqual([['default', '{ "count": 5 }']]);
+      expect(tab.importOpen).toBe(false);
+      expect(announcer.message).toBe('Store state replaced');
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends nothing for invalid JSON and shows a failed import', async () => {
+      await start();
+      tab.openImport();
+      tab.importText = '{ count';
+      await tab.applyImport();
+      expect(tab.importError).toMatch(/^Invalid JSON: /);
+      expect(host.storeImport).not.toHaveBeenCalled();
+      host.storeImport.mockResolvedValue({ error: 'x' });
+      tab.importText = '{}';
+      await tab.applyImport();
+      expect(tab.importError).toBe('Import failed: x');
+    });
+
+    it('disables Import with the time travel reason', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false }));
+      await start();
+      expect(tab.importDisabled).toBe(true);
+      expect(tab.importTitle).toBe('Time travel unavailable on this page');
+      tab.openImport();
+      expect(tab.importOpen).toBe(false);
     });
   });
 

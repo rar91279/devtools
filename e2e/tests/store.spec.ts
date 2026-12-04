@@ -259,6 +259,31 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
+  test('Export downloads the shown state and Import replaces the page state', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await dispatchTwo(app, panel);
+    await options(panel).nth(1).click();
+    const [download] = await Promise.all([panel.waitForEvent('download'), storeTab(panel).getByRole('button', { name: 'Export' }).click()]);
+    expect(download.suggestedFilename()).toBe('default-state.json');
+    const stream = await download.createReadStream();
+    let text = '';
+    for await (const chunk of stream) text += chunk;
+    expect(JSON.parse(text)).toEqual({ count: 1, items: [] });
+
+    await storeTab(panel).getByRole('button', { name: 'Import…' }).click();
+    const field = storeTab(panel).getByLabel('State (JSON)');
+    await expect(field).toBeFocused();
+    expect(JSON.parse(await field.inputValue())).toEqual({ count: 1, items: [] });
+    await field.fill('{ "count": 5, "items": [] }');
+    await storeTab(panel).getByRole('button', { name: 'Apply' }).click();
+    await expect(app.locator('.store-count')).toHaveText('5');
+    await expect(log(panel).locator('.store-label')).toHaveText(['@import', 'addItem', 'increment', '@init']);
+    await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
+    await app.close();
+    await panel.close();
+  });
+
   test('Enter jumps, a new action branches, Shift+R resets', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
