@@ -46,7 +46,7 @@ It is disabled for routes that are not active.
 == History
 
 .History after a page load and two navigations
-image::router-history.png[History rows: page load, then start and end rows for old-users and about with their durations]
+image::router-history.png[History rows: page load, then start and end rows for old-users, whose end reads users/1 redirected from /old-users, and about with their durations]
 
 *History* lists the navigations since the panel attached: time, id, kind (`start`, `end`, `cancel`, `error`) and instructions.
 `end` rows show the duration, `error` rows the message.
