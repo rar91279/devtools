@@ -6,7 +6,7 @@ Changes apply at once, are stored per browser profile, and sync live between the
 kbd:[Esc] or a click outside closes the settings.
 
 .Settings
-image::settings.png[Settings popover: Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Theme and Timeline buffer size]
+image::settings.png[Settings popover: Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Theme, Components tree, Timeline buffer size and the extension version]
 
 [cols="2,1,4"]
 |===
