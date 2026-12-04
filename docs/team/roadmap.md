@@ -116,7 +116,7 @@ Acceptance:
 | Store tab for store-v1 / aurelia-store v1 | Done | Shipped in deferred round 2 (`7aeb5c8`): action log, state and time travel through the Redux DevTools shim. |
 | Aurelia v1 parity for new tabs (Router/Store/Timeline) | Deferred | The v1 notes come from memory and were not verified. v1 keeps today's tree and inspector. New tabs show "Not supported in this version". |
 | `router-direct` support in the Router tab | Deferred | Medium feasibility, a less structured config, and declining use. |
-| Tree virtualisation (>500 rows) | Deferred | It is needed for large apps but is not a blocker. Roving tabindex and in-place filter come first. It will be tracked as a follow-up in `controller-component-tree`. |
+| Tree virtualisation (>500 rows) | Done (round 6) | It is needed for large apps but is not a blocker. Roving tabindex and in-place filter come first. It will be tracked as a follow-up in `controller-component-tree`. |
 | Firefox / Edge ports, Vitest migration, CI | Out of scope | These are not user-facing DevTools features (TODO.md). |
 | Export/import sessions | Exists | Already shipped and not re-specified. |
 
@@ -301,7 +301,9 @@ Decided 2026-12-04 by the Project Owner with the Architect. The user chose these
 
 Rules per item, as in rounds 2 and 3: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; no new dependency in the extension's `package.json`; no new manifest permission (none of the six needs one); no `chrome.debugger`. Fixtures add packages only where noted. Local only: no push, no PR, no publish.
 
-### 1. `tree-virtualisation` (M)
+### 1. `tree-virtualisation` (M) - done
+
+Shipped as designed, with three adjustments found in real DevTools: one full-height spacer with the rendered rows absolutely positioned over it (two spacers updated by separate bindings let Chrome clamp the scroll position mid-render), `overflow-anchor: none` on the tree body, and `preventScroll` focus in virtual mode. The fixture names the far row `last-item` and Find steps through `many-item` matches.
 
 Design: `<tree-view>` renders only the rows in its scroll viewport plus 20 above and below, with two `aria-hidden` spacers, once more than 300 rows are visible; at 300 or fewer nothing changes. The flat row list is cached and rebuilt only when nodes, filter, regex or collapse state change, so scrolling never walks the tree. `scrollToRow(id)` brings any row into view for selection, Find component stepping, picker hover and keyboard moves; when the tabbable row is off-screen the tree body holds the single tab stop and hands focus to the row. The round 3 tree settings remove rows before the tree, so they combine with no extra work. Data flow unchanged (hook `getComponentTreeV2` -> debug host -> Components tab -> `withoutRows` -> `<tree-view>`). Aurelia 1 and 2 alike (UI only). Budget: ≤ 120 rendered rows and snapshot-to-paint ≤ 100 ms for 1,000 components. Risks: row height changes with the font-size setting (measured at runtime), scroll jumps on refresh (clamped, focus survivor kept). Out of scope: Timeline, Store and Messaging lists, variable row heights, lazy children from the hook.
 

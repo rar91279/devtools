@@ -403,7 +403,9 @@ new extension dependency or the `chrome.debugger` permission.
     S.
 29. **In-page locator** on a held modifier key, off by default. Med, S-M.
 30. **Tree virtualisation** (round-2 later item); measure with a
-    1000-component fixture first. Med, M.
+    1000-component fixture first. Med, M. Done in round 6 (`openspec/changes/tree-virtualisation`).
+    Left: a ResizeObserver on a row so a font-size change re-measures before the next scroll;
+    virtualising the Timeline, Store log and Messaging log.
 31. **`iframe-apps`** (round-2 later item). Med, M.
 32. **Child-container event aggregators** (round-2 later item). Low-med, M.
 33. **Open in editor** (`source-navigation` phase 2). Med, M-L.

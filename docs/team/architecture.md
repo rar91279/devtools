@@ -270,7 +270,7 @@ Page-bound direction (DevTools lifetime): `devtools.ts` holds `chrome.runtime.co
 | Selection -> inspector visible | ≤ 150 ms on the fixture | e2e |
 | Live property update latency | ≤ 500 ms (roadmap) | e2e |
 | Push batches | ≤ 10 msgs/s, ≤ 50 events each, ≤ 256 KB each; ring buffer 500 (setting) in hook, 200 in pre-hook | Unit test on `stream.ts` |
-| UI | Tree re-render of 500 rows within one frame (16 ms) for incremental updates; virtualisation is out of scope (roadmap) | Manual for now |
+| UI | Above 300 visible rows `<tree-view>` renders a window (viewport + 40 rows, ≤ 120 at 1080p); snapshot-to-paint ≤ 100 ms for 1,000 components (CI bound 300 ms) | Unit (`tests/tree-view.spec.ts`) and e2e `tree-virtualisation-devtools.spec.ts` on `?many=1000` |
 | Hidden UI | No timers running while the panel/pane is hidden | Unit test on panel-app with a fake host |
 
 ## 7. Aurelia v1 compatibility
@@ -347,7 +347,7 @@ Owner: Architect with the Project Owner. Binding for the six changes of roadmap 
 
 | Id | Change | Decision | Why |
 |---|---|---|---|
-| R6-1 | `tree-virtualisation` | Windowing lives inside `<tree-view>` only, above 300 visible rows, with spacer elements and a cached flat row list (no tree walk on scroll). Callers scroll with `TreeView.scrollToRow(id)`. The scroll container is the nearest scrolling ancestor. | One shared component serves five trees; below the threshold nothing changes, so existing specs stay valid. |
+| R6-1 | `tree-virtualisation` | Windowing lives inside `<tree-view>` only, above 300 visible rows, with one full-height spacer under an absolutely positioned window of rows and a cached flat row list (no tree walk on scroll). Callers scroll with `TreeView.scrollToRow(id)`. The scroll container is the nearest scrolling ancestor. | One shared component serves five trees; below the threshold nothing changes, so existing specs stay valid. |
 | R6-2 | `profiler-tab` | Pull only: `startProfiling` / `stopProfiling` / `getProfilingStatus`. Spans come from the existing lifecycle wrapper and update times from the existing `updateTarget` wrapper, whose gates gain a profiler flag. Frames close on `requestAnimationFrame` (100 ms timeout fallback). Pure helpers in `src/shared/profile.ts`; SVG drawn by Aurelia templates. | No new patches, one flag check while off; a profile is read once, so pushing would only compete with the app. |
 | R6-3 | `reactivity-graph-svg` | Pure model and layered layout in `src/sidebar/reactivity-graph.ts` (columns by getter depth, one barycenter pass each way, Bézier edges); no hook change; graph only at ≥ 480 px inspector width, capped at 120 vertices. | The data exists (`getReactivity`); a small deterministic layout is testable without a DOM and needs no library. |
 | R6-4 | `plugin-api-v2` | Page API = window CustomEvents in the MAIN world (`aurelia-devtools-plugin-register` / `-unregister`, `api: 2`, functions in `detail`), re-registration on `aurelia-devtools-ready`; providers are called only on pull and isolated per plugin; only the plugin list is pushed (`plugins-changed`). Built-in i18n / dialog / validation use the same registry and read services through `getByName` + `resolverInstance` (never `container.get`). Legacy `aurelia-devtools-panel-*` events feed the registry. The pre-hook is not touched. | Framework-neutral, works on v1 and v2 with no import; keeps the 4 KB pre-hook budget; one path for built-ins and third parties. |

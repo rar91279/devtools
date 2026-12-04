@@ -23,7 +23,7 @@ Update 2026-12-04: the user promoted six "later" items into roadmap "Next: round
 | Store tab for store-v1 / `aurelia-store` | low-med | M | v1 sources unverified | Aurelia 1 fixture | later | Same gate as every Aurelia 1 item: a v1 fixture app first. |
 | Aurelia 1 parity for Router/Store/Timeline/Messaging | med | L | v1 internals unverified, no fixture | Aurelia 1 fixture | later | Valuable for legacy apps, but untestable today. The prerequisite is an `e2e/fixtures/aurelia1-app`, which needs v1 packages in the fixture (fixture-only devDependencies, team lead's call). |
 | `router-direct` in the Router tab | low | M | less structured config | - | drop | Declining use; the tab already says "Not supported in this version". |
-| Tree virtualisation (>500 rows) | med (large apps) | M | roving tabindex and in-place filter must survive row recycling | a large fixture variant to measure | later | No user has reported a slow tree. Promote on the first report or when a 1000-component fixture shows a render above 100 ms. |
+| Tree virtualisation (>500 rows) - done in round 6 | med (large apps) | M | roving tabindex and in-place filter must survive row recycling | a large fixture variant to measure | later | No user has reported a slow tree. Promote on the first report or when a 1000-component fixture shows a render above 100 ms. |
 | Firefox / Edge ports, CI | - | - | - | - | drop (out of scope) | Not user-facing DevTools features; unchanged decision. |
 
 ### Angular DevTools: adopt-later

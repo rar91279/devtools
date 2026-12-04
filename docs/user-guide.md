@@ -157,6 +157,10 @@ keyboard, search and levels follow the shown rows. When the selected component
 is hidden, the tree says "The selected component is hidden by a tree setting."
 and the inspector still shows it. The Elements-pane search is not affected.
 
+A tree with more than 300 visible rows renders only the rows in view, so large
+apps stay fast; scrolling, the keyboard, Find component and the picker still
+reach every row.
+
 ### Inspector
 
 The inspector header shows the component name and kind, plus these actions:
