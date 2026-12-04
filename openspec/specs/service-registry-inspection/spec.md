@@ -157,10 +157,14 @@ The inspector's available-services data SHALL be built from the same per-contain
 - **THEN** the available services include `AuthService` with `origin: 'app'` and `IEventAggregator` with `origin: 'framework'`
 
 ### Requirement: Aurelia 1 and errors
-For Aurelia 1 apps the hook SHALL list no containers. Every services method SHALL catch page errors and return `{ error: <message> }` instead of throwing.
+For Aurelia 1 apps the hook SHALL read the container's public `_resolvers` Map of `StrategyResolver { strategy, state }` (0 instance, 1 singleton, 2 transient, 3 callback, 4 array, 5 alias), with the same rows as Aurelia 2. A strategy-0 resolver whose state is an instance of its class key SHALL show as an instantiated singleton, because v1 turns a resolved singleton into strategy 0. Origin SHALL be framework for the keys aurelia-framework and its plugins register, resource for names ending in `BindingBehavior` or `ValueConverter`, and app otherwise; templating's per-element provider resolvers are framework. The tree SHALL list the root container and the containers of custom elements (`el.au.controller.container`) that hold app registrations, nested by the DOM. A v1 record without a container SHALL list nothing. Every services method SHALL catch page errors and return `{ error: <message> }` instead of throwing.
 
-#### Scenario: Aurelia 1 only
-- **WHEN** the only app record has version 1
+#### Scenario: Aurelia 1 registrations (unit)
+- **WHEN** a v1 root container holds registerSingleton, registerTransient, registerInstance, registerHandler, registerAlias and two registrations under one key
+- **THEN** the rows show singleton, transient, instance, callback, alias with `aliasOf` and array with `count: 2`
+
+#### Scenario: Aurelia 1 without a container
+- **WHEN** the only app record has version 1 and no container
 - **THEN** `listContainers()` returns an empty array
 
 #### Scenario: Throwing container

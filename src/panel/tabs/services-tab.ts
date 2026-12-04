@@ -168,7 +168,7 @@ export class ServicesTab {
   }
 
   private syncVisibility(): void {
-    if (!this.isVisible || this.unsupported) {
+    if (!this.isVisible) {
       this.stopTimers();
       return;
     }
@@ -193,10 +193,6 @@ export class ServicesTab {
   }
 
   // Derived view state
-
-  get unsupported(): boolean {
-    return this.shell?.aureliaVersion === 1;
-  }
 
   get chips(): FilterChip[] {
     return ORIGINS.map((origin) => ({ origin, label: ORIGIN_WORDS[origin].label, short: ORIGIN_WORDS[origin].short, pressed: this.filters[origin] }));
@@ -341,7 +337,6 @@ export class ServicesTab {
   // Pulls
 
   async refresh(): Promise<void> {
-    if (this.unsupported) return;
     if (!this.loaded && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = !this.loaded), LOADING_DELAY_MS);
     await this.loadContainers();
     await this.loadRegistrations();

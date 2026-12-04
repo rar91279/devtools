@@ -14,6 +14,7 @@ import type { AppRecord } from './apps';
 import type { WalkedController } from './tree';
 import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, providedInstance } from './di';
+import { isV1ResourceName, V1_FRAMEWORK_NAMES } from './v1';
 
 type Controller = any;
 
@@ -58,7 +59,7 @@ function safeString(value: unknown): string {
 // A key without a name of its own (a plain object, an anonymous class) is named after what its resolver holds
 function resolvedName(resolver: any): string | undefined {
   const strategy = strategyOf(resolver);
-  const state = resolver?._state;
+  const state = stateOf(resolver);
   if (strategy === 0 && typeof state === 'object' && state?.constructor?.name && state.constructor !== Object) return `instance of ${state.constructor.name}`;
   if (strategy === 3 && typeof state === 'function' && state.name) return `callback ${state.name}`;
   return undefined;
@@ -75,10 +76,15 @@ export function keyName(key: any, resolver?: unknown): { name: string; keyKind: 
 }
 
 // Only Aurelia's Resolver keeps the reserved _state; its class name and other fields are minified in production builds
-const isResolver = (resolver: any): boolean => !!resolver && typeof resolver === 'object' && has(resolver, '_state');
+const isV2Resolver = (resolver: any): boolean => !!resolver && typeof resolver === 'object' && has(resolver, '_state');
+// Aurelia 1's StrategyResolver keeps public, unmangled strategy and state
+const isV1Resolver = (resolver: any): boolean => !!resolver && typeof resolver === 'object' && typeof resolver.strategy === 'number' && has(resolver, 'state');
+const isResolver = (resolver: any): boolean => isV2Resolver(resolver) || isV1Resolver(resolver);
+const stateOf = (resolver: any): unknown => (isV2Resolver(resolver) ? resolver._state : resolver?.state);
 
 function strategyOf(resolver: any): number | undefined {
   if (!isResolver(resolver)) return undefined;
+  if (!isV2Resolver(resolver)) return resolver.strategy;
   if (typeof resolver._strategy === 'number') return resolver._strategy;
   const candidates = Object.keys(resolver).filter((k) => k !== '_state' && Number.isInteger(resolver[k]) && resolver[k] >= 0 && resolver[k] <= 5);
   return candidates.length === 1 ? resolver[candidates[0]] : undefined;
@@ -87,19 +93,22 @@ function strategyOf(resolver: any): number | undefined {
 const hasCachedFactory = (resolver: any): boolean =>
   Object.keys(resolver).some((k) => k !== '_state' && typeof resolver[k]?.construct === 'function');
 
-function lifetimeOf(resolver: any): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count'> {
+// Aurelia 1 turns a resolved singleton into strategy 0, so an instance of its own key class counts as a singleton
+const isV1Singleton = (resolver: any, key: unknown): boolean => isV1Resolver(resolver) && typeof key === 'function' && resolver.state instanceof key;
+
+function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count'> {
   if (isInstanceProvider(resolver)) return { lifetime: 'instance', instantiated: providedInstance(resolver) != null };
   const strategy = strategyOf(resolver);
   const lifetime = strategy === undefined ? 'unknown' : LIFETIMES[strategy];
   switch (lifetime) {
     case 'instance':
-      return { lifetime: hasCachedFactory(resolver) ? 'singleton' : 'instance', instantiated: true };
+      return { lifetime: hasCachedFactory(resolver) || isV1Singleton(resolver, key) ? 'singleton' : 'instance', instantiated: true };
     case 'singleton':
       return { lifetime, instantiated: false };
     case 'array':
-      return { lifetime, instantiated: null, count: Array.isArray(resolver._state) ? resolver._state.length : 0 };
+      return { lifetime, instantiated: null, count: Array.isArray(stateOf(resolver)) ? (stateOf(resolver) as unknown[]).length : 0 };
     case 'alias':
-      return { lifetime, instantiated: null, aliasOf: keyName(resolver._state).name };
+      return { lifetime, instantiated: null, aliasOf: keyName(stateOf(resolver)).name };
     default:
       return { lifetime, instantiated: null };
   }
@@ -111,6 +120,7 @@ function originOf(key: unknown, name: string, resolver: any, row: Pick<ServiceRe
   if (typeof key === 'string' && key.startsWith('au:')) return 'framework';
   // Registration.* always creates a Resolver; other resolver classes (InstanceProvider, ...) come from the framework
   if (!isResolver(resolver) && !isScopedInstance(key, resolver)) return 'framework';
+  if (isV1Resolver(resolver)) return V1_FRAMEWORK_NAMES.has(name) ? 'framework' : isV1ResourceName(name) ? 'resource' : 'app';
   return FRAMEWORK_NAMES.has(name) ? 'framework' : 'app';
 }
 
@@ -123,11 +133,11 @@ const isReference = (value: unknown): value is object => (typeof value === 'obje
 function inheritOrigins(described: DescribedRegistration[]): void {
   const origins = new Map<unknown, ServiceOrigin>();
   for (const { row, resolver } of described) {
-    if (row.origin !== 'app' && isResolver(resolver) && isReference(resolver._state)) origins.set(resolver._state, row.origin);
+    if (row.origin !== 'app' && isResolver(resolver) && isReference(stateOf(resolver))) origins.set(stateOf(resolver), row.origin);
   }
   for (const { row, key, resolver } of described) {
     if (row.origin !== 'app') continue;
-    row.origin = origins.get(key) ?? (isReference(resolver._state) ? origins.get(resolver._state) : undefined) ?? 'app';
+    row.origin = origins.get(key) ?? (isReference(stateOf(resolver)) ? origins.get(stateOf(resolver)) : undefined) ?? 'app';
   }
 }
 
@@ -146,15 +156,41 @@ export function createServices(deps: ServicesDeps) {
   const ownsRegistrations = (described: DescribedRegistration[], ownKey: unknown): boolean =>
     described.some(({ row, key }) => row.origin === 'app' || (row.origin === 'resource' && key !== ownKey));
 
+  // Aurelia 1 controllers have no parent link: custom elements are found on their hosts (`el.au.controller`) and nested by the DOM
+  function collectV1(record: AppRecord, rootId: string, listed: ListedContainer[]): void {
+    const owners = new Map<Element, string>();
+    for (const el of Array.from(record.host?.querySelectorAll('*') ?? []) as any[]) {
+      const controller = el.au?.controller;
+      const own = controller?.container;
+      if (!controller?.behavior?.elementName || !own || own === record.container) continue;
+      const described = api.describeContainer(own);
+      if (!described.some(({ row }) => row.origin === 'app')) continue;
+      let owner = rootId;
+      for (let up = el.parentElement; up; up = up.parentElement) {
+        if (owners.has(up)) {
+          owner = owners.get(up)!;
+          break;
+        }
+      }
+      const id = deps.getInstanceId(controller);
+      owners.set(el, id);
+      listed.push({ info: { containerId: id, label: controller.behavior.elementName, componentId: id, parentId: owner, ownCount: countOf(described) }, controller });
+    }
+  }
+
   function collect(): ListedContainer[] {
     const listed: ListedContainer[] = [];
     deps.getAppRecords().forEach((record, index) => {
-      if (record.version !== 2) return;
+      if (!record.container) return;
       const rootId = `root:${index}`;
       listed.push({
         info: { containerId: rootId, label: index ? `Root container (app ${index + 1})` : 'Root container', componentId: null, parentId: null, ownCount: countOf(api.describeContainer(record.container)) },
         controller: null,
       });
+      if (record.version === 1) {
+        collectV1(record, rootId, listed);
+        return;
+      }
       const nearest = new Map<Controller, string>();
       const root = record.aurelia?.root?.controller;
       for (const { controller, parent } of deps.walkControllers(root ? [root] : [])) {
@@ -177,8 +213,7 @@ export function createServices(deps: ServicesDeps) {
   function resolveContainer(containerId: string): unknown {
     const root = /^root:(\d+)$/.exec(containerId);
     if (root) {
-      const record = deps.getAppRecords()[Number(root[1])];
-      return record?.version === 2 ? record.container : null;
+      return deps.getAppRecords()[Number(root[1])]?.container ?? null;
     }
     return deps.getControllerByInstanceId(containerId)?.container ?? null;
   }
@@ -197,7 +232,7 @@ export function createServices(deps: ServicesDeps) {
       const copies = new Map<string, number>();
       for (const { key, resolver } of deps.di.listRegistrations(container)) {
         const named = keyName(key, resolver);
-        const life = lifetimeOf(resolver);
+        const life = lifetimeOf(resolver, key);
         const copy = (copies.get(named.name) ?? 0) + 1;
         copies.set(named.name, copy);
         const name = copy > 1 ? `${named.name}#${copy}` : named.name;

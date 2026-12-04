@@ -1,11 +1,6 @@
 <template>
   <div class="services-tab" keydown.trigger="onKeydown($event)">
-    <div if.bind="unsupported" class="notice">
-      <p class="notice-title">Not supported in this version</p>
-      <p>The Services tab supports Aurelia 2. The component inspector still lists dependencies for Aurelia 1.</p>
-    </div>
-
-    <split-pane else storage-key="services" min-start="240" label="Resize service lists">
+    <split-pane storage-key="services" min-start="240" label="Resize service lists">
       <div au-slot="start" class="services-start">
         <div class="pane-toolbar services-toolbar">
           <div class="services-chips" role="toolbar" aria-label="Service categories" keydown.trigger="onChipKeydown($event)">

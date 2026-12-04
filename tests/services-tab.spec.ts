@@ -298,11 +298,10 @@ describe('ServicesTab view model', () => {
     expect(host.listRegistrations).not.toHaveBeenCalled();
   });
 
-  it('is unsupported on Aurelia 1 and calls nothing', async () => {
+  it('lists containers on Aurelia 1 too', async () => {
     create({ aureliaVersion: 1 });
     await start();
-    expect(tab.unsupported).toBe(true);
-    expect(host.listContainers).not.toHaveBeenCalled();
+    expect(host.listContainers).toHaveBeenCalled();
   });
 
   it('shows a container from a component lookup and announces the fallback', async () => {
@@ -463,13 +462,12 @@ describe('ServicesTab rendering', () => {
     await tearDown();
   });
 
-  it('shows "Not supported in this version" without a tree on Aurelia 1', async () => {
+  it('renders the container tree on Aurelia 1', async () => {
     const shell = makeShell({ aureliaVersion: 1 });
     const { root, host, tearDown } = await render(makeHost(), shell);
-    expect(root.textContent).toContain('Not supported in this version');
-    expect(root.querySelector('[role="tree"]')).toBeNull();
-    expect(root.querySelector('[role="toolbar"]')).toBeNull();
-    expect(host.listContainers).not.toHaveBeenCalled();
+    expect(root.textContent).not.toContain('Not supported in this version');
+    expect(root.querySelector('[role="tree"]')).not.toBeNull();
+    expect(host.listContainers).toHaveBeenCalled();
     await tearDown();
   });
 

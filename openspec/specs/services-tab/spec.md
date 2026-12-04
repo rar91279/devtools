@@ -122,7 +122,7 @@ The tab SHALL pull containers and the selected container's registrations when sh
 - **THEN** within one 2 s re-pull its marker flips and the live region says "<name> instantiated"
 
 ### Requirement: Loading, error and unsupported states
-The tab SHALL show "Loading services..." after 300 ms on first load, per-zone `role=alert` errors with a Retry that re-runs only that zone's call, and "Not supported in this version" without tree or chips when every app is Aurelia 1.
+The tab SHALL show "Loading services..." after 300 ms on first load, and per-zone `role=alert` errors with a Retry that re-runs only that zone's call. Aurelia 1 apps SHALL be shown like Aurelia 2 apps.
 
 #### Scenario: Container list error
 - **WHEN** `listContainers` returns `{ error: 'boom' }`
@@ -130,7 +130,11 @@ The tab SHALL show "Loading services..." after 300 ms on first load, per-zone `r
 
 #### Scenario: Aurelia 1
 - **WHEN** the shell's detected Aurelia version is 1
-- **THEN** the tab shows "Not supported in this version" and no `role=tree`
+- **THEN** the tab shows the container tree and reads `listContainers`
+
+#### Scenario: Aurelia 1 fixture (e2e)
+- **WHEN** the Services tab opens on the Aurelia 1 fixture
+- **THEN** the root container lists AuthService (singleton), ApiClient (transient), IAppConfig (instance), IClock (callback), ISettings (alias → IAppConfig) and IGreeter (array (2)), and the di-modes container is listed with RequestId (transient)
 
 ### Requirement: Keyboard and narrow layout
 The chips SHALL form one tab stop with Left/Right movement, the tree and list SHALL each be one tab stop with arrow, Home/End and type-ahead navigation, Enter on a row SHALL move focus into the detail, and Ctrl/Cmd+F SHALL focus the text filter. At a 380px pane width the tab SHALL have no horizontal scroll.

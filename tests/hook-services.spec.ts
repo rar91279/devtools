@@ -267,7 +267,7 @@ describe('services: lifetime and instantiation', () => {
 describe('services: containers', () => {
   const appRegs = () => container([[AuthService, resolver(1, AuthService)], [ApiClient, resolver(2, ApiClient)]]);
 
-  it('lists roots per v2 app, skipping v1 records but keeping the index', () => {
+  it('lists roots per app, skipping records without a container but keeping the index', () => {
     const { services } = setup(() => [record(appRegs()), record(null, null, 1), record(appRegs())]);
     const list = services.listContainers() as any[];
     expect(list.map((c) => [c.containerId, c.label, c.parentId, c.componentId])).toEqual([
@@ -276,7 +276,7 @@ describe('services: containers', () => {
     ]);
   });
 
-  it('returns an empty list for Aurelia 1 only', () => {
+  it('returns an empty list for an Aurelia 1 app that has no container yet', () => {
     const { services } = setup(() => [record(null, null, 1)]);
     expect(services.listContainers()).toEqual([]);
   });
@@ -411,5 +411,81 @@ describe('services: console log root', () => {
     expect(services.serviceRoot('root:0', 'ScopedCounter')).toEqual({ error: 'not-found' });
     expect(services.serviceRoot('root:0', 'Nope')).toEqual({ error: 'not-found' });
     expect(services.serviceRoot('root:9', 'AuthService')).toEqual({ error: 'not-found' });
+  });
+});
+
+describe('services: Aurelia 1', () => {
+  // aurelia-dependency-injection's StrategyResolver keeps public strategy and state; templating's per-element ProviderResolver has neither
+  const v1 = (strategy: number, state: unknown) => ({ strategy, state, get() {} });
+  const provider = () => ({ get() {} });
+  const v1Container = (entries: Array<[unknown, unknown]>, parent: any = null) => ({ _resolvers: new Map(entries), parent });
+  class SessionStore {
+    user = 'Ana';
+  }
+  class EventAggregator {}
+  class OneTimeBindingBehavior {}
+  class RequestId {}
+  class DiModes {}
+  class Counter {}
+  function createClock() {}
+
+  function v1App() {
+    const root = v1Container([
+      [AuthService, v1(1, AuthService)],
+      [SessionStore, v1(0, new SessionStore())],
+      [ApiClient, v1(2, ApiClient)],
+      ['IAppConfig', v1(0, { apiUrl: '/api' })],
+      ['IClock', v1(3, createClock)],
+      ['ISettings', v1(5, 'IAppConfig')],
+      ['IGreeter', v1(4, [v1(1, AuthService), v1(1, ApiClient)])],
+      [EventAggregator, v1(0, new EventAggregator())],
+      [OneTimeBindingBehavior, v1(0, new OneTimeBindingBehavior())],
+      ['aurelia-dom-boundary', v1(0, document.body)],
+    ]);
+    const host = document.createElement('div');
+    host.innerHTML = '<section><counter></counter><di-modes><counter></counter></di-modes></section>';
+    const [outer, modes, inner] = [...host.querySelectorAll('counter, di-modes')] as any[];
+    const modesContainer = v1Container([[DiModes, provider()], [RequestId, v1(2, RequestId)]], root);
+    outer.au = { controller: { behavior: { elementName: 'counter' }, container: v1Container([[Counter, provider()]], root) } };
+    modes.au = { controller: { behavior: { elementName: 'di-modes' }, container: modesContainer } };
+    inner.au = { controller: { behavior: { elementName: 'counter' }, container: v1Container([[Counter, provider()], [ScopedCounter, v1(0, new ScopedCounter())]], modesContainer) } };
+    return { root, host, modes, inner };
+  }
+
+  const v1Record = (app: ReturnType<typeof v1App>): AppRecord => ({ aurelia: { root: {} }, container: app.root, host: app.host, version: 1 }) as AppRecord;
+
+  it('names every v1 registration with its lifetime and origin', () => {
+    const app = v1App();
+    const { services } = setup(() => [v1Record(app)]);
+    const rows = services.listRegistrations('root:0') as any[];
+    expect(rows.map((r) => [r.name, r.lifetime, r.instantiated, r.origin, r.aliasOf ?? r.count ?? null])).toEqual([
+      ['AuthService', 'singleton', false, 'app', null],
+      ['SessionStore', 'singleton', true, 'app', null],
+      ['ApiClient', 'transient', null, 'app', null],
+      ['IAppConfig', 'instance', true, 'app', null],
+      ['IClock', 'callback', null, 'app', null],
+      ['ISettings', 'alias', null, 'app', 'IAppConfig'],
+      ['IGreeter', 'array', null, 'app', 2],
+      ['EventAggregator', 'singleton', true, 'framework', null],
+      ['OneTimeBindingBehavior', 'singleton', true, 'resource', null],
+      ['aurelia-dom-boundary', 'instance', true, 'framework', null],
+    ]);
+    expect(services.getServiceState('root:0', 'SessionStore')).toEqual([{ name: 'user', value: 'Ana', type: 'string' }]);
+  });
+
+  it('lists the root and the component containers that hold app registrations, nested by the DOM', () => {
+    const app = v1App();
+    const { services, getInstanceId } = setup(() => [v1Record(app)]);
+    const modesId = getInstanceId(app.modes.au.controller);
+    const innerId = getInstanceId(app.inner.au.controller);
+    expect((services.listContainers() as any[]).map((c) => [c.containerId, c.label, c.parentId, c.componentId, c.ownCount.app])).toEqual([
+      ['root:0', 'Root container', null, null, 7],
+      [modesId, 'di-modes', 'root:0', modesId, 1],
+      [innerId, 'counter', modesId, innerId, 1],
+    ]);
+    expect((services.listRegistrations(modesId) as any[]).map((r) => [r.name, r.lifetime, r.origin])).toEqual([
+      ['DiModes', 'unknown', 'framework'],
+      ['RequestId', 'transient', 'app'],
+    ]);
   });
 });

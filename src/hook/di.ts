@@ -1,3 +1,5 @@
+import { v1Resolvers } from './v1';
+
 // Mangling-safe DI access: production builds rename private container members,
 // so maps and keys are found by shape and by public friendlyName/name only.
 export function resolverMap(container: any): Map<unknown, any> | undefined {
@@ -28,11 +30,13 @@ export function getByName(container: any, name: string): any {
 }
 
 export function listRegistrations(container: any): Array<{ key: unknown; resolver: any }> {
-  return [...(resolverMap(container) ?? [])].map(([key, resolver]) => ({ key, resolver }));
+  return [...(resolverMap(container) ?? v1Resolvers(container) ?? [])].map(([key, resolver]) => ({ key, resolver }));
 }
 
 export function resolverInstance(resolver: any): unknown {
-  return isInstanceProvider(resolver) ? providedInstance(resolver) : resolver?._state;
+  if (isInstanceProvider(resolver)) return providedInstance(resolver);
+  // An Aurelia 1 StrategyResolver holds its instance in `state` only with strategy 0
+  return resolver && '_state' in resolver ? resolver._state : resolver?.strategy === 0 ? resolver.state : undefined;
 }
 
 export function protoOf(obj: any, ctorName: string): any {

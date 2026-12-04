@@ -448,7 +448,8 @@ layer when it is recording.
 
 ## Services tab
 
-The Services tab shows the app's dependency injection containers (Aurelia 2).
+The Services tab shows the app's dependency injection containers (Aurelia 1
+and 2).
 
 - The container tree lists each app's root container, then the containers of
   components that have their own registrations (for example through
@@ -477,6 +478,13 @@ The Services tab shows the app's dependency injection containers (Aurelia 2).
 
 Origin is a best guess. Production builds minify class names, so class keys
 show their minified names; interface keys keep their friendly name.
+
+On Aurelia 1, the tree lists the root container and the containers of custom
+elements that hold app registrations (for example through
+`NewInstance.of`), nested by the page structure. Aurelia 1 turns a singleton
+into an instance once it is resolved, so an instance of its own class key
+shows as a resolved singleton. Show container and Open in Services from the
+inspector are not available for Aurelia 1.
 
 ## Store tab
 
@@ -778,7 +786,8 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`) and Messages marks. |
 | Flash components on update | Not available for Aurelia 1. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
-| Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |
+| Services | Supported: the root container and custom-element containers with app registrations. |
+| Router, Store | "Not supported in this version". `aurelia-store` is not supported. |
 
 The Router tab also shows "Not supported in this version" for
 `@aurelia/router-direct` apps.
