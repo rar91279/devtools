@@ -60,11 +60,11 @@ A change of `au-devtools.performanceTrack` in one surface SHALL update the check
 - **THEN** the sidebar dialog shows the checkbox checked ([unit] sidebar-app)
 
 ### Requirement: Aurelia 1 note
-On an Aurelia 1 page, the help line SHALL also say "Aurelia 1: only navigation is shown.", and the setting SHALL stay usable.
+On an Aurelia 1 page, the help line SHALL also say "Aurelia 1: only navigation and messages are shown.", and the setting SHALL stay usable.
 
 #### Scenario: v1 page
 - **WHEN** the detected app is Aurelia 1 and the dialog is open
-- **THEN** the description contains "Aurelia 1: only navigation is shown." and the checkbox is enabled ([unit])
+- **THEN** the description contains "Aurelia 1: only navigation and messages are shown." and the checkbox is enabled ([unit])
 
 ### Requirement: Flag applied by the DevTools page
 `devtools.ts` SHALL apply the stored `au-devtools.performanceTrack` to the page hook after every hook install and re-install (including after navigation or reload) and whenever a `storage` event changes the key, through the same mechanism as update highlighting, whether or not the panel or sidebar is open. The flag SHALL be applied once per install regardless of how many surfaces are open, and the surfaces SHALL NOT resend it. A failure SHALL be ignored and SHALL NOT change the stored value.
@@ -193,8 +193,8 @@ The performance track and Timeline recording SHALL be separate switches. Turning
 - **WHEN** Timeline recording is on, the track is off, and the counter is clicked
 - **THEN** a Timeline row is added and no measure is emitted ([unit])
 
-### Requirement: Aurelia 1 emits navigation only
-On an Aurelia 1 page, the track SHALL emit only zero-width Router entries for `pushState`, `replaceState` and `popstate` URL changes, labelled with the new path. Other tracks are not supported in this version.
+### Requirement: Aurelia 1 emits navigation and messages only
+On an Aurelia 1 page, the track SHALL emit only zero-width Router entries for `pushState`, `replaceState` and `popstate` URL changes, labelled with the new path, and Messages marks for `aurelia-event-aggregator` publishes. Other tracks are not supported in this version.
 
 #### Scenario: v1 pushState
 - **WHEN** the setting is on in a v1 page and `history.pushState` changes the URL to `/about`

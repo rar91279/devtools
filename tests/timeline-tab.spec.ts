@@ -493,11 +493,11 @@ describe('timeline-tab detail', () => {
     await tearDown();
   });
 
-  it('disables three chips on Aurelia 1', async () => {
+  it('disables Events and Lifecycle on Aurelia 1', async () => {
     const { appHost, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
-    expect(chips(appHost).map((c) => c.getAttribute('aria-disabled'))).toEqual(['true', 'true', 'true', 'false']);
+    expect(chips(appHost).map((c) => c.getAttribute('aria-disabled'))).toEqual(['true', 'false', 'true', 'false']);
     expect(chips(appHost)[0].getAttribute('title')).toBe('Not supported in Aurelia 1');
-    expect(appHost.textContent).toContain('Aurelia 1: only Navigation is recorded.');
+    expect(appHost.textContent).toContain('Aurelia 1: only Event bus and Navigation are recorded.');
     await tearDown();
   });
 });

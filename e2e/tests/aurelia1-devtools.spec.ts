@@ -327,7 +327,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     const track = `[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.includes('Show Aurelia in the Performance panel'))?.querySelector('input')`;
     await expect.poll(() => panel.eval<boolean>(`!!${track}`)).toBe(true);
-    expect(await panel.eval<string>(`document.getElementById('performance-track-help').textContent`)).toContain('Aurelia 1: only navigation is shown.');
+    expect(await panel.eval<string>(`document.getElementById('performance-track-help').textContent`)).toContain('Aurelia 1: only navigation and messages are shown.');
     await panel.eval(`(${track}.click(), true)`);
     await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 1 });
   }

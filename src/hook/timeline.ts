@@ -4,6 +4,7 @@ import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, route
 import { viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation } from './router';
+import { eventAggregatorOf, handlerType } from './v1';
 
 type Controller = any;
 
@@ -35,6 +36,7 @@ export interface Timeline {
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
 const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
+const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation'];
 const MIN_BUFFER = 50;
 const MAX_BUFFER = 5000;
 const TARGET_MAX = 60;
@@ -62,7 +64,7 @@ const isEventBinding = (b: any): boolean => typeof b?.handleEvent === 'function'
 function subscribersOf(ea: any, channel: any): number {
   if (typeof channel === 'string') return ea.eventLookup?.[channel]?.length ?? 0;
   const handlers: any[] = Array.isArray(ea.messageHandlers) ? ea.messageHandlers : [];
-  return handlers.filter((h) => typeof h?.type === 'function' && channel instanceof h.type).length;
+  return handlers.filter((h) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).length;
 }
 
 // ViewportInstructionTree.toString() is debug text; toPath() is the readable route
@@ -287,8 +289,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const patchBus = () => {
     let found = false;
-    for (const record of v2Records()) {
-      const ea = deps.getByName(record.container, 'IEventAggregator');
+    for (const record of deps.getAppRecords()) {
+      const ea = eventAggregatorOf(record, deps.getByName);
+      if (!ea) continue;
       const proto = deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'publish');
       if (!proto) continue;
       found = true;
@@ -389,8 +392,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (flags.events) patchEvents();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
       if (flags.lifecycle && !patched.lifecycle) patched.lifecycle = patchLifecycle();
-    } else if (version === 1 && flags.nav && !patched.nav) {
-      patched.nav = patchHistory();
+    } else if (version === 1) {
+      if (flags.nav && !patched.nav) patched.nav = patchHistory();
+      if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
     }
   };
 
@@ -418,7 +422,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (cfg && typeof cfg.recording === 'boolean') next.recording = cfg.recording;
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
         if (Array.isArray(cfg?.layers)) next.layers = ALL_LAYERS.filter((layer) => cfg.layers!.includes(layer));
-        if (version === 1) next.layers = next.layers.filter((layer) => layer === 'navigation');
+        if (version === 1) next.layers = next.layers.filter((layer) => V1_LAYERS.includes(layer));
         const flags = flagsFor(next);
         ensurePatches(gateFor(flags, track.on), version);
         config = next;
@@ -467,7 +471,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       publishTap = listener;
       rec.tap = !!listener;
       try {
-        if (listener && !patched.bus && versionOf() === 2) patched.bus = patchBus();
+        if (listener && !patched.bus) patched.bus = patchBus();
       } catch {}
       Object.assign(gate, gateFor(rec, track.on));
       return patched.bus;

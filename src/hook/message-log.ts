@@ -3,6 +3,7 @@ import { previewValue, toJson } from '../shared/value-preview';
 import type { AppRecord } from './apps';
 import { methodOwner, wrapOnce } from './patch';
 import type { PublishTap } from './timeline';
+import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 
 export interface MessageLogDeps {
   getAppRecords: () => AppRecord[];
@@ -29,7 +30,7 @@ export const BOUND_REASON = 'Source unknown: bound function';
 
 const FRAME = /((?:https?|file):\/\/[^\s()]+):(\d+):(\d+)\)?\s*$/;
 const FRAMEWORK_URL = /\/(?:@aurelia|aurelia-[\w-]+|node_modules)\/|^chrome-extension:/;
-const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:');
+const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
 const errorOf = (error: unknown): HookCallError => ({ error: error instanceof Error ? error.message : String(error) });
 
 /** The first stack frame in app code: frames of the hook (eval, no URL), Aurelia packages and node_modules are skipped. */
@@ -124,7 +125,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     const isString = typeof channel === 'string';
     const handlers: unknown[] = isString
       ? (ea.eventLookup?.[channel] ?? []).slice()
-      : (Array.isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => typeof h?.type === 'function' && channel instanceof h.type).map((h: any) => h.cb);
+      : (Array.isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
     const name = isString ? channel : String((channel as any)?.constructor?.name || 'anonymous class');
     const payload = isString ? message : channel;
     const appIndex = appIndexOf(ea);
@@ -157,10 +158,9 @@ export function createMessageLog(deps: MessageLogDeps) {
 
   function ensurePatched(): void {
     deps.getAppRecords().forEach((app, index) => {
-      if (app.version !== 2) return;
       let ea: any;
       try {
-        ea = deps.getByName(app.container, 'IEventAggregator');
+        ea = eventAggregatorOf(app, deps.getByName);
       } catch {
         return;
       }

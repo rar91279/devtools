@@ -18,6 +18,7 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string }> = [
   { layer: 'lifecycle', label: 'Lifecycle', tag: 'LIFE' },
   { layer: 'navigation', label: 'Navigation', tag: 'NAV' },
 ];
+const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation'];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
 
@@ -165,8 +166,8 @@ export class TimelineTab {
       layer,
       text: counts[layer] ? `${label} ${counts[layer]}` : label,
       pressed: this.layerOn[layer],
-      disabled: this.isV1 && layer !== 'navigation',
-      title: this.isV1 && layer !== 'navigation' ? 'Not supported in Aurelia 1' : null,
+      disabled: this.isV1 && !V1_LAYERS.includes(layer),
+      title: this.isV1 && !V1_LAYERS.includes(layer) ? 'Not supported in Aurelia 1' : null,
     }));
   }
 
@@ -359,7 +360,7 @@ export class TimelineTab {
   }
 
   toggleLayer(layer: TimelineLayer): void {
-    if (this.isV1 && layer !== 'navigation') return;
+    if (this.isV1 && !V1_LAYERS.includes(layer)) return;
     this.layerOn[layer] = !this.layerOn[layer];
     void this.sendLayers();
   }

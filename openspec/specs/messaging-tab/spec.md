@@ -243,12 +243,16 @@ Each group without rows SHALL show its own line ("No channels. Nothing has calle
 - **WHEN** the listener request for `refresh` fails
 - **THEN** the detail shows an error notice with Retry and the names tree stays as it was
 
-### Requirement: Aurelia 1 notice
-On an Aurelia 1 page the tab SHALL show "Not supported in this version" with "The Messaging tab supports Aurelia 2." and SHALL make no messaging call.
+### Requirement: Aurelia 1
+On an Aurelia 1 page the tab SHALL work as on Aurelia 2. It SHALL show "Not supported in this version" with "The Messaging tab supports Aurelia 2." only when the hook answers `{ error: 'unsupported' }` (an older hook).
 
 #### Scenario: v1 app (unit)
 - **WHEN** the tab is shown for an Aurelia 1 app
-- **THEN** the notice is shown and no snapshot call is made
+- **THEN** no notice is shown and the snapshot is read
+
+#### Scenario: v1 fixture (e2e)
+- **WHEN** + is clicked on the Aurelia 1 fixture with Messages shown
+- **THEN** a `counter:changed` row appears, delivered to the named subscriber `onCounterChanged`
 
 ### Requirement: Narrow layout
 Below 720px the panes SHALL stack; below 400px tab width (container query) the chip SHALL read "Fw" with the full label kept in its accessible name, the detail summary and the message time SHALL be hidden, and the action buttons SHALL wrap. There SHALL be no horizontal scroll and no "More actions" menu.

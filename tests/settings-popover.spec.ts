@@ -288,7 +288,7 @@ describe('settings-popover performance track row', () => {
 
   it('adds the Aurelia 1 note and stays usable', async () => {
     const { appHost, tearDown } = await renderTrack({ version: 1 });
-    expect(description(appHost)).toBe(`${HELP} Aurelia 1: only navigation is shown.`);
+    expect(description(appHost)).toBe(`${HELP} Aurelia 1: only navigation and messages are shown.`);
     expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
     await tearDown();
   });

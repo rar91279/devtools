@@ -12,11 +12,18 @@ const IContainer = iface('IContainer');
 const IEventAggregator = iface('IEventAggregator');
 
 // Mirrors @aurelia/kernel's EventAggregator, including subscribeOnce going through subscribe
-function classes() {
+function classes(version: 1 | 2 = 2) {
   class Handler {
     constructor(public type: Function, public cb: Function) {}
     handle(message: unknown) {
       if (message instanceof this.type) this.cb(message);
+    }
+  }
+  // aurelia-event-aggregator's Handler
+  class V1Handler {
+    constructor(public messageType: Function, public callback: Function) {}
+    handle(message: unknown) {
+      if (message instanceof this.messageType) this.callback(message);
     }
   }
   class Ea {
@@ -33,7 +40,7 @@ function classes() {
         list = this.eventLookup[channel] ??= [];
         handler = callback;
       } else {
-        handler = new Handler(channel, callback);
+        handler = version === 1 ? new V1Handler(channel, callback) : new Handler(channel, callback);
         list = this.messageHandlers;
       }
       list.push(handler);
@@ -52,14 +59,15 @@ function classes() {
 
 const APP_STACK = 'Error\n    at Ea.subscribe (eval at x (http://localhost:4173/hook.js:1:1), <anonymous>:1:1)\n    at http://localhost:4173/node_modules/.vite/deps/aurelia.js:10:2\n    at AboutPage.attached (http://localhost:4173/src/pages/about-page.ts?t=12:10:23)\n    at http://localhost:4173/src/main.ts:3:1';
 
-function setup(stack = APP_STACK) {
-  const { Ea } = classes();
+function setup(stack = APP_STACK, version: 1 | 2 = 2) {
+  const { Ea } = classes(version);
   const ea = new Ea();
   const c: any = { parent: null };
   const map = new Map<unknown, any>([[IContainer, { $isResolver: true, _state: c }], [IEventAggregator, { $isResolver: true, _state: ea }]]);
   c.Xr = map;
   c.get = (key: unknown) => map.get(key)?._state;
-  const records: AppRecord[] = [{ aurelia: { root: { controller: null } }, container: c, host: null, version: 2 }];
+  const v1 = { _resolvers: new Map<unknown, any>([[Ea, { strategy: 0, state: ea }]]), parent: null };
+  const records: AppRecord[] = [{ aurelia: { root: { controller: null } }, container: version === 1 ? v1 : c, host: null, version }];
   let tap: ((ea: any, channel: unknown, message: unknown) => void) | null = null;
   const proto = Ea.prototype as any;
   const publish = proto.publish;
@@ -239,6 +247,23 @@ describe('message log', () => {
       { name: 'lonely', count: 0, framework: false, opaque: false, published: 1, lastT: 1002 },
     ]);
     expect(app.types).toEqual([{ name: 'CounterChanged', count: 1, published: 1, lastT: 1003 }]);
+  });
+});
+
+describe('message log on Aurelia 1', () => {
+  it('patches the v1 event aggregator and logs channel and class messages with named subscribers', () => {
+    const { ea, log, entries, records, messagingDeps } = setup(APP_STACK, 1);
+    log.configure({ recording: true });
+    ea.subscribe('counter:changed', onCounterChanged);
+    ea.subscribe(CounterChanged, onCounterChanged);
+    ea.subscribeOnce('about:ready', onCounterChanged);
+    ea.publish('counter:changed', 2);
+    ea.publish(new CounterChanged(3));
+    expect(entries().map((e) => [e.name, e.group, e.delivered.map((d) => d.label)])).toEqual([
+      ['counter:changed', 'channel', ['onCounterChanged']],
+      ['CounterChanged', 'type', ['onCounterChanged']],
+    ]);
+    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'about:ready')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10' }] });
   });
 });
 

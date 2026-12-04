@@ -101,6 +101,15 @@ function fixture() {
   return { ea, signaler, app, card, text, part, flush, vc, records: [record(c, app)] };
 }
 
+// aurelia-dependency-injection: a public `_resolvers` Map of StrategyResolver {strategy, state}; aurelia-event-aggregator Handler {messageType, callback}
+function v1Fixture() {
+  const ea = { eventLookup: { 'counter:changed': [onUserSaved], 'router:navigation:complete': [() => {}] }, messageHandlers: [{ messageType: CounterChanged, callback: onChanged }], publish() {}, subscribe() {} };
+  const signaler = { signals: { refresh: [{ sourceExpression: { toString: () => 'now' } }, {}] }, signalled: [] as string[], signal(name: string) { this.signalled.push(name); } };
+  const parent = { _resolvers: new Map<unknown, any>([[class EventAggregator {}, { strategy: 0, state: ea }]]), parent: null };
+  const child = { _resolvers: new Map<unknown, any>([[class BindingSignaler {}, { strategy: 0, state: signaler }], ['lazy', { strategy: 1, state: class {} }]]), parent };
+  return { ea, signaler, records: [record(child, null, 1)] };
+}
+
 const appOf = (result: MessagingSnapshot | { error: string }, n = 0): MessagingApp => (result as MessagingSnapshot).apps[n];
 
 describe('readMessagingSnapshot', () => {
@@ -162,8 +171,16 @@ describe('readMessagingSnapshot', () => {
     expect(app.channels).toEqual([{ name: 'a', count: 0, framework: false, opaque: false }]);
   });
 
-  it('returns unsupported for an Aurelia 1 app', () => {
-    expect(readMessagingSnapshot([record(container([]), null, 1)], deps())).toEqual({ error: 'unsupported' });
+  it('reads an Aurelia 1 event aggregator and signaler by shape from the v1 container', () => {
+    const { records } = v1Fixture();
+    const app = appOf(readMessagingSnapshot(records, deps()));
+    expect(app.version).toBe(1);
+    expect(app.channels).toEqual([
+      { name: 'counter:changed', count: 1, framework: false, opaque: false },
+      { name: 'router:navigation:complete', count: 1, framework: true, opaque: true },
+    ]);
+    expect(app.types).toEqual([{ name: 'CounterChanged', count: 1 }]);
+    expect(app.signals).toEqual([{ name: 'refresh', count: 2 }]);
   });
 });
 
@@ -226,8 +243,16 @@ describe('readMessagingListeners', () => {
     expect(readMessagingListeners(records, deps(), 0, 'signal', 'nope')).toEqual({ error: 'gone' });
   });
 
-  it('returns unsupported for an Aurelia 1 app', () => {
-    expect(readMessagingListeners([record(container([]), null, 1)], deps(), 0, 'channel', 'x')).toEqual({ error: 'unsupported' });
+  it('names Aurelia 1 type handlers and signal bindings', () => {
+    const { records } = v1Fixture();
+    expect(readMessagingListeners(records, deps(), 0, 'type', 'CounterChanged')).toEqual({ opaque: false, rows: [{ label: 'onChanged' }] });
+    expect(readMessagingListeners(records, deps(), 0, 'signal', 'refresh')).toEqual({ opaque: false, rows: [{ label: 'now', kind: 'text' }, { label: 'debounce/throttle flush', kind: 'flush' }] });
+  });
+
+  it('dispatches an Aurelia 1 signal through signal()', () => {
+    const { records, signaler } = v1Fixture();
+    expect(dispatchSignal(records, deps(), 0, 'refresh')).toEqual({ ok: true });
+    expect(signaler.signalled).toEqual(['refresh']);
   });
 });
 

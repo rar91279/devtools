@@ -451,7 +451,7 @@ export class MessagingTab {
   // Derived view state
 
   get unsupported(): boolean {
-    return this.shell?.aureliaVersion === 1 || this.unsupportedByHook;
+    return this.unsupportedByHook;
   }
 
   get apps(): MessagingApp[] {

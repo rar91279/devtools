@@ -370,7 +370,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 | Layer | Tag | What creates a row |
 | --- | --- | --- |
 | Events | EVT | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. |
-| Event bus | BUS | `EventAggregator.publish`. The title is the channel (or the message class name); detail shows the subscriber count. |
+| Event bus | BUS | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here. |
 | Lifecycle | LIFE | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
 | Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. |
 
@@ -510,7 +510,7 @@ Notes:
 ## Messaging tab
 
 The Messaging tab shows what is published on the event aggregator and who
-listens on it and on binding signals (Aurelia 2). It has two views:
+listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 **Messages** (shown first) and **Subscribers**.
 
 ### Messages
@@ -690,8 +690,8 @@ Notes:
 - A "Reload and record" misses the first app activation: it runs before the
   extension injects its hook. Interactions after the app has started are
   recorded.
-- Aurelia 1: only navigation is shown (`pushState`, `replaceState`,
-  `popstate`, as zero-width Router entries).
+- Aurelia 1: only navigation (`pushState`, `replaceState`, `popstate`, as
+  zero-width Router entries) and Messages are shown.
 - There is no keyboard shortcut.
 - If the page cannot be reached the checkbox reverts and shows "Could not reach
   the page: …".
@@ -774,10 +774,11 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Watch and Break | Not available for Aurelia 1. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
-| Timeline | Navigation layer only (`pushState`, `replaceState`, `popstate`). The other chips are disabled. |
-| Performance panel track | Router entries only (`pushState`, `replaceState`, `popstate`). |
+| Timeline | Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled. |
+| Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`) and Messages marks. |
 | Flash components on update | Not available for Aurelia 1. |
-| Router, Services, Store, Messaging | "Not supported in this version". `aurelia-store` is not supported. |
+| Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
+| Router, Services, Store | "Not supported in this version". `aurelia-store` is not supported. |
 
 The Router tab also shows "Not supported in this version" for
 `@aurelia/router-direct` apps.

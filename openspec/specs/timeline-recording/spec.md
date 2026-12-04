@@ -136,12 +136,12 @@ On v2, the `EventAggregator.publish` patch SHALL be the only source of Navigatio
 - **WHEN** `publish('au:router:navigation-start', msg)` is called while the `navigation` layer is recorded
 - **THEN** exactly one `navigation` row titled `navigation-start` is added, and the injected `emit` receives only kind `timeline`
 
-### Requirement: Aurelia 1 supports only Navigation
-On a v1 page, `configureTimeline` SHALL record only the `navigation` layer, and SHALL drop the other layers from the effective `layers` it returns.
+### Requirement: Aurelia 1 supports Event bus and Navigation
+On a v1 page, `configureTimeline` SHALL record only the `event-bus` and `navigation` layers, and SHALL drop the other layers from the effective `layers` it returns. Event bus rows come from the same `publish` patch, applied to the `aurelia-event-aggregator` instance found by shape in the v1 container; the v1 router's `router:navigation:*` publishes are Event bus rows.
 
 #### Scenario: v1 configure
 - **WHEN** `configureTimeline({ recording: true, layers: [all four], bufferSize: 500 })` is called on a v1 page
-- **THEN** the result's `layers` is `['navigation']`
+- **THEN** the result's `layers` is `['event-bus', 'navigation']`
 
 ### Requirement: Capped ring buffer
 Rows SHALL be kept in a buffer whose size is the configured `bufferSize` (default 500). When the buffer is full, the oldest rows SHALL be dropped first and counted in `dropped`. Shrinking `bufferSize` SHALL drop the oldest rows at once. Every row SHALL carry a strictly increasing `seq`.

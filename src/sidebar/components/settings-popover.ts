@@ -7,7 +7,7 @@ export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
-export const PERFORMANCE_TRACK_V1_NOTE = 'Aurelia 1: only navigation is shown.';
+export const PERFORMANCE_TRACK_V1_NOTE = 'Aurelia 1: only navigation and messages are shown.';
 export const UPDATE_HIGHLIGHT_HELP = 'Outlines a component when a binding in its template updates the DOM. (Alt+U)';
 export const UPDATE_HIGHLIGHT_V1 = 'Not available for Aurelia 1.';
 

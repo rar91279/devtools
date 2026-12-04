@@ -151,11 +151,11 @@ The list SHALL show "Press Record (Ctrl+E) to capture events, event bus messages
 - **THEN** the not-recording empty text is shown and Clear is disabled
 
 ### Requirement: Aurelia 1 partial support
-On a v1 page, the Events, Event bus and Lifecycle chips SHALL be `aria-disabled="true"`, stay focusable and have the title "Not supported in Aurelia 1". The text "Aurelia 1: only Navigation is recorded." SHALL be shown.
+On a v1 page, the Events and Lifecycle chips SHALL be `aria-disabled="true"`, stay focusable and have the title "Not supported in Aurelia 1". The text "Aurelia 1: only Event bus and Navigation are recorded." SHALL be shown.
 
 #### Scenario: v1 chips
 - **WHEN** the Timeline tab opens with a debug host reporting version 1
-- **THEN** three chips are `aria-disabled="true"` with that title, and the Navigation chip is enabled
+- **THEN** the Events and Lifecycle chips are `aria-disabled="true"` with that title, and the Event bus and Navigation chips are enabled
 
 ### Requirement: Keyboard
 While focus is inside the Timeline tab, these keys SHALL work:

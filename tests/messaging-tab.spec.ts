@@ -257,14 +257,13 @@ describe('MessagingTab rendered: tree and states', () => {
     await stop(true);
   });
 
-  it('shows the Aurelia 1 notice and makes no messaging call', async () => {
+  it('reads messaging on Aurelia 1 too', async () => {
     const shell = makeShell();
     shell.aureliaVersion = 1;
     const host = makeHost();
     const { root, stop } = await render(host, shell);
-    expect(root.textContent).toContain('Not supported in this version');
-    expect(root.textContent).toContain('The Messaging tab supports Aurelia 2.');
-    expect(host.getMessagingSnapshot).not.toHaveBeenCalled();
+    expect(root.textContent).not.toContain('Not supported in this version');
+    expect(host.getMessagingSnapshot).toHaveBeenCalled();
     await stop(true);
   });
 

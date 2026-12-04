@@ -2,6 +2,7 @@ import type { DispatchSignalResult, HookCallError, MessagingApp, MessagingChanne
 import type { AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
 import type { MessageLog } from './message-log';
+import { eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler } from './v1';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
@@ -16,8 +17,9 @@ type ListResult = { root: unknown[]; opaque: boolean } | HookCallError;
 
 const errorOf = (error: unknown): HookCallError => ({ error: error instanceof Error ? error.message : String(error) });
 const byName = (a: MessagingName, b: MessagingName) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:');
-const isOpaque = (name: string) => name.startsWith('au:router:');
+// Aurelia 1's router publishes router:navigation:*; the extension's own router tap subscribes to it, as to au:router:* on v2
+const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
+const isOpaque = (name: string) => name.startsWith('au:router:') || name.startsWith('router:navigation:');
 const typeName = (type: any): string => type?.name || 'anonymous';
 
 type Stats = Map<string, { published: number; lastT: number }>;
@@ -34,8 +36,9 @@ function withStats<T extends MessagingName>(items: T[], stats: Stats, group: 'ch
 }
 
 // Classes are renamed in production builds; only the DI interface names and public fields are stable
-const eventAggregatorOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => deps.getByName(record.container, 'IEventAggregator');
-const signalerOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => deps.getByName(record.container, 'ISignaler');
+const eventAggregatorOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => findEventAggregator(record, deps.getByName);
+const signalerOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => findSignaler(record, deps.getByName);
+const sizeOf = (list: any): number => list?.size ?? list?.length ?? 0;
 
 function part<T>(read: () => T[] | null | 'unavailable'): MessagingPart<T> {
   try {
@@ -57,7 +60,7 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps): Mess
   const stats: Stats = deps.log?.statsFor(appIndex) ?? new Map();
   return {
     appIndex,
-    version: 2,
+    version: record.version,
     channels: eaPart((instance) => {
       const lookup = instance.eventLookup;
       if (!lookup || typeof lookup !== 'object') return 'unavailable';
@@ -68,7 +71,7 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps): Mess
       const handlers = instance.messageHandlers;
       if (!Array.isArray(handlers)) return 'unavailable';
       const counts = new Map<string, number>();
-      for (const handler of handlers) counts.set(typeName(handler?.type), (counts.get(typeName(handler?.type)) ?? 0) + 1);
+      for (const handler of handlers) counts.set(typeName(handlerType(handler)), (counts.get(typeName(handlerType(handler))) ?? 0) + 1);
       const types = [...counts].map(([name, count]): MessagingName => ({ name, count }));
       return withStats(types, stats, 'type', (name) => ({ name, count: 0 })).sort(byName);
     }),
@@ -77,21 +80,14 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps): Mess
       if (!signaler) return null;
       const signals = signaler.signals;
       if (!signals || typeof signals !== 'object') return 'unavailable';
-      return Object.keys(signals).map((name) => ({ name, count: signals[name]?.size ?? 0 })).sort(byName);
+      return Object.keys(signals).map((name) => ({ name, count: sizeOf(signals[name]) })).sort(byName);
     }),
   };
 }
 
-const isV1Only = (records: AppRecord[]) => records.length > 0 && !records.some((record) => record.version === 2);
-
 export function readMessagingSnapshot(records: AppRecord[], deps: MessagingDeps): MessagingSnapshot | HookCallError {
   try {
-    if (isV1Only(records)) return { error: 'unsupported' };
-    const apps: MessagingApp[] = [];
-    records.forEach((record, appIndex) => {
-      if (record.version === 2) apps.push(readApp(record, appIndex, deps));
-    });
-    return { apps };
+    return { apps: records.map((record, appIndex) => readApp(record, appIndex, deps)) };
   } catch (error) {
     return errorOf(error);
   }
@@ -99,8 +95,7 @@ export function readMessagingSnapshot(records: AppRecord[], deps: MessagingDeps)
 
 function recordAt(records: AppRecord[], appIndex: number): AppRecord | HookCallError {
   const record = records[appIndex];
-  if (!record) return { error: 'gone' };
-  return record.version === 2 ? record : { error: 'unsupported' };
+  return record ?? { error: 'gone' };
 }
 
 /** The live subscriber list behind one name: functions for channels and types, bindings for signals. */
@@ -114,8 +109,8 @@ export function messagingList(records: AppRecord[], deps: MessagingDeps, appInde
     }
     const ea = eventAggregatorOf(record, deps);
     if (group === 'type') {
-      const handlers = ((ea?.messageHandlers ?? []) as Obj[]).filter((handler) => typeName(handler?.type) === name);
-      return handlers.length ? { root: handlers.map((handler) => handler.cb), opaque: false } : { error: 'gone' };
+      const handlers = ((ea?.messageHandlers ?? []) as Obj[]).filter((handler) => typeName(handlerType(handler)) === name);
+      return handlers.length ? { root: handlers.map(handlerCallback), opaque: false } : { error: 'gone' };
     }
     const list = ea?.eventLookup?.[name];
     if (!Array.isArray(list)) return { error: 'gone' };
@@ -133,6 +128,8 @@ function functionRow(fn: unknown, deps: MessagingDeps): MessagingListener {
 }
 
 function signalRow(binding: Obj, rootCtor: unknown, deps: MessagingDeps): MessagingListener {
+  // aurelia-binding expressions unparse themselves through toString()
+  if (binding?.sourceExpression) return { label: String(binding.sourceExpression), kind: 'text' };
   const ast = binding?.ast;
   if (!ast) return { label: 'debounce/throttle flush', kind: 'flush' };
   const kind = ast.$kind === 'ValueConverter' ? 'vc' : binding.owner?.partBindings ? 'interp' : 'text';
@@ -174,8 +171,9 @@ export function dispatchSignal(records: AppRecord[], deps: MessagingDeps, appInd
     const record = recordAt(records, appIndex);
     if ('error' in record) return record;
     const signaler = signalerOf(record, deps);
-    if (typeof signaler?.dispatchSignal !== 'function') return { error: 'No signaler in this app' };
-    signaler.dispatchSignal(String(name));
+    const dispatch = signaler?.dispatchSignal ?? signaler?.signal;
+    if (typeof dispatch !== 'function') return { error: 'No signaler in this app' };
+    dispatch.call(signaler, String(name));
     return { ok: true };
   } catch (error) {
     return errorOf(error);

@@ -57,7 +57,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
   const controllers: any[] = [root, counter];
   const ids = new Map<unknown, string>([[root, 'aui-1'], [counter, 'aui-2']]);
   const v2 = { aurelia: { root: { controller: root } }, container: { IEventAggregator: ea }, host: null, version: 2 as const };
-  const v1 = { aurelia: null, container: null, host: null, version: 1 as const };
+  const v1: any = { aurelia: null, container: null, host: null, version: 1 as const };
   const records: any[] = options.noApps ? [] : options.version === 1 ? [v1] : [v2];
   let clock = 1000;
   const history = {
@@ -150,9 +150,19 @@ describe('timeline recorder: config and buffer', () => {
     expect(timeline.configure()).toMatchObject({ recording: true });
   });
 
-  it('reduces layers to navigation on a v1 page', () => {
+  it('reduces layers to event bus and navigation on a v1 page', () => {
     const { record } = setup({ version: 1 });
-    expect(record()).toEqual({ recording: true, layers: ['navigation'], bufferSize: 500 });
+    expect(record()).toEqual({ recording: true, layers: ['event-bus', 'navigation'], bufferSize: 500 });
+  });
+
+  it('records publishes on the Aurelia 1 event aggregator found in the v1 container', () => {
+    const s = setup({ version: 1 });
+    (s.ea as any).messageHandlers = [];
+    s.v1.container = { _resolvers: new Map([[s.EventAggregator, { strategy: 0, state: s.ea }]]), parent: null } as any;
+    s.record();
+    s.ea.subscribe('counter:changed', () => {});
+    s.ea.publish('counter:changed', 1);
+    expect((s.timeline.get() as any).rows.map((r: any) => [r.layer, r.title, r.detail])).toEqual([['event-bus', 'counter:changed', { channel: 'counter:changed', subscribers: 1 }]]);
   });
 
   it('returns { error } on an internal throw and keeps the recording state', () => {

@@ -152,12 +152,12 @@ Every messaging hook call SHALL return a typed `{ error }` instead of throwing, 
 - **WHEN** listeners are requested for a name that no longer exists
 - **THEN** the call returns `{ error: 'gone' }` and does not throw
 
-### Requirement: Aurelia 1 not supported
-On an Aurelia 1 app the messaging calls SHALL return `{ error: 'unsupported' }` without touching the v1 container.
+### Requirement: Aurelia 1
+On an Aurelia 1 app the hook SHALL find the `aurelia-event-aggregator` instance and the `BindingSignaler` by shape among the instances held by the v1 container chain (`_resolvers` resolvers with `strategy` 0): an event aggregator has `publish`, `subscribe`, `eventLookup` and an array `messageHandlers`; a signaler has `signal` and `signals`. Class subscriptions SHALL be read from v1 `Handler` objects (`messageType`, `callback`). v1 signal lists are arrays of bindings, labelled with the binding's `sourceExpression`; Dispatch SHALL call `signal(name)`. The same publish and subscribe patches as on v2 SHALL feed the message log. `router:navigation:*` channels SHALL count as framework and opaque, like `au:router:*`.
 
-#### Scenario: v1 page
-- **WHEN** the snapshot is read for an Aurelia 1 app
-- **THEN** the result for that app is `{ error: 'unsupported' }`
+#### Scenario: v1 page (unit)
+- **WHEN** the snapshot is read for an Aurelia 1 app whose container holds an event aggregator and a signaler
+- **THEN** the app has `version: 1` with its channels, class types and signals and their counts
 
 ### Requirement: Dispatch a signal
 The hook SHALL dispatch a named signal on the app's signaler on request and report `{ ok: true }`, or `{ error }` when there is no signaler.
