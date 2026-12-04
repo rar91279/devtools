@@ -299,7 +299,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await expect(row(page, 'aui-u1')).toHaveAttribute('aria-selected', 'true');
     await search(page).press('Shift+Enter');
     await expect(row(page, 'aui-u2')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('panel-app [role=status]')).toHaveText('Match 2 of 2: user-card');
+    await expect(page.locator('panel-app > [role=status]')).toHaveText('Match 2 of 2: user-card');
     await page.getByRole('button', { name: 'Previous match' }).click();
     await expect(row(page, 'aui-u1')).toHaveAttribute('aria-selected', 'true');
 
@@ -361,7 +361,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await setTree(page, fixtureApps());
 
     await setTree(page, fixtureApps({ users: 3 }));
-    await expect(page.locator('panel-app [role=status]')).toHaveText('Tree updated, 12 components.');
+    await expect(page.locator('panel-app > [role=status]')).toHaveText('Tree updated, 12 components.');
 
     await row(page, 'aui-7').click();
     await expect(page.locator('inspector-view .property-value.editable')).not.toHaveCount(0);
