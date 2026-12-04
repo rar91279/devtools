@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Store tab of the Aurelia DevTools panel shows `@aurelia/state` stores: a store picker, the action log, the state after any action as an expandable tree, and time-travel controls (Jump to state, Reset).
+The Store tab of the Aurelia DevTools panel shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` store (Aurelia 1): a store picker, the action log, the state after any action as an expandable tree, and time-travel controls (Jump to state, Reset).
 
 ## Requirements
 
@@ -133,15 +133,19 @@ When the snapshot reports `timeTravel: false`, Jump to state and Reset SHALL be 
 - **THEN** "Reset" is disabled, no row can be jumped to, and the note is shown
 
 ### Requirement: Empty states
-The tab SHALL show "No store found" with one line of help when the snapshot has `status: 'none'` on an Aurelia 2 page, "Not supported in this version" on Aurelia v1, and "No actions yet. Dispatch an action in the page." below `@init` when the store has no actions.
+The tab SHALL show "No store found" with one line of help when the snapshot has `status: 'none'`; the help names `@aurelia/state` on Aurelia 2 and `aurelia-store` on Aurelia 1. It SHALL show "No actions yet. Dispatch an action in the page." below `@init` when the store has no actions.
 
 #### Scenario: No store
 - **WHEN** the snapshot has `status: 'none'` and the app is Aurelia 2
 - **THEN** the tab shows "No store found" and no split pane
 
-#### Scenario: Aurelia v1
-- **WHEN** the detected version is 1
-- **THEN** the tab shows "Not supported in this version"
+#### Scenario: Aurelia v1 with aurelia-store
+- **WHEN** the detected version is 1 and the app registers `aurelia-store`
+- **THEN** the tab shows the `default` store, its state and its action log like on Aurelia 2, and Jump to state changes the page
+
+#### Scenario: Aurelia v1 without aurelia-store
+- **WHEN** the detected version is 1 and the snapshot has `status: 'none'`
+- **THEN** the tab shows "No store found" with help that names `aurelia-store`
 
 #### Scenario: No actions yet
 - **WHEN** the snapshot has only `@init`

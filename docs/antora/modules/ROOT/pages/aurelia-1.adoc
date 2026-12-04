@@ -42,7 +42,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled. An in-app redirect is not marked in the Timeline (Router History marks it).
 
 |Performance panel track
-|Router entries (`pushState`, `replaceState`, `popstate`) and Messages marks.
+|Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches.
 
 |Flash components on update
 |Not available.
@@ -57,11 +57,10 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Supported: routes, the current route, Navigate and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. See xref:router.adoc#_aurelia_1[Router].
 
 |Store
-|"Not supported in this version". `aurelia-store` is not supported.
+|Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state / Reset. See xref:store.adoc#_aurelia_1[Store].
 |===
 
 == Not supported yet
 
-* `aurelia-store`.
 * Route hooks and Open in Sources in the Router tab.
 * Show container and Open in Services from the inspector.

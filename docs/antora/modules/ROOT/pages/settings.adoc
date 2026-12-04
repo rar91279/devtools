@@ -89,7 +89,7 @@ Expand the *Aurelia* group.
 
 |Store
 |The action type, e.g. `increment`
-|The `@aurelia/state` dispatch, until it returns or settles.
+|The `@aurelia/state` or `aurelia-store` dispatch, until it returns or settles.
 
 |Messages
 |The event-aggregator channel or message class

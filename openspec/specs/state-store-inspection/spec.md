@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Lets the extension read `@aurelia/state` stores in the inspected page: which stores exist, every dispatched action with its resulting state, and time travel back to any recorded state, without breaking a real Redux DevTools extension on the same page.
+Lets the extension read `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` store (Aurelia 1) in the inspected page: which stores exist, every dispatched action with its resulting state, and time travel back to any recorded state, without breaking a real Redux DevTools extension on the same page.
 
 ## Requirements
 
 ### Requirement: Store discovery
-The hook SHALL list every `@aurelia/state` store registered in each started Aurelia 2 app, by store name, with `source: 'state'`. Discovery SHALL work on production (mangled) builds and SHALL NOT read mangled private members.
+The hook SHALL list every `@aurelia/state` store registered in each started Aurelia 2 app, by store name, with `source: 'state'`, and the `aurelia-store` `Store` instance registered in an Aurelia 1 app container as `default` with `source: 'store-v1'`. Discovery SHALL work on production (mangled) builds and SHALL NOT read mangled private members.
 
 #### Scenario: Default store on the fixture
 - **WHEN** the production fixture with one `@aurelia/state` store is loaded and the hook is injected
@@ -21,8 +21,12 @@ The hook SHALL list every `@aurelia/state` store registered in each started Aure
 - **WHEN** the page runs Aurelia 2 without `@aurelia/state`
 - **THEN** `getStoreSnapshot()` returns `status: 'none'`, an empty `stores` list and no error
 
-#### Scenario: Aurelia v1 page
-- **WHEN** the page runs Aurelia v1
+#### Scenario: aurelia-store on Aurelia v1
+- **WHEN** the Aurelia 1 fixture with the `aurelia-store` plugin is loaded and the hook is injected
+- **THEN** `getStoreSnapshot()` returns `status: 'ok'` and `stores` is `[{ name: 'default', source: 'store-v1' }]`, and a dispatched registered action is logged as `{ name, params }` with the resulting state
+
+#### Scenario: Aurelia v1 page without aurelia-store
+- **WHEN** the page runs Aurelia v1 without `aurelia-store`
 - **THEN** `getStoreSnapshot()` returns `status: 'none'`
 
 ### Requirement: Snapshot of the selected store
@@ -116,6 +120,10 @@ When it attaches to a store and the pre-hook shim is present (pre-hook Redux sta
 #### Scenario: Plain app without Redux DevTools
 - **WHEN** the fixture store never connected to DevTools on its own and the hook is injected
 - **THEN** `timeTravel` is `true` and `storeJumpTo` changes the page
+
+#### Scenario: aurelia-store connects itself
+- **WHEN** an `aurelia-store` store was created after the pre-hook installed the shim
+- **THEN** the hook opens no connection of its own and uses the connection the store made in its constructor (matched by its `initialState`), so `storeJumpTo` and `storeReset` change the page; a store created without the shim has `timeTravel: false`
 
 #### Scenario: No pre-hook, real extension present
 - **WHEN** the pre-hook did not run and a fake real `__REDUX_DEVTOOLS_EXTENSION__` is on the page when the hook attaches

@@ -113,7 +113,7 @@ Acceptance:
 | Binding-update tracing ("why did this re-render") | Deferred | It patches hot paths (`PropertyBinding.updateTarget`) and needs a profiler-grade overhead budget. |
 | i18n / validation / dialog custom inspector tabs | Deferred | Medium feasibility, small audience. Better delivered through the plugin API than built in. |
 | Plugin API v2 (timeline layers, custom inspector sections, `AppTask` package) | Deferred | The existing `aurelia-devtools-panel-*` bridge works. The new surfaces must settle first. |
-| Store tab for store-v1 / aurelia-store v1 | Deferred | The shim makes it cheap, but the v1 sources were not verified, so it comes after `@aurelia/state` ships. |
+| Store tab for store-v1 / aurelia-store v1 | Done | Shipped in deferred round 2 (`7aeb5c8`): action log, state and time travel through the Redux DevTools shim. |
 | Aurelia v1 parity for new tabs (Router/Store/Timeline) | Deferred | The v1 notes come from memory and were not verified. v1 keeps today's tree and inspector. New tabs show "Not supported in this version". |
 | `router-direct` support in the Router tab | Deferred | Medium feasibility, a less structured config, and declining use. |
 | Tree virtualisation (>500 rows) | Deferred | It is needed for large apps but is not a blocker. Roving tabindex and in-place filter come first. It will be tracked as a follow-up in `controller-component-tree`. |
@@ -238,6 +238,6 @@ Ordered by user value. Groups run one after the other; each is about a day.
 
 ### Ask user
 
-- **`aurelia-store` for Aurelia 1.** New fact: `aurelia-store` connects to `window.__REDUX_DEVTOOLS_EXTENSION__` unless `devToolsOptions.disable` is set, so the prehook's Redux shim probably captures its actions already; the Store tab would need the v1 gate lifted and the jump/dispatch path checked (M). Testing needs `aurelia-store` and `rxjs` in `e2e/fixtures/aurelia1-app/package.json` (fixture only). Question: "May we add aurelia-store and rxjs to the Aurelia 1 fixture so the Store tab can support aurelia-store?" If yes, it becomes group 5.
+- **`aurelia-store` for Aurelia 1.** Done: the user approved `aurelia-store` and `rxjs` in the Aurelia 1 fixture. The hook finds the v1 `Store` in the app container, logs actions with an after middleware and time travels through the connection the store makes to the Redux DevTools shim (`7aeb5c8`).
 - **Larger "later" items** stay later unless the user names one: tree virtualisation with `hide-synthetic-rows`, `profiler-tab`, Plugin API v2 with i18n/validation/dialog sections, `iframe-apps`, child-container event aggregators, open-in-editor (source-navigation phase 2), the SVG reactivity graph, Watch on nested paths and getters, live Map/Set updates, `services-resolution-path`, `definition-metadata`, `about-menu`, the tree row following the picker pointer. Question: "Do you want any of these in this round?"
 - **Manual QA pass** through every "Manual check" in `backlog.md` needs a person in real Chrome; not a developer group.

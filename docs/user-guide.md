@@ -527,7 +527,8 @@ inspector are not available for Aurelia 1.
 
 ## Store tab
 
-The Store tab shows `@aurelia/state` stores (Aurelia 2).
+The Store tab shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store`
+store (Aurelia 1).
 
 - Pick a store when the app has more than one.
 - The action log lists every action dispatched since DevTools attached, with
@@ -552,7 +553,12 @@ Notes:
   unavailable on this page". Reload the page to enable it.
 - The log keeps as many actions as the Timeline buffer size.
 - A Redux DevTools extension on the same page keeps working.
-- An app without `@aurelia/state` shows "No store found".
+- An app without `@aurelia/state` (or `aurelia-store` on Aurelia 1) shows "No
+  store found".
+- On Aurelia 1 the actions are the registered action names, with their
+  arguments as `params`; a pipe of actions is one row named `a->b`. Time travel uses the connection `aurelia-store` makes
+  to the Redux DevTools global, so it is off when the store sets
+  `devToolsOptions: { disable: true }`.
 
 ## Messaging tab
 
@@ -731,7 +737,7 @@ so you can see what your app did and what it cost.
 | Events | `click → increment()` (event and handler) | From the handler call to its return. |
 | Components | `counter activate`, `counter deactivate` | Until the returned promise settles, so children nest under parents. Custom elements only. |
 | Router | The target path, `/users ✕` when it failed or was cancelled | From navigation start to end, cancel or error. |
-| Store | The action type, e.g. `increment` | The `@aurelia/state` dispatch, until it returns or settles. |
+| Store | The action type, e.g. `increment` | The `@aurelia/state` or `aurelia-store` dispatch, until it returns or settles. |
 | Messages | The event-aggregator channel or message class | A zero-width mark at publish. |
 
 Select an entry to see its properties (component, id, handler, path, store,
@@ -835,12 +841,12 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled. An in-app redirect is not marked in the Timeline (Router History marks it). |
-| Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`) and Messages marks. |
+| Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
 | Router | Supported: routes, the current route, Navigate and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
-| Store | "Not supported in this version". `aurelia-store` is not supported. |
+| Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state / Reset. See [Store tab](#store-tab). |
 
 The Router tab also shows "Not supported in this version" for
 `@aurelia/router-direct` apps.

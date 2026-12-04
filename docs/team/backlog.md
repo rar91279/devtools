@@ -320,8 +320,8 @@ Deferred from [feedback-round-3.md](feedback-round-3.md).
   deferred round 2, group 2.
 - **Containerless components in the Aurelia 1 tree** (F15). Scheduled:
   deferred round 2, group 3.
-- **`aurelia-store` (store-v1) in the Store tab** (F15). Ask user: needs
-  `aurelia-store` and `rxjs` in the Aurelia 1 fixture; see deferred round 2.
+- **`aurelia-store` (store-v1) in the Store tab** (F15). Done: state, action
+  log and time travel on Aurelia 1 (`7aeb5c8`).
 - **Minified names in the inspector's Available services**. Scheduled:
   deferred round 2, group 2.
 - **Owning component of a message subscription** (F6). Reason: no runtime link

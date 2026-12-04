@@ -1,7 +1,7 @@
 = Store
-:description: Action log and time travel for @aurelia/state.
+:description: Action log and time travel for @aurelia/state and aurelia-store.
 
-The Store tab shows `@aurelia/state` stores (Aurelia 2).
+The Store tab shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` store (Aurelia 1).
 
 .Action log with the state after `addItem`
 image::store.png[Store tab: action log with increment, addItem, increment and @init, newest on top; the state after #2 addItem on the right]
@@ -26,5 +26,12 @@ On a page where it did not run (for example a tab opened before the extension wa
 Reload the page to enable it.
 * The log keeps as many actions as the Timeline buffer size.
 * A Redux DevTools extension on the same page keeps working.
-* An app without `@aurelia/state` shows "No store found".
-* `aurelia-store` (Aurelia 1) is not supported.
+* An app without `@aurelia/state` (or `aurelia-store` on Aurelia 1) shows "No store found".
+
+== Aurelia 1
+
+The tab reads the `aurelia-store` `Store` registered by the plugin and shows it as `default`.
+
+* Actions are the registered action names; their arguments are in the payload as `params`.
+A pipe of actions shows as one row named `a->b`.
+* Time travel uses the connection `aurelia-store` makes to the Redux DevTools global, so it needs the extension's early page hook and is off when the store sets `devToolsOptions: { disable: true }`.
