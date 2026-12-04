@@ -34,6 +34,8 @@ export interface Timeline {
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
   recordError(entry: ErrorEntry): void;
+  /** An Aurelia 2 controller seen before its app is listed, so recording from startup can patch before the first activate. */
+  onController(controller: Controller): void;
 }
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
@@ -242,6 +244,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const msg: any = message ?? {};
       if (track.on) spanNavigation(kind, msg);
       if (!rec.nav) return;
+      pageLoadPushed = true;
       const detail: Record<string, string | number | null> = {};
       if (msg.instructions != null) detail.instructions = String(msg.instructions);
       if (msg.trigger != null) detail.trigger = String(msg.trigger);
@@ -296,25 +299,22 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
   };
 
-  const patchBus = () => {
-    let found = false;
-    for (const record of deps.getAppRecords()) {
-      const ea = eventAggregatorOf(record, deps.getByName);
-      if (!ea) continue;
-      const proto = deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'publish');
-      if (!proto) continue;
-      found = true;
-      wrapOnce(proto, 'publish', (orig) => function (this: any, channel: any, message: unknown) {
-        if (!gate.busOrNav) return orig.apply(this, arguments as any);
-        try {
-          publishTap?.(this, channel, message);
-        } catch {}
-        recordPublish(this, channel, message);
-        return orig.apply(this, arguments as any);
-      });
-    }
-    return found;
+  const patchBusOf = (record: Pick<AppRecord, 'container' | 'version'>): boolean => {
+    const ea = eventAggregatorOf(record as AppRecord, deps.getByName);
+    const proto = ea && (deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'publish'));
+    if (!proto) return false;
+    wrapOnce(proto, 'publish', (orig) => function (this: any, channel: any, message: unknown) {
+      if (!gate.busOrNav) return orig.apply(this, arguments as any);
+      try {
+        publishTap?.(this, channel, message);
+      } catch {}
+      recordPublish(this, channel, message);
+      return orig.apply(this, arguments as any);
+    });
+    return true;
   };
+
+  const patchBus = () => deps.getAppRecords().map(patchBusOf).some(Boolean);
 
   const parentName = (controller: Controller): string => {
     let parent = controller.parent;
@@ -363,17 +363,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     });
   }
 
-  const patchLifecycle = () => {
-    for (const record of v2Records()) {
-      const root = record.aurelia.root.controller;
-      const proto = deps.protoOf(root, 'Controller') ?? methodOwner(root, 'activate');
-      if (!proto) continue;
-      wrapOnce(proto, 'activate', lifecycleWrapper('activate'));
-      wrapOnce(proto, 'deactivate', lifecycleWrapper('deactivate'));
-      return true;
-    }
-    return false;
+  const patchLifecycleOf = (controller: Controller): boolean => {
+    const proto = deps.protoOf(controller, 'Controller') ?? methodOwner(controller, 'activate');
+    if (!proto) return false;
+    wrapOnce(proto, 'activate', lifecycleWrapper('activate'));
+    wrapOnce(proto, 'deactivate', lifecycleWrapper('deactivate'));
+    return true;
   };
+
+  const patchLifecycle = () => v2Records().some((record) => patchLifecycleOf(record.aurelia.root.controller));
 
   const patchHistory = () => {
     const win = deps.win ?? globalThis.window;
@@ -497,6 +495,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.stack) row.stack = entry.stack;
       if (entry.site) row.site = entry.site;
       push(row);
+    },
+    onController(controller) {
+      try {
+        if ((gate.lifecycle || deps.onError) && !patched.lifecycle) patched.lifecycle = patchLifecycleOf(controller);
+        if (gate.busOrNav && !patched.bus) patched.bus = patchBusOf({ container: controller.container, version: 2 });
+      } catch {}
     },
     tapPublish(listener) {
       publishTap = listener;

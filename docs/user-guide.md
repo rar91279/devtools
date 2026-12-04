@@ -381,6 +381,10 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   you switch tabs or close the panel; when you come back, the missed rows are
   loaded. When the page reloads or you type a URL, recording continues on the
   new page and the earlier rows stay.
+- **Reload and record** (Ctrl/Cmd+Shift+E) clears the list and reloads the
+  page with recording already on, for the layers that are on. The app's first
+  activations, its first navigation and its startup messages are recorded,
+  and the Store log starts when the app starts.
 - **Clear** (Ctrl+L) empties the list. Recording state does not change.
 - **Layers** choose what is captured and shown. Each chip shows its row
   count. Keys 1 to 5 toggle them while the list has focus. The choice is
@@ -415,7 +419,8 @@ Keyboard: Up, Down, Home, End, PageUp and PageDown move through rows, Enter
 moves focus to the detail and Escape comes back, Ctrl/Cmd+C copies the row as
 one tab-separated line, and Escape in the filter clears it.
 
-Events that happened before you pressed Record are not shown.
+Events that happened before you pressed Record are not shown; use **Reload
+and record** to record from the start.
 
 ### Errors
 
@@ -589,7 +594,8 @@ Notes:
   DevTools: class instances, Maps and other non-JSON values come back as plain
   data. Import needs time travel, so it is off when time travel is.
 - Actions dispatched before DevTools attached are not recorded. The log then
-  starts with an `@attached` row holding the state at that moment.
+  starts with an `@attached` row holding the state at that moment. To record
+  them, reload the page or use **Reload and record** in the Timeline.
 - Time travel needs the extension's early page hook. On a page where it did
   not run (for example a tab opened before the extension was installed), the
   log still works but Jump and Reset are disabled and the tab says "Time travel
@@ -822,6 +828,7 @@ Notes:
 | W / B | Focused property row | Toggle Watch / Break on change |
 | Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, inspector | Focus the search or filter (inside the inspector: Filter properties) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
+| Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
 | Ctrl+L | Timeline | Clear |
 | 1 to 5 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
@@ -915,7 +922,8 @@ The Router tab also shows "Not supported in this version" for
 - The Messaging tab reads only the root container's event aggregator and
   shows router channels as a count only. Subscribe sites, and the callback
   inside a `subscribeOnce`, are known only for subscriptions made after
-  DevTools attached, which is after the app started.
+  DevTools attached, which is after the app started; reload the page or use
+  **Reload and record** in the Timeline.
 - The hook still accepts the `aurelia-devtools-panel-data` events described in
   older docs, but the panel does not show custom panels.
 

@@ -546,6 +546,9 @@ export interface ErrorEntry {
   componentId?: string; componentName?: string;
 }
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
+/** Set by "Reload and record" before the hook installs on the reloaded page. */
+export const RECORD_ON_START_KEY = '__AURELIA_DEVTOOLS_RECORD_ON_START__' as const;
+export type RecordOnStart = Pick<TimelineConfig, 'layers' | 'bufferSize'>;
 export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig }
 
 // performance-track

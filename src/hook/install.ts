@@ -8,7 +8,8 @@ import { createTimeline } from './timeline';
 import { createErrorLog } from './errors';
 import { bindingAst, bindingTarget, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
-import type { ContentToPageMessage, MessagingGroup, RouteSourceTarget } from '../shared/types';
+import { RECORD_ON_START_KEY, type ContentToPageMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
+import { trapFirstController } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
@@ -243,6 +244,19 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   document.addEventListener('au-started', applyPerformanceTrack, true);
   document.addEventListener('aurelia-composed', applyPerformanceTrack, true);
   document.addEventListener('au-started', () => updates.onTreeChanged(), true);
+  const armed: RecordOnStart | undefined = (window as any)[RECORD_ON_START_KEY];
+  if (armed) {
+    delete (window as any)[RECORD_ON_START_KEY];
+    timeline.configure({ recording: true, layers: armed.layers, bufferSize: armed.bufferSize });
+    messageLog.configure({ recording: true });
+    const untrap = trapFirstController(window, (controller) => timeline.onController(controller));
+    for (const type of ['au-started', 'aurelia-composed']) {
+      document.addEventListener(type, () => {
+        untrap();
+        stores.attachAll();
+      }, true);
+    }
+  }
   window.addEventListener('message', (event: MessageEvent) => {
     const data = event.data as Partial<ContentToPageMessage> | null;
     if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;

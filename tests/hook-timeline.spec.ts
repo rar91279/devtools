@@ -922,3 +922,26 @@ describe('timeline recorder: errors layer', () => {
     expect(s.rows()[0]).toMatchObject({ layer: 'errors', title: 'thrown', detail: { error: 'thrown', source: 'error' } });
   });
 });
+
+describe('timeline recorder: record from startup', () => {
+  it('patches lifecycle and the event bus from the first controller, before the app is listed', () => {
+    const s = setup({ noApps: true });
+    s.record();
+    (s.root as any).container = { IEventAggregator: s.ea };
+    s.timeline.onController(s.root);
+    s.root.activate();
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: 'home', trigger: 'api' });
+    expect(s.rows().map((r) => [r.layer, r.title])).toEqual([['lifecycle', 'activate'], ['navigation', 'navigation-start']]);
+  });
+
+  it('does not add the page load row after the first navigation was recorded', () => {
+    let load: PageLoad | undefined;
+    const s = setup();
+    s.deps.pageLoad = () => load;
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: 'home' });
+    load = { requestedUrl: 'http://x/', finalUrl: 'http://x/', t: 7 };
+    s.timeline.onTreeChanged();
+    expect(s.rows().map((r) => r.title)).toEqual(['navigation-end']);
+  });
+});

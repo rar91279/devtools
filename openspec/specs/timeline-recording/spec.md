@@ -122,7 +122,7 @@ While the `navigation` layer is recorded, v2 SHALL add a row for each `au:router
 - **THEN** a navigation row with `title: 'pushState'` and `detail` `{ from, to }` is added
 
 ### Requirement: Page load row
-When the `navigation` layer first records in a hook, and as soon as the pre-hook's `pageLoad` exists after that (the app may start later), the recorder SHALL add one navigation row for the page load, with `t` from `pageLoad`. The title SHALL be `page load <path>`, or `page load <requested> → <path>` when the requested path differs; paths keep query and hash. The `detail` SHALL hold `instructions`, `trigger: 'page load'` and, after a redirect, `redirectedFrom`. It SHALL be added at most once per hook, on Aurelia 1 and 2. The Timeline tab SHALL, after the inspected page navigates while it records, resume recording on the new page's hook (retrying every 500 ms, up to 20 times) and accept its rows although their `seq` starts again at 1; earlier rows stay.
+When the `navigation` layer first records in a hook, and as soon as the pre-hook's `pageLoad` exists after that (the app may start later), the recorder SHALL add one navigation row for the page load, with `t` from `pageLoad`. The title SHALL be `page load <path>`, or `page load <requested> → <path>` when the requested path differs; paths keep query and hash. The `detail` SHALL hold `instructions`, `trigger: 'page load'` and, after a redirect, `redirectedFrom`. It SHALL be added at most once per hook, on Aurelia 1 and 2, and not at all when the hook already recorded a router navigation row (recording from startup). The Timeline tab SHALL, after the inspected page navigates while it records, resume recording on the new page's hook (retrying every 500 ms, up to 20 times) and accept its rows although their `seq` starts again at 1; earlier rows stay.
 
 #### Scenario: Typed URL with a redirect while recording
 - **GIVEN** the Timeline is recording the Navigation layer
@@ -183,6 +183,22 @@ When streaming is on, each new row SHALL be emitted as a `HookEvent` of kind `ti
 - **GIVEN** `setStreaming(true)` and recording on
 - **WHEN** a row is recorded
 - **THEN** the next stream batch contains a `timeline` event whose payload is that row
+
+### Requirement: Record from startup
+When `window.__AURELIA_DEVTOOLS_RECORD_ON_START__` holds `{ layers, bufferSize }` at install, the hook SHALL delete it and start recording those layers with that buffer size, and start message recording. On Aurelia 2 it SHALL catch the first custom-element controller through temporary `$au` and `$aurelia` setters on `Node.prototype` (Aurelia sets both before the first `activate`) and patch `activate`/`deactivate` and the root event aggregator's `publish` from it, then remove both setters; it SHALL also remove them on `au-started` or `aurelia-composed`, and attach the stores then. Without the flag nothing is trapped. Running the hook source twice SHALL install once. The debug host's `reloadAndRecord(config)` SHALL call `inspectedWindow.reload({ injectedScript })` with, in the top frame only, the flag, the pre-hook source and the hook source, and SHALL not reload when either source cannot be read. The pre-hook copy returns at once when the pre-hook content script already ran.
+
+#### Scenario: Armed install (unit)
+- **GIVEN** the flag `{ layers: ['lifecycle', 'errors'], bufferSize: 800 }`
+- **WHEN** the hook installs
+- **THEN** `getTimeline().config` is `{ recording: true, layers: ['lifecycle', 'errors'], bufferSize: 800 }`, the message log records and the flag is gone
+
+#### Scenario: First activate of an app that starts after install (unit)
+- **WHEN** an armed hook is installed, then a host gets `$au`, its ref gets the root controller, the host gets `$aurelia` and the controller activates
+- **THEN** the Timeline has a Lifecycle `activate` row for the root
+
+#### Scenario: Reload and record (CDP e2e)
+- **WHEN** Reload and record is used on the v2 fixture at `/users/2`
+- **THEN** without pressing Record the Timeline shows `activate` of `app` before the first `navigation-start` and `navigation-end` rows, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row
 
 ### Requirement: Early pre-hook events are not replayed
 The timeline SHALL contain only rows recorded after Record was pressed, plus the page load row. Events held in the pre-hook buffer SHALL NOT be added to the timeline.

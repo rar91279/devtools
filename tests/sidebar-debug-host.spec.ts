@@ -137,6 +137,40 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('reloadAndRecord', () => {
+    it('reloads with the pre-hook and hook sources behind the record flag, top frame only', async () => {
+      const reload = mock();
+      const chromeAny = (global as any).chrome;
+      chromeAny.devtools.inspectedWindow.reload = reload;
+      chromeAny.runtime.getURL = (path: string) => `ext://${path}`;
+      const fetchMock = mock((url: string) => Promise.resolve({ ok: true, text: () => Promise.resolve(url.endsWith('prehook.js') ? 'PRE();' : 'HOOK();') }));
+      const realFetch = globalThis.fetch;
+      (globalThis as any).fetch = fetchMock;
+      try {
+        await expect(host.reloadAndRecord({ layers: ['lifecycle'], bufferSize: 500 })).resolves.toBe(true);
+      } finally {
+        (globalThis as any).fetch = realFetch;
+      }
+      const script: string = reload.mock.calls[0][0].injectedScript;
+      expect(script).toBe('if (window === window.top) {\nwindow.__AURELIA_DEVTOOLS_RECORD_ON_START__ = {"layers":["lifecycle"],"bufferSize":500};\nPRE();;\nHOOK();;\n}');
+    });
+
+    it('does not reload when the hook source cannot be read', async () => {
+      const reload = mock();
+      const chromeAny = (global as any).chrome;
+      chromeAny.devtools.inspectedWindow.reload = reload;
+      chromeAny.runtime.getURL = (path: string) => `ext://${path}`;
+      const realFetch = globalThis.fetch;
+      (globalThis as any).fetch = () => Promise.reject(new Error('offline'));
+      try {
+        await expect(host.reloadAndRecord({ layers: [], bufferSize: 500 })).resolves.toBe(false);
+      } finally {
+        (globalThis as any).fetch = realFetch;
+      }
+      expect(reload).not.toHaveBeenCalled();
+    });
+  });
+
   describe('updateValues', () => {
     it('calls inspectedWindow.eval with correct arguments', () => {
       const componentInfo = { name: 'test', key: 'test-key' };

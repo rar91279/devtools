@@ -305,3 +305,54 @@ describe('errors on the hook', () => {
     expect(hook.getErrors().map((e: any) => [e.source, e.message])).toEqual([['error', 'thrown in a handler']]);
   });
 });
+
+describe('record from startup', () => {
+  afterEach(() => {
+    delete w.__AURELIA_DEVTOOLS_RECORD_ON_START__;
+    for (const key of ['$au', '$aurelia']) delete (Node.prototype as any)[key];
+  });
+
+  it('starts the timeline and the message log on install when armed, and clears the flag', async () => {
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
+    w.__AURELIA_DEVTOOLS_RECORD_ON_START__ = { layers: ['lifecycle', 'errors'], bufferSize: 800 };
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    expect(hook.getTimeline().config).toEqual({ recording: true, layers: ['lifecycle', 'errors'], bufferSize: 800 });
+    expect(hook.getMessageLog().recording).toBe(true);
+    expect(w.__AURELIA_DEVTOOLS_RECORD_ON_START__).toBeUndefined();
+  });
+
+  it('records the first activate of an app that starts after install', async () => {
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
+    w.__AURELIA_DEVTOOLS_RECORD_ON_START__ = { layers: ['lifecycle'], bufferSize: 500 };
+    await importFresh('@/hook/index.ts');
+    class Controller {
+      vmKind = 'customElement';
+      definition = { name: 'my-app' };
+      activate() {}
+    }
+    const host = document.createElement('my-app') as any;
+    const ref: any = {};
+    host.$au ??= ref;
+    const root = new Controller();
+    ref['au:resource:custom-element'] = root;
+    host.$aurelia = {};
+    root.activate();
+    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows).toEqual([expect.objectContaining({ layer: 'lifecycle', title: 'activate', componentName: 'my-app' })]);
+  });
+
+  it('does not record when not armed', async () => {
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
+    await importFresh('@/hook/index.ts');
+    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().config.recording).toBe(false);
+    expect(Object.getOwnPropertyDescriptor(Node.prototype, '$au')).toBeUndefined();
+  });
+
+  it('installs once when the hook source runs twice', async () => {
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
+    await importFresh('@/hook/index.ts');
+    const first = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline;
+    await importFresh('@/hook/index.ts');
+    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline).toBe(first);
+  });
+});

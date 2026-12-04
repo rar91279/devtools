@@ -239,6 +239,52 @@ describe('timeline-tab page reload', () => {
   });
 });
 
+describe('timeline-tab reload and record', () => {
+  const withReload = (result: boolean) => Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => result) });
+
+  it('reloads with the active layers and buffer size, clears the list and shows recording', async () => {
+    const host = withReload(true);
+    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ layers: ['lifecycle', 'navigation'] }) });
+    const { appHost, shell, tab, announcer, tearDown } = await render({ host: host as any });
+    shell.push(row());
+    await settle();
+    const button = byLabel(appHost, 'Reload and record');
+    expect(button.getAttribute('title')).toBe('Reload the page and record from the start (Ctrl+Shift+E)');
+    const announce = spyOn(announcer, 'announce');
+    button.click();
+    await settle();
+    expect(host.reloadAndRecord).toHaveBeenCalledWith({ layers: ['lifecycle', 'navigation'], bufferSize: 500 });
+    expect(tab.items).toEqual([]);
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
+    expect(shell.setTimelineRecording).toHaveBeenLastCalledWith(true);
+    expect(announce).toHaveBeenCalledWith('Reloading the page and recording');
+    await tearDown();
+  });
+
+  it('Ctrl+Shift+E reloads and records, Ctrl+E still only toggles recording', async () => {
+    const host = withReload(true);
+    const { appHost, tearDown } = await render({ host: host as any });
+    const list = q(appHost, '.timeline-list')!;
+    key(list, 'E', { ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(host.reloadAndRecord).toHaveBeenCalledTimes(1);
+    key(list, 'e', { ctrlKey: true });
+    await settle();
+    expect(host.reloadAndRecord).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
+  it('shows an error with Retry when the page cannot be reloaded', async () => {
+    const host = withReload(false);
+    const { appHost, tearDown } = await render({ host: host as any });
+    byLabel(appHost, 'Reload and record').click();
+    await settle();
+    expect(appHost.textContent).toContain('Could not reload the page');
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
+    await tearDown();
+  });
+});
+
 describe('timeline-tab list', () => {
   it('filters after 150 ms over title, component, target and channel without a host call', async () => {
     const { appHost, host, shell, tab, tearDown } = await render();

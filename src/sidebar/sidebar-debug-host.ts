@@ -33,6 +33,8 @@ import {
   UpdateHighlightStatus,
   TimelineConfig,
   TimelineSnapshot,
+  RECORD_ON_START_KEY,
+  RecordOnStart,
   RouterSnapshot,
   ServiceContainerInfo,
   ServiceRegistration,
@@ -258,6 +260,19 @@ export class SidebarDebugHost {
 
   reloadInspectedPage(): void {
     chrome?.devtools?.inspectedWindow?.reload?.();
+  }
+
+  // The pre-hook copy is a no-op when the content script's ran first; otherwise it keeps app capture and the Redux shim working
+  async reloadAndRecord(config: RecordOnStart): Promise<boolean> {
+    try {
+      const read = (path: string) => fetch(chrome.runtime.getURL(path)).then((response) => response.text());
+      const [prehook, hook] = await Promise.all([read('build/prehook.js'), read('build/hook.js')]);
+      const injectedScript = `if (window === window.top) {\nwindow.${RECORD_ON_START_KEY} = ${JSON.stringify(config)};\n${prehook};\n${hook};\n}`;
+      chrome.devtools.inspectedWindow.reload({ injectedScript });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   getInspectedTabId(): number | null {

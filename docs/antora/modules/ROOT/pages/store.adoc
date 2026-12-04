@@ -34,6 +34,7 @@ The log gets an `@import` row.
 Import needs time travel, so it is off when time travel is.
 * Actions dispatched before DevTools attached are not recorded.
 The log then starts with an `@attached` row holding the state at that moment.
+To record them, reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Time travel needs the extension's early page hook.
 On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump and Reset are disabled and the tab says "Time travel unavailable on this page".
 Reload the page to enable it.

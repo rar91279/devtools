@@ -380,16 +380,31 @@ export class TimelineTab {
     return this.setRecording(!this.recording);
   }
 
+  async reloadAndRecord(): Promise<void> {
+    const reloaded = await this.debugHost.reloadAndRecord({ layers: this.activeLayers, bufferSize: this.bufferSize });
+    if (!reloaded) return this.fail('Could not reload the page', () => void this.reloadAndRecord());
+    this.error = null;
+    this.retryAction = null;
+    this.resetList();
+    this.recording = true;
+    this.shell?.setTimelineRecording(true);
+    this.announcer.announce('Reloading the page and recording');
+  }
+
   async clear(): Promise<void> {
     const result = await this.debugHost.clearTimeline();
     if (!this.ok(result, 'Could not clear the timeline', () => void this.clear())) return;
+    this.resetList();
+    this.announcer.announce('Timeline cleared');
+  }
+
+  private resetList(): void {
     this.items = [];
     this.selected = null;
     this.selectedDropped = false;
     this.focusId = null;
     this.dropped = 0;
     this.newCount = 0;
-    this.announcer.announce('Timeline cleared');
   }
 
   private async sendLayers(): Promise<void> {
@@ -522,7 +537,7 @@ export class TimelineTab {
   onKeydown(event: KeyboardEvent): boolean {
     const mod = event.ctrlKey || event.metaKey;
     const keyName = event.key.toLowerCase();
-    if (mod && keyName === 'e') void this.toggleRecording();
+    if (mod && keyName === 'e') void (event.shiftKey ? this.reloadAndRecord() : this.toggleRecording());
     else if (event.ctrlKey && keyName === 'l') void this.clear();
     else if (mod && keyName === 'f') this.filterInput?.focus();
     else if (event.target === this.filterInput) return this.onFilterKey(event);

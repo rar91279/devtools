@@ -9,6 +9,7 @@ The Timeline tab of the Aurelia panel. It shows the app-wide event timeline reco
 ### Requirement: Timeline controls
 The Timeline tab SHALL have:
 - a Record toggle (`button[aria-pressed]`, named "Start recording" or "Stop recording")
+- a "Reload and record" button (title "Reload the page and record from the start (Ctrl+Shift+E)")
 - a Clear button named "Clear timeline"
 - a filter input labelled "Filter events" with placeholder "Filter"
 - a `shown/buffer` count
@@ -21,6 +22,18 @@ The Timeline tab SHALL have:
 #### Scenario: Record starts recording
 - **WHEN** Record is activated
 - **THEN** the host receives `configureTimeline({ recording: true, layers: [all four], bufferSize: 500 })`, Record has `aria-pressed="true"` and is named "Stop recording", the Timeline tab label shows the recording dot, and the live region announces "Recording started"
+
+#### Scenario: Reload and record
+- **WHEN** Reload and record is activated, or Ctrl/Cmd+Shift+E is pressed in the tab
+- **THEN** the host receives `reloadAndRecord({ layers, bufferSize })` with the active layers, the list is emptied, Record is pressed, the tab label shows the recording dot and "Reloading the page and recording" is announced; Ctrl/Cmd+E without Shift still only toggles recording
+
+#### Scenario: Reload and record fails
+- **WHEN** the host cannot read the hook source
+- **THEN** the error "Could not reload the page" shows with Retry and Record stays unpressed
+
+#### Scenario: Ctrl+Shift+E is not taken by DevTools (CDP e2e)
+- **WHEN** Ctrl+Shift+E is pressed in the Aurelia panel in real DevTools
+- **THEN** the page reloads recording and DevTools stays on the Aurelia panel
 
 #### Scenario: Record and Clear are independent
 - **GIVEN** recording is on, rows are shown and the dropped banner shows 10 dropped events
@@ -159,7 +172,7 @@ On a v1 page, the Events and Lifecycle chips SHALL be `aria-disabled="true"`, st
 
 ### Requirement: Keyboard
 While focus is inside the Timeline tab, these keys SHALL work:
-- Ctrl/Cmd+E toggles recording, Ctrl+L clears and Ctrl/Cmd+F focuses the filter.
+- Ctrl/Cmd+E toggles recording, Ctrl/Cmd+Shift+E reloads and records, Ctrl+L clears and Ctrl/Cmd+F focuses the filter.
 - Up/Down, Home/End and PageUp/PageDown move the selection among the visible rows, with a roving tabindex.
 - Enter moves focus to the detail, Alt+Enter goes to the component, and Escape returns from the detail to the row.
 - Keys 1–5 toggle the layers while the list has focus.
