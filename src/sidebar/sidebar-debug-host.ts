@@ -1,5 +1,8 @@
 import {
   AureliaInfo,
+  PluginActionResult,
+  PluginInfo,
+  PluginResult,
   ComponentTreeNode,
   ComponentTreeSnapshot,
   ComputedPropertyInfo,
@@ -1121,6 +1124,22 @@ export class SidebarDebugHost {
 
   getProfilingStatus(): Promise<ProfilingStatus | HookCallError> {
     return this.evalHook<ProfilingStatus>('getProfilingStatus').then(orUnavailable);
+  }
+
+  getPlugins(): Promise<PluginInfo[] | HookCallError> {
+    return this.evalHook<PluginInfo[]>('getPlugins').then(orUnavailable);
+  }
+
+  getPluginPanels(): Promise<PluginResult[] | HookCallError> {
+    return this.evalHook<PluginResult[]>('getPluginPanels').then(orUnavailable);
+  }
+
+  getPluginSections(componentId: string, ids: string[]): Promise<PluginResult[] | HookCallError> {
+    return this.evalHook<PluginResult[]>('getPluginSections', componentId, ids).then(orUnavailable);
+  }
+
+  runPluginAction(pluginId: string, actionId: string, value?: string, componentId?: string): Promise<PluginActionResult> {
+    return this.evalHook<PluginActionResult>('runPluginAction', pluginId, actionId, value ?? null, componentId ?? null).then(orUnavailable);
   }
 
   getErrors(componentId?: string): Promise<ErrorEntry[] | HookCallError> {

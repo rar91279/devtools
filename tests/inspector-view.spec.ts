@@ -29,6 +29,9 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     getErrors: mock().mockResolvedValue([]),
+    getPlugins: mock().mockResolvedValue([]),
+    getPluginSections: mock().mockResolvedValue([]),
+    runPluginAction: mock().mockResolvedValue({ ok: true }),
     clearErrors: mock().mockResolvedValue(true),
     openSourceSite: mock().mockResolvedValue(true),
     ...overrides,
@@ -1205,5 +1208,91 @@ describe('InspectorView watch and break (rendered)', () => {
     await settle();
     expect(announcer.message).toBe('');
     await tearDown();
+  });
+});
+
+describe('InspectorView plugin sections', () => {
+  const info = (id: string, label: string, hasInspector = true) => ({ id, label, order: 0, builtIn: false, hasPanel: !hasInspector, hasInspector });
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  beforeEach(() => localStorage.clear());
+
+  it('lists inspector plugins collapsed and does not call getPluginSections', async () => {
+    const host = stubDebugHost({ getPlugins: mock().mockResolvedValue([info('au:validation', 'Validation'), info('cart', 'Cart', false)]) });
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    view.componentChanged();
+    await flush();
+    expect(view.pluginSections.map((p: any) => p.label)).toEqual(['Validation']);
+    expect(view.expandedPlugins['au:validation']).toBe(false);
+    expect(host.getPluginSections).not.toHaveBeenCalled();
+  });
+
+  it('pulls a section when expanded, remembers it and pulls it on the next selection', async () => {
+    const result = { id: 'au:validation', label: 'Validation', order: 0, builtIn: true, content: { sections: [] } };
+    const host = stubDebugHost({
+      getPlugins: mock().mockResolvedValue([info('au:validation', 'Validation')]),
+      getPluginSections: mock().mockResolvedValue([result]),
+    });
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    view.componentChanged();
+    await flush();
+    view.togglePlugin('au:validation');
+    await flush();
+    expect(host.getPluginSections).toHaveBeenCalledWith('aui-3', ['au:validation']);
+    expect(view.pluginResults['au:validation']).toEqual(result);
+    expect(JSON.parse(localStorage.getItem('au-devtools.sections')!)['plugin:au:validation']).toBe(true);
+
+    const next = createView(host);
+    next.component = ci('other', 'aui-4');
+    next.componentChanged();
+    await flush();
+    expect(host.getPluginSections).toHaveBeenLastCalledWith('aui-4', ['au:validation']);
+  });
+
+  it('keeps plugin expansion when a built-in section is toggled', async () => {
+    const host = stubDebugHost({ getPlugins: mock().mockResolvedValue([info('cart', 'Cart')]) });
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    view.componentChanged();
+    await flush();
+    view.togglePlugin('cart');
+    view.toggleSection('bindables');
+    expect(JSON.parse(localStorage.getItem('au-devtools.sections')!)['plugin:cart']).toBe(true);
+  });
+
+  it('runs actions for the selected component', async () => {
+    const host = stubDebugHost();
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    await view.runPluginAction('au:validation', 'validate', undefined);
+    expect(host.runPluginAction).toHaveBeenCalledWith('au:validation', 'validate', undefined, 'aui-3');
+  });
+
+  it('shows a hook error as the plugin error', async () => {
+    const host = stubDebugHost({
+      getPlugins: mock().mockResolvedValue([info('cart', 'Cart')]),
+      getPluginSections: mock().mockResolvedValue({ error: 'Component aui-3 is no longer on the page' }),
+    });
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    view.componentChanged();
+    await flush();
+    view.togglePlugin('cart');
+    await flush();
+    expect(view.pluginResults.cart).toMatchObject({ label: 'Cart', error: 'Component aui-3 is no longer on the page' });
+  });
+
+  it('reloads the list on plugins-changed', async () => {
+    const host = stubDebugHost({ getPlugins: mock().mockResolvedValue([]) });
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    view.componentChanged();
+    await flush();
+    host.getPlugins.mockResolvedValue([info('cart', 'Cart')]);
+    view.notifyPluginsChanged();
+    await flush();
+    expect(view.pluginSections.map((p: any) => p.id)).toEqual(['cart']);
   });
 });

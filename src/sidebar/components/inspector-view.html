@@ -464,6 +464,21 @@
         </div>
       </section>
 
+      <section repeat.for="plugin of pluginSections" class="section extra plugin-section">
+        <button type="button" class="section-header" data-section="plugin:${plugin.id}" aria-expanded="${expandedPlugins[plugin.id]}" click.trigger="togglePlugin(plugin.id)">
+          <span class="disclosure ${expandedPlugins[plugin.id] ? 'open' : ''}"></span>
+          <span class="section-title">${plugin.label}</span>
+          <span class="section-count">plugin</span>
+        </button>
+        <div if.bind="expandedPlugins[plugin.id]" class="section-body">
+          <state-notice if.bind="!pluginResults[plugin.id]" state="loading"></state-notice>
+          <plugin-content else
+                          result.bind="pluginResults[plugin.id]"
+                          run-action.bind="(actionId, value) => runPluginAction(plugin.id, actionId, value)"
+                          refresh.bind="() => loadPluginSections([plugin.id])"></plugin-content>
+        </div>
+      </section>
+
       <section class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.expression}" click.trigger="toggleSection('expression')">
           <span class="disclosure ${expandedSections.expression ? 'open' : ''}"></span>

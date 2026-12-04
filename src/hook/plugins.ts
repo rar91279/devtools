@@ -177,7 +177,7 @@ export function createPlugins(deps: PluginDeps) {
       if (!p) return { error: `Unknown plugin ${pluginId}` };
       if (!p.onAction) return { error: `${p.label} has no actions` };
       try {
-        p.onAction(actionId, value, componentId ? deps.context(componentId) : null);
+        p.onAction(actionId, value ?? undefined, componentId ? deps.context(componentId) : null);
         return { ok: true };
       } catch (error) {
         return { error: errorText(error) };

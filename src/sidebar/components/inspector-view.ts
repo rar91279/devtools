@@ -5,6 +5,7 @@ import { IAnnouncer } from '../announcer';
 import { isLogShortcut } from './property-list';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
+import type { PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, serializeProperties, siteLabel } from '../format';
 import { ENTRY_WORDS, nodeId, plural, type GraphVertex } from '../reactivity-graph';
 import { parseReactivityView, PREF_REACTIVITY_VIEW, PREF_SECTIONS, readPref, writePref, type ReactivityView } from '../preferences';
@@ -175,6 +176,13 @@ function restoreSections(): Record<SectionId, boolean> {
   return sections;
 }
 
+const PLUGIN_PREFIX = 'plugin:';
+
+function restorePluginSections(): Record<string, boolean> {
+  const stored = readPref<Record<string, unknown>>(PREF_SECTIONS, (raw) => JSON.parse(raw), {});
+  return Object.fromEntries(Object.entries(stored).filter(([key, value]) => key.startsWith(PLUGIN_PREFIX) && typeof value === 'boolean').map(([key, value]) => [key.slice(PLUGIN_PREFIX.length), value as boolean]));
+}
+
 function emptyErrors(): Record<LoadedSection, string | null> {
   return { lifecycle: null, computed: null, reactivity: null, dependencies: null, route: null, slots: null, template: null, definition: null };
 }
@@ -258,6 +266,9 @@ export class InspectorView {
   @bindable consoleSlot: number | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
+  expandedPlugins: Record<string, boolean> = restorePluginSections();
+  pluginSections: PluginInfo[] = [];
+  pluginResults: Record<string, PluginResult | undefined> = {};
   sectionErrors: Record<LoadedSection, string | null> = emptyErrors();
   isLoading = false;
   isMoreOpen = false;
@@ -330,6 +341,7 @@ export class InspectorView {
     this.loadEnhancedInfo();
     void this.loadReactivity();
     void this.loadErrors();
+    void this.loadPlugins();
   }
 
   binding(): void {
@@ -338,6 +350,7 @@ export class InspectorView {
     this.loadEnhancedInfo();
     void this.loadReactivity();
     void this.loadErrors();
+    void this.loadPlugins();
   }
 
   attached(): void {
@@ -365,9 +378,14 @@ export class InspectorView {
     return this.isLoading ? 'true' : null;
   }
 
+  private persistSections(): void {
+    const plugins = Object.fromEntries(Object.entries(this.expandedPlugins).map(([id, open]) => [PLUGIN_PREFIX + id, open]));
+    writePref(PREF_SECTIONS, JSON.stringify({ ...this.expandedSections, ...plugins }));
+  }
+
   toggleSection(id: SectionId): void {
     this.expandedSections[id] = !this.expandedSections[id];
-    writePref(PREF_SECTIONS, JSON.stringify(this.expandedSections));
+    this.persistSections();
     if (id !== 'reactivity') return;
     if (this.expandedSections.reactivity) void this.loadReactivity();
     else this.clearReactivityTimer();
@@ -460,6 +478,49 @@ export class InspectorView {
     } finally {
       if (componentKey === this.componentKey) this.isReactivityLoading = false;
     }
+  }
+
+  // Plugin sections: listed without calling the plugin, pulled only while expanded
+
+  private async loadPlugins(): Promise<void> {
+    const componentKey = this.componentKey;
+    this.pluginResults = {};
+    if (!componentKey || this.readonly) {
+      this.pluginSections = [];
+      return;
+    }
+    const list = await this.debugHost.getPlugins();
+    if (componentKey !== this.componentKey) return;
+    this.pluginSections = Array.isArray(list) ? list.filter((plugin) => plugin.hasInspector) : [];
+    for (const plugin of this.pluginSections) this.expandedPlugins[plugin.id] ??= false;
+    const open = this.pluginSections.filter((plugin) => this.expandedPlugins[plugin.id]).map((plugin) => plugin.id);
+    if (open.length) await this.loadPluginSections(open);
+  }
+
+  async loadPluginSections(ids: string[]): Promise<void> {
+    const componentKey = this.componentKey;
+    if (!componentKey) return;
+    const results = await this.debugHost.getPluginSections(componentKey, ids);
+    if (componentKey !== this.componentKey) return;
+    for (const id of ids) {
+      const plugin = this.pluginSections.find((p) => p.id === id);
+      const result = isHookCallError(results) ? undefined : results.find((r) => r.id === id);
+      this.pluginResults[id] = result ?? (plugin && { ...plugin, error: isHookCallError(results) ? results.error : 'No longer registered' });
+    }
+  }
+
+  togglePlugin(id: string): void {
+    this.expandedPlugins[id] = !this.expandedPlugins[id];
+    this.persistSections();
+    if (this.expandedPlugins[id]) void this.loadPluginSections([id]);
+  }
+
+  runPluginAction(pluginId: string, actionId: string, value?: string): Promise<PluginActionResult> {
+    return this.debugHost.runPluginAction(pluginId, actionId, value, this.componentKey ?? undefined);
+  }
+
+  notifyPluginsChanged(): void {
+    void this.loadPlugins();
   }
 
   // Errors: recorded by the hook from install on, pushed as they happen

@@ -1,0 +1,31 @@
+<div class="plugin-content">
+  <div if.bind="errorText" class="notice notice-error" role="alert">
+    <p class="notice-title">${errorText}</p>
+    <p><button type="button" class="text-btn" click.trigger="refresh()">Retry</button></p>
+  </div>
+  <p if.bind="isEmpty" class="empty">Nothing to show.</p>
+  <p if.bind="result.content.summary" class="plugin-summary">${result.content.summary}</p>
+  <template repeat.for="section of sections">
+    <h4 if.bind="section.title" class="plugin-section-title">${section.title}</h4>
+    <property-list if.bind="section.properties.length" properties.bind="section.properties" copyable.bind="false"></property-list>
+    <table if.bind="section.columns.length" class="plugin-table">
+      <thead>
+        <tr><th repeat.for="column of section.columns" scope="col">${column}</th></tr>
+      </thead>
+      <tbody>
+        <tr repeat.for="row of section.cells"><td repeat.for="cell of row">${cell}</td></tr>
+      </tbody>
+    </table>
+  </template>
+  <div if.bind="actions.length" class="plugin-actions" role="group" aria-label="${result.label} actions">
+    <span repeat.for="action of actions" class="plugin-action">
+      <select if.bind="action.choices" aria-label="${action.label}" value.bind="choices[action.id]">
+        <option repeat.for="choice of action.choices" model.bind="choice">${choice}</option>
+      </select>
+      <button type="button" class="text-btn" disabled.bind="busy" click.trigger="run(action)">${action.label}</button>
+    </span>
+  </div>
+  <p if.bind="actionError" class="plugin-action-error" role="alert">${actionError}</p>
+  <p if.bind="result.slowMs" class="plugin-note">Took ${result.slowMs} ms</p>
+  <p if.bind="result.content.truncated" class="plugin-note">Some content was left out (limit reached).</p>
+</div>

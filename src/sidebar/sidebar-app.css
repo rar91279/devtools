@@ -1764,3 +1764,67 @@ reactivity-graph-view {
 .errors-section .section-body > .text-btn {
   margin: 2px 10px 4px;
 }
+
+/* Plugin content */
+
+.plugin-content {
+  padding: 2px 0 4px;
+}
+
+.plugin-summary,
+.plugin-note {
+  margin: 2px 8px;
+  color: var(--text-muted);
+}
+
+.plugin-section-title {
+  margin: 6px 8px 2px;
+  font-size: var(--size-ui);
+  font-weight: 600;
+}
+
+.plugin-table {
+  margin: 2px 8px;
+  border-collapse: collapse;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.plugin-table th,
+.plugin-table td {
+  padding: 1px 8px 1px 0;
+  border-bottom: 1px solid var(--divider-soft);
+  text-align: left;
+  font-weight: normal;
+}
+
+.plugin-table th {
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+}
+
+.plugin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 4px 8px;
+}
+
+.plugin-action {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.plugin-action select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+}
+
+.plugin-action-error {
+  margin: 2px 8px;
+  color: var(--danger);
+}

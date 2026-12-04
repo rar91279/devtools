@@ -57,7 +57,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly announcer = resolve(IAnnouncer);
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -89,6 +89,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly pageListeners = new Set<() => void>();
   private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean) => void>();
   private readonly errorListeners = new Set<(entries: ErrorEntry[]) => void>();
+  private readonly pluginListeners = new Set<() => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -454,6 +455,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.errorListeners.delete(listener);
   }
 
+  /** The plugin registry changed, or an app started and may bring built-in plugins */
+  onPluginsChanged(listener: () => void): () => void {
+    this.pluginListeners.add(listener);
+    return () => this.pluginListeners.delete(listener);
+  }
+
   onPageNavigated(listener: () => void): () => void {
     this.pageListeners.add(listener);
     return () => this.pageListeners.delete(listener);
@@ -481,6 +488,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
       else if (event.kind === 'picker-hover' && this.isElementPickerActive) this.pickerHoverId = (event.payload as PickerHoverPayload).componentId;
       else if (event.kind === 'update-counts') this.updateCountListeners.forEach((listener) => listener((event.payload as UpdateCountsPayload).counts, false));
+    }
+    if (events.some((event) => event.kind === 'plugins-changed' || event.kind === 'app-started')) {
+      this.inspector?.notifyPluginsChanged();
+      this.pluginListeners.forEach((listener) => listener());
     }
   }
 

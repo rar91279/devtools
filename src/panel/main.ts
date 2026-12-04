@@ -1,6 +1,7 @@
 import Aurelia from 'aurelia';
 
 import { PropertyList } from '../sidebar/components/property-list';
+import { PluginContent } from '../sidebar/components/plugin-content';
 import { StateNotice } from '../sidebar/components/state-notice';
 import { InspectorView } from '../sidebar/components/inspector-view';
 import { TreeView } from '../sidebar/components/tree-view';
@@ -19,6 +20,6 @@ import { MessagingTab } from './tabs/messaging-tab';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, StateNotice, InspectorView, TreeView, ReactivityGraphView, TabBar, SplitPane, SettingsPopover, HighlightSource, ComponentsTab, TimelineTab, ProfilerTab, RouterTab, ServicesTab, StoreTab, MessagingTab)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, ReactivityGraphView, TabBar, SplitPane, SettingsPopover, HighlightSource, ComponentsTab, TimelineTab, ProfilerTab, RouterTab, ServicesTab, StoreTab, MessagingTab)
   .app(PanelApp)
   .start();
