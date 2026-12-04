@@ -1,0 +1,114 @@
+<template>
+  <div class="profiler-tab" ref="root">
+    <div if.bind="unsupported" class="notice">
+      <p class="notice-title">Not supported in this version</p>
+      <p>The Profiler supports Aurelia 2.</p>
+    </div>
+
+    <template else>
+      <div class="pane-toolbar profiler-toolbar">
+        <button type="button"
+                class="text-btn record-btn ${recording ? 'recording' : ''}"
+                aria-pressed="${recording}"
+                aria-keyshortcuts="Control+E"
+                title.bind="recordTitle"
+                click.trigger="toggleRecording()">
+          <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
+          <span class="btn-text">Record</span>
+        </button>
+        <button type="button"
+                class="text-btn"
+                title="Clear the profile"
+                disabled.bind="recording"
+                click.trigger="clear()">
+          <span class="clear-icon" aria-hidden="true">⊘</span>
+          <span class="btn-text">Clear</span>
+        </button>
+        <span class="profiler-views" role="group" aria-label="View">
+          <button type="button" class="text-btn" aria-pressed="${view === 'flame'}" click.trigger="setView('flame')">Flame graph</button>
+          <button type="button" class="text-btn" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
+        </span>
+        <span class="profiler-live" role="status">${liveText}</span>
+      </div>
+
+      <div if.bind="error" class="notice notice-error" role="alert">
+        <p class="notice-title">${error}</p>
+        <p><button type="button" class="text-btn" click.trigger="retry()">Retry</button></p>
+      </div>
+      <p if.bind="emptyText" class="empty profiler-empty">${emptyText}</p>
+      <p if.bind="truncatedText" class="empty small profiler-truncated">${truncatedText}</p>
+
+      <div if.bind="hasFrames" class="profiler-results">
+        <div class="profiler-frames" role="listbox" aria-label="Frames" aria-orientation="horizontal" keydown.trigger="onFrameKey($event)">
+          <div repeat.for="item of frameItems"
+               role="option"
+               id.bind="item.domId"
+               class="profiler-frame ${item.frame.index === selectedFrame ? 'selected' : ''}"
+               aria-selected="${item.frame.index === selectedFrame}"
+               aria-label.bind="item.label"
+               title.bind="item.label"
+               tabindex="${item.frame.index === selectedFrame ? 0 : -1}"
+               click.trigger="selectFrame(item.frame.index)">
+            <span class="profiler-frame-bar" css="height: ${item.height}"></span>
+          </div>
+        </div>
+
+        <div class="profiler-view" ref="flame">
+          <svg if.bind="view === 'flame'"
+               class="profiler-flame"
+               role="list"
+               aria-label="Flame graph"
+               width="100%"
+               height.attr="flameHeight"
+               keydown.trigger="onFlameKey($event)">
+            <defs aria-hidden="true">
+              <pattern id="profiler-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line class="flame-hatch" x1="0" y1="0" x2="0" y2="6"></line>
+              </pattern>
+            </defs>
+            <svg repeat.for="bar of bars"
+                 role="listitem"
+                 id="profiler-bar-${$index}"
+                 class="flame-bar ${bar.span ? bar.span.hook : 'merged'} ${bar.key === selectedKey ? 'selected' : ''}"
+                 x.attr="bar.xPct"
+                 y.attr="bar.y"
+                 width.attr="bar.widthPct"
+                 height="17"
+                 aria-label.bind="bar.label"
+                 tabindex="${bar.key === flameTabStop ? 0 : -1}"
+                 focus.trigger="focusKey = bar.key"
+                 click.trigger="selectBar(bar.key)">
+              <title>${bar.title}</title>
+              <rect class="flame-rect" width="100%" height="17"></rect>
+              <text class="flame-text" x="4" y="12">${bar.label}</text>
+            </svg>
+          </svg>
+
+          <div else class="profiler-ranked" role="listbox" aria-label="Ranked components" keydown.trigger="onRankedKey($event)">
+            <div repeat.for="item of rankedItems"
+                 role="option"
+                 id.bind="item.domId"
+                 class="ranked-row ${item.componentId === selectedComponentId ? 'selected' : ''}"
+                 aria-selected="${item.componentId === selectedComponentId}"
+                 tabindex="${item.componentId === rankedTabStop ? 0 : -1}"
+                 click.trigger="selectRanked(item.componentId)">
+              <span class="ranked-name">${item.name}</span>
+              <span class="ranked-bar-track" aria-hidden="true"><span class="ranked-bar" css="width: ${item.width}"></span></span>
+              <span class="ranked-time">${item.text}</span>
+            </div>
+          </div>
+        </div>
+
+        <div if.bind="detailText" class="profiler-detail">
+          <span class="profiler-detail-text">${detailText}</span>
+          <button if.bind="detailComponentId"
+                  type="button"
+                  class="text-btn"
+                  aria-disabled="${componentGone}"
+                  title.bind="showInComponentsTitle"
+                  click.trigger="showInComponents()">Show in Components</button>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

@@ -13,6 +13,7 @@ import type { SettingKey, SettingValue, SettingsPopover } from '../sidebar/compo
 import { OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
+import { ProfilerTab } from './tabs/profiler-tab';
 import { RouterTab } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
 import { StoreTab } from './tabs/store-tab';
@@ -29,6 +30,7 @@ export interface PanelTab {
 export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
   { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
+  { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab },
   { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
   { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
   { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },

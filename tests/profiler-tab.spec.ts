@@ -1,0 +1,276 @@
+import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, NOTHING_RECORDED, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import type { ProfileFrame, ProfileSnapshot, ProfileSpan, ProfilingStatus } from '@/shared/types';
+import { defineElement } from './helpers';
+
+const TabElement = await defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html');
+
+const span = (componentId: string, name: string, start: number, end: number, parentId: string | null = null): ProfileSpan => ({ componentId, name, hook: 'activate', start, end, parentId });
+const frame = (index: number, start: number, ms: number, spans: ProfileSpan[] = [], updates: ProfileFrame['updates'] = []): ProfileFrame => ({ index, start, end: start + ms, spans, updates });
+const snapshot = (frames: ProfileFrame[], truncated = false): ProfileSnapshot => ({ version: 2, startedAt: 0, stoppedAt: 100, truncated, frames });
+
+const PROFILE = snapshot([
+  frame(0, 0, 2, [span('aui-1', 'app-root', 0, 1)]),
+  frame(1, 10, 9, [span('aui-1', 'app-root', 10, 18), span('aui-2', 'user-card', 11, 16, 'aui-1'), span('aui-3', 'counter', 16.5, 17.5, 'aui-1')], [{ componentId: 'aui-2', name: 'user-card', count: 2, time: 2 }]),
+  frame(2, 30, 4, [span('aui-3', 'counter', 30, 31)]),
+]);
+
+const status = (extra: Partial<ProfilingStatus> = {}): ProfilingStatus => ({ recording: true, frames: 0, spans: 0, truncated: false, ...extra });
+
+function makeHost(profile: ProfileSnapshot | { error: string } = PROFILE) {
+  return {
+    startProfiling: mock(async (): Promise<ProfilingStatus | { error: string }> => status()),
+    stopProfiling: mock(async () => profile),
+    getProfilingStatus: mock(async () => status({ frames: 12 })),
+    getComponentTreeV2: mock(async () => ({
+      version: 2,
+      generatedAt: 0,
+      apps: [{ componentId: 'aui-1', name: 'app-root', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [{ componentId: 'aui-2', name: 'user-card', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] }] }],
+    })),
+  };
+}
+
+function makeShell(overrides: Record<string, unknown> = {}) {
+  return { aureliaVersion: 2 as number | null, profilerTab: null as unknown, selectComponent: mock(), ...overrides };
+}
+
+async function render(options: { host?: ReturnType<typeof makeHost>; shell?: ReturnType<typeof makeShell> } = {}) {
+  const host = options.host ?? makeHost();
+  const shell = options.shell ?? makeShell();
+  const fixture = createFixture(
+    '<div class="tab-panel"><au-compose component.bind="tab" model.bind="shell"></au-compose></div>',
+    class {
+      tab = TabElement;
+      shell = shell;
+    },
+    [TabElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer())]
+  );
+  await fixture.startPromise;
+  await settle();
+  const tab = shell.profilerTab as ProfilerTab;
+  return Object.assign(fixture, { host, shell, tab });
+}
+
+async function settle() {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  await tasksSettled();
+}
+
+const text = (root: Element) => root.textContent!.replace(/\s+/g, ' ');
+const button = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => (b.querySelector('.btn-text') ?? b).textContent!.trim() === name) as HTMLButtonElement;
+const recordBtn = (root: Element) => button(root, 'Record');
+const frames = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Frames"] [role="option"]')] as HTMLElement[];
+const bars = (root: Element) => [...root.querySelectorAll('[role="list"][aria-label="Flame graph"] [role="listitem"]')] as HTMLElement[];
+const ranked = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Ranked components"] [role="option"]')] as HTMLElement[];
+const key = (target: Element, k: string, init: KeyboardEventInit = {}) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
+
+async function recordAndStop(f: Awaited<ReturnType<typeof render>>) {
+  recordBtn(f.appHost).click();
+  await settle();
+  recordBtn(f.appHost).click();
+  await settle();
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  mock.restore();
+  jest.useRealTimers();
+});
+
+describe('profiler-tab states', () => {
+  it('shows the toolbar and the first empty text', async () => {
+    const f = await render();
+    expect(text(f.appHost)).toContain(EMPTY_TEXT);
+    expect(recordBtn(f.appHost).getAttribute('aria-pressed')).toBe('false');
+    expect(recordBtn(f.appHost).title).toBe('Record component activity (Ctrl+E)');
+    expect(recordBtn(f.appHost).getAttribute('aria-keyshortcuts')).toBe('Control+E');
+    expect(button(f.appHost, 'Clear').title).toBe('Clear the profile');
+    expect(button(f.appHost, 'Flame graph').getAttribute('aria-pressed')).toBe('true');
+    expect(button(f.appHost, 'Ranked').getAttribute('aria-pressed')).toBe('false');
+    await f.tearDown();
+  });
+
+  it('shows the recording text in a polite status, polled once per second while visible', async () => {
+    jest.useFakeTimers();
+    const now = Date.now();
+    const f = await render();
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(recordBtn(f.appHost).getAttribute('aria-pressed')).toBe('true');
+    expect(recordBtn(f.appHost).title).toBe('Stop recording (Ctrl+E)');
+    expect(button(f.appHost, 'Clear').disabled).toBe(true);
+    jest.setSystemTime(now + 2000);
+    jest.advanceTimersByTime(STATUS_POLL_MS);
+    await settle();
+    expect(f.host.getProfilingStatus).toHaveBeenCalledTimes(1);
+    expect(f.appHost.querySelector('[role="status"]')!.textContent).toBe('Recording… 3 s, 12 frames');
+    f.appHost.querySelector('.tab-panel')!.setAttribute('hidden', '');
+    jest.advanceTimersByTime(STATUS_POLL_MS * 3);
+    await settle();
+    expect(f.host.getProfilingStatus).toHaveBeenCalledTimes(1);
+    await f.tearDown();
+  });
+
+  it('fetches the profile when the status reports an automatic stop and says why', async () => {
+    jest.useFakeTimers();
+    const host = makeHost(snapshot(Array.from({ length: 500 }, (_, i) => frame(i, i * 20, 1, [span('aui-3', 'counter', i * 20, i * 20 + 1)])), true));
+    host.getProfilingStatus.mockImplementation(async () => status({ recording: false, frames: 500, truncated: true }));
+    const f = await render({ host });
+    recordBtn(f.appHost).click();
+    await settle();
+    jest.advanceTimersByTime(STATUS_POLL_MS);
+    await settle();
+    expect(host.stopProfiling).toHaveBeenCalledTimes(1);
+    expect(text(f.appHost)).toContain('Recording stopped at the limit of 500 frames.');
+    expect(recordBtn(f.appHost).getAttribute('aria-pressed')).toBe('false');
+    await f.tearDown();
+  });
+
+  it('shows a hook error with Retry', async () => {
+    const host = makeHost();
+    host.startProfiling.mockImplementationOnce(async () => ({ error: 'boom' }));
+    const f = await render({ host });
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(f.appHost.querySelector('[role="alert"]')!.textContent).toContain('boom');
+    button(f.appHost, 'Retry').click();
+    await settle();
+    expect(host.startProfiling).toHaveBeenCalledTimes(2);
+    expect(recordBtn(f.appHost).getAttribute('aria-pressed')).toBe('true');
+    await f.tearDown();
+  });
+
+  it('says when nothing was recorded', async () => {
+    const f = await render({ host: makeHost(snapshot([])) });
+    await recordAndStop(f);
+    expect(text(f.appHost)).toContain(NOTHING_RECORDED);
+    expect(frames(f.appHost)).toHaveLength(0);
+    await f.tearDown();
+  });
+
+  it('is not supported on Aurelia 1 and has no Record button', async () => {
+    const f = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    expect(text(f.appHost)).toContain('Not supported in this version');
+    expect(recordBtn(f.appHost)).toBeUndefined();
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab shortcut', () => {
+  it('toggles recording with Ctrl+E while the tab is shown', async () => {
+    const f = await render();
+    key(window as unknown as Element, 'e', { ctrlKey: true });
+    await settle();
+    expect(f.host.startProfiling).toHaveBeenCalledTimes(1);
+    await f.tearDown();
+  });
+
+  it('ignores Ctrl+E while another tab is active', async () => {
+    const f = await render();
+    f.appHost.querySelector('.tab-panel')!.setAttribute('hidden', '');
+    key(window as unknown as Element, 'e', { ctrlKey: true });
+    await settle();
+    expect(f.host.startProfiling).not.toHaveBeenCalled();
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab results', () => {
+  it('selects the longest frame and names every frame', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    expect(frames(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['Frame 1: 2.0 ms, 1 component', 'Frame 2: 9.0 ms, 3 components', 'Frame 3: 4.0 ms, 1 component']);
+    expect(frames(f.appHost).filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.getAttribute('aria-label'))).toEqual(['Frame 2: 9.0 ms, 3 components']);
+    await f.tearDown();
+  });
+
+  it('moves the selected frame with arrows, Home and End', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    const selected = () => frames(f.appHost).findIndex((o) => o.getAttribute('aria-selected') === 'true');
+    key(frames(f.appHost)[1], 'ArrowRight');
+    await settle();
+    expect(selected()).toBe(2);
+    key(frames(f.appHost)[2], 'Home');
+    await settle();
+    expect(selected()).toBe(0);
+    key(frames(f.appHost)[0], 'End');
+    await settle();
+    expect(selected()).toBe(2);
+    await f.tearDown();
+  });
+
+  it('draws flame bars in depth-first order with one tab stop and selects with the keyboard', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    expect(bars(f.appHost).map((b) => b.getAttribute('aria-label'))).toEqual(['app-root activate 8.0 ms', 'user-card activate 5.0 ms', 'counter activate 1.0 ms']);
+    expect(bars(f.appHost).map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    key(bars(f.appHost)[0], 'ArrowDown');
+    await settle();
+    key(bars(f.appHost)[1], 'Enter');
+    await settle();
+    expect(bars(f.appHost)[1].getAttribute('class')).toContain('selected');
+    expect(text(f.appHost.querySelector('.profiler-detail')!)).toContain('user-card · activate · wall time 5.0 ms · self 5.0 ms · parent app-root');
+    await f.tearDown();
+  });
+
+  it('has no parent part for a root bar', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    bars(f.appHost)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    expect(f.appHost.querySelector('.profiler-detail-text')!.textContent).toBe('app-root · activate · wall time 8.0 ms · self 2.0 ms');
+    await f.tearDown();
+  });
+
+  it('ranks components by self plus update time', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    button(f.appHost, 'Ranked').click();
+    await settle();
+    expect(ranked(f.appHost).map((o) => text(o).trim())).toEqual(['user-card 7.0 ms (2 updates)', 'app-root 2.0 ms (0 updates)', 'counter 1.0 ms (0 updates)']);
+    key(ranked(f.appHost)[0], 'ArrowDown');
+    await settle();
+    expect(ranked(f.appHost)[1].getAttribute('aria-selected')).toBe('true');
+    await f.tearDown();
+  });
+
+  it('shows the selected component in the Components tab', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    bars(f.appHost)[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    button(f.appHost, 'Show in Components').click();
+    expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-2');
+    await f.tearDown();
+  });
+
+  it('disables Show in Components for a component no longer on the page', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    bars(f.appHost)[2].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    const show = button(f.appHost, 'Show in Components');
+    expect(show.getAttribute('aria-disabled')).toBe('true');
+    expect(show.title).toBe(GONE_TITLE);
+    show.click();
+    expect(f.shell.selectComponent).not.toHaveBeenCalled();
+    await f.tearDown();
+  });
+
+  it('clears the profile', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    button(f.appHost, 'Clear').click();
+    await settle();
+    expect(frames(f.appHost)).toHaveLength(0);
+    expect(text(f.appHost)).toContain(EMPTY_TEXT);
+    await f.tearDown();
+  });
+});

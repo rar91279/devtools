@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 
-const TABS = ['Components', 'Timeline', 'Router', 'Services', 'Store', 'Messaging'];
+const TABS = ['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging'];
 
 const component = {
   name: 'user-card',

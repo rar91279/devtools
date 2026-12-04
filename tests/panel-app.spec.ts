@@ -100,7 +100,7 @@ describe('PanelApp', () => {
   });
 
   it('declares the five tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Router', 'Services', 'Store', 'Messaging']);
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging']);
   });
 
   it('gives every tab a tooltip that says what it shows', () => {
@@ -461,13 +461,13 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
-    expect(panels()).toHaveLength(6);
+    expect(panels()).toHaveLength(7);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
 
     vm.activeTab = 'store';
     await tasksSettled();
-    expect(panels()).toHaveLength(6);
+    expect(panels()).toHaveLength(7);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
