@@ -54,6 +54,10 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **WHEN** the tab list is rendered
 - **THEN** only the selected tab has `tabindex="0"` and the others have `tabindex="-1"`
 
+#### Scenario: Tab tooltips
+- **WHEN** the user hovers a panel tab
+- **THEN** its title starts with the tab label and says what the tab shows, for example Timeline: "Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time"
+
 ### Requirement: Inactive tabs stay mounted
 Switching tabs SHALL hide inactive tab panels with the `hidden` attribute instead of destroying them, and SHALL pause the timers of hidden tabs.
 

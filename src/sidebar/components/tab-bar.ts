@@ -3,6 +3,7 @@ import { bindable, BindingMode, INode, resolve } from 'aurelia';
 export interface TabDefinition {
   id: string;
   label: string;
+  title?: string;
   recording?: boolean;
 }
 

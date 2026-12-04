@@ -42,6 +42,19 @@ describe('tab-bar', () => {
     await tearDown();
   });
 
+  it('shows each tab title as its tooltip', async () => {
+    const App = class {
+      tabs = [{ id: 'timeline', label: 'Timeline', title: 'Timeline: events over time' }, { id: 'store', label: 'Store' }];
+      active = 'timeline';
+    };
+    const { appHost, tearDown } = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+      TabBarElement,
+      Registration.instance(IPlatform, PLATFORM),
+    ]);
+    expect(tabs(appHost).map((tab) => tab.getAttribute('title'))).toEqual(['Timeline: events over time', null]);
+    await tearDown();
+  });
+
   it('moves focus and selection with ArrowRight and ArrowLeft', async () => {
     const { appHost, component, tearDown } = await render();
     tabs(appHost)[0].focus();

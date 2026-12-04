@@ -99,6 +99,11 @@ describe('PanelApp', () => {
     expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Router', 'Services', 'Store', 'Messaging']);
   });
 
+  it('gives every tab a tooltip that says what it shows', () => {
+    expect(PANEL_TABS.every((tab) => tab.title?.startsWith(`${tab.label}: `))).toBe(true);
+    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.title).toBe('Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time');
+  });
+
   it('falls back to Components for an invalid stored tab', () => {
     localStorage.setItem('au-devtools.panel.tab', 'bogus');
     const fresh = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp) as any;

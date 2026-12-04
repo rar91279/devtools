@@ -6,6 +6,7 @@
             class="tab"
             id="tab-${tab.id}"
             aria-controls="panel-${tab.id}"
+            title.bind="tab.title"
             aria-selected="${tab.id === active}"
             tabindex="${tab.id === active ? 0 : -1}"
             click.trigger="select(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title="Recording" aria-hidden="true"></span></button>
