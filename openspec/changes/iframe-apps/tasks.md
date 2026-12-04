@@ -22,5 +22,5 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 ## 5. E2E, docs, build
 
 - [x] 5.1 `e2e/tests/iframe-apps-devtools.spec.ts` (real DevTools): open `frames.html`, choose the same-origin frame, see its tree, select `counter`, edit a property and see the iframe update, hover highlight inside the iframe; the cross-origin frame per the spike result; v1: one check that the v1 fixture inside an iframe is listed (load it from the v1 server in a second `frames-v1.html` only if the spike shows no extra fixture work is needed, else note it in `backlog.md`).
-- [x] 5.2 Sync `openspec/specs` (`frame-selection`, `hook-event-stream`); user guide and Antora (`index.adoc` or a new "Frames" section in `components.adoc`, `troubleshooting.adoc` "My app runs in an iframe"); Known limitations: sidebar stays on the top frame, same-URL iframes, cross-origin result; architecture §5 frame note updated.
+- [x] 5.2 Sync `openspec/specs` (`frame-selection`, `hook-event-stream`); user guide and Antora (`index.adoc` or a new "Frames" section in `components.adoc`, `troubleshooting.adoc` "My app runs in an iframe"); Known limitations: same-URL iframes, cross-origin result; architecture §5 frame note updated.
 - [x] 5.3 `bun test`, `bun run lint`, touched e2e and `bun run build` green.
