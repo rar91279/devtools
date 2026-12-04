@@ -1,7 +1,8 @@
 import type { HookCallError, MessageLogConfig, MessageLogEntry, MessageLogSnapshot, MessagingListener, SourceSite } from '../shared/types';
 import { previewValue, toJson } from '../shared/value-preview';
 import type { AppRecord } from './apps';
-import { methodOwner, wrapOnce } from './patch';
+import { methodOwner } from './patch';
+import { recordSubscriptions, type Subscriptions } from './subscribe-recorder';
 import type { PublishTap } from './timeline';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 
@@ -13,19 +14,15 @@ export interface MessageLogDeps {
   now: () => number;
   tapPublish: (listener: PublishTap | null) => boolean;
   stack?: () => string | undefined;
+  /** Subscriptions the pre-hook recorded from page start, shared so startup subscribeOnce callbacks can be opened. */
+  subscriptions?: Subscriptions;
   capacity?: number;
-}
-
-interface Subscription {
-  callback: unknown;
-  site?: SourceSite;
-  once?: true;
 }
 
 export type MessageLog = ReturnType<typeof createMessageLog>;
 
-export const PRE_ATTACH_ONCE = 'subscribeOnce (registered before DevTools attached)';
-export const PRE_ATTACH_REASON = 'Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.';
+export const PRE_ATTACH_ONCE = 'subscribeOnce (made before recording started)';
+export const PRE_ATTACH_REASON = 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.';
 export const BOUND_REASON = 'Source unknown: bound function';
 
 const FRAME = /((?:https?|file):\/\/[^\s()]+):(\d+):(\d+)\)?\s*$/;
@@ -60,7 +57,7 @@ export function createMessageLog(deps: MessageLogDeps) {
   const stack = deps.stack ?? (() => new Error().stack);
   // When the hook itself was loaded from a URL (a script tag), its own frames must not count as the subscribe site
   const ownUrl = FRAME.exec(String(new Error().stack).split('\n')[1] ?? '')?.[1];
-  const subscriptions = new WeakMap<Function, Subscription>();
+  const subscriptions: Subscriptions = deps.subscriptions ?? new WeakMap();
   const eaIndex = new WeakMap<object, number>();
   const stats = new Map<string, { published: number; lastT: number }>();
   let entries: MessageLogEntry[] = [];
@@ -68,24 +65,6 @@ export function createMessageLog(deps: MessageLogDeps) {
   let recording = false;
   let seq = 0;
   let dropped = 0;
-  let pendingOnce: Subscription | null = null;
-
-  const patch = (proto: any) => {
-    wrapOnce(proto, 'subscribe', (orig) => function (this: any, _channel: unknown, callback: unknown) {
-      const info = pendingOnce ?? { callback, site: siteFromStack(stack(), ownUrl) };
-      pendingOnce = null;
-      if (typeof callback === 'function') subscriptions.set(callback, info);
-      return orig.apply(this, arguments as any);
-    });
-    wrapOnce(proto, 'subscribeOnce', (orig) => function (this: any, _channel: unknown, callback: unknown) {
-      pendingOnce = { callback, site: siteFromStack(stack(), ownUrl), once: true };
-      try {
-        return orig.apply(this, arguments as any);
-      } finally {
-        pendingOnce = null;
-      }
-    });
-  };
 
   const describe = (fn: unknown): MessagingListener => {
     const info = typeof fn === 'function' ? subscriptions.get(fn) : undefined;
@@ -93,7 +72,8 @@ export function createMessageLog(deps: MessageLogDeps) {
     const raw = typeof callback === 'function' ? callback.name : '';
     const bound = raw.startsWith('bound ');
     const name = bound ? raw.slice(6) : raw;
-    const site = info?.site ? siteLabel(info.site) : undefined;
+    const at = info && siteFromStack(info.stack, ownUrl);
+    const site = at ? siteLabel(at) : undefined;
     const early = !info && typeof fn === 'function' && isOnceWrapper(fn);
     const row: MessagingListener = { label: name || site || (early ? PRE_ATTACH_ONCE : 'anonymous function') };
     if (bound) row.bound = true;
@@ -109,7 +89,8 @@ export function createMessageLog(deps: MessageLogDeps) {
     const info = typeof fn === 'function' ? subscriptions.get(fn) : undefined;
     const row = describe(fn);
     if (row.sourceless) return { error: row.sourceless };
-    if (row.bound && info?.site) return info.site;
+    const at = info && siteFromStack(info.stack, ownUrl);
+    if (row.bound && at) return at;
     const callback = info ? info.callback : fn;
     return typeof callback === 'function' ? callback : { error: 'gone' };
   };
@@ -167,7 +148,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       if (!ea || typeof ea !== 'object') return;
       eaIndex.set(ea, index);
       const proto = deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'subscribe');
-      if (proto) patch(proto);
+      if (proto) recordSubscriptions(proto, subscriptions, stack);
     });
     if (recording) deps.tapPublish(record);
   }

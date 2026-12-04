@@ -5,6 +5,7 @@ import { getByName, protoOf } from '@/hook/di';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
 import type { AppRecord } from '@/hook/apps';
+import type { Subscriptions } from '@/hook/subscribe-recorder';
 import type { MessageLogSnapshot, MessagingApp, MessagingSnapshot } from '@/shared/types';
 
 const iface = (friendlyName: string) => ({ $isInterface: true, friendlyName });
@@ -59,7 +60,7 @@ function classes(version: 1 | 2 = 2) {
 
 const APP_STACK = 'Error\n    at Ea.subscribe (eval at x (http://localhost:4173/hook.js:1:1), <anonymous>:1:1)\n    at http://localhost:4173/node_modules/.vite/deps/aurelia.js:10:2\n    at AboutPage.attached (http://localhost:4173/src/pages/about-page.ts?t=12:10:23)\n    at http://localhost:4173/src/main.ts:3:1';
 
-function setup(stack = APP_STACK, version: 1 | 2 = 2) {
+function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscriptions) {
   const { Ea } = classes(version);
   const ea = new Ea();
   const c: any = { parent: null };
@@ -83,6 +84,7 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2) {
     sanitize: (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value))),
     now: () => clock++,
     stack: () => stack,
+    subscriptions,
     tapPublish: mock((listener) => {
       tap = listener;
       return true;
@@ -135,14 +137,26 @@ describe('subscriber names', () => {
     expect(messagingSource(records, messagingDeps, 0, 'channel', 'wizard:step', 0)).toBe(onCounterChanged);
   });
 
-  it('labels a subscribeOnce wrapper made before the hook attached and refuses to open it', () => {
+  it('opens a subscribeOnce the pre-hook recorded before the hook attached', () => {
+    const { Ea } = classes();
+    const early = new Ea();
+    early.subscribeOnce('wizard:step', onCounterChanged);
+    const wrapper = early.eventLookup['wizard:step'][0];
+    const subscriptions: Subscriptions = new WeakMap([[wrapper, { callback: onCounterChanged, stack: APP_STACK, once: true as const }]]);
+    const { ea, records, messagingDeps } = setup(APP_STACK, 2, subscriptions);
+    ea.eventLookup['wizard:step'] = early.eventLookup['wizard:step'];
+    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10' }] });
+    expect(messagingSource(records, messagingDeps, 0, 'channel', 'wizard:step', 0)).toBe(onCounterChanged);
+  });
+
+  it('labels a subscribeOnce wrapper made before recording started and refuses to open it', () => {
     const { Ea } = classes();
     const early = new Ea();
     early.subscribeOnce('wizard:step', onCounterChanged);
     const { ea, records, messagingDeps } = setup();
     ea.eventLookup['wizard:step'] = early.eventLookup['wizard:step'];
     const row = (readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step') as any).rows[0];
-    expect(row).toEqual({ label: 'subscribeOnce (registered before DevTools attached)', sourceless: 'Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.' });
+    expect(row).toEqual({ label: 'subscribeOnce (made before recording started)', sourceless: 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.' });
     expect(messagingSource(records, messagingDeps, 0, 'channel', 'wizard:step', 0)).toEqual({ error: row.sourceless });
   });
 

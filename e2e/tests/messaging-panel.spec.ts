@@ -147,9 +147,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     const { app, panel } = await openSubscribers(context, extensionId);
     await row(panel, 'wizard:step').click();
     await listeners(panel).first().click();
-    const open = tab(panel).getByRole('button', { name: /in Sources$/ });
-    await expect(open).toHaveAttribute('aria-disabled', 'true');
-    await expect(open).toHaveAttribute('title', 'Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.');
+    await expect(tab(panel).getByRole('button', { name: /in Sources$/ })).toHaveAttribute('aria-disabled', 'false');
     await tree(panel).locator('[role="treeitem"][aria-label*="(class), 1 subscriber"]').first().click();
     await listeners(panel).first().click();
     await tab(panel).getByRole('button', { name: /^Open .+ in Sources$/ }).click();

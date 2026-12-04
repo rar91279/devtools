@@ -203,14 +203,18 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
-  test('the startup subscribeOnce explains why it cannot be opened', async () => {
+  // The pre-hook records subscribeOnce from page start, before the panel's hook is injected
+  test('Open in Sources on the startup subscribeOnce lands on the fixture app file', async () => {
     await openApp(context, '/');
     const panel = await openMessaging(port, 'wizard:step');
-    await panel.eval(`(${ROW('wizard:step')}.click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
-    await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(`${OPEN}?.getAttribute('aria-disabled')`)).toBe('true');
-    expect(await panel.eval<string>(`${OPEN}.title`)).toBe('Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.');
+    await selectFirstSubscriber(panel, 'wizard:step');
+    expect(await panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(/^index-[\w-]+\.js:\d+, once$/);
+    await panel.eval(`(${OPEN}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /app\.ts .*wizard:step/);
+    devtools.close();
     panel.close();
   });
 

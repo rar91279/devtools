@@ -173,6 +173,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     sanitize: (value) => sanitizeForTransport(value),
     now: () => performance.timeOrigin + performance.now(),
     tapPublish: (listener) => timeline.tapPublish(listener),
+    subscriptions: pre?.subscriptions,
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,
@@ -213,7 +214,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
   document.addEventListener('aurelia-composed', tapRouters, true);
-  // Subscribe sites and subscribeOnce callbacks are only known for subscriptions made after this patch
+  // Without the pre-hook, subscribe sites and subscribeOnce callbacks are only known for subscriptions made after this patch
   messageLog.ensurePatched();
   document.addEventListener('au-started', () => messageLog.ensurePatched(), true);
   let pageLoadSent = false;

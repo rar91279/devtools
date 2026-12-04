@@ -1,5 +1,7 @@
 // MAIN-world document_start pre-hook. It runs on every page and frame, so it
-// stays tiny, never throws, never logs and never patches anything.
+// stays tiny, never throws and never logs. Its only patch is EventAggregator's
+// subscribe pair, so startup subscribeOnce callbacks can be opened later.
+import { recordSubscriptions, trapEventAggregators } from '../hook/subscribe-recorder';
 import { applyDevtoolsOptOutState } from '../shared/devtools-optout';
 import type { PreHook, PreHookApp, ReduxConnectionRecord } from '../shared/types';
 
@@ -32,8 +34,10 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
         }
       },
       redux: { connections, shim: null },
+      subscriptions: new WeakMap(),
     };
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hook;
+    const untrap = trapEventAggregators((proto) => recordSubscriptions(proto, hook.subscriptions, () => new Error().stack));
 
     const originalRedux = Object.getOwnPropertyDescriptor(w, REDUX_KEY);
     let real: any = w[REDUX_KEY];
@@ -109,6 +113,7 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
     };
 
     const teardown = () => {
+      untrap();
       for (const type in handlers) document.removeEventListener(type, listener, true);
       if (originalRedux) Object.defineProperty(w, REDUX_KEY, originalRedux);
       else delete w[REDUX_KEY];

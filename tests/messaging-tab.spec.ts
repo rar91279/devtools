@@ -796,12 +796,12 @@ describe('MessagingTab subscribers', () => {
 
   it('disables Open in Sources with the reason for a subscriber without a source', async () => {
     const host = makeHost();
-    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'subscribeOnce (registered before DevTools attached)', sourceless: 'Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.' }, { label: 'onStep', once: true, site: 'wizard.ts:12' }] });
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'subscribeOnce (made before recording started)', sourceless: 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.' }, { label: 'onStep', once: true, site: 'wizard.ts:12' }] });
     const { row, options, button, click, stop } = await render(host);
     await click(row('user:saved'));
     await click(options()[0]);
     expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('true');
-    expect(button('Open in Sources').title).toBe('Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.');
+    expect(button('Open in Sources').title).toBe('Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.');
     expect(options()[1].textContent!.replace(/\s+/g, ' ').trim()).toBe('onStep once wizard.ts:12');
     await click(options()[1]);
     expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('false');

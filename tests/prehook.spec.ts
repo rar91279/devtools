@@ -358,6 +358,68 @@ describe('prehook redux shim', () => {
   });
 });
 
+// Mirrors the constructor and subscribeOnce of @aurelia/kernel's and aurelia-event-aggregator's EventAggregator
+function EventAggregator(this: any) {
+  this.eventLookup = {};
+  this.messageHandlers = [];
+}
+const eaProto = EventAggregator.prototype as any;
+const originalSubscribe = function (this: any, channel: string, callback: Function) {
+  (this.eventLookup[channel] ??= []).push(callback);
+  return { dispose: () => this.eventLookup[channel].splice(this.eventLookup[channel].indexOf(callback), 1) };
+};
+const originalSubscribeOnce = function (this: any, channel: string, callback: Function) {
+  const sub = this.subscribe(channel, (message: unknown, event: unknown) => {
+    sub.dispose();
+    callback(message, event);
+  });
+  return sub;
+};
+
+describe('prehook subscription recording', () => {
+  beforeEach(() => {
+    for (const key of Object.getOwnPropertySymbols(eaProto)) delete eaProto[key];
+    eaProto.subscribe = originalSubscribe;
+    eaProto.subscribeOnce = originalSubscribeOnce;
+  });
+
+  it('records the real callback of a subscribeOnce made right after the event aggregator is constructed', async () => {
+    await loadPrehook();
+    const ea = new (EventAggregator as any)();
+    function onStep() {}
+    ea.subscribeOnce('wizard:step', onStep);
+    const wrapper = ea.eventLookup['wizard:step'][0];
+    expect(wrapper).not.toBe(onStep);
+    expect(hook().subscriptions.get(wrapper)).toMatchObject({ callback: onStep, once: true });
+    expect(typeof hook().subscriptions.get(wrapper).stack).toBe('string');
+    expect(Object.keys(ea)).toEqual(['eventLookup', 'messageHandlers']);
+  });
+
+  it('leaves other objects that set eventLookup alone', async () => {
+    await loadPrehook();
+    const plain: any = {};
+    plain.eventLookup = 1;
+    expect(Object.getOwnPropertyDescriptor(plain, 'eventLookup')).toEqual({ value: 1, writable: true, enumerable: true, configurable: true });
+    expect(Object.getOwnPropertySymbols(Object.prototype)).toEqual([]);
+    expect(({} as any).eventLookup).toBeUndefined();
+  });
+
+  it('removes the trap when the page opts out', async () => {
+    await loadPrehook();
+    w.__AURELIA_DEVTOOLS_DISABLED__ = true;
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(Object.getOwnPropertyDescriptor(Object.prototype, 'eventLookup')).toBeUndefined();
+    new (EventAggregator as any)();
+    expect(eaProto.subscribe).toBe(originalSubscribe);
+  });
+
+  it('installs no trap on an opted-out page', async () => {
+    w.__AURELIA_DEVTOOLS_DISABLED__ = true;
+    await loadPrehook();
+    expect(Object.getOwnPropertyDescriptor(Object.prototype, 'eventLookup')).toBeUndefined();
+  });
+});
+
 describe('prehook build size', () => {
   const built = resolve(import.meta.dir, '../dist/build/prehook.js');
   it.skipIf(!existsSync(built))('dist/build/prehook.js is at most 4096 bytes', () => {

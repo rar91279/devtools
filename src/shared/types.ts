@@ -431,6 +431,8 @@ export interface PreHook {
   version: 1 | 2 | null;
   emit(kind: HookEventKind, payload: unknown): void;
   redux: { connections: ReduxConnectionRecord[]; shim: unknown };
+  /** Real callback and call stack of every EventAggregator subscription since page start. */
+  subscriptions: WeakMap<Function, { callback: unknown; stack?: string; once?: true }>;
   pageLoad?: PageLoad;
 }
 
