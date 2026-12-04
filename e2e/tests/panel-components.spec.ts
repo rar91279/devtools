@@ -134,7 +134,7 @@ test.describe('Panel Components tab', () => {
     await expect(row(page, 'aui-4')).toBeVisible();
     await expect(row(page, 'aui-1')).toBeVisible();
     await expect(row(page, 'aui-2')).toBeHidden();
-    await expect(page.locator('.tree-count')).toHaveText('2 / 11');
+    await expect(page.locator('.tree-count')).toHaveText('0 of 2');
     await page.close();
   });
 
@@ -270,35 +270,46 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await page.close();
   });
 
-  test('search: no-match copy, badge words, keyboard into the tree without selecting', async ({ context, extensionId }) => {
+  test('search: no-match copy, badge words, Enter steps through matches', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await setTree(page, fixtureApps());
 
     await search(page).fill('zzz');
     await expect(page.getByText('No components match "zzz".')).toBeVisible();
+    await expect(page.locator('.tree-count')).toHaveText('0 of 0');
+    await expect(page.getByRole('button', { name: 'Next match' })).toHaveAttribute('aria-disabled', 'true');
     await page.getByRole('button', { name: 'Clear search' }).click();
     await expect(search(page)).toHaveValue('');
     await expect(row(page, 'aui-2')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next match' })).toHaveCount(0);
 
     await search(page).fill('containerless');
     await expect(row(page, 'aui-5')).toBeVisible();
     await expect(row(page, 'aui-2')).toBeHidden();
 
     await search(page).fill('user');
-    await expect(page.locator('.tree-count')).toHaveText('2 / 11');
+    await expect(page.locator('.tree-count')).toHaveText('0 of 2');
     await search(page).press('Enter');
-    expect(await activeId(page)).toBe('tree-aui-u1');
-    await search(page).focus();
+    await search(page).press('Enter');
+    await expect(row(page, 'aui-u2')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.tree-count')).toHaveText('2 of 2');
+    await expect(search(page)).toBeFocused();
+    await search(page).press('Enter');
+    await expect(row(page, 'aui-u1')).toHaveAttribute('aria-selected', 'true');
     await search(page).press('Shift+Enter');
-    expect(await activeId(page)).toBe('tree-aui-u2');
+    await expect(row(page, 'aui-u2')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('panel-app [role=status]')).toHaveText('Match 2 of 2: user-card');
+    await page.getByRole('button', { name: 'Previous match' }).click();
+    await expect(row(page, 'aui-u1')).toHaveAttribute('aria-selected', 'true');
 
+    await search(page).press('ArrowDown');
+    expect(await activeId(page)).toBe('tree-aui-u1');
     await search(page).focus();
     await search(page).press('Escape');
     await expect(search(page)).toHaveValue('');
     await search(page).press('ArrowDown');
-    expect(await activeId(page)).toBe('tree-aui-1');
-    expect(await selectCalls(page)).toEqual([]);
+    expect(await activeId(page)).toBe('tree-aui-u1');
     await page.close();
   });
 

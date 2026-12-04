@@ -126,9 +126,11 @@ re-reads the tree by hand.
 
 - **Search**: type in **Find component** (Ctrl/Cmd+F focuses it). Matching
   rows are marked, their ancestors stay visible, other rows are hidden, and the
-  count shows matches. You can also search by badge words such as
-  `containerless`, `shadow` or `attribute`. Enter moves focus to the first
-  match, Shift+Enter to the last, and Escape clears the search. Clearing restores the expanded rows you had.
+  count shows "current of matches", for example `2 of 5`. You can also search by badge words such as
+  `containerless`, `shadow` or `attribute`. Enter (or the ↓ button) selects the next
+  match and wraps around, Shift+Enter (or ↑) the previous one; focus stays in
+  the search box. Down moves focus into the tree at the current match, and
+  Escape clears the search. Clearing restores the expanded rows you had.
 - **Keyboard**: Up and Down move between rows, Right expands or moves to the
   first child, Left collapses or moves to the parent, Home and End go to the
   first and last row, `*` expands all siblings, and Enter or Space selects.
@@ -749,7 +751,7 @@ Notes:
 | Alt+C | Router | Select in Components |
 | Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload |
 | Alt+O | Router | Open the selected route's component in Sources |
-| Enter / Shift+Enter | Find route | Next / previous match |
+| Enter / Shift+Enter | Find component (Components), Find route | Next / previous match |
 | Shift+Enter | Router tree | Copy the route path into Navigate |
 | Enter | Store log | Jump to state |
 | Shift+R | Store | Reset |

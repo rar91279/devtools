@@ -219,13 +219,55 @@ describe('ComponentsTab', () => {
     expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(2);
   });
 
-  it('moves focus from the search to rows without selecting', () => {
-    const focusRow = mock();
-    tab.treeView = { visibleRows: [{ id: 'app', match: '' }, { id: 'u1', match: 'user' }, { id: 'u2', match: 'user' }], focusRow } as any;
-    tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
-    tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true }));
-    tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-    expect(focusRow.mock.calls).toEqual([['u1'], ['u2'], ['app']]);
-    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+  describe('stepping through matches', () => {
+    const rows = [{ id: 'm1', label: 'user-card' }, { id: 'm2', label: 'user-list' }, { id: 'm3', label: 'user-menu' }];
+    let focusRow: ReturnType<typeof mock>;
+    const enter = (shiftKey = false) => tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter', shiftKey }));
+
+    beforeEach(() => {
+      focusRow = mock();
+      tab.treeView = { matchIds: rows.map((r) => r.id), rows, focusRow, tabbableId: 'app', rowElement: () => null } as any;
+      tab.searchText = tab.filter = 'user';
+    });
+
+    it('Enter cycles forward and wraps, Shift+Enter goes back from the first', () => {
+      const seen: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        enter();
+        seen.push(`${tab.searchCountMain}${tab.searchCountRest}`);
+      }
+      expect(seen).toEqual(['1 of 3', '2 of 3', '3 of 3', '1 of 3']);
+      expect(debugHost.selectComponentByKey.mock.calls.map(([id]: [string]) => id)).toEqual(['m1', 'm2', 'm3', 'm1']);
+      enter(true);
+      expect(tab.selectedKey).toBe('m3');
+      expect(announcer.message).toBe('Match 3 of 3: user-menu');
+      expect(focusRow).not.toHaveBeenCalled();
+    });
+
+    it('shows 0 of n before stepping and 0 of 0 with disabled steppers when nothing matches', () => {
+      expect(`${tab.searchCountMain}${tab.searchCountRest}`).toBe('0 of 3');
+      expect(tab.stepDisabled).toBe(false);
+      (tab.treeView as any).matchIds = [];
+      expect(`${tab.searchCountMain}${tab.searchCountRest}`).toBe('0 of 0');
+      expect(tab.stepDisabled).toBe(true);
+    });
+
+    it('restarts at the first match when the search text changes', () => {
+      enter();
+      enter();
+      tab.searchText = 'user-';
+      tab.searchTextChanged();
+      jest.advanceTimersByTime(150);
+      expect(tab.searchCountMain).toBe('0');
+      enter();
+      expect(tab.selectedKey).toBe('m1');
+    });
+
+    it('ArrowDown moves focus to the current match', () => {
+      enter();
+      enter();
+      tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      expect(focusRow.mock.calls).toEqual([['m2']]);
+    });
   });
 });

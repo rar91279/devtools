@@ -82,7 +82,7 @@
 |Open the selected route's component in Sources
 
 |kbd:[Enter] / kbd:[Shift+Enter]
-|Find route
+|Find component (Components), Find route
 |Next / previous match
 
 |kbd:[Shift+Enter]

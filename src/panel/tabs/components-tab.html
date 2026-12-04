@@ -10,7 +10,15 @@
                ref="searchInput"
                value.bind="searchText"
                keydown.trigger="onSearchKeydown($event)">
-        <span if.bind="searchCount" class="tree-count">${searchCount}</span>
+        <template if.bind="filter">
+          <span class="tree-count" title.bind="searchCountTitle"><span>${searchCountMain}</span><span class="count-rest">${searchCountRest}</span></span>
+          <button type="button" class="icon-btn" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
+            <span aria-hidden="true">↑</span>
+          </button>
+          <button type="button" class="icon-btn" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
+            <span aria-hidden="true">↓</span>
+          </button>
+        </template>
         <span else class="tree-count" title="Number of components in the tree">${componentTreeCount}</span>
         <button if.bind="showClearCounts"
                 type="button"

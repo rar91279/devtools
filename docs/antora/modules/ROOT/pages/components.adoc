@@ -18,9 +18,10 @@ The count next to the search box shows the number of components.
 The refresh button re-reads the tree by hand.
 
 Search:: Type in *Find component* (kbd:[Ctrl+F] or kbd:[Cmd+F] focuses it).
-Matching rows are marked, their ancestors stay visible, other rows are hidden, and the count shows matches.
+Matching rows are marked, their ancestors stay visible, other rows are hidden, and the count shows "current of matches", for example `2 of 5`.
 You can also search by badge words such as `containerless`, `shadow` or `attribute`.
-kbd:[Enter] moves focus to the first match, kbd:[Shift+Enter] to the last, and kbd:[Esc] clears the search.
+kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
+kbd:[↓] moves focus into the tree at the current match, and kbd:[Esc] clears the search.
 Clearing restores the expanded rows you had.
 Keyboard:: kbd:[↑] and kbd:[↓] move between rows, kbd:[→] expands or moves to the first child, kbd:[←] collapses or moves to the parent, kbd:[Home] and kbd:[End] go to the first and last row, kbd:[*] expands all siblings, and kbd:[Enter] or kbd:[Space] selects.
 kbd:[Alt+Enter] on the focused row does the same as a double click.

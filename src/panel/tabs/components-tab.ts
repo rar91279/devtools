@@ -1,8 +1,9 @@
-import { observable, resolve } from 'aurelia';
+import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../../shared/types';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
@@ -72,6 +73,7 @@ export class ComponentsTab {
   selectedId: string | null = null;
   @observable searchText = '';
   filter = '';
+  matchId: string | null = null;
   treeView: TreeView | null = null;
   searchInput: HTMLInputElement | null = null;
 
@@ -300,8 +302,28 @@ export class ComponentsTab {
     return !!this.snapshot && !this.hasComponentTree && !this.error;
   }
 
-  get searchCount(): string {
-    return this.filter ? `${this.treeView?.matchCount ?? 0} / ${this.componentTreeCount}` : '';
+  get searchMatches(): string[] {
+    return this.filter ? (this.treeView?.matchIds ?? []) : [];
+  }
+
+  get matchPosition(): number {
+    return this.matchId ? this.searchMatches.indexOf(this.matchId) + 1 : 0;
+  }
+
+  get searchCountMain(): string {
+    return String(this.matchPosition);
+  }
+
+  get searchCountRest(): string {
+    return ` of ${this.searchMatches.length}`;
+  }
+
+  get searchCountTitle(): string {
+    return `${this.searchMatches.length} of ${this.componentTreeCount} components match`;
+  }
+
+  get stepDisabled(): boolean {
+    return this.searchMatches.length === 0;
   }
 
   get noMatches(): boolean {
@@ -358,6 +380,7 @@ export class ComponentsTab {
     this.searchTimer = setTimeout(() => {
       this.searchTimer = null;
       this.filter = this.searchText.trim();
+      this.matchId = null;
     }, SEARCH_DEBOUNCE_MS);
   }
 
@@ -366,19 +389,26 @@ export class ComponentsTab {
     this.searchTimer = null;
     this.searchText = '';
     this.filter = '';
+    this.matchId = null;
+  }
+
+  step(direction: 1 | -1): void {
+    const ids = this.searchMatches;
+    const id = nextMatch(ids, this.matchId, direction);
+    if (!id) return;
+    this.matchId = id;
+    this.selectTreeNode(id);
+    const label = this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
+    this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${label}`);
+    queueTask(() => this.treeView?.rowElement(id)?.scrollIntoView?.({ block: 'nearest' }));
   }
 
   onSearchKeydown(event: KeyboardEvent): void {
-    const tree = this.treeView;
-    const visible = tree?.visibleRows ?? [];
-    const matches = visible.filter((row) => row.match);
-    let target: string | undefined;
-    if (event.key === 'Enter') target = (event.shiftKey ? matches[matches.length - 1] : matches[0])?.id;
-    else if (event.key === 'ArrowDown' && !this.searchText) target = visible[0]?.id;
+    if (event.key === 'Enter') this.step(event.shiftKey ? -1 : 1);
+    else if (event.key === 'ArrowDown') this.treeView?.focusRow(this.matchId ?? this.searchMatches[0] ?? this.treeView.tabbableId);
     else if (event.key === 'Escape') this.clearSearch();
     else return;
     event.preventDefault();
-    if (target) tree?.focusRow(target);
   }
 
   onKeydown(event: KeyboardEvent): void {

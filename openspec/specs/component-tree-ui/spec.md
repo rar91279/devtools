@@ -91,19 +91,34 @@ When the selected component is listed in a `tree-changed` `removed` list or is a
 - **THEN** the nearest ancestor still present (the `if` row) becomes selected and focused
 
 ### Requirement: Panel search filters the tree in place
-The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-controls` pointing at the tree. After a 150 ms debounce it SHALL filter case-insensitively by name and badge words: matching rows get a `<mark>` around the match, their ancestors stay visible, all other rows get the `hidden` attribute, and a "M / N" count is shown. Clearing SHALL restore the previous expanded state.
+The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-controls` pointing at the tree. After a 150 ms debounce it SHALL filter case-insensitively by name and badge words: matching rows get a `<mark>` around the match, their ancestors stay visible, all other rows get the `hidden` attribute, and a "current of matches" count is shown ("0 of 2" before the first step). Below 320px the count SHALL show only the first number. Clearing SHALL restore the previous expanded state.
 
 #### Scenario: Search for user
 - **WHEN** the user types `user` into the panel search and waits 150 ms
-- **THEN** `user-card` rows contain `mark`, the `repeat` and `app` rows are visible, the `counter` rows have `hidden`, and the count reads "2 / N" for the two fixture users
+- **THEN** `user-card` rows contain `mark`, the `repeat` and `app` rows are visible, the `counter` rows have `hidden`, and the count reads "0 of 2" for the two fixture users
 
 #### Scenario: No matches
 - **WHEN** the user searches for `zzz`
-- **THEN** the text `No components match "zzz".` and a "Clear search" button are shown
+- **THEN** the text `No components match "zzz".` and a "Clear search" button are shown, the count reads "0 of 0" and the step buttons are `aria-disabled`
 
 #### Scenario: Keyboard from search
-- **WHEN** the search has matches and the user presses Enter, or presses Down in the empty search
-- **THEN** focus moves to the first match row, or to the first visible row, without changing selection
+- **WHEN** the user presses Down in the search
+- **THEN** focus moves to the current match row, else the first match, else the tree's tab stop
+
+### Requirement: Find component steps through matches
+While the search has text, the Components tab SHALL show ↑ and ↓ buttons (`aria-label` "Previous match" / "Next match", titles "Previous match (Shift+Enter)" / "Next match (Enter)"). Enter in the search box and the ↓ button SHALL select the match after the current one, Shift+Enter and ↑ the one before, wrapping at both ends (the shared `nextMatch` helper used by Find route). Each step SHALL select the component, scroll its row into view, keep focus in the search box and announce "Match 2 of 5: user-card". Changing the search text SHALL restart at the first match.
+
+#### Scenario: Cycling three matches
+- **WHEN** three rows match and the user presses Enter four times, then Shift+Enter
+- **THEN** the selection goes 1, 2, 3, 1 and then 3, and the count reads "1 of 3", "2 of 3", "3 of 3", "1 of 3"
+
+#### Scenario: Enter twice on the fixture
+- **WHEN** the user types `card` in the panel on the v2 fixture and presses Enter twice
+- **THEN** the second match is selected, the count reads "2 of …" and the search box keeps focus
+
+#### Scenario: Empty search
+- **WHEN** the search box is empty
+- **THEN** no step buttons are rendered and the component count is shown
 
 ### Requirement: Ctrl/Cmd+F focuses panel search
 Pressing Ctrl+F (Cmd+F on macOS) anywhere in the Components tab SHALL focus the panel search and prevent the default action.

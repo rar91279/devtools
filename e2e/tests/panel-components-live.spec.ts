@@ -126,4 +126,17 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(panel.locator(`#tree-${ids.if[0]}`)).toHaveAttribute('aria-selected', 'true');
     await expect.poll(() => panel.evaluate(() => document.activeElement?.id)).toBe(`tree-${ids.if[0]}`);
   });
+
+  test('Find component: typing card and pressing Enter twice goes to the second match', async ({ context, extensionId }) => {
+    const { panel } = await openBridgedPanel(context, extensionId);
+    const searchBox = panel.getByRole('searchbox', { name: 'Search components' });
+    await searchBox.fill('card');
+    await expect(panel.locator('.tree-count')).toHaveText(/^0 of [2-9]$/);
+    await searchBox.press('Enter');
+    await searchBox.press('Enter');
+    await expect(panel.locator('.tree-count')).toHaveText(/^2 of /);
+    const second = await panel.evaluate(() => (window as any).__vm.componentsTab.searchMatches[1]);
+    await expect(panel.locator(`#tree-${second}`)).toHaveAttribute('aria-selected', 'true');
+    await expect(searchBox).toBeFocused();
+  });
 });
