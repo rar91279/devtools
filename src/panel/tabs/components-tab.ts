@@ -6,6 +6,7 @@ import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tre
 import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../../shared/types';
+import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -110,6 +111,7 @@ export class ComponentsTab {
   private knownParents = new Map<string, string | null>();
   private stopTreeListener: (() => void) | null = null;
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
+  private navigationRetries = 0;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private lookingTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSelection: string | null = null;
@@ -149,6 +151,9 @@ export class ComponentsTab {
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
           this.rebuildItems();
+          // The new page's hook may install after its app composed, so no tree-changed would replace the old page's tree
+          this.navigationRetries = NAVIGATION_RETRIES;
+          this.scheduleReload(NAVIGATION_RETRY_MS);
         }),
         this.shell.onErrors((entries) => this.onErrors(entries)),
       );
@@ -174,18 +179,25 @@ export class ComponentsTab {
     if (this.shell?.componentsTab === this) this.shell.componentsTab = null;
   }
 
-  private scheduleReload(): void {
+  private scheduleReload(delay = TREE_CHANGED_DEBOUNCE_MS): void {
     if (this.treeTimer) clearTimeout(this.treeTimer);
     this.treeTimer = setTimeout(() => {
       this.treeTimer = null;
       void this.loadComponentTree();
-    }, TREE_CHANGED_DEBOUNCE_MS);
+    }, delay);
   }
 
   async loadComponentTree(): Promise<void> {
     this.busy = true;
     const result = await this.debugHost.getComponentTreeV2();
     this.busy = false;
+    const answered = !!result && !isHookCallError(result) && result.apps.length > 0;
+    if (!answered && this.navigationRetries > 0) {
+      this.navigationRetries--;
+      this.scheduleReload(NAVIGATION_RETRY_MS);
+      return;
+    }
+    this.navigationRetries = 0;
     if (isHookCallError(result)) {
       this.error = result.error.split('\n')[0];
       return;

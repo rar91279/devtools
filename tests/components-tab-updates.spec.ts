@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { ComponentsTab, COUNTS_FLUSH_MS, RECENT_MS, toTreeItems } from '@/panel/tabs/components-tab';
+import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { TreeView, type TreeItem } from '@/sidebar/components/tree-view';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -126,6 +127,21 @@ describe('ComponentsTab update counts', () => {
     await flush();
     expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(2);
     expect(counter()?.text).toBe('×2');
+  });
+
+  it('reloads the tree after a page navigation, retrying until the new page answers', async () => {
+    debugHost.getComponentTreeV2.mockClear();
+    debugHost.getComponentTreeV2.mockResolvedValueOnce({ error: 'hook not ready' }).mockResolvedValueOnce({ version: 1, apps: [], generatedAt: 0 });
+    navigated();
+    for (let i = 0; i < 3; i++) {
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await flush();
+    }
+    expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(3);
+    expect(find(tab.items, 'a2')).toBeDefined();
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS * 3);
+    await flush();
+    expect(debugHost.getComponentTreeV2).toHaveBeenCalledTimes(3);
   });
 
   it('shows no counts and no Clear counts with the setting off or in the error state', () => {
