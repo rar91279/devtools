@@ -155,8 +155,12 @@ export interface AureliaHooks {
   getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
   getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError;
   dispatchSignal?(appIndex: number, name: string): DispatchSignalResult;
+  configureMessageLog?(config?: Partial<MessageLogConfig>): MessageLogConfig | HookCallError;
+  getMessageLog?(sinceSeq?: number): MessageLogSnapshot | HookCallError;
+  clearMessageLog?(): true | HookCallError;
+  getMessageJson?(seq: number): string | HookCallError;
   // page-only: used inside inspect() evals, never transported
-  getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number) => Function | false | HookCallError;
+  getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number) => Function | SourceSite | false | HookCallError;
   getComponentHost?: (id: string) => Node | null;
   getComponentType?: (id: string) => Function | null;
   getRouteSource?: (routeId: string, target?: RouteSourceTarget) => Function | HookCallError;
@@ -493,7 +497,8 @@ export type ConsoleLogTarget =
   | { kind: 'context'; componentId: string }
   | { kind: 'service'; containerId: string; name: string }
   | { kind: 'store'; name: string; index?: number }
-  | { kind: 'listener'; appIndex: number; group: MessagingGroup; name: string; index: number };
+  | { kind: 'listener'; appIndex: number; group: MessagingGroup; name: string; index: number }
+  | { kind: 'message'; seq: number };
 export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
 
 // property-watch-and-break
@@ -576,7 +581,8 @@ export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pendi
 export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
 
 // message-bus-tab
-export interface MessagingName { name: string; count: number }
+// published and lastT count publishes since the Messaging log started recording
+export interface MessagingName { name: string; count: number; published?: number; lastT?: number }
 export interface MessagingChannel extends MessagingName { framework: boolean; opaque: boolean }
 // null: the instance is absent (nothing resolved IEventAggregator / no signal binding yet)
 export type MessagingPart<T> = T[] | null | 'unavailable' | HookCallError;
@@ -595,6 +601,25 @@ export interface MessagingListener {
   kind?: 'text' | 'interp' | 'vc' | 'flush';
   ownerId?: string;
   ownerName?: string;
+  /** Where it subscribed, as file:line; only for subscriptions made while the hook was attached. */
+  site?: string;
+  once?: true;
+  /** Why Open in Sources cannot show this subscriber. */
+  sourceless?: string;
 }
+export interface SourceSite { url: string; line: number; column: number }
+export interface MessageLogEntry {
+  seq: number;
+  t: number;
+  appIndex: number;
+  name: string;
+  group: 'channel' | 'type';
+  framework: boolean;
+  preview: string;
+  payload: unknown;
+  delivered: MessagingListener[];
+}
+export interface MessageLogConfig { recording: boolean }
+export interface MessageLogSnapshot { entries: MessageLogEntry[]; recording: boolean; dropped: number }
 export interface MessagingListeners { opaque: boolean; rows: MessagingListener[] }
 export type DispatchSignalResult = { ok: true } | HookCallError;

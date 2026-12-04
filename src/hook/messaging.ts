@@ -1,12 +1,14 @@
-import type { DispatchSignalResult, HookCallError, MessagingApp, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot } from '../shared/types';
+import type { DispatchSignalResult, HookCallError, MessagingApp, MessagingChannel, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot, SourceSite } from '../shared/types';
 import type { AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
+import type { MessageLog } from './message-log';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
   unparse: (ast: unknown) => string | undefined;
   owners: BindingOwners;
   getInstanceId: (controller: any) => string;
+  log?: MessageLog;
 }
 
 type Obj = Record<string, any>;
@@ -17,6 +19,19 @@ const byName = (a: MessagingName, b: MessagingName) => (a.name < b.name ? -1 : a
 const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:');
 const isOpaque = (name: string) => name.startsWith('au:router:');
 const typeName = (type: any): string => type?.name || 'anonymous';
+
+type Stats = Map<string, { published: number; lastT: number }>;
+
+// Names published since recording started but never subscribed to get a row with count 0
+function withStats<T extends MessagingName>(items: T[], stats: Stats, group: 'channel' | 'type', make: (name: string) => T): T[] {
+  const byName = new Map(items.map((item) => [item.name, item]));
+  for (const [key, stat] of stats) {
+    if (!key.startsWith(`${group}:`)) continue;
+    const name = key.slice(group.length + 1);
+    byName.set(name, { ...(byName.get(name) ?? make(name)), published: stat.published, lastT: stat.lastT });
+  }
+  return [...byName.values()];
+}
 
 // Classes are renamed in production builds; only the DI interface names and public fields are stable
 const eventAggregatorOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => deps.getByName(record.container, 'IEventAggregator');
@@ -39,22 +54,23 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps): Mess
     eaError = errorOf(error);
   }
   const eaPart = <T>(read: (instance: Obj) => T[] | 'unavailable'): MessagingPart<T> => eaError ?? (ea ? part(() => read(ea)) : null);
+  const stats: Stats = deps.log?.statsFor(appIndex) ?? new Map();
   return {
     appIndex,
     version: 2,
     channels: eaPart((instance) => {
       const lookup = instance.eventLookup;
       if (!lookup || typeof lookup !== 'object') return 'unavailable';
-      return Object.keys(lookup)
-        .map((name) => ({ name, count: lookup[name]?.length ?? 0, framework: isFramework(name), opaque: isOpaque(name) }))
-        .sort(byName);
+      const channel = (name: string): MessagingChannel => ({ name, count: lookup[name]?.length ?? 0, framework: isFramework(name), opaque: isOpaque(name) });
+      return withStats(Object.keys(lookup).map(channel), stats, 'channel', channel).sort(byName);
     }),
     types: eaPart((instance) => {
       const handlers = instance.messageHandlers;
       if (!Array.isArray(handlers)) return 'unavailable';
       const counts = new Map<string, number>();
       for (const handler of handlers) counts.set(typeName(handler?.type), (counts.get(typeName(handler?.type)) ?? 0) + 1);
-      return [...counts].map(([name, count]) => ({ name, count })).sort(byName);
+      const types = [...counts].map(([name, count]): MessagingName => ({ name, count }));
+      return withStats(types, stats, 'type', (name) => ({ name, count: 0 })).sort(byName);
     }),
     signals: part(() => {
       const signaler = signalerOf(record, deps);
@@ -109,7 +125,8 @@ export function messagingList(records: AppRecord[], deps: MessagingDeps, appInde
   }
 }
 
-function functionRow(fn: unknown): MessagingListener {
+function functionRow(fn: unknown, deps: MessagingDeps): MessagingListener {
+  if (deps.log) return deps.log.describe(fn);
   const name = typeof fn === 'function' ? fn.name : '';
   if (name.startsWith('bound ')) return { label: name.slice(6) || 'anonymous', bound: true };
   return { label: name || 'anonymous' };
@@ -133,7 +150,7 @@ export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps
   const list = messagingList(records, deps, appIndex, group, name);
   if ('error' in list) return list;
   try {
-    if (group !== 'signal') return { opaque: list.opaque, rows: list.root.map(functionRow) };
+    if (group !== 'signal') return { opaque: list.opaque, rows: list.root.map((fn) => functionRow(fn, deps)) };
     const roots = records.filter((record) => record.version === 2).map((record) => record.aurelia?.root?.controller).filter(Boolean);
     deps.owners.index(roots);
     return { opaque: false, rows: list.root.map((binding) => signalRow(binding as Obj, roots[0]?.constructor, deps)) };
@@ -142,13 +159,14 @@ export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps
   }
 }
 
-export function messagingSource(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, index: number): Function | false | HookCallError {
+export function messagingSource(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, index: number): Function | SourceSite | false | HookCallError {
   if (group === 'signal') return false;
   const list = messagingList(records, deps, appIndex, group, name);
   if ('error' in list) return list;
   if (list.opaque) return false;
   const fn = list.root[index];
-  return typeof fn === 'function' ? fn : { error: 'gone' };
+  if (typeof fn !== 'function') return { error: 'gone' };
+  return deps.log ? deps.log.source(fn) : fn;
 }
 
 export function dispatchSignal(records: AppRecord[], deps: MessagingDeps, appIndex: number, name: string): DispatchSignalResult {

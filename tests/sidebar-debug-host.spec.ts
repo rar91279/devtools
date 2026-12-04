@@ -859,6 +859,32 @@ describe('SidebarDebugHost', () => {
       ChromeTest.setEvalToReturn([{ result: { error: 'gone' } }]);
       expect(await host.openMessagingSource(0, 'channel', 'x', 9)).toEqual({ error: 'gone' });
     });
+
+    it('openMessagingSource opens a subscribe site with openResource on 0-based lines', async () => {
+      const openResource = mock((_url: string, _line: number, _column: number, done?: () => void) => done?.());
+      (global as any).chrome.devtools.panels.openResource = openResource;
+      ChromeTest.setEvalToReturn([{ result: { site: { url: 'http://x/src/app.ts', line: 39, column: 5 } } }]);
+      expect(await host.openMessagingSource(0, 'type', 'CounterChanged', 0)).toBe(true);
+      expect(openResource.mock.calls[0].slice(0, 3)).toEqual(['http://x/src/app.ts', 38, 4]);
+      expect(lastCode()).toContain('site:');
+      delete (global as any).chrome.devtools.panels.openResource;
+    });
+
+    it('message log calls pass their arguments as JSON', async () => {
+      ChromeTest.setEvalToReturn([{ result: { recording: true } }]);
+      expect(await host.configureMessageLog({ recording: true })).toEqual({ recording: true });
+      expect(lastCode()).toContain('hook.configureMessageLog({"recording":true})');
+      ChromeTest.setEvalToReturn([{ result: { entries: [], recording: true, dropped: 0 } }]);
+      expect(await host.getMessageLog(7)).toEqual({ entries: [], recording: true, dropped: 0 });
+      expect(lastCode()).toContain('hook.getMessageLog(7)');
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.clearMessageLog()).toBe(true);
+      ChromeTest.setEvalToReturn([{ result: '{}' }]);
+      expect(await host.getMessageJson(3)).toBe('{}');
+      expect(lastCode()).toContain('hook.getMessageJson(3)');
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.getMessageLog()).toEqual({ error: 'DevTools hook not available' });
+    });
   });
 
   describe('store', () => {

@@ -44,6 +44,9 @@ import {
   MessagingGroup,
   MessagingListeners,
   MessagingSnapshot,
+  MessageLogConfig,
+  MessageLogSnapshot,
+  SourceSite,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -112,13 +115,20 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
 
 // The page resolves the function; the eval only carries the arguments as JSON
 const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource', ...args: unknown[]) =>
-  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function') return n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function') return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // No extension API selects the Console; the DevTools key forwarder runs its Ctrl+` "Show Console" action, which opens the drawer
 function showConsoleDrawer(): void {
   const event = new KeyboardEvent('keydown', { key: '`', code: 'Backquote', ctrlKey: true, bubbles: true, cancelable: true });
   Object.defineProperty(event, 'keyCode', { value: 192 });
   document.dispatchEvent(event);
+}
+
+// Stack lines are 1-based, openResource takes 0-based positions
+function openSite(site: SourceSite): Promise<SourceNavResult> {
+  const open = chrome.devtools.panels?.openResource;
+  if (typeof open !== 'function') return Promise.resolve({ error: 'DevTools not available' });
+  return new Promise((resolve) => open(site.url, Math.max(0, site.line - 1), Math.max(0, site.column - 1), () => resolve(true)));
 }
 
 export class SidebarDebugHost {
@@ -948,9 +958,13 @@ export class SidebarDebugHost {
         resolve({ error: 'DevTools not available' });
         return;
       }
-      chrome.devtools.inspectedWindow.eval<SourceNavResult | undefined>(code, (result, exception) => {
+      chrome.devtools.inspectedWindow.eval<SourceNavResult | { site: SourceSite } | undefined>(code, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
           resolve({ error: exceptionMessage(exception) });
+          return;
+        }
+        if (result && typeof result === 'object' && 'site' in result) {
+          resolve(openSite(result.site));
           return;
         }
         resolve(isHookCallError(result) ? result : result === true);
@@ -1117,6 +1131,22 @@ export class SidebarDebugHost {
 
   dispatchSignal(appIndex: number, name: string): Promise<DispatchSignalResult> {
     return this.evalHook<DispatchSignalResult>('dispatchSignal', appIndex, name).then(orUnavailable);
+  }
+
+  configureMessageLog(config: Partial<MessageLogConfig>): Promise<MessageLogConfig | HookCallError> {
+    return this.evalHook<MessageLogConfig>('configureMessageLog', config).then(orUnavailable);
+  }
+
+  getMessageLog(sinceSeq = 0): Promise<MessageLogSnapshot | HookCallError> {
+    return this.evalHook<MessageLogSnapshot>('getMessageLog', sinceSeq).then(orUnavailable);
+  }
+
+  clearMessageLog(): Promise<true | HookCallError> {
+    return this.evalHook<true>('clearMessageLog').then(orUnavailable);
+  }
+
+  getMessageJson(seq: number): Promise<string | HookCallError> {
+    return this.evalHook<string>('getMessageJson', seq).then(orUnavailable);
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the DevTools UI read, per Aurelia 2 app, who is subscribed to the root event aggregator's channels and message types and who listens to each binding signal, and act on one listener (open its source, log it, dispatch a signal), robustly against production mangling.
+Lets the DevTools UI read, per Aurelia 2 app, who is subscribed to the root event aggregator's channels and message types and who listens to each binding signal, record the messages published while the panel is open, and act on one listener or message (open its source, log it, dispatch a signal, copy a payload), robustly against production mangling.
 
 ## Requirements
 
@@ -70,19 +70,38 @@ The hook SHALL mark channels whose name starts with `au:` or `i18n:` as framewor
 - **WHEN** the production fixture has loaded its first route
 - **THEN** the snapshot lists `au:router:navigation-end` as a framework, opaque channel
 
+### Requirement: Subscription tracking
+The hook SHALL wrap `subscribe` and `subscribeOnce` on the event aggregator's prototype (found through the root container's `IEventAggregator`, at install, on `au-started` and on each snapshot) and remember, per stored handler function, the real callback, the subscribe site (the first stack frame with an `http(s)` or `file` URL outside `@aurelia/*`, `aurelia-*`, `node_modules`, the extension and the hook's own script) and whether it came from `subscribeOnce`. Subscriptions made before the hook attached have no such record. The prehook SHALL NOT patch anything.
+
+#### Scenario: Stack parser (unit)
+- **WHEN** the stack is the hook frame, a `node_modules/.vite/deps` frame and `about-page.ts?t=12:10:23`
+- **THEN** the site is `about-page.ts?t=12` line 10 column 23, shown as `about-page.ts:10`
+
+#### Scenario: Only framework frames (unit)
+- **WHEN** every frame is in `@aurelia/kernel`, `aurelia-event-aggregator` or `chrome-extension://`
+- **THEN** there is no site
+
 ### Requirement: Channel and type subscriber rows
-For one selected channel or message type, the hook SHALL return its subscribers in subscription order, each labelled with the function's name or `anonymous`, with a leading `bound ` moved into a `bound` flag. A message-type row SHALL carry the type's class name as given by the build. An opaque channel SHALL return no rows.
+For one selected channel or message type, the hook SHALL return its subscribers in subscription order. Each row's label SHALL be, in order of preference, the real callback's function name, its subscribe site as `file:line`, then `anonymous function`; a leading `bound ` SHALL move into a `bound` flag, `site` and `once` SHALL be set when known, and a row that cannot be opened SHALL carry the reason in `sourceless`. A `subscribeOnce` wrapper made before the hook attached (an unnamed function whose source calls `.dispose()`) SHALL be labelled "subscribeOnce (registered before DevTools attached)". A message-type row SHALL carry the type's class name as given by the build. An opaque channel SHALL return no rows.
 
 #### Scenario: Named, bound and anonymous subscribers
-- **GIVEN** channel `user:saved` with subscribers `onUserSaved`, a bound function `bound handleSave` and an arrow function
+- **GIVEN** channel `user:saved` with subscribers `onUserSaved`, a bound function `bound handleSave` and an arrow function, all made before the hook attached
 - **WHEN** its listeners are read
 - **THEN** the rows are `onUserSaved`, `handleSave` with `bound: true`, and `anonymous`, in that order
 
-#### Scenario: subscribeOnce counts as a normal anonymous subscriber
-- **GIVEN** a `subscribeOnce` on `wizard:step`
-- **WHEN** its listeners are read
-- **THEN** one `anonymous` row is returned with no "once" marker
+#### Scenario: Subscriptions made after the hook attached (unit)
+- **GIVEN** a named callback, an arrow and a bound function subscribed from `about-page.ts` line 10
+- **THEN** the rows are `onCounterChanged` (site `about-page.ts:10`), `about-page.ts:10`, and `onCounterChanged` with `bound: true`
+
+#### Scenario: subscribeOnce after the hook attached (unit)
+- **GIVEN** `subscribeOnce('wizard:step', onCounterChanged)` after the hook attached
+- **THEN** the row is `onCounterChanged` with `once: true` and its site
 - **AND** after one publish the channel count is 0
+
+#### Scenario: subscribeOnce before the hook attached (unit, CDP e2e)
+- **GIVEN** the fixture's startup `subscribeOnce('wizard:step', ...)`
+- **THEN** the row is "subscribeOnce (registered before DevTools attached)" with `sourceless` "Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached."
+- **AND** reloading the page with DevTools open does not change this, because the hook attaches after the app has started
 
 #### Scenario: Minified message type
 - **GIVEN** a handler whose `type.name` is `Qx` and whose `cb` is named `onChanged`
@@ -153,7 +172,20 @@ The hook SHALL dispatch a named signal on the app's signaler on request and repo
 - **THEN** the call returns `{ error }` and nothing is thrown
 
 ### Requirement: Open a subscriber in Sources
-The debug host SHALL open a channel or type subscriber's function in the Sources panel through DevTools' `inspect()`, and SHALL refuse opaque channels and signal listeners.
+The debug host SHALL open a channel or type subscriber in the Sources panel: the real callback (unwrapped from `subscribeOnce`) through DevTools' `inspect()`; for a bound function with a known subscribe site, that site through `chrome.devtools.panels.openResource(url, line - 1, column - 1)`. It SHALL refuse opaque channels and signal listeners, and SHALL return the row's `sourceless` reason as an error instead of inspecting a framework wrapper.
+
+#### Scenario: subscribeOnce opens the app callback (CDP e2e)
+- **GIVEN** About's `subscribeOnce('about:ready', () => ...)` made after DevTools attached
+- **WHEN** Open in Sources is used on its row
+- **THEN** Sources shows the arrow in the app's code, not `@aurelia/kernel`
+
+#### Scenario: Bound function (unit)
+- **WHEN** Open in Sources is requested for a bound subscriber with a site
+- **THEN** the hook returns the site and the debug host calls `openResource` with 0-based line and column
+
+#### Scenario: No source (unit)
+- **WHEN** the subscriber is a pre-attach subscribeOnce wrapper or a bound function without a site
+- **THEN** the call returns `{ error: <reason> }` and nothing is inspected
 
 #### Scenario: Open in Sources (real DevTools over CDP)
 - **GIVEN** DevTools is open on the production fixture with the counter page attached
@@ -174,3 +206,27 @@ The hook SHALL log a selected subscriber function or signal listener object to t
 #### Scenario: Gone listener
 - **WHEN** Log is requested for an index that no longer exists
 - **THEN** the call returns `{ ok: true, found: false }`
+
+#### Scenario: Log a subscribeOnce subscriber
+- **WHEN** Log is requested for a subscribeOnce row recorded by the hook
+- **THEN** the real callback is logged, not the kernel's wrapper
+
+### Requirement: Message log
+The hook SHALL record publishes while recording is on (`configureMessageLog({ recording })`, off by default), through the Timeline's single `publish` patch (`timeline.tapPublish`), never a second patch. Each entry SHALL have `seq`, `t`, `appIndex`, `name` (the channel, or the message's class name), `group` (`channel` or `type`), `framework` (`au:` or `i18n:`), `preview` (the shared one-line preview), the sanitized `payload` and `delivered` (the subscriber rows at publish time, without `sourceless`). The buffer SHALL keep 500 entries and count drops; `getMessageLog(sinceSeq)` returns newer entries, `clearMessageLog()` empties it, `getMessageJson(seq)` returns the payload as JSON (Maps as objects, Sets as arrays, cycles as `[Circular]`), and console target `{ kind: 'message', seq }` logs the raw payload. While recording, per-name publish counts and the last publish time SHALL be added to the snapshot as `published` and `lastT`, and a name published but never subscribed SHALL appear with count 0.
+
+#### Scenario: Publish entry (unit)
+- **GIVEN** `onCounterChanged` and a subscribeOnce arrow on `counter:changed`
+- **WHEN** `publish('counter:changed', { label: 'A', value: 5 })` runs while recording
+- **THEN** the entry has preview `{label: "A", value: 5}` and delivered `onCounterChanged` and the once arrow
+
+#### Scenario: Class message and nobody listening (unit)
+- **WHEN** `new CounterChanged(2)` and `'nobody'` are published
+- **THEN** the entries are `CounterChanged` (group `type`, preview `CounterChanged {value: 2}`, 1 delivered) and `nobody` (0 delivered)
+
+#### Scenario: Not recording (unit)
+- **WHEN** recording is off
+- **THEN** publishes add no entry and the tap is removed
+
+#### Scenario: Publish counts in the snapshot (unit)
+- **WHEN** `a` was published twice and `lonely`, which nobody subscribes to, once
+- **THEN** the snapshot lists `a` with `published: 2` and `lonely` with count 0 and `published: 1`

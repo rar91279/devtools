@@ -20,6 +20,7 @@ import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
 import * as messaging from './messaging';
+import { createMessageLog } from './message-log';
 import { previewValue, toJson } from '../shared/value-preview';
 
 function errorMessage(error: unknown): string {
@@ -165,7 +166,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     pre,
     track,
   });
+  const messageLog = createMessageLog({
+    getAppRecords: () => getAppRecords(window, pre),
+    getByName,
+    protoOf,
+    sanitize: (value) => sanitizeForTransport(value),
+    now: () => performance.timeOrigin + performance.now(),
+    tapPublish: (listener) => timeline.tapPublish(listener),
+  });
   const messagingDeps: messaging.MessagingDeps = {
+    log: messageLog,
     getByName,
     unparse: (ast) => unparseExpression(ast),
     owners: createBindingOwners({ walk: walkControllers }),
@@ -188,8 +198,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           return services.serviceRoot(target.containerId, target.name);
         case 'store':
           return stores.storeRoot(target.name, target.index);
-        case 'listener':
-          return messaging.messagingList(appRecords(), messagingDeps, target.appIndex, target.group, target.name);
+        case 'listener': {
+          const list = messaging.messagingList(appRecords(), messagingDeps, target.appIndex, target.group, target.name);
+          return 'error' in list ? list : { root: list.root.map(messageLog.callbackOf) };
+        }
+        case 'message':
+          return messageLog.payload(target.seq);
         default:
           return { error: 'not-found' };
       }
@@ -198,6 +212,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit);
   tapRouters();
   document.addEventListener('au-started', tapRouters, true);
+  // Subscribe sites and subscribeOnce callbacks are only known for subscriptions made after this patch
+  messageLog.ensurePatched();
+  document.addEventListener('au-started', () => messageLog.ensurePatched(), true);
   let pageLoadSent = false;
   const sendPageLoad = () => {
     const load = pre?.pageLoad;
@@ -292,7 +309,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     selectConsoleReference: (componentId: string) => consoleRefs.select(componentId),
     getConsoleReferences: () => consoleRefs.slots(),
     logToConsole: (target, path, label) => consoleRefs.log(target, path, label),
-    getMessagingSnapshot: () => messaging.readMessagingSnapshot(appRecords(), messagingDeps),
+    getMessagingSnapshot: () => {
+      messageLog.ensurePatched();
+      return messaging.readMessagingSnapshot(appRecords(), messagingDeps);
+    },
+    configureMessageLog: (config) => messageLog.configure(config),
+    getMessageLog: (sinceSeq) => messageLog.get(sinceSeq),
+    clearMessageLog: () => messageLog.clear(),
+    getMessageJson: (seq) => messageLog.json(seq),
     getMessagingListeners: (appIndex: number, group: MessagingGroup, name: string) => messaging.readMessagingListeners(appRecords(), messagingDeps, appIndex, group, name),
     dispatchSignal: (appIndex: number, name: string) => messaging.dispatchSignal(appRecords(), messagingDeps, appIndex, name),
     getMessagingSource: (appIndex: number, group: MessagingGroup, name: string, index: number) => messaging.messagingSource(appRecords(), messagingDeps, appIndex, group, name, index),

@@ -784,3 +784,27 @@ describe('performance track: Aurelia 1', () => {
     expect(s.rows()).toHaveLength(0);
   });
 });
+
+describe('timeline recorder: publish tap', () => {
+  it('calls the tap before the subscribers run, with Timeline recording off', () => {
+    const { ea, timeline, rows } = setup();
+    const seen: unknown[] = [];
+    ea.subscribe('a', () => seen.push('handler'));
+    expect(timeline.tapPublish((target, channel, message) => seen.push([target === ea, channel, message]))).toBe(true);
+    ea.publish('a', 1);
+    expect(seen).toEqual([[true, 'a', 1], 'handler']);
+    expect(rows()).toEqual([]);
+  });
+
+  it('stops calling a removed tap and survives a throwing one', () => {
+    const { ea, timeline } = setup();
+    const tap = mock(() => {
+      throw new Error('boom');
+    });
+    timeline.tapPublish(tap);
+    expect(ea.publish('a')).toBe('published');
+    timeline.tapPublish(null);
+    ea.publish('a');
+    expect(tap).toHaveBeenCalledTimes(1);
+  });
+});

@@ -28,7 +28,11 @@ export interface Timeline {
   clear(): true | HookCallError;
   onTreeChanged(): void;
   configurePerformanceTrack(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
+  /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
+  tapPublish(listener: PublishTap | null): boolean;
 }
+
+export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
 const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
 const MIN_BUFFER = 50;
@@ -78,12 +82,12 @@ const pathOf = (href: string): string => {
   }
 };
 
-type Flags = { events: boolean; bus: boolean; lifecycle: boolean; nav: boolean };
+type Flags = { events: boolean; bus: boolean; lifecycle: boolean; nav: boolean; tap?: boolean };
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
   events: rec.events || tracking,
-  busOrNav: rec.bus || rec.nav || tracking,
+  busOrNav: rec.bus || rec.nav || !!rec.tap || tracking,
   lifecycle: rec.lifecycle || tracking,
   nav: rec.nav || tracking,
 });
@@ -101,6 +105,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let dropped = 0;
   let owners = new WeakMap<object, Controller>();
   let pageLoadPushed = false;
+  let publishTap: PublishTap | null = null;
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
   const versionOf = (): 1 | 2 | null => {
@@ -289,6 +294,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       found = true;
       wrapOnce(proto, 'publish', (orig) => function (this: any, channel: any, message: unknown) {
         if (!gate.busOrNav) return orig.apply(this, arguments as any);
+        try {
+          publishTap?.(this, channel, message);
+        } catch {}
         recordPublish(this, channel, message);
         return orig.apply(this, arguments as any);
       });
@@ -454,6 +462,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       } catch (error) {
         return { error: errorOf(error) };
       }
+    },
+    tapPublish(listener) {
+      publishTap = listener;
+      rec.tap = !!listener;
+      try {
+        if (listener && !patched.bus && versionOf() === 2) patched.bus = patchBus();
+      } catch {}
+      Object.assign(gate, gateFor(rec, track.on));
+      return patched.bus;
     },
   };
 }

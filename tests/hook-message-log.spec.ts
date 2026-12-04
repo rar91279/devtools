@@ -1,0 +1,250 @@
+import { describe, it, expect, mock } from 'bun:test';
+import { createMessageLog, siteFromStack, type MessageLogDeps } from '@/hook/message-log';
+import { readMessagingListeners, readMessagingSnapshot, messagingSource, type MessagingDeps } from '@/hook/messaging';
+import { getByName, protoOf } from '@/hook/di';
+import { createBindingOwners } from '@/hook/binding-owners';
+import { walkControllers } from '@/hook/tree';
+import type { AppRecord } from '@/hook/apps';
+import type { MessageLogSnapshot, MessagingApp, MessagingSnapshot } from '@/shared/types';
+
+const iface = (friendlyName: string) => ({ $isInterface: true, friendlyName });
+const IContainer = iface('IContainer');
+const IEventAggregator = iface('IEventAggregator');
+
+// Mirrors @aurelia/kernel's EventAggregator, including subscribeOnce going through subscribe
+function classes() {
+  class Handler {
+    constructor(public type: Function, public cb: Function) {}
+    handle(message: unknown) {
+      if (message instanceof this.type) this.cb(message);
+    }
+  }
+  class Ea {
+    eventLookup: Record<string, Function[]> = {};
+    messageHandlers: Handler[] = [];
+    publish(channel: any, message?: unknown) {
+      if (typeof channel === 'string') for (const fn of (this.eventLookup[channel] ?? []).slice()) fn(message, channel);
+      else for (const h of this.messageHandlers.slice()) h.handle(channel);
+    }
+    subscribe(channel: any, callback: Function) {
+      let handler: any;
+      let list: any[];
+      if (typeof channel === 'string') {
+        list = this.eventLookup[channel] ??= [];
+        handler = callback;
+      } else {
+        handler = new Handler(channel, callback);
+        list = this.messageHandlers;
+      }
+      list.push(handler);
+      return { dispose: () => list.splice(list.indexOf(handler), 1) };
+    }
+    subscribeOnce(channel: any, callback: Function) {
+      const sub = this.subscribe(channel, (message: unknown, event: unknown) => {
+        sub.dispose();
+        callback(message, event);
+      });
+      return sub;
+    }
+  }
+  return { Ea };
+}
+
+const APP_STACK = 'Error\n    at Ea.subscribe (eval at x (http://localhost:4173/hook.js:1:1), <anonymous>:1:1)\n    at http://localhost:4173/node_modules/.vite/deps/aurelia.js:10:2\n    at AboutPage.attached (http://localhost:4173/src/pages/about-page.ts?t=12:10:23)\n    at http://localhost:4173/src/main.ts:3:1';
+
+function setup(stack = APP_STACK) {
+  const { Ea } = classes();
+  const ea = new Ea();
+  const c: any = { parent: null };
+  const map = new Map<unknown, any>([[IContainer, { $isResolver: true, _state: c }], [IEventAggregator, { $isResolver: true, _state: ea }]]);
+  c.Xr = map;
+  c.get = (key: unknown) => map.get(key)?._state;
+  const records: AppRecord[] = [{ aurelia: { root: { controller: null } }, container: c, host: null, version: 2 }];
+  let tap: ((ea: any, channel: unknown, message: unknown) => void) | null = null;
+  const proto = Ea.prototype as any;
+  const publish = proto.publish;
+  proto.publish = function (this: any, channel: unknown, message: unknown) {
+    tap?.(this, channel, message);
+    return publish.apply(this, arguments as any);
+  };
+  let clock = 1000;
+  const deps: MessageLogDeps = {
+    getAppRecords: () => records,
+    getByName,
+    protoOf,
+    sanitize: (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value))),
+    now: () => clock++,
+    stack: () => stack,
+    tapPublish: mock((listener) => {
+      tap = listener;
+      return true;
+    }),
+  };
+  const log = createMessageLog(deps);
+  log.ensurePatched();
+  const messagingDeps: MessagingDeps = { getByName, unparse: () => '', owners: createBindingOwners({ walk: walkControllers }), getInstanceId: () => 'aui-1', log };
+  const entries = () => (log.get() as MessageLogSnapshot).entries;
+  return { ea, log, deps, records, messagingDeps, entries };
+}
+
+class CounterChanged {
+  constructor(public value: number) {}
+}
+function onCounterChanged() {}
+
+describe('siteFromStack', () => {
+  it('returns the first frame outside the framework, the hook and node_modules', () => {
+    expect(siteFromStack(APP_STACK)).toEqual({ url: 'http://localhost:4173/src/pages/about-page.ts?t=12', line: 10, column: 23 });
+  });
+
+  it('skips @aurelia, aurelia-* and extension frames and returns undefined when nothing is left', () => {
+    const stack = 'Error\n    at a (http://x/@aurelia/kernel/dist/index.mjs:1:1)\n    at b (http://x/aurelia-event-aggregator/dist/index.js:2:2)\n    at c (chrome-extension://abc/build/hook.js:3:3)';
+    expect(siteFromStack(stack)).toBeUndefined();
+    expect(siteFromStack(undefined)).toBeUndefined();
+  });
+});
+
+describe('subscriber names', () => {
+  it('names a named callback, an arrow by its subscribe site, and a bound function', () => {
+    const { ea, records, messagingDeps } = setup();
+    ea.subscribe('a', onCounterChanged);
+    ea.subscribe('a', () => undefined);
+    ea.subscribe('a', onCounterChanged.bind(null));
+    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'a')).toEqual({
+      opaque: false,
+      rows: [
+        { label: 'onCounterChanged', site: 'about-page.ts:10' },
+        { label: 'about-page.ts:10', site: 'about-page.ts:10' },
+        { label: 'onCounterChanged', bound: true, site: 'about-page.ts:10' },
+      ],
+    });
+  });
+
+  it('unwraps subscribeOnce to the real callback and marks it once', () => {
+    const { ea, records, messagingDeps } = setup();
+    ea.subscribeOnce('wizard:step', onCounterChanged);
+    expect(readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step')).toEqual({ opaque: false, rows: [{ label: 'onCounterChanged', once: true, site: 'about-page.ts:10' }] });
+    expect(messagingSource(records, messagingDeps, 0, 'channel', 'wizard:step', 0)).toBe(onCounterChanged);
+  });
+
+  it('labels a subscribeOnce wrapper made before the hook attached and refuses to open it', () => {
+    const { Ea } = classes();
+    const early = new Ea();
+    early.subscribeOnce('wizard:step', onCounterChanged);
+    const { ea, records, messagingDeps } = setup();
+    ea.eventLookup['wizard:step'] = early.eventLookup['wizard:step'];
+    const row = (readMessagingListeners(records, messagingDeps, 0, 'channel', 'wizard:step') as any).rows[0];
+    expect(row).toEqual({ label: 'subscribeOnce (registered before DevTools attached)', sourceless: 'Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached.' });
+    expect(messagingSource(records, messagingDeps, 0, 'channel', 'wizard:step', 0)).toEqual({ error: row.sourceless });
+  });
+
+  it('falls back to "anonymous function" without a site, and refuses a bound function without one', () => {
+    const { ea, records, messagingDeps } = setup('Error');
+    ea.subscribe('a', () => undefined);
+    ea.subscribe('a', onCounterChanged.bind(null));
+    expect((readMessagingListeners(records, messagingDeps, 0, 'channel', 'a') as any).rows).toEqual([
+      { label: 'anonymous function' },
+      { label: 'onCounterChanged', bound: true, sourceless: 'Source unknown: bound function' },
+    ]);
+    expect(messagingSource(records, messagingDeps, 0, 'channel', 'a', 1)).toEqual({ error: 'Source unknown: bound function' });
+  });
+
+  it('opens the subscribe site of a bound function', () => {
+    const { ea, records, messagingDeps } = setup();
+    ea.subscribe(CounterChanged, onCounterChanged.bind(null));
+    expect(messagingSource(records, messagingDeps, 0, 'type', 'CounterChanged', 0)).toEqual({ url: 'http://localhost:4173/src/pages/about-page.ts?t=12', line: 10, column: 23 });
+  });
+});
+
+describe('message log', () => {
+  it('records nothing until recording is on', () => {
+    const { ea, log, entries, deps } = setup();
+    ea.publish('a', 1);
+    expect(entries()).toEqual([]);
+    expect(log.configure({ recording: true })).toEqual({ recording: true });
+    expect(deps.tapPublish).toHaveBeenLastCalledWith(expect.any(Function));
+    log.configure({ recording: false });
+    expect(deps.tapPublish).toHaveBeenLastCalledWith(null);
+  });
+
+  it('logs channel, payload preview and the subscribers it was delivered to', () => {
+    const { ea, log, entries } = setup();
+    ea.subscribe('counter:changed', onCounterChanged);
+    ea.subscribeOnce('counter:changed', () => undefined);
+    log.configure({ recording: true });
+    ea.publish('counter:changed', { label: 'A', value: 5 });
+    expect(entries()).toEqual([
+      {
+        seq: 1,
+        t: 1000,
+        appIndex: 0,
+        name: 'counter:changed',
+        group: 'channel',
+        framework: false,
+        preview: '{label: "A", value: 5}',
+        payload: { label: 'A', value: 5 },
+        delivered: [{ label: 'onCounterChanged', site: 'about-page.ts:10' }, { label: 'about-page.ts:10', site: 'about-page.ts:10', once: true }],
+      },
+    ]);
+  });
+
+  it('logs a class message by class name, a publish nobody hears, and framework channels', () => {
+    const { ea, log, entries } = setup();
+    ea.subscribe(CounterChanged, onCounterChanged);
+    log.configure({ recording: true });
+    ea.publish(new CounterChanged(2));
+    ea.publish('nobody', 'x');
+    ea.publish('au:router:navigation-end', {});
+    expect(entries().map(({ name, group, preview, framework, delivered }) => ({ name, group, preview, framework, n: delivered.length }))).toEqual([
+      { name: 'CounterChanged', group: 'type', preview: 'CounterChanged {value: 2}', framework: false, n: 1 },
+      { name: 'nobody', group: 'channel', preview: '"x"', framework: false, n: 0 },
+      { name: 'au:router:navigation-end', group: 'channel', preview: '{}', framework: true, n: 0 },
+    ]);
+  });
+
+  it('returns entries after a seq, caps the buffer and clears', () => {
+    const { ea, log } = setup();
+    log.configure({ recording: true });
+    for (let i = 0; i < 505; i++) ea.publish('c', i);
+    const all = log.get() as MessageLogSnapshot;
+    expect(all.entries).toHaveLength(500);
+    expect(all.dropped).toBe(5);
+    expect((log.get(504) as MessageLogSnapshot).entries.map((e) => e.seq)).toEqual([505]);
+    log.clear();
+    expect((log.get() as MessageLogSnapshot).entries).toEqual([]);
+  });
+
+  it('keeps the raw payload for the console and as JSON', () => {
+    const { ea, log } = setup();
+    log.configure({ recording: true });
+    const payload = { when: new Map([['a', 1]]) };
+    ea.publish('c', payload);
+    expect(log.payload(1)).toEqual({ root: payload });
+    expect(log.payload(9)).toEqual({ error: 'not-found' });
+    expect(log.json(1)).toBe('{\n  "when": {\n    "a": 1\n  }\n}');
+  });
+
+  it('adds publish counts to the snapshot, also for channels nobody subscribes to', () => {
+    const { ea, log, records, messagingDeps } = setup();
+    ea.subscribe('a', onCounterChanged);
+    ea.subscribe(CounterChanged, onCounterChanged);
+    log.configure({ recording: true });
+    ea.publish('a');
+    ea.publish('a');
+    ea.publish('lonely');
+    ea.publish(new CounterChanged(1));
+    const app = (readMessagingSnapshot(records, messagingDeps) as MessagingSnapshot).apps[0] as MessagingApp;
+    expect(app.channels).toEqual([
+      { name: 'a', count: 1, framework: false, opaque: false, published: 2, lastT: 1001 },
+      { name: 'lonely', count: 0, framework: false, opaque: false, published: 1, lastT: 1002 },
+    ]);
+    expect(app.types).toEqual([{ name: 'CounterChanged', count: 1, published: 1, lastT: 1003 }]);
+  });
+});
+
+describe('siteFromStack with the hook URL', () => {
+  it('skips frames of the hook script itself', () => {
+    const stack = 'Error\n    at Ea.subscribe (http://localhost:4173/hook.js:1:500)\n    at About.attached (http://localhost:4173/assets/index.js:9:7)';
+    expect(siteFromStack(stack, 'http://localhost:4173/hook.js')).toEqual({ url: 'http://localhost:4173/assets/index.js', line: 9, column: 7 });
+  });
+});
