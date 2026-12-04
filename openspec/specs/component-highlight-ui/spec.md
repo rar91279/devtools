@@ -102,7 +102,7 @@ The picker SHALL stop with no selection change on Escape inside DevTools, Cancel
 - **THEN** the strip shows "Picker stopped: page reloaded" as an error notice and `[pick]` has `aria-pressed="false"`
 
 ### Requirement: Picked result delivery by push
-`SidebarDebugHost.onRuntimeMessage` SHALL route `picked` events (sent by the hook with the injected push `emit('picked', { componentId })`) from an `au-devtools:events` batch of the inspected `tabId`, `frameId` 0, to `consumer.onComponentPicked(componentId)`.
+`SidebarDebugHost.onRuntimeMessage` SHALL route `picked` events (sent by the hook with the injected push `emit('picked', { componentId })`) from an `au-devtools:events` batch of the inspected `tabId` and the selected frame (`frameId` 0 unless an iframe is selected, see frame-selection), to `consumer.onComponentPicked(componentId)`.
 
 #### Scenario: Pushed pick reaches the UI
 - **WHEN** a unit test with streaming on sends a runtime message `{ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'picked', seq: 1, t: 0, payload: { componentId: 'aui-7' } }] } }` from the inspected tab, frame 0

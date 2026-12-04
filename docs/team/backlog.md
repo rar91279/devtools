@@ -406,7 +406,14 @@ new extension dependency or the `chrome.debugger` permission.
     1000-component fixture first. Med, M. Done in round 6 (`openspec/changes/tree-virtualisation`).
     Left: a ResizeObserver on a row so a font-size change re-measures before the next scroll;
     virtualising the Timeline, Store log and Messaging log.
-31. **`iframe-apps`** (round-2 later item). Med, M.
+31. **`iframe-apps`** (round-2 later item). Med, M. Done in round 6
+    (`openspec/changes/iframe-apps`): Frame select in the panel, the Elements
+    pane follows the selection into iframes, same-origin and cross-origin.
+    Left: a cross-origin iframe whose URL changed before discovery is listed as
+    "(cannot inspect)" (the content script could report each frame's current
+    URL); telling apart two iframes with the same URL; `about:blank` and
+    `srcdoc` frames; Open in Aurelia panel from the pane when the panel is on
+    another frame; a merged multi-frame tree.
 32. **Child-container event aggregators** (round-2 later item). Low-med, M.
 33. **Open in editor** (`source-navigation` phase 2). Med, M-L. Done in round 6
     (`openspec/changes/open-in-editor`). Left: the `SourceMap:` header, index

@@ -234,3 +234,21 @@ Press kbd:[Esc] or *Cancel* to stop.
 Scrolling with the wheel still works while picking.
 In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view.
 Reveal:: See *Reveal in Elements* and *Open in Sources* in the <<_inspector,inspector>>.
+
+== Apps in iframes
+
+When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the panel toolbar shows a *Frame* select before the picker.
+It lists *Top frame* ("Top frame (no Aurelia)" when the page itself has no app) and one entry per iframe with an app, named by host and path.
+Hover an entry to see its full URL.
+Same-origin and cross-origin iframes both work.
+
+Choose a frame to inspect its app.
+Every tab loads again for that frame, and the screen reader hears "Inspecting localhost:4173/." (for example).
+Hover highlight, the picker, editing, Reveal in Elements, live updates, *Flash components on update* and *Show Aurelia in the Performance panel* all work inside that frame.
+The panel inspects one frame at a time.
+A frame that DevTools cannot reach is listed as "(cannot inspect)" and cannot be chosen.
+
+If the chosen iframe is removed, the panel goes back to the top frame and says "The selected frame is gone. Showing the top frame."
+Reloading or navigating the page also goes back to the top frame.
+
+The xref:elements-pane.adoc[Elements pane] needs no choice: it always inspects the element selected in Elements, in whichever frame that element is.

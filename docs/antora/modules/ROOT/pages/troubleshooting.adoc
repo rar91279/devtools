@@ -19,6 +19,10 @@ Check that the page really runs Aurelia and has not xref:settings.adoc#opting-ou
 "Extension was reloaded"::
 Close and reopen DevTools.
 
+My app runs in an iframe and the panel finds nothing::
+Choose the iframe in the *Frame* select of the panel toolbar (see xref:components.adoc#_apps_in_iframes[Apps in iframes]).
+If there is no Frame select, the app in the iframe has not started yet, or the page was loaded before the extension was active: reload the page.
+
 The picker stopped with "Picker stopped: page reloaded"::
 The page navigated during picking.
 Start the picker again.
@@ -77,5 +81,10 @@ Subscribe sites, and the callback inside a `subscribeOnce`, are known only for s
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
 * Profiler times are wall time, so an `activate` that awaits data includes the wait.
 Profiles cannot be exported or compared, and recording cannot start before the page loads.
+* The panel inspects one frame at a time.
+Of two iframes with the same URL, only the first can be inspected.
+`about:blank` and `srcdoc` iframes are not listed.
+* A cross-origin iframe whose app changed its URL after loading (for example a router redirect to another path) may be listed as "(cannot inspect)".
+* *Open in Aurelia panel* in the Elements pane finds the component only when the panel inspects the same frame.
 
 See xref:aurelia-1.adoc[] for the Aurelia 1 limits.

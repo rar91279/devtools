@@ -20,6 +20,7 @@ for what works on Aurelia 1 pages.
 - [Detection notices](#detection-notices)
 - [Components tab](#components-tab)
 - [Highlight, picker and reveal](#highlight-picker-and-reveal)
+- [Apps in iframes](#apps-in-iframes)
 - [Timeline tab](#timeline-tab)
 - [Profiler tab](#profiler-tab)
 - [Router tab](#router-tab)
@@ -410,6 +411,28 @@ longer exists". DevTools stays on the current panel.
   scrolled into view.
 - **Reveal**: see **Reveal in Elements** and **Open in Sources** in the
   [inspector](#inspector).
+
+## Apps in iframes
+
+When an iframe on the page runs an Aurelia 1 or Aurelia 2 app, the panel
+toolbar shows a **Frame** select before the picker. It lists **Top frame**
+("Top frame (no Aurelia)" when the page itself has no app) and one entry per
+iframe with an app, named by host and path. Hover an entry to see its full
+URL. Same-origin and cross-origin iframes both work.
+
+Choose a frame to inspect its app. Every tab loads again for that frame, and
+the screen reader hears "Inspecting localhost:4173/." (for example). Hover
+highlight, the picker, editing, Reveal in Elements, live updates, **Flash
+components on update** and **Show Aurelia in the Performance panel** all work
+inside that frame. The panel inspects one frame at a time. A frame that
+DevTools cannot reach is listed as "(cannot inspect)" and cannot be chosen.
+
+If the chosen iframe is removed, the panel goes back to the top frame and
+says "The selected frame is gone. Showing the top frame." Reloading or
+navigating the page also goes back to the top frame.
+
+The [Elements pane](#elements-pane) needs no choice: it always inspects the
+element selected in Elements, in whichever frame that element is.
 
 ## Timeline tab
 
@@ -867,7 +890,8 @@ narrow widths (down to 200px). Its toolbar has:
 - the detected version and the settings gear
 
 Below is the same [inspector](#inspector) as in the panel, without Show
-container. If the page buffered events before DevTools opened, a muted note
+container. When the selected element is inside an iframe, the pane inspects
+the app of that iframe, same-origin or cross-origin. If the page buffered events before DevTools opened, a muted note
 shows their count.
 
 **Open in Aurelia panel** at the bottom switches to the Aurelia panel and
@@ -1124,6 +1148,14 @@ The Router tab also shows "Not supported in this version" for
   the wait. Profiles cannot be exported or compared, and recording cannot
   start before the page loads.
 
+- The panel inspects one frame at a time. Of two iframes with the same URL,
+  only the first can be inspected. `about:blank` and `srcdoc` iframes are
+  not listed.
+- A cross-origin iframe whose app changed its URL after loading (for example
+  a router redirect to another path) may be listed as "(cannot inspect)".
+- **Open in Aurelia panel** in the Elements pane finds the component only
+  when the panel inspects the same frame.
+
 ## Troubleshooting
 
 **The Aurelia tab or pane does not appear.** Check that the extension is
@@ -1138,6 +1170,12 @@ yet. If the app starts later it is picked up. Check that the page really runs
 Aurelia and has not [opted out](#opting-out).
 
 **"Extension was reloaded".** Close and reopen DevTools.
+
+**My app runs in an iframe and the panel finds nothing.** Choose the iframe
+in the **Frame** select of the panel toolbar (see
+[Apps in iframes](#apps-in-iframes)). If there is no Frame select, the app in
+the iframe has not started yet, or the page was loaded before the extension
+was active: reload the page.
 
 **The picker stopped with "Picker stopped: page reloaded".** The page
 navigated during picking. Start the picker again.

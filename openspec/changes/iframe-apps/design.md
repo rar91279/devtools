@@ -28,7 +28,7 @@
 
 **D6 Frame gone.** If the selected frame disappears or navigates (probe returns no apps or an eval error "frame not found"), the panel switches to the top frame and announces "The selected frame is gone. Showing the top frame.". Top-frame navigation resets the selection to the top frame.
 
-**D7 Elements sync.** Panel -> Elements (`inspect(host)`) works in the frame. Elements -> panel: the `$0` eval runs in the selected frame; an element from another frame yields nothing, as for non-Aurelia elements. The sidebar pane keeps evaluating in the top frame (out of scope, documented).
+**D7 Elements sync.** Panel -> Elements (`inspect(host)`) works in the frame. Elements -> panel: the `$0` eval runs in the panel's chosen frame; an element from another frame yields nothing, as for non-Aurelia elements. The sidebar pane follows the selected element into its frame (user decision, see "As built").
 
 **D8 Selection memory.** In memory for the DevTools session only; not stored.
 
@@ -66,4 +66,26 @@ Both: the pre-hook records v1 and v2 apps; the hook in a frame behaves as in a t
 
 ## Open Questions
 
-- Elements sidebar following iframe elements: roadmap round 6 ASK USER; the default is "not this round".
+- None. The user decided that the Elements sidebar follows elements inside iframes this round.
+
+## As built
+
+Spike (task 1.1, real DevTools over CDP, headless Chrome):
+
+- `getResources()` lists one `document` entry per frame, iframes first: `http://localhost:4173/`, `http://localhost:4174/`, `http://localhost:4173/frames.html`.
+- `inspectedWindow.eval(expr, { frameURL })` reaches both the same-origin and the cross-origin (4174) iframe. An unknown URL fails with `{ code: 'E_NOTFOUND', isError: true }`; that is the "frame gone" signal.
+- DevTools matches `frameURL` against the frame's current URL, which follows pushState and hash changes, while `getResources()` keeps the URL the document loaded with.
+- `$0` in the top frame also sees an element selected inside a same-origin iframe (its `ownerDocument` is the iframe's). A cross-origin iframe has its own `$0`, and the top frame's is empty then.
+
+Changes from the plan:
+
+- **The Elements sidebar follows the selected element into its frame** (user decision). The debug host asks the top frame for `$0`'s document; if `$0` is empty there it asks each other document. It then sends `au-devtools:frame` with `surface: 'sidebar'` and re-reads detection. `FrameSelectMessage` therefore carries `surface: 'panel' | 'sidebar'`, and the DevTools page keeps one frame per surface: it streams and applies the stored settings in the frames of the surfaces shown so far (the top frame when none was shown), and turns both off in a frame no surface uses any more. Top navigation resets both to the top frame.
+- **The probe** reads `h.version` and the running `apps` (v1 has no `apps` entries, so a version counts as one app) and also returns the current URLs of same-origin child frames. Candidates are the documents, those URLs and the selected frame's current URL; a failed probe with the top frame's origin is dropped. `InspectedFrame` gained `title` (the full URL).
+- **Receiver filter** also remembers the frame id of the first accepted batch and then takes `sender.url` as the new frame URL, so evals keep working after the iframe app navigates.
+- **Switching** hides and re-mounts every tab (`tabsShown`) instead of running the navigation path, because the Router, Services and Profiler tabs do not reload on navigation.
+- **Frame gone** announces after the switch (the top frame's detection notice would otherwise replace it) and lists the frames again.
+- **Detection**: only top-frame `aureliaDetected` messages mark the page detected; before, an iframe app made a page without its own app look detected.
+- **The Frame select sits before the picker** (with the toolbar actions), not before the gear.
+- **Aurelia 1**: `frames-v1.html` in the v2 fixture embeds the v1 server (4175); no v1 fixture change was needed.
+
+Known gaps (backlog #31): a cross-origin iframe whose URL changed before discovery is listed as "(cannot inspect)" (the content script could report frame URLs instead); same-URL iframes; `about:blank` and `srcdoc` frames; Open in Aurelia panel from the sidebar when the panel is on another frame.

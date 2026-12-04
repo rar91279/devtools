@@ -238,3 +238,13 @@ Checked against the fixtures' installed builds (`@aurelia/router` 2.0.0-rc.2 dis
 - `inspectedWindow.reload({ injectedScript })` runs the script in every frame before the page's scripts; the script guards on `window === window.top`. It carries the pre-hook too: whichever of the injected copy and the content-script pre-hook runs second returns at once (`__AURELIA_DEVTOOLS_GLOBAL_HOOK__` exists), so app capture and the Redux shim keep working either way.
 - Aurelia 2 sets `node.$au ??= ref` when it creates a controller (`refs.set`, `runtime-html` ~878) and `host.$aurelia` in `Aurelia.start()` (~6921), both before the root's first `activate`. Temporary accessors on `Node.prototype` for those two names find the first custom-element controller in time to patch `Controller.prototype.activate` and the root event aggregator's `publish`; `@aurelia/router` starts in `AppTask.activated`, so its first navigation is caught too.
 - Real-DevTools check: Ctrl+Shift+E pressed inside the Aurelia panel reaches the panel and DevTools stays on it, so the shortcut is used.
+
+## 16. Spike results (iframe-apps)
+
+Real DevTools over CDP (headless Chrome, `e2e/fixtures/aurelia-app/public/frames.html`: no app at the top, `/` same-origin and `http://localhost:4174/` cross-origin in iframes).
+
+- `chrome.devtools.inspectedWindow.getResources()` lists one `document` resource per frame, iframes first, with the URL the document loaded with.
+- `inspectedWindow.eval(expr, { frameURL })` reaches the same-origin and the cross-origin iframe from the panel page. An unknown URL fails with `{ code: 'E_NOTFOUND', isError: true, description: 'Object not found: %s' }`. DevTools matches the frame's current URL, which follows pushState and hash changes, so the debug host takes `sender.url` from the frame's hook batches as the new URL.
+- The pre-hook runs in every frame: an iframe's `__AURELIA_DEVTOOLS_GLOBAL_HOOK__.apps` holds its Aurelia 2 apps; Aurelia 1 only sets `version` (no `apps` entry). The top frame of `frames.html` reports `apps: 0`.
+- `$0` evaluated in the top frame also returns an element selected inside a same-origin iframe (its `ownerDocument` is the iframe's). A cross-origin iframe has its own `$0`; the top frame's is then empty. `inspect(node)` in an iframe selects the node in Elements.
+- Aurelia 1 in an iframe (the v1 fixture on 4175 in `frames-v1.html`) needs nothing extra.

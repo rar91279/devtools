@@ -17,6 +17,7 @@ On Aurelia 2 it searches the same tree as the panel, so containerless components
 * the detected version and the settings gear
 
 Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show container.
+When the selected element is inside an iframe, the pane inspects the app of that iframe, same-origin or cross-origin.
 If the page buffered events before DevTools opened, a muted note shows their count.
 
 *Open in Aurelia panel* at the bottom switches to the Aurelia panel and selects the same component.
