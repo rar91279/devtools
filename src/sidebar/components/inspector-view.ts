@@ -56,8 +56,8 @@ export interface SnapshotRow {
   value: string;
 }
 
-type NavAction = 'reveal' | 'open';
-const NAV_ERRORS: Record<NavAction, string> = { reveal: 'Could not reveal in Elements', open: 'Could not open in Sources' };
+type NavAction = 'reveal' | 'open' | 'scroll';
+const NAV_ERRORS: Record<NavAction, string> = { reveal: 'Could not reveal in Elements', open: 'Could not open in Sources', scroll: 'Could not scroll into view' };
 
 const COPIED_FEEDBACK_MS = 1500;
 export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
@@ -943,7 +943,7 @@ export class InspectorView {
   }
 
   get moreActionsTitle(): string {
-    return `More actions: reveal in Elements, open in Sources, copy as JSON${this.canLog ? ', log to console' : ''}`;
+    return `More actions: reveal in Elements, scroll into view, open in Sources, copy as JSON${this.canLog ? ', log to console' : ''}`;
   }
 
   get componentLogTarget(): ConsoleLogTarget | null {
@@ -1044,6 +1044,10 @@ export class InspectorView {
     return this.revealUnavailable || this.navBusy === 'reveal' ? 'true' : null;
   }
 
+  get scrollDisabled(): 'true' | null {
+    return this.revealUnavailable || this.navBusy === 'scroll' ? 'true' : null;
+  }
+
   get openDisabled(): 'true' | null {
     return this.openUnavailable || this.navBusy === 'open' ? 'true' : null;
   }
@@ -1065,6 +1069,10 @@ export class InspectorView {
     return this.navigate('open');
   }
 
+  scrollIntoView(): Promise<void> {
+    return this.navigate('scroll');
+  }
+
   onMenuKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -1075,12 +1083,12 @@ export class InspectorView {
   private async navigate(action: NavAction): Promise<void> {
     this.isMoreOpen = false;
     const id = this.componentKey;
-    const unavailable = action === 'reveal' ? this.revealUnavailable : this.openUnavailable;
+    const unavailable = action === 'open' ? this.openUnavailable : this.revealUnavailable;
     if (!id || unavailable || this.navBusy) return;
     this.navBusy = action;
     this.navError = null;
     this.highlighter.clear();
-    const result = await (action === 'reveal' ? this.debugHost.revealInElements(id) : this.debugHost.openInSources(id));
+    const result = await (action === 'reveal' ? this.debugHost.revealInElements(id) : action === 'open' ? this.debugHost.openInSources(id) : this.debugHost.scrollIntoView(id));
     this.navBusy = null;
     if (result === true || id !== this.componentKey) return;
     const label = NAV_ERRORS[action];

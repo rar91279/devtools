@@ -40,6 +40,17 @@ The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open the comp
 - **WHEN** Open in Sources is activated on `user-card` in the Components inspector of the real DevTools panel
 - **THEN** Sources shows `user-card.ts`, never the bundle or `@aurelia/*`
 
+### Requirement: Scroll into view
+The inspector `⋯` menu SHALL offer "Scroll into view" (no shortcut) on both surfaces, for Aurelia 1 and 2. It SHALL call the hook's `scrollComponentIntoView(id)`, which calls `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on the element `getComponentHost(id)` resolves (the host, or the first rendered element for containerless components and template controllers) and returns `true`, or returns `false` when there is no element. It follows the same in-flight, unavailable (detached) and error rules as Reveal, with the error "Could not scroll into view". Hover highlighting SHALL still never scroll the page.
+
+#### Scenario: Containerless component scrolled into view [e2e]
+- **WHEN** the page is scrolled past `plain-note` and the user picks Scroll into view for it in the real DevTools panel, on Aurelia 2 and on Aurelia 1
+- **THEN** its span is inside the viewport
+
+#### Scenario: Nothing rendered [unit]
+- **WHEN** the component renders no element
+- **THEN** the hook returns `false` and the inspector shows "Could not scroll into view"
+
 ### Requirement: Navigation errors
 A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal or Open SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a message naming the action. The notice SHALL clear on the next selection.
 
@@ -73,7 +84,7 @@ For Aurelia 1 components, or a hook without `getComponentType`, Open in Sources 
 - **THEN** `[{}]` has `aria-disabled="true"` and remains focusable, and `[<>]` is enabled
 
 ### Requirement: Narrow layout menu
-In narrow layouts (panel under 400px, sidebar at 200px) both actions SHALL move into a `role=menu` overflow under `[⋯]` with `menuitem` entries; Escape closes it and returns focus to `[⋯]`.
+In narrow layouts (panel under 400px, sidebar at 200px) both actions SHALL be reached only through the always-present `role=menu` overflow under `[⋯]` with `menuitem` entries; Escape closes it and returns focus to `[⋯]`.
 
 #### Scenario: Narrow sidebar
 - **WHEN** the inspector is rendered at 200px width

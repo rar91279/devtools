@@ -550,6 +550,13 @@ describe('SidebarDebugHost', () => {
   describe('source navigation', () => {
     const code = () => String((global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0]);
 
+    it('scrolls a component into view through the hook', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.scrollIntoView('aui-4')).toBe(true);
+      expect(code()).toContain('scrollComponentIntoView');
+      expect(code()).toContain('"aui-4"');
+    });
+
     it('reveals by id through getComponentHost and inspect', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       expect(await host.revealInElements('aui-4')).toBe(true);

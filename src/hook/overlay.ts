@@ -318,6 +318,13 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
       const c = getController(id);
       return c ? hostOf(c) : null;
     },
+    scrollIntoView(id: string): boolean {
+      const c = getController(id);
+      const node = c ? hostOf(c) : null;
+      if (!isElement(node)) return false;
+      node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      return true;
+    },
     getComponentType(id: string): Function | null {
       const c = getController(id);
       if (!c || v1Hosts.has(c)) return null;

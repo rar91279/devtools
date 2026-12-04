@@ -46,6 +46,36 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
+  for (const { version, url, element } of [
+    { version: 2, url: 'http://localhost:4173/', element: 'counter' },
+    { version: 1, url: 'http://localhost:4175/', element: 'counter' },
+  ]) {
+    test(`Scroll into view scrolls the page to a component and to a containerless one on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator(element).first()).toBeVisible();
+      await app.evaluate(() => {
+        document.body.style.paddingBottom = '5000px';
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const inViewport = (selector: string) => app.evaluate((s) => {
+        const r = document.querySelector(s)!.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      }, selector);
+
+      for (const [name, selector] of [[element, element], ['plain-note', '.plain-note']]) {
+        await app.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        expect(await inViewport(selector)).toBe(false);
+        await select(panel, name);
+        await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
+        await panel.eval(`([...document.querySelectorAll('[role=menuitem]')].find((i) => i.textContent.trim() === 'Scroll into view').click(), true)`);
+        await expect.poll(() => inViewport(selector)).toBe(true);
+      }
+      panel.close();
+    });
+  }
+
   test('Open in Sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');

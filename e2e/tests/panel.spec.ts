@@ -706,7 +706,7 @@ test.describe('Panel and sidebar together', () => {
     await expect(sidebar.getByRole('button', { name: 'Open component class in Sources panel' })).toBeHidden();
     await sidebar.getByRole('button', { name: 'More actions' }).click();
     const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');
-    await expect(items).toHaveText(['Reveal in Elements panel', 'Open in Sources', 'Copy component as JSON', 'Log to console']);
+    await expect(items).toHaveText(['Reveal in Elements panel', 'Scroll into view', 'Open in Sources', 'Copy component as JSON', 'Log to console']);
     expect(await sidebar.getByText('Components', { exact: true }).count()).toBe(0);
     await sidebar.close();
   });

@@ -163,11 +163,15 @@ The inspector header shows the component name and kind, plus these actions:
   DI container (Aurelia 2 custom elements, panel only).
 - **Log component to console** (Alt+L) logs the live view-model in the page
   console. See [Console references](#console-references).
-- **More actions** (`⋯`) holds Reveal, Open in Sources, Copy and Log to
-  console as a menu in narrow layouts.
+- **Scroll into view** (in the `⋯` menu) scrolls the page so the component
+  is visible: its host element, or the first element a containerless
+  component or template controller renders. Aurelia 1 and 2.
+- **More actions** (`⋯`) holds Reveal, Scroll into view, Open in Sources,
+  Copy and Log to console as a menu. In narrow layouts it replaces the
+  separate buttons.
 
-If Reveal or Open fails, a short error appears under the header until you
-select another component.
+If Reveal, Scroll into view or Open fails, a short error appears under the
+header until you select another component.
 
 The sections below the header appear when the component has data for them.
 Each can be collapsed, and the open or closed state is shared by both

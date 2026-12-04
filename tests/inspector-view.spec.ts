@@ -15,6 +15,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
     updateValues: mock(),
     revealInElements: mock(),
+    scrollIntoView: mock().mockResolvedValue(true),
     highlight: mock().mockResolvedValue(true),
     openInSources: mock().mockResolvedValue(true),
     getExpandedValue: mock().mockResolvedValue(null),
@@ -487,11 +488,11 @@ describe('InspectorView (rendered)', () => {
     const { appHost, tearDown } = await render(host, ci('my-comp'));
     const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
     expect(more.getAttribute('aria-haspopup')).toBe('menu');
-    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, open in Sources, copy as JSON');
+    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources, copy as JSON');
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).toEqual(['Reveal in Elements panel', 'Open in Sources', 'Copy component as JSON']);
+    expect(items).toEqual(['Reveal in Elements panel', 'Scroll into view', 'Open in Sources', 'Copy component as JSON']);
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
     expect(host.revealInElements).toHaveBeenCalledTimes(1);
     await tearDown();
@@ -660,6 +661,26 @@ describe('InspectorView source navigation (rendered)', () => {
     await tearDown();
   });
 
+  it('scrolls the component into view from the menu, also on Aurelia 1, and reports a failure', async () => {
+    const host = navHost({ scrollIntoView: mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false) });
+    const { appHost, tearDown } = await render(host, { version: 1 });
+    const scroll = async () => {
+      appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+      await tasksSettled();
+      const item = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Scroll into view')!;
+      expect(item.getAttribute('aria-disabled')).toBeNull();
+      item.click();
+      await settle();
+    };
+    await scroll();
+    expect(host.scrollIntoView).toHaveBeenCalledWith('aui-4');
+    expect(appHost.querySelector('[role="menu"]')).toBeNull();
+    expect(appHost.querySelector('.notice-error[role="alert"]')).toBeNull();
+    await scroll();
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Could not scroll into view');
+    await tearDown();
+  });
+
   it('keeps Open in Sources focusable but unavailable for Aurelia 1, also for Alt+O', async () => {
     const host = navHost();
     const { reveal, open, tearDown } = await render(host, { version: 1 });
@@ -679,13 +700,17 @@ describe('InspectorView source navigation (rendered)', () => {
 
   it('makes both actions unavailable for a detached component', async () => {
     const host = navHost();
-    const { reveal, open, tearDown } = await render(host, { readonly: true });
+    const { appHost, reveal, open, tearDown } = await render(host, { readonly: true });
     expect(reveal.getAttribute('aria-disabled')).toBe('true');
     expect(open.getAttribute('aria-disabled')).toBe('true');
     reveal.click();
     altKey('KeyE');
     await settle();
     expect(host.revealInElements).not.toHaveBeenCalled();
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    const scroll = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Scroll into view')!;
+    expect(scroll.getAttribute('aria-disabled')).toBe('true');
     await tearDown();
   });
 
@@ -897,7 +922,7 @@ describe('InspectorView console references (rendered)', () => {
     const host = logHost();
     const { appHost, tearDown } = await render(host, { compact: true });
     const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
-    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, open in Sources, copy as JSON, log to console');
+    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources, copy as JSON, log to console');
     more.click();
     await tasksSettled();
     const item = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Log to console')!;

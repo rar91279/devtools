@@ -292,6 +292,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     stopPicker: overlay.stopPicker,
     getPickedComponentId: overlay.getPickedComponentId,
     getComponentHost: overlay.getComponentHost,
+    scrollComponentIntoView: overlay.scrollIntoView,
     getComponentType: overlay.getComponentType,
     currentElement: undefined,
     currentAttributes: [],

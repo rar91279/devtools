@@ -172,6 +172,7 @@ export interface AureliaHooks {
   getMessageLog?(sinceSeq?: number): MessageLogSnapshot | HookCallError;
   clearMessageLog?(): true | HookCallError;
   getMessageJson?(seq: number): string | HookCallError;
+  scrollComponentIntoView?: (id: string) => boolean;
   // page-only: used inside inspect() evals, never transported
   getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number) => Function | SourceSite | false | HookCallError;
   getComponentHost?: (id: string) => Node | null;

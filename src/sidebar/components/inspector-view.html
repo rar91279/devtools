@@ -91,6 +91,7 @@
         </button>
         <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)">
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
+          <button type="button" role="menuitem" class="more-item" aria-disabled.bind="scrollDisabled" click.trigger="scrollIntoView()">Scroll into view</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
           <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy component as JSON</button>
           <button if.bind="canLog" type="button" role="menuitem" class="more-item" click.trigger="logComponent()">Log to console</button>

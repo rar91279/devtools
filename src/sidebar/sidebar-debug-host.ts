@@ -988,6 +988,10 @@ export class SidebarDebugHost {
     return this.navigate(inspectVia('getComponentHost', componentId));
   }
 
+  scrollIntoView(componentId: string): Promise<boolean | HookCallError> {
+    return this.evalHook<boolean>('scrollComponentIntoView', componentId).then(orUnavailable);
+  }
+
   openInSources(componentId: string): Promise<SourceNavResult> {
     return this.navigate(inspectVia('getComponentType', componentId));
   }

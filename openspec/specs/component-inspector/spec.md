@@ -66,7 +66,7 @@ Section expanded/collapsed state SHALL be stored under the existing `au-devtools
 - **THEN** Bindables is collapsed in the sidebar
 
 ### Requirement: Compact header actions
-When the inspector is narrower than 260px (sidebar) or the panel is narrower than 400px, the header actions SHALL collapse into one labelled overflow menu button.
+The inspector header SHALL always end with a labelled "More actions" (`⋯`) menu button holding every header action plus "Scroll into view". When the inspector is narrower than 260px (sidebar) or the panel is narrower than 400px, the separate header action buttons SHALL be hidden, leaving only that menu.
 
 #### Scenario: Actions collapse at 200px
 - **WHEN** `sidebar.html` is shown at 200px wide with a selected component

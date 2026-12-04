@@ -170,6 +170,26 @@ describe('hook overlay', () => {
       expect(overlay.getComponentType('aui-99999')).toBeNull();
     });
 
+    it('scrolls the host, or the first rendered element of a containerless element, into view', () => {
+      const c = ce('user-card');
+      const text = document.createTextNode('hi');
+      const p = document.createElement('p');
+      const plain = containerless('plain-note', [text, p]);
+      const hostScroll = mock();
+      const firstScroll = mock();
+      (c.host as any).scrollIntoView = hostScroll;
+      (p as any).scrollIntoView = firstScroll;
+      expect(overlay.scrollIntoView(getInstanceId(c))).toBe(true);
+      expect(overlay.scrollIntoView(getInstanceId(plain))).toBe(true);
+      expect(hostScroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+      expect(firstScroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    });
+
+    it('cannot scroll to a component with no rendered element or an unknown id', () => {
+      expect(overlay.scrollIntoView(getInstanceId(containerless('empty-note', [])))).toBe(false);
+      expect(overlay.scrollIntoView('aui-99999')).toBe(false);
+    });
+
     it('returns definition.Type', () => {
       const Type = class UserCard {};
       const c = ce('user-card', { Type });
@@ -460,9 +480,9 @@ describe('hook overlay', () => {
     });
   });
 
-  it('the installed hook exposes the six overlay methods', () => {
+  it('the installed hook exposes the overlay methods', () => {
     const hooks = install(undefined as any).hooks as any;
-    for (const name of ['highlight', 'startPicker', 'stopPicker', 'getPickedComponentId', 'getComponentHost', 'getComponentType']) {
+    for (const name of ['highlight', 'startPicker', 'stopPicker', 'getPickedComponentId', 'getComponentHost', 'getComponentType', 'scrollComponentIntoView']) {
       expect(typeof hooks[name]).toBe('function');
     }
   });

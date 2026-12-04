@@ -685,7 +685,6 @@ inspector-view {
 }
 
 .more-actions {
-  display: none;
   position: relative;
 }
 
@@ -715,12 +714,10 @@ inspector-view {
 
 @container (max-width: 399.98px) {
   .inspector:not(.compact) .header-actions { display: none; }
-  .inspector:not(.compact) .more-actions { display: block; }
 }
 
 @container (max-width: 259.98px) {
   .header-actions { display: none; }
-  .more-actions { display: block; }
 }
 
 .loading-bar {
