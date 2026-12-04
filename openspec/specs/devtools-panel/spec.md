@@ -39,9 +39,9 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **AND** pressing ArrowLeft returns focus and selection to Components
 
 #### Scenario: Wrap and Home/End
-- **WHEN** focus is on the Messaging tab and the user presses ArrowRight
+- **WHEN** focus is on the Plugins tab and the user presses ArrowRight
 - **THEN** Components is focused and selected
-- **AND** End selects Messaging and Home selects Components
+- **AND** End selects Plugins and Home selects Components
 
 #### Scenario: Alt+] and Alt+[ cycle tabs by physical key
 - **WHEN** focus is anywhere in the panel in real DevTools outside a text field, Store is selected and the user presses Alt+] and then Alt+[
