@@ -19,14 +19,14 @@ export default defineConfig({
 
   webServer: [
     {
-      command: 'npm run build && npm run preview',
+      command: 'bun run build && bun run preview',
       cwd: fixtureAppPath,
       url: 'http://localhost:4173',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,
     },
     {
-      command: 'npm run build:prod && npm run preview:prod',
+      command: 'bun run build:prod && bun run preview:prod',
       cwd: fixtureAppPath,
       url: 'http://localhost:4174',
       reuseExistingServer: !process.env.CI,

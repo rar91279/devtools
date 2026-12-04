@@ -13,7 +13,7 @@ export default defineConfig({
   use: { ...base.use, baseURL: 'http://localhost:4176' },
   webServer: [
     {
-      command: 'npx vite build --minify false --outDir dist-docs && npx vite preview --outDir dist-docs --port 4176 --strictPort',
+      command: 'bun x vite build --minify false --outDir dist-docs && bun x vite preview --outDir dist-docs --port 4176 --strictPort',
       cwd: path.join(__dirname, '..', 'fixtures', 'aurelia-app'),
       url: 'http://localhost:4176',
       reuseExistingServer: true,

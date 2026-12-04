@@ -21,10 +21,9 @@ lookup listed below is already gone.
   needs new fixture variants (v1, stop, Redux) that are a separate piece of
   work.
 - **E2E tooling under bun**: `bunx` is not on PATH in some environments
-  (`bun x playwright ...` works), and the Playwright `webServer` still runs
-  `npm run build && npm run preview` for the fixture. Reason: works today;
-  switching the webServer and docs to bun is a tooling chore, not a feature
-  blocker.
+  (`bun x playwright ...` works). Done: the Playwright `webServer` commands
+  run `bun run build && bun run preview` (and `bun x vite` for the docs
+  screenshots).
 
 ## aurelia-panel-shell
 
