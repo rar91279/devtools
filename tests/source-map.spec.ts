@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'bun:test';
+import { INDEX_MAP_ERROR, SourceMap, decodeVlq, readDataUrl, sourceMappingUrl } from '@/shared/source-map';
+
+const map = (mappings: string, sources = ['a.ts', 'b.ts']) => new SourceMap({ version: 3, sources, mappings });
+
+describe('decodeVlq', () => {
+  it('decodes single and multi-digit values with signs', () => {
+    expect(decodeVlq('AAAA')).toEqual([0, 0, 0, 0]);
+    expect(decodeVlq('CACE')).toEqual([1, 0, 1, 2]);
+    expect(decodeVlq('D')).toEqual([-1]);
+    expect(decodeVlq('gB')).toEqual([16]);
+    expect(decodeVlq('2HAAU')).toEqual([123, 0, 0, 10]);
+  });
+});
+
+describe('SourceMap.originalPositionFor', () => {
+  // line 0: col 0 -> a.ts 1:1, col 4 -> a.ts 1:3; line 1 empty; line 2: col 2 -> b.ts 2:1, col 8 unmapped
+  const sample = map('AAAA,IAAE;;ECCF,M');
+
+  it('returns 1-based positions for an exact segment', () => {
+    expect(sample.originalPositionFor(0, 0)).toEqual({ source: 'a.ts', line: 1, column: 1 });
+    expect(sample.originalPositionFor(0, 4)).toEqual({ source: 'a.ts', line: 1, column: 3 });
+  });
+
+  it('uses the closest segment before the column', () => {
+    expect(sample.originalPositionFor(0, 6)).toEqual({ source: 'a.ts', line: 1, column: 3 });
+  });
+
+  it('carries source and line deltas across lines', () => {
+    expect(sample.originalPositionFor(2, 2)).toEqual({ source: 'b.ts', line: 2, column: 1 });
+  });
+
+  it('gives null for a line without mappings and for unmapped segments', () => {
+    expect(sample.originalPositionFor(1, 0)).toBeNull();
+    expect(sample.originalPositionFor(2, 9)).toBeNull();
+    expect(sample.originalPositionFor(9, 0)).toBeNull();
+  });
+
+  it('falls back to the first mapped segment when the column is before every segment', () => {
+    expect(sample.originalPositionFor(2, 0)).toEqual({ source: 'b.ts', line: 2, column: 1 });
+  });
+
+  it('rejects index maps', () => {
+    expect(() => new SourceMap({ version: 3, sections: [] })).toThrow(INDEX_MAP_ERROR);
+  });
+});
+
+describe('sourceMappingUrl', () => {
+  it('takes the last comment and ignores scripts without one', () => {
+    expect(sourceMappingUrl('a\n//# sourceMappingURL=old.map\nb\n//# sourceMappingURL=index.js.map\n')).toBe('index.js.map');
+    expect(sourceMappingUrl('/*# sourceMappingURL=x.css.map */')).toBe('x.css.map');
+    expect(sourceMappingUrl('console.log(1)')).toBeNull();
+  });
+});
+
+describe('readDataUrl', () => {
+  it('reads base64 and percent-encoded data urls', () => {
+    expect(readDataUrl(`data:application/json;base64,${btoa('{"a":1}')}`)).toBe('{"a":1}');
+    expect(readDataUrl('data:application/json;charset=utf-8,%7B%22a%22%3A1%7D')).toBe('{"a":1}');
+    expect(readDataUrl('http://x/a.map')).toBeNull();
+  });
+});

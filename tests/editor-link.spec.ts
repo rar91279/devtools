@@ -1,0 +1,92 @@
+import { describe, it, expect } from 'bun:test';
+import { DEFAULT_EDITOR, editorTemplate, editorUrl, isValidTemplate, nameMatches, parseEditorPrefs, projectFile, sourcePath } from '@/shared/editor-link';
+
+const MAP = 'http://localhost:4173/assets/index-abc.js.map';
+
+describe('sourcePath', () => {
+  it('turns Vite map-relative sources into project paths', () => {
+    expect(sourcePath('../../src/components/user-card.ts', '', MAP)).toEqual({ relative: 'src/components/user-card.ts' });
+    expect(sourcePath('user-card.ts', 'src/components', 'http://x/assets/a.js.map')).toEqual({ relative: 'assets/src/components/user-card.ts' });
+    expect(sourcePath('../src/my%20file.ts', '', MAP)).toEqual({ relative: 'src/my file.ts' });
+  });
+
+  it('strips webpack prefixes and module queries', () => {
+    expect(sourcePath('webpack://app/./src/pages/report-page.js?1aa1', '', MAP)).toEqual({ relative: 'src/pages/report-page.js' });
+    expect(sourcePath('webpack:///./src/main.js', '', MAP)).toEqual({ relative: 'src/main.js' });
+    expect(sourcePath('webpack:///src/main.js', '', MAP)).toEqual({ relative: 'src/main.js' });
+  });
+
+  it('keeps absolute paths from /@fs/, file: and drive letters', () => {
+    expect(sourcePath('/@fs/C:/dev/app/src/a.ts', '', MAP)).toEqual({ absolute: 'C:/dev/app/src/a.ts' });
+    expect(sourcePath('/@fs/home/me/app/src/a.ts', '', MAP)).toEqual({ absolute: '/home/me/app/src/a.ts' });
+    expect(sourcePath('file:///C:/dev/app/src/a.ts', '', MAP)).toEqual({ absolute: 'C:/dev/app/src/a.ts' });
+    expect(sourcePath('file:///home/me/app/a.ts', '', MAP)).toEqual({ absolute: '/home/me/app/a.ts' });
+    expect(sourcePath('C:\\dev\\app\\src\\a.ts', '', MAP)).toEqual({ absolute: 'C:/dev/app/src/a.ts' });
+  });
+});
+
+describe('projectFile', () => {
+  it('joins relative paths with a Windows root written with backslashes', () => {
+    expect(projectFile('C:\\dev\\my-app\\', { relative: 'src/a.ts' })).toEqual({ absolute: 'C:/dev/my-app/src/a.ts', relative: 'src/a.ts' });
+  });
+
+  it('resolves dot segments and rejects escapes', () => {
+    expect(projectFile('/home/me/app', { relative: './src/../lib/a.ts' })).toEqual({ absolute: '/home/me/app/lib/a.ts', relative: 'lib/a.ts' });
+    expect(projectFile('C:/dev/app', { relative: '../../../secret.txt' })).toBeNull();
+    expect(projectFile('C:/dev/app', { relative: '../app-other/a.ts' })).toBeNull();
+  });
+
+  it('accepts absolute paths inside the root, comparing drive paths without case', () => {
+    expect(projectFile('c:\\Dev\\App', { absolute: 'C:/dev/app/src/a.ts' })).toEqual({ absolute: 'C:/dev/app/src/a.ts', relative: 'src/a.ts' });
+    expect(projectFile('/home/me/app', { absolute: '/home/me/App/a.ts' })).toBeNull();
+    expect(projectFile('C:/dev/app', { absolute: 'D:/dev/app/a.ts' })).toBeNull();
+  });
+
+  it('needs a root', () => {
+    expect(projectFile('  ', { relative: 'src/a.ts' })).toBeNull();
+  });
+});
+
+describe('editorUrl', () => {
+  const file = { absolute: 'C:/dev/my app/src/a#b.ts', relative: 'src/a#b.ts' };
+
+  it('encodes path segments for http templates only', () => {
+    expect(editorUrl('http://localhost:63342/api/file/{path}:{line}:{column}', file, 12, 3)).toBe('http://localhost:63342/api/file/C:/dev/my%20app/src/a%23b.ts:12:3');
+    expect(editorUrl('http://e.test/open?file={relativePath}&line={line}', file, 12, 3)).toBe('http://e.test/open?file=src/a%23b.ts&line=12');
+    expect(editorUrl('vscode://file/{path}:{line}:{column}', file, 12, 3)).toBe('vscode://file/C:/dev/my app/src/a#b.ts:12:3');
+  });
+
+  it('does not double the slash before a POSIX path in custom schemes', () => {
+    expect(editorUrl('vscode://file/{path}:{line}', { absolute: '/home/me/a.ts', relative: 'a.ts' }, 1, 1)).toBe('vscode://file/home/me/a.ts:1');
+  });
+});
+
+describe('editor prefs', () => {
+  it('defaults to JetBrains with no root', () => {
+    expect(DEFAULT_EDITOR).toEqual({ root: '', preset: 'jetbrains', template: '' });
+    expect(parseEditorPrefs('nope')).toBeUndefined();
+    expect(parseEditorPrefs('{"root":"C:/x","preset":"bogus","template":5}')).toEqual({ root: 'C:/x', preset: 'jetbrains', template: '' });
+    expect(parseEditorPrefs('{"root":"C:/x","preset":"custom","template":"x://{path}"}')).toEqual({ root: 'C:/x', preset: 'custom', template: 'x://{path}' });
+  });
+
+  it('picks the preset template or the custom one', () => {
+    expect(editorTemplate({ root: '', preset: 'vscode', template: 'ignored' })).toBe('vscode://file/{path}:{line}:{column}');
+    expect(editorTemplate({ root: '', preset: 'jetbrains', template: '' })).toBe('http://localhost:63342/api/file/{path}:{line}:{column}');
+    expect(editorTemplate({ root: '', preset: 'custom', template: 'x://{relativePath}' })).toBe('x://{relativePath}');
+  });
+
+  it('needs {path} or {relativePath} in a template', () => {
+    expect(isValidTemplate('myeditor://open')).toBe(false);
+    expect(isValidTemplate('myeditor://open?f={path}')).toBe(true);
+    expect(isValidTemplate('myeditor://open?f={relativePath}')).toBe(true);
+  });
+});
+
+describe('nameMatches', () => {
+  it('matches element and class names against source basenames', () => {
+    expect(nameMatches('src/components/user-card.ts', 'user-card')).toBe(true);
+    expect(nameMatches('src/components/UserCard.js?x=1', 'user-card')).toBe(true);
+    expect(nameMatches('src/components/user-card.$au.ts', 'user-card')).toBe(false);
+    expect(nameMatches('src/components/user-cards.ts', 'user-card')).toBe(false);
+  });
+});
