@@ -2,11 +2,14 @@
   "name": "aurelia1-e2e-fixture",
   "private": true,
   "version": "1.0.0",
-  "type": "module",
   "scripts": {
-    "start": "bun server.ts"
+    "build": "bun build.js",
+    "start": "bun run build && bun server.ts"
   },
   "devDependencies": {
-    "aurelia-script": "1.5.2"
+    "aurelia-bootstrapper": "^2.4.0",
+    "aurelia-loader-webpack": "^2.2.5",
+    "aurelia-webpack-plugin": "^5.0.6",
+    "webpack": "^5.101.0"
   }
 }

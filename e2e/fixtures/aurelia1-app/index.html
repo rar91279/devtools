@@ -6,14 +6,7 @@
   <title>Aurelia 1 E2E Fixture</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body aurelia-app>
-  <script type="module">
-    import { start } from '/aurelia.js';
-    start({
-      root: 'app.js',
-      host: document.body,
-      resources: ['components/counter-card.js', 'components/item-list.js', 'components/plain-note.js', 'components/message-log.js', 'attributes/highlight.js'],
-    });
-  </script>
+<body aurelia-app="main">
+  <script src="/dist/app.js"></script>
 </body>
 </html>

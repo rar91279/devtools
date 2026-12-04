@@ -3,7 +3,7 @@ import { test, expect } from '../helpers/extension-fixture';
 import { getExtensionPopup, getTabPopup, injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 import type { ComponentNode, ComponentTreeSnapshot } from '../../src/shared/types';
 
-// Hook-level checks against the Aurelia 1 fixture (e2e/fixtures/aurelia1-app, aurelia-script 1.5.2)
+// Hook-level checks against the Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4)
 
 const V1_URL = 'http://localhost:4175/';
 
@@ -17,7 +17,7 @@ const idOf = async (page: Page, name: string) => (await tree(page)).find((n) => 
 async function openV1(page: Page) {
   await page.goto(V1_URL);
   await waitForAureliaDetection(page, 1);
-  await expect(page.locator('counter-card')).toBeVisible();
+  await expect(page.locator('counter').first()).toBeVisible();
   await injectHook(page);
 }
 
@@ -46,16 +46,16 @@ test.describe('Aurelia 1 hook', () => {
     expect(snapshot.version).toBe(1);
     const nodes = flatten(snapshot.apps);
     const names = nodes.map((n) => n.name);
-    expect(names).toEqual(expect.arrayContaining(['router-view', 'counter-card', 'item-list', 'highlight']));
+    expect(names).toEqual(expect.arrayContaining(['router-view', 'counter', 'user-card', 'nav-bar', 'highlight']));
     expect(nodes.find((n) => n.name === 'highlight')!.kind).toBe('custom-attribute');
     expect(names).not.toContain('plain-note');
+    expect(names).not.toContain('message-log');
     expect(nodes.some((n) => n.containerless || n.inShadowRoot || n.kind === 'template-controller')).toBe(false);
 
     await page.locator('a.nav-about').click();
     await expect(page.locator('message-log')).toBeVisible();
     const about = (await tree(page)).map((n) => n.name);
-    expect(about).toEqual(expect.arrayContaining(['counter-card', 'message-log']));
-    expect(about).not.toContain('item-list');
+    expect(about).toEqual(expect.arrayContaining(['counter', 'message-log']));
   });
 
   test('the tree has the app root at the top', async ({ context }) => {
@@ -72,17 +72,17 @@ test.describe('Aurelia 1 hook', () => {
     expect(await ids()).toEqual(await ids());
   });
 
-  test('highlight outlines the counter-card host and getComponentHost returns it for Reveal', async ({ context }) => {
+  test('highlight outlines the counter host and getComponentHost returns it for Reveal', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);
-    const id = await idOf(page, 'counter-card');
+    const id = await idOf(page, 'counter');
     expect(await hook(page, 'highlight', { componentId: id })).toBe(true);
     const overlay = page.locator('au-devtools-overlay');
-    await expect(overlay).toHaveAttribute('data-component', 'counter-card');
+    await expect(overlay).toHaveAttribute('data-component', 'counter');
     const box = (await overlay.boundingBox())!;
-    const host = await page.locator('counter-card').evaluate((el) => el.getBoundingClientRect().toJSON());
+    const host = await page.locator('counter').first().evaluate((el) => el.getBoundingClientRect().toJSON());
     for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(box[key] - host[key])).toBeLessThanOrEqual(1);
-    expect(await page.evaluate((cid) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(cid)?.tagName, id)).toBe('COUNTER-CARD');
+    expect(await page.evaluate((cid) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(cid)?.tagName, id)).toBe('COUNTER');
   });
 
   test('Router, Messaging and update highlighting report unsupported', async ({ context }) => {
@@ -92,8 +92,8 @@ test.describe('Aurelia 1 hook', () => {
     await openV1(page);
     expect(await hook(page, 'getRouterSnapshot')).toMatchObject({ status: 'unsupported' });
     await page.locator('a.nav-about').click();
-    await page.locator('counter-card button.increment').click();
-    await expect(page.locator('message-log')).toContainText('counter:changed 2');
+    await page.locator('counter button.increment').first().click();
+    await expect(page.locator('message-log')).toContainText('counter:changed 1');
     expect(await hook(page, 'getMessagingSnapshot')).toEqual({ error: 'unsupported' });
     expect(await hook(page, 'enableUpdateHighlight', true)).toEqual({ enabled: false, status: 'unsupported' });
     expect(errors).toEqual([]);
@@ -106,7 +106,7 @@ test.describe('Aurelia 1 hook', () => {
     expect(config.layers).toEqual(['navigation']);
     const rows = async () => ((await hook(page, 'getTimeline')) as { rows: Array<{ layer: string; title: string }> }).rows;
 
-    await page.locator('counter-card button.increment').click();
+    await page.locator('counter button.increment').first().click();
     await page.locator('a.nav-about').click();
     await expect(page).toHaveURL(/\/about$/);
     await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('pushState');

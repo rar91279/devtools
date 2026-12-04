@@ -1,0 +1,55 @@
+<template>
+  <div id="app-root">
+    <header class="intro card">
+      <h1>${message}</h1>
+      <p class="hint">Manual test bench for Aurelia DevTools on Aurelia 1 (webpack build of aurelia-framework 1.4). It mirrors the Aurelia 2 fixture without shadow DOM and store. The Aurelia panel toolbar says <b>Aurelia 1</b>; tabs that do not support Aurelia 1 yet say <b>Not supported in this version</b>.</p>
+    </header>
+
+    <section class="counters card">
+      <h2>Counter Components</h2>
+      <p class="hint">Click <b>+</b>: the counter publishes <code>counter:changed</code> on the EventAggregator (About's <code>message-log</code> lists it). <b>&minus;</b> changes the value without publishing.</p>
+      <p class="hint">Inspect <b>Main Counter</b>: Bindables <code>value</code> and <code>label</code>, Properties <code>note</code>, Custom attributes <code>highlight</code> (<code>color</code>). Click <b>+</b>: the inspector catches up within 500 ms.</p>
+      <counter value.bind="counter" label="Main Counter" highlight="color: rgba(227, 22, 106, 0.12)"></counter>
+      <counter value="10" label="Static Counter"></counter>
+    </section>
+
+    <section class="users card">
+      <h2>User Cards</h2>
+      <p class="hint">A <code>repeat</code> of <code>user-card</code> with the getters <code>initials</code> and <code>isAdmin</code> (<code>@computedFrom</code>). Inspect a user name in the Elements panel: the sidebar resolves the nearest component, <code>user-card</code>. <b>Add User</b> below adds a tree row.</p>
+      <user-card repeat.for="user of users" name.bind="user.name" email.bind="user.email" role.bind="user.role"></user-card>
+    </section>
+
+    <section class="extras card">
+      <h2>Tree Shapes</h2>
+      <p class="hint"><code>plain-note</code> is containerless: it has no host element, so the tree does not list it and hovering gives no overlay. <code>toggled-panel</code> sits under an <code>if</code>: <b>Toggle Panel</b> removes it. <code>service-scope</code> gets its own <code>ScopedCounter</code> through <code>NewInstance.of</code>. <code>static-badge</code> has no bindings. The box carries the <code>highlight</code> custom attribute.</p>
+      <plain-note></plain-note>
+      <toggled-panel if.bind="showPanel"></toggled-panel>
+      <service-scope></service-scope>
+      <static-badge></static-badge>
+      <div class="highlighted" highlight="color: rgba(227, 22, 106, 0.12)">Highlighted box</div>
+    </section>
+
+    <section class="services card">
+      <h2>Services</h2>
+      <p class="hint">Registrations in every DI mode: <code>AuthService</code> (registerSingleton), <code>ApiClient</code> (registerTransient), <code>IAppConfig</code> (registerInstance), <code>IClock</code> (registerHandler), <code>ISettings</code> (registerAlias of IAppConfig), <code>IGreeter</code> twice (array of 2), <code>SessionStore</code> (<code>@singleton</code>) and <code>RequestId</code> (<code>@transient</code>). <code>di-modes</code> injects them plus <code>Lazy.of</code>, <code>Optional.of</code>, <code>All.of</code>, <code>Factory.of</code> and <code>NewInstance.of</code>; lazy, optional, all and factory leave no registration.</p>
+      <di-modes></di-modes>
+    </section>
+
+    <section class="controls card">
+      <h2>App Controls</h2>
+      <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>, and Main Counter's <code>value</code> follows. <b>Log in</b> resolves the <code>AuthService</code> singleton.</p>
+      <button class="increment-btn" click.trigger="increment()">Increment Main</button>
+      <button class="add-user-btn" click.trigger="addUser()">Add User</button>
+      <button class="toggle-panel-btn" click.trigger="togglePanel()">Toggle Panel</button>
+      <button class="login-btn" click.trigger="login()">Log in</button>
+      <span class="login-state">${loggedIn ? 'Logged in' : 'Logged out'}</span>
+    </section>
+
+    <section class="routing card">
+      <h2>Router</h2>
+      <p class="hint">Press <b>Record</b> in the Timeline, then click <b>About</b>: a NAV row with <code>pushState</code>; browser Back adds <code>popstate</code>. Type <code>/old-users</code> in the address bar (redirect to <code>users/1</code>), or <code>/reports</code> (lazy chunk). <b>About</b> shows <code>message-log</code>, which subscribes to <code>counter:changed</code> (named <code>onCounterChanged</code>) and makes a <code>subscribeOnce</code> on <code>about:ready</code>. Home has the signals <code>refresh</code> and <code>locale</code>. Publish from the Console: <code>__fixtureEa.publish(new __fixtureMessages.CounterChanged(1))</code>.</p>
+      <nav-bar></nav-bar>
+      <router-view></router-view>
+    </section>
+  </div>
+</template>

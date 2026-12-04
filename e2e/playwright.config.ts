@@ -33,7 +33,7 @@ export default defineConfig({
       timeout: 120000,
     },
     {
-      command: 'bun install --frozen-lockfile && bun server.ts',
+      command: 'bun install --frozen-lockfile && bun run build && bun server.ts',
       cwd: path.join(__dirname, 'fixtures', 'aurelia1-app'),
       url: 'http://localhost:4175',
       reuseExistingServer: !process.env.CI,

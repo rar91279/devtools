@@ -1,8 +1,5 @@
 export class Highlight {
-  static get $resource() {
-    return { type: 'attribute', name: 'highlight', bindables: ['color'] };
-  }
-
+  static $resource = { type: 'attribute', name: 'highlight', bindables: ['color'] };
   static inject = [Element];
 
   constructor(element) {

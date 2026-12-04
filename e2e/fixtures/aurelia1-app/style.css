@@ -80,11 +80,43 @@ button:hover { border-color: var(--accent); }
   gap: 6px;
   margin: 4px 0;
 }
-.big { color: var(--accent); font-weight: 600; }
-.highlighted, .item-list, .message-log { margin: 6px 0; padding: 6px 8px; border-radius: 4px; }
-.nav-bar { display: flex; gap: 12px; margin-bottom: 8px; }
-.nav-bar a { color: var(--accent); }
-router-view, counter-card, item-list, message-log { display: block; }
 
 .counter-label { min-width: 110px; }
 .counter-value { min-width: 2ch; text-align: center; font-weight: 600; }
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.user-card.admin { border-color: var(--accent); }
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.user-info p { margin: 0; color: var(--muted); }
+.user-role { font-size: 12px; text-transform: uppercase; color: var(--muted); }
+
+.extras > :not(h2, .hint) { display: block; margin: 6px 0; }
+
+.store-panel p, .store-panel ul { margin: 4px 0; }
+
+.login-state { margin-left: 8px; color: var(--muted); }
+
+.nav-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.nav-bar a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.current-path { color: var(--muted); }
+.current-path::before { content: 'path: '; }

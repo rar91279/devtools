@@ -1,0 +1,67 @@
+import { Container } from 'aurelia-dependency-injection';
+import { EventAggregator } from 'aurelia-event-aggregator';
+import { PLATFORM } from 'aurelia-pal';
+import { AuthService } from './services';
+
+export class CounterChanged {
+  constructor(value) {
+    this.value = value;
+  }
+}
+
+export class App {
+  static inject = [EventAggregator, Container];
+
+  constructor(ea, container) {
+    this.ea = ea;
+    // Container rather than AuthService, so the singleton stays unresolved until the login click
+    this.container = container;
+    this.message = 'Aurelia 1 E2E Test App';
+    this.counter = 0;
+    this.showPanel = true;
+    this.loggedIn = false;
+    this.users = [
+      { name: 'John Doe', email: 'john@example.com', role: 'admin' },
+      { name: 'Jane Smith', email: 'jane@example.com', role: 'user' },
+    ];
+    window.__fixtureEa = ea;
+    window.__fixtureMessages = { CounterChanged };
+    ea.subscribe(CounterChanged, function onCounterChanged(message) {
+      void message;
+    });
+    ea.subscribeOnce('wizard:step', () => undefined);
+  }
+
+  configureRouter(config, router) {
+    config.title = 'Aurelia 1 Fixture';
+    config.options.pushState = true;
+    config.options.root = '/';
+    config.map([
+      { route: ['', 'home'], name: 'home', moduleId: PLATFORM.moduleName('pages/home-page'), title: 'Home', nav: true },
+      { route: 'about', name: 'about', moduleId: PLATFORM.moduleName('pages/about-page'), title: 'About', nav: true },
+      { route: 'users/:id', name: 'user', moduleId: PLATFORM.moduleName('pages/user-detail'), title: 'User', settings: { section: 'users' } },
+      { route: 'reports', name: 'reports', moduleId: PLATFORM.moduleName('pages/report-page', 'reports'), title: 'Reports' },
+      { route: 'old-users', redirect: 'users/1' },
+    ]);
+    this.router = router;
+  }
+
+  increment() {
+    this.counter++;
+  }
+
+  login() {
+    const auth = this.container.get(AuthService);
+    auth.login();
+    this.loggedIn = auth.loggedIn;
+  }
+
+  togglePanel() {
+    this.showPanel = !this.showPanel;
+  }
+
+  addUser() {
+    const id = this.users.length + 1;
+    this.users.push({ name: `User ${id}`, email: `user${id}@example.com`, role: 'user' });
+  }
+}
