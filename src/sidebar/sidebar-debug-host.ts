@@ -10,6 +10,7 @@ import {
   DISnapshot,
   EnhancedDISnapshot,
   HookCallError,
+  ExpandedValue,
   HookEvent,
   RuntimeHookBatch,
   SetPropertyResult,
@@ -322,8 +323,8 @@ export class SidebarDebugHost {
     return this.evalHook<string | null>('copyValueForId', debugId).then((r) => (typeof r === 'string' ? r : null));
   }
 
-  getExpandedValue(debugId: number): Promise<IControllerInfo | null> {
-    return this.evalExpression<IControllerInfo | null>(
+  getExpandedValue(debugId: number): Promise<ExpandedValue | null> {
+    return this.evalExpression<ExpandedValue | null>(
       `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getExpandedDebugValueForId(${JSON.stringify(debugId)})`,
       null
     );

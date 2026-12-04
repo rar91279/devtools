@@ -125,7 +125,7 @@ describe('format helpers', () => {
                 value: {},
                 type: 'object',
                 isExpanded: true,
-                expandedValue: { properties: [{ name: 'leaf', value: 'x', type: 'string' }] } as any,
+                expandedValue: { properties: [{ name: 'leaf', value: 'x', type: 'string' }] },
               },
             ],
           } as any,
@@ -145,12 +145,12 @@ describe('format helpers', () => {
           name: 'user', value: {}, type: 'object', isExpanded: true,
           expandedValue: { properties: [{
             name: 'profile', value: {}, type: 'object', isExpanded: true,
-            expandedValue: { properties: [{ name: 'theme', value: 'dark', type: 'string' }] } as any,
+            expandedValue: { properties: [{ name: 'theme', value: 'dark', type: 'string' }] },
           }] } as any,
         },
         {
           name: 'items', value: [], type: 'array', isExpanded: true,
-          expandedValue: { properties: [{ name: '0', value: {}, type: 'object' }] } as any,
+          expandedValue: { properties: [{ name: '0', value: {}, type: 'object' }] },
         },
       ]);
       expect(rows.map((r) => r.path)).toEqual([
@@ -170,7 +170,7 @@ describe('format helpers', () => {
           value: {},
           type: 'object',
           isExpanded: false,
-          expandedValue: { properties: [{ name: 'nested', value: 1, type: 'number' }] } as any,
+          expandedValue: { properties: [{ name: 'nested', value: 1, type: 'number' }] },
         },
       ]);
       expect(rows).toHaveLength(1);

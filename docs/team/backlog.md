@@ -306,8 +306,8 @@ lookup listed below is already gone.
 
 - **Loose expanded-value typing.** `Property.expandedValue` and
   `getExpandedValue()` are typed as `IControllerInfo` but only ever carry
-  `properties`. Give them a narrower `{ properties: Property[] }` type when the
-  shared types are next touched.
+  `properties`. Done: both use `ExpandedValue` (`properties`, plus the Store
+  tab's optional path `key`).
 - **Stale `devtools-background.html` entry** in `manifest.json`
   `web_accessible_resources` (inherited from upstream). Done: entry removed.
 

@@ -111,7 +111,7 @@ describe('PropertyList view model', () => {
   it('exposes flattened rows', () => {
     list.properties = [
       prop({ name: 'a' }),
-      prop({ name: 'b', isExpanded: true, expandedValue: { properties: [prop({ name: 'child' })] } as any }),
+      prop({ name: 'b', isExpanded: true, expandedValue: { properties: [prop({ name: 'child' })] } }),
     ];
     expect(list.rows.map((r) => `${r.property.name}@${r.depth}`)).toEqual(['a@0', 'b@0', 'child@1']);
     expect(list.rows.every((r) => r.editable)).toBe(true);
@@ -202,7 +202,7 @@ describe('PropertyList view model', () => {
   });
 
   it('toggleExpand collapses expanded rows and re-expands cached ones without a lookup', () => {
-    const cached = prop({ canExpand: true, isExpanded: true, expandedValue: { properties: [] } as any });
+    const cached = prop({ canExpand: true, isExpanded: true, expandedValue: { properties: [] } });
     list.toggleExpand(cached);
     expect(cached.isExpanded).toBe(false);
     list.toggleExpand(cached);
@@ -344,7 +344,7 @@ describe('PropertyList rendering', () => {
       value: {},
       type: 'object',
       canExpand: true,
-      expandedValue: { properties: [child] } as any,
+      expandedValue: { properties: [child] },
     });
     const { appHost, startPromise, tearDown } = render(stubDebugHost(), [parent]);
     await startPromise;
@@ -584,7 +584,7 @@ describe('PropertyList log to console', () => {
     const host = stubDebugHost({ logToConsole: logged() });
     const user = prop({
       name: 'user', value: {}, type: 'object', canExpand: true, isExpanded: true,
-      expandedValue: { properties: [prop({ name: 'theme', value: 'dark', type: 'string' })] } as any,
+      expandedValue: { properties: [prop({ name: 'theme', value: 'dark', type: 'string' })] },
     });
     const { appHost, startPromise, tearDown, announcer } = render(host, [prop({ name: 'count' }), user]);
     await startPromise;
@@ -749,7 +749,7 @@ describe('PropertyList watch and break', () => {
   describe('toggles', () => {
     it('shows Watch then Break before Copy on depth-0 rows only', async () => {
       const nested = prop({ name: 'inner', value: 1 });
-      const obj = prop({ name: 'obj', type: 'object', value: {}, canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { name: '', key: '', aliases: [], bindables: [], properties: [nested] } });
+      const obj = prop({ name: 'obj', type: 'object', value: {}, canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { properties: [nested] } });
       const { appHost, startPromise, tearDown } = render(watchHost(), [value(), obj]);
       await startPromise;
 

@@ -28,7 +28,7 @@ export function toProperties(value: unknown, expanded: ReadonlySet<string> = new
       type: typeOf(v),
       canExpand: children.length > 0,
       isExpanded: children.length > 0 && expanded.has(key),
-      ...(v && typeof v === 'object' ? { expandedValue: { name, key, aliases: [], bindables: [], properties: children } } : {}),
+      ...(v && typeof v === 'object' ? { expandedValue: { key, properties: children } } : {}),
     };
   });
   if (shown.length < entries.length) rows.push({ name: '…', value: `${entries.length - shown.length} more`, type: 'string', canExpand: false });
@@ -38,7 +38,7 @@ export function toProperties(value: unknown, expanded: ReadonlySet<string> = new
 /** Writes the open and closed branches of rendered rows into a path set, keeping paths these rows do not show. */
 export function expandedPaths(properties: Property[], into = new Set<string>()): Set<string> {
   for (const property of properties) {
-    if (!property.expandedValue) continue;
+    if (!property.expandedValue?.key) continue;
     if (property.isExpanded) into.add(property.expandedValue.key);
     else into.delete(property.expandedValue.key);
     expandedPaths(property.expandedValue.properties, into);

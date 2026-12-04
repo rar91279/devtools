@@ -220,7 +220,7 @@ describe('hook property watch', () => {
 
     it('leaves nested values and rows that are not view-model fields alone', () => {
       const nested = row('inner');
-      const rows = [row('value', { expandedValue: { name: '', aliases: [], key: '', bindables: [], properties: [nested] } }), row('bindings')];
+      const rows = [row('value', { expandedValue: { properties: [nested] } }), row('bindings')];
       pw.annotate('aui-3', registry.get('aui-3'), rows);
       expect(nested.watchable).toBeUndefined();
       expect(rows[1].watchable).toBeUndefined();

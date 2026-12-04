@@ -12,12 +12,18 @@ export interface Property {
   name: string;
   value: unknown;
   expression?: string;
-  expandedValue?: IControllerInfo;
+  expandedValue?: ExpandedValue;
   watchable?: boolean;
   watchReason?: string;
   watch?: PropertyWatchState | null;
   watchPending?: boolean;
   watchError?: string | null;
+}
+
+/** The children of an expanded value; `key` is the Store tab's path for keeping branches open */
+export interface ExpandedValue {
+  properties: Property[];
+  key?: string;
 }
 
 export interface IControllerInfo {
@@ -116,7 +122,7 @@ export interface AureliaHooks {
   copyValueForId?: (id: number) => string | null;
   getExpandedDebugValueForId?: (
     id: string
-  ) => Pick<IControllerInfo, 'properties'>;
+  ) => ExpandedValue;
   getExternalPanelsSnapshot?: () => ExternalPanelSnapshot;
   emitDevtoolsEvent?: (eventName: string, payload?: unknown) => boolean;
   setStreaming?: (on: boolean) => void;
