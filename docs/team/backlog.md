@@ -416,5 +416,7 @@ new extension dependency or the `chrome.debugger` permission.
     recording dot on the tab label, re-layout on panel resize (the 1 px merge
     uses the width measured at Stop), and update time that falls inside the
     component's own activate counted in both self and update time.
-35. **SVG reactivity graph** (`reactivity-graph` step 2). Med, L.
+35. **SVG reactivity graph** (`reactivity-graph` step 2). Med, L. Done in round 6
+    (`openspec/changes/reactivity-graph-svg`). Left: zoom and pan, a graph across
+    components, edge crossing reduction beyond one barycenter pass each way.
 36. **Plugin API v2**, then i18n, validation and dialog sections. Med, L.

@@ -38,7 +38,7 @@ Update 2026-12-04: the user promoted six "later" items into roadmap "Next: round
 | A12 `definition-metadata` | low-med | S | low | - | later | Nice to have; pull in when the inspector header is next touched. |
 | A13 `about-menu` (extension version, links) | low | S | low | - | later | Pull in with the logo/branding work the user asked for; not a batch item on its own. |
 | A14 `iframe-apps` | med | M | `frameURL` evals, cross-origin frames, every tab must pass the frame | - | later | Real but rare (micro-frontends in iframes). Promote on a user report. |
-| `reactivity-graph` step 2: SVG dependency graph | med | L | layout code without a library | - | later | The list view answers the question; the graph is presentation. |
+| `reactivity-graph` step 2: SVG dependency graph | med | L | layout code without a library | - | done (round 6) | The list view answers the question; the graph is presentation. |
 
 ### Message bus
 

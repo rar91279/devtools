@@ -240,6 +240,22 @@ A single click selects an entry. Double click or Alt+Enter opens it: a binding
 entry expands its row in the Template section and moves focus there, a getter
 or property entry moves focus to its own row.
 
+**Graph view.** When the inspector is at least 480 px wide, **List** and
+**Graph** buttons sit above the section content. **Graph** draws the same data
+left to right: properties (dashed when they belong to another object) in the
+first column, getters in the next columns by how many getters they read
+through, and bindings and watchers on the right, with an arrow from what is
+read to what reads it. Each box shows its name and the kind word (`get`, the
+Template kind or `watch`). Hovering or focusing a box highlights it, its
+arrows and its direct neighbours. A click selects a box; double click or
+Alt+Enter opens it like the list (a binding jumps to the Template section, a
+property or getter switches to the list and focuses its row). The graph has
+one tab stop: Up/Down move within a column, Right follows the first arrow out,
+Left the first arrow in, Home/End go to the first/last box. With more than 120
+boxes the graph says "Too many dependencies to draw (n). Use the list." with a
+**Show list** button. The choice is remembered; the narrow Elements pane
+always shows the list.
+
 The list shows dependencies as of the last evaluation: a getter only lists the
 properties it read the last time it ran. The section reloads shortly after a
 property of the selected component changes. Limits: only readers inside the
@@ -978,7 +994,8 @@ The Router tab also shows "Not supported in this version" for
 - Watch and Break work only on properties that already have an observer; the
   extension never creates one.
 - The Reactivity section lists only readers inside the component itself, and
-  a getter's reads as of its last run. There is no graph view yet.
+  a getter's reads as of its last run. The graph view has no zoom or pan and
+  shows one component at a time.
 - The Performance panel track misses the first app activation of a "Reload
   and record".
 - In the Router tab, hooks of a lazy route are listed only after the route

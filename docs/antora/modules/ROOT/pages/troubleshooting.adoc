@@ -65,7 +65,7 @@ Right-click inside the panel or pane, choose *Inspect*, and check the console of
 * Map and Set changes inside a property are not pushed live.
 * Watch and Break work only on properties that already have an observer; the extension never creates one.
 * The Reactivity section lists only readers inside the component itself, and a getter's reads as of its last run.
-There is no graph view yet.
+The graph view has no zoom or pan and shows one component at a time.
 * The Performance panel track misses the first app activation of a "Reload and record".
 * In the Router tab, hooks of a lazy route are listed only after the route has loaded, and Open in Sources is unavailable until then.
 * The Messaging tab reads only the root container's event aggregator and shows router channels as a count only.

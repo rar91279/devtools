@@ -324,12 +324,14 @@ Acceptance, UI copy:
 - Frame strip `listbox` "Frames" with options like "Frame 2: 9.0 ms, 3 components", longest frame selected; flame bars "<name> <hook> <ms> ms", spans under 1 px merged into "<n> small spans"; Ranked options "<ms> ms (<k> updates)"; detail "<name> · <hook> · wall time <ms> ms · self <ms> ms · parent <name>", "Show in Components", disabled title "This component is no longer on the page.".
 - Unit: recorder (nesting, rejection passes through, frames, caps, cost while off, DevTools closed), helpers (self time, ranking, flame layout), tab states and keyboard. E2E: Record, two increments, Stop, a `counter` bar, Ranked, Show in Components; the v1 fixture shows the notice.
 
-### 3. `reactivity-graph-svg` (M)
+### 3. `reactivity-graph-svg` (M) - done
+
+Shipped as designed, as its own `<reactivity-graph-view>` element used by the inspector. Differences: vertices are nested `<svg>` elements placed by `x`/`y` (Aurelia cannot bind `transform` on a `<g>`); selection is `aria-current` (a `role="button"` has no `aria-selected`) and Enter or Space also selects; opening a property or getter vertex shows the list for that open without storing the choice; the List/Graph buttons add two tab stops before the list; the narrow check runs in e2e on the 220 px sidebar.
 
 Design: step 2 of `reactivity-graph`. The Reactivity section gets "List" / "Graph" (`aria-pressed`); the graph draws the existing `getReactivity` snapshot (no hook change) as a layered SVG: properties and foreign paths on the left, getters in the middle by getter depth, bindings and `@watch` on the right, Bézier edges from what is read to what reads it. Pure model and layout in `src/sidebar/reactivity-graph.ts`. Hover or focus highlights neighbours; click selects; double click or Alt+Enter opens exactly like the list. Keyboard: Up/Down in a column, Left/Right along edges, Home/End. Only at ≥ 480 px inspector width (container query), so the narrow Elements pane keeps the list. Over 120 vertices no graph is drawn. The view is remembered in `au-devtools.reactivity.view`. Aurelia 2 only (as the section). Budget: layout of 120 vertices ≤ 10 ms. Out of scope: zoom and pan, cross-component graph, force layout, export.
 
 Acceptance, UI copy:
-- Group `aria-label` "Reactive dependencies graph"; vertex names reuse the list's spoken words ("initials, getter, 1 reads, 1 used by").
+- Group `aria-label` "Reactive dependencies graph"; vertex names reuse the list's spoken words ("initials, getter, 1 read, 1 used by").
 - Cap: "Too many dependencies to draw (<n>). Use the list." with a "Show list" button.
 - Unit: model, getter depth, cycle, barycenter order, cap, keyboard, highlight through keyed lookups, refresh keeps focus. E2E: Graph on `user-card` shows `name → initials → ${initials}`; double click on the binding opens the Template row; Right Right walks the chain.
 

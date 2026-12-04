@@ -7,8 +7,8 @@ The expanded Reactivity section SHALL show two `aria-pressed` buttons "List" and
 - **WHEN** `user-card` is selected in the panel, Reactivity is expanded and the user presses "Graph"
 - **THEN** "Graph" has `aria-pressed="true"` and a group named "Reactive dependencies graph" is shown instead of the tree
 
-#### Scenario: Narrow inspector [unit]
-- **WHEN** the inspector is 300 px wide and the stored view is `graph`
+#### Scenario: Narrow inspector
+- **WHEN** the Elements sidebar is 220 px wide and the stored view is `graph`
 - **THEN** the switch is hidden and the list is shown
 
 ### Requirement: Graph layout
@@ -27,7 +27,7 @@ The graph SHALL place properties (own keys and foreign paths) in the first colum
 - **THEN** the layout finishes and both are drawn with both edges
 
 ### Requirement: Graph highlight and open
-Hovering or focusing a vertex SHALL highlight it, its edges and its direct neighbours and dim the others. A click SHALL select the vertex only. Double click or Alt+Enter SHALL open it with the same behaviour as opening the matching list row (jump to the Template binding, or focus the key's row in the list view).
+Hovering or focusing a vertex SHALL highlight it, its edges and its direct neighbours and dim the others. A click, Enter or Space SHALL select the vertex only (`aria-current="true"`). Double click or Alt+Enter SHALL open it with the same behaviour as opening the matching list row (jump to the Template binding, or focus the key's row in the list view).
 
 #### Scenario: Open a binding from the graph
 - **WHEN** the user double-clicks the `${initials}` binding vertex with the Template section collapsed
@@ -38,7 +38,7 @@ Hovering or focusing a vertex SHALL highlight it, its edges and its direct neigh
 - **THEN** `name`, `${initials}` and their two edges are highlighted and other vertices are dimmed
 
 ### Requirement: Graph keyboard
-The graph SHALL have one tab stop. Up/Down SHALL move to the previous/next vertex in the column, Right to the first vertex it points to, Left to the first vertex pointing to it, Home/End to the first/last vertex. Each vertex SHALL have an accessible name with the same words as the list ("initials, getter, 1 reads, 1 used by").
+The graph SHALL have one tab stop. Up/Down SHALL move to the previous/next vertex in the column, Right to the first vertex it points to, Left to the first vertex pointing to it, Home/End to the first/last vertex. Each vertex SHALL have an accessible name with the same words as the list ("initials, getter, 1 read, 1 used by").
 
 #### Scenario: Keyboard path
 - **WHEN** focus is on `name` and the user presses Right twice

@@ -55,6 +55,22 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'components-dark');
   });
 
+  extensionTest('reactivity graph', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components');
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.debugHost.getReactivity = (id: string) => w.__hookCall('getReactivity', [id]);
+    });
+    await selectComponent(panel, 'user-card');
+    const section = panel.locator('#panel-components section.reactivity');
+    const header = section.locator('[data-section="reactivity"]');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    await section.getByRole('button', { name: 'Graph', exact: true }).click();
+    await section.locator('[data-vertex="n:initials"]').focus();
+    await panel.waitForTimeout(300);
+    await section.screenshot({ path: path.join(IMAGES, 'reactivity-graph.png') });
+  });
+
   extensionTest('timeline', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'timeline');
     await tab(panel, 'timeline').locator('.record-btn').click();

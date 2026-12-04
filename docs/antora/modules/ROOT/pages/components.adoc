@@ -142,6 +142,21 @@ In a narrow pane the counts shrink to `reads·used by`, for example `1·1`.
 A single click selects an entry.
 Double click or kbd:[Alt+Enter] opens it: a binding entry expands its row in the Template section and moves focus there, a getter or property entry moves focus to its own row.
 
+[#reactivity-graph]
+=== Graph view
+
+When the inspector is at least 480 px wide, *List* and *Graph* buttons sit above the section content.
+*Graph* draws the same data left to right: properties (dashed when they belong to another object) in the first column, getters in the next columns by how many getters they read through, and bindings and watchers on the right, with an arrow from what is read to what reads it.
+Each box shows its name and the kind word (`get`, the Template kind or `watch`).
+
+image::reactivity-graph.png[Reactivity graph view of user-card]
+
+Hovering or focusing a box highlights it, its arrows and its direct neighbours.
+A click selects a box; double click or kbd:[Alt+Enter] opens it like the list: a binding jumps to the Template section, a property or getter switches to the list and focuses its row.
+The graph has one tab stop: kbd:[Up] and kbd:[Down] move within a column, kbd:[Right] follows the first arrow out, kbd:[Left] the first arrow in, kbd:[Home] and kbd:[End] go to the first and last box.
+With more than 120 boxes the graph says "Too many dependencies to draw (n). Use the list." with a *Show list* button.
+The choice is remembered; the narrow Elements pane always shows the list.
+
 The list shows dependencies as of the last evaluation: a getter only lists the properties it read the last time it ran.
 The section reloads shortly after a property of the selected component changes.
 
