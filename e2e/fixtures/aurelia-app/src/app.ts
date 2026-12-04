@@ -28,6 +28,8 @@ export class App {
   showPanel = true;
   loggedIn = false;
   showBroken = false;
+  // ?many=<n> renders n small components for the large-tree tests
+  readonly many = Number(new URLSearchParams(location.search).get('many') ?? 0);
 
   users = [
     { name: 'John Doe', email: 'john@example.com', role: 'admin' },

@@ -61,4 +61,10 @@
     <nav-bar></nav-bar>
     <au-viewport></au-viewport>
   </section>
+
+  <section if.bind="many" class="many card">
+    <h2>Large Tree</h2>
+    <p class="hint"><code>?many=${many}</code> renders ${many} <code>many-item</code> rows, each with an <code>if</code>, then <code>last-item</code>: the Components tree renders only the rows in view.</p>
+    <many-items count.bind="many"></many-items>
+  </section>
 </div>
