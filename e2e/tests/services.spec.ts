@@ -77,6 +77,12 @@ test.describe('Services hook contract on the production fixture', () => {
       BuildInfo: 'instance',
     }));
 
+    // Framework rows (IModuleLoader's unnamed interface, attribute pattern classes) are not app; ScopedCounter is a JIT registration
+    const fixtureRows = [...Object.values(names), 'IAppConfig', 'IClock', 'IFeatureFlags', 'ISettings', 'IGreeter', 'BuildInfo'];
+    expect(app.map((r) => r.name).filter((name) => !fixtureRows.includes(name))).toEqual([]);
+    expect(app.find((r) => r.name === names.AuthService)?.minified).toBe(names.AuthService.length <= 2 ? true : undefined);
+    expect((await rows(page)).some((r) => r.name === '(anonymous)')).toBe(false);
+
     const containers = await hookCall<ServiceContainerInfo[]>(page, 'listContainers');
     const diModes = containers.find((c) => c.label === 'di-modes')!;
     expect((await rows(page, diModes.containerId)).find((r) => r.name === 'IScopedLogger')).toMatchObject({ lifetime: 'instance', instantiated: true, origin: 'app' });
@@ -107,6 +113,8 @@ test.describe('Services hook contract on the production fixture', () => {
 
 const servicesTab = (panel: Page) => panel.locator('#panel-services');
 const list = (panel: Page) => servicesTab(panel).getByRole('listbox', { name: /^Registrations in/ });
+// Minified class names (two characters or fewer) carry ", minified" after the name
+const ariaName = (name: string) => (name.length <= 2 ? `${name}, minified` : name);
 const option = (panel: Page, name: string) => list(panel).locator(`[role="option"][aria-label^="${name},"]`);
 const containerItem = (panel: Page, label: string) =>
   servicesTab(panel).getByRole('tree', { name: 'Containers' }).locator(`[role="treeitem"][aria-label^="${label},"]`);
@@ -124,8 +132,8 @@ test.describe('Services tab', () => {
     expect(tabs.slice(2, 5)).toEqual(['Router', 'Services', 'Store']);
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
     await expect(list(panel)).toHaveAttribute('aria-label', 'Registrations in Root container');
-    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${names.AuthService}, singleton, app, not instantiated`);
-    await expect(option(panel, names.ApiClient)).toHaveAttribute('aria-label', `${names.ApiClient}, transient, app`);
+    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, not instantiated`);
+    await expect(option(panel, names.ApiClient)).toHaveAttribute('aria-label', `${ariaName(names.ApiClient)}, transient, app`);
     await expect(option(panel, 'IAppConfig')).toHaveCount(1);
     await expect(option(panel, 'IGreeter')).toHaveAttribute('aria-label', 'IGreeter, array (2), app');
     await expect(option(panel, 'ISettings').locator('.services-lifetime')).toHaveText('alias → IAppConfig');
@@ -146,7 +154,7 @@ test.describe('Services tab', () => {
     expect(await servicesTab(panel).getByRole('button', { name: /instantiate|resolve/i }).count()).toBe(0);
 
     await clickInPage(app, '.login-btn');
-    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${names.AuthService}, singleton, app, instantiated`, { timeout: 3000 });
+    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, instantiated`, { timeout: 3000 });
     const state = servicesTab(panel).getByRole('region', { name: 'State', exact: true });
     await expect(state.locator('property-list')).toBeVisible();
     await expect(state).toContainText('loggedIn');
@@ -203,6 +211,10 @@ test.describe('Services tab', () => {
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveText(/Fw/);
     await expect(chips(panel).getByRole('button', { name: 'Resources' })).toBeVisible();
+    const alias = option(panel, 'ISettings');
+    await expect(alias.locator('.services-lifetime')).toHaveAttribute('title', 'alias → IAppConfig');
+    const heights = await alias.evaluate((row) => ({ row: row.getBoundingClientRect().height, lifetime: row.querySelector('.services-lifetime')!.getBoundingClientRect().height }));
+    expect(heights.lifetime).toBeLessThanOrEqual(heights.row);
     await app.close();
     await panel.close();
   });
@@ -228,7 +240,7 @@ test.describe('Services tab acceptance details', () => {
     const { app, panel, names } = await openServices(context, extensionId);
     await containerItem(panel, 'service-scope').click();
     await expect(list(panel)).toHaveAttribute('aria-label', 'Registrations in service-scope');
-    await expect(option(panel, names.ScopedCounter)).toHaveAttribute('aria-label', new RegExp(`^${names.ScopedCounter}, singleton, app`));
+    await expect(option(panel, names.ScopedCounter)).toHaveAttribute('aria-label', new RegExp(`^${ariaName(names.ScopedCounter)}, singleton, app`));
     await servicesTab(panel).getByRole('button', { name: 'Refresh services' }).click();
     await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
     await app.close();

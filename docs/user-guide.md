@@ -470,7 +470,9 @@ and 2).
   and origin. A key registered twice shows as one `array (2)` row.
 - Names come from the interface name, the class name or a Symbol's
   description. A key without any of these is named after what it holds:
-  `instance of Clock` or `callback createClock`.
+  `instance of Clock` or `callback createClock`. An interface created without
+  a name (such as Aurelia's own `IModuleLoader`) is named after the class it
+  resolves to.
 - `newInstanceForScope` registers its instance in the requesting component's
   container, so that component appears in the tree. `lazy`, `optional`,
   `all`, `factory` and `newInstanceOf` resolve without registering anything,
@@ -488,7 +490,10 @@ and 2).
   container.
 
 Origin is a best guess. Production builds minify class names, so class keys
-show their minified names; interface keys keep their friendly name.
+show their minified names, marked "(minified)" when they are two characters
+or fewer; a resource class shows its resource name instead (`debounce`,
+`if`), and interface keys keep their friendly name. A long lifetime such as
+`alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 On Aurelia 1, the tree lists the root container and the containers of custom
 elements that hold app registrations (for example through

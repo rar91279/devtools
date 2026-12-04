@@ -60,6 +60,7 @@ export interface ServiceRow {
   markerTitle: string;
   originBadge: string;
   originTitle: string;
+  title: string;
   matchBefore: string;
   match: string;
   matchAfter: string;
@@ -250,8 +251,9 @@ export class ServicesTab {
           registration,
           name,
           domId: domIdOf(name),
+          title: registration.minified ? `${name} (minified: the bundler shortened this class name)` : name,
           lifetime,
-          ariaLabel: [name, lifetime, registration.origin, state].filter(Boolean).join(', '),
+          ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state].filter(Boolean).join(', '),
           marker: state ? (registration.instantiated ? '●' : '○') : '',
           markerTitle: state ?? '',
           originBadge: ORIGIN_WORDS[registration.origin].badge,
@@ -304,7 +306,7 @@ export class ServicesTab {
     const r = this.selected;
     if (!r) return [];
     const extra = r.aliasOf !== undefined ? { aliasOf: r.aliasOf } : r.count !== undefined ? { count: r.count } : {};
-    return toProperties({ key: `${r.name} (${r.keyKind})`, lifetime: r.lifetime, origin: r.origin, container: this.containerLabel, ...extra });
+    return toProperties({ key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, lifetime: r.lifetime, origin: r.origin, container: this.containerLabel, ...extra });
   }
 
   get stateLogTarget(): ConsoleLogTarget | null {

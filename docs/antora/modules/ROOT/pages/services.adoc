@@ -13,6 +13,7 @@ image::services.png[Services tab: container tree with Root container, service-sc
 A key registered twice shows as one `array (2)` row.
 * Names come from the interface name, the class name or a Symbol's description.
 A key without any of these is named after what it holds: `instance of Clock` or `callback createClock`.
+An interface created without a name (such as Aurelia's own `IModuleLoader`) is named after the class it resolves to.
 * `newInstanceForScope` registers its instance in the requesting component's container, so that component appears in the tree.
 * `lazy`, `optional`, `all`, `factory` and `newInstanceOf` resolve without registering anything, so they are not listed.
 
@@ -33,7 +34,8 @@ Values can be edited like in the xref:components.adoc#_live_values_and_editing[i
 * *Show container* (kbd:[Alt+S]) in the Components inspector, or *Open in Services* under its available services, jumps to the component's nearest container.
 
 NOTE: Origin is a best guess.
-Production builds minify class names, so class keys show their minified names; interface keys (`DI.createInterface`) keep their friendly name.
+Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer; a resource class shows its resource name instead (`debounce`, `if`), and interface keys (`DI.createInterface`) keep their friendly name.
+A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 == Aurelia 1
 

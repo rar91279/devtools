@@ -62,11 +62,11 @@
                    class="timeline-row services-row ${row.name === selectedName ? 'selected' : ''}"
                    aria-selected="${row.name === selectedName}"
                    aria-label.bind="row.ariaLabel"
-                   title.bind="row.name"
+                   title.bind="row.title"
                    tabindex="${row.name === tabStopName ? 0 : -1}"
                    click.trigger="selectService(row.name)">
-                <span class="timeline-title services-name">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
-                <span class="services-lifetime" aria-hidden="true">${row.lifetime}</span>
+                <span class="timeline-title services-name">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}<span if.bind="row.registration.minified" class="services-minified"> (minified)</span></span>
+                <span class="services-lifetime" aria-hidden="true" title.bind="row.lifetime">${row.lifetime}</span>
                 <span class="services-origin" aria-hidden="true" title.bind="row.originTitle">${row.originBadge}</span>
                 <span class="services-marker ${row.registration.instantiated ? 'on' : ''}" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
               </div>
@@ -83,7 +83,7 @@
         <p if.bind="!selected" class="empty">Select a service to see its registration and state.</p>
         <template else>
           <div class="pane-toolbar services-detail-toolbar">
-            <span class="services-detail-name">${selected.name}</span>
+            <span class="services-detail-name" title.bind="selected.name">${selected.name}<span if.bind="selected.minified" class="services-minified"> (minified)</span></span>
             <span class="services-lifetime-chip">${selectedLifetime}</span>
             <span class="services-summary">${stateMarker}</span>
           </div>

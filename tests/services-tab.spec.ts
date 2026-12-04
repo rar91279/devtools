@@ -385,6 +385,25 @@ describe('ServicesTab rendering', () => {
     await tearDown();
   });
 
+  it('marks minified names and keeps a long lifetime on one line with the full text in its title', async () => {
+    const host = makeHost();
+    host.listRegistrations.mockImplementation(async () => [
+      reg('aa', { minified: true }),
+      reg('ISettings', { keyKind: 'interface', lifetime: 'alias', instantiated: null, aliasOf: 'IAppConfig' }),
+    ]);
+    const { root, tearDown } = await render(host);
+    const option = (name: string) => root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name}"]`)!;
+    expect(option('aa').querySelector('.services-name')!.textContent).toBe('aa (minified)');
+    expect(option('aa').getAttribute('aria-label')).toBe('aa, minified, singleton, app, not instantiated');
+    expect(option('aa').title).toBe('aa (minified: the bundler shortened this class name)');
+    const lifetime = option('ISettings').querySelector<HTMLElement>('.services-lifetime')!;
+    expect([lifetime.textContent, lifetime.title]).toEqual(['alias → IAppConfig', 'alias → IAppConfig']);
+    option('aa').click();
+    await settle();
+    expect(root.querySelector('.services-detail-name')!.textContent).toBe('aa (minified)');
+    await tearDown();
+  });
+
   it('moves chip focus with arrows and toggles with a click', async () => {
     const { root, tearDown } = await render();
     const toolbar = root.querySelector('[role="toolbar"]')!;

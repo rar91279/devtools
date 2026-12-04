@@ -82,7 +82,11 @@ services-tab {
 }
 
 .services-lifetime {
-  flex: 0 0 9ch;
+  flex: 0 1 14ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
@@ -105,6 +109,8 @@ services-tab {
 }
 
 .services-marker.on { color: var(--accent); }
+
+.services-minified { color: var(--text-muted); }
 
 .services-row.selected .services-lifetime,
 .services-row.selected .services-origin,
