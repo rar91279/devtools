@@ -9,6 +9,7 @@ import {
   PREF_THEME,
   PREF_UPDATE_HIGHLIGHT,
   PREF_TREE_HIDE,
+  PREF_EDITOR,
   SHOW_ALL_ROWS,
   type TreeHide,
   parseTreeHide,
@@ -20,6 +21,8 @@ import {
 import type { SettingKey, SettingValue } from './components/settings-popover';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
+import { IEditorOpener } from './editor-opener';
+import type { EditorPrefs } from '../shared/editor-link';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
@@ -55,6 +58,7 @@ export const isPerformanceTrackSupported = (version: number | null): boolean => 
 export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly status = new DetectionStatus();
   readonly announcer = resolve(IAnnouncer);
+  readonly editor = resolve(IEditorOpener);
 
   selectedElement: IControllerInfo | null = null;
   inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged'> | null = null;
@@ -582,6 +586,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         writePref(PREF_TREE_HIDE, JSON.stringify(this.treeHide));
         this.announcer.announce(treeHideAnnouncement(this.treeHide));
         break;
+      case 'editor':
+        this.editor.save(value as EditorPrefs);
+        this.announcer.announce('Editor settings saved');
+        break;
       case 'theme':
         this.themeSetting = parseTheme(String(value)) ?? 'auto';
         writePref(PREF_THEME, this.themeSetting);
@@ -613,10 +621,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
+    this.editor.load();
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_THEME, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_TREE_HIDE].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_THEME, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_TREE_HIDE, PREF_EDITOR].includes(key ?? '')) return;
     const updateHighlight = this.updateHighlight;
     this.restoreSettings();
     this.applyTheme();

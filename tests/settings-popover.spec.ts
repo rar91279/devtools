@@ -491,3 +491,110 @@ describe('settings-popover about line', () => {
     await tearDown();
   });
 });
+
+describe('settings-popover editor group', () => {
+  async function renderEditor(editor: Record<string, string>, onChange = mock()) {
+    const App = class {
+      editor = editor;
+      onChange = onChange;
+    };
+    const fixture = createFixture(
+      '<settings-popover editor.bind="editor" on-change.bind="onChange"></settings-popover>',
+      App,
+      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!.click();
+    await tasksSettled();
+    return Object.assign(fixture, { onChange });
+  }
+
+  const group = (root: Element) => [...root.querySelectorAll('fieldset')].find((f) => f.querySelector('legend')!.textContent === 'Editor')!;
+  const field = (root: Element, label: string) => [...group(root).querySelectorAll('label')].find((l) => l.textContent!.trim().startsWith(label))?.querySelector('input, select') as HTMLInputElement | undefined;
+  const change = (element: HTMLInputElement, value: string) => {
+    element.value = value;
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  it('is absent unless the editor settings are bound', async () => {
+    const { appHost, tearDown } = await render();
+    gear(appHost).click();
+    await tasksSettled();
+    expect([...appHost.querySelectorAll('legend')].map((l) => l.textContent)).not.toContain('Editor');
+    await tearDown();
+  });
+
+  it('shows the root and preset, the JetBrains hint, and no template field', async () => {
+    const { appHost, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: '' });
+    expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
+    const select = field(appHost, 'Open with') as unknown as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Custom URL']);
+    expect(select.value).toBe('jetbrains');
+    expect(field(appHost, 'URL template')).toBeUndefined();
+    const hint = group(appHost).querySelector('.setting-hint')!.textContent!;
+    expect(hint).toContain('Placeholders: {path}, {relativePath}, {line}, {column}');
+    expect(hint).toContain('Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests"');
+    await tearDown();
+  });
+
+  it('emits the root and the preset with the other values kept', async () => {
+    const { appHost, onChange, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: 'x://{path}' });
+    change(field(appHost, 'Project root')!, 'C:\\dev\\app');
+    expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:\\dev\\app', preset: 'jetbrains', template: 'x://{path}' });
+    change(field(appHost, 'Open with')!, 'vscode');
+    expect(onChange).toHaveBeenLastCalledWith('editor', { root: '', preset: 'vscode', template: 'x://{path}' });
+    await tearDown();
+  });
+
+  it('shows and focuses the URL template for Custom URL and hides it for VS Code', async () => {
+    const { appHost, tearDown, component, onChange } = await renderEditor({ root: 'C:/a', preset: 'vscode', template: '' });
+    onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
+    change(field(appHost, 'Open with')!, 'custom');
+    await tasksSettled();
+    const template = field(appHost, 'URL template')!;
+    expect(template).toBeDefined();
+    expect(document.activeElement).toBe(template);
+    expect(group(appHost).querySelector('.setting-hint')!.textContent).not.toContain('Allow unsigned requests');
+    component.editor = { root: 'C:/a', preset: 'vscode', template: '' };
+    await tasksSettled();
+    expect(field(appHost, 'URL template')).toBeUndefined();
+    await tearDown();
+  });
+
+  it('marks a template without {path} or {relativePath} invalid and does not emit it', async () => {
+    const { appHost, onChange, tearDown } = await renderEditor({ root: 'C:/a', preset: 'custom', template: '' });
+    const template = field(appHost, 'URL template')!;
+    change(template, 'myeditor://open');
+    await tasksSettled();
+    expect(template.getAttribute('aria-invalid')).toBe('true');
+    expect(template.getAttribute('title')).toBe('The template needs {path} or {relativePath}');
+    expect(onChange).not.toHaveBeenCalled();
+    change(template, 'myeditor://open?f={path}');
+    await tasksSettled();
+    expect(template.getAttribute('aria-invalid')).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:/a', preset: 'custom', template: 'myeditor://open?f={path}' });
+    await tearDown();
+  });
+});
+
+describe('shell editor settings', () => {
+  beforeEach(() => localStorage.clear());
+
+  const create = <T>(type: new (...args: any[]) => T, container = DI.createContainer()) =>
+    container.register(Registration.instance(SidebarDebugHost, stubHost())).get(type) as any;
+
+  it('defaults to JetBrains with no root, stores changes and syncs them to the other surface', () => {
+    const panel = create(PanelApp);
+    const sidebar = create(SidebarApp);
+    panel.attaching();
+    sidebar.attaching();
+    expect(panel.editor.prefs).toEqual({ root: '', preset: 'jetbrains', template: '' });
+    panel.applySetting('editor', { root: 'C:\\dev\\app', preset: 'vscode', template: '' });
+    expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ root: 'C:\\dev\\app', preset: 'vscode', template: '' });
+    expect(panel.announcer.message).toBe('Editor settings saved');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor' }));
+    expect(sidebar.editor.prefs.root).toBe('C:\\dev\\app');
+    panel.detaching();
+    sidebar.detaching();
+  });
+});

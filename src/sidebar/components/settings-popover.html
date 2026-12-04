@@ -73,6 +73,24 @@
       Timeline buffer size
       <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)">
     </label>
+    <fieldset if.bind="editor" class="setting-group">
+      <legend>Editor</legend>
+      <label class="setting setting-field">
+        Project root
+        <input type="text" placeholder="C:\dev\my-app" spellcheck="false" autocomplete="off" value.to-view="editor.root" change.trigger="emitEditorRoot($event)">
+      </label>
+      <label class="setting setting-field">
+        Open with
+        <select value.to-view="editor.preset" change.trigger="emitEditorPreset($event)">
+          <option repeat.for="preset of presets" value.bind="preset.value">${preset.label}</option>
+        </select>
+      </label>
+      <label if.bind="isCustomEditor" class="setting setting-field">
+        URL template
+        <input type="text" id.bind="templateFieldId" spellcheck="false" autocomplete="off" value.to-view="editor.template" aria-invalid.bind="templateInvalid || null" title.bind="templateTitle" aria-describedby="editor-hint" change.trigger="emitEditorTemplate($event)">
+      </label>
+      <p id="editor-hint" class="setting-hint">${editorHint}</p>
+    </fieldset>
     <p class="settings-about">
       <span>${extensionLabel}</span>
       <span if.bind="pageVersionLabel">${pageVersionLabel}</span>

@@ -11,6 +11,7 @@ export const PREF_ROUTER_FULL_PATH = 'aurelia-devtools.router.fullPath';
 
 export const PREF_TREE_HIDE = 'au-devtools.tree.hide';
 export const PREF_REACTIVITY_VIEW = 'au-devtools.reactivity.view';
+export const PREF_EDITOR = 'au-devtools.editor';
 
 export type ReactivityView = 'list' | 'graph';
 

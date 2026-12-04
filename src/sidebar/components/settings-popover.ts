@@ -1,9 +1,10 @@
-import { bindable, INode, resolve } from 'aurelia';
+import { bindable, INode, queueTask, resolve } from 'aurelia';
+import { EDITOR_PRESETS, isValidTemplate, type EditorPrefs } from '../../shared/editor-link';
 import type { ThemeSetting } from '../../shared/types';
 import type { TreeHide } from '../preferences';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'theme' | 'bufferSize' | 'treeHide';
-export type SettingValue = boolean | ThemeSetting | number | TreeHide;
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'theme' | 'bufferSize' | 'treeHide' | 'editor';
+export type SettingValue = boolean | ThemeSetting | number | TreeHide | EditorPrefs;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
@@ -11,6 +12,11 @@ export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
 export const PERFORMANCE_TRACK_V1_NOTE = 'Aurelia 1: only navigation and messages are shown.';
 export const UPDATE_HIGHLIGHT_HELP = 'Outlines a component when a binding in its template updates the DOM. (Alt+U)';
 export const UPDATE_HIGHLIGHT_V1 = 'Not available for Aurelia 1.';
+
+export const TEMPLATE_FIELD_ID = 'editor-template';
+export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {column}';
+export const JETBRAINS_HINT = 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.';
+export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
 
 export const THEME_OPTIONS: { value: ThemeSetting; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -33,12 +39,17 @@ export class SettingsPopover {
   @bindable extensionVersion = '';
   /** Components tree row filters; the group shows only where a tree is (the panel) */
   @bindable treeHide: TreeHide | null = null;
+  /** Editor settings for Open in editor; the group shows only when bound */
+  @bindable editor: EditorPrefs | null = null;
   @bindable onChange: SettingChange | null = null;
   @bindable onClose: (() => void) | null = null;
 
   readonly bufferFieldId = BUFFER_FIELD_ID;
 
   readonly themes = THEME_OPTIONS;
+  readonly presets = EDITOR_PRESETS;
+  readonly templateFieldId = TEMPLATE_FIELD_ID;
+  templateInvalid = false;
   isOpen = false;
   gear: HTMLButtonElement | null = null;
   dialog: HTMLElement | null = null;
@@ -135,6 +146,35 @@ export class SettingsPopover {
 
   emitTreeHide(key: keyof TreeHide, event: Event): void {
     this.emit('treeHide', { ...this.treeHide!, [key]: (event.target as HTMLInputElement).checked });
+  }
+
+  get isCustomEditor(): boolean {
+    return this.editor?.preset === 'custom';
+  }
+
+  get editorHint(): string {
+    return this.editor?.preset === 'jetbrains' ? `${EDITOR_HINT}. ${JETBRAINS_HINT}` : EDITOR_HINT;
+  }
+
+  get templateTitle(): string | null {
+    return this.templateInvalid ? INVALID_TEMPLATE : null;
+  }
+
+  emitEditorRoot(event: Event): void {
+    this.emit('editor', { ...this.editor!, root: (event.target as HTMLInputElement).value });
+  }
+
+  emitEditorPreset(event: Event): void {
+    const preset = (event.target as HTMLSelectElement).value as EditorPrefs['preset'];
+    this.templateInvalid = false;
+    this.emit('editor', { ...this.editor!, preset });
+    if (preset === 'custom') queueTask(() => this.dialog?.querySelector<HTMLElement>(`#${TEMPLATE_FIELD_ID}`)?.focus());
+  }
+
+  emitEditorTemplate(event: Event): void {
+    const template = (event.target as HTMLInputElement).value.trim();
+    this.templateInvalid = !isValidTemplate(template);
+    if (!this.templateInvalid) this.emit('editor', { ...this.editor!, template });
   }
 
   emitBufferSize(event: Event): void {

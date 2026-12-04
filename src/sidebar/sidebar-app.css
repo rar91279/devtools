@@ -1466,6 +1466,21 @@ settings-popover {
   color: var(--text-muted);
 }
 
+.setting-field {
+  display: grid;
+  gap: 2px;
+}
+
+.setting-field input,
+.setting-field select {
+  min-width: 0;
+  font: inherit;
+}
+
+.setting-field input[aria-invalid="true"] {
+  outline: 1px solid var(--danger);
+}
+
 /* tree-view */
 
 .tree-node mark {
