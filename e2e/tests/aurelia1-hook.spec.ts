@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { getExtensionPopup, getTabPopup, injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
-import type { ComponentNode, ComponentTreeSnapshot, MessagingSnapshot, RouterSnapshot, ServiceRegistration } from '../../src/shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, MessagingSnapshot, RouterSnapshot, ServiceRegistration, StoreSnapshot } from '../../src/shared/types';
 
 // Hook-level checks against the Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4)
 
@@ -153,5 +153,27 @@ test.describe('Aurelia 1 hook', () => {
     await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('popstate');
     expect(new Set((await rows()).map((r) => r.layer))).toEqual(new Set(['navigation', 'event-bus']));
     expect((await rows()).map((r) => r.title)).toContain('counter:changed');
+  });
+
+  test('the Store reads aurelia-store: actions by name, state, jump and reset through the Redux DevTools shim', async ({ context }) => {
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await openV1(page);
+    const snapshot = () => hook(page, 'getStoreSnapshot') as Promise<StoreSnapshot>;
+    expect(await snapshot()).toMatchObject({ status: 'ok', store: 'default', stores: [{ name: 'default', source: 'store-v1' }], timeTravel: true });
+
+    await page.locator('.add-todo-btn').click();
+    await page.locator('.toggle-filter-btn').click();
+    await expect(page.locator('.store-state')).toHaveText('1 todos, filter open');
+    await expect.poll(async () => (await snapshot()).actions.map((a) => (a.action as any).type ?? (a.action as any).name))
+      .toEqual(['@init', 'addTodo', 'toggleFilter']);
+    expect((await snapshot()).state).toEqual({ todos: [{ id: 1, text: 'Todo 1' }], filter: 'open' });
+
+    expect(await hook(page, 'storeJumpTo', 'default', 1)).toEqual({ ok: true });
+    await expect(page.locator('.store-state')).toHaveText('1 todos, filter all');
+    expect(await hook(page, 'storeReset', 'default')).toEqual({ ok: true });
+    await expect(page.locator('.store-state')).toHaveText('0 todos, filter all');
+    expect(errors).toEqual([]);
   });
 });

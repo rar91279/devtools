@@ -394,13 +394,22 @@ describe('StoreTab view model', () => {
       expect(tab.isReady).toBe(false);
     });
 
-    it('shows Not supported on Aurelia v1 without asking the page', async () => {
+    it('shows the aurelia-store store on Aurelia v1', async () => {
+      tab.detaching();
+      create(1);
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ stores: [{ name: 'default', source: 'store-v1' }] }));
+      await start();
+      expect(host.getStoreSnapshot).toHaveBeenCalled();
+      expect(tab.isReady).toBe(true);
+    });
+
+    it('names aurelia-store in the empty state on Aurelia v1', async () => {
       tab.detaching();
       create(1);
       host.getStoreSnapshot.mockResolvedValue(none());
       await start();
-      expect(tab.isV1).toBe(true);
-      expect(tab.noStore).toBe(false);
+      expect(tab.noStore).toBe(true);
+      expect(tab.noStoreHint).toContain('aurelia-store');
     });
 
     it('shows No actions yet with only row 0', async () => {

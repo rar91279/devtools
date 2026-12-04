@@ -31,7 +31,7 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
   { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
   { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
-  { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
+  { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
   { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
 ];
 

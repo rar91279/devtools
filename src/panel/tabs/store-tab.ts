@@ -109,16 +109,18 @@ export class StoreTab {
 
   // Derived view state
 
-  get isV1(): boolean {
-    return this.shell?.aureliaVersion === 1;
+  get noStore(): boolean {
+    return this.snapshot?.status === 'none';
   }
 
-  get noStore(): boolean {
-    return !this.isV1 && this.snapshot?.status === 'none';
+  get noStoreHint(): string {
+    return this.shell?.aureliaVersion === 1
+      ? 'This page does not use aurelia-store. Register the aurelia-store plugin to see its state and actions here.'
+      : 'This page does not use @aurelia/state. Register StateDefaultConfiguration to see its state and actions here.';
   }
 
   get isReady(): boolean {
-    return !this.isV1 && this.snapshot?.status === 'ok';
+    return this.snapshot?.status === 'ok';
   }
 
   get showFirstError(): boolean {
@@ -253,7 +255,6 @@ export class StoreTab {
 
   async refresh(announce = true): Promise<void> {
     if (!this.visible) return;
-    if (this.isV1) return;
     this.clearRetry();
     this.pending = true;
     if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);

@@ -2,8 +2,9 @@ import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreComm
 import type { AppRecord } from './apps';
 import { storeLabel, type PerformanceTrack } from './performance-track';
 import type { Timeline } from './timeline';
+import { v1Instance } from './v1';
 
-// Public @aurelia/state members only: registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore
+// Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
 
 export interface StoreDeps {
@@ -50,6 +51,18 @@ const unknownStore = (name: string): HookCallError => ({ error: `No store named 
 const isStore = (value: any): boolean =>
   typeof value?.registerMiddleware === 'function' && typeof value.getState === 'function' && typeof value.dispatch === 'function';
 
+// aurelia-store has no getState: its state is an rxjs BehaviorSubject, which replays the current value on subscribe
+const isV1Store = (value: any): boolean =>
+  typeof value.registerMiddleware === 'function' && typeof value.resetToState === 'function' && typeof value.state?.subscribe === 'function';
+const isV1 = (store: Store): boolean => typeof store.getState !== 'function';
+
+function stateOf(store: Store): unknown {
+  if (!isV1(store)) return store.getState();
+  let state: unknown;
+  store.state.subscribe((value: unknown) => (state = value)).unsubscribe();
+  return state;
+}
+
 /** The Timeline buffer size, read without touching the page (no argument to configure would scan the DOM). */
 export const timelineBufferSize = (timeline: Pick<Timeline, 'get'>) => (): number => {
   const snapshot = timeline.get(Number.POSITIVE_INFINITY);
@@ -86,7 +99,11 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   function discover(): Array<[string, Store]> {
     const found: Array<[string, Store]> = [];
     for (const record of deps.getAppRecords()) {
-      if (record.version !== 2) continue;
+      if (record.version === 1) {
+        const store = v1Instance(record.container, isV1Store);
+        if (store && !found.some(([n]) => n === 'default')) found.push(['default', store]);
+        continue;
+      }
       const registry = deps.getByName(record.container, 'IStoreRegistry');
       if (!registry) continue;
       for (const [name, store] of storesOf(registry)) if (!found.some(([n]) => n === name)) found.push([name, store]);
@@ -99,6 +116,8 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     const redux = deps.pre?.redux;
     const win = deps.win ?? globalThis.window;
     if (!redux || win?.__REDUX_DEVTOOLS_EXTENSION__ !== redux.shim) return null;
+    // aurelia-store connected itself in its constructor and kept no public handle to the connection
+    if (isV1(store)) return [...redux.connections].reverse().find((c: ReduxConnectionRecord) => c.initialState === store.initialState && c.listeners.length) ?? null;
     try {
       store.connectDevTools({ name: OWN_PREFIX + name, __auDevtoolsOwn: true });
     } catch {
@@ -126,20 +145,21 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     entries.set(name, entry);
     if (entry.connection) {
       const first = push(entry, { type: '@init' }, entry.connection.initialState);
-      if (copy(store.getState()).json !== first.json) push(entry, { type: '@attached' }, store.getState());
+      if (copy(stateOf(store)).json !== first.json) push(entry, { type: '@attached' }, stateOf(store));
     } else {
-      push(entry, { type: '@attached' }, store.getState());
+      push(entry, { type: '@attached' }, stateOf(store));
     }
     if (deps.track) trackDispatch(name, store, deps.track);
-    store.registerMiddleware((state: unknown, action: unknown) => {
+    const record = (state: unknown, action: unknown) => {
       try {
-        const { json, ...record } = push(entry, action, state);
-        deps.emit('store-action', json.length > PUSH_LIMIT ? omitState(record) : record);
+        const { json, ...kept } = push(entry, action, state);
+        deps.emit('store-action', json.length > PUSH_LIMIT ? omitState(kept) : kept);
       } catch {
         // never break the app's dispatch
       }
       return undefined;
-    }, 'after');
+    };
+    store.registerMiddleware(isV1(store) ? (state: unknown, _original: unknown, _settings: unknown, action: unknown) => record(state, action) : record, 'after');
   }
 
   // The instance's own dispatch: @aurelia/state stays untouched and mangled builds keep the public name
@@ -207,9 +227,9 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         const entry = entries.get(chosen)!;
         return {
           status: 'ok',
-          stores: stores.map(([n]) => ({ name: n, source: 'state' as const })),
+          stores: stores.map(([n, s]) => ({ name: n, source: isV1(s) ? ('store-v1' as const) : ('state' as const) })),
           store: chosen,
-          state: copy(found[1].getState()).value,
+          state: copy(stateOf(found[1])).value,
           actions: view(entry),
           currentIndex: entry.current,
           timeTravel: !!entry.connection,
@@ -230,7 +250,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         return record ? { root: record.state } : { error: 'not-found' };
       }
       const found = discover().find(([n]) => n === name);
-      return found ? { root: found[1].getState() } : { error: 'not-found' };
+      return found ? { root: stateOf(found[1]) } : { error: 'not-found' };
     },
     storeJumpTo(name, index) {
       return command(name, (entry, listener) => {

@@ -601,3 +601,105 @@ describe('performance track: store dispatch', () => {
     expect(s.perf.measure).toHaveBeenCalledTimes(1);
   });
 });
+
+// Mirrors aurelia-store 2.0.1: connects to the Redux DevTools global in its constructor, middlewares get (state, originalState, settings, action), no getState
+class V1Store {
+  readonly middlewares = new Map<(...args: any[]) => unknown, string>();
+  private value: any;
+  readonly state = {
+    subscribe: (fn: (value: any) => void) => {
+      fn(this.value);
+      return { unsubscribe: () => undefined };
+    },
+  };
+  constructor(readonly initialState: any) {
+    this.value = initialState;
+    const extension = w.__REDUX_DEVTOOLS_EXTENSION__;
+    if (!extension) return;
+    const devTools = extension.connect(undefined);
+    devTools.init(initialState);
+    devTools.subscribe((message: any) => {
+      if (message.type !== 'DISPATCH') return;
+      if (message.payload.type === 'JUMP_TO_STATE') this.resetToState(JSON.parse(message.state));
+      if (message.payload.type === 'RESET') this.resetToState(this.initialState);
+    });
+  }
+  registerMiddleware(fn: (...args: any[]) => unknown, placement: string) {
+    this.middlewares.set(fn, placement);
+  }
+  resetToState(state: any) {
+    this.value = state;
+  }
+  current() {
+    return this.value;
+  }
+  dispatch(reducer: (state: any, ...params: any[]) => any, ...params: any[]) {
+    let next = reducer(this.value, ...params);
+    for (const [fn, placement] of this.middlewares) {
+      if (placement === 'after') next = fn(next, this.value, undefined, { name: reducer.name, params }) || next;
+    }
+    this.value = next;
+  }
+}
+
+function increment(state: any, by = 1) {
+  return { ...state, count: state.count + by };
+}
+
+function setupV1(options: { shim?: boolean } = {}) {
+  const shim = options.shim === false ? null : fakeShim();
+  if (shim) w.__REDUX_DEVTOOLS_EXTENSION__ = shim.shim;
+  const store = new V1Store({ count: 0 });
+  const container = { _resolvers: new Map<unknown, any>([[V1Store, { strategy: 0, state: store }]]) };
+  const emit = mock();
+  const inspector = createStoreInspector({
+    getAppRecords: () => [{ aurelia: {}, container, host: null, version: 1 }],
+    getByName: () => undefined,
+    emit,
+    bufferSize: () => 500,
+    sanitize: (value) => value,
+    pre: shim?.pre ?? null,
+    win: w,
+  });
+  return { store, inspector, emit, snapshot: () => inspector.getStoreSnapshot() as StoreSnapshot };
+}
+
+describe('aurelia-store on Aurelia 1', () => {
+  it('lists the store registered in the app container', () => {
+    const { snapshot } = setupV1();
+    const snap = snapshot();
+    expect(snap).toMatchObject({ status: 'ok', store: 'default', state: { count: 0 } });
+    expect(snap.stores).toEqual([{ name: 'default', source: 'store-v1' }]);
+  });
+
+  it('logs dispatched actions by name with the resulting state', () => {
+    const { snapshot, store, emit } = setupV1();
+    snapshot();
+    store.dispatch(increment, 2);
+    const snap = snapshot();
+    expect(snap.actions.map((a) => a.action)).toEqual([{ type: '@init' }, { name: 'increment', params: [2] }]);
+    expect(snap.actions[1].state).toEqual({ count: 2 });
+    expect(snap.state).toEqual({ count: 2 });
+    expect(emit).toHaveBeenCalledWith('store-action', expect.objectContaining({ index: 1, state: { count: 2 } }));
+  });
+
+  it('time travels through the connection the store made to the shim', () => {
+    const { snapshot, store, inspector } = setupV1();
+    snapshot();
+    store.dispatch(increment, 1);
+    store.dispatch(increment, 1);
+    expect(snapshot().timeTravel).toBe(true);
+    expect(inspector.storeJumpTo('default', 1)).toEqual({ ok: true });
+    expect(store.current()).toEqual({ count: 1 });
+    expect(inspector.storeReset('default')).toEqual({ ok: true });
+    expect(store.current()).toEqual({ count: 0 });
+  });
+
+  it('records without time travel when the store started before the shim', () => {
+    const { snapshot, inspector } = setupV1({ shim: false });
+    const snap = snapshot();
+    expect(snap.timeTravel).toBe(false);
+    expect(snap.actions[0].action).toEqual({ type: '@attached' });
+    expect(inspector.storeReset('default')).toEqual({ error: 'time-travel-unavailable' });
+  });
+});

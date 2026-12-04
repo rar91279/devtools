@@ -1,11 +1,10 @@
 <template>
   <div class="store-tab" aria-busy="${busy || pending}" keydown.trigger="onKeydown($event)">
     <div if.bind="loadingShown" class="empty" aria-live="polite">Loading store...</div>
-    <p if.bind="isV1" class="empty small">Not supported in this version</p>
     <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="store" retry.bind="() => refresh()"></state-notice>
     <div if.bind="noStore" class="notice">
       <p class="notice-title">No store found</p>
-      <p>This page does not use @aurelia/state. Register StateDefaultConfiguration to see its state and actions here.</p>
+      <p>${noStoreHint}</p>
     </div>
 
     <split-pane if.bind="isReady" storage-key="store" label="Resize action log">

@@ -100,6 +100,7 @@ describe('performance track labels', () => {
   it('labels store actions by type', () => {
     expect(storeLabel({ type: 'increment', value: 5 })).toBe('increment');
     expect(storeLabel('reset')).toBe('reset');
+    expect(storeLabel(function increment() {})).toBe('increment');
   });
 
   it('labels messages by channel or class name', () => {

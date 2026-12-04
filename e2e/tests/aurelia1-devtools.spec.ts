@@ -249,7 +249,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Timeline records Event bus and Navigation; Store says not supported; Flash is disabled', async () => {
+  test('Timeline records Event bus and Navigation; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -275,8 +275,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect((await options()).filter((o) => o.includes('page load'))).toHaveLength(1);
 
     await showTab(panel, 'Store');
-    await expect.poll(() => visiblePanelText(panel, 'panel-store')).toContain('Not supported in this version');
-    expect(await visiblePanelText(panel, 'panel-store')).not.toContain('No store found');
+    const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
+    await expect.poll(() => storeLabels(), { timeout: 10000 }).toEqual(['@init']);
+    expect(await visiblePanelText(panel, 'panel-store')).toContain('Store: default');
+    await app.locator('.add-todo-btn').click();
+    await expect.poll(() => storeLabels()).toEqual(['addTodo', '@init']);
+    await expect(app.locator('.store-state')).toHaveText('1 todos, filter all');
+    await panel.eval(`([...document.querySelectorAll('#panel-store [role=option]')].at(-1).click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-store .store-jump').click(), true)`);
+    await expect(app.locator('.store-state')).toHaveText('0 todos, filter all');
 
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     const flash = `[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.includes('Flash components on update'))`;
