@@ -2,7 +2,7 @@ import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { ComponentNode, ProfileFrame, ProfileSnapshot, ProfileSpan, isHookCallError } from '../../shared/types';
-import { FlameBar, RankedComponent, formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime } from '../../shared/profile';
+import { FlameBar, FlameSpan, RankedComponent, formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
 const ROW_PX = 18;
@@ -328,8 +328,9 @@ export class ProfilerTab {
     queueMicrotask(() => (this.root?.querySelector(`[id="${id}"]`) as HTMLElement | SVGElement | null)?.focus());
   }
 
-  private spanDetail(span: ProfileSpan, frame: ProfileFrame): string {
-    const parts = [span.name, span.hook, `wall time ${formatMs(span.end - span.start)} ms`, `self ${formatMs(selfTime(span, frame.spans))} ms`];
+  private spanDetail(span: FlameSpan, frame: ProfileFrame): string {
+    if (span.hook === 'update') return `${span.name} · update · ${plural(span.updates ?? 0, 'binding update')} · ${formatMs(span.end - span.start)} ms`;
+    const parts = [span.name, span.hook, `wall time ${formatMs(span.end - span.start)} ms`, `self ${formatMs(selfTime(span as ProfileSpan, frame.spans))} ms`];
     const parent = span.parentId ? this.nameOf(span.parentId) : null;
     if (parent) parts.push(`parent ${parent}`);
     return parts.join(' · ');

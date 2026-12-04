@@ -16,9 +16,12 @@ export interface FlameBar {
   depth: number;
   label: string;
   /** Absent on a merged "<n> small spans" bar. */
-  span?: ProfileSpan;
+  span?: FlameSpan;
   count?: number;
 }
+
+/** A span, or a component's binding updates in the frame drawn as one bar from its first update. */
+export type FlameSpan = Omit<ProfileSpan, 'hook'> & { hook: ProfileSpan['hook'] | 'update'; updates?: number };
 
 export const formatMs = (ms: number): string => ms.toFixed(1);
 
@@ -80,31 +83,33 @@ export function rankFrame(frame: ProfileFrame): RankedComponent[] {
   return [...byId.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
 }
 
-export const spanLabel = (span: ProfileSpan): string => `${span.name} ${span.hook} ${formatMs(span.end - span.start)} ms`;
+export const spanLabel = (span: FlameSpan): string => `${span.name} ${span.hook} ${formatMs(span.end - span.start)} ms`;
 
 export function layoutFlame(frame: ProfileFrame, width: number): FlameBar[] {
-  const spans = [...frame.spans].sort((a, b) => a.start - b.start || b.end - a.end);
+  const updates: FlameSpan[] = frame.updates.map((u) => ({ componentId: u.componentId, name: u.name, hook: 'update', start: u.start, end: u.start + u.time, parentId: u.componentId, updates: u.count }));
+  const spans: FlameSpan[] = [...frame.spans, ...updates].sort((a, b) => a.start - b.start || b.end - a.end);
   if (!spans.length) return [];
   const t0 = spans[0].start;
   const t1 = Math.max(...spans.map((s) => s.end));
   const scale = width / (t1 - t0 || 1);
-  const open = new Map<string, ProfileSpan[]>();
-  const children = new Map<ProfileSpan, ProfileSpan[]>();
-  const roots: ProfileSpan[] = [];
+  const open = new Map<string, FlameSpan[]>();
+  const children = new Map<FlameSpan, FlameSpan[]>();
+  const roots: FlameSpan[] = [];
   for (const span of spans) {
     const parent = span.parentId === null ? undefined : open.get(span.parentId)?.find((p) => p.start <= span.start && p.end >= span.start);
     if (parent) children.get(parent)!.push(span);
     else roots.push(span);
     children.set(span, []);
+    if (span.hook === 'update') continue;
     const same = open.get(span.componentId);
     if (same) same.push(span);
     else open.set(span.componentId, [span]);
   }
-  const widthOf = (span: ProfileSpan) => (span.end - span.start) * scale;
+  const widthOf = (span: FlameSpan) => (span.end - span.start) * scale;
   const drawn = new Set(spans.filter((span) => widthOf(span) >= 1).sort((a, b) => widthOf(b) - widthOf(a)).slice(0, MAX_BARS));
   const bars: FlameBar[] = [];
   const small = new Map<number, { from: number; to: number; count: number }>();
-  const stack: Array<[ProfileSpan, number]> = roots.map((span) => [span, 0] as [ProfileSpan, number]).reverse();
+  const stack: Array<[FlameSpan, number]> = roots.map((span) => [span, 0] as [FlameSpan, number]).reverse();
   while (stack.length) {
     const [span, depth] = stack.pop()!;
     const x = (span.start - t0) * scale;

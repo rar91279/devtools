@@ -1,4 +1,4 @@
-import type { HookCallError, ProfileFrame, ProfileSnapshot, ProfileSpan, ProfilingStatus } from '../shared/types';
+import type { HookCallError, ProfileFrame, ProfileSnapshot, ProfileSpan, ProfileUpdate, ProfilingStatus } from '../shared/types';
 
 type Controller = any;
 
@@ -24,7 +24,7 @@ interface OpenFrame {
   start: number;
   end: number | null;
   spans: ProfileSpan[];
-  updates: Map<object, { count: number; time: number }>;
+  updates: Map<object, { count: number; time: number; start: number }>;
 }
 
 const nameOf = (controller: Controller): string => String(controller?.definition?.name ?? '');
@@ -82,14 +82,15 @@ export function createProfiler(deps: ProfilerDeps) {
   };
 
   const snapshotFrame = (frame: OpenFrame, index: number): ProfileFrame => {
-    const updates = new Map<string, { componentId: string; name: string; count: number; time: number }>();
+    const updates = new Map<string, ProfileUpdate>();
     for (const [binding, stat] of frame.updates) {
       const component = deps.componentOf(binding);
       if (!component) continue;
       const componentId = deps.getInstanceId(component);
-      const entry = updates.get(componentId) ?? { componentId, name: nameOf(component), count: 0, time: 0 };
+      const entry = updates.get(componentId) ?? { componentId, name: nameOf(component), count: 0, time: 0, start: stat.start };
       entry.count += stat.count;
       entry.time += stat.time;
+      entry.start = Math.min(entry.start, stat.start);
       updates.set(componentId, entry);
     }
     return {
@@ -131,7 +132,7 @@ export function createProfiler(deps: ProfilerDeps) {
       if (stat) {
         stat.count++;
         stat.time += time;
-      } else frame.updates.set(binding, { count: 1, time });
+      } else frame.updates.set(binding, { count: 1, time, start });
     },
 
     start(): ProfilingStatus | HookCallError {

@@ -34,13 +34,13 @@ describe('selfTime', () => {
 
 describe('rankFrame', () => {
   it('orders by self time plus update time', () => {
-    const f = frame([span('app-root', 0, 5), span('user-card', 0.5, 4.5, 'app-root')], [{ componentId: 'user-card', name: 'user-card', count: 3, time: 2 }]);
+    const f = frame([span('app-root', 0, 5), span('user-card', 0.5, 4.5, 'app-root')], [{ componentId: 'user-card', name: 'user-card', count: 3, time: 2, start: 1 }]);
     const ranked = rankFrame(f);
     expect(ranked.map((r) => [r.name, r.total, r.updates])).toEqual([['user-card', 6, 3], ['app-root', 1, 0]]);
   });
 
   it('lists components that only updated', () => {
-    const f = frame([], [{ componentId: 'aui-2', name: 'counter', count: 2, time: 0.5 }]);
+    const f = frame([], [{ componentId: 'aui-2', name: 'counter', count: 2, time: 0.5, start: 0 }]);
     expect(rankFrame(f)).toEqual([{ componentId: 'aui-2', name: 'counter', self: 0, update: 0.5, updates: 2, total: 0.5 }]);
   });
 });
@@ -52,6 +52,13 @@ describe('layoutFlame', () => {
     expect(bars.map((b) => [b.span?.componentId, b.depth])).toEqual([['app', 0], ['a', 1], ['a1', 2], ['b', 1]]);
     expect(bars[0]).toMatchObject({ x: 0, width: 1000, label: 'app activate 10.0 ms' });
     expect(bars[1]).toMatchObject({ x: 100, width: 400 });
+  });
+
+  it('draws update time as a bar under its own span, or as a root without one', () => {
+    const f = frame([span('app', 0, 10)], [{ componentId: 'app', name: 'app', count: 2, time: 3, start: 2 }, { componentId: 'counter', name: 'counter', count: 1, time: 1, start: 12 }]);
+    const bars = layoutFlame(f, 130);
+    expect(bars.map((b) => [b.label, b.depth])).toEqual([['app activate 10.0 ms', 0], ['app update 3.0 ms', 1], ['counter update 1.0 ms', 0]]);
+    expect(bars[1]).toMatchObject({ x: 20, width: 30 });
   });
 
   it('treats a span whose parent has no span in the frame as a root', () => {

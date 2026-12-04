@@ -688,7 +688,8 @@ export type DispatchSignalResult = { ok: true } | HookCallError;
 
 // profiler-tab
 export interface ProfileSpan { componentId: string; name: string; hook: 'activate' | 'deactivate'; start: number; end: number; parentId: string | null; async?: true }
-export interface ProfileUpdate { componentId: string; name: string; count: number; time: number }
+// start: when the first update of the component began in the frame, so the flame graph can place update work
+export interface ProfileUpdate { componentId: string; name: string; count: number; time: number; start: number }
 export interface ProfileFrame { index: number; start: number; end: number; spans: ProfileSpan[]; updates: ProfileUpdate[] }
 export interface ProfileSnapshot { version: 2; startedAt: number; stoppedAt: number; truncated: boolean; frames: ProfileFrame[] }
 export interface ProfilingStatus { recording: boolean; frames: number; spans: number; truncated: boolean }

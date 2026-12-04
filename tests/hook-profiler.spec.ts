@@ -119,7 +119,7 @@ describe('profiler frames', () => {
     start = s.profiler.begin();
     s.tick(1);
     s.profiler.update(s.binding, start);
-    expect(s.stop().frames[0].updates).toEqual([{ componentId: 'aui-2', name: 'counter', count: 2, time: 3 }]);
+    expect(s.stop().frames[0].updates).toEqual([{ componentId: 'aui-2', name: 'counter', count: 2, time: 3, start: 100 }]);
   });
 });
 

@@ -17,7 +17,7 @@ const snapshot = (frames: ProfileFrame[], truncated = false): ProfileSnapshot =>
 
 const PROFILE = snapshot([
   frame(0, 0, 2, [span('aui-1', 'app-root', 0, 1)]),
-  frame(1, 10, 9, [span('aui-1', 'app-root', 10, 18), span('aui-2', 'user-card', 11, 16, 'aui-1'), span('aui-3', 'counter', 16.5, 17.5, 'aui-1')], [{ componentId: 'aui-2', name: 'user-card', count: 2, time: 2 }]),
+  frame(1, 10, 9, [span('aui-1', 'app-root', 10, 18), span('aui-2', 'user-card', 11, 16, 'aui-1'), span('aui-3', 'counter', 16.5, 17.5, 'aui-1')], [{ componentId: 'aui-2', name: 'user-card', count: 2, time: 2, start: 12 }]),
   frame(2, 30, 4, [span('aui-3', 'counter', 30, 31)]),
 ]);
 
@@ -209,8 +209,8 @@ describe('profiler-tab results', () => {
   it('draws flame bars in depth-first order with one tab stop and selects with the keyboard', async () => {
     const f = await render();
     await recordAndStop(f);
-    expect(bars(f.appHost).map((b) => b.getAttribute('aria-label'))).toEqual(['app-root activate 8.0 ms', 'user-card activate 5.0 ms', 'counter activate 1.0 ms']);
-    expect(bars(f.appHost).map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    expect(bars(f.appHost).map((b) => b.getAttribute('aria-label'))).toEqual(['app-root activate 8.0 ms', 'user-card activate 5.0 ms', 'user-card update 2.0 ms', 'counter activate 1.0 ms']);
+    expect(bars(f.appHost).map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
     key(bars(f.appHost)[0], 'ArrowDown');
     await settle();
     key(bars(f.appHost)[1], 'Enter');
@@ -254,7 +254,7 @@ describe('profiler-tab results', () => {
   it('disables Show in Components for a component no longer on the page', async () => {
     const f = await render();
     await recordAndStop(f);
-    bars(f.appHost)[2].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    bars(f.appHost)[3].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
     const show = button(f.appHost, 'Show in Components');
     expect(show.getAttribute('aria-disabled')).toBe('true');
@@ -271,6 +271,17 @@ describe('profiler-tab results', () => {
     await settle();
     expect(frames(f.appHost)).toHaveLength(0);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab update bars', () => {
+  it('describes a bar of binding updates', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    bars(f.appHost)[2].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    expect(f.appHost.querySelector('.profiler-detail-text')!.textContent).toBe('user-card · update · 2 binding updates · 2.0 ms');
     await f.tearDown();
   });
 });

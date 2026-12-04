@@ -112,6 +112,11 @@ profiler-tab {
   fill: url(#profiler-hatch);
 }
 
+.flame-bar.update .flame-rect {
+  fill: color-mix(in srgb, var(--layer-events) 18%, var(--bg));
+  stroke: var(--layer-events);
+}
+
 .flame-hatch {
   stroke: color-mix(in srgb, var(--layer-lifecycle) 45%, var(--bg));
   stroke-width: 3;
