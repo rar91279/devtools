@@ -3,6 +3,7 @@ import { AuthService } from './services';
 import { HomePage } from './pages/home-page';
 import { AboutPage } from './pages/about-page';
 import { UserDetail } from './pages/user-detail';
+import { FormsPage } from './pages/forms-page';
 
 export class CounterChanged {
   constructor(readonly value: number) {}
@@ -15,6 +16,7 @@ export class App {
     { path: 'users/:id', component: UserDetail, title: 'User', data: { section: 'users' } },
     { path: 'reports', component: () => import('./pages/report-page'), title: 'Reports' },
     { path: 'old-users', redirectTo: 'users/1' },
+    ...(new URLSearchParams(location.search).has('plugins') ? [{ path: 'forms', component: FormsPage, title: 'Forms' }] : []),
   ];
 
   // Resolving IEventAggregator JIT-registers it on the root container, and the

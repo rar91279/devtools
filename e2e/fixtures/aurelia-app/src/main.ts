@@ -20,6 +20,7 @@ import { IStore } from '@aurelia/state';
 import { StoreConfiguration, StoreWithCartConfiguration } from './store';
 import { AuditHooks } from './audit-hooks';
 import { ProbeLocaleValueConverter } from './pages/home-page';
+import { PluginsConfiguration, registerFixturePlugin } from './plugins';
 
 const params = new URLSearchParams(location.search);
 
@@ -44,6 +45,11 @@ function start() {
   if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar, AuditHooks);
   // ?nostore leaves <store-panel> as an unknown, inert element; ?cart adds a second store named cart
   if (!params.has('nostore')) au.register(params.has('cart') ? StoreWithCartConfiguration : StoreConfiguration, StorePanel);
+  // ?plugins adds i18n, validation, dialog, the /forms route and a page-API plugin
+  if (params.has('plugins')) {
+    au.register(...PluginsConfiguration);
+    registerFixturePlugin();
+  }
   const started = au.app(App).start();
   // ?reduxApp makes the app open its own Redux DevTools connection, as an app using Redux DevTools would
   if (params.has('reduxApp')) void Promise.resolve(started).then(() => au.container.get(IStore).connectDevTools({}));

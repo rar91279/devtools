@@ -5,8 +5,12 @@
     "": {
       "name": "aurelia-e2e-fixture",
       "dependencies": {
+        "@aurelia/dialog": "2.0.0-rc.2",
+        "@aurelia/i18n": "2.0.0-rc.2",
         "@aurelia/router": "^2.0.0-rc.2",
         "@aurelia/state": "^2.0.0-rc.2",
+        "@aurelia/validation": "2.0.0-rc.2",
+        "@aurelia/validation-html": "2.0.0-rc.2",
         "aurelia": "^2.0.0-rc.2",
       },
       "devDependencies": {
@@ -17,9 +21,13 @@
     },
   },
   "packages": {
+    "@aurelia/dialog": ["@aurelia/dialog@2.0.0-rc.2", "", { "dependencies": { "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2", "@aurelia/platform-browser": "2.0.0-rc.2", "@aurelia/runtime": "2.0.0-rc.2", "@aurelia/runtime-html": "2.0.0-rc.2" } }, "sha512-4kpf4yMwDe7tChRE4b2/qn2IeZlpjqSW2ZRvmZGdj/+4vlBjCLK1RWp7jyoyat7WVrhUqKDMALNT6EVJDet4hQ=="],
+
     "@aurelia/expression-parser": ["@aurelia/expression-parser@2.0.0-rc.2", "", { "dependencies": { "@aurelia/kernel": "2.0.0-rc.2" } }, "sha512-z3zKwDlnnkNwIcs4i/bRtfvnL2C6nlZBXf9Gt1JDDdeA+XYGXOC6b1+A7EzHM4GK54ZCiqwZMB9MYwnlLT0M9Q=="],
 
     "@aurelia/fetch-client": ["@aurelia/fetch-client@2.0.0-rc.2", "", { "dependencies": { "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2" } }, "sha512-ieiqMs7xs24geXNzTkZRt2x/dsYJUxTihnY+RpiZAZbxQrkOVPKDWncj6+h67nT2RH3CgozZrKbaig3tJ/HAGw=="],
+
+    "@aurelia/i18n": ["@aurelia/i18n@2.0.0-rc.2", "", { "dependencies": { "@aurelia/expression-parser": "2.0.0-rc.2", "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2", "@aurelia/platform": "2.0.0-rc.2", "@aurelia/runtime": "2.0.0-rc.2", "@aurelia/runtime-html": "2.0.0-rc.2", "@aurelia/template-compiler": "2.0.0-rc.2", "i18next": ">= 17.3.1" } }, "sha512-a1Oq/CAcurvqsKLCCjeKLVlvEtxVfdAu7W7fJjN5e3BChEXKAFwdwHW7CX9iEYAjUAUAU1HSCTnGYz0xZkQCJQ=="],
 
     "@aurelia/kernel": ["@aurelia/kernel@2.0.0-rc.2", "", { "dependencies": { "@aurelia/metadata": "2.0.0-rc.2", "@aurelia/platform": "2.0.0-rc.2" } }, "sha512-2RHXI3RqjT4FBS+QdqqhOL4K1K9KiyBtpykKDJEPm2xjy54y8Ub93FK/RUHwWqZGHrH4yVS6dESlfhWKt3I5ow=="],
 
@@ -42,6 +50,10 @@
     "@aurelia/state": ["@aurelia/state@2.0.0-rc.2", "", { "dependencies": { "@aurelia/expression-parser": "2.0.0-rc.2", "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2", "@aurelia/platform": "2.0.0-rc.2", "@aurelia/platform-browser": "2.0.0-rc.2", "@aurelia/runtime": "2.0.0-rc.2", "@aurelia/runtime-html": "2.0.0-rc.2", "@aurelia/template-compiler": "2.0.0-rc.2" } }, "sha512-el/MifU0DjgN3ILeLvIvXL+Szyu/2LFplzmqBfsFAotpcyyO9MXEKHfczgMd1N+WEPNQrYOx21LtgfWoc5KJcQ=="],
 
     "@aurelia/template-compiler": ["@aurelia/template-compiler@2.0.0-rc.2", "", { "dependencies": { "@aurelia/expression-parser": "2.0.0-rc.2", "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2" } }, "sha512-ukorCLxl/tm1f0i5atq32GHuqfr7zds4koyBucxw1thuq9GNjAJe4Qmq3GxM535h+FVsC3xD+DVfmOmgJ2eG0Q=="],
+
+    "@aurelia/validation": ["@aurelia/validation@2.0.0-rc.2", "", { "dependencies": { "@aurelia/expression-parser": "2.0.0-rc.2", "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2", "@aurelia/platform": "2.0.0-rc.2", "@aurelia/runtime": "2.0.0-rc.2", "@aurelia/runtime-html": "2.0.0-rc.2" } }, "sha512-eH79RsO6xodhLGe8MROxyAuYPOcjoWYzzlipTprwShZ3MnKxX3lr1FPwwFIeCB889Yzq9pZK8UM+zzhU5ESZmQ=="],
+
+    "@aurelia/validation-html": ["@aurelia/validation-html@2.0.0-rc.2", "", { "dependencies": { "@aurelia/expression-parser": "2.0.0-rc.2", "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2", "@aurelia/platform": "2.0.0-rc.2", "@aurelia/platform-browser": "2.0.0-rc.2", "@aurelia/runtime": "2.0.0-rc.2", "@aurelia/runtime-html": "2.0.0-rc.2", "@aurelia/validation": "2.0.0-rc.2" } }, "sha512-7PVugjIKZv00CNs1LfKHrkq0lIiQPsPVkpDMRJERdmpx7jiDdT1cdH3zqvjBKKVboTJfwJDEKhVKGl0fu+OcVg=="],
 
     "@aurelia/vite-plugin": ["@aurelia/vite-plugin@2.0.0-rc.2", "", { "dependencies": { "@aurelia/kernel": "2.0.0-rc.2", "@aurelia/metadata": "2.0.0-rc.2", "@aurelia/platform": "2.0.0-rc.2", "@aurelia/plugin-conventions": "2.0.0-rc.2", "@aurelia/runtime": "2.0.0-rc.2", "@rollup/pluginutils": "5.0.2", "@swc/helpers": "0.5.23", "@swc/wasm": "1.15.47", "get-tsconfig": "4.14.0", "loader-utils": "^2.0.0" }, "peerDependencies": { "vite": "^7.0.2 || ^8.0.0" } }, "sha512-MCcqz5wwzEw0NSHw3U2UOUaqUEQXbmujgpunbPz+wlXuvfH+aLf4OLm9AOoo3kDTz0cdDlAgJJps468kVmZ/cQ=="],
 
@@ -178,6 +190,8 @@
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
 
     "get-tsconfig": ["get-tsconfig@4.14.0", "", { "dependencies": { "resolve-pkg-maps": "^1.0.0" } }, "sha512-yTb+8DXzDREzgvYmh6s9vHsSVCHeC0G3PI5bEXNBHtmshPnO+S5O7qgLEOn0I5QvMy6kpZN8K1NKGyilLb93wA=="],
+
+    "i18next": ["i18next@27.2.11", "", { "peerDependencies": { "typescript": "^5 || ^6 || ^7" }, "optionalPeers": ["typescript"] }, "sha512-eVp93JFGHkDvTGnshSzDC+R3Vj1xx4F1Zj8q18CDbt9jeh/chIpKMTQ9Ho8oQTs0gJfJRkQtySk/eUVD2PsooQ=="],
 
     "json5": ["json5@2.2.3", "", { "bin": "lib/cli.js" }, "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg=="],
 

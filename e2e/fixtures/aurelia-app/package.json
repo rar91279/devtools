@@ -11,8 +11,12 @@
     "preview:prod": "vite preview --outDir dist-prod --port 4174 --strictPort"
   },
   "dependencies": {
+    "@aurelia/dialog": "2.0.0-rc.2",
+    "@aurelia/i18n": "2.0.0-rc.2",
     "@aurelia/router": "^2.0.0-rc.2",
     "@aurelia/state": "^2.0.0-rc.2",
+    "@aurelia/validation": "2.0.0-rc.2",
+    "@aurelia/validation-html": "2.0.0-rc.2",
     "aurelia": "^2.0.0-rc.2"
   },
   "devDependencies": {
