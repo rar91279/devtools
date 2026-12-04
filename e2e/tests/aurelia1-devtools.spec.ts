@@ -297,6 +297,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const flash = `[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.includes('Flash components on update'))`;
     await expect.poll(() => panel.eval<string>(`${flash}?.querySelector('input').getAttribute('aria-disabled')`)).toBe('true');
     expect(await panel.eval<string>(`document.getElementById('update-highlight-help').textContent.trim()`)).toBe('Not available for Aurelia 1.');
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 1 on this page']);
     await panel.eval(`(${flash}.querySelector('input').click(), true)`);
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
     await realKey(panel, 'KeyU', 'u');

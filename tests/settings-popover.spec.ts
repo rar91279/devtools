@@ -98,6 +98,7 @@ function stubHost() {
     onRuntimeMessage: mock().mockReturnValue(mock()),
     refreshSelection: mock(),
     getDetectionState: mock().mockResolvedValue(null),
+    getExtensionVersion: mock().mockReturnValue('2.0.0'),
   };
 }
 
@@ -122,6 +123,13 @@ describe('shell settings', () => {
     expect(document.documentElement.className).toBe('dark');
     expect(app.announcer.message).toBe('Theme set to dark');
     expect(localStorage.getItem('au-devtools.theme')).toBe('dark');
+    app.detaching();
+  });
+
+  it('reads the extension version for the about line', () => {
+    const app = create(PanelApp);
+    app.attaching();
+    expect(app.extensionVersion).toBe('2.0.0');
     app.detaching();
   });
 
@@ -376,6 +384,42 @@ describe('settings-popover update highlight row', () => {
     const retry = [...alert.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Retry')!;
     retry.click();
     expect(onRetry).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+});
+
+describe('settings-popover about line', () => {
+  async function renderAbout(version: number | null) {
+    const App = class {
+      extensionVersion = '2.0.0';
+      aureliaVersion = version;
+    };
+    const fixture = createFixture(
+      '<settings-popover extension-version.bind="extensionVersion" aurelia-version.bind="aureliaVersion"></settings-popover>',
+      App,
+      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    return fixture;
+  }
+
+  it('ends with the extension version and the detected Aurelia version, without links', async () => {
+    const { appHost, tearDown } = await renderAbout(2);
+    gear(appHost).click();
+    await tasksSettled();
+    const about = dialog(appHost)!.lastElementChild as HTMLElement;
+    expect(about.classList.contains('settings-about')).toBe(true);
+    expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0', 'Aurelia 2 on this page']);
+    expect(about.querySelector('a')).toBeNull();
+    await tearDown();
+  });
+
+  it('leaves out the page line while no Aurelia version is detected', async () => {
+    const { appHost, tearDown } = await renderAbout(null);
+    gear(appHost).click();
+    await tasksSettled();
+    const about = dialog(appHost)!.querySelector('.settings-about')!;
+    expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0']);
     await tearDown();
   });
 });

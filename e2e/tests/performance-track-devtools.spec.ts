@@ -104,6 +104,8 @@ test.describe('Performance track in real DevTools (production build)', () => {
     await expect(app.locator('counter').first()).toBeVisible();
 
     const panel = await openSettings(port);
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`))
+      .toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 2 on this page']);
     await toggle(panel);
     await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 2 });
     await expect.poll(() => announced(panel)).toBe('Aurelia performance track on');

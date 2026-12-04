@@ -37,6 +37,9 @@ image::settings.png[Settings popover: Follow Elements selection, Highlight on ho
 |Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.
 |===
 
+The settings end with a muted line naming the extension version, for example "Aurelia DevTools 2.0.0", and "Aurelia 2 on this page" (or 1) once Aurelia is detected.
+It has no links.
+
 [#flash]
 == Flash components on update
 

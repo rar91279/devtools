@@ -259,6 +259,14 @@ export class SidebarDebugHost {
     })()`, null);
   }
 
+  getExtensionVersion(): string {
+    try {
+      return chrome.runtime.getManifest().version;
+    } catch {
+      return '';
+    }
+  }
+
   reloadInspectedPage(): void {
     chrome?.devtools?.inspectedWindow?.reload?.();
   }

@@ -29,6 +29,7 @@ export class SettingsPopover {
   @bindable performanceTrackSupported = true;
   @bindable performanceTrackError: string | null = null;
   @bindable aureliaVersion: number | null = null;
+  @bindable extensionVersion = '';
   @bindable onChange: SettingChange | null = null;
   @bindable onClose: (() => void) | null = null;
 
@@ -96,6 +97,14 @@ export class SettingsPopover {
 
   retryUpdateHighlight(): void {
     this.onUpdateHighlightRetry?.();
+  }
+
+  get extensionLabel(): string {
+    return `Aurelia DevTools ${this.extensionVersion}`.trim();
+  }
+
+  get pageVersionLabel(): string | null {
+    return this.aureliaVersion ? `Aurelia ${this.aureliaVersion} on this page` : null;
   }
 
   get hasBufferSize(): boolean {

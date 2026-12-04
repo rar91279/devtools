@@ -128,6 +128,20 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('getExtensionVersion', () => {
+    it('reads the manifest version', () => {
+      (global as any).chrome.runtime.getManifest = mock().mockReturnValue({ version: '2.0.0' });
+      expect(host.getExtensionVersion()).toBe('2.0.0');
+    });
+
+    it('is empty when the extension context is gone', () => {
+      (global as any).chrome.runtime.getManifest = mock(() => {
+        throw new Error('Extension context invalidated.');
+      });
+      expect(host.getExtensionVersion()).toBe('');
+    });
+  });
+
   describe('reloadInspectedPage', () => {
     it('reloads the inspected window once', () => {
       const reload = mock();

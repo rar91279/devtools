@@ -29,6 +29,17 @@ A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expand
 - **WHEN** the dialog is open
 - **THEN** the help line under "Show Aurelia in the Performance panel" carries the `.setting-hint` class and no `.setting-help` element exists
 
+### Requirement: About line in the settings
+The Settings dialog SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from `chrome.runtime.getManifest().version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL contain no links.
+
+#### Scenario: Versions shown [unit]
+- **WHEN** the manifest version is 2.0.0, Aurelia 2 is detected and the dialog is open
+- **THEN** its last element reads "Aurelia DevTools 2.0.0" and "Aurelia 2 on this page" and holds no `a` element
+
+#### Scenario: Nothing detected [unit]
+- **WHEN** no Aurelia version is detected
+- **THEN** the line shows only "Aurelia DevTools 2.0.0"
+
 ### Requirement: Settings apply immediately
 Each control SHALL take effect when changed, without a Save button, and the change SHALL be announced in the live region.
 

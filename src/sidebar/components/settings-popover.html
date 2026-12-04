@@ -58,5 +58,9 @@
       Timeline buffer size
       <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)">
     </label>
+    <p class="settings-about">
+      <span>${extensionLabel}</span>
+      <span if.bind="pageVersionLabel">${pageVersionLabel}</span>
+    </p>
   </div>
 </template>

@@ -70,6 +70,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   updateHighlightError: string | null = null;
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   liveUpdatesNotice: string | null = null;
+  extensionVersion = '';
   /** componentId -> N of the page global $auN */
   consoleSlots: Record<string, number> = {};
 
@@ -125,6 +126,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     window.addEventListener('keydown', this.onShortcut, true);
     document.addEventListener('visibilitychange', this.onDocumentVisibility);
     this.restoreSettings();
+    this.extensionVersion = this.debugHost.getExtensionVersion();
     this.applyTheme();
     this.unsubscribers.push(this.debugHost.onThemeChange(this.onColorSchemeChange));
 

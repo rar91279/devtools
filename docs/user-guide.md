@@ -743,6 +743,10 @@ stored per browser profile, and sync live between the panel and the pane.
 
 Escape or a click outside closes the settings.
 
+The settings end with a muted line naming the extension version, for example
+"Aurelia DevTools 2.0.0", and "Aurelia 2 on this page" (or 1) once Aurelia is
+detected. It has no links.
+
 ### Flash components on update
 
 Shows which components re-render. While it is on, a component whose template
