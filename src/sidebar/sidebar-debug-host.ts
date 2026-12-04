@@ -1123,6 +1123,10 @@ export class SidebarDebugHost {
     return withinTimeout(this.evalHook<StoreCommandResult>('storeReset', name).then(orUnavailable));
   }
 
+  storeDispatch(name: string, json: string, action?: string): Promise<StoreCommandResult> {
+    return withinTimeout(this.evalHook<StoreCommandResult>('storeDispatch', name, json, ...(action === undefined ? [] : [action])).then(orUnavailable));
+  }
+
   selectConsoleReference(componentId: string): Promise<ConsoleSlots | HookCallError> {
     return this.evalHook<ConsoleSlots>('selectConsoleReference', componentId).then(orUnavailable);
   }

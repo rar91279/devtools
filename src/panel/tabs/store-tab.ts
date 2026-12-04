@@ -1,4 +1,4 @@
-import { resolve } from 'aurelia';
+import { queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
@@ -93,8 +93,13 @@ export class StoreTab {
   loadingShown = false;
   pending = false;
   busy = false;
+  dispatchOpen = false;
+  dispatchText = '';
+  dispatchActionName = '';
+  dispatchError: string | null = null;
 
   log: HTMLElement | null = null;
+  dispatchInput: HTMLTextAreaElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -449,6 +454,59 @@ export class StoreTab {
     await this.run(() => this.debugHost.storeReset(this.storeName!), 'Could not reset the store', 'Store reset to initial state', () => this.reset());
   }
 
+  get isV1Store(): boolean {
+    return this.snapshot?.stores.find((store) => store.name === this.storeName)?.source === 'store-v1';
+  }
+
+  get actionNames(): string[] {
+    return this.snapshot?.actionNames ?? [];
+  }
+
+  get dispatchLabel(): string {
+    return this.isV1Store ? 'Arguments (JSON array)' : 'Action (JSON)';
+  }
+
+  openDispatch(): void {
+    this.dispatchOpen = true;
+    this.dispatchText = this.isV1Store ? '[]' : '{ "type": "" }';
+    this.dispatchActionName = this.actionNames[0] ?? '';
+    this.dispatchError = null;
+    queueTask(() => this.dispatchInput?.focus());
+  }
+
+  closeDispatch(): void {
+    this.dispatchOpen = false;
+    this.dispatchError = null;
+  }
+
+  async dispatch(): Promise<void> {
+    if (!this.storeName) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(this.dispatchText);
+    } catch (error) {
+      this.dispatchError = `Invalid JSON: ${error instanceof Error ? error.message : String(error)}`;
+      return;
+    }
+    const name = this.isV1Store ? this.dispatchActionName : undefined;
+    const result = await this.debugHost.storeDispatch(this.storeName, this.dispatchText, name);
+    if (isHookCallError(result)) {
+      this.dispatchError = `Dispatch failed: ${result.error}`;
+      return;
+    }
+    this.closeDispatch();
+    this.announcer.announce(`Dispatched ${name ?? actionLabel(parsed)}`);
+  }
+
+  onDispatchKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void this.dispatch();
+    else if (event.key === 'Escape') this.closeDispatch();
+    else return true;
+    event.preventDefault();
+    event.stopPropagation();
+    return false;
+  }
+
   async retryCommand(): Promise<void> {
     await this.retry?.();
   }
@@ -503,6 +561,7 @@ export class StoreTab {
   }
 
   onKeydown(event: KeyboardEvent): boolean {
+    if ((event.target as Element | null)?.closest?.('textarea, input, select')) return true;
     if (event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'r') void this.reset();
     else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') this.clear();
     else return true;

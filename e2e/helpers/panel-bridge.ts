@@ -17,6 +17,7 @@ const BRIDGED = [
   'getStoreState',
   'storeJumpTo',
   'storeReset',
+  'storeDispatch',
   'setPropertyWatch',
   'setPropertyById',
   'enableUpdateHighlight',

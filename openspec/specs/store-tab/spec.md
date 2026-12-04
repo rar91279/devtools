@@ -136,6 +136,21 @@ The row whose state the page holds SHALL be marked with `aria-current="true"` an
 - **WHEN** the user activates "Clear action log"
 - **THEN** no host method is called, the log has one row `@cleared`, and the page state is unchanged
 
+### Requirement: Dispatch an action
+A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an action", title "Dispatch an action to the selected store") SHALL open an inline editor below the toolbar, styled like the Messaging "Publish…" editor. For `@aurelia/state` it SHALL have a textarea "Action (JSON)" prefilled `{ "type": "" }`; for `aurelia-store` a select "Action" with the registered action names (`actionNames` of the snapshot) and a textarea "Arguments (JSON array)" prefilled `[]`. "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>"; the action appears in the log like any other. Tab shortcuts (Shift+R, Ctrl/Cmd+K) SHALL NOT fire while typing in the editor.
+
+#### Scenario: Dispatch on Aurelia 2
+- **WHEN** the user dispatches `{ "type": "increment" }` on the fixture
+- **THEN** the page count becomes 1 and the log shows an `increment` row
+
+#### Scenario: Dispatch on Aurelia 1
+- **WHEN** the user picks `addTodo` and dispatches `["From DevTools"]` on the Aurelia 1 fixture
+- **THEN** the page shows one more todo and the log shows an `addTodo` row
+
+#### Scenario: Invalid JSON
+- **WHEN** the field holds `{ type`
+- **THEN** "Invalid JSON: …" is shown under it and the host is not called
+
 ### Requirement: Time travel disabled
 When the snapshot reports `timeTravel: false`, Jump to state and Reset SHALL be disabled with a visible note "Time travel unavailable on this page"; the log and state tree SHALL still work.
 

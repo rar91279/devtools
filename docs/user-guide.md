@@ -543,6 +543,10 @@ store (Aurelia 1).
   that row's state. **Reset** (Shift+R) restores the initial state. Rows after
   the current one stay, so you can jump forward again.
 - **Clear action log** (Ctrl/Cmd+K) only clears the tab.
+- **Dispatch…** opens an editor for an action: on `@aurelia/state` the action
+  as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action
+  and its arguments as a JSON array (`["Buy milk"]`). Ctrl/Cmd+Enter
+  dispatches, Escape cancels. The action appears in the log like any other.
 
 Notes:
 
@@ -794,6 +798,7 @@ Notes:
 | Enter | Store log | Jump to state |
 | Shift+R | Store | Reset |
 | Ctrl/Cmd+K | Store | Clear action log |
+| Ctrl/Cmd+Enter | Store editor | Dispatch the action |
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
 ones only while their tab is shown. The Router and Messaging tabs' Ctrl/Cmd+F,

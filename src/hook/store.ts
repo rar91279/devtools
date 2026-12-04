@@ -26,6 +26,7 @@ export interface StoreInspector {
   storeRoot(name: string, index?: number): { root: unknown } | HookCallError;
   storeJumpTo(name: string, index: number): StoreCommandResult;
   storeReset(name: string): StoreCommandResult;
+  storeDispatch(name: string, json: string, action?: string): StoreCommandResult;
   attachAll(): void;
 }
 
@@ -56,6 +57,11 @@ const isStore = (value: any): boolean =>
 const isV1Store = (value: any): boolean =>
   typeof value.registerMiddleware === 'function' && typeof value.resetToState === 'function' && typeof value.state?.subscribe === 'function';
 const isV1 = (store: Store): boolean => typeof store.getState !== 'function';
+
+// aurelia-store keeps registered actions in a TypeScript-private Map<reducer, { type }>; there is no public list
+function actionNamesOf(store: Store): string[] {
+  return store.actions instanceof Map ? [...store.actions.values()].map((a: { type: string }) => a.type) : [];
+}
 
 function stateOf(store: Store): unknown {
   if (!isV1(store)) return store.getState();
@@ -236,6 +242,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
           actions: view(entry),
           currentIndex: entry.current,
           timeTravel: !!entry.connection,
+          ...(isV1(found[1]) ? { actionNames: actionNamesOf(found[1]) } : {}),
         };
       } catch (error) {
         return { error: errorOf(error) };
@@ -263,6 +270,31 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         entry.current = record.index;
         return { ok: true };
       });
+    },
+    storeDispatch(name, json, action) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(json);
+      } catch (error) {
+        return { error: `Invalid JSON: ${errorOf(error)}` };
+      }
+      try {
+        const store = discover().find(([n]) => n === name)?.[1];
+        if (!store) return unknownStore(name);
+        let result: any;
+        if (isV1(store)) {
+          if (!Array.isArray(parsed)) return { error: 'Arguments must be a JSON array' };
+          if (!actionNamesOf(store).includes(String(action))) return { error: `Unknown action "${action}"` };
+          result = store.dispatch(action, ...parsed);
+        } else {
+          result = store.dispatch(parsed);
+        }
+        // the store already logs a failed async action; the panel call must not add an unhandled rejection
+        if (typeof result?.catch === 'function') result.catch(() => undefined);
+        return { ok: true };
+      } catch (error) {
+        return { error: errorOf(error) };
+      }
     },
     storeReset(name) {
       return command(name, (entry, listener) => {

@@ -104,6 +104,10 @@
 |kbd:[Ctrl+K] / kbd:[Cmd+K]
 |Store
 |Clear action log
+
+|kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
+|Store editor
+|Dispatch the action
 |===
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown.

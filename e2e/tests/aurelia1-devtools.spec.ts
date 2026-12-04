@@ -284,6 +284,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(document.querySelector('#panel-store [role=option]').click(), true)`);
     const changes = `[...document.querySelectorAll('#panel-store .store-change')].map((c) => c.innerText.replace(/\\s+/g, ' ').trim())`;
     await expect.poll(() => panel.eval<string[]>(changes)).toEqual(['+ todos[0] {id: 1, text: "Todo 1"}']);
+    await panel.eval(`(document.querySelector('#panel-store button[aria-label="Dispatch an action"]').click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#store-dispatch-action option')].map((o) => o.value)`)).toEqual(['addTodo', 'toggleFilter']);
+    await panel.eval(`(() => { const f = document.getElementById('store-dispatch-input'); f.value = '["From DevTools"]'; f.dispatchEvent(new Event('input')); document.querySelector('#store-dispatch .messaging-publish-send').click(); return true; })()`);
+    await expect(app.locator('.store-state')).toHaveText('2 todos, filter all');
+    await expect.poll(() => storeLabels()).toEqual(['addTodo', 'addTodo', '@init']);
     await panel.eval(`([...document.querySelectorAll('#panel-store [role=option]')].at(-1).click(), true)`);
     await panel.eval(`(document.querySelector('#panel-store .store-jump').click(), true)`);
     await expect(app.locator('.store-state')).toHaveText('0 todos, filter all');

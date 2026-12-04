@@ -153,6 +153,7 @@ export interface AureliaHooks {
   getStoreState?(name: string, index: number): unknown;
   storeJumpTo?(name: string, index: number): StoreCommandResult;
   storeReset?(name: string): StoreCommandResult;
+  storeDispatch?(name: string, json: string, action?: string): StoreCommandResult;
   selectConsoleReference?(componentId: string): ConsoleSlots;
   getConsoleReferences?(): ConsoleSlots;
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
@@ -586,6 +587,8 @@ export interface StoreSnapshot {
   store?: string;
   currentIndex: number;
   timeTravel: boolean;
+  /** aurelia-store only: the registered action names, for Dispatch */
+  actionNames?: string[];
 }
 export type StoreCommandResult = { ok: true } | HookCallError;
 

@@ -21,6 +21,13 @@
           <span class="store-spacer"></span>
           <button type="button"
                   class="text-btn"
+                  aria-label="Dispatch an action"
+                  aria-expanded="${dispatchOpen}"
+                  aria-controls="store-dispatch"
+                  title="Dispatch an action to the selected store"
+                  click.trigger="openDispatch()">Dispatch…</button>
+          <button type="button"
+                  class="text-btn"
                   disabled.bind="resetDisabled"
                   aria-keyshortcuts="Shift+R"
                   title.bind="resetTitle"
@@ -33,6 +40,30 @@
                   click.trigger="clear()">
             <span aria-hidden="true">⊘</span>
           </button>
+        </div>
+        <div if.bind="dispatchOpen" id="store-dispatch" class="messaging-publish">
+          <template if.bind="isV1Store">
+            <label for="store-dispatch-action" class="messaging-section-title">Action</label>
+            <select id="store-dispatch-action" value.bind="dispatchActionName">
+              <option repeat.for="name of actionNames" value.bind="name">${name}</option>
+            </select>
+          </template>
+          <label for="store-dispatch-input" class="messaging-section-title">${dispatchLabel}</label>
+          <textarea id="store-dispatch-input"
+                    class="messaging-publish-input"
+                    rows="4"
+                    spellcheck="false"
+                    aria-keyshortcuts="Control+Enter Meta+Enter"
+                    aria-invalid="${!!dispatchError}"
+                    aria-describedby="store-dispatch-error"
+                    ref="dispatchInput"
+                    value.bind="dispatchText"
+                    keydown.trigger="onDispatchKeydown($event)"></textarea>
+          <p if.bind="dispatchError" id="store-dispatch-error" class="messaging-publish-error" role="alert">${dispatchError}</p>
+          <div class="messaging-publish-actions">
+            <button type="button" class="text-btn messaging-publish-send" title="Dispatch (Ctrl+Enter)" click.trigger="dispatch()">Dispatch</button>
+            <button type="button" class="text-btn" click.trigger="closeDispatch()">Cancel</button>
+          </div>
         </div>
         <state-notice if.bind="error" state="error" message.bind="error" retry-label="store" retry.bind="() => refresh()"></state-notice>
         <p if.bind="needsReload" class="empty small">

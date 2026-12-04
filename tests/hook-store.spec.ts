@@ -645,7 +645,12 @@ class V1Store {
   current() {
     return this.value;
   }
-  dispatch(reducer: (state: any, ...params: any[]) => any, ...params: any[]) {
+  readonly actions = new Map<(state: any, ...params: any[]) => any, { type: string }>();
+  registerAction(name: string, reducer: (state: any, ...params: any[]) => any) {
+    this.actions.set(reducer, { type: name });
+  }
+  dispatch(action: string | ((state: any, ...params: any[]) => any), ...params: any[]) {
+    const reducer = typeof action === 'string' ? [...this.actions].find(([, a]) => a.type === action)![0] : action;
     let next = reducer(this.value, ...params);
     for (const [fn, placement] of this.middlewares) {
       if (placement === 'after') next = fn(next, this.value, undefined, { name: reducer.name, params }) || next;
@@ -713,5 +718,53 @@ describe('aurelia-store on Aurelia 1', () => {
     expect(snap.timeTravel).toBe(false);
     expect(snap.actions[0].action).toEqual({ type: '@attached' });
     expect(inspector.storeReset('default')).toEqual({ error: 'time-travel-unavailable' });
+  });
+});
+
+describe('dispatch from the panel', () => {
+  it('dispatches the parsed action on @aurelia/state', () => {
+    const { inspector, store, snapshot } = setup();
+    snapshot();
+    const dispatch = spyOn(store, 'dispatch');
+    expect(inspector.storeDispatch('default', '{ "type": "increment" }')).toEqual({ ok: true });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'increment' });
+    expect(store.getState().count).toBe(1);
+    expect(types(snapshot())).toEqual(['@init', 'increment']);
+  });
+
+  it('dispatches nothing for invalid JSON', () => {
+    const { inspector, store } = setup();
+    const dispatch = spyOn(store, 'dispatch');
+    expect(inspector.storeDispatch('default', '{ type')).toMatchObject({ error: expect.stringMatching(/^Invalid JSON: /) });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('reports a throwing action and an unknown store', () => {
+    const store = new Store(initial(), () => {
+      throw new Error('boom');
+    });
+    const { inspector } = setup({ stores: { default: store } });
+    expect(inspector.storeDispatch('default', '{ "type": "x" }')).toEqual({ error: 'boom' });
+    expect(inspector.storeDispatch('missing', '{}')).toEqual({ error: 'No store named "missing"' });
+  });
+
+  it('calls dispatch(name, ...args) on aurelia-store and lists the registered actions', () => {
+    const { inspector, store, snapshot } = setupV1();
+    store.registerAction('increment', increment);
+    expect(snapshot().actionNames).toEqual(['increment']);
+    const dispatch = spyOn(store, 'dispatch');
+    expect(inspector.storeDispatch('default', '[3]', 'increment')).toEqual({ ok: true });
+    expect(dispatch).toHaveBeenCalledWith('increment', 3);
+    expect(store.current()).toEqual({ count: 3 });
+  });
+
+  it('refuses arguments that are not an array and unknown aurelia-store actions', () => {
+    const { inspector, store, snapshot } = setupV1();
+    store.registerAction('increment', increment);
+    snapshot();
+    const dispatch = spyOn(store, 'dispatch');
+    expect(inspector.storeDispatch('default', '{}', 'increment')).toEqual({ error: 'Arguments must be a JSON array' });
+    expect(inspector.storeDispatch('default', '[]', 'nope')).toEqual({ error: 'Unknown action "nope"' });
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

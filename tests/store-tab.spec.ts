@@ -44,6 +44,7 @@ function makeHost() {
     getStoreState: mock(async (_name: string, _index: number): Promise<unknown> => ({ big: true })),
     storeJumpTo: mock(async (_name: string, _index: number): Promise<unknown> => ({ ok: true })),
     storeReset: mock(async (_name: string): Promise<unknown> => ({ ok: true })),
+    storeDispatch: mock(async (_name: string, _json: string, _action?: string): Promise<unknown> => ({ ok: true })),
   };
 }
 
@@ -428,6 +429,67 @@ describe('StoreTab view model', () => {
     });
   });
 
+  describe('dispatch', () => {
+    it('sends a JSON action on @aurelia/state and closes the editor', async () => {
+      await start();
+      tab.openDispatch();
+      expect(tab.dispatchOpen).toBe(true);
+      expect(tab.isV1Store).toBe(false);
+      expect(tab.dispatchText).toBe('{ "type": "" }');
+      tab.dispatchText = '{ "type": "increment" }';
+      await tab.dispatch();
+      expect(host.storeDispatch.mock.calls).toEqual([['default', '{ "type": "increment" }', undefined]]);
+      expect(tab.dispatchOpen).toBe(false);
+      expect(announcer.message).toBe('Dispatched increment');
+    });
+
+    it('shows invalid JSON under the field and sends nothing', async () => {
+      await start();
+      tab.openDispatch();
+      tab.dispatchText = '{ type';
+      await tab.dispatch();
+      expect(tab.dispatchError).toMatch(/^Invalid JSON: /);
+      expect(host.storeDispatch).not.toHaveBeenCalled();
+      expect(tab.dispatchOpen).toBe(true);
+    });
+
+    it('shows a failed dispatch', async () => {
+      host.storeDispatch.mockResolvedValue({ error: 'boom' });
+      await start();
+      tab.openDispatch();
+      tab.dispatchText = '{ "type": "x" }';
+      await tab.dispatch();
+      expect(tab.dispatchError).toBe('Dispatch failed: boom');
+    });
+
+    it('picks a registered aurelia-store action and sends its arguments', async () => {
+      tab.detaching();
+      create(1);
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ stores: [{ name: 'default', source: 'store-v1' }], actionNames: ['addTodo', 'toggleFilter'] }));
+      await start();
+      tab.openDispatch();
+      expect(tab.isV1Store).toBe(true);
+      expect(tab.dispatchText).toBe('[]');
+      expect(tab.dispatchActionName).toBe('addTodo');
+      tab.dispatchText = '["Todo X"]';
+      await tab.dispatch();
+      expect(host.storeDispatch.mock.calls).toEqual([['default', '["Todo X"]', 'addTodo']]);
+    });
+
+    it('dispatches on Ctrl+Enter and closes on Escape', async () => {
+      await start();
+      tab.openDispatch();
+      tab.dispatchText = '{ "type": "increment" }';
+      expect(tab.onDispatchKeydown(key('Enter', { ctrlKey: true }))).toBe(false);
+      await flush();
+      expect(host.storeDispatch).toHaveBeenCalledTimes(1);
+      tab.openDispatch();
+      tab.onDispatchKeydown(key('Escape'));
+      expect(tab.dispatchOpen).toBe(false);
+      expect(tab.onDispatchKeydown(key('a'))).toBe(true);
+    });
+  });
+
   describe('states', () => {
     it('shows No store found', async () => {
       host.getStoreSnapshot.mockResolvedValue(none());
@@ -654,6 +716,30 @@ describe('StoreTab rendered', () => {
     expect(root.querySelector('[role="listbox"]')!.getAttribute('aria-label')).toBe('Actions for store cart');
     expect(root.querySelectorAll('[role="option"]')).toHaveLength(1);
     expect(picker.value).toBe('cart');
+    await stop(true);
+  });
+
+  it('opens the Dispatch editor, keeps tab shortcuts out of the field and dispatches', async () => {
+    const { root, host, stop } = await render();
+    const open = root.querySelector<HTMLButtonElement>('button[aria-label="Dispatch an action"]')!;
+    expect(open.getAttribute('title')).toBe('Dispatch an action to the selected store');
+    open.click();
+    await settle();
+    const field = root.querySelector<HTMLTextAreaElement>('#store-dispatch-input')!;
+    expect(root.querySelector('label[for="store-dispatch-input"]')!.textContent).toBe('Action (JSON)');
+    expect(field.value).toBe('{ "type": "" }');
+    field.dispatchEvent(key('R', { shiftKey: true }));
+    field.dispatchEvent(key('k', { ctrlKey: true }));
+    await settle();
+    expect(host.storeReset).not.toHaveBeenCalled();
+    expect(root.querySelectorAll('[role="option"]')).toHaveLength(3);
+    field.value = '{ "type": "increment" }';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(key('Enter', { ctrlKey: true }));
+    await settle();
+    await settle();
+    expect(host.storeDispatch.mock.calls).toEqual([['default', '{ "type": "increment" }', undefined]]);
+    expect(root.querySelector('#store-dispatch')).toBeNull();
     await stop(true);
   });
 

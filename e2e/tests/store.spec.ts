@@ -241,6 +241,24 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
+  test('Dispatch sends a JSON action that the page and the log show', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await storeTab(panel).getByRole('button', { name: 'Dispatch an action' }).click();
+    const field = storeTab(panel).getByLabel('Action (JSON)');
+    await expect(field).toBeFocused();
+    await field.fill('{ "type": ');
+    await field.press('Control+Enter');
+    await expect(storeTab(panel).getByRole('alert')).toHaveText(/^Invalid JSON: /);
+    await field.fill('{ "type": "increment" }');
+    await field.press('Control+Enter');
+    await expect(app.locator('.store-count')).toHaveText('1');
+    await expect(log(panel).locator('.store-label')).toHaveText(['increment', '@init']);
+    await expect(field).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
   test('Enter jumps, a new action branches, Shift+R resets', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);

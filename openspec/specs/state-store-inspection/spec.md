@@ -121,6 +121,17 @@ For each recorded action the hook SHALL emit a `store-action` `HookEvent` whose 
 - **WHEN** two actions were dispatched and `storeReset('default')` is called
 - **THEN** the page DOM shows the initial state, `currentIndex` is 0, and the log still holds both actions
 
+### Requirement: Dispatch from the panel
+`storeDispatch(name, json, action?)` SHALL parse `json` and dispatch it through the store's own `dispatch`: on `@aurelia/state` the parsed value is the action; on `aurelia-store` `json` SHALL be an array of arguments and `action` a registered action name, called as `dispatch(action, ...args)`. Snapshots of an `aurelia-store` store SHALL list the registered action names as `actionNames`. It SHALL return `{ ok: true }` or `{ error }` (`Invalid JSON: …`, `Arguments must be a JSON array`, `Unknown action "<name>"`, or the thrown message) and never throw; nothing SHALL be dispatched when the input is rejected. A rejected async dispatch SHALL NOT surface as an unhandled rejection caused by the hook.
+
+#### Scenario: Aurelia 2 action
+- **WHEN** `storeDispatch('default', '{ "type": "increment" }')` is called
+- **THEN** `store.dispatch({ type: 'increment' })` runs and the log records it
+
+#### Scenario: Aurelia 1 action
+- **WHEN** `storeDispatch('default', '[3]', 'increment')` is called on `aurelia-store`
+- **THEN** `store.dispatch('increment', 3)` runs
+
 ### Requirement: Own DevTools connection per store
 When it attaches to a store and the pre-hook shim is present (pre-hook Redux state exists and `window.__REDUX_DEVTOOLS_EXTENSION__` is the shim), the hook SHALL open its own connection through the store's public DevTools API, independent of any connection the app made, so jump and reset work. Otherwise the hook SHALL NOT call the store's DevTools API.
 
