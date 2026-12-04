@@ -77,7 +77,7 @@ async function connectSidebar(port: string): Promise<Cdp> {
 function aureliaLogs(app: Page) {
   const messages: ConsoleMessage[] = [];
   app.on('console', (message) => {
-    if (message.text().includes('[Aurelia]')) messages.push(message);
+    if (message.text().includes('[Aurelia DevTools]')) messages.push(message);
   });
   return messages;
 }
@@ -206,7 +206,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => propertyValue(panel, PANEL_INSPECTOR, 'value'), { timeout: 1500 }).toBe('1');
     await panel.eval(`(${propertyRow(PANEL_INSPECTOR, 'value')}.querySelector('.log-action').click(), true)`);
     await expect.poll(() => logs.length).toBe(1);
-    expect(logs[0].text()).toContain('[Aurelia]%c <counter>.value');
+    expect(logs[0].text()).toContain('[Aurelia DevTools]%c <counter>.value');
     expect(await logs[0].args().at(-1)!.jsonValue()).toBe(1);
     panel.close();
   });

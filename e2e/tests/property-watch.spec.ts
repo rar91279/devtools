@@ -107,7 +107,7 @@ for (const [build, url] of [['default build', 'http://localhost:4173/'], ['produ
       page.on('console', (m) => logs.push(m.text()));
       await page.evaluate(() => { (window as any).__panelVm.title = 'written after detach'; });
       await page.waitForTimeout(200);
-      expect(logs.filter((l) => l.includes('[Aurelia]'))).toEqual([]);
+      expect(logs.filter((l) => l.includes('[Aurelia DevTools]'))).toEqual([]);
     });
   });
 }

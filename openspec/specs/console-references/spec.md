@@ -71,12 +71,12 @@ The extension SHALL NOT define a bare `$au` global. If the page already owns one
 - **THEN** `$au0` to `$au4` are not defined on `window`
 
 ### Requirement: Log to console output
-Each "Log to console" action SHALL make exactly one `console.log` call in the inspected page. The call SHALL carry a magenta `[Aurelia]` prefix, a plain-text label and the live value read in the page at the moment of the action. A `%` in the label SHALL print literally. The console used SHALL be the one present when the hook was installed, so a later page wrapper around `console.log` does not change the output.
+Each "Log to console" action SHALL make exactly one `console.log` call in the inspected page. The call SHALL carry a magenta `[Aurelia DevTools]` prefix, a plain-text label and the live value read in the page at the moment of the action. A `%` in the label SHALL print literally. The console used SHALL be the one present when the hook was installed, so a later page wrapper around `console.log` does not change the output.
 
 #### Scenario: Logging a primitive property
 - **GIVEN** `counter` is selected and its `count` is 3 in the page
 - **WHEN** the user logs the `count` row
-- **THEN** the page console gets one message whose text starts with `[Aurelia] <counter>.count` and whose last argument is `3`
+- **THEN** the page console gets one message whose text starts with `[Aurelia DevTools] <counter>.count` and whose last argument is `3`
 
 #### Scenario: Value is live, not the panel copy
 - **GIVEN** the inspector shows `count: 3`, and the page has since set `count` to 4 without the panel refreshing yet
@@ -97,7 +97,7 @@ Rows SHALL offer "Log to console" in Bindables, Properties, Repeat context, Cust
 
 #### Scenario: Component header logs the view-model
 - **WHEN** the user presses the inspector header's "Log component to console" button on `counter`
-- **THEN** the page console gets `[Aurelia] <counter>` with the `counter` view-model
+- **THEN** the page console gets `[Aurelia DevTools] <counter>` with the `counter` view-model
 
 #### Scenario: Service state row
 - **GIVEN** an instantiated service registration is selected in the Services tab
@@ -174,7 +174,7 @@ Alt+L SHALL log the focused property row when focus is on a loggable row. Anywhe
 #### Scenario: Focus on the tree logs the component
 - **GIVEN** `counter` is selected and focus is on the tree in the panel
 - **WHEN** the user presses Alt+L
-- **THEN** the page console gets `[Aurelia] <counter>` with the view-model
+- **THEN** the page console gets `[Aurelia DevTools] <counter>` with the view-model
 
 #### Scenario: Focus on a row in Services or Store
 - **GIVEN** focus is on a Services State or Store state row

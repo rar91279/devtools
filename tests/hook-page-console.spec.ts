@@ -8,7 +8,7 @@ describe('createPageLog', () => {
     const fakeConsole = { log: mock() };
     createPageLog(fakeConsole)('<counter>.count', 3);
 
-    expect(fakeConsole.log.mock.calls).toEqual([['%c[Aurelia]%c <counter>.count', STYLE, '', 3]]);
+    expect(fakeConsole.log.mock.calls).toEqual([['%c[Aurelia DevTools]%c <counter>.count', STYLE, '', 3]]);
   });
 
   it('passes several values through in order and by reference', () => {
@@ -27,7 +27,7 @@ describe('createPageLog', () => {
     const fakeConsole = { log: mock() };
     createPageLog(fakeConsole)('<a>.50%done %s', 1);
 
-    expect(fakeConsole.log.mock.calls[0][0]).toBe('%c[Aurelia]%c <a>.50%%done %%s');
+    expect(fakeConsole.log.mock.calls[0][0]).toBe('%c[Aurelia DevTools]%c <a>.50%%done %%s');
   });
 
   it('keeps the console captured at creation when the page wraps log later', () => {

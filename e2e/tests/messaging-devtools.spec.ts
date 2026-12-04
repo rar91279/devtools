@@ -146,7 +146,7 @@ test.describe('Messaging tab in real DevTools', () => {
     const app = await openApp(context, '/about');
     const logs: ConsoleMessage[] = [];
     app.on('console', (message) => {
-      if (message.text().includes('[Aurelia]')) logs.push(message);
+      if (message.text().includes('[Aurelia DevTools]')) logs.push(message);
     });
     const panel = await openMessaging(port);
     await selectFirstSubscriber(panel, 'counter:changed');

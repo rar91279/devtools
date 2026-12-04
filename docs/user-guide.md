@@ -251,9 +251,9 @@ On Aurelia 2, top-level rows in Bindables, Properties and Custom attributes
 have two toggles before the copy button:
 
 - **Watch** (eye, W) logs every change of the property to the page console
-  as `[Aurelia] <component>.<property>: <old> → <new>`. Old and new values are
+  as `[Aurelia DevTools] <component>.<property>: <old> → <new>`. Old and new values are
   separate arguments, so objects stay expandable. The prefix is the same as
-  Log to console, so the Console filter `[Aurelia]` finds both.
+  Log to console, so the Console filter `[Aurelia DevTools]` finds both.
 - **Break** (tag, B) pauses the page debugger right after the property
   changes. The Console shows the same line followed by "(paused by Aurelia
   DevTools, step out (Shift+F11) to see the write)". Press Shift+F11 in
@@ -316,12 +316,12 @@ Esc to show it.
 
 What each Log action writes:
 
-- the header button (Alt+L) logs the whole view-model as `[Aurelia] <name>`
+- the header button (Alt+L) logs the whole view-model as `[Aurelia DevTools] <name>`
 - the row button (or Alt+L on a focused row) in Bindables, Properties, Repeat
   context, Custom attributes, Computed, Services State and Store state logs
-  that value as `[Aurelia] <name>.path`, `[Aurelia] Services › Name.path` or
-  `[Aurelia] Store name › path`; array items print as `[i]`, and a nested
-  row logs its full path, for example `[Aurelia] user-card.user.profile.theme`
+  that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or
+  `[Aurelia DevTools] Store name › path`; array items print as `[i]`, and a nested
+  row logs its full path, for example `[Aurelia DevTools] user-card.user.profile.theme`
 
 Alt+L logs the focused row when a loggable row has focus and the selected
 component anywhere else in the Components tab or Elements pane. It does

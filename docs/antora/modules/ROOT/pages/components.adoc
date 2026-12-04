@@ -153,9 +153,9 @@ kbd:[↑] and kbd:[↓] move between rows.
 
 Top-level rows in Bindables, Properties and Custom attributes have two toggles before the copy button:
 
-Watch (eye, kbd:[W]):: Logs every change of the property to the page console as `[Aurelia] <component>.<property>: <old> → <new>`.
+Watch (eye, kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`.
 Old and new values are separate arguments, so objects stay expandable.
-The prefix is the same as Log to console, so the Console filter `[Aurelia]` finds both.
+The prefix is the same as Log to console, so the Console filter `[Aurelia DevTools]` finds both.
 Break (tag, kbd:[B]):: Pauses the page debugger right after the property changes.
 The Console shows the same line followed by "(paused by Aurelia DevTools, step out (Shift+F11) to see the write)".
 Press kbd:[Shift+F11] in Sources to reach the code that wrote the value.

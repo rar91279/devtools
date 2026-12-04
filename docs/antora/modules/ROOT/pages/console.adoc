@@ -31,8 +31,8 @@ If you changed that shortcut in DevTools' settings, the drawer may not open; pre
 
 What each Log action writes:
 
-* the header button (kbd:[Alt+L]) logs the whole view-model as `[Aurelia] <name>`
-* the row button (or kbd:[Alt+L] on a focused row) in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state logs that value as `[Aurelia] <name>.path`, `[Aurelia] Services › Name.path` or `[Aurelia] Store name › path`; array items print as `[i]`, and a nested row logs its full path, for example `[Aurelia] user-card.user.profile.theme`
+* the header button (kbd:[Alt+L]) logs the whole view-model as `[Aurelia DevTools] <name>`
+* the row button (or kbd:[Alt+L] on a focused row) in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state logs that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or `[Aurelia DevTools] Store name › path`; array items print as `[i]`, and a nested row logs its full path, for example `[Aurelia DevTools] user-card.user.profile.theme`
 * in Messaging, *Log payload* logs the selected message's payload and *Log to console* the selected subscriber
 
 kbd:[Alt+L] logs the focused row when a loggable row has focus and the selected component anywhere else in the Components tab or Elements pane.
@@ -46,4 +46,4 @@ The value is read in the page when you log it, not copied from the panel.
 If the component was removed, the inspector shows "Component is no longer attached. Select it again." and nothing is logged.
 If the logged property is gone, the Console shows `undefined` and the live region says "<name> no longer exists".
 
-TIP: The Console filter `[Aurelia]` shows only the extension's messages, including xref:components.adoc#_watch_and_break_on_change[Watch] output.
+TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_watch_and_break_on_change[Watch] output.

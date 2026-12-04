@@ -15,7 +15,7 @@ const DRAWER = `(async () => {
 function aureliaLogs(app: Page) {
   const messages: ConsoleMessage[] = [];
   app.on('console', (message) => {
-    if (message.text().includes('[Aurelia]')) messages.push(message);
+    if (message.text().includes('[Aurelia DevTools]')) messages.push(message);
   });
   return messages;
 }
@@ -68,7 +68,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components .log-action[aria-label="Log value to console"]')`)).toBe(true);
     await logValue();
     await expect.poll(() => logs.length).toBe(1);
-    expect(logs[0].text()).toContain('[Aurelia]%c <counter>.value');
+    expect(logs[0].text()).toContain('[Aurelia DevTools]%c <counter>.value');
     expect(await logs[0].args().at(-1)!.jsonValue()).toBe(0);
 
     await app.locator('counter').first().locator('button.increment').click();
@@ -79,7 +79,7 @@ test.describe('Console references in real DevTools', () => {
     await panel.eval(`(document.getElementById('tree-${counterId}').focus(), true)`);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(3);
-    expect(logs[2].text()).toMatch(/\[Aurelia\]%c <counter>( |$)/);
+    expect(logs[2].text()).toMatch(/\[Aurelia DevTools\]%c <counter>( |$)/);
     expect(await logs[2].args().at(-1)!.evaluate((vm: any) => typeof vm.increment)).toBe('function');
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
@@ -204,12 +204,12 @@ test.describe('Console references in real DevTools', () => {
     await panel.eval(`(${row(C, 'value')}.focus(), true)`);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(2);
-    expect(logs[1].text()).toContain('[Aurelia]%c <counter>.value');
+    expect(logs[1].text()).toContain('[Aurelia DevTools]%c <counter>.value');
 
     await app.evaluate(() => delete (window as any).$au0.label);
     await logRow(C, 'label');
     await expect.poll(() => logs.length).toBe(3);
-    expect(logs[2].text()).toContain('[Aurelia]%c <counter>.label');
+    expect(logs[2].text()).toContain('[Aurelia DevTools]%c <counter>.label');
     expect(await lastArg().jsonValue()).toBeUndefined();
     await expect.poll(live).toBe('label no longer exists');
 
@@ -217,7 +217,7 @@ test.describe('Console references in real DevTools', () => {
     await waitRow(C, 'users');
     await logRow(C, 'users');
     await expect.poll(() => logs.length).toBe(4);
-    expect(logs[3].text()).toContain('[Aurelia]%c <app>.users');
+    expect(logs[3].text()).toContain('[Aurelia DevTools]%c <app>.users');
     expect(await lastArg().evaluate((users) => users === (window as any).$au0.users)).toBe(true);
     await panel.eval(`(${row(C, 'users')}.querySelector('.disclosure').click(), true)`);
     await waitRow(C, '0');
@@ -225,7 +225,7 @@ test.describe('Console references in real DevTools', () => {
     await waitRow(C, 'name');
     await logRow(C, 'name');
     await expect.poll(() => logs.length).toBe(5);
-    expect(logs[4].text()).toContain('[Aurelia]%c <app>.users[0].name');
+    expect(logs[4].text()).toContain('[Aurelia DevTools]%c <app>.users[0].name');
     expect(await lastArg().jsonValue()).toBe('John Doe');
 
     const showTab = (tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
@@ -237,19 +237,19 @@ test.describe('Console references in real DevTools', () => {
     await waitRow('#panel-services', 'user');
     await logRow('#panel-services', 'user');
     await expect.poll(() => logs.length).toBe(6);
-    expect(logs[5].text()).toContain(`[Aurelia]%c Services › ${auth}.user`);
+    expect(logs[5].text()).toContain(`[Aurelia DevTools]%c Services › ${auth}.user`);
     expect(await lastArg().jsonValue()).toEqual({ name: 'Ana' });
     await panel.eval(`(${row('#panel-services', 'loggedIn')}.focus(), true)`);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(7);
-    expect(logs[6].text()).toContain(`[Aurelia]%c Services › ${auth}.loggedIn`);
+    expect(logs[6].text()).toContain(`[Aurelia DevTools]%c Services › ${auth}.loggedIn`);
     expect(await lastArg().jsonValue()).toBe(true);
 
     await showTab('Store');
     await waitRow('#panel-store', 'count');
     await logRow('#panel-store', 'count');
     await expect.poll(() => logs.length).toBe(8);
-    expect(logs[7].text()).toContain('[Aurelia]%c Store default › count');
+    expect(logs[7].text()).toContain('[Aurelia DevTools]%c Store default › count');
     expect(await lastArg().jsonValue()).toBe(0);
 
     const devtools = await frontend(port);

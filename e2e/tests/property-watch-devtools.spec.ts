@@ -72,7 +72,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
 
     await app.locator('counter').first().locator('.increment').click();
     await expect.poll(() => lines.length).toBe(1);
-    expect(lines[0]).toEqual(['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1]);
+    expect(lines[0]).toEqual(['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1]);
 
     await panel.eval(`(${row('value')}.focus(), true)`);
     await realKey(panel, 'KeyW', 'w', 0);
@@ -111,7 +111,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     // not awaited: the evaluation only answers once the page resumes
     void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
     await paused;
-    expect(lines).toEqual([['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+    expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
     await page.send('Debugger.resume');
   });
 
@@ -126,7 +126,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     // not awaited: the evaluation only answers once the page resumes
     void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
     await paused;
-    expect(lines).toEqual([['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+    expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
 
     await new Promise((resolve) => setTimeout(resolve, 3000));
     await page.send('Debugger.resume');
@@ -166,7 +166,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     })()`);
 
     await expect.poll(() => lines.length).toBe(1);
-    expect(lines[0]).toEqual(['%c[Aurelia]%c counter.value:', PREFIX_STYLE, '', 0, '→', 5]);
+    expect(lines[0]).toEqual(['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 5]);
     await new Promise((resolve) => setTimeout(resolve, 1000));
     expect(pauses).toBe(0);
     await expect.poll(shown).toBe('5');
