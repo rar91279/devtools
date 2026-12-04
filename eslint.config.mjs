@@ -4,7 +4,7 @@ import tsPlugin from '@typescript-eslint/eslint-plugin';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', 'e2e/**', 'coverage/**'],
+    ignores: ['dist/**', 'node_modules/**', 'e2e/fixtures/**', 'coverage/**'],
   },
   js.configs.recommended,
   {

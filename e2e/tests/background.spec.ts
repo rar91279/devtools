@@ -1,5 +1,4 @@
 import { test, expect } from '../helpers/extension-fixture';
-import { waitForPageLoad } from '../helpers/extension-utils';
 
 test.describe('Background Script', () => {
   test('service worker is running', async ({ context, extensionId }) => {

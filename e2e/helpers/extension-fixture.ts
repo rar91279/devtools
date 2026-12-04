@@ -7,6 +7,7 @@ export type ExtensionFixtures = {
 };
 
 export const test = base.extend<ExtensionFixtures>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright requires a destructured first argument
   context: async ({}, use) => {
     const extensionPath = path.join(__dirname, '..', '..', 'dist');
 

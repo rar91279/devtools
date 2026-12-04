@@ -33,7 +33,7 @@ test.describe('Content Script', () => {
     await page.close();
   });
 
-  test('extension service worker is active', async ({ context, extensionId }) => {
+  test('extension service worker is active', async ({ extensionId }) => {
     expect(extensionId).toBeTruthy();
     expect(extensionId.length).toBeGreaterThan(10);
   });

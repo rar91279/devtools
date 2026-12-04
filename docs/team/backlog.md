@@ -33,10 +33,8 @@ lookup listed below is already gone.
   extension pages in the suite have no DevTools window. Reason: this predates
   the feature, and covering it needs a harness that drives a real DevTools
   window, which is a separate piece of work.
-- **Lint the `e2e/` folder**. `bun run lint` runs ESLint on `src` only, so
-  `e2e/tests/*.spec.ts` is never linted (Playwright still transpiles and runs it
-  cleanly). Reason: tooling chore, not a feature blocker. Extending the lint
-  scope may surface existing warnings, which would then need fixing.
+- **Lint the `e2e/` folder**. Done: `bun run lint` runs ESLint on `src` and
+  `e2e` (fixtures excluded) at zero warnings.
 - **Manual check in real Chrome** (task 10.3). Load `dist` unpacked and
   confirm: the Aurelia panel appears, the sidebar "Open in Aurelia panel" link
   switches panels on Chrome 140+ or shows the fallback, the theme follows
@@ -96,7 +94,7 @@ lookup listed below is already gone.
   (`getComponentTreeV2`) has them. Reason: this predates the feature, and
   highlighting works for every row the search returns. The fix is to move
   the sidebar search onto the controller tree, which is a separate change.
-- **Lint `e2e/`** applies here too. The new overlay spec is not linted (see
+- **Lint `e2e/`**: done, the overlay spec is linted now (see
   aurelia-panel-shell).
 
 ## performance-track
