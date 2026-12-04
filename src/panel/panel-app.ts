@@ -18,6 +18,7 @@ import { RouterTab } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
 import { StoreTab } from './tabs/store-tab';
 import { MessagingTab } from './tabs/messaging-tab';
+import { PluginsTab } from './tabs/plugins-tab';
 
 export interface PanelTab {
   id: string;
@@ -37,6 +38,8 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
 ];
 
+const PLUGINS_TAB: PanelTab = { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab };
+
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
 const CYCLE_CODES: Record<string, number> = { BracketLeft: -1, BracketRight: 1 };
@@ -49,6 +52,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   pendingComponentId: string | null = null;
   servicesTab: ServicesTab | null = null;
   messagingTab: MessagingTab | null = null;
+  pluginsTab: PluginsTab | null = null;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
@@ -77,6 +81,24 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     writePref(PREF_PANEL_TAB, id);
     this.servicesTab?.onTabActive();
     this.messagingTab?.onTabActive();
+    this.pluginsTab?.onTabActive();
+  }
+
+  /** Shows the Plugins tab only while a plugin panel exists; plugins are listed without calling them */
+  async refreshPluginsTab(): Promise<void> {
+    const list = await this.debugHost.getPlugins();
+    const show = Array.isArray(list) && list.some((plugin) => plugin.hasPanel);
+    const index = this.tabs.findIndex((tab) => tab.id === PLUGINS_TAB.id);
+    if (show && index < 0) this.tabs.push({ ...PLUGINS_TAB });
+    if (show || index < 0) return;
+    this.tabs.splice(index, 1);
+    if (this.activeTab !== PLUGINS_TAB.id) return;
+    this.activeTab = 'components';
+    this.announcer.announce('Plugins tab closed: no plugin panels on this page.');
+  }
+
+  protected override onDetected(): void {
+    void this.refreshPluginsTab();
   }
 
   /** Cross-tab entry point from the Timeline: shows the Messaging tab filtered to one channel. */
@@ -100,7 +122,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override attaching(): void {
     super.attaching();
     this.unsubscribers.push(
-      this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage))
+      this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage)),
+      this.onPluginsChanged(() => void this.refreshPluginsTab()),
+      this.onPageNavigated(() => void this.refreshPluginsTab())
     );
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.addEventListener('keydown', this.onKeydown, true);

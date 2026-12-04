@@ -218,10 +218,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.status.update(snapshot);
     this.announceDetection(previous, previousNotice);
 
-    if (previous !== 'detected' && this.detectionState === 'detected' && this.followChromeSelection) {
-      this.debugHost.refreshSelection();
+    if (previous !== 'detected' && this.detectionState === 'detected') {
+      if (this.followChromeSelection) this.debugHost.refreshSelection();
+      this.onDetected();
     }
   }
+
+  protected onDetected(): void {}
 
   private announceDetection(previous: DetectionState, previousNotice: string | null): void {
     if (this.status.isDetected) {

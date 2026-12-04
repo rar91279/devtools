@@ -808,3 +808,49 @@ describe('PanelApp update highlighting setting', () => {
     expect(app.updateHighlight).toBe(true);
   });
 });
+
+describe('PanelApp plugins tab', () => {
+  let app: any;
+  let debugHost: ReturnType<typeof stubDebugHost>;
+  const flushAsync = async () => {
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+  };
+  const plugin = (hasPanel: boolean) => ({ id: 'cart', label: 'Cart', order: 0, builtIn: false, hasPanel, hasInspector: !hasPanel });
+
+  beforeEach(() => {
+    localStorage.clear();
+    debugHost = stubDebugHost();
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
+    app.attaching();
+    app.announcer.announce = mock();
+  });
+
+  afterEach(() => app.detaching());
+
+  it('adds Plugins as the last tab while a plugin panel exists', async () => {
+    debugHost.getPlugins.mockResolvedValue([plugin(true)]);
+    await app.refreshPluginsTab();
+    expect(app.tabs.map((tab: any) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
+    expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)');
+    await app.refreshPluginsTab();
+    expect(app.tabs.filter((tab: any) => tab.id === 'plugins')).toHaveLength(1);
+  });
+
+  it('shows no Plugins tab for inspector-only plugins', async () => {
+    debugHost.getPlugins.mockResolvedValue([plugin(false)]);
+    await app.refreshPluginsTab();
+    expect(app.tabs.some((tab: any) => tab.id === 'plugins')).toBe(false);
+  });
+
+  it('switches to Components and announces it when the last panel goes away', async () => {
+    debugHost.getPlugins.mockResolvedValue([plugin(true)]);
+    await app.refreshPluginsTab();
+    app.activeTab = 'plugins';
+    debugHost.getPlugins.mockResolvedValue([]);
+    app.onHookEvents([{ kind: 'plugins-changed', seq: 1, t: 0, payload: { ids: [] } }]);
+    await flushAsync();
+    expect(app.tabs.some((tab: any) => tab.id === 'plugins')).toBe(false);
+    expect(app.activeTab).toBe('components');
+    expect(app.announcer.announce).toHaveBeenCalledWith('Plugins tab closed: no plugin panels on this page.');
+  });
+});

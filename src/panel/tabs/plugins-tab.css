@@ -1,0 +1,27 @@
+.plugins-tab {
+  height: 100%;
+}
+
+.plugins-start,
+.plugins-detail {
+  height: 100%;
+  overflow: auto;
+}
+
+.plugins-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 8px;
+  cursor: default;
+}
+
+.plugins-row .timeline-title {
+  flex: 1 1 auto;
+}
+
+.plugins-title {
+  flex: 1 1 auto;
+  padding-left: 4px;
+  font-weight: 600;
+}

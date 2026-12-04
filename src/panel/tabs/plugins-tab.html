@@ -1,0 +1,31 @@
+<template>
+  <div class="plugins-tab">
+    <split-pane storage-key="plugins" min-start="160" label="Resize plugin panel list">
+      <div au-slot="start" class="plugins-start">
+        <state-notice if.bind="error" state="error" message.bind="error" retry-label="Plugin panels" retry.bind="refresh"></state-notice>
+        <div role="listbox"
+             class="plugins-options"
+             aria-label="Plugin panels"
+             ref="list"
+             keydown.trigger="onListKeydown($event)">
+          <div repeat.for="panel of panels; key: id"
+               role="option"
+               class="timeline-row plugins-row ${panel.id === selectedId ? 'selected' : ''}"
+               aria-selected="${panel.id === selectedId}"
+               tabindex="${panel.id === selectedId ? 0 : -1}"
+               click.trigger="select(panel.id)">
+            <span class="timeline-title">${panel.label}</span>
+            <span if.bind="panel.builtIn" class="section-count">built-in</span>
+          </div>
+        </div>
+      </div>
+      <div au-slot="end" class="plugins-detail">
+        <div class="pane-toolbar">
+          <span class="plugins-title">${selected.label}</span>
+          <button type="button" class="text-btn" title="Ask the plugin for fresh data" click.trigger="refresh()">Refresh</button>
+        </div>
+        <plugin-content if.bind="selected" result.bind="selected" run-action.bind="runAction" refresh.bind="refresh"></plugin-content>
+      </div>
+    </split-pane>
+  </div>
+</template>
