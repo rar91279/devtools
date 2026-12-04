@@ -1,4 +1,5 @@
 import type { HookEventKind, PropertyChangedPayload, SetPropertyResult } from '../shared/types';
+import { listen, observersOf } from './v1';
 
 export interface WatcherOptions {
   getController: (componentId: string) => any;
@@ -7,12 +8,10 @@ export interface WatcherOptions {
   now?: () => number;
 }
 
-// Subscribes to the observers Aurelia already created in vm.$observers (bindables and template-bound properties)
+// Subscribes to the observers Aurelia already created (bindables and template-bound properties)
 export function createWatcher({ getController, emit, sanitize, now = Date.now }: WatcherOptions) {
   const watched = new Map<string, Array<() => void>>();
   let selfWrite = false;
-
-  const observersOf = (controller: any) => (controller?.definition ? controller.viewModel?.$observers : null);
 
   function watchComponent(componentId: string): boolean {
     if (watched.has(componentId)) return true;
@@ -20,23 +19,19 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
       const controller = getController(componentId);
       const observers = observersOf(controller);
       if (!observers) return false;
-      const bindables = controller.definition.bindables ?? {};
+      const bindables = new Set(controller.definition ? Object.keys(controller.definition.bindables ?? {}) : (controller.behavior.properties ?? []).map((p: any) => p.name));
       const unsubscribers: Array<() => void> = [];
       for (const propertyName of Object.keys(observers)) {
         const observer = observers[propertyName];
         if (typeof observer?.subscribe !== 'function') continue;
-        const subscriber = {
-          handleChange: (newValue: unknown, oldValue: unknown) => emit('property-changed', {
-            componentId,
-            propertyName,
-            propertyType: bindables[propertyName] ? 'bindable' : 'property',
-            oldValue: sanitize(oldValue),
-            newValue: sanitize(newValue),
-            timestamp: now(),
-          }),
-        };
-        observer.subscribe(subscriber);
-        unsubscribers.push(() => observer.unsubscribe(subscriber));
+        unsubscribers.push(listen(controller, observer, (newValue, oldValue) => emit('property-changed', {
+          componentId,
+          propertyName,
+          propertyType: bindables.has(propertyName) ? 'bindable' : 'property',
+          oldValue: sanitize(oldValue),
+          newValue: sanitize(newValue),
+          timestamp: now(),
+        })));
       }
       if (!unsubscribers.length) return false;
       watched.set(componentId, unsubscribers);

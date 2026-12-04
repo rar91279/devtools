@@ -48,7 +48,7 @@ The hook SHALL expose `setPropertyWatch(instanceId, prop, { log, break })`. For 
 - **THEN** the observer still holds exactly one subscriber from the hook and later changes follow the break behaviour
 
 ### Requirement: Unobserved and unsupported properties
-The hook SHALL NOT create observers. When `$observers[prop]` is missing or has no `subscribe` function, `setPropertyWatch` SHALL return `{ error }` and leave the view-model untouched. For an Aurelia 1 component or an unknown instance id it SHALL return `{ error }`.
+The hook SHALL NOT create observers. It SHALL use `$observers` on Aurelia 2 and `__observers__` on Aurelia 1. When the property's observer is missing or has no `subscribe` function, `setPropertyWatch` SHALL return `{ error }` and leave the view-model untouched. For an unknown instance id it SHALL return `{ error }`.
 
 #### Scenario: Property not observed
 - **WHEN** `setPropertyWatch` is called for a plain field that no binding reads
@@ -120,9 +120,9 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 - **WHEN** the inspector reads `counter`, where `value` is bound in its template and `note` is a plain field that no binding reads (added to the fixture by this change)
 - **THEN** `value` has `watchable: true, watch: null`, and `note` has `watchable: false` and `watchReason` "note is not observed yet. Watch works once a binding reads it or it is @observable."
 
-#### Scenario: Aurelia 1 reason
-- **WHEN** the inspected component belongs to an Aurelia 1 app
-- **THEN** each top-level row has `watchable: false` and `watchReason` "Not available for Aurelia 1"
+#### Scenario: Aurelia 1 rows
+- **WHEN** the inspected component belongs to an Aurelia 1 app and `value` has an entry in `__observers__`
+- **THEN** `value` has `watchable: true`, and a row without an observer has `watchable: false` with the not-observed reason
 
 #### Scenario: State survives reselection
 - **WHEN** Watch is on for `value`, the user selects another component and then reselects `counter`

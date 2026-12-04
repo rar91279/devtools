@@ -7,7 +7,11 @@ Keeps the inspector's view of a selected component's state live by subscribing t
 ## Requirements
 
 ### Requirement: Watching a component pushes property changes
-`watchComponent(componentId)` SHALL subscribe to every observer in the component view-model's `$observers` and return `true` if at least one subscription was made. While streaming is on, each observed change SHALL emit a `property-changed` `HookEvent` carrying `componentId`, `propertyName`, `propertyType`, sanitised `oldValue`/`newValue` and a timestamp.
+`watchComponent(componentId)` SHALL subscribe to every observer in the component view-model's `$observers` (Aurelia 2) or `__observers__` (Aurelia 1, through `subscribe(context, callable)`; bindables are the behavior's `properties`) and return `true` if at least one subscription was made. While streaming is on, each observed change SHALL emit a `property-changed` `HookEvent` carrying `componentId`, `propertyName`, `propertyType`, sanitised `oldValue`/`newValue` and a timestamp.
+
+#### Scenario: Aurelia 1 view-model (unit)
+- **WHEN** a v1 controller's view-model has `__observers__` for a bindable `value` and a property `label`, and both change
+- **THEN** `watchComponent` returns `true` and two `property-changed` events arrive, `value` as `bindable` and `label` as `property`
 
 #### Scenario: Fixture counter value change is pushed
 - **WHEN** the hook is injected into the fixture, streaming is on, `watchComponent` is called with the first `counter`'s id, and the counter's `+` button (`.increment`) is clicked

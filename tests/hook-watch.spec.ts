@@ -14,6 +14,20 @@ function observer() {
   };
 }
 
+
+// aurelia-binding's subscriber collection: subscribe(context, callable) and callable.call(context, newValue, oldValue)
+function v1Observer() {
+  const subscribers = new Map<any, string>();
+  return {
+    subscribers,
+    subscribe: mock((context: string, callable: any) => subscribers.set(callable, context)),
+    unsubscribe: mock((_context: string, callable: any) => subscribers.delete(callable)),
+    change(n: unknown, o: unknown) {
+      [...subscribers].forEach(([callable, context]) => callable.call(context, n, o));
+    },
+  };
+}
+
 function controller(vm: Record<string, any>, bindables: Record<string, unknown> = {}) {
   return { vmKind: 'customElement', isActive: true, definition: { name: 'counter', bindables }, viewModel: vm };
 }
@@ -47,6 +61,22 @@ describe('hook watch', () => {
       ['property-changed', { componentId: 'aui-1', propertyName: 'label', propertyType: 'property', oldValue: 'a', newValue: '[fn]', timestamp: 7 }],
     ]);
     expect(emit.mock.calls[0][1]).not.toHaveProperty('componentKey');
+  });
+
+  it('subscribes to an Aurelia 1 view-model through vm.__observers__', () => {
+    const value = v1Observer();
+    const label = v1Observer();
+    registry.set('aui-2', { behavior: { elementName: 'counter', properties: [{ name: 'value' }] }, viewModel: { __observers__: { value, label } } });
+
+    expect(watcher.watchComponent('aui-2')).toBe(true);
+    value.change(2, 1);
+    label.change('b', 'a');
+    expect(emit.mock.calls).toEqual([
+      ['property-changed', { componentId: 'aui-2', propertyName: 'value', propertyType: 'bindable', oldValue: 1, newValue: 2, timestamp: 7 }],
+      ['property-changed', { componentId: 'aui-2', propertyName: 'label', propertyType: 'property', oldValue: 'a', newValue: 'b', timestamp: 7 }],
+    ]);
+    expect(watcher.unwatchComponent('aui-2')).toBe(true);
+    expect(value.subscribers.size + label.subscribers.size).toBe(0);
   });
 
   it('does not duplicate subscriptions on a second watch', () => {

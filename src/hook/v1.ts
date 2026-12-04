@@ -40,3 +40,27 @@ export const V1_FRAMEWORK_NAMES: ReadonlySet<string> = new Set([
   'aurelia-dom-boundary',
 ]);
 export const isV1ResourceName = (name: string): boolean => /(?:BindingBehavior|ValueConverter)$/.test(name);
+
+// Observers the framework already created: v2 keeps them in vm.$observers, aurelia-binding in vm.__observers__
+export const observersOf = (controller: any): Record<string, any> | null => {
+  const vm = controller?.viewModel;
+  if (controller?.definition) return vm?.$observers ?? null;
+  return controller?.behavior ? (vm?.__observers__ ?? null) : null;
+};
+
+const CONTEXT = 'aurelia-devtools';
+
+/** Subscribes to one observer; v1 calls callable.call(context, newValue, oldValue), v2 subscriber.handleChange(newValue, oldValue). */
+export function listen(controller: any, observer: any, listener: (newValue: unknown, oldValue: unknown) => void): () => void {
+  if (controller?.definition) {
+    const subscriber = { handleChange: listener };
+    observer.subscribe(subscriber);
+    return () => observer.unsubscribe(subscriber);
+  }
+  const callable = { call: (_context: unknown, newValue: unknown, oldValue: unknown) => listener(newValue, oldValue) };
+  observer.subscribe(CONTEXT, callable);
+  return () => observer.unsubscribe(CONTEXT, callable);
+}
+
+export const componentName = (controller: any): string =>
+  String(controller?.definition?.name ?? controller?.behavior?.elementName ?? controller?.behavior?.attributeName ?? '');

@@ -17,6 +17,20 @@ function observer() {
   };
 }
 
+
+// aurelia-binding's subscriber collection: subscribe(context, callable) and callable.call(context, newValue, oldValue)
+function v1Observer() {
+  const subscribers = new Map<any, string>();
+  return {
+    subscribers,
+    subscribe: mock((context: string, callable: any) => subscribers.set(callable, context)),
+    unsubscribe: mock((_context: string, callable: any) => subscribers.delete(callable)),
+    change(n: unknown, o: unknown) {
+      [...subscribers].forEach(([callable, context]) => callable.call(context, n, o));
+    },
+  };
+}
+
 function v2(vm: Record<string, any>) {
   return { isActive: true, definition: { name: 'counter' }, viewModel: vm };
 }
@@ -88,9 +102,15 @@ describe('hook property watch', () => {
       expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'Component is detached' });
     });
 
-    it('rejects Aurelia 1 controllers', () => {
-      registry.set('aui-4', { isActive: true, behavior: {}, viewModel: { value: 1 } });
-      expect(pw.setPropertyWatch('aui-4', 'value', { log: true, break: false })).toEqual({ error: 'Not available for Aurelia 1' });
+    it('logs and breaks on an Aurelia 1 property through vm.__observers__', () => {
+      const v1Value = v1Observer();
+      registry.set('aui-4', { isActive: true, behavior: { elementName: 'counter' }, viewModel: { value: 1, __observers__: { value: v1Value } } });
+      expect(pw.setPropertyWatch('aui-4', 'value', { log: true, break: true })).toEqual({ log: true, break: true });
+      v1Value.change(2, 1);
+      expect(pageLog.mock.calls).toEqual([['counter.value:', 1, '→', 2, HINT]]);
+      expect(pause).toHaveBeenCalledTimes(1);
+      pw.setPropertyWatch('aui-4', 'value', { log: false, break: false });
+      expect(v1Value.subscribers.size).toBe(0);
     });
   });
 
@@ -206,10 +226,11 @@ describe('hook property watch', () => {
       expect(rows[1].watchable).toBeUndefined();
     });
 
-    it('marks Aurelia 1 rows unavailable', () => {
-      const rows = [row('value')];
-      pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: { value: 1 } }, rows);
-      expect(rows[0]).toMatchObject({ watchable: false, watchReason: 'Not available for Aurelia 1', watch: null });
+    it('marks Aurelia 1 rows watchable when the property has an observer', () => {
+      const rows = [row('value'), row('note')];
+      pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: { value: 1, note: '', __observers__: { value: v1Observer() } } }, rows);
+      expect(rows[0]).toMatchObject({ watchable: true, watch: null });
+      expect(rows[1]).toMatchObject({ watchable: false });
     });
   });
 });

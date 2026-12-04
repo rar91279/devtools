@@ -213,11 +213,12 @@ component itself are listed, not bindings in other components or inside its
 
 ### Live values and editing
 
-On Aurelia 2 the inspector watches the selected component, so property values
-update as the app changes them. A changed value is briefly marked. When live
-updates are not possible (for example on Aurelia 1), the inspector says "Live
-updates unavailable; refreshing every 500ms." and polls instead, only while it
-is visible.
+The inspector watches the selected component through the observers Aurelia
+already created (bindables and properties a binding reads), so property values
+update as the app changes them. This works on Aurelia 1 and 2. A changed value
+is briefly marked. When live updates are not possible (the component has no
+observed property), the inspector says "Live updates unavailable; refreshing
+every 500ms." and polls instead, only while it is visible.
 
 To edit a value, double-click it, or focus its row and press Enter or F2.
 Enter commits, Escape cancels. The text is converted to the property's
@@ -272,7 +273,7 @@ reads it or it is @observable." The extension never creates observers.
 Watches belong to the component in the page: they survive reselection and
 switching between the panel and the Elements pane, stop when the component is
 removed ("Stopped N watches on &lt;name&gt;: component was detached.") and end
-when the page reloads. Aurelia 1 is not supported.
+when the page reloads. Watch and Break also work on Aurelia 1.
 
 While the page is paused, DevTools shows Sources. The Aurelia panel keeps its
 content without an error, and after you resume it shows the values written
@@ -784,10 +785,10 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Component tree | Built from a DOM scan, with the app root (for example the `app` component on `<body>`) as the top row. Containerless components are not listed, and shadow-DOM components are not marked. |
 | Highlight, picker, Reveal in Elements | Custom elements with a host element only. |
 | Open in Sources | Not available. |
-| Live values | No push updates; the inspector polls every 500 ms. |
+| Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |
 | Show container | Not available. |
-| Watch and Break | Not available for Aurelia 1. |
+| Watch and Break | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled. |
@@ -846,8 +847,8 @@ Aurelia and has not [opted out](#opting-out).
 navigated during picking. Start the picker again.
 
 **Values do not update and the inspector says "Live updates unavailable".**
-The component cannot be watched (for example on Aurelia 1). Values refresh
-every 500 ms while the inspector is visible.
+The component has no observed property, so it cannot be watched. Values
+refresh every 500 ms while the inspector is visible.
 
 **The Dependencies section says "Not available for this build."** The DI data
 of this build could not be read. The component still works in the other

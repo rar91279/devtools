@@ -1,5 +1,6 @@
 import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../shared/types';
 import type { PageLog } from './page-console';
+import { componentName, listen, observersOf } from './v1';
 
 export interface PropertyWatchOptions {
   getController: (instanceId: string) => any;
@@ -9,12 +10,10 @@ export interface PropertyWatchOptions {
 }
 
 interface WatchEntry extends PropertyWatchState {
-  observer: any;
-  subscriber: { handleChange(newValue: unknown, oldValue: unknown): void };
+  unsubscribe: () => void;
 }
 
 const BREAK_HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)';
-const V1_REASON = 'Not available for Aurelia 1';
 
 const debuggerPause = () => {
   // eslint-disable-next-line no-debugger
@@ -22,7 +21,7 @@ const debuggerPause = () => {
 };
 
 const observerOf = (controller: any, prop: string) => {
-  const observer = controller?.viewModel?.$observers?.[prop];
+  const observer = observersOf(controller)?.[prop];
   return typeof observer?.subscribe === 'function' ? observer : null;
 };
 
@@ -36,31 +35,24 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     entries.delete(prop);
     if (!entries.size) components.delete(instanceId);
     try {
-      entry.observer.unsubscribe(entry.subscriber);
+      entry.unsubscribe();
     } catch {
       // the observer may already be disposed with its component
     }
   }
 
   function subscribe(instanceId: string, prop: string, controller: any, observer: any): WatchEntry {
-    const entry: WatchEntry = {
-      log: false,
-      break: false,
-      observer,
-      subscriber: {
-        handleChange: (newValue, oldValue) => {
-          if (controller.isActive === false) return release(instanceId, prop);
-          const label = `${controller.definition.name}.${prop}:`;
-          if (entry.break && !isSelfWrite()) {
-            pageLog(label, oldValue, '→', newValue, BREAK_HINT);
-            pause();
-          } else if (entry.log || entry.break) {
-            pageLog(label, oldValue, '→', newValue);
-          }
-        },
-      },
-    };
-    observer.subscribe(entry.subscriber);
+    const entry: WatchEntry = { log: false, break: false, unsubscribe: () => undefined };
+    entry.unsubscribe = listen(controller, observer, (newValue, oldValue) => {
+      if (controller.isActive === false) return release(instanceId, prop);
+      const label = `${componentName(controller)}.${prop}:`;
+      if (entry.break && !isSelfWrite()) {
+        pageLog(label, oldValue, '→', newValue, BREAK_HINT);
+        pause();
+      } else if (entry.log || entry.break) {
+        pageLog(label, oldValue, '→', newValue);
+      }
+    });
     if (!components.has(instanceId)) components.set(instanceId, new Map());
     components.get(instanceId)!.set(prop, entry);
     return entry;
@@ -70,7 +62,6 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     try {
       const controller = getController(instanceId);
       if (!controller?.viewModel) return { error: 'Component is detached' };
-      if (!controller.definition) return { error: V1_REASON };
       const next = { log: !!state?.log, break: !!state?.break };
       if (!next.log && !next.break) {
         release(instanceId, prop);
@@ -102,10 +93,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     for (const row of rows) {
       if (!(row.name in viewModel)) continue;
       row.watch = getWatchState(instanceId, row.name);
-      if (!controller.definition) {
-        row.watchable = false;
-        row.watchReason = V1_REASON;
-      } else if (observerOf(controller, row.name)) {
+      if (observerOf(controller, row.name)) {
         row.watchable = true;
       } else {
         row.watchable = false;
