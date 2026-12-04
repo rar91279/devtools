@@ -59,6 +59,11 @@ The History sub tab SHALL list navigation events in arrival order. Each row SHAL
 - **WHEN** the History list fills
 - **THEN** it has a `page load` row with no id, instructions `/users/1` and the text "redirected from /old-users"; without a redirect the row has no extra text. The hook sends this `page-load` navigation event once, when streaming is on and the pre-hook's `pageLoad` exists, with the page load's time
 
+#### Scenario: In-app redirect on the end row
+- **GIVEN** an in-app navigation to `/old-users`, which a redirect route moves to `/users/1`
+- **WHEN** the `end` event arrives
+- **THEN** the `end` row shows instructions `users/1` and the extra text "<n> ms, redirected from /old-users". On Aurelia 2 the router tap reads it from `navigation-end`, whose `finalInstructions` differ from `instructions`; on Aurelia 1 from `router:navigation:success`, whose instruction differs from the router's `currentInstruction` (aurelia-router reports a redirect's success on the original instruction)
+
 #### Scenario: Empty history
 - **WHEN** no navigation events have arrived
 - **THEN** the History sub tab shows "No navigations yet. Navigate in the page or use the Navigate field."

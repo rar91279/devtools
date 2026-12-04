@@ -40,6 +40,7 @@ The choice is remembered.
 |NAV
 |Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1.
 On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it.
+On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`.
 |===
 
 == Working with rows

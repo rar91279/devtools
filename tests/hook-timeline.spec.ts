@@ -419,6 +419,16 @@ describe('timeline recorder: event bus and navigation rows', () => {
     for (const call of (s.deps.emit as any).mock.calls) expect(call[0]).toBe('timeline');
   });
 
+  it('titles a redirected navigation-end with where it ended and where it started', () => {
+    const s = setup();
+    s.record(ALL);
+    const path = (p: string) => ({ toPath: () => p });
+    s.ea.publish('au:router:navigation-end', { id: 4, instructions: path('old-users'), finalInstructions: path('users/1') });
+    s.ea.publish('au:router:navigation-end', { id: 5, instructions: path('about'), finalInstructions: path('about') });
+    expect(s.rows().map((row) => row.title)).toEqual(['navigation-end /users/1 (redirected from /old-users)', 'navigation-end']);
+    expect(s.rows()[0].detail).toMatchObject({ instructions: 'users/1', redirectedFrom: '/old-users' });
+  });
+
   it('carries the navigation error message', () => {
     const s = setup();
     s.record(['navigation']);

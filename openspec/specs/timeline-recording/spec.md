@@ -129,6 +129,14 @@ When the `navigation` layer first records in a hook, and as soon as the pre-hook
 - **WHEN** the user types `/old-users` into the address bar
 - **THEN** the Timeline shows a row titled `page load /old-users → /users/1`
 
+### Requirement: In-app redirect on the navigation-end row
+On Aurelia 2, when an `au:router:navigation-end` message's `finalInstructions` path differs from its `instructions` path (a redirect route moved the navigation), the row title SHALL be `navigation-end /<final> (redirected from /<requested>)`, `detail.instructions` the final path and `detail.redirectedFrom` the requested path. Other navigation-end rows keep the title `navigation-end`. Aurelia 1 Timeline rows are not marked.
+
+#### Scenario: Redirect while recording (CDP e2e)
+- **GIVEN** the Timeline records the Navigation layer
+- **WHEN** the app navigates in-app to About and then to `/old-users`
+- **THEN** the navigation-end rows are titled `navigation-end` and `navigation-end /users/1 (redirected from /old-users)`
+
 ### Requirement: Single source of Navigation rows
 On v2, the `EventAggregator.publish` patch SHALL be the only source of Navigation rows. The recorder SHALL emit only `timeline` hook events and SHALL NOT emit `navigation` hook events, which belong to the router tap.
 

@@ -388,7 +388,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 | Events | EVT | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. |
 | Event bus | BUS | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here. |
 | Lifecycle | LIFE | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
-| Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. |
+| Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`. |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded.
@@ -452,7 +452,10 @@ state (Aurelia 1).
   Components tab. It is disabled for routes that are not active.
 - **History** lists the navigations since the panel attached: time, id, kind
   (`start`, `end`, `cancel`, `error`) and instructions. `end` rows show the
-  duration, `error` rows the message. The clear button empties the list. A
+  duration, `error` rows the message. When a redirect route moved an in-app
+  navigation (Aurelia 1 and 2), its `end` row shows where it ended and adds
+  "redirected from /old-users" after the duration. The clear button empties
+  the list. A
   full page load (a reload or a typed URL) adds a `page load` row with the
   path the app settled on; if a redirect route moved it, the row says
   "redirected from /old-users". The router finishes this first navigation
@@ -824,12 +827,12 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Watch and Break | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
-| Timeline | Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled. |
+| Timeline | Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`) and Messages marks. |
 | Flash components on update | Not available for Aurelia 1. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
-| Router | Supported: routes, the current route, Navigate and History. No route hooks and no Open in Sources. |
+| Router | Supported: routes, the current route, Navigate and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
 | Store | "Not supported in this version". `aurelia-store` is not supported. |
 
 The Router tab also shows "Not supported in this version" for

@@ -307,14 +307,30 @@ function messageOf(error: any): string {
   return attempt(() => JSON.stringify(error), undefined) ?? String(error);
 }
 
+const pathText = (instructions: any): string => String(attempt(() => instructions?.toPath?.(), undefined) ?? instructions ?? '');
+export const rootedPath = (path: string): string => `/${path.replace(/^\/+/, '')}`;
+
+/** navigation-end carries the requested and the final instructions; they differ when a route redirected. */
+export function redirectOf(e: any): { from: string; to: string } | null {
+  if (e?.finalInstructions == null) return null;
+  const from = pathText(e.instructions);
+  const to = pathText(e.finalInstructions);
+  return from === to ? null : { from: rootedPath(from), to };
+}
+
 function toEvent(channel: string, e: any): RouterNavigationEvent {
   const event: RouterNavigationEvent = {
     channel,
     id: e?.id ?? null,
-    instructions: String(attempt(() => e?.instructions?.toPath?.(), undefined) ?? e?.instructions ?? ''),
+    instructions: pathText(e?.instructions),
     trigger: e?.trigger ?? null,
   };
   if (channel.endsWith('error')) event.error = messageOf(e?.error);
+  const redirect = channel.endsWith('end') ? redirectOf(e) : null;
+  if (redirect) {
+    event.instructions = redirect.to;
+    event.redirectedFrom = redirect.from;
+  }
   return event;
 }
 

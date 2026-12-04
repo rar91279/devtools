@@ -544,6 +544,14 @@ describe('installRouterTap', () => {
   it('returns false without an event aggregator', () => {
     expect(installRouterTap(fakeContainer([]), mock())).toBe(false);
   });
+
+  it('marks a navigation-end whose final instructions differ as redirected', () => {
+    const ea = fakeEa();
+    const emit = mock();
+    installRouterTap(fakeContainer([[IEventAggregator, ea]]), emit);
+    ea.publish('au:router:navigation-end', { id: 4, instructions: tree('old-users'), finalInstructions: tree('users/1') });
+    expect(emit.mock.calls[0][1]).toEqual({ channel: 'au:router:navigation-end', id: 4, instructions: 'users/1', trigger: null, redirectedFrom: '/old-users' });
+  });
 });
 
 function spyOnPublish(ea: ReturnType<typeof fakeEa>) {
@@ -725,5 +733,16 @@ describe('Aurelia 1 router', () => {
       { channel: 'au:router:navigation-error', id: 2, instructions: 'nope?x=1', trigger: null, error: 'no route' },
       { channel: 'au:router:navigation-cancel', id: 2, instructions: 'nope?x=1', trigger: null },
     ]);
+  });
+
+  it('marks a v1 navigation that the router redirected to another instruction', () => {
+    const { record, ea, router } = v1RouterFixture();
+    const emit = mock();
+    installRouterTaps([record], emit);
+    const instruction = { fragment: 'old-users', queryString: '', router };
+    ea.publish('router:navigation:processing', { instruction });
+    router.currentInstruction = { fragment: 'users/1', queryString: '' };
+    ea.publish('router:navigation:success', { instruction, result: { completed: true } });
+    expect(emit.mock.calls.map(([, e]) => e)[1]).toEqual({ channel: 'au:router:navigation-end', id: 1, instructions: 'users/1', trigger: null, redirectedFrom: '/old-users' });
   });
 });

@@ -98,6 +98,12 @@ export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: Ro
     ea.subscribe(`router:navigation:${v1Kind}`, (args: any) => {
       const instruction = args?.instruction;
       const event: RouterNavigationEvent = { channel: `au:router:navigation-${kind}`, id: idOf(instruction), instructions: trimSlash(instruction?.fragment) + queryOf(instruction), trigger: null };
+      const final = instruction?.router?.currentInstruction;
+      // aurelia-router reports a redirect's success on the original instruction; the router's current one is where it ended
+      if (kind === 'end' && final && final !== instruction && trimSlash(final.fragment) !== trimSlash(instruction.fragment)) {
+        event.redirectedFrom = `/${event.instructions}`;
+        event.instructions = trimSlash(final.fragment) + queryOf(final);
+      }
       if (kind === 'error') {
         const output = args?.result?.output;
         event.error = typeof output?.message === 'string' ? output.message : String(output);

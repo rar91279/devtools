@@ -203,6 +203,12 @@ describe('RouterTab view model', () => {
     expect(tab.history[2].idText).toBe('#7');
   });
 
+  it('adds the redirect to an in-app navigation end', async () => {
+    await start();
+    shell.push(nav('start', 7, 1000, { instructions: 'old-users' }), nav('end', 7, 1040, { instructions: 'users/1', redirectedFrom: '/old-users' }));
+    expect(tab.history[1]).toMatchObject({ instructions: 'users/1', extra: '40 ms, redirected from /old-users' });
+  });
+
   it('re-pulls once per 100 ms on end, cancel and error, not on start', async () => {
     await start();
     expect(host.getRouterSnapshot).toHaveBeenCalledTimes(1);

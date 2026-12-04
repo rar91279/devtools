@@ -606,11 +606,13 @@ export class RouterTab {
 
   private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem {
     const { channel, id, instructions, trigger, error, redirectedFrom } = event.payload;
-    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: redirectedFrom ? `redirected from ${redirectedFrom}` : '' });
+    const redirect = redirectedFrom ? `redirected from ${redirectedFrom}` : '';
+    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: redirect });
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
     if (kind === 'start' && id != null) this.starts.set(id, event.t);
     const startedAt = id != null ? this.starts.get(id) : undefined;
-    const extra = kind === 'start' ? (trigger ?? '') : kind === 'end' && startedAt !== undefined ? `${event.t - startedAt} ms` : kind === 'error' ? (error ?? '') : '';
+    const duration = kind === 'end' && startedAt !== undefined ? `${event.t - startedAt} ms` : '';
+    const extra = kind === 'start' ? (trigger ?? '') : kind === 'error' ? (error ?? '') : [duration, redirect].filter(Boolean).join(', ');
     return this.pushHistory(event, { id, kind, channel, instructions, extra });
   }
 

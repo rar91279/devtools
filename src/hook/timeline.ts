@@ -3,7 +3,7 @@ import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
-import { pageLoadNavigation } from './router';
+import { pageLoadNavigation, redirectOf, rootedPath } from './router';
 import { eventAggregatorOf, handlerType } from './v1';
 
 type Controller = any;
@@ -244,7 +244,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (msg.trigger != null) detail.trigger = String(msg.trigger);
       if (msg.id != null) detail.id = msg.id;
       if (msg.error != null) detail.error = errorOf(msg.error);
-      push({ layer: 'navigation', t: deps.now(), title: kind, payload: deps.sanitize(message), detail });
+      const redirect = kind === 'navigation-end' ? redirectOf(msg) : null;
+      if (redirect) {
+        detail.instructions = redirect.to;
+        detail.redirectedFrom = redirect.from;
+      }
+      const title = redirect ? `${kind} ${rootedPath(redirect.to)} (redirected from ${redirect.from})` : kind;
+      push({ layer: 'navigation', t: deps.now(), title, payload: deps.sanitize(message), detail });
       return;
     }
     if (track.on) {
