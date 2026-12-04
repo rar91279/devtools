@@ -44,10 +44,23 @@ It does exactly this, and nothing more:
 - Adds capture listeners on `document` for `au-started` and `au-stopped`. It stores `{ aurelia: event.detail, host: event.target, startedAt }` in `apps` and pushes a `HookEvent` into `buffer`. It also handles v1 `aurelia-composed` (sets `version: 1`, no app object).
 - Owns the MAIN-world detection globals (`__AURELIA_DEVTOOLS_DETECTED_VERSION__`, `__AURELIA_DEVTOOLS_DETECTION_STATE__`). Today `detector.ts` sets them in the isolated world, where `devtools.ts`' eval never sees them. It posts `{ source: 'aurelia-devtools-prehook', type: 'detected', version }` through `window.postMessage`, which `detector.ts` turns into the existing `aureliaDetected` runtime message.
 - Installs the Redux DevTools shim (§3.5).
-- Buffer: a ring of 200 `HookEvent`s, oldest dropped. No DOM mutation, no timers, no patches.
+- Buffer: a ring of 200 `HookEvent`s, oldest dropped. No DOM mutation, no timers.
+- Records EventAggregator subscriptions from page start (§3.1.1). It is the pre-hook's only patch.
 - Opt-out: the meta tag, `<html>` attribute and inline-script flags may not exist yet at `document_start`. The pre-hook therefore re-checks `applyDevtoolsOptOutState` at `DOMContentLoaded` and on every `au-started`. If the page opted out, it removes its listeners, restores any real `__REDUX_DEVTOOLS_EXTENSION__` and deletes the global, so the e2e "global absent" assertion holds after load.
 
-Budget: ≤ 4 KB minified, < 0.5 ms at `document_start`, no work on pages without Aurelia beyond two idle listeners.
+Budget: ≤ 4 KB minified, < 0.5 ms at `document_start`, no work on pages without Aurelia beyond two idle listeners and one inert setter.
+
+#### 3.1.1 Startup subscriptions
+
+Problem: `subscribeOnce` wraps the user callback in a closure (`(m, e) => { sub.dispose(); callback(m, e) }`) in both `@aurelia/kernel` and `aurelia-event-aggregator`. The full hook is injected when DevTools opens, after the app has started, so a startup `subscribeOnce` (the fixture's `wizard:step`) could not be opened in Sources.
+
+Decision: the pre-hook defines a setter for `eventLookup` on `Object.prototype` (`src/hook/subscribe-recorder.ts`). Both event aggregators assign `this.eventLookup = {}` in their constructor, before any subscribe, so the setter sees each one first. It defines the value as an ordinary own property (enumerable, writable, so the instance looks as before) and, only when the object has `subscribeOnce`, wraps its prototype's `subscribe` and `subscribeOnce` through `wrapOnce`. The wrappers store `{ callback, stack, once }` in `pre.subscriptions`, a `WeakMap` keyed by the function the aggregator keeps; the full hook's message log reuses that map and its own `wrapOnce` calls are no-ops.
+
+Rejected: `au-started` (fires after the root component's constructor), DI or container hooks (classes are module-private and mangled), wrapping `Function.prototype` or `Object.defineProperty` (too broad).
+
+Cost with DevTools closed: one accessor lookup per `eventLookup` assignment, one `new Error().stack` per subscribe, memory bounded by live subscriptions (WeakMap). The stack is parsed only when a row is read. On opt-out the setter is removed (an already wrapped prototype stays wrapped and only records).
+
+Limits: an aggregator built with define semantics for class fields (`eventLookup = {}` compiled natively) bypasses the setter; subscriptions made before the extension loaded are still unknown. Those keep the "subscribeOnce (made before recording started)" row, whose tooltip asks for a page reload. The owning component of a subscription is not recorded; the subscribe site points at it.
 
 ### 3.2 Full hook (`build/hook.js`)
 

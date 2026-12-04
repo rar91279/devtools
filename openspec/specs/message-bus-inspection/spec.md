@@ -82,7 +82,7 @@ The hook SHALL wrap `subscribe` and `subscribeOnce` on the event aggregator's pr
 - **THEN** there is no site
 
 ### Requirement: Channel and type subscriber rows
-For one selected channel or message type, the hook SHALL return its subscribers in subscription order. Each row's label SHALL be, in order of preference, the real callback's function name, its subscribe site as `file:line`, then `anonymous function`; a leading `bound ` SHALL move into a `bound` flag, `site` and `once` SHALL be set when known, and a row that cannot be opened SHALL carry the reason in `sourceless`. A `subscribeOnce` wrapper made before the hook attached (an unnamed function whose source calls `.dispose()`) SHALL be labelled "subscribeOnce (registered before DevTools attached)". A message-type row SHALL carry the type's class name as given by the build. An opaque channel SHALL return no rows.
+For one selected channel or message type, the hook SHALL return its subscribers in subscription order. Each row's label SHALL be, in order of preference, the real callback's function name, its subscribe site as `file:line`, then `anonymous function`; a leading `bound ` SHALL move into a `bound` flag, `site` and `once` SHALL be set when known, and a row that cannot be opened SHALL carry the reason in `sourceless`. Subscriptions the pre-hook recorded from page start SHALL be resolved like those made after the hook attached. A `subscribeOnce` wrapper that neither recorded (an unnamed function whose source calls `.dispose()`) SHALL be labelled "subscribeOnce (made before recording started)". A message-type row SHALL carry the type's class name as given by the build. An opaque channel SHALL return no rows.
 
 #### Scenario: Named, bound and anonymous subscribers
 - **GIVEN** channel `user:saved` with subscribers `onUserSaved`, a bound function `bound handleSave` and an arrow function, all made before the hook attached
@@ -98,10 +98,30 @@ For one selected channel or message type, the hook SHALL return its subscribers 
 - **THEN** the row is `onCounterChanged` with `once: true` and its site
 - **AND** after one publish the channel count is 0
 
-#### Scenario: subscribeOnce before the hook attached (unit, CDP e2e)
-- **GIVEN** the fixture's startup `subscribeOnce('wizard:step', ...)`
-- **THEN** the row is "subscribeOnce (registered before DevTools attached)" with `sourceless` "Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached."
-- **AND** reloading the page with DevTools open does not change this, because the hook attaches after the app has started
+#### Scenario: Startup subscribeOnce recorded by the pre-hook (unit, CDP e2e)
+- **GIVEN** the fixture's startup `subscribeOnce('wizard:step', ...)` in `App`'s constructor, made before DevTools opened
+- **THEN** the row is its subscribe site with `once: true`
+- **AND** Open in Sources reveals the arrow in the fixture's `app.ts`
+
+#### Scenario: subscribeOnce made before recording started (unit)
+- **GIVEN** a `subscribeOnce` wrapper that neither the pre-hook nor the hook recorded (the extension loaded after the page)
+- **THEN** the row is "subscribeOnce (made before recording started)" with `sourceless` "Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start."
+
+### Requirement: Subscription recording from page start
+The MAIN-world pre-hook SHALL define a setter for `eventLookup` on `Object.prototype`. When an object whose prototype chain has `subscribeOnce` assigns `eventLookup` (the constructor of `@aurelia/kernel`'s and `aurelia-event-aggregator`'s `EventAggregator`), the setter SHALL define the value as an ordinary own property and wrap that prototype's `subscribe` and `subscribeOnce` once, recording `{ callback, stack, once }` per subscribed function in `pre.subscriptions` (a `WeakMap`). Any other object SHALL get a plain own property and nothing else. The full hook SHALL use the same map and SHALL NOT wrap the methods again. The stack SHALL be parsed only when a row is read. On opt-out the pre-hook SHALL remove the setter.
+
+#### Scenario: Recorded before the first subscribe (unit)
+- **GIVEN** the pre-hook is loaded and an `EventAggregator` is constructed
+- **WHEN** it calls `subscribeOnce('wizard:step', onStep)`
+- **THEN** `pre.subscriptions` maps the kernel's wrapper to `{ callback: onStep, once: true }` with a stack
+
+#### Scenario: Other objects (unit)
+- **WHEN** a plain object assigns `eventLookup`
+- **THEN** it gets an enumerable, writable own property and `Object.prototype` gets no marks
+
+#### Scenario: Opt-out (unit)
+- **WHEN** the page opts out
+- **THEN** `Object.prototype` has no `eventLookup` setter and new event aggregators are not wrapped
 
 #### Scenario: Minified message type
 - **GIVEN** a handler whose `type.name` is `Qx` and whose `cb` is named `onChanged`

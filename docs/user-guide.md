@@ -589,12 +589,13 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   subscribed (`about-page.ts:10`), otherwise "anonymous function". `once`
   marks a `subscribeOnce` and `bound` a bound function. Signal listeners show
   the binding expression, its kind and the owning component.
-- Where a subscriber subscribed is only known for subscriptions made after
-  DevTools attached to the page. DevTools attaches after the app has started,
-  so subscriptions made at startup (for example in the root component's
-  constructor) show only their function name. A `subscribeOnce` made at
-  startup is shown as "subscribeOnce (registered before DevTools attached)";
-  its callback is hidden inside Aurelia's wrapper.
+- The extension records every `subscribe` and `subscribeOnce` from page
+  start, also with DevTools closed, so subscriptions made at startup (for
+  example in the root component's constructor) show their subscribe site and
+  open in Sources too. Only subscriptions made before the extension was
+  loaded (it was installed or enabled after the page loaded) miss this: a
+  `subscribeOnce` then shows as "subscribeOnce (made before recording
+  started)" and the tooltip asks you to reload the page.
 - **Open in Sources** (Alt+O) opens the subscriber's own function, also for
   `subscribeOnce`; for a bound function it opens the line that subscribed.
   When neither is possible the button is disabled and its tooltip says why,

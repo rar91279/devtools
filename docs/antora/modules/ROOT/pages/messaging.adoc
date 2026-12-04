@@ -47,9 +47,8 @@ Growth on a first visit to a route is normal; only growth on every repeated visi
 * Subscribers are named by their function name; an arrow function by where it subscribed (`about-page.ts:10`), otherwise "anonymous function".
 `once` marks a `subscribeOnce` and `bound` a bound function.
 Signal listeners show the binding expression, its kind and the owning component.
-* Where a subscriber subscribed is only known for subscriptions made after DevTools attached to the page.
-DevTools attaches after the app has started, so subscriptions made at startup (for example in the root component's constructor) show only their function name.
-A `subscribeOnce` made at startup is shown as "subscribeOnce (registered before DevTools attached)"; its callback is hidden inside Aurelia's wrapper.
+* The extension records every `subscribe` and `subscribeOnce` from page start, also with DevTools closed, so subscriptions made at startup (for example in the root component's constructor) show their subscribe site and open in Sources too.
+Only subscriptions made before the extension was loaded (it was installed or enabled after the page loaded) miss this: a `subscribeOnce` then shows as "subscribeOnce (made before recording started)" and the tooltip asks you to reload the page.
 * Router channels (`au:router:*`) only show a count: their subscribers are the router's event wrapper and cannot be named or opened.
 
 === Actions

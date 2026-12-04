@@ -155,8 +155,8 @@ The detail SHALL offer, for the selected listener row, Open in Sources (channel 
 - **THEN** Open in Sources and Log to console are disabled with title "Select a subscriber"
 
 #### Scenario: Subscriber without a source (unit, panel e2e)
-- **WHEN** the selected subscriber is a subscribeOnce made before DevTools attached, or a bound function without a subscribe site
-- **THEN** Open in Sources is disabled with the hook's reason as title, for example "Source unknown: subscribed before DevTools attached, so the callback inside subscribeOnce cannot be reached."
+- **WHEN** the selected subscriber is a subscribeOnce made before recording started, or a bound function without a subscribe site
+- **THEN** Open in Sources is disabled with the hook's reason as title, for example "Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start."
 
 #### Scenario: Listener row text (unit)
 - **WHEN** a subscriber `onStep` made with subscribeOnce at `wizard.ts:12` is listed
