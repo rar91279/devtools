@@ -33,7 +33,7 @@ Each container entry SHALL carry `componentId` (null for roots), `parentId` (the
 - **THEN** its `ownCount` is `{ app: 2, framework: 5, resource: 1 }`
 
 ### Requirement: Own registrations of a container
-The hook SHALL expose `listRegistrations(containerId)` returning one row per own registration of that container (not inherited ones), each with `name`, `keyKind`, `lifetime`, `origin` and `instantiated`. An unknown id SHALL return `{ error }`.
+The hook SHALL expose `listRegistrations(containerId)` returning one row per own registration of that container (not inherited ones), each with `name`, `keyKind`, `lifetime`, `origin` and `instantiated`. A row named after a class whose name has two characters or fewer SHALL carry `minified: true`, unless the class has a static `$au` definition name, which SHALL be used as the name instead. An alias to such a class SHALL read `<name> (minified)` in `aliasOf`. An unknown id SHALL return `{ error }`.
 
 #### Scenario: Rows of the root container
 - **WHEN** the root container has `AuthService` registered as a singleton class, `ApiClient` as transient and `IAppConfig` as an instance
@@ -98,7 +98,7 @@ A singleton row SHALL report `instantiated: false` while its strategy is singlet
 - **THEN** its row has `lifetime: 'instance'` and `instantiated: true`
 
 ### Requirement: Registration origin
-Each row's `origin` SHALL be `resource` for string keys starting `au:resource:` and for aliases to such keys, `framework` for other string keys starting `au:`, for registrations whose resolver is not a `Resolver` (such as the framework's own `InstanceProvider`s; one whose `friendlyName` equals `String(key)` was made by `newInstanceForScope` and is classified by name like a `Resolver`) and for names in the checked-in Aurelia framework name list, and `app` otherwise. An `app` row whose key or `_state` equals the `_state` of a `framework` or `resource` row in the same container SHALL take that row's origin (minified framework classes).
+Each row's `origin` SHALL be `resource` for string keys starting `au:resource:` and for aliases to such keys, `framework` for other string keys starting `au:`, for registrations whose resolver is not a `Resolver` (such as the framework's own `InstanceProvider`s; one whose `friendlyName` equals `String(key)` was made by `newInstanceForScope` and is classified by name like a `Resolver`) and for names in the checked-in Aurelia framework name list, and `app` otherwise. An `app` row whose key or `_state` equals the `_state` (or the class of the instance in it) of a `framework` or `resource` row, or of an item resolver of such an `array` row, in the same container SHALL take that row's origin (minified framework classes such as attribute patterns). A key made by `DI.createInterface()` without a name (`friendlyName` "(anonymous)") SHALL be named after the class its resolver builds or holds and SHALL be `framework` unless that class has a readable name outside the framework name list.
 
 #### Scenario: Origins of fixture keys
 - **WHEN** a container holds `IEventAggregator`, `au:resource:custom-element:counter` and `AuthService`

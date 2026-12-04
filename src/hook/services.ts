@@ -56,6 +56,35 @@ function safeString(value: unknown): string {
   }
 }
 
+const ANONYMOUS = '(anonymous)';
+// Same rule as the Messaging tab: bundlers shorten class names to one or two characters
+const looksMinified = (name: string): boolean => name.length <= 2;
+
+interface KeyName {
+  name: string;
+  keyKind: ServiceKeyKind;
+  minified?: true;
+}
+
+// A minified resource class still carries its definition name in the static $au
+function className(type: any): Pick<KeyName, 'name' | 'minified'> | undefined {
+  const name = typeof type === 'function' ? type.name : undefined;
+  if (typeof name !== 'string' || !name) return undefined;
+  if (!looksMinified(name)) return { name };
+  const defined = type.$au?.name;
+  return typeof defined === 'string' && defined ? { name: defined } : { name, minified: true };
+}
+
+// The class a resolver builds or has built
+function resolvedClass(resolver: any): unknown {
+  const strategy = strategyOf(resolver);
+  const state = stateOf(resolver);
+  if (strategy === 0 && typeof state === 'object' && state !== null && state.constructor !== Object) return state.constructor;
+  return strategy === 1 || strategy === 2 ? state : undefined;
+}
+
+const aliasName = (named: KeyName): string => (named.minified ? `${named.name} (minified)` : named.name);
+
 // A key without a name of its own (a plain object, an anonymous class) is named after what its resolver holds
 function resolvedName(resolver: any): string | undefined {
   const strategy = strategyOf(resolver);
@@ -65,9 +94,10 @@ function resolvedName(resolver: any): string | undefined {
   return undefined;
 }
 
-export function keyName(key: any, resolver?: unknown): { name: string; keyKind: ServiceKeyKind } {
+export function keyName(key: any, resolver?: unknown): KeyName {
+  if (key?.friendlyName === ANONYMOUS) return { name: ANONYMOUS, ...className(resolvedClass(resolver)), keyKind: 'interface' };
   if (typeof key?.friendlyName === 'string') return { name: key.friendlyName, keyKind: 'interface' };
-  if (typeof key === 'function' && key.name) return { name: key.name, keyKind: 'class' };
+  if (typeof key === 'function' && key.name) return { ...className(key)!, keyKind: 'class' };
   if (typeof key === 'string') return { name: key, keyKind: 'string' };
   if (typeof key === 'symbol') return { name: key.description || String(key), keyKind: 'other' };
   const resolved = resolvedName(resolver);
@@ -108,18 +138,21 @@ function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'li
     case 'array':
       return { lifetime, instantiated: null, count: Array.isArray(stateOf(resolver)) ? (stateOf(resolver) as unknown[]).length : 0 };
     case 'alias':
-      return { lifetime, instantiated: null, aliasOf: keyName(stateOf(resolver)).name };
+      return { lifetime, instantiated: null, aliasOf: aliasName(keyName(stateOf(resolver))) };
     default:
       return { lifetime, instantiated: null };
   }
 }
 
-function originOf(key: unknown, name: string, resolver: any, row: Pick<ServiceRegistration, 'aliasOf'>): ServiceOrigin {
+function originOf(key: any, named: KeyName, resolver: any, row: Pick<ServiceRegistration, 'aliasOf'>): ServiceOrigin {
+  const name = named.name;
   if (typeof key === 'string' && key.startsWith(RESOURCE_PREFIX)) return 'resource';
   if (row.aliasOf?.startsWith(RESOURCE_PREFIX)) return 'resource';
   if (typeof key === 'string' && key.startsWith('au:')) return 'framework';
   // Registration.* always creates a Resolver; other resolver classes (InstanceProvider, ...) come from the framework
   if (!isResolver(resolver) && !isScopedInstance(key, resolver)) return 'framework';
+  // shortcut: Aurelia's own unnamed interfaces (IModuleLoader, ICacheService, ...) differ from an app's only by a readable class name; revisit if app rows show up as framework
+  if (key?.friendlyName === ANONYMOUS) return named.minified || name === ANONYMOUS || FRAMEWORK_NAMES.has(name) ? 'framework' : 'app';
   if (isV1Resolver(resolver)) return V1_FRAMEWORK_NAMES.has(name) ? 'framework' : isV1ResourceName(name) ? 'resource' : 'app';
   return FRAMEWORK_NAMES.has(name) ? 'framework' : 'app';
 }
@@ -132,8 +165,19 @@ const isReference = (value: unknown): value is object => (typeof value === 'obje
 // App bundlers minify framework class names: a class that a framework or resource row aliases, implements or shares an instance with takes its origin
 function inheritOrigins(described: DescribedRegistration[]): void {
   const origins = new Map<unknown, ServiceOrigin>();
+  const claim = (resolver: any, origin: ServiceOrigin) => {
+    const state = stateOf(resolver);
+    if (!isReference(state)) return;
+    origins.set(state, origin);
+    const type = resolvedClass(resolver);
+    if (type !== state && typeof type === 'function') origins.set(type, origin);
+  };
   for (const { row, resolver } of described) {
-    if (row.origin !== 'app' && isResolver(resolver) && isReference(stateOf(resolver))) origins.set(stateOf(resolver), row.origin);
+    if (row.origin === 'app' || !isResolver(resolver)) continue;
+    claim(resolver, row.origin);
+    // an array registration (IAttributePattern, IRenderer, ...) holds one resolver per item
+    const items = stateOf(resolver);
+    if (Array.isArray(items)) for (const item of items) if (isResolver(item)) claim(item, row.origin);
   }
   for (const { row, key, resolver } of described) {
     if (row.origin !== 'app') continue;
@@ -236,7 +280,7 @@ export function createServices(deps: ServicesDeps) {
         const copy = (copies.get(named.name) ?? 0) + 1;
         copies.set(named.name, copy);
         const name = copy > 1 ? `${named.name}#${copy}` : named.name;
-        described.push({ row: { name, keyKind: named.keyKind, ...life, origin: originOf(key, named.name, resolver, life) }, key, resolver });
+        described.push({ row: { name, keyKind: named.keyKind, ...life, origin: originOf(key, named, resolver, life), ...(named.minified && { minified: true as const }) }, key, resolver });
       }
       inheritOrigins(described);
       return described;

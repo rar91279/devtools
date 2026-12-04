@@ -562,6 +562,7 @@ export interface ServiceRegistration {
   name: string; keyKind: ServiceKeyKind;
   lifetime: ServiceLifetime; origin: ServiceOrigin; instantiated: boolean | null;
   aliasOf?: string; count?: number;
+  minified?: true;
 }
 export interface ContainerLookup { containerId: string; own: boolean }
 

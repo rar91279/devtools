@@ -163,6 +163,54 @@ describe('services: registration rows', () => {
     expect(origins).toMatchObject({ Cl: 'framework', Do: 'framework', AuthService: 'app' });
   });
 
+  it('names an unnamed interface after the class it resolves to and counts it as framework', () => {
+    class ModuleLoader {}
+    class pv {}
+    const c = container([
+      [iface('(anonymous)'), resolver(1, ModuleLoader)],
+      [iface('(anonymous)'), resolver(0, new pv())],
+      [iface('(anonymous)'), resolver(1, AuthService)],
+    ]);
+    const { services: s } = setup(() => [record(c)]);
+    const rows = (s.listRegistrations('root:0') as any[]).slice(1).map((r) => [r.name, r.origin, r.minified ?? false]);
+    expect(rows).toEqual([['ModuleLoader', 'framework', false], ['pv', 'framework', true], ['AuthService', 'app', false]]);
+  });
+
+  it('flags minified class names and prefers a resource definition name', () => {
+    class aa {}
+    class Wp {
+      static $au = { type: 'binding-behavior', name: 'debounce' };
+    }
+    class Bf {}
+    const c = container([
+      [aa, resolver(1, aa)],
+      ['au:resource:binding-behavior:debounce', resolver(5, Wp)],
+      [Wp, resolver(1, Wp)],
+      [iface('IExpressionParser'), resolver(5, Bf)],
+      [Bf, resolver(1, Bf)],
+    ]);
+    const { services: s } = setup(() => [record(c)]);
+    const rows = (s.listRegistrations('root:0') as any[]).slice(1).map((r) => [r.name, r.minified ?? false, r.aliasOf ?? '']);
+    expect(rows).toEqual([
+      ['aa', true, ''],
+      ['au:resource:binding-behavior:debounce', false, 'debounce'],
+      ['debounce', false, ''],
+      ['IExpressionParser', false, 'Bf (minified)'],
+      ['Bf', true, ''],
+    ]);
+  });
+
+  it('gives a class the origin of the framework array it is an item of', () => {
+    class tc {}
+    const c = container([
+      [iface('IAttributePattern'), resolver(4, [resolver(1, tc)])],
+      [tc, resolver(1, tc)],
+      [iface('IRenderer'), resolver(4, [resolver(0, new tc())])],
+    ]);
+    const { services: s } = setup(() => [record(c)]);
+    expect((s.listRegistrations('root:0') as any[]).find((r) => r.name === 'tc').origin).toBe('framework');
+  });
+
   it('treats non-Resolver registrations such as InstanceProvider as framework', () => {
     class Counter {}
     const c = container([[Counter, new InstanceProvider()], [HTMLElement, new InstanceProvider()]]);
