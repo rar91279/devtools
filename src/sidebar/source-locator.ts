@@ -1,0 +1,115 @@
+import { INDEX_MAP_ERROR, SourceMap, readDataUrl, sourceMappingUrl } from '../shared/source-map';
+import { nameMatches, sourcePath, type SourcePath } from '../shared/editor-link';
+
+export const NOT_FOUND = "Could not find this code in the page's scripts.";
+
+export interface ScriptSource {
+  url: string;
+  content(): Promise<string | null>;
+}
+
+export interface LocatorDeps {
+  scripts(): Promise<ScriptSource[]>;
+  fetchText(url: string): Promise<string | null>;
+}
+
+export interface GeneratedPosition {
+  url: string;
+  /** 0-based */
+  line: number;
+  /** 0-based */
+  column: number;
+}
+
+export type Located = { file: SourcePath; line: number; column: number } | { error: string };
+
+interface LoadedMap {
+  map: SourceMap;
+  base: string;
+}
+
+const NEEDLE_LENGTH = 400;
+const fileName = (url: string) => url.replace(/[?#].*$/, '').split('/').pop() || url;
+
+/** Finds page code in the inspected page's scripts and maps it to original sources; texts and maps are cached per page. */
+export class SourceLocator {
+  private readonly texts = new Map<string, Promise<string | null>>();
+  private readonly maps = new Map<string, Promise<LoadedMap | { error: string }>>();
+
+  constructor(private readonly deps: LocatorDeps) {}
+
+  clear(): void {
+    this.texts.clear();
+    this.maps.clear();
+  }
+
+  async findFunction(text: string): Promise<GeneratedPosition | null> {
+    const needle = text.slice(0, NEEDLE_LENGTH);
+    for (const script of await this.deps.scripts()) {
+      const content = await this.text(script.url, script);
+      const offset = content?.indexOf(needle) ?? -1;
+      if (!content || offset < 0) continue;
+      const before = content.slice(0, offset);
+      const line = before.split('\n').length - 1;
+      return { url: script.url, line, column: offset - (before.lastIndexOf('\n') + 1) };
+    }
+    return null;
+  }
+
+  async locate(url: string, line: number, column: number): Promise<Located> {
+    const loaded = await this.mapFor(url);
+    if ('error' in loaded) return loaded;
+    const position = loaded.map.originalPositionFor(line, column);
+    if (!position?.source) return { error: NOT_FOUND };
+    return { file: sourcePath(position.source, loaded.map.sourceRoot, loaded.base), line: position.line, column: position.column };
+  }
+
+  async byName(name: string): Promise<SourcePath[]> {
+    const found = new Map<string, SourcePath>();
+    for (const script of await this.deps.scripts()) {
+      const loaded = await this.mapFor(script.url, script);
+      if ('error' in loaded) continue;
+      for (const source of loaded.map.sources.filter((entry) => nameMatches(entry, name))) {
+        const path = sourcePath(source, loaded.map.sourceRoot, loaded.base);
+        found.set(JSON.stringify(path), path);
+      }
+    }
+    return [...found.values()];
+  }
+
+  private text(url: string, script?: ScriptSource): Promise<string | null> {
+    let text = this.texts.get(url);
+    if (!text) {
+      text = script ? script.content() : this.scriptByUrl(url);
+      this.texts.set(url, text);
+    }
+    return text;
+  }
+
+  private async scriptByUrl(url: string): Promise<string | null> {
+    const script = (await this.deps.scripts()).find((entry) => entry.url === url);
+    return (await script?.content()) ?? this.deps.fetchText(url);
+  }
+
+  private mapFor(url: string, script?: ScriptSource): Promise<LoadedMap | { error: string }> {
+    let map = this.maps.get(url);
+    if (!map) {
+      map = this.loadMap(url, script);
+      this.maps.set(url, map);
+    }
+    return map;
+  }
+
+  private async loadMap(url: string, script?: ScriptSource): Promise<LoadedMap | { error: string }> {
+    const reference = sourceMappingUrl((await this.text(url, script)) ?? '');
+    if (!reference) return { error: `No source map for ${fileName(url)}. Ship source maps to open the original file.` };
+    const inline = readDataUrl(reference);
+    const mapUrl = inline === null ? new URL(reference, url).href : url;
+    const raw = inline ?? (await this.deps.fetchText(mapUrl));
+    try {
+      return { map: new SourceMap(JSON.parse(raw ?? '')), base: mapUrl };
+    } catch (error) {
+      return { error: (error as Error).message === INDEX_MAP_ERROR ? INDEX_MAP_ERROR : `Could not load the source map for ${fileName(url)}.` };
+    }
+  }
+}

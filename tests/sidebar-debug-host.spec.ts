@@ -609,6 +609,116 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('open in editor', () => {
+    const B = 'http://app.test/assets/index.js';
+    const MAP = JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts', '../src/pages/user-card.ts'], mappings: 'AAAA;EAWE' });
+    const BUNDLE = 'var a=1;\n  class UserCard { x = 1 }\n//# sourceMappingURL=index.js.map';
+    const JETBRAINS = { root: 'C:\\dev\\app', preset: 'jetbrains', template: '' } as const;
+    const SITE = { kind: 'site', site: { url: B, line: 2, column: 3 } } as const;
+    const devtools = () => (global as any).chrome.devtools;
+    const mapFetches = () => fetchMock.mock.calls.filter(([url]) => url === `${B}.map`).length;
+    let fetchMock: ReturnType<typeof mock>;
+    let writeText: ReturnType<typeof mock>;
+    const realFetch = globalThis.fetch;
+    const realOpen = window.open;
+
+    beforeEach(() => {
+      devtools().inspectedWindow.getResources = mock((cb: (resources: unknown[]) => void) => cb([
+        { url: 'http://app.test/', type: 'document', getContent: mock() },
+        { url: B, type: 'script', getContent: mock((done: (content: string) => void) => done(BUNDLE)) },
+      ]));
+      fetchMock = mock(async (url: string) => new Response(url === `${B}.map` ? MAP : ''));
+      globalThis.fetch = fetchMock as any;
+      writeText = mock(async () => undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    });
+
+    afterEach(() => {
+      delete devtools().inspectedWindow.getResources;
+      globalThis.fetch = realFetch;
+      window.open = realOpen;
+    });
+
+    it('reads the class text by id, maps it and requests the JetBrains url', async () => {
+      ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
+      const result = await host.openInEditor({ kind: 'component', id: 'aui-4', componentName: 'user-card' }, JETBRAINS);
+      expect(result).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:12 in JetBrains IDEs' });
+      const code = String(devtools().inspectedWindow.eval.mock.calls[0][0]);
+      expect(code).toContain('getComponentType("aui-4")');
+      expect(code).not.toContain('inspect(');
+      expect(fetchMock).toHaveBeenCalledWith('http://localhost:63342/api/file/C:/dev/app/src/components/user-card.ts:12:3', { mode: 'no-cors' });
+    });
+
+    it('maps a stack site without asking the page', async () => {
+      expect((await host.openInEditor(SITE, JETBRAINS)).ok).toBe(true);
+      expect(devtools().inspectedWindow.eval).not.toHaveBeenCalled();
+    });
+
+    it('follows a site that the page returns for a messaging subscriber', async () => {
+      ChromeTest.setEvalToReturn([{ result: { site: { url: B, line: 2, column: 3 } } }]);
+      const result = await host.openInEditor({ kind: 'messaging', appIndex: 0, group: 'channels', name: 'counter:changed', index: 1 }, JETBRAINS);
+      expect(result.message).toBe('Opened src/components/user-card.ts:12 in JetBrains IDEs');
+      expect(String(devtools().inspectedWindow.eval.mock.calls[0][0])).toContain('getMessagingSource(0, "channels", "counter:changed", 1)');
+    });
+
+    it('falls back to the component name when the text is not in any script', async () => {
+      const built = { result: { text: 'class Built {}' } };
+      ChromeTest.setEvalToReturn([built, built, built]);
+      const several = await host.openInEditor({ kind: 'component', id: 'aui-1', componentName: 'user-card' }, JETBRAINS);
+      expect(several).toEqual({ ok: false, message: 'Several files match user-card: src/components/user-card.ts, src/pages/user-card.ts' });
+      const none = await host.openInEditor({ kind: 'component', id: 'aui-1', componentName: 'nav-bar' }, JETBRAINS);
+      expect(none).toEqual({ ok: false, message: "Could not find this code in the page's scripts." });
+      const nameless = await host.openInEditor({ kind: 'route', routeId: '//x' }, JETBRAINS);
+      expect(nameless).toEqual({ ok: false, message: "Could not find this code in the page's scripts." });
+    });
+
+    it('opens the single name match at line 1', async () => {
+      globalThis.fetch = mock(async () => new Response(JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts'], mappings: 'AAAA' }))) as any;
+      ChromeTest.setEvalToReturn([{ result: { text: 'class Built {}' } }]);
+      expect(await host.openInEditor({ kind: 'component', id: 'aui-1', componentName: 'user-card' }, JETBRAINS)).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:1 in JetBrains IDEs' });
+    });
+
+    it('never builds a url for a file outside the project root', async () => {
+      fetchMock = mock(async () => new Response(JSON.stringify({ version: 3, sources: ['webpack:///../../secret.txt'], mappings: 'AAAA;EAWE' })));
+      globalThis.fetch = fetchMock as any;
+      expect(await host.openInEditor(SITE, JETBRAINS)).toEqual({ ok: false, message: 'The source file is outside the project root.' });
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('63342'))).toBe(false);
+    });
+
+    it('passes page errors through', async () => {
+      ChromeTest.setEvalToReturn([{ result: { error: 'Component is not loaded yet' } }]);
+      expect(await host.openInEditor({ kind: 'route', routeId: '//reports' }, JETBRAINS)).toEqual({ ok: false, message: 'Component is not loaded yet' });
+    });
+
+    it('opens custom schemes with window.open and copies the path when that fails', async () => {
+      const vscode = { ...JETBRAINS, preset: 'vscode' } as const;
+      window.open = mock(() => ({}) as Window);
+      expect(await host.openInEditor(SITE, vscode)).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:12 in VS Code' });
+      expect(window.open).toHaveBeenCalledWith('vscode://file/C:/dev/app/src/components/user-card.ts:12:3', '_blank');
+      window.open = mock(() => null);
+      expect(await host.openInEditor(SITE, vscode)).toEqual({ ok: true, message: 'Copied src/components/user-card.ts:12. Open it in your editor.' });
+      expect(writeText).toHaveBeenCalledWith('C:/dev/app/src/components/user-card.ts:12:3');
+    });
+
+    it('copies the path when the editor url request fails', async () => {
+      globalThis.fetch = mock(async (url: string) => {
+        if (url.endsWith('.map')) return new Response(MAP);
+        throw new TypeError('Failed to fetch');
+      }) as any;
+      expect((await host.openInEditor(SITE, JETBRAINS)).message).toBe('Copied src/components/user-card.ts:12. Open it in your editor.');
+    });
+
+    it('drops cached scripts and maps on navigation', async () => {
+      host.attach(consumer);
+      await host.openInEditor(SITE, JETBRAINS);
+      await host.openInEditor({ kind: 'site', site: { url: B, line: 1, column: 1 } }, JETBRAINS);
+      expect(mapFetches()).toBe(1);
+      ChromeTest.triggerNavigated();
+      await host.openInEditor(SITE, JETBRAINS);
+      expect(mapFetches()).toBe(2);
+    });
+  });
+
   describe('enhanced info methods', () => {
     it('getLifecycleHooks calls hook method', async () => {
       ChromeTest.setEvalToReturn([{

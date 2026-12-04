@@ -59,6 +59,8 @@ import {
   SourceSite,
   ErrorEntry,
 } from '../shared/types';
+import { editorName, editorTemplate, editorUrl, projectFile, type EditorPrefs } from '../shared/editor-link';
+import { NOT_FOUND, SourceLocator, type Located, type ScriptSource } from './source-locator';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
@@ -68,6 +70,17 @@ export interface DebugHostConsumer {
   onPickerInterrupted?(): void;
   onInspectedPageNavigated?(): void;
   onPickerCancelled?(): void;
+}
+
+export type EditorTarget =
+  | { kind: 'component'; id: string; componentName?: string }
+  | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }
+  | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number }
+  | { kind: 'site'; site: SourceSite };
+
+export interface EditorOpenResult {
+  ok: boolean;
+  message: string;
 }
 
 export interface SearchResult {
@@ -130,6 +143,39 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
 const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function') return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
+// Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
+const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource', ...args: unknown[]) =>
+  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+
+const OUTSIDE_ROOT = 'The source file is outside the project root.';
+
+// The runtime Resource carries `type`; @types/chrome leaves it out
+type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
+
+function pageScripts(): Promise<ScriptSource[]> {
+  return new Promise((resolve) => {
+    const getResources = chrome?.devtools?.inspectedWindow?.getResources;
+    if (typeof getResources !== 'function') return resolve([]);
+    getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script').map((resource) => ({
+      url: resource.url,
+      content: () => new Promise<string | null>((done) => resource.getContent((content) => done(content ?? null))),
+    }))));
+  });
+}
+
+const fetchText = (url: string): Promise<string | null> => fetch(url).then((response) => (response.ok ? response.text() : null), () => null);
+
+// http(s) editor endpoints (JetBrains built-in server) answer opaque requests; other schemes go to the OS through window.open
+async function openEditorUrl(url: string): Promise<boolean> {
+  try {
+    if (/^https?:/i.test(url)) await fetch(url, { mode: 'no-cors' });
+    else if (!window.open(url, '_blank')) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // No extension API selects the Console; the DevTools key forwarder runs its Ctrl+` "Show Console" action, which opens the drawer
 function showConsoleDrawer(): void {
   const event = new KeyboardEvent('keydown', { key: '`', code: 'Backquote', ctrlKey: true, bubbles: true, cancelable: true });
@@ -160,6 +206,7 @@ export class SidebarDebugHost {
   private propertyPollMs = 500;
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
+  private readonly locator = new SourceLocator({ scripts: pageScripts, fetchText });
 
   attach(consumer: DebugHostConsumer) {
     this.consumer = consumer;
@@ -595,6 +642,7 @@ export class SidebarDebugHost {
   }
 
   private onNavigated(): void {
+    this.locator.clear();
     this.consumer?.onInspectedPageNavigated?.();
     if (!this.picking) return;
     this.endPicking();
@@ -1012,6 +1060,42 @@ export class SidebarDebugHost {
 
   openSourceSite(site: SourceSite): Promise<SourceNavResult> {
     return openSite(site);
+  }
+
+  async openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
+    const located = await this.locateForEditor(target);
+    if ('error' in located) return { ok: false, message: located.error };
+    const file = projectFile(prefs.root, located.file);
+    if (!file) return { ok: false, message: OUTSIDE_ROOT };
+    const label = `${file.relative}:${located.line}`;
+    if (await openEditorUrl(editorUrl(editorTemplate(prefs), file, located.line, located.column))) return { ok: true, message: `Opened ${label} in ${editorName(prefs)}` };
+    const copied = await navigator.clipboard?.writeText(`${file.absolute}:${located.line}:${located.column}`).then(() => true, () => false);
+    return copied ? { ok: true, message: `Copied ${label}. Open it in your editor.` } : { ok: false, message: `Could not open ${label}` };
+  }
+
+  private async locateForEditor(target: EditorTarget): Promise<Located> {
+    if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);
+    const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
+      : target.kind === 'route' ? sourceTextVia('getRouteSource', target.routeId, target.target)
+        : sourceTextVia('getMessagingSource', target.appIndex, target.group, target.name, target.index);
+    const page = await this.evalPage<{ text: string } | { site: SourceSite } | HookCallError | false>(code);
+    if (!page) return { error: NOT_FOUND };
+    if ('error' in page) return page;
+    if ('site' in page) return this.locator.locate(page.site.url, page.site.line - 1, page.site.column - 1);
+    const position = await this.locator.findFunction(page.text);
+    if (position) return this.locator.locate(position.url, position.line, position.column);
+    const name = target.kind === 'messaging' ? undefined : target.componentName;
+    const matches = name ? await this.locator.byName(name) : [];
+    if (matches.length === 1) return { file: matches[0], line: 1, column: 1 };
+    if (matches.length > 1) return { error: `Several files match ${name}: ${matches.slice(0, 3).map((match) => ('relative' in match ? match.relative : match.absolute)).join(', ')}` };
+    return { error: NOT_FOUND };
+  }
+
+  private evalPage<T>(code: string): Promise<T | HookCallError> {
+    return new Promise((resolve) => {
+      if (!chrome?.devtools?.inspectedWindow) return resolve({ error: 'DevTools not available' });
+      chrome.devtools.inspectedWindow.eval<T>(code, (result, exception) => resolve(exception && (exception.isException || exception.isError) ? { error: exceptionMessage(exception) } : result));
+    });
   }
 
   private navigate(code: string): Promise<SourceNavResult> {
