@@ -1,0 +1,140 @@
+import type { ProfileFrame, ProfileSpan } from './types';
+
+export interface RankedComponent {
+  componentId: string;
+  name: string;
+  self: number;
+  update: number;
+  updates: number;
+  total: number;
+}
+
+export interface FlameBar {
+  key: string;
+  x: number;
+  width: number;
+  depth: number;
+  label: string;
+  /** Absent on a merged "<n> small spans" bar. */
+  span?: ProfileSpan;
+  count?: number;
+}
+
+export const formatMs = (ms: number): string => ms.toFixed(1);
+
+// Keeps the SVG under about 2,000 nodes; the narrowest spans beyond it join the per-row "small spans" bar
+const MAX_BARS = 1900;
+
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+const overlaps = (child: ProfileSpan, parent: ProfileSpan): boolean => child !== parent && child.start < parent.end && child.end > parent.start;
+
+function childrenIndex(spans: ProfileSpan[]): Map<string, ProfileSpan[]> {
+  const index = new Map<string, ProfileSpan[]>();
+  for (const span of spans) {
+    if (span.parentId === null) continue;
+    const list = index.get(span.parentId);
+    if (list) list.push(span);
+    else index.set(span.parentId, [span]);
+  }
+  return index;
+}
+
+function selfFrom(span: ProfileSpan, index: Map<string, ProfileSpan[]>): number {
+  const intervals = (index.get(span.componentId) ?? [])
+    .filter((child) => overlaps(child, span))
+    .map((child) => [Math.max(child.start, span.start), Math.min(child.end, span.end)])
+    .sort((a, b) => a[0] - b[0]);
+  let covered = 0;
+  let from = 0;
+  let to = -Infinity;
+  for (const [start, end] of intervals) {
+    if (start > to) {
+      if (to > -Infinity) covered += to - from;
+      from = start;
+      to = end;
+    } else to = Math.max(to, end);
+  }
+  if (to > -Infinity) covered += to - from;
+  return Math.max(0, span.end - span.start - covered);
+}
+
+/** A span's duration minus the union of its direct children's intervals. */
+export const selfTime = (span: ProfileSpan, spans: ProfileSpan[]): number => selfFrom(span, childrenIndex(spans));
+
+export function rankFrame(frame: ProfileFrame): RankedComponent[] {
+  const index = childrenIndex(frame.spans);
+  const byId = new Map<string, RankedComponent>();
+  const entry = (componentId: string, name: string) => {
+    let item = byId.get(componentId);
+    if (!item) byId.set(componentId, (item = { componentId, name, self: 0, update: 0, updates: 0, total: 0 }));
+    return item;
+  };
+  for (const span of frame.spans) entry(span.componentId, span.name).self += selfFrom(span, index);
+  for (const update of frame.updates) {
+    const item = entry(update.componentId, update.name);
+    item.update += update.time;
+    item.updates += update.count;
+  }
+  for (const item of byId.values()) item.total = item.self + item.update;
+  return [...byId.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+
+export const spanLabel = (span: ProfileSpan): string => `${span.name} ${span.hook} ${formatMs(span.end - span.start)} ms`;
+
+export function layoutFlame(frame: ProfileFrame, width: number): FlameBar[] {
+  const spans = [...frame.spans].sort((a, b) => a.start - b.start || b.end - a.end);
+  if (!spans.length) return [];
+  const t0 = spans[0].start;
+  const t1 = Math.max(...spans.map((s) => s.end));
+  const scale = width / (t1 - t0 || 1);
+  const open = new Map<string, ProfileSpan[]>();
+  const children = new Map<ProfileSpan, ProfileSpan[]>();
+  const roots: ProfileSpan[] = [];
+  for (const span of spans) {
+    const parent = span.parentId === null ? undefined : open.get(span.parentId)?.find((p) => p.start <= span.start && p.end >= span.start);
+    if (parent) children.get(parent)!.push(span);
+    else roots.push(span);
+    children.set(span, []);
+    const same = open.get(span.componentId);
+    if (same) same.push(span);
+    else open.set(span.componentId, [span]);
+  }
+  const widthOf = (span: ProfileSpan) => (span.end - span.start) * scale;
+  const drawn = new Set(spans.filter((span) => widthOf(span) >= 1).sort((a, b) => widthOf(b) - widthOf(a)).slice(0, MAX_BARS));
+  const bars: FlameBar[] = [];
+  const small = new Map<number, { from: number; to: number; count: number }>();
+  const stack: Array<[ProfileSpan, number]> = roots.map((span) => [span, 0] as [ProfileSpan, number]).reverse();
+  while (stack.length) {
+    const [span, depth] = stack.pop()!;
+    const x = (span.start - t0) * scale;
+    const w = widthOf(span);
+    if (!drawn.has(span)) {
+      const merged = small.get(depth);
+      if (merged) {
+        merged.from = Math.min(merged.from, x);
+        merged.to = Math.max(merged.to, x + w);
+        merged.count++;
+      } else small.set(depth, { from: x, to: x + w, count: 1 });
+    } else bars.push({ key: `${span.componentId}-${span.hook}-${span.start}`, x, width: w, depth, label: spanLabel(span), span });
+    const kids = children.get(span)!;
+    for (let i = kids.length - 1; i >= 0; i--) stack.push([kids[i], depth + 1]);
+  }
+  for (const [depth, { from, to, count }] of [...small].sort((a, b) => a[0] - b[0])) {
+    bars.push({ key: `small-${depth}`, x: from, width: Math.max(1, to - from), depth, label: plural(count, 'small span'), count });
+  }
+  return bars;
+}
+
+export function longestFrame(frames: ProfileFrame[]): number {
+  let best = 0;
+  frames.forEach((frame, i) => {
+    if (frame.end - frame.start > frames[best].end - frames[best].start) best = i;
+  });
+  return best;
+}
+
+export function frameSummary(frame: ProfileFrame): string {
+  const components = new Set([...frame.spans.map((s) => s.componentId), ...frame.updates.map((u) => u.componentId)]);
+  return `Frame ${frame.index + 1}: ${formatMs(frame.end - frame.start)} ms, ${plural(components.size, 'component')}`;
+}

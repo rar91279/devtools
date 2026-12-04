@@ -1,0 +1,90 @@
+import { describe, it, expect } from 'bun:test';
+import { formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime } from '@/shared/profile';
+import type { ProfileFrame, ProfileSpan } from '@/shared/types';
+
+const span = (componentId: string, start: number, end: number, parentId: string | null = null, extra: Partial<ProfileSpan> = {}): ProfileSpan => ({
+  componentId,
+  name: componentId,
+  hook: 'activate',
+  start,
+  end,
+  parentId,
+  ...extra,
+});
+const frame = (spans: ProfileSpan[], updates: ProfileFrame['updates'] = [], index = 0): ProfileFrame => ({
+  index,
+  start: Math.min(...spans.map((s) => s.start), 0),
+  end: Math.max(...spans.map((s) => s.end), 0),
+  spans,
+  updates,
+});
+
+describe('selfTime', () => {
+  it('subtracts the union of direct children, clamped to the parent', () => {
+    const parent = span('app', 0, 10);
+    const spans = [parent, span('a', 1, 4, 'app'), span('b', 3, 6, 'app'), span('c', 8, 14, 'app'), span('d', 1, 2, 'a')];
+    expect(selfTime(parent, spans)).toBe(10 - 5 - 2);
+  });
+
+  it('never goes below zero', () => {
+    const parent = span('app', 0, 2);
+    expect(selfTime(parent, [parent, span('a', 0, 5, 'app')])).toBe(0);
+  });
+});
+
+describe('rankFrame', () => {
+  it('orders by self time plus update time', () => {
+    const f = frame([span('app-root', 0, 5), span('user-card', 0.5, 4.5, 'app-root')], [{ componentId: 'user-card', name: 'user-card', count: 3, time: 2 }]);
+    const ranked = rankFrame(f);
+    expect(ranked.map((r) => [r.name, r.total, r.updates])).toEqual([['user-card', 6, 3], ['app-root', 1, 0]]);
+  });
+
+  it('lists components that only updated', () => {
+    const f = frame([], [{ componentId: 'aui-2', name: 'counter', count: 2, time: 0.5 }]);
+    expect(rankFrame(f)).toEqual([{ componentId: 'aui-2', name: 'counter', self: 0, update: 0.5, updates: 2, total: 0.5 }]);
+  });
+});
+
+describe('layoutFlame', () => {
+  it('puts children one row below their parent in depth-first order', () => {
+    const f = frame([span('app', 0, 10), span('b', 6, 9, 'app'), span('a', 1, 5, 'app'), span('a1', 2, 3, 'a')]);
+    const bars = layoutFlame(f, 1000);
+    expect(bars.map((b) => [b.span?.componentId, b.depth])).toEqual([['app', 0], ['a', 1], ['a1', 2], ['b', 1]]);
+    expect(bars[0]).toMatchObject({ x: 0, width: 1000, label: 'app activate 10.0 ms' });
+    expect(bars[1]).toMatchObject({ x: 100, width: 400 });
+  });
+
+  it('treats a span whose parent has no span in the frame as a root', () => {
+    const bars = layoutFlame(frame([span('a', 0, 1, 'gone')]), 100);
+    expect(bars[0].depth).toBe(0);
+  });
+
+  it('merges spans narrower than 1 px into one bar per row', () => {
+    const spans = [span('app', 0, 1000)];
+    for (let i = 0; i < 50; i++) spans.push(span(`s${i}`, i * 2, i * 2 + 0.5, 'app'));
+    const bars = layoutFlame(frame(spans), 100);
+    expect(bars).toHaveLength(2);
+    expect(bars[1]).toMatchObject({ depth: 1, count: 50, label: '50 small spans' });
+    expect(bars[1].width).toBeGreaterThanOrEqual(1);
+  });
+
+  it('lays out 20,000 spans within the time bound and the SVG node budget', () => {
+    const spans = [span('app', 0, 1000)];
+    for (let i = 0; i < 19999; i++) spans.push(span(`c${i % 40}`, (i % 1000) * 0.9, (i % 1000) * 0.9 + 0.05 + (i % 7), 'app', { name: `item-${i % 40}` }));
+    const t = performance.now();
+    const bars = layoutFlame(frame(spans), 1200);
+    const ranked = rankFrame(frame(spans));
+    expect(performance.now() - t).toBeLessThan(500);
+    expect(bars.length).toBeLessThanOrEqual(2000);
+    expect(ranked.length).toBe(41);
+  });
+});
+
+describe('frame helpers', () => {
+  it('selects the longest frame and summarises it', () => {
+    const frames = [2, 9, 4].map((ms, index) => ({ index, start: index * 100, end: index * 100 + ms, spans: [span('a', index * 100, index * 100 + 1)], updates: [] }));
+    expect(longestFrame(frames)).toBe(1);
+    expect(frameSummary(frames[1])).toBe('Frame 2: 9.0 ms, 1 component');
+    expect(formatMs(0.04)).toBe('0.0');
+  });
+});
