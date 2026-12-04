@@ -21,6 +21,7 @@ import {
   LifecycleHooksSnapshot,
   RouteSnapshot,
   SlotSnapshot,
+  DefinitionInfo,
   TemplateBinding,
   TemplateControllerInfo,
   TemplateSnapshot,
@@ -48,8 +49,9 @@ export type SectionId =
   | 'route'
   | 'slots'
   | 'template'
+  | 'definition'
   | 'expression';
-export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'dependencies' | 'route' | 'slots' | 'template';
+export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'dependencies' | 'route' | 'slots' | 'template' | 'definition';
 
 export interface SnapshotRow {
   key: string;
@@ -80,10 +82,11 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   route: false,
   slots: false,
   template: false,
+  definition: false,
   expression: false,
 };
 
-const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'dependencies', 'route', 'slots', 'template'];
+const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'dependencies', 'route', 'slots', 'template', 'definition'];
 
 const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string) => Promise<unknown>> = {
   lifecycle: (host, key) => host.getLifecycleHooks(key),
@@ -93,7 +96,17 @@ const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string) => Pr
   route: (host, key) => host.getRouteInfo(key),
   slots: (host, key) => host.getSlotInfo(key),
   template: (host, key) => host.getTemplateSnapshot(key),
+  definition: (host, key) => host.getDefinition(key),
 };
+
+const MISSING = '–';
+const yesNo = (value: boolean | null): string => (value === null ? MISSING : value ? 'Yes' : 'No');
+
+export interface DefinitionRow {
+  label: string;
+  value: string;
+  title: string | null;
+}
 
 const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
   none: 'No dependencies.',
@@ -171,7 +184,7 @@ function restoreSections(): Record<SectionId, boolean> {
 }
 
 function emptyErrors(): Record<LoadedSection, string | null> {
-  return { lifecycle: null, computed: null, reactivity: null, dependencies: null, route: null, slots: null, template: null };
+  return { lifecycle: null, computed: null, reactivity: null, dependencies: null, route: null, slots: null, template: null, definition: null };
 }
 
 export const REACTIVITY_DEBOUNCE_MS = 150;
@@ -284,6 +297,7 @@ export class InspectorView {
   routeInfo: RouteSnapshot | null = null;
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
+  definition: DefinitionInfo | null = null;
   reactivity: ReactivitySnapshot | null = null;
   errors: ErrorEntry[] = [];
   isReactivityLoading = false;
@@ -446,6 +460,9 @@ export class InspectorView {
         break;
       case 'reactivity':
         this.reactivity = data as ReactivitySnapshot | null;
+        break;
+      case 'definition':
+        this.definition = data as DefinitionInfo | null;
         break;
     }
   }
@@ -611,6 +628,7 @@ export class InspectorView {
     this.routeInfo = null;
     this.slotInfo = null;
     this.templateSnapshot = null;
+    this.definition = null;
     this.expandedBindingIds = {};
     this.expandedControllerIds = {};
   }
@@ -813,6 +831,26 @@ export class InspectorView {
 
   get hasTemplateInfo(): boolean {
     return this.templateBindingsCount > 0 || this.templateControllersCount > 0;
+  }
+
+  get showDefinition(): boolean {
+    return !!this.definition || !!this.sectionErrors.definition;
+  }
+
+  get definitionRows(): DefinitionRow[] {
+    const d = this.definition;
+    if (!d) return [];
+    const row = (label: string, value: string, title: string | null = null): DefinitionRow => ({ label, value, title });
+    return [
+      row('Name', d.name || MISSING),
+      row('Aliases', d.aliases?.length ? d.aliases.join(', ') : MISSING),
+      row('Containerless', yesNo(d.containerless)),
+      row('Shadow DOM', d.shadow ?? MISSING),
+      row('Has slots', yesNo(d.hasSlots)),
+      row('Capture', yesNo(d.capture)),
+      row('Dependencies', d.dependencies ? String(d.dependencies.length) : MISSING, d.dependencies?.length ? d.dependencies.join(', ') : null),
+      row('Watches', d.watches === null ? MISSING : String(d.watches)),
+    ];
   }
 
   get showTemplate(): boolean {

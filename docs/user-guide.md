@@ -180,7 +180,7 @@ surfaces.
 **Filter** above the sections narrows the property rows by name
 (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom
 attributes and Computed. Section headers then show `n of m` and sections without
-a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots and
+a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots, Definition and
 Template are hidden too until the filter is empty; Evaluate stays.
 Only names are searched, not values inside collapsed objects. Ctrl/Cmd+F
 focuses the filter while focus is in the inspector (in the tree it still
@@ -202,6 +202,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). **Open in Services** jumps to the Services tab. |
 | Route | The current route and its parameters, for routed components. |
 | Slots | Each slot and whether content is projected into it. |
+| Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
 | Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. |
 

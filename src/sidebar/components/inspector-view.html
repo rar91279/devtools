@@ -367,6 +367,19 @@
         </div>
       </section>
 
+      <section if.bind="showDefinition" class="section extra">
+        <button type="button" class="section-header" data-section="definition" aria-expanded="${expandedSections.definition}" click.trigger="toggleSection('definition')">
+          <span class="disclosure ${expandedSections.definition ? 'open' : ''}"></span>
+          <span class="section-title">Definition</span>
+        </button>
+        <state-notice if.bind="sectionErrors.definition" state="error" retry-label="Definition" message.bind="sectionErrors.definition" retry.bind="() => retry('definition')"></state-notice>
+        <div if.bind="expandedSections.definition" class="section-body">
+          <div repeat.for="row of definitionRows" class="definition-row" title.bind="row.title">
+            <span class="property-name">${row.label}</span><span class="property-colon">:</span> <span class="definition-value">${row.value}</span>
+          </div>
+        </div>
+      </section>
+
       <section if.bind="showTemplate" class="section extra">
         <button type="button" class="section-header" data-section="template" aria-expanded="${expandedSections.template}" click.trigger="toggleSection('template')">
           <span class="disclosure ${expandedSections.template ? 'open' : ''}"></span>

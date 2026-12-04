@@ -1100,6 +1100,15 @@ inspector-view {
   margin-top: 4px;
 }
 
+.definition-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--row);
+  padding: 0 10px;
+  overflow-wrap: anywhere;
+}
+
 /* Slots */
 
 .slot-row {

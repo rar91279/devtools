@@ -24,6 +24,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getEnhancedDISnapshot: mock().mockResolvedValue(null),
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
+    getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
@@ -393,8 +394,49 @@ describe('InspectorView (rendered)', () => {
     await tearDown();
   });
 
+  describe('definition section', () => {
+    const definition = {
+      name: 'user-card', aliases: ['person-card', 'card'], containerless: false, shadow: 'open', hasSlots: true,
+      capture: false, dependencies: ['user-avatar', 'Helper'], watches: 0,
+    };
+    const rows = (root: Element) => [...root.querySelectorAll('.definition-row')].map((row) => (row as HTMLElement).textContent!.replace(/\s+/g, ' ').trim());
+
+    it('is collapsed by default and lists the public definition fields', async () => {
+      const host = stubDebugHost({ getDefinition: mock().mockResolvedValue(definition) });
+      const { appHost, vm, tearDown } = await render(host, ci('user-card'));
+      expect(host.getDefinition).toHaveBeenCalledWith('user-card');
+      const header = [...appHost.querySelectorAll('.section-header')].find((h) => h.querySelector('.section-title')?.textContent === 'Definition') as HTMLButtonElement;
+      expect(header.getAttribute('aria-expanded')).toBe('false');
+      header.click();
+      await tasksSettled();
+      expect(rows(appHost)).toEqual([
+        'Name: user-card',
+        'Aliases: person-card, card',
+        'Containerless: No',
+        'Shadow DOM: open',
+        'Has slots: Yes',
+        'Capture: No',
+        'Dependencies: 2',
+        'Watches: 0',
+      ]);
+      expect((appHost.querySelectorAll('.definition-row')[6] as HTMLElement).title).toBe('user-avatar, Helper');
+      vm.toggleSection('definition');
+      await tearDown();
+    });
+
+    it('shows – for fields an Aurelia 1 behavior does not have', async () => {
+      const host = stubDebugHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null }) });
+      const { appHost, vm, tearDown } = await render(host, ci('counter'));
+      vm.toggleSection('definition');
+      await tasksSettled();
+      expect(rows(appHost)).toEqual(['Name: counter', 'Aliases: –', 'Containerless: No', 'Shadow DOM: none', 'Has slots: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
+      vm.toggleSection('definition');
+      await tearDown();
+    });
+  });
+
   describe('errors section', () => {
-    const entry = (id: number, message: string, extra: Record<string, unknown> = {}) => ({
+    const entry =(id: number, message: string, extra: Record<string, unknown> = {}) => ({
       id, t: new Date(2026, 0, 1, 12, 0, id).getTime(), message, source: 'lifecycle', componentId: 'key', componentName: 'my-comp',
       site: { url: 'http://localhost/src/my-comp.ts', line: id, column: 1 }, ...extra,
     });

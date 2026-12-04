@@ -18,7 +18,7 @@ The extension SHALL render the component inspector as one custom element, `<insp
 - **THEN** both render the same section header labels in the same order
 
 ### Requirement: Inspector sections
-The inspector SHALL keep today's component sections (Bindables, Properties, Context, Controller, Custom attributes, Errors, Lifecycle, Computed, Reactivity, Dependencies, Route, Slots, Template, Evaluate) with their `aria-expanded` headers, counts, editing and expression evaluation, and SHALL render all key/value lists through `<property-list>`. The Reactivity section lists dependencies, not values, and renders through `<tree-view>` instead.
+The inspector SHALL keep today's component sections (Bindables, Properties, Context, Controller, Custom attributes, Errors, Lifecycle, Computed, Reactivity, Dependencies, Route, Slots, Definition, Template, Evaluate) with their `aria-expanded` headers, counts, editing and expression evaluation, and SHALL render all key/value lists through `<property-list>`. The Reactivity section lists dependencies, not values, and renders through `<tree-view>` instead.
 
 #### Scenario: Section toggle
 - **WHEN** the user focuses a section header in the inspector and presses Space
@@ -33,7 +33,7 @@ The inspector SHALL keep today's component sections (Bindables, Properties, Cont
 - **THEN** a section header with `data-section="reactivity"` and the text "Reactivity" exists inside `inspector-view`
 
 ### Requirement: Property filter
-The inspector SHALL show a filter field above its sections on both surfaces (placeholder "Filter", `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed; only names are matched, not nested values. Those section headers SHALL show `n of m`, sections without a match SHALL be hidden, and the non-property sections (Lifecycle, Reactivity, Dependencies, Route, Slots, Template) SHALL be hidden while the filter is non-empty; Evaluate stays. With no match at all the inspector SHALL show `No properties match "<text>".` and a "Clear filter" button. Escape in the field SHALL clear it. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
+The inspector SHALL show a filter field above its sections on both surfaces (placeholder "Filter", `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed; only names are matched, not nested values. Those section headers SHALL show `n of m`, sections without a match SHALL be hidden, and the non-property sections (Lifecycle, Reactivity, Dependencies, Route, Slots, Definition, Template) SHALL be hidden while the filter is non-empty; Evaluate stays. With no match at all the inspector SHALL show `No properties match "<text>".` and a "Clear filter" button. Escape in the field SHALL clear it. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
 
 #### Scenario: Filter by name
 - **WHEN** a component has bindables `value` and `label` and property `count`, and the user types `val`
@@ -64,6 +64,17 @@ Section expanded/collapsed state SHALL be stored under the existing `au-devtools
 #### Scenario: Expansion carries across surfaces
 - **WHEN** the user collapses Bindables in the panel and then opens `sidebar.html`
 - **THEN** Bindables is collapsed in the sidebar
+
+### Requirement: Definition section
+The inspector SHALL show a "Definition" section, collapsed by default, between Slots and Template, loaded through the hook's `getDefinition(id)`. It SHALL list, in order, Name, Aliases (comma-separated), Containerless (Yes/No), Shadow DOM (`open`, `closed` or `none`), Has slots (Yes/No), Capture (Yes/No), Dependencies (the count, with the resource names in the row's title) and Watches (the count), read only from public definition fields. For Aurelia 1 the hook SHALL read Name, Containerless and Shadow DOM from the behavior resource. A field that is missing or empty SHALL show "–". Custom attributes show "–" for the element-only fields.
+
+#### Scenario: Aurelia 2 element [e2e]
+- **WHEN** `shadow-card` is selected in the real DevTools panel and Definition is expanded
+- **THEN** it shows "Name: shadow-card", "Containerless: No" and "Shadow DOM: open"
+
+#### Scenario: Aurelia 1 element [e2e]
+- **WHEN** `plain-note` is selected on the Aurelia 1 fixture
+- **THEN** the rows read Name plain-note, Aliases –, Containerless Yes, Shadow DOM none, and – for Has slots, Capture, Dependencies and Watches
 
 ### Requirement: Compact header actions
 The inspector header SHALL always end with a labelled "More actions" (`⋯`) menu button holding every header action plus "Scroll into view". When the inspector is narrower than 260px (sidebar) or the panel is narrower than 400px, the separate header action buttons SHALL be hidden, leaving only that menu.

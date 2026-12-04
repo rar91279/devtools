@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'bun:test';
+import { definitionInfo } from '@/hook/definition';
+
+describe('definitionInfo', () => {
+  it('reads the public fields of an Aurelia 2 element definition', () => {
+    class UserAvatar {}
+    (UserAvatar as any).$au = { type: 'custom-element', name: 'user-avatar' };
+    const controller = {
+      vmKind: 'customElement',
+      definition: {
+        name: 'user-card',
+        aliases: ['person-card'],
+        containerless: false,
+        shadowOptions: { mode: 'closed' },
+        hasSlots: true,
+        capture: () => true,
+        dependencies: [UserAvatar, class Helper {}],
+        watches: [{}, {}],
+      },
+    };
+    expect(definitionInfo(controller)).toEqual({
+      name: 'user-card',
+      aliases: ['person-card'],
+      containerless: false,
+      shadow: 'closed',
+      hasSlots: true,
+      capture: true,
+      dependencies: ['user-avatar', 'Helper'],
+      watches: 2,
+    });
+  });
+
+  it('reports no shadow root as none and leaves element-only fields out for attributes', () => {
+    expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'plain-note', aliases: [], containerless: true, shadowOptions: null, hasSlots: false, capture: false, dependencies: [], watches: [] } }))
+      .toMatchObject({ containerless: true, shadow: 'none', capture: false, dependencies: [], watches: 0 });
+    expect(definitionInfo({ vmKind: 'customAttribute', definition: { name: 'highlight', aliases: ['hl'], dependencies: [], watches: [] } })).toEqual({
+      name: 'highlight',
+      aliases: ['hl'],
+      containerless: null,
+      shadow: null,
+      hasSlots: null,
+      capture: null,
+      dependencies: [],
+      watches: 0,
+    });
+  });
+
+  it('reads name, containerless and shadow DOM from an Aurelia 1 behavior', () => {
+    expect(definitionInfo({ behavior: { elementName: 'counter', containerless: false, usesShadowDOM: true, shadowDOMOptions: { mode: 'open' } } })).toEqual({
+      name: 'counter',
+      aliases: null,
+      containerless: false,
+      shadow: 'open',
+      hasSlots: null,
+      capture: null,
+      dependencies: null,
+      watches: null,
+    });
+    expect(definitionInfo({ behavior: { elementName: 'plain-note', containerless: true, usesShadowDOM: false } })).toMatchObject({ containerless: true, shadow: 'none' });
+    expect(definitionInfo({ behavior: { attributeName: 'highlight' } })).toMatchObject({ name: 'highlight', containerless: null, shadow: null });
+  });
+
+  it('returns null without a definition', () => {
+    expect(definitionInfo(null)).toBeNull();
+    expect(definitionInfo({})).toBeNull();
+  });
+});

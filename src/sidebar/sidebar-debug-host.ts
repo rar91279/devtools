@@ -22,6 +22,7 @@ import {
   PropertySnapshot,
   RouteSnapshot,
   SlotSnapshot,
+  DefinitionInfo,
   ReactivitySnapshot,
   TemplateSnapshot,
   WatchOptions,
@@ -1047,6 +1048,10 @@ export class SidebarDebugHost {
 
   getRouteInfo(componentKey: string): Promise<RouteSnapshot | HookCallError | null> {
     return this.evalHook('getRouteInfo', componentKey);
+  }
+
+  getDefinition(componentKey: string): Promise<DefinitionInfo | HookCallError | null> {
+    return this.evalHook('getDefinition', componentKey);
   }
 
   getSlotInfo(componentKey: string): Promise<SlotSnapshot | HookCallError | null> {

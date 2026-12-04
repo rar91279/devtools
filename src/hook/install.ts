@@ -13,6 +13,7 @@ import { trapFirstController } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
+import { definitionInfo } from './definition';
 import * as router from './router';
 import { createServices } from './services';
 import { createStoreInspector, timelineBufferSize } from './store';
@@ -864,6 +865,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const controller = findControllerByKey(componentKey);
       return extractRouteInfo(controller);
     },
+
+    getDefinition: (componentKey) => definitionInfo(findControllerByKey(componentKey)),
 
     getSlotInfo: (componentKey) => {
       const controller = findControllerByKey(componentKey);

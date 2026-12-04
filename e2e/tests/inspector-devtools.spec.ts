@@ -76,6 +76,33 @@ test.describe('Components inspector in real DevTools', () => {
     });
   }
 
+  const DEFINITION_ROWS = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
+  async function definition(panel: Cdp, name: string) {
+    await select(panel, name);
+    await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="definition"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+    await expect.poll(() => panel.eval<string[]>(DEFINITION_ROWS)).toHaveLength(8);
+    return panel.eval<string[]>(DEFINITION_ROWS);
+  }
+
+  test('Definition lists the public definition fields on Aurelia 2', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('shadow-card')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    expect(await definition(panel, 'shadow-card')).toEqual(expect.arrayContaining(['Name: shadow-card', 'Containerless: No', 'Shadow DOM: open']));
+    expect(await definition(panel, 'plain-note')).toEqual(expect.arrayContaining(['Containerless: Yes', 'Shadow DOM: none', 'Capture: No']));
+    panel.close();
+  });
+
+  test('Definition shows – for fields an Aurelia 1 behavior does not have', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4175/');
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Has slots: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
+    panel.close();
+  });
+
   test('Open in Sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');

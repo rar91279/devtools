@@ -313,6 +313,18 @@ export interface SlotInfo {
   nodeCount: number;
 }
 
+/** null: the field does not exist for this kind or Aurelia version */
+export interface DefinitionInfo {
+  name: string;
+  aliases: string[] | null;
+  containerless: boolean | null;
+  shadow: 'open' | 'closed' | 'none' | null;
+  hasSlots: boolean | null;
+  capture: boolean | null;
+  dependencies: string[] | null;
+  watches: number | null;
+}
+
 export interface SlotSnapshot {
   slots: SlotInfo[];
   hasDefaultSlot: boolean;

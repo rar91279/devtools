@@ -58,7 +58,7 @@ The sections below the header appear when the component has data for them.
 Each can be collapsed, and the open or closed state is shared by both surfaces.
 
 *Filter* above the sections narrows the property rows by name (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed.
-Section headers then show `n of m` and sections without a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots and Template are hidden too until the filter is empty; Evaluate stays.
+Section headers then show `n of m` and sections without a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots, Definition and Template are hidden too until the filter is empty; Evaluate stays.
 Only names are searched, not values inside collapsed objects.
 kbd:[Ctrl+F] or kbd:[Cmd+F] focuses the filter while focus is in the inspector (in the tree it still focuses *Find component*), kbd:[Esc] clears it, and it resets when you select another component.
 When nothing matches, `No properties match "foo".` and a *Clear filter* button appear.
@@ -104,6 +104,9 @@ Shown only when there are errors.
 
 |Slots
 |Each slot and whether content is projected into it.
+
+|Definition
+|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–".
 
 |Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
