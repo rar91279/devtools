@@ -134,7 +134,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('inspector: bindables, properties, polling, inline edit and the v1 unavailable states', async () => {
+  test('inspector: bindables, properties, live pushes, inline edit and the v1 unavailable states', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await selectRow(panel, 'counter');
@@ -142,8 +142,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await expect.poll(() => propertyValue(panel, I, 'label')).toBe('"Main Counter"');
     expect(await propertyValue(panel, I, 'value')).toBe('0');
-    const text = await inspectorText(panel, I);
-    expect(text).toContain('Live updates unavailable; refreshing every 500ms.');
+    // The observers aurelia-binding created are watched, so the inspector does not fall back to the 500 ms poll
+    await expect.poll(() => panel.eval<boolean>(`document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.debugHost.propertyWatchInterval === null`)).toBe(true);
+    expect(await inspectorText(panel, I)).not.toContain('Live updates unavailable');
 
     await app.locator('counter button.increment').first().click();
     await expect.poll(() => propertyValue(panel, I, 'value'), { timeout: 1500 }).toBe('1');
@@ -154,8 +155,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('counter .counter-value').first()).toHaveText('7');
     await expect.poll(() => propertyValue(panel, I, 'value'), { timeout: 1500 }).toBe('7');
 
-    expect(await panel.eval<string>(`${propertyRow(I, 'value')}.querySelector('.watch-toggle').getAttribute('title')`)).toBe('Not available for Aurelia 1');
-    expect(await panel.eval<string>(`${propertyRow(I, 'value')}.querySelector('.watch-toggle').getAttribute('aria-disabled')`)).toBe('true');
+    expect(await panel.eval<string | null>(`${propertyRow(I, 'value')}.querySelector('.watch-toggle').getAttribute('aria-disabled')`)).not.toBe('true');
     await expand(panel, I, 'Dependencies');
     await expect.poll(() => sectionText(panel, I, 'Dependencies')).toContain('EventAggregator');
     await expand(panel, I, 'Reactivity');
@@ -238,7 +238,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Timeline records only Navigation; Router, Services, Store and Messaging say not supported; Flash is disabled', async () => {
+  test('Timeline records Event bus and Navigation; Store says not supported; Flash is disabled', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -246,9 +246,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Timeline');
     const chips = await panel.eval<Array<[string, string | null, string | null]>>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => [c.textContent.trim(), c.getAttribute('aria-disabled'), c.getAttribute('title')])`);
-    for (const name of ['Events', 'Event bus', 'Lifecycle']) expect(chips).toContainEqual([name, 'true', 'Not supported in Aurelia 1']);
-    expect(chips.find((c) => c[0] === 'Navigation')![1]).not.toBe('true');
-    expect(await visiblePanelText(panel, 'panel-timeline')).toContain('Aurelia 1: only Navigation is recorded.');
+    for (const name of ['Events', 'Lifecycle']) expect(chips).toContainEqual([name, 'true', 'Not supported in Aurelia 1']);
+    for (const name of ['Event bus', 'Navigation']) expect(chips.find((c) => c[0] === name)![1]).not.toBe('true');
+    expect(await visiblePanelText(panel, 'panel-timeline')).toContain('Aurelia 1: only Event bus and Navigation are recorded.');
 
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
@@ -259,21 +259,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(async () => (await options()).join('\n'), { timeout: 5000 }).toContain('pushState');
     await app.goBack();
     await expect.poll(async () => (await options()).join('\n'), { timeout: 5000 }).toContain('popstate');
-    expect((await options()).every((o) => /pushState|replaceState|popstate|page load \//.test(o))).toBe(true);
+    expect((await options()).join('\n')).toContain('counter:changed');
+    expect((await options()).every((o) => /pushState|replaceState|popstate|page load \/|counter:changed|router:navigation:/.test(o))).toBe(true);
     expect((await options()).filter((o) => o.includes('page load'))).toHaveLength(1);
 
-    await showTab(panel, 'Router');
-    await expect.poll(() => visiblePanelText(panel, 'panel-router')).toContain('Not supported in this version');
-    expect(await visiblePanelText(panel, 'panel-router')).toContain('Navigation is still recorded in Timeline > Navigation.');
-    await showTab(panel, 'Services');
-    await expect.poll(() => visiblePanelText(panel, 'panel-services')).toContain('Not supported in this version');
-    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-services [role=tree]')`)).toBe(false);
     await showTab(panel, 'Store');
     await expect.poll(() => visiblePanelText(panel, 'panel-store')).toContain('Not supported in this version');
     expect(await visiblePanelText(panel, 'panel-store')).not.toContain('No store found');
-    await app.locator('counter button.increment').first().click();
-    await showTab(panel, 'Messaging');
-    await expect.poll(() => visiblePanelText(panel, 'panel-messaging')).toContain('Not supported in this version');
 
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     const flash = `[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.includes('Flash components on update'))`;
@@ -289,6 +281,54 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Router lists the v1 routes with the redirect, navigates and records History', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Router');
+    const route = (label: string) => `[...document.querySelectorAll('#panel-router [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(label + ',')}))`;
+    await expect.poll(() => panel.eval<string>(`${route('old-users')}?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toContain('redirects to users/1');
+    for (const path of ['about', 'users/:id', 'reports']) expect(await panel.eval<boolean>(`!!${route(path)}`)).toBe(true);
+
+    await panel.eval(`(() => { const input = document.querySelector('#panel-router input[aria-label^="Navigate"]') ?? document.querySelector('#panel-router .navigate-input'); input.value = '/about'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
+    await expect(app).toHaveURL(/\/about$/);
+    await expect.poll(() => panel.eval<string | null>(`${route('about')}?.getAttribute('aria-describedby') ?? null`), { timeout: 10000 }).not.toBeNull();
+    await showTab(panel, 'History');
+    const history = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toEqual(expect.arrayContaining([expect.stringMatching(/start .*about/), expect.stringMatching(/end .*about/)]));
+    panel.close();
+  });
+
+  test('Services shows the v1 registrations with lifetimes and the di-modes container', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Services');
+    const rows = `[...document.querySelectorAll('#panel-services [role="listbox"] [role="option"]')].map((o) => o.getAttribute('aria-label'))`;
+    await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toEqual(expect.arrayContaining([
+      expect.stringMatching(/^AuthService, singleton/),
+      expect.stringMatching(/^ApiClient, transient/),
+      expect.stringMatching(/^ISettings, alias → IAppConfig/),
+      expect.stringMatching(/^IGreeter, array \(2\)/),
+    ]));
+    expect(await visiblePanelText(panel, 'panel-services')).toContain('di-modes');
+    panel.close();
+  });
+
+  test('Messaging logs a counter publish with the named v1 subscriber', async () => {
+    const app = await openV1(context);
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('message-log')).toBeVisible();
+    const panel = await openPanel(port);
+    await showTab(panel, 'Messaging');
+    await expect.poll(() => visiblePanelText(panel, 'panel-messaging')).not.toContain('Not supported in this version');
+    await app.locator('counter button.increment').first().click();
+    const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${message}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .messaging-delivered-row')?.textContent ?? ''`)).toContain('onCounterChanged');
+    panel.close();
+  });
+
   test('Elements pane: the counter host, the highlighted div and a repeated user-card', async () => {
     await openV1(context);
     const devtools = await inspectInElements(port, 'counter');
@@ -297,7 +337,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${I} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('counter');
     await expect.poll(() => propertyValue(sidebar, I, 'label')).toBe('"Main Counter"');
     expect(await propertyValue(sidebar, I, 'value')).toBe('0');
-    expect(await inspectorText(sidebar, I)).toContain('Live updates unavailable; refreshing every 500ms.');
+    expect(await inspectorText(sidebar, I)).not.toContain('Live updates unavailable');
     await expand(sidebar, I, 'Custom attributes');
     await expect.poll(() => sectionText(sidebar, I, 'Custom attributes')).toContain('highlight');
     expect(await sectionText(sidebar, I, 'Custom attributes')).toContain('color');
@@ -332,21 +372,20 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 1 });
   }
 
-  test('Performance track: the Aurelia 1 note, and a route change gives Router measures only', async () => {
+  test('Performance track: the Aurelia 1 note, and a publish and a route change give Messages and Router measures only', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await turnTrackOn(panel, app);
     await observeMeasures(app);
 
     await app.locator('counter button.increment').first().click();
-    await app.waitForTimeout(300);
-    expect(await measures(app)).toEqual([]);
+    await expect.poll(() => measures(app)).toEqual([{ name: 'counter:changed', track: 'Messages' }]);
     await app.locator('a.nav-about').click();
     await expect(app).toHaveURL(/\/about$/);
     await expect.poll(async () => (await measures(app)).map((e) => e.track)).toContain('Router');
     await app.locator('counter button.increment').first().click();
     await app.waitForTimeout(300);
-    expect(new Set((await measures(app)).map((e) => e.track))).toEqual(new Set(['Router']));
+    expect(new Set((await measures(app)).map((e) => e.track))).toEqual(new Set(['Router', 'Messages']));
     expect((await measures(app)).map((e) => e.name)).toContain('/about');
     panel.close();
   });

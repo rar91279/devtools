@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { getExtensionPopup, getTabPopup, injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
-import type { ComponentNode, ComponentTreeSnapshot } from '../../src/shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, MessagingSnapshot, RouterSnapshot, ServiceRegistration } from '../../src/shared/types';
 
 // Hook-level checks against the Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4)
 
@@ -85,25 +85,45 @@ test.describe('Aurelia 1 hook', () => {
     expect(await page.evaluate((cid) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(cid)?.tagName, id)).toBe('COUNTER');
   });
 
-  test('Router, Messaging and update highlighting report unsupported', async ({ context }) => {
+  test('Router, Services and Messaging read the v1 app; update highlighting reports unsupported', async ({ context }) => {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await openV1(page);
-    expect(await hook(page, 'getRouterSnapshot')).toMatchObject({ status: 'unsupported' });
+    const snapshot = (await hook(page, 'getRouterSnapshot')) as RouterSnapshot;
+    expect(snapshot).toMatchObject({ status: 'ok', version: 1, current: { path: '' } });
+    expect(snapshot.tree!.children.map((n) => [n.path, n.active, n.config.redirectTo ?? null])).toEqual([
+      ['', true, null], ['home', false, null], ['about', false, null], ['users/:id', false, null], ['reports', false, null], ['old-users', false, 'users/1'],
+    ]);
+
+    const rows = (await hook(page, 'listRegistrations', 'root:0')) as ServiceRegistration[];
+    const life = (name: string) => rows.find((r) => r.name === name);
+    expect(life('AuthService')).toMatchObject({ lifetime: 'singleton', origin: 'app' });
+    expect(life('ApiClient')).toMatchObject({ lifetime: 'transient', origin: 'app' });
+    expect(life('IAppConfig')).toMatchObject({ lifetime: 'instance', origin: 'app' });
+    expect(life('IClock')).toMatchObject({ lifetime: 'callback', origin: 'app' });
+    expect(life('ISettings')).toMatchObject({ lifetime: 'alias', aliasOf: 'IAppConfig' });
+    expect(life('IGreeter')).toMatchObject({ lifetime: 'array', count: 2 });
+    expect(life('EventAggregator')).toMatchObject({ origin: 'framework' });
+    expect(((await hook(page, 'listContainers')) as Array<{ label: string }>).map((c) => c.label)).toEqual(expect.arrayContaining(['Root container', 'di-modes']));
+
     await page.locator('a.nav-about').click();
     await page.locator('counter button.increment').first().click();
     await expect(page.locator('message-log')).toContainText('counter:changed 1');
-    expect(await hook(page, 'getMessagingSnapshot')).toEqual({ error: 'unsupported' });
+    const app = ((await hook(page, 'getMessagingSnapshot')) as MessagingSnapshot).apps[0];
+    expect(app.version).toBe(1);
+    expect(app.channels).toContainEqual(expect.objectContaining({ name: 'counter:changed', count: 1, framework: false }));
+    expect(app.types).toContainEqual({ name: 'CounterChanged', count: 1 });
+    expect(await hook(page, 'getMessagingListeners', 0, 'channel', 'counter:changed')).toMatchObject({ rows: [{ label: 'onCounterChanged' }] });
     expect(await hook(page, 'enableUpdateHighlight', true)).toEqual({ enabled: false, status: 'unsupported' });
     expect(errors).toEqual([]);
   });
 
-  test('the timeline keeps only Navigation and records pushState and popstate', async ({ context }) => {
+  test('the timeline keeps Event bus and Navigation and records publishes, pushState and popstate', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);
     const config = (await hook(page, 'configureTimeline', { recording: true, layers: ['events', 'event-bus', 'lifecycle', 'navigation'], bufferSize: 500 })) as { layers: string[] };
-    expect(config.layers).toEqual(['navigation']);
+    expect(config.layers).toEqual(['event-bus', 'navigation']);
     const rows = async () => ((await hook(page, 'getTimeline')) as { rows: Array<{ layer: string; title: string }> }).rows;
 
     await page.locator('counter button.increment').first().click();
@@ -113,6 +133,7 @@ test.describe('Aurelia 1 hook', () => {
     await page.goBack();
     await expect(page).toHaveURL(V1_URL);
     await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('popstate');
-    expect(new Set((await rows()).map((r) => r.layer))).toEqual(new Set(['navigation']));
+    expect(new Set((await rows()).map((r) => r.layer))).toEqual(new Set(['navigation', 'event-bus']));
+    expect((await rows()).map((r) => r.title)).toContain('counter:changed');
   });
 });

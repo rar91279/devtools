@@ -35,11 +35,12 @@ test.describe('Main-world pre-hook', () => {
 
   test('sources use no au-started selectors and no private DI names', () => {
     const src = path.join(__dirname, '..', '..', 'src');
-    const read = (dir: string) => fs.readdirSync(path.join(src, dir), { recursive: true, withFileTypes: true })
-      .filter((e) => e.isFile()).map((e) => fs.readFileSync(path.join(e.parentPath, e.name), 'utf8')).join('\n');
+    // aurelia-dependency-injection (Aurelia 1) ships _resolvers unmangled, so only the v1 module may read it
+    const read = (dir: string, skip: string[] = []) => fs.readdirSync(path.join(src, dir), { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile() && !skip.includes(e.name)).map((e) => fs.readFileSync(path.join(e.parentPath, e.name), 'utf8')).join('\n');
 
-    expect(['detector', 'contentscript', 'devtools'].map(read).join('\n')).not.toContain('[au-started]');
-    expect(read('hook')).not.toMatch(/_resolvers?\b/);
+    expect(['detector', 'contentscript', 'devtools'].map((dir) => read(dir)).join('\n')).not.toContain('[au-started]');
+    expect(read('hook', ['v1.ts'])).not.toMatch(/_resolvers?\b/);
   });
 
   test('hook global records the fixture app without DevTools', async ({ context }) => {
