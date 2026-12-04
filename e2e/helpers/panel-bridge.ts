@@ -39,12 +39,17 @@ const BRIDGED = [
   'startProfiling',
   'stopProfiling',
   'getProfilingStatus',
+  'getPlugins',
+  'getPluginPanels',
+  'getPluginSections',
+  'runPluginAction',
 ];
 
 export interface BridgeOptions {
   url?: string;
   width?: number;
   tab?: string;
+  version?: number;
 }
 
 /**
@@ -55,7 +60,7 @@ export interface BridgeOptions {
 export async function openBridgedPanel(context: BrowserContext, extensionId: string, options: BridgeOptions = {}) {
   const app = await context.newPage();
   await app.goto(options.url ?? '/');
-  await waitForAureliaDetection(app);
+  await waitForAureliaDetection(app, options.version);
   await injectHook(app);
 
   const panel = await context.newPage();
@@ -86,6 +91,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
       selectComponentByKey: async () => undefined,
     });
     vm.detectionState = 'detected';
+    return vm.refreshPluginsTab();
   }, BRIDGED);
   await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
   if (options.tab) {

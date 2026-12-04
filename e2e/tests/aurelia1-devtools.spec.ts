@@ -365,6 +365,33 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Plugins tab appears for a plugin registered through the page API', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    const lastTab = `[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`;
+    expect(await panel.eval<string>(lastTab)).toBe('Messaging');
+    await app.evaluate(() => {
+      const cart = { items: 1 };
+      window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
+        detail: {
+          id: 'v1-cart', label: 'V1 Cart', api: 2,
+          panel: () => ({ sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items }] }], actions: [{ id: 'add', label: 'Add item' }] }),
+          onAction: () => cart.items++,
+        },
+      }));
+    });
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('V1 Cart');
+    expect(await propertyValue(panel, '#panel-plugins', 'Items')).toBe('1');
+    await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
+    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('2');
+    await app.evaluate(() => window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-unregister', { detail: { id: 'v1-cart' } })));
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar [role=tab][aria-selected=true]').textContent.trim()`)).toBe('Components');
+    panel.close();
+  });
+
   test('Messaging logs a counter publish with the named v1 subscriber', async () => {
     const app = await openV1(context);
     await app.locator('a.nav-about').click();
