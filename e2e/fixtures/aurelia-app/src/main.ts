@@ -18,6 +18,7 @@ import { ApiClient, AuthService, DiModeRegistrations, IAppConfig, RequestId, Sco
 import { IStore } from '@aurelia/state';
 import { StoreConfiguration, StoreWithCartConfiguration } from './store';
 import { AuditHooks } from './audit-hooks';
+import { ProbeLocaleValueConverter } from './pages/home-page';
 
 const params = new URLSearchParams(location.search);
 
@@ -32,7 +33,7 @@ const delayStart = Number(params.get('delayStart') ?? 0);
 
 function start() {
   const au = new Aurelia().register(
-    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, Highlight, ServiceScope, StaticBadge, DiModes, BrokenWidget,
+    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, Highlight, ServiceScope, StaticBadge, DiModes, BrokenWidget, ProbeLocaleValueConverter,
     Registration.singleton(AuthService, AuthService),
     Registration.transient(ApiClient, ApiClient),
     Registration.instance(IAppConfig, { apiUrl: '/api' }),

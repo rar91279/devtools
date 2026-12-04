@@ -12,8 +12,6 @@ export class ProbeLocaleValueConverter {
 }
 
 export class HomePage {
-  static dependencies = [ProbeLocaleValueConverter];
-
   heading = 'Home';
   msg = 'signalled';
 
