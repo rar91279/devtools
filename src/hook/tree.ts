@@ -1,4 +1,5 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
+import { componentName } from './v1';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
 type Controller = any;
@@ -123,6 +124,50 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string)
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+// aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose)
+const v1Views = (c: Controller): any[] => [c.view, ...(c.container?.viewSlot?.children ?? [])].filter((view) => Array.isArray(view?.controllers));
+
+// A containerless element is replaced by a comment anchor, which its element container keeps
+export const isV1Containerless = (c: Controller): boolean => !!c.behavior?.elementName && c.container?.element?.nodeType === 8;
+
+function* walkV1(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>): Generator<WalkedController> {
+  if (!controller?.behavior || seen.has(controller)) return;
+  seen.add(controller);
+  const lifts = !!controller.behavior.liftsContent;
+  if (!lifts) yield { controller, parent, appIndex };
+  const owner = lifts ? parent : controller;
+  for (const view of v1Views(controller)) {
+    const children = view.controller && view.controller !== controller ? [view.controller] : view.controllers;
+    for (const child of children) yield* walkV1(child, owner, appIndex, seen);
+  }
+}
+
+// Template controllers stay hidden, as in the v1 DOM scan; null when no root is a v1 controller
+export function buildV1Tree(roots: Controller[], getId: (c: Controller) => string): ComponentTreeSnapshot | null {
+  const live = roots.filter((root) => root?.behavior);
+  if (!live.length) return null;
+  const nodes = new Map<Controller, ComponentNode>();
+  const apps: ComponentNode[] = [];
+  const seen = new Set<Controller>();
+  live.forEach((root, appIndex) => {
+    for (const { controller, parent } of walkV1(root, null, appIndex, seen)) {
+      const behavior = controller.behavior;
+      const node: ComponentNode = {
+        componentId: getId(controller),
+        name: componentName(controller),
+        kind: behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element',
+        containerless: isV1Containerless(controller),
+        inShadowRoot: false,
+        appIndex,
+        children: [],
+      };
+      nodes.set(controller, node);
+      (parent ? nodes.get(parent)!.children : apps).push(node);
+    }
+  });
+  return { version: 1, apps, generatedAt: Date.now() };
 }
 
 export function adaptV1Tree(roots: AureliaComponentTreeNode[], fallbackId: (node: AureliaComponentTreeNode) => string): ComponentTreeSnapshot {

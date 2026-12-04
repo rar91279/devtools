@@ -819,8 +819,8 @@ Aurelia 1 apps are detected and inspected, with these limits:
 
 | Feature | Aurelia 1 |
 | --- | --- |
-| Component tree | Built from a DOM scan, with the app root (for example the `app` component on `<body>`) as the top row. Containerless components are not listed, and shadow-DOM components are not marked. |
-| Highlight, picker, Reveal in Elements | Custom elements with a host element only. |
+| Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Containerless components are listed and marked `containerless`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan. |
+| Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
 | Open in Sources | Not available. |
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |

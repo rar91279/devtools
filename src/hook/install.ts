@@ -3,7 +3,7 @@
 // anything outside the page environment.
 import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance } from './di';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, collectTree, createTreeObserver, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline } from './timeline';
 import { bindingAst, bindingTarget, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
@@ -383,8 +383,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         const records = getAppRecords(window, pre);
         if (!records.some((record) => record.version === 2) && records.length) {
-          // shortcut: v1 nodes without an instanceId get a fresh id per snapshot; stamp v1 infos if v1 selection by id is needed
-          return adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
+          const roots = records.map((record) => record.aurelia?.root);
+          records.forEach((record, i) => record.host && roots[i]?.behavior && overlay.v1Id(record.host, roots[i]));
+          return buildV1Tree(roots, getInstanceId) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
         }
         return buildTree(v2Roots(), getInstanceId);
       } catch (e) {

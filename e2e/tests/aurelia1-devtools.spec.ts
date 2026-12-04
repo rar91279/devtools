@@ -94,7 +94,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await context.close();
   });
 
-  test('panel shell and Components tree: v1 label, rows without badges, search, route swap and reload', async () => {
+  test('panel shell and Components tree: v1 label, containerless badge only on plain-note, search, route swap and reload', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -103,10 +103,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<string>(`document.querySelector('panel-app').innerText`)).toContain('Aurelia 1');
     expect(await panel.eval<boolean>(`!!document.querySelector('panel-app [role=alert]')`)).toBe(false);
     const names = await panel.eval<string[]>(VISIBLE_ROWS);
-    expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'highlight']));
-    expect(names).not.toContain('plain-note');
+    expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'highlight', 'plain-note']));
     const labels = await panel.eval<string[]>(`[...document.querySelectorAll('[role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
-    expect(labels.filter((l) => /containerless|shadow|template controller/.test(l))).toEqual([]);
+    expect(labels.filter((l) => /shadow|template controller/.test(l))).toEqual([]);
+    expect(labels.filter((l) => /containerless/.test(l))).toEqual([expect.stringContaining('plain-note')]);
+    expect(await panel.eval<string[]>(`[...${ROW('plain-note')}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`)).toEqual(['containerless']);
     expect(await panel.eval<string>(`${ROW('highlight')}.getAttribute('aria-label')`)).toContain('attribute');
 
     await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = 'counter'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
@@ -211,7 +212,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('hover outlines the host, the picker selects counter, containerless gets no overlay', async () => {
+  test('hover outlines the host or the containerless content, selecting plain-note inspects it, the picker selects counter', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     const overlay = app.locator('au-devtools-overlay');
@@ -223,6 +224,16 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const host = await app.locator('counter').first().evaluate((el) => el.getBoundingClientRect().toJSON());
     for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(outline[key] - host[key])).toBeLessThanOrEqual(1);
     await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+
+    const noteRow = await panel.eval<{ x: number; y: number }>(`(() => { ${ROW('plain-note')}.scrollIntoView({ block: 'center' }); const r = ${ROW('plain-note')}.querySelector('.node-name').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: noteRow.x, y: noteRow.y });
+    await expect(overlay).toHaveAttribute('data-component', 'plain-note');
+    const noteOutline = (await overlay.boundingBox())!;
+    const noteText = (await app.locator('.plain-note').boundingBox())!;
+    for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(noteOutline[key] - noteText[key])).toBeLessThanOrEqual(1);
+    await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+    await selectRow(panel, 'plain-note');
+    await expect.poll(() => inspectorText(panel, PANEL_INSPECTOR)).toContain('Containerless note');
 
     await selectRow(panel, 'user-card');
     await panel.eval(`(document.querySelector('button[aria-keyshortcuts="Alt+P"]').click(), true)`);

@@ -39,7 +39,7 @@ test.describe('Aurelia 1 hook', () => {
     await expect(popup.locator('p')).toContainText('Aurelia panel', { timeout: 1000 });
   });
 
-  test('the tree lists host-element components without v2-only badges and skips containerless ones', async ({ context }) => {
+  test('the tree walks the view controllers: containerless plain-note gets the badge, template controllers stay hidden', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);
     const snapshot = (await hook(page, 'getComponentTreeV2')) as ComponentTreeSnapshot;
@@ -48,9 +48,9 @@ test.describe('Aurelia 1 hook', () => {
     const names = nodes.map((n) => n.name);
     expect(names).toEqual(expect.arrayContaining(['router-view', 'counter', 'user-card', 'nav-bar', 'highlight']));
     expect(nodes.find((n) => n.name === 'highlight')!.kind).toBe('custom-attribute');
-    expect(names).not.toContain('plain-note');
     expect(names).not.toContain('message-log');
-    expect(nodes.some((n) => n.containerless || n.inShadowRoot || n.kind === 'template-controller')).toBe(false);
+    expect(nodes.filter((n) => n.containerless).map((n) => n.name)).toEqual(['plain-note']);
+    expect(nodes.some((n) => n.inShadowRoot || n.kind === 'template-controller')).toBe(false);
 
     await page.locator('a.nav-about').click();
     await expect(page.locator('message-log')).toBeVisible();
@@ -63,6 +63,24 @@ test.describe('Aurelia 1 hook', () => {
     await openV1(page);
     const snapshot = (await hook(page, 'getComponentTreeV2')) as ComponentTreeSnapshot;
     expect(snapshot.apps.map((n) => n.name)).toEqual(['app']);
+  });
+
+  test('highlight spans the containerless plain-note content and Reveal lands on its first element', async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    const id = await idOf(page, 'plain-note');
+    expect(await hook(page, 'highlight', { componentId: id })).toBe(true);
+    const overlay = page.locator('au-devtools-overlay');
+    await expect(overlay).toHaveAttribute('data-component', 'plain-note');
+    const box = (await overlay.boundingBox())!;
+    expect(box.height).toBeGreaterThan(0);
+    expect(await page.evaluate((cid) => {
+      const host = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(cid);
+      return host?.nodeType === 1 && host.closest('section.extras') !== null;
+    }, id)).toBe(true);
+    await hook(page, 'selectConsoleReference', id);
+    expect(await page.evaluate(() => (window as any).$au0?.text)).toBe('Containerless note');
+    expect(await idOf(page, 'plain-note')).toBe(id);
   });
 
   test('tree ids stay stable across snapshots', async ({ context }) => {

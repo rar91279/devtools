@@ -99,8 +99,20 @@ While streaming is on, the hook SHALL emit a `tree-changed` `HookEvent` with pay
 - **WHEN** `buildTree` runs on a synthetic tree of 1,000 fake controllers
 - **THEN** it completes in under 200 ms and the JSON payload is under 1 MB
 
-### Requirement: Aurelia v1 keeps the DOM-scan tree
-For Aurelia v1 apps, `getComponentTreeV2()` SHALL return a `ComponentTreeSnapshot` with `version: 1` adapted from the existing DOM-scan tree, with `containerless` and `inShadowRoot` set to `false`.
+### Requirement: Aurelia v1 tree walks the view controllers
+For Aurelia v1 apps, `getComponentTreeV2()` SHALL return a `version: 1` snapshot built by walking aurelia-templating controllers from each `aurelia.root`: each controller's own view and the views in its element container's ViewSlot. Template controllers SHALL NOT be rows. A custom element on a comment anchor SHALL be `containerless`. Ids SHALL be `getInstanceId(controller)`. With no v1 root the DOM-scan adapter SHALL be used.
+
+#### Scenario: v1 controller walk
+- **WHEN** `buildV1Tree` gets a fake root whose view holds a containerless element, a `repeat` with a `user-card` view, a custom attribute and a `router-view` whose slot holds a routed page view
+- **THEN** the snapshot lists `plain-note` (containerless), `user-card`, the attribute and `router-view` under the root, the routed page under `router-view`, and no `repeat` row
+
+#### Scenario: v1 fixture containerless row
+- **WHEN** the Aurelia 1 fixture is open in real DevTools
+- **THEN** the Components tree lists `plain-note` with the `containerless` badge, hovering its row outlines its rendered content, and selecting it fills the inspector
+
+#### Scenario: v1 fallback to the DOM scan
+- **WHEN** no app root is a v1 controller
+- **THEN** `getComponentTreeV2()` adapts the DOM-scan tree
 
 #### Scenario: v1 adapter
 - **WHEN** the existing v1 tree fake (as used by current unit tests) is passed through the adapter

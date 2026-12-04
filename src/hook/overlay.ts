@@ -1,5 +1,6 @@
 import type { HighlightRequest, PickedPayload } from '../shared/types';
-import { viewsOf } from './tree';
+import { isV1Containerless, viewsOf } from './tree';
+import { componentName } from './v1';
 
 // Public Aurelia controller members only (capabilities §1): host, nodes, location, definition, vmKind, viewModel
 type Controller = any;
@@ -44,9 +45,10 @@ const isElement = (node: unknown): node is Element => !!node && (node as Node).n
 const isAttribute = (c: Controller) => c.vmKind === 'customAttribute' && !c.definition?.isTemplateController;
 const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || c.vmKind === 'customElement');
 
-// [first, last] rendered nodes for hostless controllers: own nodes, else the template controller's views
+// [first, last] rendered nodes for hostless controllers: own nodes (v1: own view), else the template controller's views
 function nodeBounds(c: Controller): [Node, Node] | null {
   if (c.nodes?.firstChild) return [c.nodes.firstChild, c.nodes.lastChild];
+  if (c.behavior && c.view?.firstChild) return [c.view.firstChild, c.view.lastChild];
   const views = viewsOf(c).filter((view) => view.nodes?.firstChild);
   if (views.length) return [views[0].nodes.firstChild, views[views.length - 1].nodes.lastChild];
   return null;
@@ -81,32 +83,40 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
   let listening = false;
   let picked: string | null = null;
 
-  function v1Id(el: Element): string {
-    const controller = (el as any).au.controller;
+  function v1Id(el: Element, controller: Controller = (el as any).au.controller): string {
     v1Hosts.set(controller, el);
     return getInstanceId(controller);
   }
 
+  // aurelia-templating keeps the element (a comment anchor when containerless) on the element container
+  function v1Element(c: Controller): Element | null {
+    const el = v1Hosts.get(c) ?? c.container?.element;
+    return isElement(el) ? el : null;
+  }
+
   function hostOf(c: Controller): Node | null {
-    if (v1Hosts.has(c)) return v1Hosts.get(c)!;
+    const v1 = v1Element(c);
+    if (v1) return v1;
     if (hasElementHost(c)) return c.host;
     const bounds = nodeBounds(c);
     for (let node: Node | null = bounds?.[0] ?? null; node; node = node.nextSibling) {
       if (isElement(node)) return node;
       if (node === bounds![1]) break;
     }
-    return c.location ?? c.host ?? null;
+    return c.location ?? c.host ?? c.container?.element ?? null;
   }
 
   function rectOf(c: Controller): DOMRect | null {
-    if (v1Hosts.has(c)) return v1Hosts.get(c)!.getBoundingClientRect();
-    return controllerRect(c);
+    return v1Element(c)?.getBoundingClientRect() ?? controllerRect(c);
   }
 
   function targetOf(c: Controller): Target | null {
     const rect = rectOf(c);
     if (!rect) return null;
-    if (v1Hosts.has(c)) return { rect, name: c.behavior?.elementName ?? v1Hosts.get(c)!.tagName.toLowerCase(), containerless: false };
+    if (c.behavior) {
+      const name = componentName(c) || (v1Element(c)?.tagName.toLowerCase() ?? '');
+      return { rect, name: c.behavior.attributeName && !c.behavior.elementName ? `${name} (attr)` : name, containerless: isV1Containerless(c) };
+    }
     const name = String(c.definition?.name ?? '');
     return { rect, name: isAttribute(c) ? `${name} (attr)` : name, containerless: !!c.definition?.containerless };
   }

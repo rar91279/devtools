@@ -21,7 +21,7 @@
 
     <section class="extras card">
       <h2>Tree Shapes</h2>
-      <p class="hint"><code>plain-note</code> is containerless: it has no host element, so the tree does not list it and hovering gives no overlay. <code>toggled-panel</code> sits under an <code>if</code>: <b>Toggle Panel</b> removes it. <code>service-scope</code> gets its own <code>ScopedCounter</code> through <code>NewInstance.of</code>. <code>static-badge</code> has no bindings. The box carries the <code>highlight</code> custom attribute.</p>
+      <p class="hint"><code>plain-note</code> is containerless: it has no host element, so its tree row carries the <code>containerless</code> badge and hovering the row outlines its text. <code>toggled-panel</code> sits under an <code>if</code>: <b>Toggle Panel</b> removes it. <code>service-scope</code> gets its own <code>ScopedCounter</code> through <code>NewInstance.of</code>. <code>static-badge</code> has no bindings. The box carries the <code>highlight</code> custom attribute.</p>
       <plain-note></plain-note>
       <toggled-panel if.bind="showPanel"></toggled-panel>
       <service-scope></service-scope>

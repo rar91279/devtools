@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { walkControllers, buildTree, collectTree, adaptV1Tree, viewsOf } from '@/hook/tree';
+import { walkControllers, buildTree, collectTree, adaptV1Tree, buildV1Tree, viewsOf } from '@/hook/tree';
 import type { ComponentNode, ComponentTreeSnapshot } from '@/shared/types';
 
 type Fake = Record<string, any>;
@@ -266,5 +266,53 @@ describe('v1 tree adapter', () => {
         ],
       },
     ]);
+  });
+});
+
+describe('v1 controller walk', () => {
+  beforeEach(() => {
+    ids = new WeakMap();
+    next = 0;
+  });
+
+  const view = (controllers: Fake[], controller: Fake | null = null): Fake => ({ controllers, controller, firstChild: null, lastChild: null });
+  function v1(behavior: Fake, opts: Fake = {}): Fake {
+    const c: Fake = { behavior: { properties: [], ...behavior }, viewModel: {}, container: opts.container ?? {}, view: null };
+    if (opts.children) c.view = view(opts.children, opts.dynamic ? c : null);
+    return c;
+  }
+  const el = (name: string, opts: Fake = {}) => v1({ elementName: name }, opts);
+
+  it('walks own views, template controller slots and routed views into a version 1 snapshot', () => {
+    const note = el('plain-note', { container: { element: document.createComment('anchor') }, children: [] });
+    const card = el('user-card', { container: { element: document.createElement('user-card') }, children: [] });
+    const repeat = v1({ attributeName: 'repeat', liftsContent: true }, { container: { viewSlot: { children: [view([card])] } } });
+    const highlight = v1({ attributeName: 'highlight' }, { container: { element: document.createComment('anchor') } });
+    const page = el('home-page', { dynamic: true, children: [] });
+    const routerView = el('router-view', { container: { viewSlot: { children: [page.view] } } });
+    const root = el('app', { dynamic: true, children: [note, repeat, highlight, routerView] });
+
+    const tree = buildV1Tree([root], getId)!;
+
+    expect(tree.version).toBe(1);
+    const row = (componentId: string, name: string, extra: Fake = {}, children: ComponentNode[] = []): ComponentNode => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children, ...extra }) as ComponentNode;
+    expect(tree.apps).toEqual([
+      row('aui-1', 'app', {}, [
+        row('aui-2', 'plain-note', { containerless: true }),
+        row('aui-3', 'user-card'),
+        row('aui-4', 'highlight', { kind: 'custom-attribute' }),
+        row('aui-5', 'router-view', {}, [row('aui-6', 'home-page')]),
+      ]),
+    ]);
+  });
+
+  it('keeps ids stable across walks', () => {
+    const root = el('app', { dynamic: true, children: [el('counter', { children: [] })] });
+    const first = buildV1Tree([root], getId)!;
+    expect(buildV1Tree([root], getId)).toMatchObject({ apps: first.apps });
+  });
+
+  it('returns null when no root is a v1 controller, so the DOM scan takes over', () => {
+    expect(buildV1Tree([{}, null], getId)).toBeNull();
   });
 });

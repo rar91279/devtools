@@ -198,6 +198,34 @@ describe('hook overlay', () => {
       expect(overlay.getComponentType(id)).toBeNull();
     });
 
+    it('spans the view of a v1 containerless element, tags it, and reveals its first element', () => {
+      const anchor = document.createComment('anchor');
+      const text = document.createTextNode('x');
+      const p = document.createElement('p');
+      document.body.append(text, p, anchor);
+      const c = { behavior: { elementName: 'plain-note' }, instruction: {}, container: { element: anchor }, viewModel: {}, view: { firstChild: text, lastChild: p, controllers: [] } };
+      const setStart = spyOn(Range.prototype, 'setStartBefore');
+      const setEnd = spyOn(Range.prototype, 'setEndAfter');
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(setStart).toHaveBeenCalledWith(text);
+      expect(setEnd).toHaveBeenCalledWith(p);
+      expect(box()).toEqual(['10px', '20px', '30px', '40px']);
+      expect(label()).toContain('plain-note');
+      expect(label()).toContain('containerless');
+      expect(overlay.getComponentHost(getInstanceId(c))).toBe(p);
+    });
+
+    it('outlines the element a v1 controller was created on, labelling attributes (attr)', () => {
+      const el = document.createElement('div');
+      document.body.appendChild(el);
+      stubRect(el, rect(1, 2, 3, 4));
+      const c = { behavior: { attributeName: 'highlight' }, instruction: {}, container: { element: el }, viewModel: {}, view: null };
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(box()).toEqual(['1px', '2px', '3px', '4px']);
+      expect(label()).toContain('highlight (attr)');
+      expect(overlay.getComponentHost(getInstanceId(c))).toBe(el);
+    });
+
     it('resolves a v1 tree row id before any pick', () => {
       const app = document.createElement('div');
       (app as any).aurelia = { root: {} };

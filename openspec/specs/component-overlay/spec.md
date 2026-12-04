@@ -148,7 +148,15 @@ The hook SHALL expose `getComponentType(id)` returning `controller.definition.Ty
 - **THEN** it returns `null` and does not throw
 
 ### Requirement: Aurelia 1 custom elements
-For Aurelia 1 the hook SHALL support highlight, picking and host lookup only for custom elements with a host element `el`. The id SHALL be `getInstanceId(el.au.controller)`, the same id the v1 tree reports, and `el` SHALL be registered as its host when the tree reads it, before any pick. The overlay rect and `getComponentHost(id)` use `el`; the picker walks up to the first element with `el.au.controller`. Other v1 kinds are not supported (ARCH §7); `getComponentType` returns `null` for v1.
+For Aurelia 1 the hook SHALL support highlight and host lookup for every v1 tree row, by the id `getInstanceId(controller)` the v1 tree reports. The host SHALL be `controller.container.element` (for the root, the app host registered when the tree reads it). A containerless element SHALL use a Range over its view's nodes, and `getComponentHost` SHALL return the first element in it. The picker walks up to the first element with `el.au.controller`. `getComponentType` returns `null` for v1.
+
+#### Scenario: v1 containerless range
+- **WHEN** a unit test highlights a fake v1 controller whose container element is a comment anchor and whose view spans a text node and a `<p>`
+- **THEN** the Range starts before the text node and ends after the `<p>`, the label reads `plain-note` and `containerless`, and `getComponentHost` returns the `<p>`
+
+#### Scenario: v1 custom attribute
+- **WHEN** a unit test highlights a fake v1 attribute controller whose container element is a `<div>`
+- **THEN** the overlay uses the `<div>` rect, the label reads `highlight (attr)` and `getComponentHost` returns the `<div>`
 
 #### Scenario: v1 rect and host
 - **WHEN** a unit test registers a happy-dom element with a fake `el.au.controller`, gets its id, stubs `el.getBoundingClientRect` to 5/6/70/80 and calls `highlight({ componentId })` and `getComponentHost(componentId)`
