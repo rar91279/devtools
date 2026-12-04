@@ -82,7 +82,7 @@ services-tab {
 }
 
 .services-lifetime {
-  flex: 0 1 14ch;
+  flex: 0 1 19ch;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
