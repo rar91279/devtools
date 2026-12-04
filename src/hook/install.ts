@@ -165,6 +165,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   const treeObserver = createTreeObserver({
     getRoots: v2Roots,
+    getV1Roots: () => {
+      if (!isV1Page()) return null;
+      const records = getAppRecords(window, pre).filter((record) => record.aurelia?.root && record.host);
+      return { roots: records.map((record) => record.aurelia.root), hosts: records.map((record) => record.host!) };
+    },
     getId: getInstanceId,
     emit: (kind, payload) => {
       payload?.removed?.forEach((id) => propertyWatch.dropComponent(id));
@@ -254,7 +259,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     pageLoadSent = true;
     stream.emit('navigation', router.pageLoadNavigation(load), load.t);
   };
-  for (const type of ['au-started', 'aurelia-composed']) document.addEventListener(type, sendPageLoad, true);
+  for (const type of ['au-started', 'aurelia-composed']) {
+    document.addEventListener(type, sendPageLoad, true);
+    document.addEventListener(type, treeObserver.refresh, true);
+  }
   const applyPerformanceTrack = () => {
     timeline.onTreeChanged();
     if (track.on) stores.attachAll();

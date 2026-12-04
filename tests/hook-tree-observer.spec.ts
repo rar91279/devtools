@@ -134,3 +134,64 @@ describe('tree observer', () => {
     expect(live(shadow)).toHaveLength(0);
   });
 });
+
+describe('tree observer on Aurelia 1', () => {
+  const v1 = (name: string, views: Fake[] = []): Fake => ({ behavior: { elementName: name }, view: { controllers: [] }, container: { viewSlot: { children: views } } });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    observers.length = 0;
+    ids = new WeakMap();
+    next = 0;
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('emits tree-changed when a router-view swaps its page', () => {
+    const host = document.createElement('body-host');
+    const home = v1('home-page');
+    const routerView = v1('router-view', [{ controllers: [home] }]);
+    const app = v1('app');
+    app.view.controllers.push(routerView);
+    const emit = mock();
+    const observer = createTreeObserver({
+      getRoots: () => [],
+      getV1Roots: () => ({ roots: [app], hosts: [host] }),
+      getId,
+      emit,
+      setTimeout: (fn, ms) => setTimeout(fn, ms),
+      clearTimeout: (h) => clearTimeout(h),
+      MutationObserver: FakeObserver as unknown as typeof MutationObserver,
+    });
+    observer.setActive(true);
+    const about = v1('about-page');
+    routerView.container.viewSlot.children = [{ controllers: [about] }];
+    fire(host);
+    jest.advanceTimersByTime(150);
+    expect(emit).toHaveBeenCalledWith('tree-changed', { added: [getId(about)], removed: [getId(home)] });
+  });
+
+  it("starts observing an app that composes after activation once refresh() is called", () => {
+    const host = document.createElement("body-host");
+    const app = v1("app");
+    let ready = false;
+    const emit = mock();
+    const observer = createTreeObserver({
+      getRoots: () => [],
+      getV1Roots: () => (ready ? { roots: [app], hosts: [host] } : null),
+      getId,
+      emit,
+      setTimeout: (fn, ms) => setTimeout(fn, ms),
+      clearTimeout: (h) => clearTimeout(h),
+      MutationObserver: FakeObserver as unknown as typeof MutationObserver,
+    });
+    observer.setActive(true);
+    ready = true;
+    observer.refresh();
+    jest.advanceTimersByTime(150);
+    expect(emit).toHaveBeenCalledWith("tree-changed", { added: [getId(app)], removed: [] });
+    expect(live(host)).toHaveLength(1);
+  });
+});

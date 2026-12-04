@@ -194,6 +194,7 @@ export function diffIds(prev: string[], next: string[]): TreeChangedPayload {
 
 export interface TreeObserverOptions {
   getRoots: () => Controller[];
+  getV1Roots?: () => { roots: Controller[]; hosts: Node[] } | null;
   getId: (c: Controller) => string;
   emit: (kind: 'tree-changed', payload: TreeChangedPayload) => void;
   setTimeout: (fn: () => void, ms: number) => unknown;
@@ -204,7 +205,7 @@ export interface TreeObserverOptions {
 const DEBOUNCE = 100;
 
 // One MutationObserver per app host and shadow root, attached only while active; mutations are debounced and diffed by id
-export function createTreeObserver({ getRoots, getId, emit, setTimeout, clearTimeout, MutationObserver: Observer = globalThis.MutationObserver }: TreeObserverOptions) {
+export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeout, clearTimeout, MutationObserver: Observer = globalThis.MutationObserver }: TreeObserverOptions) {
   const observed = new Map<Node, MutationObserver>();
   let lastIds: string[] = [];
   let timer: unknown = null;
@@ -230,8 +231,18 @@ export function createTreeObserver({ getRoots, getId, emit, setTimeout, clearTim
     }
   };
 
+  const collectV1 = ({ roots, hosts }: { roots: Controller[]; hosts: Node[] }) => {
+    sync(hosts);
+    const ids: string[] = [];
+    const add = (node: ComponentNode) => { ids.push(node.componentId); node.children.forEach(add); };
+    buildV1Tree(roots, getId)?.apps.forEach(add);
+    return ids;
+  };
+
   const collect = () => {
     const roots = getRoots();
+    const v1 = roots.length ? null : getV1Roots?.();
+    if (v1) return collectV1(v1);
     const { ids, shadowRoots } = collectTree(roots, getId);
     sync([...roots.map((root) => root?.host).filter(Boolean), ...shadowRoots]);
     return ids;
@@ -251,6 +262,8 @@ export function createTreeObserver({ getRoots, getId, emit, setTimeout, clearTim
   }
 
   return {
+    // An app that composes after activation has no observed host yet
+    refresh: onMutation,
     setActive(on: boolean) {
       if (on === active) return;
       active = on;

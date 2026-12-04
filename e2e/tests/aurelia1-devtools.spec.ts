@@ -117,8 +117,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await app.locator('a.nav-about').click();
     await expect(app.locator('message-log')).toBeVisible();
-    await panel.eval(`(document.querySelector('button[aria-label="Refresh component tree"]')?.click(), true)`);
     await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS), { timeout: 10000 }).toEqual(expect.arrayContaining(['counter', 'message-log']));
+    await app.goBack();
+    await expect(app.locator('message-log')).toHaveCount(0);
+    await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS), { timeout: 10000 }).not.toContain('message-log');
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('message-log')).toBeVisible();
 
     await app.reload();
     await expect(app.locator('message-log')).toBeVisible();
