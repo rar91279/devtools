@@ -118,6 +118,30 @@ test.describe('Sidebar Panel', () => {
     await page.close();
   });
 
+  test('search options with containerless and #shadow badges fit a 200px pane', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 200, height: 600 });
+    await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
+    await page.waitForSelector('sidebar-app', { timeout: 10000 });
+    await page.evaluate(() => {
+      const app = (document.querySelector('sidebar-app') as any).$au['au:resource:custom-element'].viewModel;
+      app.debugHost.searchComponents = async () => [
+        { key: 'aui-1', name: 'plain-note-with-a-long-name', type: 'custom-element', containerless: true },
+        { key: 'aui-2', name: 'shadow-child-with-a-long-name', type: 'custom-element', inShadowRoot: true },
+      ];
+      app.detectionState = 'detected';
+    });
+
+    await page.getByRole('combobox', { name: 'Find component' }).fill('n');
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await expect(page.getByRole('option').first().locator('.node-kind')).toHaveText('containerless');
+    await expect(page.getByRole('option').nth(1).locator('.node-kind')).toHaveText('#shadow');
+    const overflow = await page.evaluate(() => [document.documentElement, document.querySelector('.search-dropdown')!]
+      .map((el) => el.scrollWidth - el.clientWidth));
+    expect(overflow).toEqual([0, 0]);
+    await page.close();
+  });
+
   test('sidebar shows empty state when no element selected', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/sidebar.html`);

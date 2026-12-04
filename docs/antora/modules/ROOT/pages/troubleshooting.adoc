@@ -52,8 +52,6 @@ Right-click inside the panel or pane, choose *Inspect*, and check the console of
 
 == Known limitations
 
-* The Elements-pane search does not find containerless components or components inside shadow roots.
-The panel's tree does.
 * While picking, the tree row under the pointer is not highlighted.
 * Open in Sources stays enabled for an Aurelia 2 hook that cannot report the component class, and shows "Could not open in Sources" when used.
 * In the Services tab, only the selected container's count follows the text filter.

@@ -14,6 +14,18 @@ The Elements sidebar SHALL render its toolbar (picker, search, follow-selection 
 - **THEN** the page has no `role=tree` element, no "Components" tree header and no element whose text is "Timeline"
 - **AND** the page has an `inspector-view` element
 
+### Requirement: Find component reads the controller tree on Aurelia 2
+On Aurelia 2 the sidebar's "Find component" search SHALL match names from the controller tree (`getComponentTreeV2`, the tree the panel shows), so containerless components and components inside shadow roots are found, highlighted on hover and selectable. Results SHALL show the `containerless` and `#shadow` badges as in the panel tree. On Aurelia 1 the search SHALL keep the DOM scan.
+
+#### Scenario: Containerless and shadow components are found
+- **WHEN** the user types `plain` in the real DevTools Elements pane on the v2 fixture
+- **THEN** the drop-down lists `plain-note` with the `containerless` badge, and Enter shows `plain-note` in the inspector
+- **AND** typing `shadow-ch` lists `shadow-child` with the `#shadow` badge
+
+#### Scenario: Aurelia 1 keeps the DOM scan
+- **WHEN** `getComponentTreeV2` returns a version 1 tree
+- **THEN** results come from `getComponentTree`
+
 ### Requirement: Open in Aurelia panel link
 The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends an open-panel request for the inspected tab, including the selected component id when one is selected.
 

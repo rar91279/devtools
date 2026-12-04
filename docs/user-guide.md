@@ -622,6 +622,9 @@ narrow widths (down to 200px). Its toolbar has:
 - the **picker** (Alt+P)
 - **Find component**, a search box with a drop-down list of components. Up and
   Down move through results, Enter selects. Hovering a result highlights it.
+  On Aurelia 2 it searches the same tree as the panel, so containerless
+  components and components inside shadow roots are found too; their results
+  carry the `containerless` and `#shadow` badges.
 - the **Follow Elements selection** toggle
 - the detected version and the settings gear
 
@@ -813,8 +816,6 @@ The Router tab also shows "Not supported in this version" for
 
 ## Known limitations
 
-- The Elements-pane search does not find containerless components or
-  components inside shadow roots. The panel's tree does.
 - While picking, the tree row under the pointer is not highlighted.
 - Open in Sources stays enabled for an Aurelia 2 hook that cannot report the
   component class, and shows "Could not open in Sources" when used.

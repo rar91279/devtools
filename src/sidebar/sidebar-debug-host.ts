@@ -63,6 +63,8 @@ export interface SearchResult {
   key: string;
   name: string;
   type: 'custom-element' | 'custom-attribute';
+  containerless?: boolean;
+  inShadowRoot?: boolean;
 }
 
 export interface DetectionSnapshot {
@@ -814,7 +816,25 @@ export class SidebarDebugHost {
               }
             };
 
-            if (hook.getComponentTree) {
+            const v2 = hook.getComponentTreeV2 && hook.getComponentTreeV2();
+            const walkV2 = (nodes) => {
+              for (const node of nodes) {
+                if (node.kind !== 'synthetic' && node.name.toLowerCase().includes(query)) {
+                  results.push({
+                    key: node.componentId,
+                    name: node.name,
+                    type: node.kind === 'custom-element' ? 'custom-element' : 'custom-attribute',
+                    containerless: node.containerless,
+                    inShadowRoot: node.inShadowRoot
+                  });
+                }
+                walkV2(node.children);
+              }
+            };
+
+            if (v2 && v2.version === 2) {
+              walkV2(v2.apps);
+            } else if (hook.getComponentTree) {
               processTree(hook.getComponentTree() || []);
             } else if (hook.getAllInfo) {
               const flat = hook.getAllInfo() || [];

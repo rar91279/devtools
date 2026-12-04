@@ -157,3 +157,35 @@ describe('ComponentSearch combobox (rendered)', () => {
     await tearDown();
   });
 });
+
+describe('ComponentSearch option badges (rendered)', () => {
+  it('marks containerless and shadow-DOM results like the panel tree', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { IPlatform, PLATFORM } = await import('aurelia');
+    const { defineElement } = await import('./helpers');
+    const element = await defineElement('component-search', ComponentSearch, 'src/sidebar/components/component-search.html');
+    const host = {
+      searchComponents: mock().mockResolvedValue([
+        { key: 'aui-2', name: 'plain-note', type: 'custom-element', containerless: true },
+        { key: 'aui-4', name: 'shadow-child', type: 'custom-element', inShadowRoot: true },
+      ]),
+      selectComponentByKey: mock(),
+      highlight: mock().mockResolvedValue(true),
+    };
+    const { appHost, startPromise, tearDown } = createFixture('<component-search></component-search>', class {}, [
+      element,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    const input = appHost.querySelector('input')!;
+    input.value = 'n';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await flush();
+    await tasksSettled();
+    const badges = [...appHost.querySelectorAll('[role="option"]')].map((o) => [...o.querySelectorAll('.node-kind')].map((b) => b.textContent));
+    expect(badges).toEqual([['containerless'], ['#shadow']]);
+    await tearDown();
+  });
+});

@@ -35,6 +35,8 @@
            mousedown.trigger="selectSearchResult(result, $event)">
         <span class="result-kind ${result.type}">${result.type === 'custom-attribute' ? 'attr' : 'el'}</span>
         <span class="result-name">${result.name}</span>
+        <span if.bind="result.containerless" class="node-kind">containerless</span>
+        <span if.bind="result.inShadowRoot" class="node-kind">#shadow</span>
       </div>
     </div>
   </div>

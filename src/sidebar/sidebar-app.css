@@ -426,6 +426,14 @@ component-search {
   font-size: var(--size-small);
 }
 
+.search-result .node-kind {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .result-name {
   overflow: hidden;
   text-overflow: ellipsis;

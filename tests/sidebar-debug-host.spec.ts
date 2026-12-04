@@ -398,6 +398,46 @@ describe('SidebarDebugHost', () => {
 
       expect(results).toEqual([]);
     });
+
+    describe('on an Aurelia 2 controller tree', () => {
+      const w = window as any;
+      const node = (componentId: string, name: string, extra: object = {}, children: object[] = []) =>
+        ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children, ...extra });
+
+      afterEach(() => delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__);
+
+      it('finds containerless and shadow-DOM components the DOM scan misses', async () => {
+        w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
+          getComponentTreeV2: () => ({
+            version: 2,
+            generatedAt: 0,
+            apps: [node('aui-1', 'app', {}, [
+              node('aui-2', 'plain-note', { containerless: true }),
+              node('aui-3', 'shadow-host', {}, [node('aui-4', 'shadow-child', { inShadowRoot: true })]),
+              node('aui-5', 'if', { kind: 'template-controller' }),
+            ])],
+          }),
+          getComponentTree: () => [],
+        };
+        ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+
+        expect(await host.searchComponents('plain')).toEqual([
+          { key: 'aui-2', name: 'plain-note', type: 'custom-element', containerless: true, inShadowRoot: false },
+        ]);
+        expect((await host.searchComponents('Child')).map((r) => [r.key, r.inShadowRoot])).toEqual([['aui-4', true]]);
+        expect((await host.searchComponents('if'))[0].type).toBe('custom-attribute');
+      });
+
+      it('keeps the DOM scan when the tree is an Aurelia 1 one', async () => {
+        w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
+          getComponentTreeV2: () => ({ version: 1, generatedAt: 0, apps: [node('aui-9', 'v1-tree-row')] }),
+          getComponentTree: () => [{ customElementInfo: { name: 'v1-scan', key: 'v1-scan' }, children: [] }],
+        };
+        ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+
+        expect((await host.searchComponents('v1')).map((r) => r.name)).toEqual(['v1-scan']);
+      });
+    });
   });
 
   describe('selectComponentByKey', () => {
