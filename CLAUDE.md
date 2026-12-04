@@ -88,7 +88,7 @@ The extension uses Chrome's message passing system:
 - `bun test` (config in `bunfig.toml`); `tests/dom.ts` preloads a happy-dom DOM and `tests/setup.ts` is preloaded for the console spies and `chrome.*` mock. Import test APIs from `bun:test` (`mock`, `spyOn`, `jest.useFakeTimers()`); use `importFresh()` from `tests/helpers.ts` instead of `jest.resetModules()`
 - Rendered component tests use `createFixture` from `@aurelia/testing` and `tasksSettled` from `@aurelia/runtime` to flush updates (see `tests/property-list.spec.ts`)
 - Test setup file at `tests/setup.ts` provides the `chrome.*` mock
-- Playwright e2e suite in `e2e/` loads the built extension against `e2e/fixtures/aurelia-app`
+- Playwright e2e suite in `e2e/` loads the built extension against `e2e/fixtures/aurelia-app`; Chrome runs headless (`--headless=new`, real DevTools included) so it never takes focus. Set `HEADED=1` to watch the windows
 
 ### Build Output
 Vite outputs to `dist/` directory:

@@ -20,7 +20,7 @@ export const test = base.extend<ExtensionFixtures>({
       '--disable-dev-shm-usage',
     ];
 
-    if (process.env.CI) {
+    if (!process.env.HEADED) {
       args.push('--headless=new');
     }
 

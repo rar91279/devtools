@@ -56,7 +56,7 @@ export async function launchWithDevTools() {
       '--auto-open-devtools-for-tabs',
       '--remote-debugging-port=0',
       '--no-first-run',
-      ...(process.env.CI ? ['--headless=new'] : []),
+      ...(process.env.HEADED ? [] : ['--headless=new']),
     ],
   });
   const port = fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
