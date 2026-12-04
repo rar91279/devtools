@@ -50,6 +50,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(template()),
+    getErrors: mock().mockResolvedValue([]),
     getReactivity: mock().mockResolvedValue(userCard()),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),

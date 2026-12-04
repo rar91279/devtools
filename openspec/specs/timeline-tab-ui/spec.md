@@ -12,11 +12,11 @@ The Timeline tab SHALL have:
 - a Clear button named "Clear timeline"
 - a filter input labelled "Filter events" with placeholder "Filter"
 - a `shown/buffer` count
-- a `toolbar` named "Layers" with four `aria-pressed` buttons: Events, Event bus, Lifecycle and Navigation. Each chip SHALL show the number of rows of its layer in the UI buffer when it is above 0 (for example `Events 42`).
+- a `toolbar` named "Layers" with five `aria-pressed` buttons: Events, Event bus, Lifecycle, Navigation and Errors. Each chip SHALL show the number of rows of its layer in the UI buffer when it is above 0 (for example `Events 42`).
 
 #### Scenario: Controls present
 - **WHEN** `panel.html` is opened with a debug host on a v2 page and the Timeline tab is selected
-- **THEN** all controls are found by role and name, Record has `aria-pressed="false"`, all four chips have `aria-pressed="true"`, and the count reads `0/500`
+- **THEN** all controls are found by role and name, Record has `aria-pressed="false"`, all five chips have `aria-pressed="true"`, and the count reads `0/500`
 
 #### Scenario: Record starts recording
 - **WHEN** Record is activated
@@ -151,18 +151,18 @@ The list SHALL show "Press Record (Ctrl+E) to capture events, event bus messages
 - **THEN** the not-recording empty text is shown and Clear is disabled
 
 ### Requirement: Aurelia 1 partial support
-On a v1 page, the Events and Lifecycle chips SHALL be `aria-disabled="true"`, stay focusable and have the title "Not supported in Aurelia 1". The text "Aurelia 1: only Event bus and Navigation are recorded." SHALL be shown.
+On a v1 page, the Events and Lifecycle chips SHALL be `aria-disabled="true"`, stay focusable and have the title "Not supported in Aurelia 1". The text "Aurelia 1: only Event bus, Navigation and Errors are recorded." SHALL be shown.
 
 #### Scenario: v1 chips
 - **WHEN** the Timeline tab opens with a debug host reporting version 1
-- **THEN** the Events and Lifecycle chips are `aria-disabled="true"` with that title, and the Event bus and Navigation chips are enabled
+- **THEN** the Events and Lifecycle chips are `aria-disabled="true"` with that title, and the Event bus, Navigation and Errors chips are enabled
 
 ### Requirement: Keyboard
 While focus is inside the Timeline tab, these keys SHALL work:
 - Ctrl/Cmd+E toggles recording, Ctrl+L clears and Ctrl/Cmd+F focuses the filter.
 - Up/Down, Home/End and PageUp/PageDown move the selection among the visible rows, with a roving tabindex.
 - Enter moves focus to the detail, Alt+Enter goes to the component, and Escape returns from the detail to the row.
-- Keys 1–4 toggle the layers while the list has focus.
+- Keys 1–5 toggle the layers while the list has focus.
 - Escape in the filter clears it.
 
 #### Scenario: Arrow navigation
@@ -231,3 +231,11 @@ The Event section of a selected Event bus row SHALL show a "Show listeners" link
 #### Scenario: Channel not in the snapshot (unit)
 - **WHEN** "Show listeners" is activated for a channel that the Messaging snapshot does not contain
 - **THEN** the Messaging filter is set to that channel and the no-match line is shown
+
+### Requirement: Errors layer rows and detail
+The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught errors, failed lifecycle hooks and navigations". Error rows SHALL use the `--danger` token for their left border and title. Selecting one SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as preformatted text.
+
+#### Scenario: Error row detail
+- **GIVEN** an error row with a stack and a site in `broken-widget.ts` line 5
+- **WHEN** it is selected and "Open broken-widget.ts:5 in Sources" is activated
+- **THEN** `openSourceSite` is called with that site, and no Docs link is shown

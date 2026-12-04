@@ -61,7 +61,7 @@
 |Timeline
 |Clear
 
-|kbd:[1] to kbd:[4]
+|kbd:[1] to kbd:[5]
 |Timeline list
 |Toggle a layer
 

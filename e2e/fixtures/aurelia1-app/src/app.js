@@ -73,6 +73,10 @@ export class App {
     void this.store.dispatch('toggleFilter');
   }
 
+  throwError() {
+    throw new Error('Fixture click failure');
+  }
+
   togglePanel() {
     this.showPanel = !this.showPanel;
   }

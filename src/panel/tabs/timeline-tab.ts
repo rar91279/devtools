@@ -1,11 +1,11 @@
 import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
-import { formatTimestamp, toProperties } from '../../sidebar/format';
+import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-popover';
-import { HookCallError, Property, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
+import { HookCallError, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 
 export const FILTER_DEBOUNCE_MS = 150;
@@ -18,8 +18,9 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: st
   { layer: 'event-bus', label: 'Event bus', tag: 'BUS', hint: 'event aggregator messages' },
   { layer: 'lifecycle', label: 'Lifecycle', tag: 'LIFE', hint: 'component lifecycle hooks' },
   { layer: 'navigation', label: 'Navigation', tag: 'NAV', hint: 'router navigations' },
+  { layer: 'errors', label: 'Errors', tag: 'ERR', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
 ];
-const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation'];
+const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors'];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
 
@@ -277,6 +278,30 @@ export class TimelineTab {
 
   showListeners(): void {
     if (this.isBusRow) this.shell?.showMessagingChannel?.(this.busChannel);
+  }
+
+  get stack(): string {
+    return this.selected?.row.stack ?? '';
+  }
+
+  get docsUrl(): string {
+    const docs = this.selected?.row.detail?.docs;
+    return typeof docs === 'string' ? docs : '';
+  }
+
+  get site(): SourceSite | null {
+    return this.selected?.row.site ?? null;
+  }
+
+  get siteName(): string {
+    return this.site ? siteLabel(this.site) : '';
+  }
+
+  async openSite(): Promise<void> {
+    const site = this.site;
+    if (!site) return;
+    const result = await this.debugHost.openSourceSite(site);
+    if (result !== true) this.announcer.announce(`Could not open ${siteLabel(site)} in Sources`);
   }
 
   get hasComponent(): boolean {
@@ -546,7 +571,7 @@ export class TimelineTab {
       queueMicrotask(() => this.detail?.querySelector<HTMLElement>('button, [tabindex]')?.focus());
     } else if (mod && event.key.toLowerCase() === 'c' && current) {
       void navigator.clipboard?.writeText([current.time, current.layerLabel, current.row.title, current.component].join('\t'));
-    } else if (!mod && !event.altKey && ['1', '2', '3', '4'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
+    } else if (!mod && !event.altKey && ['1', '2', '3', '4', '5'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
     else return true;
     event.preventDefault();
     return false;

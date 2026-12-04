@@ -5,7 +5,7 @@ import { IAnnouncer } from '../announcer';
 import { isLogShortcut } from './property-list';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
-import { formatExpandedValue, formatPath, serializeProperties } from '../format';
+import { formatExpandedValue, formatPath, formatTimestamp, serializeProperties, siteLabel } from '../format';
 import { PREF_SECTIONS, readPref, writePref } from '../preferences';
 import {
   AvailableService,
@@ -16,6 +16,7 @@ import {
   DISnapshot,
   DIUnavailableReason,
   EnhancedDISnapshot,
+  ErrorEntry,
   IControllerInfo,
   LifecycleHooksSnapshot,
   RouteSnapshot,
@@ -39,6 +40,7 @@ export type SectionId =
   | 'context'
   | 'controller'
   | 'attributes'
+  | 'errors'
   | 'lifecycle'
   | 'computed'
   | 'reactivity'
@@ -70,6 +72,7 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   context: true,
   controller: false,
   attributes: true,
+  errors: true,
   lifecycle: false,
   computed: false,
   reactivity: false,
@@ -282,6 +285,7 @@ export class InspectorView {
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
   reactivity: ReactivitySnapshot | null = null;
+  errors: ErrorEntry[] = [];
   isReactivityLoading = false;
   reactivitySelectedId: string | null = null;
   reactivityTree: TreeView | null = null;
@@ -334,6 +338,7 @@ export class InspectorView {
     this.sectionErrors.reactivity = null;
     this.loadEnhancedInfo();
     void this.loadReactivity();
+    void this.loadErrors();
   }
 
   binding(): void {
@@ -341,6 +346,7 @@ export class InspectorView {
     if (!this.component) return;
     this.loadEnhancedInfo();
     void this.loadReactivity();
+    void this.loadErrors();
   }
 
   attached(): void {
@@ -460,6 +466,45 @@ export class InspectorView {
     } finally {
       if (componentKey === this.componentKey) this.isReactivityLoading = false;
     }
+  }
+
+  // Errors: recorded by the hook from install on, pushed as they happen
+
+  private async loadErrors(): Promise<void> {
+    const componentKey = this.componentKey;
+    this.errors = [];
+    if (!componentKey) return;
+    const result = await this.debugHost.getErrors(componentKey);
+    if (componentKey === this.componentKey && Array.isArray(result)) this.errors = result;
+  }
+
+  notifyErrors(entries: ErrorEntry[]): void {
+    const key = this.componentKey;
+    const own = entries.filter((entry) => key && entry.componentId === key);
+    if (own.length) this.errors = [...this.errors, ...own];
+  }
+
+  get hasErrors(): boolean {
+    return this.errors.length > 0;
+  }
+
+  get errorItems(): Array<{ entry: ErrorEntry; time: string; siteName: string }> {
+    return [...this.errors].reverse().map((entry) => ({ entry, time: formatTimestamp(entry.t), siteName: entry.site ? siteLabel(entry.site) : '' }));
+  }
+
+  async openErrorSite(entry: ErrorEntry): Promise<void> {
+    if (!entry.site) return;
+    const result = await this.debugHost.openSourceSite(entry.site);
+    if (result !== true) this.announcer.announce(`Could not open ${siteLabel(entry.site)} in Sources`);
+  }
+
+  async clearErrors(): Promise<void> {
+    const key = this.componentKey;
+    if (!key) return;
+    await this.debugHost.clearErrors(key);
+    this.errors = [];
+    this.host.dispatchEvent(new CustomEvent('errors-cleared', { bubbles: true, detail: key }));
+    this.announcer.announce('Errors cleared');
   }
 
   notifyPropertyChanged(componentKey: string): void {

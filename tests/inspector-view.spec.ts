@@ -26,6 +26,9 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getTemplateSnapshot: mock().mockResolvedValue(null),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
+    getErrors: mock().mockResolvedValue([]),
+    clearErrors: mock().mockResolvedValue(true),
+    openSourceSite: mock().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -387,6 +390,42 @@ describe('InspectorView (rendered)', () => {
     expect(headers(appHost)).not.toContain('Timeline');
     expect(headers(appHost)).toContain('Evaluate');
     await tearDown();
+  });
+
+  describe('errors section', () => {
+    const entry = (id: number, message: string, extra: Record<string, unknown> = {}) => ({
+      id, t: new Date(2026, 0, 1, 12, 0, id).getTime(), message, source: 'lifecycle', componentId: 'key', componentName: 'my-comp',
+      site: { url: 'http://localhost/src/my-comp.ts', line: id, column: 1 }, ...extra,
+    });
+
+    it('lists the component errors newest first, opens one in Sources and clears them', async () => {
+      const host = stubDebugHost({ getErrors: mock().mockResolvedValue([entry(1, 'first'), entry(2, 'AUR0000: second')]) });
+      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      expect(host.getErrors).toHaveBeenCalledWith('key');
+      expect(headers(appHost)).toContain('Errors');
+      const rows = [...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent);
+      expect(rows).toEqual(['AUR0000: second', 'first']);
+      (appHost.querySelector('[aria-label="Open my-comp.ts:2 in Sources"]') as HTMLElement).click();
+      expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/my-comp.ts', line: 2, column: 1 });
+      const cleared = mock();
+      appHost.addEventListener('errors-cleared', (e) => cleared((e as CustomEvent).detail));
+      (appHost.querySelector('[aria-label="Clear errors"]') as HTMLElement).click();
+      await settle();
+      expect(host.clearErrors).toHaveBeenCalledWith('key');
+      expect(cleared).toHaveBeenCalledWith('key');
+      expect(headers(appHost)).not.toContain('Errors');
+      expect(vm.errors).toEqual([]);
+      await tearDown();
+    });
+
+    it('adds pushed errors of the shown component only', async () => {
+      const { appHost, vm, tearDown } = await render(stubDebugHost(), ci('my-comp', 'key'));
+      expect(headers(appHost)).not.toContain('Errors');
+      vm.notifyErrors([entry(3, 'pushed'), entry(4, 'other', { componentId: 'x' })]);
+      await settle();
+      expect([...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent)).toEqual(['pushed']);
+      await tearDown();
+    });
   });
 
   it('shows a Dependencies error inline while Bindables still renders', async () => {

@@ -50,6 +50,7 @@ describe('ComponentsTab update counts', () => {
   let push: (counts: Record<string, number>, replace: boolean) => void;
   let treeChanged: () => void;
   let navigated: () => void;
+  let pushErrors: (entries: any[]) => void;
 
   const counter = () => find(tab.items, 'a2')!.badges!.find((b) => b.count);
 
@@ -61,6 +62,7 @@ describe('ComponentsTab update counts', () => {
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),
       clearUpdateCounts: mock().mockResolvedValue(true),
+      getErrorCounts: mock().mockResolvedValue({}),
     };
     announcer = new Announcer();
     announcer.announce = mock();
@@ -72,6 +74,7 @@ describe('ComponentsTab update counts', () => {
       onTreeChanged: mock((fn: any) => ((treeChanged = fn), mock())),
       onUpdateCounts: mock((fn: any) => ((push = fn), mock())),
       onPageNavigated: mock((fn: any) => ((navigated = fn), mock())),
+      onErrors: mock((fn: any) => ((pushErrors = fn), mock())),
     };
     tab = DI.createContainer()
       .register(Registration.instance(SidebarDebugHost, debugHost), Registration.instance(IAnnouncer, announcer))
@@ -173,6 +176,31 @@ describe('ComponentsTab update counts', () => {
     jest.advanceTimersByTime(COUNTS_FLUSH_MS);
     navigated();
     expect(counter()).toBeUndefined();
+  });
+
+  const errorBadge = (id = 'a2') => find(tab.items, id)!.badges!.find((b) => b.className?.includes('errors'));
+
+  it('pulls error counts when attached and shows a red !N badge, even with update counts off', async () => {
+    shell.updateHighlight = false;
+    debugHost.getErrorCounts.mockResolvedValue({ a2: 3 });
+    tab.detaching();
+    tab.attaching();
+    await flush();
+    expect(errorBadge()).toMatchObject({ text: '!3', word: '3 errors', title: '3 errors. Select to see them', className: 'count errors' });
+  });
+
+  it('counts pushed errors per component, and clears one component', () => {
+    pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }, { id: 2, t: 0, message: 'y', source: 'error' }]);
+    expect(errorBadge()).toMatchObject({ text: '!1', word: '1 error', title: '1 error. Select to see it' });
+    expect(errorBadge('a1')).toBeUndefined();
+    tab.onErrorsCleared('a2');
+    expect(errorBadge()).toBeUndefined();
+  });
+
+  it('drops error counts on navigation', () => {
+    pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }]);
+    navigated();
+    expect(errorBadge()).toBeUndefined();
   });
 });
 

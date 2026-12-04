@@ -182,6 +182,22 @@
         </div>
       </section>
 
+      <section if.bind="hasErrors" class="section errors-section">
+        <button type="button" class="section-header" aria-expanded="${expandedSections.errors}" click.trigger="toggleSection('errors')">
+          <span class="disclosure ${expandedSections.errors ? 'open' : ''}"></span>
+          <span class="section-title">Errors</span>
+          <span class="section-count">${errors.length}</span>
+        </button>
+        <div if.bind="expandedSections.errors" class="section-body">
+          <div repeat.for="item of errorItems" class="error-entry">
+            <span class="error-time">${item.time}</span>
+            <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
+            <button if.bind="item.siteName" type="button" class="text-btn" aria-label="Open ${item.siteName} in Sources" title="Open ${item.siteName} in Sources" click.trigger="openErrorSite(item.entry)">Open in Sources</button>
+          </div>
+          <button type="button" class="text-btn" aria-label="Clear errors" title="Clear the errors of this component" click.trigger="clearErrors()">Clear errors</button>
+        </div>
+      </section>
+
       <section if.bind="showLifecycle" class="section extra">
         <button type="button" class="section-header" data-section="lifecycle" aria-expanded="${expandedSections.lifecycle}" click.trigger="toggleSection('lifecycle')">
           <span class="disclosure ${expandedSections.lifecycle ? 'open' : ''}"></span>

@@ -43,12 +43,15 @@
 
   <section class="controls card">
     <h2>App Controls</h2>
-    <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>: Main Counter's <code>value</code> updates live, and both <code>app</code> and the counter flash. <b>Log in</b> resolves the <code>AuthService</code> singleton: Services tab turns &#9675; into &#9679; and its State shows <code>loggedIn: true</code>.</p>
+    <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>: Main Counter's <code>value</code> updates live, and both <code>app</code> and the counter flash. <b>Log in</b> resolves the <code>AuthService</code> singleton: Services tab turns &#9675; into &#9679; and its State shows <code>loggedIn: true</code>. <b>Break widget</b> shows <code>broken-widget</code>, whose <code>binding</code> throws <code>AUR0000: fixture failure</code>: its tree row gets a red <code>!1</code> and the inspector an Errors section. <b>Throw</b> throws from its click handler: Timeline ERR row.</p>
     <button class="increment-btn" click.trigger="increment()">Increment Main</button>
     <button class="add-user-btn" click.trigger="addUser()">Add User</button>
     <button class="toggle-panel-btn" click.trigger="togglePanel()">Toggle Panel</button>
     <button class="login-btn" click.trigger="login()">Log in</button>
     <span class="login-state">${loggedIn ? 'Logged in' : 'Logged out'}</span>
+    <label class="break-widget"><input type="checkbox" checked.bind="showBroken"> Break widget</label>
+    <button class="throw-btn" click.trigger="throwError()">Throw</button>
+    <broken-widget if.bind="showBroken"></broken-widget>
   </section>
 
   <section class="routing card">

@@ -70,6 +70,18 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'timeline');
   });
 
+  extensionTest('timeline errors', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'timeline');
+    await tab(panel, 'timeline').locator('.record-btn').click();
+    await clickInPage(app, '.throw-btn');
+    await clickInPage(app, '.break-widget input');
+    const rows = tab(panel, 'timeline').getByRole('option');
+    await expect.poll(() => rows.count()).toBeGreaterThan(2);
+    await rows.filter({ hasText: 'AUR0000' }).first().click();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'timeline-errors');
+  });
+
   extensionTest('router routes and history', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'router');
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/old-users'));

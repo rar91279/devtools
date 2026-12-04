@@ -4,7 +4,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
-import { ComponentNode, ComponentTreeSnapshot, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../../shared/types';
+import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../../shared/types';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -38,7 +38,12 @@ function countBadge(count: number, recent: boolean): TreeBadge {
   };
 }
 
-export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null): TreeBadge[] {
+function errorBadge(count: number): TreeBadge {
+  const word = count === 1 ? '1 error' : `${count} errors`;
+  return { text: `!${count}`, word, count: true, className: 'count errors', title: `${word}. Select to see ${count === 1 ? 'it' : 'them'}` };
+}
+
+export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (node.kind === 'template-controller') badges.push(BADGE_WORDS.tc);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
@@ -47,11 +52,12 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   if (node.name === 'repeat') badges.push({ text: `×${node.children.length}`, word: `${node.children.length} items` });
   const count = updates?.counts[node.componentId];
   if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId]));
+  if (errors[node.componentId]) badges.push(errorBadge(errors[node.componentId]));
   return badges;
 }
 
-export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null): TreeItem[] {
-  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates), children: toTreeItems(node.children, updates) }));
+export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}): TreeItem[] {
+  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors), children: toTreeItems(node.children, updates, errors) }));
 }
 
 function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>) {
@@ -89,6 +95,7 @@ export class ComponentsTab {
   private lastCount: number | null = null;
   private staleId: string | null = null;
   private updateCounts: Record<string, number> = {};
+  private errorCounts: Record<string, number> = {};
   private recentIds: Record<string, true> = {};
   private pendingCounts: Record<string, number> | null = null;
   private countsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -113,11 +120,17 @@ export class ComponentsTab {
     if (this.shell) {
       this.unsubscribers.push(
         this.shell.onUpdateCounts((counts, replace) => this.onUpdateCounts(counts, replace)),
-        this.shell.onPageNavigated(() => this.onUpdateCounts({}, true)),
+        this.shell.onPageNavigated(() => {
+          this.onUpdateCounts({}, true);
+          this.errorCounts = {};
+          this.rebuildItems();
+        }),
+        this.shell.onErrors((entries) => this.onErrors(entries)),
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     void this.pullUpdateCounts();
+    void this.pullErrorCounts();
     this.lookingTimer = setTimeout(() => (this.looking = !this.snapshot && !this.error), LOOKING_DELAY_MS);
     void this.loadComponentTree();
   }
@@ -181,7 +194,28 @@ export class ComponentsTab {
   }
 
   private rebuildItems(): void {
-    this.items = toTreeItems(this.snapshot?.apps ?? [], this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds } : null);
+    this.items = toTreeItems(this.snapshot?.apps ?? [], this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds } : null, this.errorCounts);
+  }
+
+  private onErrors(entries: ErrorEntry[]): void {
+    const counts = { ...this.errorCounts };
+    for (const { componentId } of entries) if (componentId) counts[componentId] = (counts[componentId] ?? 0) + 1;
+    this.errorCounts = counts;
+    this.rebuildItems();
+  }
+
+  onErrorsCleared(componentId: string): void {
+    const counts = { ...this.errorCounts };
+    delete counts[componentId];
+    this.errorCounts = counts;
+    this.rebuildItems();
+  }
+
+  private async pullErrorCounts(): Promise<void> {
+    const counts = await this.debugHost.getErrorCounts();
+    if (isHookCallError(counts) || !counts) return;
+    this.errorCounts = counts;
+    this.rebuildItems();
   }
 
   // Pushed totals are merged and applied at most every COUNTS_FLUSH_MS, so a 60 Hz component does not re-render the tree per frame

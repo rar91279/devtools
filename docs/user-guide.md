@@ -118,7 +118,9 @@ The tree is built from the app's controllers, so it includes custom elements,
 custom attributes, template controllers (`if`, `repeat` and so on), synthetic
 views, containerless components and components inside shadow roots. Badges
 after a name show the kind: `attr` (custom attribute), `tc` (template
-controller), `containerless` and `#shadow`.
+controller), `containerless` and `#shadow`. A red `!2` after a name means the
+component has two recorded errors (see [Errors](#errors)); it shows even when
+the Timeline is not recording.
 
 The tree updates by itself when components are added or removed. The count
 next to the search box shows the number of components. The refresh button
@@ -189,6 +191,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Custom attributes | Custom attributes on the element, with their bindables. |
+| Errors | The component's recorded errors, newest first, with time, message and **Open in Sources** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors. |
 | Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. |
 | Computed | Getters and setters, marked `get` and `set`. |
 | Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
@@ -380,7 +383,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   new page and the earlier rows stay.
 - **Clear** (Ctrl+L) empties the list. Recording state does not change.
 - **Layers** choose what is captured and shown. Each chip shows its row
-  count. Keys 1 to 4 toggle them while the list has focus. The choice is
+  count. Keys 1 to 5 toggle them while the list has focus. The choice is
   remembered.
 
 | Layer | Tag | What creates a row |
@@ -389,6 +392,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 | Event bus | BUS | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here. |
 | Lifecycle | LIFE | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
 | Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`. |
+| Errors | ERR | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded. The `.*` button inside the
@@ -412,6 +416,30 @@ moves focus to the detail and Escape comes back, Ctrl/Cmd+C copies the row as
 one tab-separated line, and Escape in the filter clears it.
 
 Events that happened before you pressed Record are not shown.
+
+### Errors
+
+From the moment DevTools is opened, the extension records the errors the app
+runs into, even while the Timeline is not recording:
+
+- uncaught errors and unhandled promise rejections in the page;
+- failed router navigations (Aurelia 1 and 2);
+- on Aurelia 2, a custom element whose `binding`, `attaching`, `attached` or
+  other activation or deactivation hook throws or rejects. The app still gets
+  the same error; the extension only looks at it.
+
+The last 200 errors are kept. While the Timeline records the **Errors** layer,
+each one is also a red ERR row. Its Event section shows the message, the
+source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
+when the message has one, **Open in Sources** for the first app frame of the
+stack, a **Docs** link only when the message itself contains one, and the
+stack. Errors of a component also give its tree row a red `!N` badge and its
+inspector an **Errors** section; errors without a component appear in the
+Timeline only.
+
+When an Aurelia 2 component inside `if` fails with a rejected promise (an
+async hook), Aurelia removes it again, so it has no tree row: its error is in
+the Timeline only.
 
 ## Router tab
 
@@ -795,7 +823,7 @@ Notes:
 | Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, inspector | Focus the search or filter (inside the inspector: Filter properties) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl+L | Timeline | Clear |
-| 1 to 4 | Timeline list | Toggle a layer |
+| 1 to 5 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
@@ -856,7 +884,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Watch and Break | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
-| Timeline | Event bus and Navigation layers (`pushState`, `replaceState`, `popstate`). Events and Lifecycle are disabled. An in-app redirect is not marked in the Timeline (Router History marks it). |
+| Timeline | Event bus, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. Events and Lifecycle are disabled, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |

@@ -1,5 +1,5 @@
 = Timeline
-:description: Record DOM events, event-bus messages, lifecycle and navigation.
+:description: Record DOM events, event-bus messages, lifecycle, navigation and errors.
 
 The Timeline tab records app-wide events.
 Nothing is recorded until you press *Record*, and recording has almost no cost while it is off.
@@ -15,7 +15,7 @@ When the page reloads or you type a URL, recording continues on the new page and
 Recording state does not change.
 * *Layers* choose what is captured and shown.
 Each chip shows its row count.
-Keys kbd:[1] to kbd:[4] toggle them while the list has focus.
+Keys kbd:[1] to kbd:[5] toggle them while the list has focus.
 The choice is remembered.
 
 == Layers
@@ -41,6 +41,10 @@ The choice is remembered.
 |Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1.
 On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it.
 On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`.
+
+|Errors
+|ERR
+|Uncaught errors, failed lifecycle hooks and navigations: see <<errors>>.
 |===
 
 == Working with rows
@@ -61,6 +65,26 @@ Keyboard: kbd:[↑], kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn]
 
 NOTE: Events that happened before you pressed Record are not shown.
 The `page load` row is the exception: it is captured at page start.
+
+[#errors]
+== Errors
+
+From the moment DevTools is opened, the extension records the errors the app runs into, even while the Timeline is not recording:
+
+* uncaught errors and unhandled promise rejections in the page;
+* failed router navigations (Aurelia 1 and 2);
+* on Aurelia 2, a custom element whose `binding`, `attaching`, `attached` or other activation or deactivation hook throws or rejects.
+The app still gets the same error; the extension only looks at it.
+
+The last 200 errors are kept.
+While the Timeline records the *Errors* layer, each one is also a red ERR row.
+Its Event section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in Sources* for the first app frame of the stack, a *Docs* link only when the message itself contains one, and the stack.
+Errors of a component also give its tree row a red `!N` badge and its inspector an *Errors* section (see xref:components.adoc[Components]); errors without a component appear in the Timeline only.
+
+When an Aurelia 2 component inside `if` fails with a rejected promise (an async hook), Aurelia removes it again, so it has no tree row: its error is in the Timeline only.
+
+.A throwing click handler and a failing component in the Errors layer
+image::timeline-errors.png[Timeline with two red ERR rows; the detail shows the AUR0000 message, Open in Sources and the stack]
 
 == Performance panel track
 

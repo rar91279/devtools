@@ -48,6 +48,7 @@ import {
   MessageLogConfig,
   MessageLogSnapshot,
   SourceSite,
+  ErrorEntry,
 } from '../shared/types';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -975,6 +976,10 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getMessagingSource', appIndex, group, name, index));
   }
 
+  openSourceSite(site: SourceSite): Promise<SourceNavResult> {
+    return openSite(site);
+  }
+
   private navigate(code: string): Promise<SourceNavResult> {
     return new Promise((resolve) => {
       if (!chrome?.devtools?.inspectedWindow) {
@@ -1069,6 +1074,18 @@ export class SidebarDebugHost {
 
   clearUpdateCounts(): Promise<true | HookCallError> {
     return this.evalHook<true>('clearUpdateCounts').then(orUnavailable);
+  }
+
+  getErrors(componentId?: string): Promise<ErrorEntry[] | HookCallError> {
+    return this.evalHook<ErrorEntry[]>('getErrors', componentId).then(orUnavailable);
+  }
+
+  getErrorCounts(): Promise<Record<string, number> | HookCallError> {
+    return this.evalHook<Record<string, number>>('getErrorCounts').then(orUnavailable);
+  }
+
+  clearErrors(componentId?: string): Promise<true | HookCallError> {
+    return this.evalHook<true>('clearErrors', componentId).then(orUnavailable);
   }
 
   getTimeline(sinceSeq?: number): Promise<TimelineSnapshot | HookCallError> {

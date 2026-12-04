@@ -67,7 +67,7 @@
                  on-select.bind="onSelect"
                  on-open.bind="onOpen"></tree-view>
     </div>
-    <div au-slot="end" class="inspector-pane">
+    <div au-slot="end" class="inspector-pane" errors-cleared.trigger="onErrorsCleared($event.detail)">
       <nav if.bind="breadcrumb.length" class="breadcrumb" aria-label="Component path">
         <template repeat.for="node of breadcrumb">
           <button if.bind="!$last" type="button" class="crumb" highlight-source.bind="node.id" click.trigger="selectComponent(node.id)">${node.name}</button>

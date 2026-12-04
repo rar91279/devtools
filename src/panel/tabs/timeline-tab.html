@@ -45,7 +45,7 @@
                   title.bind="chip.title"
                   click.trigger="toggleLayer(chip.layer)">${chip.text}</button>
         </div>
-        <p if.bind="isV1" class="empty small">Aurelia 1: only Event bus and Navigation are recorded.</p>
+        <p if.bind="isV1" class="empty small">Aurelia 1: only Event bus, Navigation and Errors are recorded.</p>
         <div if.bind="loading" class="timeline-progress" aria-hidden="true"></div>
         <div if.bind="error" class="notice notice-error" role="alert">
           <p class="notice-title">${error}</p>
@@ -104,6 +104,11 @@
             <div if.bind="expanded.event" class="section-body">
               <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
               <button if.bind="isBusRow" type="button" class="link-btn timeline-show-listeners" aria-label="Show listeners of ${busChannel} in Messaging" click.trigger="showListeners()">Show listeners</button>
+              <p if.bind="site || docsUrl" class="timeline-error-links">
+                <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in Sources" title="Open ${siteName} in Sources" click.trigger="openSite()">Open in Sources</button>
+                <a if.bind="docsUrl" class="text-btn timeline-docs" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
+              </p>
+              <pre if.bind="stack" class="timeline-stack">${stack}</pre>
             </div>
           </section>
           <section if.bind="hasPayload" class="section">

@@ -18,7 +18,7 @@ The extension SHALL render the component inspector as one custom element, `<insp
 - **THEN** both render the same section header labels in the same order
 
 ### Requirement: Inspector sections
-The inspector SHALL keep today's component sections (Bindables, Properties, Context, Controller, Custom attributes, Lifecycle, Computed, Reactivity, Dependencies, Route, Slots, Template, Evaluate) with their `aria-expanded` headers, counts, editing and expression evaluation, and SHALL render all key/value lists through `<property-list>`. The Reactivity section lists dependencies, not values, and renders through `<tree-view>` instead.
+The inspector SHALL keep today's component sections (Bindables, Properties, Context, Controller, Custom attributes, Errors, Lifecycle, Computed, Reactivity, Dependencies, Route, Slots, Template, Evaluate) with their `aria-expanded` headers, counts, editing and expression evaluation, and SHALL render all key/value lists through `<property-list>`. The Reactivity section lists dependencies, not values, and renders through `<tree-view>` instead.
 
 #### Scenario: Section toggle
 - **WHEN** the user focuses a section header in the inspector and presses Space
@@ -110,3 +110,11 @@ Each binding row in the Template section SHALL name the binding's real target an
 #### Scenario: Fixture has no unknown targets
 - **WHEN** the template snapshot of every fixture component is read on the dev and production builds
 - **THEN** no binding target is `unknown`
+
+### Requirement: Errors section
+On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section after Custom attributes, open by default, listing them newest first with time, message and an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for each error with a site. Errors pushed for the shown component SHALL be added live. A "Clear errors" button SHALL call `clearErrors(componentId)`, empty the section (which then hides) and dispatch a bubbling `errors-cleared` event with the component id, which the Components tab uses to drop the tree badge.
+
+#### Scenario: Clear errors
+- **GIVEN** a selected component with two errors
+- **WHEN** "Clear errors" is activated
+- **THEN** `clearErrors` is called with its id, the Errors section is gone, and its tree badge is removed

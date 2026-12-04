@@ -12,6 +12,7 @@ import { NavBar } from './components/nav-bar';
 import { ServiceScope } from './components/service-scope';
 import { StorePanel } from './components/store-panel';
 import { StaticBadge } from './components/static-badge';
+import { BrokenWidget } from './components/broken-widget';
 import { DiModes } from './components/di-modes';
 import { ApiClient, AuthService, DiModeRegistrations, IAppConfig, RequestId, ScopedCounter, SessionStore } from './services';
 import { IStore } from '@aurelia/state';
@@ -31,7 +32,7 @@ const delayStart = Number(params.get('delayStart') ?? 0);
 
 function start() {
   const au = new Aurelia().register(
-    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, Highlight, ServiceScope, StaticBadge, DiModes,
+    Counter, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, Highlight, ServiceScope, StaticBadge, DiModes, BrokenWidget,
     Registration.singleton(AuthService, AuthService),
     Registration.transient(ApiClient, ApiClient),
     Registration.instance(IAppConfig, { apiUrl: '/api' }),

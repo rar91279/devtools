@@ -1,4 +1,4 @@
-import { ConsolePathSegment, Property } from '../shared/types';
+import { ConsolePathSegment, Property, SourceSite } from '../shared/types';
 import { previewValue } from '../shared/value-preview';
 
 export const TYPE_CLASSES: Record<string, string> = {
@@ -109,3 +109,5 @@ export function toProperties(value: unknown): Property[] {
   if (!value || typeof value !== 'object') return [];
   return Object.entries(value).map(([name, v]) => ({ name, value: v, type: typeOf(v), canExpand: false }));
 }
+
+export const siteLabel = (site: SourceSite): string => `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}`;

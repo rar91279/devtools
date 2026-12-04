@@ -21,7 +21,7 @@ const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/t
 const PropertyListElement = await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html');
 const SplitPaneElement = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
 
-const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation'];
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
 const T0 = new Date(2026, 0, 1, 12, 1, 3, 120).getTime();
 let nextSeq = 0;
 
@@ -130,7 +130,7 @@ describe('timeline-tab controls', () => {
     expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
     expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
-      ['Events', 'true'], ['Event bus', 'true'], ['Lifecycle', 'true'], ['Navigation', 'true'],
+      ['Events', 'true'], ['Event bus', 'true'], ['Lifecycle', 'true'], ['Navigation', 'true'], ['Errors', 'true'],
     ]);
     expect(q(appHost, '.timeline-count')!.textContent!.trim()).toBe('0/500');
     expect(appHost.textContent).toContain('Press Record (Ctrl+E) to capture events, event bus messages, lifecycle and navigation.');
@@ -189,10 +189,10 @@ describe('timeline-tab controls', () => {
     await settle();
     chips(appHost)[1].click();
     await settle();
-    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'lifecycle', 'navigation'] });
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'lifecycle', 'navigation', 'errors'] });
     expect(options(appHost)).toHaveLength(1);
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
-    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'lifecycle', 'navigation']);
+    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'lifecycle', 'navigation', 'errors']);
     await tearDown();
   });
 
@@ -413,7 +413,7 @@ describe('timeline-tab buffer and catch-up', () => {
     const { appHost, tearDown } = await render({ host });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
-    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'true']);
+    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'true', 'false']);
     await tearDown();
   });
 
@@ -529,9 +529,9 @@ describe('timeline-tab detail', () => {
 
   it('disables Events and Lifecycle on Aurelia 1', async () => {
     const { appHost, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
-    expect(chips(appHost).map((c) => c.getAttribute('aria-disabled'))).toEqual(['true', 'false', 'true', 'false']);
+    expect(chips(appHost).map((c) => c.getAttribute('aria-disabled'))).toEqual(['true', 'false', 'true', 'false', 'false']);
     expect(chips(appHost)[0].getAttribute('title')).toBe('Not supported in Aurelia 1');
-    expect(appHost.textContent).toContain('Aurelia 1: only Event bus and Navigation are recorded.');
+    expect(appHost.textContent).toContain('Aurelia 1: only Event bus, Navigation and Errors are recorded.');
     await tearDown();
   });
 });
@@ -583,7 +583,7 @@ describe('timeline-tab keyboard', () => {
     await tearDown();
   });
 
-  it('keys 1-4 toggle layers on the list', async () => {
+  it('keys 1-5 toggle layers on the list', async () => {
     const { appHost, tearDown } = await withRows(1);
     key(options(appHost)[0], '2');
     await settle();
@@ -653,6 +653,70 @@ describe('timeline-tab keyboard', () => {
     shell.push(row());
     await settle();
     expect(list.scrollTop).toBe(1000);
+    await tearDown();
+  });
+});
+
+describe('timeline-tab errors layer', () => {
+  const errorRow = (extra: Partial<TimelineRow> = {}) =>
+    row({
+      layer: 'errors',
+      title: 'AUR0000: fixture failure',
+      componentName: 'broken-widget',
+      componentId: 'aui-7',
+      detail: { error: 'AUR0000: fixture failure', source: 'lifecycle', code: 'AUR0000' },
+      stack: 'Error: AUR0000: fixture failure\n    at BrokenWidget.binding (http://localhost/src/broken-widget.ts:5:11)',
+      site: { url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 },
+      ...extra,
+    });
+
+  it('shows the Errors chip with its count and hint, also on Aurelia 1', async () => {
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    shell.push(errorRow(), errorRow());
+    await settle();
+    const chip = chips(appHost)[4];
+    expect(chip.textContent!.trim()).toBe('Errors 2');
+    expect(chip.title).toBe('Show or hide uncaught errors, failed lifecycle hooks and navigations');
+    expect(chip.getAttribute('aria-disabled')).toBe('false');
+    expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('ERR');
+    expect(options(appHost)[0].classList.contains('layer-errors')).toBe(true);
+    await tearDown();
+  });
+
+  it('shows the stack and opens the top app frame in Sources', async () => {
+    const host = Object.assign(makeHost(), { openSourceSite: mock(async () => true) });
+    const { appHost, shell, tearDown } = await render({ host });
+    shell.push(errorRow());
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(q(appHost, '.timeline-stack')!.textContent).toContain('broken-widget.ts:5:11');
+    expect(q(appHost, 'a.timeline-docs')).toBeNull();
+    byLabel(appHost, 'Open broken-widget.ts:5 in Sources').click();
+    expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
+    await tearDown();
+  });
+
+  it('links the docs only when the message carries a link', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(errorRow({ detail: { error: 'x', source: 'error', docs: 'https://docs.aurelia.io/aur0000' }, stack: undefined, site: undefined }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const link = q(appHost, 'a.timeline-docs') as HTMLAnchorElement;
+    expect(link.href).toBe('https://docs.aurelia.io/aur0000');
+    expect(link.target).toBe('_blank');
+    expect(q(appHost, '.timeline-stack')).toBeNull();
+    await tearDown();
+  });
+
+  it('toggles Errors with 5', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(errorRow());
+    await settle();
+    key(options(appHost)[0], '5');
+    await settle();
+    expect(chips(appHost)[4].getAttribute('aria-pressed')).toBe('false');
     await tearDown();
   });
 });

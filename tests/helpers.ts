@@ -10,6 +10,7 @@ export function stubPlatform() {
 export function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
     getAllComponents: mock().mockResolvedValue({ tree: [], flat: [] }),
+    getErrors: mock().mockResolvedValue([]),
     getExternalPanelsSnapshot: mock().mockResolvedValue({ version: 0, panels: [] }),
     emitExternalPanelEvent: mock().mockResolvedValue(true),
     configureTimeline: mock().mockResolvedValue({ recording: false, layers: ['events', 'event-bus', 'lifecycle', 'navigation'], bufferSize: 500 }),

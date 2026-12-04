@@ -19,7 +19,7 @@ import { IAnnouncer } from './announcer';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -53,7 +53,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly announcer = resolve(IAnnouncer);
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -81,6 +81,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
   private readonly pageListeners = new Set<() => void>();
   private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean) => void>();
+  private readonly errorListeners = new Set<(entries: ErrorEntry[]) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -436,6 +437,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.updateCountListeners.forEach((listener) => listener({}, true));
   }
 
+  onErrors(listener: (entries: ErrorEntry[]) => void): () => void {
+    this.errorListeners.add(listener);
+    return () => this.errorListeners.delete(listener);
+  }
+
   onPageNavigated(listener: () => void): () => void {
     this.pageListeners.add(listener);
     return () => this.pageListeners.delete(listener);
@@ -452,6 +458,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (navigations.length) this.navigationListeners.forEach((listener) => listener(navigations));
     const actions = events.filter((event): event is HookEvent<StoreActionRecord> => event.kind === 'store-action');
     if (actions.length) this.storeListeners.forEach((listener) => listener(actions, dropped));
+    const errors = events.filter((event) => event.kind === 'error').map((event) => event.payload as ErrorEntry);
+    if (errors.length) {
+      this.errorListeners.forEach((listener) => listener(errors));
+      this.inspector?.notifyErrors(errors);
+    }
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);

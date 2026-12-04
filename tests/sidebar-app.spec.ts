@@ -40,6 +40,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
+    getErrors: mock().mockResolvedValue([]),
     getComponentTree: mock().mockResolvedValue([]),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     getExpandedValue: mock().mockResolvedValue(null),

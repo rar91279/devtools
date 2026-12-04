@@ -4,7 +4,7 @@ import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils'
 
 // The flag-only cost of the patches when not recording (AC3) is a unit test: tests/hook-timeline.spec.ts, "flag-only cost".
 
-const ALL = ['events', 'event-bus', 'lifecycle', 'navigation'];
+const ALL = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
 
 async function openApp(context: BrowserContext) {
   const app = await context.newPage();

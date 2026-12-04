@@ -27,6 +27,7 @@ export class App {
   counter = 0;
   showPanel = true;
   loggedIn = false;
+  showBroken = false;
 
   users = [
     { name: 'John Doe', email: 'john@example.com', role: 'admin' },
@@ -50,6 +51,10 @@ export class App {
     const auth = this.container.get(AuthService);
     auth.login();
     this.loggedIn = auth.loggedIn;
+  }
+
+  throwError() {
+    throw new Error('Fixture click failure');
   }
 
   togglePanel() {

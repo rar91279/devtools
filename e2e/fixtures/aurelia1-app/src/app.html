@@ -37,12 +37,13 @@
 
     <section class="controls card">
       <h2>App Controls</h2>
-      <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>, and Main Counter's <code>value</code> follows. <b>Log in</b> resolves the <code>AuthService</code> singleton.</p>
+      <p class="hint"><b>Increment Main</b> changes <code>app.counter</code>, and Main Counter's <code>value</code> follows. <b>Log in</b> resolves the <code>AuthService</code> singleton. <b>Throw</b> throws from its click handler: Timeline ERR row.</p>
       <button class="increment-btn" click.trigger="increment()">Increment Main</button>
       <button class="add-user-btn" click.trigger="addUser()">Add User</button>
       <button class="toggle-panel-btn" click.trigger="togglePanel()">Toggle Panel</button>
       <button class="login-btn" click.trigger="login()">Log in</button>
       <span class="login-state">${loggedIn ? 'Logged in' : 'Logged out'}</span>
+      <button class="throw-btn" click.trigger="throwError()">Throw</button>
     </section>
 
     <section class="store card">

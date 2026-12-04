@@ -601,6 +601,12 @@ component-search {
   color: var(--accent-text);
 }
 
+.node-kind.errors,
+.tree-node.selected .node-kind.errors {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .tool-btn.clear-counts {
   width: auto;
   flex: none;
@@ -1570,4 +1576,32 @@ settings-popover {
 
 .search .filter-input {
   padding-right: 18px;
+}
+
+.error-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--row);
+  padding: 0 10px;
+}
+
+.error-time {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-code);
+  font-size: var(--size-small);
+}
+
+.error-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--danger);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.errors-section .section-body > .text-btn {
+  margin: 2px 10px 4px;
 }

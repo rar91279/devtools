@@ -1,0 +1,67 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../helpers/extension-fixture';
+import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
+import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+
+const errors = (app: Page): Promise<any[]> => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getErrors());
+
+async function selectWithInspector(panel: Page) {
+  await panel.evaluate(() => {
+    const w = window as any;
+    w.__vm.debugHost.selectComponentByKey = (key: string) =>
+      w.__hookCall('getComponentByKey', [key]).then((info: unknown) => w.__vm.onElementPicked(info ? { customElementInfo: info, customAttributesInfo: [] } : null));
+  });
+}
+
+test.describe('Errors', () => {
+  test('a throwing binding and a throwing click show in the Timeline, the tree and the inspector', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'timeline' });
+    await selectWithInspector(panel);
+    const timeline = panel.locator('#panel-timeline');
+    await timeline.getByRole('button', { name: 'Start recording' }).click();
+    await expect(timeline.getByRole('button', { name: 'Stop recording' })).toBeVisible();
+
+    await clickInPage(app, '.break-widget input');
+    await clickInPage(app, '.throw-btn');
+    await expect.poll(async () => (await errors(app)).map((e) => [e.source, e.message])).toEqual([
+      ['lifecycle', 'AUR0000: fixture failure'],
+      ['error', 'Fixture click failure'],
+    ]);
+    const [widgetError] = await errors(app);
+    expect(widgetError).toMatchObject({ code: 'AUR0000', componentName: 'broken-widget' });
+
+    const layers = timeline.getByRole('toolbar', { name: 'Layers' });
+    await expect(layers.getByRole('button', { name: 'Errors 2' })).toHaveAttribute('aria-pressed', 'true');
+    await timeline.getByRole('option', { name: /AUR0000: fixture failure/ }).click();
+    await expect(timeline.locator('.timeline-stack')).toContainText('BrokenWidget.binding');
+    await expect(timeline.getByRole('button', { name: /^Open index-.+\.js:\d+ in Sources$/ })).toBeVisible();
+
+    await panel.evaluate(() => ((window as any).__vm.activeTab = 'components'));
+    const row = panel.locator(`#tree-${widgetError.componentId}`);
+    await expect(row.locator('.node-kind.errors')).toHaveText('!1');
+    await expect(row).toHaveAttribute('aria-label', /1 error/);
+    await row.locator('.node-name').click();
+    const section = panel.locator('#panel-components inspector-view section.errors-section');
+    await expect(section.locator('.error-message')).toHaveText(['AUR0000: fixture failure']);
+
+    await section.getByRole('button', { name: 'Clear errors' }).click();
+    await expect(section).toHaveCount(0);
+    await expect(row.locator('.node-kind.errors')).toHaveCount(0);
+    expect((await errors(app)).map((e) => e.message)).toEqual(['Fixture click failure']);
+  });
+});
+
+test.describe('Errors on Aurelia 1', () => {
+  test('the Throw button records one window error, also as an Errors Timeline row', async ({ context }) => {
+    const app = await context.newPage();
+    await app.goto('http://localhost:4175/');
+    await waitForAureliaDetection(app, 1);
+    await injectHook(app);
+    const config = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['events', 'errors'] }));
+    expect(config.layers).toEqual(['errors']);
+    await clickInPage(app, '.throw-btn');
+    await expect.poll(async () => (await errors(app)).map((e) => [e.source, e.message])).toEqual([['error', 'Fixture click failure']]);
+    const rows = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows);
+    expect(rows.map((r: any) => [r.layer, r.title])).toEqual([['errors', 'Fixture click failure']]);
+  });
+});

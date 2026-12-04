@@ -249,7 +249,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Timeline records Event bus and Navigation; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
+  test('Timeline records Event bus, Navigation and Errors; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -258,8 +258,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Timeline');
     const chips = await panel.eval<Array<[string, string | null, string | null]>>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => [c.textContent.trim(), c.getAttribute('aria-disabled'), c.getAttribute('title')])`);
     for (const name of ['Events', 'Lifecycle']) expect(chips).toContainEqual([name, 'true', 'Not supported in Aurelia 1']);
-    for (const name of ['Event bus', 'Navigation']) expect(chips.find((c) => c[0] === name)![1]).not.toBe('true');
-    expect(await visiblePanelText(panel, 'panel-timeline')).toContain('Aurelia 1: only Event bus and Navigation are recorded.');
+    for (const name of ['Event bus', 'Navigation', 'Errors']) expect(chips.find((c) => c[0] === name)![1]).not.toBe('true');
+    expect(await visiblePanelText(panel, 'panel-timeline')).toContain('Aurelia 1: only Event bus, Navigation and Errors are recorded.');
 
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);

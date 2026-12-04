@@ -181,3 +181,10 @@ In every tree rendered by the shared tree component, Alt+Enter on the focused ro
 #### Scenario: Alt+Enter outside a tree does nothing
 - **WHEN** focus is in the panel search box and the user presses Alt+Enter
 - **THEN** no tree open callback is called
+
+### Requirement: Error badge
+A component with recorded errors SHALL get a red `!N` badge after its other badges, with the title "N errors. Select to see them" ("1 error. Select to see it" for one), and "N errors" in the row's accessible name. The panel SHALL read the counts with `getErrorCounts()` when the Components tab is attached, add pushed `error` events, drop them on page navigation, and drop one component's count when its inspector clears its errors. The badge SHALL show whether or not the Timeline records and whether or not update counting is on. Badge words are not searchable.
+
+#### Scenario: Pushed error
+- **WHEN** an `error` event for component `a2` arrives
+- **THEN** the row of `a2` shows `!1` and its accessible name contains "1 error"

@@ -12,6 +12,7 @@ image::components.png[Component tree with app, counter, repeat, user-card and ot
 
 The tree is built from the app's controllers, so it includes custom elements, custom attributes, template controllers (`if`, `repeat` and so on), synthetic views, containerless components and components inside shadow roots.
 Badges after a name show the kind: `attr` (custom attribute), `tc` (template controller), `containerless` and `#shadow`.
+A red `!2` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
 
 The tree updates by itself when components are added or removed.
 The count next to the search box shows the number of components.
@@ -77,6 +78,11 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 
 |Custom attributes
 |Custom attributes on the element, with their bindables.
+
+|Errors
+|The component's recorded errors, newest first, with time, message and *Open in Sources* for the first app frame of the stack.
+*Clear errors* removes them.
+Shown only when there are errors.
 
 |Lifecycle hooks
 |Which lifecycle hooks the view-model implements, and which are async.
