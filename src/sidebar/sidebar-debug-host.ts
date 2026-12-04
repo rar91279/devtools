@@ -32,6 +32,8 @@ import {
   isHookCallError,
   PerformanceTrackConfig,
   UpdateHighlightStatus,
+  ProfileSnapshot,
+  ProfilingStatus,
   TimelineConfig,
   TimelineSnapshot,
   RECORD_ON_START_KEY,
@@ -1107,6 +1109,18 @@ export class SidebarDebugHost {
 
   clearUpdateCounts(): Promise<true | HookCallError> {
     return this.evalHook<true>('clearUpdateCounts').then(orUnavailable);
+  }
+
+  startProfiling(): Promise<ProfilingStatus | HookCallError> {
+    return this.evalHook<ProfilingStatus>('startProfiling').then(orUnavailable);
+  }
+
+  stopProfiling(): Promise<ProfileSnapshot | HookCallError> {
+    return this.evalHook<ProfileSnapshot>('stopProfiling').then(orUnavailable);
+  }
+
+  getProfilingStatus(): Promise<ProfilingStatus | HookCallError> {
+    return this.evalHook<ProfilingStatus>('getProfilingStatus').then(orUnavailable);
   }
 
   getErrors(componentId?: string): Promise<ErrorEntry[] | HookCallError> {

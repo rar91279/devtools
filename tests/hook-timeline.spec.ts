@@ -2,7 +2,8 @@ import { describe, it, expect, mock } from 'bun:test';
 import { createTimeline, TimelineDeps } from '@/hook/timeline';
 import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
-import type { PageLoad, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
+import { createProfiler } from '@/hook/profiler';
+import type { PageLoad, ProfileSnapshot, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
 
 const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
 
@@ -45,7 +46,7 @@ function classes() {
   return { ListenerBinding, EventAggregator, Controller };
 }
 
-function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad; onError?: TimelineDeps['onError'] } = {}) {
+function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad; onError?: TimelineDeps['onError']; profiler?: TimelineDeps['profiler'] } = {}) {
   const { ListenerBinding, EventAggregator, Controller } = classes();
   const ea = new EventAggregator();
   const root = new Controller('customElement', 'app');
@@ -85,6 +86,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     track,
     pageLoad: () => options.pageLoad,
     onError: options.onError,
+    profiler: options.profiler,
   };
   const timeline = createTimeline(deps);
   return {
@@ -943,5 +945,65 @@ describe('timeline recorder: record from startup', () => {
     load = { requestedUrl: 'http://x/', finalUrl: 'http://x/', t: 7 };
     s.timeline.onTreeChanged();
     expect(s.rows().map((r) => r.title)).toEqual(['navigation-end']);
+  });
+});
+
+describe('timeline recorder: profiler spans', () => {
+  function withProfiler() {
+    let clock = 0;
+    const now = mock(() => clock);
+    const profiler = createProfiler({
+      now,
+      raf: () => 0,
+      setTimeout: () => 0,
+      isV1: () => false,
+      getInstanceId: (c: any) => (c.definition.name === 'app' ? 'aui-1' : 'aui-2'),
+      componentOf: () => null,
+    });
+    const s = setup({ profiler });
+    return { ...s, profiler, now, advance: (ms: number) => (clock += ms) };
+  }
+
+  it('reports spans with the parent id when only the profiler is on', async () => {
+    const s = withProfiler();
+    s.profiler.start();
+    s.timeline.onTreeChanged();
+    let settle!: () => void;
+    const promise = new Promise<void>((res) => (settle = res));
+    Object.defineProperty(s.root, 'result', { get: () => (s.counter.activate(), promise) });
+    expect(s.root.activate()).toBe(promise);
+    s.advance(5);
+    settle();
+    await promise;
+    await Promise.resolve();
+    const [frame] = (s.profiler.stop() as ProfileSnapshot).frames;
+    const byName = Object.fromEntries(frame.spans.map((span) => [span.name, span]));
+    expect(byName.counter).toMatchObject({ hook: 'activate', parentId: 'aui-1' });
+    expect(byName.app).toMatchObject({ parentId: null, end: 5 });
+    expect(byName.counter.start).toBeGreaterThanOrEqual(byName.app.start);
+    expect(byName.counter.end).toBeLessThanOrEqual(byName.app.end);
+    expect(s.rows()).toHaveLength(0);
+  });
+
+  it('passes a rejection through and records the span', async () => {
+    const s = withProfiler();
+    s.profiler.start();
+    s.timeline.onTreeChanged();
+    const promise = Promise.reject(new Error('fail'));
+    s.counter.result = promise;
+    await expect(s.counter.activate() as Promise<unknown>).rejects.toThrow('fail');
+    await Promise.resolve();
+    expect((s.profiler.stop() as ProfileSnapshot).frames[0].spans[0]).toMatchObject({ name: 'counter', hook: 'activate' });
+  });
+
+  it('never reads the profiler clock for 1,000 calls while everything is off', () => {
+    const s = withProfiler();
+    s.profiler.start();
+    s.timeline.onTreeChanged();
+    s.profiler.stop();
+    s.now.mockClear();
+    for (let i = 0; i < 1000; i++) s.counter.activate();
+    expect(s.now).not.toHaveBeenCalled();
+    expect(s.profiler.status()).toMatchObject({ frames: 0, spans: 0 });
   });
 });

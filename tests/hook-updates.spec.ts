@@ -1,7 +1,9 @@
-import { describe, it, expect, mock, afterEach } from 'bun:test';
+import { describe, it, expect, mock, afterEach, spyOn } from 'bun:test';
 import { createUpdateHighlighter } from '@/hook/updates';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
+import { createProfiler } from '@/hook/profiler';
+import type { ProfileSnapshot } from '@/shared/types';
 
 // Fresh mangled-shaped classes per test: patches stay on prototypes for good
 function classes() {
@@ -319,6 +321,44 @@ describe('update highlighter', () => {
     s.hl.onDevtoolsClosed();
     s.counterBinding.updateTarget(1);
     expect(s.hl.counts()).toEqual({});
+    expect(s.c.raf).not.toHaveBeenCalled();
+  });
+});
+
+describe('update timing for the profiler', () => {
+  function profiled() {
+    const s = setup();
+    const profiler = createProfiler({
+      now: s.c.now,
+      raf: () => 0,
+      setTimeout: () => 0,
+      isV1: () => false,
+      getInstanceId: s.getInstanceId,
+      componentOf: s.hl.ownerComponent,
+      onChange: (on) => s.hl.profile(on ? profiler : null),
+    });
+    return { ...s, profiler };
+  }
+
+  it('adds count and time to the owning component while profiling', () => {
+    const s = profiled();
+    s.profiler.start();
+    s.counterBinding.updateTarget(1);
+    s.viewBinding.updateTarget(2);
+    s.counterBinding.updateTarget(3);
+    const updates = (s.profiler.stop() as ProfileSnapshot).frames[0].updates;
+    expect(updates.map((u) => [u.name, u.count])).toEqual([['counter', 2], ['app', 1]]);
+    expect(updates.every((u) => u.time >= 0)).toBe(true);
+    expect(s.counterBinding.writes).toEqual([1, 3]);
+  });
+
+  it('does no timing and draws nothing once profiling stops', () => {
+    const s = profiled();
+    s.profiler.start();
+    s.profiler.stop();
+    const begin = spyOn(s.profiler, 'begin');
+    for (let i = 0; i < 1000; i++) s.counterBinding.updateTarget(i);
+    expect(begin).not.toHaveBeenCalled();
     expect(s.c.raf).not.toHaveBeenCalled();
   });
 });

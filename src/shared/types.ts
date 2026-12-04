@@ -142,6 +142,9 @@ export interface AureliaHooks {
   getUpdateCounts?(): Record<string, number>;
   clearUpdateCounts?(): true;
   getUpdateFlashes?(): UpdateFlash[];
+  startProfiling?(): ProfilingStatus | HookCallError;
+  stopProfiling?(): ProfileSnapshot | HookCallError;
+  getProfilingStatus?(): ProfilingStatus;
   getErrors?(componentId?: string): ErrorEntry[];
   getErrorCounts?(): Record<string, number>;
   clearErrors?(componentId?: string): true;
@@ -682,3 +685,10 @@ export interface MessageLogConfig { recording: boolean }
 export interface MessageLogSnapshot { entries: MessageLogEntry[]; recording: boolean; dropped: number }
 export interface MessagingListeners { opaque: boolean; rows: MessagingListener[] }
 export type DispatchSignalResult = { ok: true } | HookCallError;
+
+// profiler-tab
+export interface ProfileSpan { componentId: string; name: string; hook: 'activate' | 'deactivate'; start: number; end: number; parentId: string | null; async?: true }
+export interface ProfileUpdate { componentId: string; name: string; count: number; time: number }
+export interface ProfileFrame { index: number; start: number; end: number; spans: ProfileSpan[]; updates: ProfileUpdate[] }
+export interface ProfileSnapshot { version: 2; startedAt: number; stoppedAt: number; truncated: boolean; frames: ProfileFrame[] }
+export interface ProfilingStatus { recording: boolean; frames: number; spans: number; truncated: boolean }

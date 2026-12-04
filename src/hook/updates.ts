@@ -2,6 +2,7 @@ import type { UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '..
 import type { BindingOwners } from './binding-owners';
 import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
+import type { Profiler } from './profiler';
 
 type Controller = any;
 
@@ -54,6 +55,8 @@ const feedsTemplateController = (binding: any): boolean => {
 
 // The one gate every patched updateTarget checks; null while no highlighter is enabled
 let record: ((binding: object) => void) | null = null;
+// Second gate: set only while the profiler records
+let profiling: Pick<Profiler, 'begin' | 'update'> | null = null;
 
 const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
   function (this: object) {
@@ -64,7 +67,16 @@ const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
         // a devtools failure must never break the page's DOM write
       }
     }
-    return orig.apply(this, arguments as any);
+    if (!profiling) return orig.apply(this, arguments as any);
+    const p = profiling;
+    const start = p.begin();
+    try {
+      return orig.apply(this, arguments as any);
+    } finally {
+      try {
+        p.update(this, start);
+      } catch {}
+    }
   };
 
 export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
@@ -220,7 +232,16 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
     onTreeChanged(): void {
-      if (enabled) patch();
+      if (enabled || profiling) patch();
+    },
+    /** Starts (or with null stops) timing every updateTarget for the profiler. */
+    profile(profiler: Pick<Profiler, 'begin' | 'update'> | null): void {
+      profiling = profiler;
+      if (profiler && !isV1()) patch();
+    },
+    ownerComponent: (binding: object): Controller | null => {
+      const owner = owners.ownerOf(binding, rootCtor);
+      return owner ? owners.componentOf(owner) : null;
     },
     onDevtoolsClosed(): void {
       enable(false);

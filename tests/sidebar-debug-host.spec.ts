@@ -844,6 +844,14 @@ describe('SidebarDebugHost', () => {
       expect(await host[method](true)).toEqual({ error: 'boom' });
     });
 
+    it.each(['startProfiling', 'stopProfiling', 'getProfilingStatus'])('%s calls the hook and reports a missing hook', async (method) => {
+      ChromeTest.setEvalToReturn([{ result: { recording: true, frames: 0, spans: 0, truncated: false } }]);
+      expect(await host[method]()).toEqual({ recording: true, frames: 0, spans: 0, truncated: false });
+      expect(lastCode()).toContain(`hook.${method}()`);
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host[method]()).toEqual({ error: 'DevTools hook not available' });
+    });
+
     it('configurePerformanceTrack reports a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
       expect(await host.configurePerformanceTrack({ enabled: true })).toEqual({ error: 'DevTools hook not available' });

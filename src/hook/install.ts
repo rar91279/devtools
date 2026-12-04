@@ -22,6 +22,7 @@ import { createConsoleRefs } from './console-refs';
 import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
+import { createProfiler } from './profiler';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
 import { previewValue, toJson } from '../shared/value-preview';
@@ -117,7 +118,24 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
   });
   errors.listen(window);
+  const isV1Page = () => {
+    const records = getAppRecords(window, pre);
+    return records.length > 0 && !records.some((record) => record.version === 2);
+  };
+  const profiler = createProfiler({
+    now: () => performance.now(),
+    raf: (fn) => window.requestAnimationFrame(fn),
+    setTimeout: timers.setTimeout,
+    isV1: isV1Page,
+    getInstanceId,
+    componentOf: (binding) => updates.ownerComponent(binding),
+    onChange: (on) => {
+      updates.profile(on ? profiler : null);
+      if (on) timeline.onTreeChanged();
+    },
+  });
   const timeline = createTimeline({
+    profiler,
     getAppRecords: () => getAppRecords(window, pre),
     walkControllers,
     getInstanceId,
@@ -140,10 +158,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     raf: (fn) => window.requestAnimationFrame(fn),
     cancelRaf: (handle) => window.cancelAnimationFrame(handle),
     now: () => performance.now(),
-    isV1: () => {
-      const records = getAppRecords(window, pre);
-      return records.length > 0 && !records.some((record) => record.version === 2);
-    },
+    isV1: isV1Page,
     ...timers,
   });
   const treeObserver = createTreeObserver({
@@ -265,6 +280,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     treeObserver.setActive(false);
     timeline.configurePerformanceTrack({ enabled: false });
     updates.onDevtoolsClosed();
+    profiler.drop();
   });
   const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
     const result = timeline.configurePerformanceTrack(cfg);
@@ -317,6 +333,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUpdateCounts: updates.counts,
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
+    startProfiling: profiler.start,
+    stopProfiling: profiler.stop,
+    getProfilingStatus: profiler.status,
     getErrors: errors.list,
     getErrorCounts: errors.counts,
     clearErrors: errors.clear,

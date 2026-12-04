@@ -5,6 +5,7 @@ import { viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath } from './router';
 import { eventAggregatorOf, handlerType } from './v1';
+import type { Profiler } from './profiler';
 
 type Controller = any;
 
@@ -23,6 +24,8 @@ export interface TimelineDeps {
   pageLoad?: () => PageLoad | undefined;
   /** Throws and rejections of activate/deactivate; when set, the lifecycle wrapper is installed even while nothing records. */
   onError?: (error: unknown, controller: Controller) => void;
+  /** While on, the lifecycle wrapper reports custom element spans to it. */
+  profiler?: Pick<Profiler, 'on' | 'begin' | 'span'>;
 }
 
 export interface Timeline {
@@ -322,21 +325,26 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return parent ? String(parent.definition?.name ?? '') : '';
   };
 
+  const profiler = deps.profiler;
   const lifecycleWrapper = (title: 'activate' | 'deactivate') => (orig: (...args: any[]) => any) =>
     function (this: any) {
-      if (!(gate.lifecycle || deps.onError) || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
+      if (!(gate.lifecycle || deps.onError || profiler?.on) || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
       const recording = rec.lifecycle;
       const tracking = track.on;
+      const profiling = !!profiler?.on;
       const t = recording ? deps.now() : 0;
       const start = tracking ? track.now() : 0;
+      const p0 = profiling ? profiler!.begin() : 0;
       let result: any;
       try {
         result = orig.apply(this, arguments as any);
       } catch (error) {
         deps.onError?.(error, this);
+        if (profiling) profiler!.span(this, title, p0);
         throw error;
       }
       const end = () => {
+        if (profiling) profiler!.span(this, title, p0);
         if (recording) push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
         if (tracking) spanLifecycle(this, title, start);
       };
@@ -409,7 +417,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
       if (flags.events) patchEvents();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
-      if ((flags.lifecycle || deps.onError) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
+      if ((flags.lifecycle || deps.onError || profiler?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = patchHistory();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
@@ -498,7 +506,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     },
     onController(controller) {
       try {
-        if ((gate.lifecycle || deps.onError) && !patched.lifecycle) patched.lifecycle = patchLifecycleOf(controller);
+        if ((gate.lifecycle || deps.onError || profiler?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycleOf(controller);
         if (gate.busOrNav && !patched.bus) patched.bus = patchBusOf({ container: controller.container, version: 2 });
       } catch {}
     },
