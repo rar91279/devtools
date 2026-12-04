@@ -182,6 +182,17 @@ In every tree rendered by the shared tree component, Alt+Enter on the focused ro
 - **WHEN** focus is in the panel search box and the user presses Alt+Enter
 - **THEN** no tree open callback is called
 
+### Requirement: Tree settings hide rows
+The Settings dialog of the panel SHALL have a "Components tree" group with the checkboxes "Hide template controllers (if, repeat, with…)", "Hide custom attributes" and "Hide framework elements (au-viewport, au-compose, au-slot)", all off by default and stored as one JSON object under `au-devtools.tree.hide` (`PREF_TREE_HIDE` in `src/sidebar/preferences.ts`, synced through `storage`). Framework elements are `au-viewport`, `au-compose`, `au-slot` and, for Aurelia 1, `router-view` and `compose`. A hidden row's children SHALL move up to its nearest shown ancestor, so `aria-level`, roving tabindex, keyboard and the in-place filter follow the shown rows. When the selected component is hidden, the tree SHALL show "The selected component is hidden by a tree setting." (`role=status`) above the rows and the inspector still shows it. The sidebar has no such group, and the Elements-pane search is not affected. The tree has no synthetic view rows (the hook folds them into their parent), so there is no setting for them.
+
+#### Scenario: Template controllers hidden [e2e]
+- **WHEN** `repeat` is selected in the real DevTools panel on Aurelia 2 and the user checks "Hide template controllers"
+- **THEN** no `if` or `repeat` row is left, `user-card` rows sit one `aria-level` higher, the hidden-selection note shows and the inspector still shows `repeat`
+
+#### Scenario: Framework elements hidden [e2e]
+- **WHEN** the user checks "Hide framework elements" on Aurelia 2 or Aurelia 1
+- **THEN** the `au-viewport` (Aurelia 1: `router-view`) row is gone and `au-devtools.tree.hide` holds `"framework":true`
+
 ### Requirement: Error badge
 A component with recorded errors SHALL get a red `!N` badge after its other badges, with the title "N errors. Select to see them" ("1 error. Select to see it" for one), and "N errors" in the row's accessible name. The panel SHALL read the counts with `getErrorCounts()` when the Components tab is attached, add pushed `error` events, drop them on page navigation, and drop one component's count when its inspector clears its errors. The badge SHALL show whether or not the Timeline records and whether or not update counting is on. Badge words are not searchable.
 

@@ -29,6 +29,13 @@ A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expand
 - **WHEN** the dialog is open
 - **THEN** the help line under "Show Aurelia in the Performance panel" carries the `.setting-hint` class and no `.setting-help` element exists
 
+### Requirement: Components tree group
+The panel's Settings dialog SHALL show a "Components tree" fieldset after Theme with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The sidebar's dialog SHALL NOT show the group.
+
+#### Scenario: Group only in the panel [unit]
+- **WHEN** the dialog is opened without a bound tree setting
+- **THEN** there is no "Components tree" fieldset
+
 ### Requirement: About line in the settings
 The Settings dialog SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from `chrome.runtime.getManifest().version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL contain no links.
 

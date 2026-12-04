@@ -54,6 +54,21 @@
         ${option.label}
       </label>
     </fieldset>
+    <fieldset if.bind="treeHide" class="setting-group">
+      <legend>Components tree</legend>
+      <label class="setting">
+        <input type="checkbox" checked.to-view="treeHide.templateControllers" change.trigger="emitTreeHide('templateControllers', $event)">
+        Hide template controllers (if, repeat, with…)
+      </label>
+      <label class="setting">
+        <input type="checkbox" checked.to-view="treeHide.attributes" change.trigger="emitTreeHide('attributes', $event)">
+        Hide custom attributes
+      </label>
+      <label class="setting">
+        <input type="checkbox" checked.to-view="treeHide.framework" change.trigger="emitTreeHide('framework', $event)">
+        Hide framework elements (au-viewport, au-compose, au-slot)
+      </label>
+    </fieldset>
     <label if.bind="hasBufferSize" class="setting setting-number">
       Timeline buffer size
       <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)">

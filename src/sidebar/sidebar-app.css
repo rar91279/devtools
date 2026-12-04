@@ -152,6 +152,13 @@ p {
   max-width: 44ch;
 }
 
+.tree-hidden-note {
+  margin: 0;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--divider-soft);
+  color: var(--text-muted);
+}
+
 .empty.small {
   padding: 8px 10px;
   font-size: var(--size-ui);

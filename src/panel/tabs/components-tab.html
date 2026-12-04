@@ -54,11 +54,12 @@
         ${noMatchText}
         <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
       </div>
+      <p if.bind="selectionHidden" class="tree-hidden-note" role="status">The selected component is hidden by a tree setting.</p>
       <tree-view show.bind="hasComponentTree"
                  id="component-tree"
                  class="${error ? 'stale-tree' : ''}"
                  component.ref="treeView"
-                 nodes.bind="items"
+                 nodes.bind="shownItems"
                  selected-id.bind="selectedKey"
                  filter.bind="filter"
                  busy.bind="busy"

@@ -133,6 +133,32 @@ describe('shell settings', () => {
     app.detaching();
   });
 
+  it('stores the tree hide setting, announces it and syncs it to the other surface', () => {
+    const panel = create(PanelApp);
+    const sidebar = create(SidebarApp);
+    panel.attaching();
+    sidebar.attaching();
+    expect(panel.treeHide).toEqual({ templateControllers: false, attributes: false, framework: false });
+    panel.applySetting('treeHide', { templateControllers: true, attributes: false, framework: true });
+    expect(panel.treeHide).toEqual({ templateControllers: true, attributes: false, framework: true });
+    expect(JSON.parse(localStorage.getItem('au-devtools.tree.hide')!)).toEqual({ templateControllers: true, attributes: false, framework: true });
+    expect(panel.announcer.message).toBe('Tree rows hidden: template controllers, framework elements');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.tree.hide' }));
+    expect(sidebar.treeHide).toEqual({ templateControllers: true, attributes: false, framework: true });
+    panel.applySetting('treeHide', { templateControllers: false, attributes: false, framework: false });
+    expect(panel.announcer.message).toBe('All tree rows shown');
+    panel.detaching();
+    sidebar.detaching();
+  });
+
+  it('ignores an invalid stored tree hide setting', () => {
+    localStorage.setItem('au-devtools.tree.hide', '{"templateControllers":"yes"');
+    const app = create(PanelApp);
+    app.attaching();
+    expect(app.treeHide).toEqual({ templateControllers: false, attributes: false, framework: false });
+    app.detaching();
+  });
+
   it('stores hover highlight and mirrors it', () => {
     const app = create(PanelApp);
     app.attaching();
@@ -384,6 +410,48 @@ describe('settings-popover update highlight row', () => {
     const retry = [...alert.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Retry')!;
     retry.click();
     expect(onRetry).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+});
+
+describe('settings-popover components tree group', () => {
+  async function renderTree(onChange = mock()) {
+    const App = class {
+      treeHide = { templateControllers: false, attributes: true, framework: false };
+      onChange = onChange;
+    };
+    const fixture = createFixture(
+      '<settings-popover tree-hide.bind="treeHide" on-change.bind="onChange"></settings-popover>',
+      App,
+      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    return Object.assign(fixture, { onChange });
+  }
+
+  const group = (root: Element) => [...root.querySelectorAll('fieldset')].find((f) => f.querySelector('legend')!.textContent === 'Components tree');
+
+  it('is absent unless the tree settings are bound', async () => {
+    const { appHost, tearDown } = await render();
+    gear(appHost).click();
+    await tasksSettled();
+    expect(group(appHost)).toBeUndefined();
+    await tearDown();
+  });
+
+  it('lists the hide checkboxes with their state and emits the whole setting on change', async () => {
+    const { appHost, onChange, tearDown } = await renderTree();
+    gear(appHost).click();
+    await tasksSettled();
+    const boxes = [...group(appHost)!.querySelectorAll('label')];
+    expect(boxes.map((l) => l.textContent!.trim())).toEqual([
+      'Hide template controllers (if, repeat, with…)',
+      'Hide custom attributes',
+      'Hide framework elements (au-viewport, au-compose, au-slot)',
+    ]);
+    expect(boxes.map((l) => l.querySelector('input')!.checked)).toEqual([false, true, false]);
+    boxes[0].querySelector('input')!.click();
+    expect(onChange).toHaveBeenLastCalledWith('treeHide', { templateControllers: true, attributes: true, framework: false });
     await tearDown();
   });
 });

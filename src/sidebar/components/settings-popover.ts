@@ -1,8 +1,9 @@
 import { bindable, INode, resolve } from 'aurelia';
 import type { ThemeSetting } from '../../shared/types';
+import type { TreeHide } from '../preferences';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'theme' | 'bufferSize';
-export type SettingValue = boolean | ThemeSetting | number;
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'theme' | 'bufferSize' | 'treeHide';
+export type SettingValue = boolean | ThemeSetting | number | TreeHide;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
@@ -30,6 +31,8 @@ export class SettingsPopover {
   @bindable performanceTrackError: string | null = null;
   @bindable aureliaVersion: number | null = null;
   @bindable extensionVersion = '';
+  /** Components tree row filters; the group shows only where a tree is (the panel) */
+  @bindable treeHide: TreeHide | null = null;
   @bindable onChange: SettingChange | null = null;
   @bindable onClose: (() => void) | null = null;
 
@@ -128,6 +131,10 @@ export class SettingsPopover {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
     this.close(true);
+  }
+
+  emitTreeHide(key: keyof TreeHide, event: Event): void {
+    this.emit('treeHide', { ...this.treeHide!, [key]: (event.target as HTMLInputElement).checked });
   }
 
   emitBufferSize(event: Event): void {

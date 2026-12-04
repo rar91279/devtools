@@ -32,6 +32,10 @@ image::settings.png[Settings popover: Follow Elements selection, Highlight on ho
 |Auto
 |Auto follows the DevTools theme, also when you change it in DevTools *Settings > Appearance* while DevTools is open. Light and Dark override it.
 
+|Components tree: Hide template controllers, Hide custom attributes, Hide framework elements
+|Off
+|Hides those rows in the Components tree; their children move up a level. Panel only. See xref:components.adoc#_component_tree[Component tree].
+
 |Timeline buffer size
 |500
 |Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.

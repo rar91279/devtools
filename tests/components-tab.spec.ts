@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
-import { ComponentsTab, toTreeItems } from '@/panel/tabs/components-tab';
+import { ComponentsTab, hiddenRowIds, toTreeItems, withoutRows } from '@/panel/tabs/components-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { ComponentNode, TreeChangedPayload } from '@/shared/types';
@@ -33,6 +33,32 @@ describe('toTreeItems', () => {
     expect(items.map((i) => i.badges!.map((b) => b.text))).toEqual([['tc', '×2'], ['containerless'], ['#shadow'], ['attr']]);
     expect(items[0].badges!.map((b) => b.word)).toEqual(['template controller', '2 items']);
     expect(items[0].children.map((c) => c.id)).toEqual(['b', 'c']);
+  });
+});
+
+describe('hiding rows by tree setting', () => {
+  const tree = [node('app', 'app', [
+    node('if', 'if', [node('vp', 'au-viewport', [node('page', 'home-page', [node('hl', 'highlight', [], { kind: 'custom-attribute' })])])], { kind: 'template-controller' }),
+    node('rv', 'router-view', [node('slot', 'au-slot')]),
+    node('c', 'compose'),
+  ])];
+  const none = { templateControllers: false, attributes: false, framework: false };
+  const shape = (items: ReturnType<typeof toTreeItems>): unknown[] => items.map((i) => (i.children.length ? [i.id, shape(i.children)] : i.id));
+
+  it('hides nothing by default', () => {
+    expect(hiddenRowIds(tree, none).size).toBe(0);
+  });
+
+  it('collects template controllers, custom attributes and framework elements of both versions', () => {
+    expect([...hiddenRowIds(tree, { ...none, templateControllers: true })]).toEqual(['if']);
+    expect([...hiddenRowIds(tree, { ...none, attributes: true })]).toEqual(['hl']);
+    expect([...hiddenRowIds(tree, { ...none, framework: true })].sort()).toEqual(['c', 'rv', 'slot', 'vp']);
+  });
+
+  it('moves the children of hidden rows up to the nearest shown ancestor', () => {
+    const items = toTreeItems(tree);
+    expect(shape(withoutRows(items, hiddenRowIds(tree, { templateControllers: true, attributes: true, framework: true })))).toEqual([['app', ['page']]]);
+    expect(shape(withoutRows(items, hiddenRowIds(tree, { ...none, templateControllers: true })))).toEqual([['app', [['vp', [['page', ['hl']]]], ['rv', ['slot']], 'c']]]);
   });
 });
 
@@ -95,6 +121,19 @@ describe('ComponentsTab', () => {
     expect(tab.items[0].id).toBe('app');
     expect(tab.componentTreeCount).toBe(6);
     expect(shell.componentsTab).toBe(tab);
+  });
+
+  it('shows the rows the tree settings leave and says when the selection is hidden', async () => {
+    tab.attaching();
+    await flush();
+    shell.selectedComponentKey = 'u1';
+    expect(tab.shownItems[0].children.map((i) => i.id)).toEqual(['if', 'repeat']);
+    expect(tab.selectionHidden).toBe(false);
+    shell.treeHide = { templateControllers: true, attributes: false, framework: false };
+    expect(tab.shownItems[0].children.map((i) => i.id)).toEqual(['panel', 'u1', 'u2']);
+    expect(tab.selectionHidden).toBe(false);
+    shell.selectedComponentKey = 'repeat';
+    expect(tab.selectionHidden).toBe(true);
   });
 
   it('maps the shell console slots to row hints and descriptions', () => {

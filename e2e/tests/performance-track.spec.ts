@@ -81,7 +81,8 @@ test.describe('Performance track', () => {
       await expect(checkbox).not.toBeChecked();
       await expect(checkbox).toHaveAccessibleDescription(/Show custom tracks/);
       const boxes = page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox');
-      const order = ['Follow Elements selection', 'Highlight on hover', 'Flash components on update', SETTING];
+      const tree = ['Hide template controllers (if, repeat, with…)', 'Hide custom attributes', 'Hide framework elements (au-viewport, au-compose, au-slot)'];
+      const order = ['Follow Elements selection', 'Highlight on hover', 'Flash components on update', SETTING, ...(surface === 'panel.html' ? tree : [])];
       await expect(boxes).toHaveCount(order.length);
       for (const [i, name] of order.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(name);
       await expect(page.getByRole('dialog', { name: 'Settings' }).locator('.setting-help')).toHaveCount(0);

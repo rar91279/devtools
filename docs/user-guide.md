@@ -149,6 +149,14 @@ button.
 Double-click a row in the tree to select the component's element in the Elements
 panel. A single click only selects the row and keeps you in the Aurelia panel.
 
+**Settings > Components tree** can hide rows: template controllers (`if`,
+`repeat`, `with`…), custom attributes, and framework elements (`au-viewport`,
+`au-compose`, `au-slot`, and on Aurelia 1 `router-view` and `compose`). All
+are shown by default. The children of a hidden row move up a level, and the
+keyboard, search and levels follow the shown rows. When the selected component
+is hidden, the tree says "The selected component is hidden by a tree setting."
+and the inspector still shows it. The Elements-pane search is not affected.
+
 ### Inspector
 
 The inspector header shows the component name and kind, plus these actions:
@@ -746,6 +754,7 @@ stored per browser profile, and sync live between the panel and the pane.
 | Flash components on update | Off | Outlines a component in the page when a binding in its template updates the DOM, and counts updates in the Components tree. Alt+U. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Theme | Auto | Auto follows the DevTools theme, also when you change it in DevTools Settings > Appearance while DevTools is open. Light and Dark override it. |
+| Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. See [Component tree](#component-tree). |
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 
 Escape or a click outside closes the settings.

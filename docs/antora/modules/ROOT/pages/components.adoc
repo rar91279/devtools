@@ -36,6 +36,12 @@ When the selected component is removed from the page, the inspector keeps its la
 Double-click a row in the tree to select the component's element in the Elements panel.
 A single click only selects the row and keeps you in the Aurelia panel.
 
+*Settings > Components tree* can hide rows: template controllers (`if`, `repeat`, `with`…), custom attributes, and framework elements (`au-viewport`, `au-compose`, `au-slot`, and on Aurelia 1 `router-view` and `compose`).
+All are shown by default.
+The children of a hidden row move up a level, and the keyboard, search and levels follow the shown rows.
+When the selected component is hidden, the tree says "The selected component is hidden by a tree setting." and the inspector still shows it.
+The Elements-pane search is not affected.
+
 == Inspector
 
 The inspector header shows the component name and kind, plus these actions:

@@ -9,6 +9,25 @@ export const PREF_SECTIONS = 'au-devtools.sections';
 export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
 export const PREF_ROUTER_FULL_PATH = 'aurelia-devtools.router.fullPath';
 
+export const PREF_TREE_HIDE = 'au-devtools.tree.hide';
+
+export interface TreeHide {
+  templateControllers: boolean;
+  attributes: boolean;
+  framework: boolean;
+}
+
+export const SHOW_ALL_ROWS: TreeHide = { templateControllers: false, attributes: false, framework: false };
+
+export const parseTreeHide: PrefParser<TreeHide> = (raw) => {
+  try {
+    const value = JSON.parse(raw);
+    return { templateControllers: value?.templateControllers === true, attributes: value?.attributes === true, framework: value?.framework === true };
+  } catch {
+    return undefined;
+  }
+};
+
 export const splitPrefKey = (key: string, orientation: 'h' | 'v'): string => `au-devtools.split.${key}.${orientation}`;
 
 export type PrefParser<T> = (raw: string) => T | undefined;

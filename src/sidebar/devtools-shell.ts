@@ -8,6 +8,10 @@ import {
   PREF_PERFORMANCE_TRACK,
   PREF_THEME,
   PREF_UPDATE_HIGHLIGHT,
+  PREF_TREE_HIDE,
+  SHOW_ALL_ROWS,
+  type TreeHide,
+  parseTreeHide,
   parseBoolean,
   parseTheme,
   readPref,
@@ -72,6 +76,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   liveUpdatesNotice: string | null = null;
   extensionVersion = '';
+  treeHide: TreeHide = SHOW_ALL_ROWS;
   /** componentId -> N of the page global $auN */
   consoleSlots: Record<string, number> = {};
 
@@ -558,6 +563,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.resetUpdateCounts();
         void this.applyUpdateHighlight();
         break;
+      case 'treeHide':
+        this.treeHide = value as TreeHide;
+        writePref(PREF_TREE_HIDE, JSON.stringify(this.treeHide));
+        this.announcer.announce(treeHideAnnouncement(this.treeHide));
+        break;
       case 'theme':
         this.themeSetting = parseTheme(String(value)) ?? 'auto';
         writePref(PREF_THEME, this.themeSetting);
@@ -588,15 +598,21 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.themeSetting = readPref(PREF_THEME, parseTheme, 'auto');
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
+    this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_THEME, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_THEME, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_TREE_HIDE].includes(key ?? '')) return;
     const updateHighlight = this.updateHighlight;
     this.restoreSettings();
     this.applyTheme();
     if (updateHighlight !== this.updateHighlight) this.resetUpdateCounts();
   }
+}
+
+function treeHideAnnouncement(hide: TreeHide): string {
+  const hidden = [hide.templateControllers && 'template controllers', hide.attributes && 'custom attributes', hide.framework && 'framework elements'].filter(Boolean);
+  return hidden.length ? `Tree rows hidden: ${hidden.join(', ')}` : 'All tree rows shown';
 }
 
 function normalizeControllerInfo(info: IControllerInfo): IControllerInfo {

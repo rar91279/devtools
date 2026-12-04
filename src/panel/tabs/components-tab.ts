@@ -3,6 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../../shared/types';
 
@@ -58,6 +59,26 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
 
 export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}): TreeItem[] {
   return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors), children: toTreeItems(node.children, updates, errors) }));
+}
+
+// Aurelia 2 and Aurelia 1 (router-view, compose) framework elements
+const FRAMEWORK_ELEMENTS = new Set(['au-viewport', 'au-compose', 'au-slot', 'router-view', 'compose']);
+
+export function hiddenRowIds(nodes: ComponentNode[], hide: TreeHide, out = new Set<string>()): Set<string> {
+  for (const node of nodes) {
+    const hidden = (hide.templateControllers && node.kind === 'template-controller')
+      || (hide.attributes && node.kind === 'custom-attribute')
+      || (hide.framework && node.kind === 'custom-element' && FRAMEWORK_ELEMENTS.has(node.name));
+    if (hidden) out.add(node.componentId);
+    hiddenRowIds(node.children, hide, out);
+  }
+  return out;
+}
+
+/** Children of a hidden row move up to its nearest shown ancestor */
+export function withoutRows(items: TreeItem[], hidden: Set<string>): TreeItem[] {
+  if (!hidden.size) return items;
+  return items.flatMap((item) => (hidden.has(item.id) ? withoutRows(item.children, hidden) : [{ ...item, children: withoutRows(item.children, hidden) }]));
 }
 
 function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>) {
@@ -330,6 +351,19 @@ export class ComponentsTab {
 
   get componentTreeCount(): number {
     return this.parents.size;
+  }
+
+  private get hiddenIds(): Set<string> {
+    return hiddenRowIds(this.snapshot?.apps ?? [], this.shell?.treeHide ?? SHOW_ALL_ROWS);
+  }
+
+  get shownItems(): TreeItem[] {
+    return withoutRows(this.items, this.hiddenIds);
+  }
+
+  get selectionHidden(): boolean {
+    const id = this.selectedKey;
+    return !!id && this.hiddenIds.has(id);
   }
 
   get hasComponentTree(): boolean {
