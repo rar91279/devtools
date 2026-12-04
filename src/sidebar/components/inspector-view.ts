@@ -5,7 +5,8 @@ import { IAnnouncer } from '../announcer';
 import { isLogShortcut } from './property-list';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
-import { formatExpandedValue, formatPath, formatTimestamp, serializeProperties, siteLabel } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, serializeProperties, siteLabel } from '../format';
+import { ENTRY_WORDS, nodeId, plural } from '../reactivity-graph';
 import { PREF_SECTIONS, readPref, writePref } from '../preferences';
 import {
   AvailableService,
@@ -114,15 +115,6 @@ const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
   v1: 'Not available for Aurelia 1.',
 };
 
-const BINDING_TYPE_LABELS: Record<string, string> = {
-  property: 'prop',
-  attribute: 'attr',
-  interpolation: '${}',
-  listener: 'event',
-  ref: 'ref',
-  let: 'let',
-};
-
 const BINDING_MODE_LABELS: Record<string, string> = {
   oneTime: 'one-time',
   toView: '←',
@@ -192,25 +184,10 @@ const REACTIVITY_COLLAPSE_ABOVE = 8;
 const OPEN_SHORTCUT = 'Alt+Enter';
 const CLASS_HINT_TITLE = 'Class name in this build (may be minified)';
 
-const ENTRY_WORDS: Record<string, string> = {
-  property: 'property binding',
-  attribute: 'attribute binding',
-  interpolation: 'interpolation',
-  listener: 'event listener',
-  ref: 'ref binding',
-  let: 'let binding',
-  watch: 'watcher',
-  get: 'getter',
-  this: 'own property',
-  foreign: 'foreign property',
-};
-
 interface ReactivityItem extends TreeItem {
   entry?: ReactivityEntry;
   children: ReactivityItem[];
 }
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function nodeBadges(node: ReactivityNode): TreeBadge[] {
   const reads = node.reads.length;
@@ -224,7 +201,6 @@ function nodeBadges(node: ReactivityNode): TreeBadge[] {
   return badges;
 }
 
-const nodeId = (node: ReactivityNode) => (node.foreign ? `foreign:${node.label}` : node.key);
 const isOpenable = (entry: ReactivityEntry) => !!entry.bindingId || ((entry.kind === 'get' || entry.kind === 'this') && !!entry.key);
 
 function reactivityItems(snapshot: ReactivitySnapshot | null): ReactivityItem[] {
