@@ -44,6 +44,8 @@ The tab list SHALL use automatic activation with roving tabindex: arrow keys mov
 - **THEN** Messaging is selected and then Store again, and DevTools still shows the Aurelia panel
 - **AND** the keys are matched by `event.code` BracketRight / BracketLeft, so on a de-DE layout Alt++ and Alt+Ü do the same
 - **AND** the tab list has `aria-keyshortcuts="Alt+BracketLeft Alt+BracketRight"` and the title "Previous / next tab: Alt+[ / Alt+]"
+- **AND** each tab's own title, which hides the tab list title, ends with "(Alt+[ / Alt+] to switch tabs)"
+- **AND** the narrow-width tab menu button is titled "<active tab> tab is open: choose another tab" and each menu item carries its tab title
 
 #### Scenario: Ctrl+[ and Ctrl+] stay with DevTools
 - **WHEN** the user presses Ctrl+] in the Aurelia panel in real DevTools

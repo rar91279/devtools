@@ -448,6 +448,7 @@ describe('InspectorView (rendered)', () => {
     const { appHost, tearDown } = await render(host, ci('my-comp'));
     const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
     expect(more.getAttribute('aria-haspopup')).toBe('menu');
+    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, open in Sources, copy as JSON');
     more.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
@@ -776,7 +777,9 @@ describe('InspectorView console references (rendered)', () => {
   it('offers "Log to console" in the More actions menu', async () => {
     const host = logHost();
     const { appHost, tearDown } = await render(host, { compact: true });
-    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
+    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, open in Sources, copy as JSON, log to console');
+    more.click();
     await tasksSettled();
     const item = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Log to console')!;
     expect(item).toBeDefined();

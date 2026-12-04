@@ -840,6 +840,10 @@ export class InspectorView {
     return !!this.component?.instanceId;
   }
 
+  get moreActionsTitle(): string {
+    return `More actions: reveal in Elements, open in Sources, copy as JSON${this.canLog ? ', log to console' : ''}`;
+  }
+
   get componentLogTarget(): ConsoleLogTarget | null {
     const id = this.component?.instanceId;
     return id ? { kind: 'component', componentId: id } : null;

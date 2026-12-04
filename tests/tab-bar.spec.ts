@@ -100,6 +100,23 @@ describe('tab-bar', () => {
     expect(button.textContent!.trim()).toBe('Router');
     await tearDown();
   });
+
+  it('titles the menu button and gives each menu item its tab title', async () => {
+    const App = class {
+      tabs = [{ id: 'timeline', label: 'Timeline', title: 'Timeline: events over time' }, { id: 'store', label: 'Store' }];
+      active = 'timeline';
+    };
+    const { appHost, tearDown } = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+      TabBarElement,
+      Registration.instance(IPlatform, PLATFORM),
+    ]);
+    const button = appHost.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(button.getAttribute('title')).toBe('Timeline tab is open: choose another tab');
+    button.click();
+    await tasksSettled();
+    expect([...appHost.querySelectorAll('[role="menuitemradio"]')].map((item) => item.getAttribute('title'))).toEqual(['Timeline: events over time', 'Show the Store tab']);
+    await tearDown();
+  });
 });
 
 describe('tab-bar recording dot', () => {

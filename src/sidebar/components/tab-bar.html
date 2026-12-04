@@ -12,13 +12,14 @@
             click.trigger="select(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title="Timeline is recording" aria-hidden="true"></span></button>
   </div>
   <div class="tab-menu">
-    <button type="button" class="tab-menu-btn" aria-haspopup="menu" aria-expanded="${isMenuOpen}" click.trigger="toggleMenu()">${activeLabel}</button>
+    <button type="button" class="tab-menu-btn" aria-haspopup="menu" aria-expanded="${isMenuOpen}" title.bind="menuTitle" click.trigger="toggleMenu()">${activeLabel}</button>
     <div if.bind="isMenuOpen" class="tab-menu-list" role="menu" aria-label="Tabs">
       <button repeat.for="tab of tabs"
               type="button"
               role="menuitemradio"
               class="more-item"
               aria-checked="${tab.id === active}"
+              title.bind="tab.title || 'Show the ' + tab.label + ' tab'"
               click.trigger="chooseFromMenu(tab.id)">${tab.label}</button>
     </div>
   </div>

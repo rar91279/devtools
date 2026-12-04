@@ -27,12 +27,12 @@ export interface PanelTab {
 }
 
 export const PANEL_TABS: PanelTab[] = [
-  { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state", component: ComponentsTab },
-  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time', component: TimelineTab },
-  { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history', component: RouterTab },
-  { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state', component: ServicesTab },
-  { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state stores, with time travel', component: StoreTab },
-  { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers', component: MessagingTab },
+  { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
+  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
+  { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
+  { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
+  { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
+  { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
 ];
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);

@@ -24,6 +24,10 @@ export class TabBar {
     return this.tabs.find((tab) => tab.id === this.active)?.label ?? '';
   }
 
+  get menuTitle(): string {
+    return `${this.activeLabel} tab is open: choose another tab`;
+  }
+
   select(id: string): void {
     this.active = id;
   }
