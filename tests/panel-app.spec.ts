@@ -934,8 +934,7 @@ describe('PanelApp frames', () => {
     app.selectedFrame = IFRAME.url;
     await app.chooseFrame();
     frameURL = null;
-    app.onFrameGone();
-    await Promise.resolve();
+    await app.onFrameGone();
     expect(app.selectedFrame).toBeNull();
     expect(app.announcer.announce).toHaveBeenCalledWith('The selected frame is gone. Showing the top frame.');
   });

@@ -105,9 +105,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.announcer.announce(`Inspecting ${frame?.label ?? 'Top frame'}.`);
   }
 
-  override onFrameGone(): Promise<void> {
+  override async onFrameGone(): Promise<void> {
+    await this.switchFrame(null);
     this.announcer.announce('The selected frame is gone. Showing the top frame.');
-    return this.switchFrame(null);
+    void this.refreshFrames();
   }
 
   private async switchFrame(url: string | null): Promise<void> {
