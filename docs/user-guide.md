@@ -811,8 +811,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 ## Plugins
 
 Aurelia plugins and the app itself can add their own state to the
-inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab is the last
-one and is shown only while at least one plugin panel exists. Plugin
+inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab is always the last
+one. Plugin
 functions run only when you look: when the Plugins tab is shown, when you
 press **Refresh** ("Ask the plugin for fresh data"), when you expand a
 plugin section and after an action.
@@ -826,8 +826,9 @@ plugin section and after an action.
   the inspector, in the panel and in the Elements pane. It has a `plugin`
   badge, starts collapsed and remembers whether it is open. A failed action
   shows "Action failed: <message>".
-- When the last panel goes away while the tab is shown, the panel switches
-  to Components and says "Plugins tab closed: no plugin panels on this page."
+- On a page without plugin panels the tab says "No plugin panels on this
+  page", explains what they are, shows a short register example and links to
+  the Plugin API section below.
 
 Built in, on Aurelia 2 apps that register the plugin:
 

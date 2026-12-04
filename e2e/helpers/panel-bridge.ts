@@ -91,7 +91,6 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
       selectComponentByKey: async () => undefined,
     });
     vm.detectionState = 'detected';
-    return vm.refreshPluginsTab();
   }, BRIDGED);
   await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
   if (options.tab) {

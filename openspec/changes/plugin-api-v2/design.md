@@ -44,6 +44,8 @@ Each built-in is a small module with a pure function from a fake service to `Plu
 
 **D8 Plugins tab.** Tab "Plugins", last, rendered only when `getPluginPanels()` returns at least one panel; added or removed on `plugins-changed`. A removed tab that was active falls back to Components with the announcement "Plugins tab closed: no plugin panels on this page.". Inside: `<split-pane>` with a `role=listbox` "Plugin panels" (label, sorted by `order` then label) and the selected panel's `<plugin-content>`, a "Refresh" button (title "Ask the plugin for fresh data").
 
+Answered by the user 2026-12-04: the Plugins tab is always shown, last. With no plugin panel it shows "No plugin panels on this page", what plugin panels are, a register example and a "Plugin API documentation" link (the GitHub user guide, Plugin API section). The show/hide logic, its retry and the "Plugins tab closed" announcement are gone; the tab reloads itself when it becomes active, after detection, on `plugins-changed`/`app-started` and after navigation.
+
 **D9 Security.** Plugin functions are page code and already run in the page; the extension only calls them when the user looks. Action ids and values come from the UI as JSON-embedded strings (eval rules §4.1). Nothing plugin-provided is evaluated in the extension.
 
 ## Contracts (`src/shared/types.ts`, block `// plugin-api-v2`)

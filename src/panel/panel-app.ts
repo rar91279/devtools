@@ -36,12 +36,8 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
   { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },
   { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
+  { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
 ];
-
-const PLUGINS_TAB: PanelTab = { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab };
-
-const PLUGIN_RETRIES = 5;
-const PLUGIN_RETRY_MS = 1000;
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
@@ -56,7 +52,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   servicesTab: ServicesTab | null = null;
   messagingTab: MessagingTab | null = null;
   pluginsTab: PluginsTab | null = null;
-  private pluginRetries = 0;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
@@ -118,13 +113,16 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     await this.debugHost.selectFrame(url, 'panel');
     await this.refreshDetectionState();
     this.tabsShown = true;
-    void this.refreshPluginsTab();
   }
 
   override onInspectedPageNavigated(): void {
     super.onInspectedPageNavigated();
     this.selectedFrame = null;
     void this.refreshFrames();
+  }
+
+  protected override onDetected(): void {
+    this.pluginsTab?.onTabActive();
   }
 
   get shell(): PanelApp {
@@ -136,29 +134,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.servicesTab?.onTabActive();
     this.messagingTab?.onTabActive();
     this.pluginsTab?.onTabActive();
-  }
-
-  /** Shows the Plugins tab only while a plugin panel exists; plugins are listed without calling them */
-  async refreshPluginsTab(): Promise<void> {
-    const list = await this.debugHost.getPlugins();
-    // shortcut: detection can finish before DevTools installs the hook, so retry a few times; a hook-ready event would replace this
-    if (!Array.isArray(list)) {
-      if (this.pluginRetries++ < PLUGIN_RETRIES) setTimeout(() => void this.refreshPluginsTab(), PLUGIN_RETRY_MS);
-      return;
-    }
-    this.pluginRetries = 0;
-    const show = Array.isArray(list) && list.some((plugin) => plugin.hasPanel);
-    const index = this.tabs.findIndex((tab) => tab.id === PLUGINS_TAB.id);
-    if (show && index < 0) this.tabs.push({ ...PLUGINS_TAB });
-    if (show || index < 0) return;
-    this.tabs.splice(index, 1);
-    if (this.activeTab !== PLUGINS_TAB.id) return;
-    this.activeTab = 'components';
-    this.announcer.announce('Plugins tab closed: no plugin panels on this page.');
-  }
-
-  protected override onDetected(): void {
-    void this.refreshPluginsTab();
   }
 
   /** Cross-tab entry point from the Timeline: shows the Messaging tab filtered to one channel. */
@@ -183,8 +158,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     super.attaching();
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage)),
-      this.onPluginsChanged(() => void this.refreshPluginsTab()),
-      this.onPageNavigated(() => void this.refreshPluginsTab()),
+      this.onPageNavigated(() => this.pluginsTab?.onTabActive()),
       this.debugHost.onFrameDocumentAdded(() => {
         if (this.visible) void this.refreshFrames();
       })

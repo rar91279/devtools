@@ -107,7 +107,7 @@ describe('PanelApp', () => {
   });
 
   it('declares the five tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging']);
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
   });
 
   it('gives every tab a tooltip that says what it shows', () => {
@@ -268,7 +268,7 @@ describe('PanelApp', () => {
     expect(app.activeTab).toBe('timeline');
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
-    expect(app.activeTab).toBe('messaging');
+    expect(app.activeTab).toBe('plugins');
   });
 
   it('cycles on a de-DE layout, where the bracket keys type Ü and +', () => {
@@ -468,13 +468,13 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
-    expect(panels()).toHaveLength(7);
+    expect(panels()).toHaveLength(8);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
 
     vm.activeTab = 'store';
     await tasksSettled();
-    expect(panels()).toHaveLength(7);
+    expect(panels()).toHaveLength(8);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
@@ -813,60 +813,19 @@ describe('PanelApp update highlighting setting', () => {
 });
 
 describe('PanelApp plugins tab', () => {
-  let app: any;
-  let debugHost: ReturnType<typeof stubDebugHost>;
-  const flushAsync = async () => {
-    for (let i = 0; i < 4; i++) await Promise.resolve();
-  };
-  const plugin = (hasPanel: boolean) => ({ id: 'cart', label: 'Cart', order: 0, builtIn: false, hasPanel, hasInspector: !hasPanel });
-
-  beforeEach(() => {
-    localStorage.clear();
-    debugHost = stubDebugHost();
-    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
-    app.attaching();
-    app.announcer.announce = mock();
-  });
-
-  afterEach(() => app.detaching());
-
-  it('adds Plugins as the last tab while a plugin panel exists', async () => {
-    debugHost.getPlugins.mockResolvedValue([plugin(true)]);
-    await app.refreshPluginsTab();
+  it('always lists Plugins as the last tab, with no plugin on the page', () => {
+    const debugHost = stubDebugHost();
+    const app: any = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
     expect(app.tabs.map((tab: any) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
     expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)');
-    await app.refreshPluginsTab();
-    expect(app.tabs.filter((tab: any) => tab.id === 'plugins')).toHaveLength(1);
+    expect(debugHost.getPlugins).not.toHaveBeenCalled();
   });
 
-  it('asks again while the hook is not installed yet', async () => {
-    jest.useFakeTimers();
-    debugHost.getPlugins.mockResolvedValueOnce({ error: 'DevTools hook not available' });
-    debugHost.getPlugins.mockResolvedValue([plugin(true)]);
-    await app.refreshPluginsTab();
-    expect(app.tabs.some((tab: any) => tab.id === 'plugins')).toBe(false);
-    jest.advanceTimersByTime(1000);
-    jest.useRealTimers();
-    await flushAsync();
-    expect(app.tabs.at(-1).id).toBe('plugins');
-  });
-
-  it('shows no Plugins tab for inspector-only plugins', async () => {
-    debugHost.getPlugins.mockResolvedValue([plugin(false)]);
-    await app.refreshPluginsTab();
-    expect(app.tabs.some((tab: any) => tab.id === 'plugins')).toBe(false);
-  });
-
-  it('switches to Components and announces it when the last panel goes away', async () => {
-    debugHost.getPlugins.mockResolvedValue([plugin(true)]);
-    await app.refreshPluginsTab();
-    app.activeTab = 'plugins';
-    debugHost.getPlugins.mockResolvedValue([]);
-    app.onHookEvents([{ kind: 'plugins-changed', seq: 1, t: 0, payload: { ids: [] } }]);
-    await flushAsync();
-    expect(app.tabs.some((tab: any) => tab.id === 'plugins')).toBe(false);
-    expect(app.activeTab).toBe('components');
-    expect(app.announcer.announce).toHaveBeenCalledWith('Plugins tab closed: no plugin panels on this page.');
+  it('restores Plugins as the stored tab', () => {
+    localStorage.setItem('au-devtools.panel.tab', 'plugins');
+    const app: any = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
+    expect(app.activeTab).toBe('plugins');
+    localStorage.clear();
   });
 });
 

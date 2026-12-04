@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 
-const TABS = ['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging'];
+const TABS = ['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging', 'Plugins'];
 
 const component = {
   name: 'user-card',
@@ -303,19 +303,19 @@ test.describe('Aurelia panel shell acceptance', () => {
 
     const tab = (name: string) => page.getByRole('tab', { name });
     await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
-    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(6);
+    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(7);
     await expect(tab('Components')).toHaveAttribute('tabindex', '0');
 
     await tab('Components').focus();
     await page.keyboard.press('End');
-    await expect(tab('Messaging')).toBeFocused();
-    await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
-    await expect(tab('Messaging')).toHaveAttribute('tabindex', '0');
+    await expect(tab('Plugins')).toBeFocused();
+    await expect(tab('Plugins')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Plugins')).toHaveAttribute('tabindex', '0');
     await page.keyboard.press('ArrowRight');
     await expect(tab('Components')).toBeFocused();
     await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowLeft');
-    await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Plugins')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(tab('Components')).toBeFocused();
     await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
@@ -778,7 +778,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
-    await expect(page.getByRole('tab', { name: 'Messaging' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Plugins' })).toHaveAttribute('aria-selected', 'true');
     await page.close();
   });
 });

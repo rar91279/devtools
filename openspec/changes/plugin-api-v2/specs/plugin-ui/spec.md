@@ -27,7 +27,7 @@ For a selected component, the inspector in both surfaces SHALL show one section 
 - **THEN** the literal text `<b>x</b>` is shown
 
 ### Requirement: Plugins tab
-The panel SHALL show a "Plugins" tab after Messaging only while `getPlugins()` lists a plugin with a panel. It SHALL list the panels in a listbox named "Plugin panels" sorted by `order`, then label, and show the selected panel's content with a "Refresh" button. When the last panel goes away while the tab is active, the panel SHALL switch to Components and announce it.
+The panel SHALL always show a "Plugins" tab after Messaging. It SHALL list the panels in a listbox named "Plugin panels" sorted by `order`, then label, and show the selected panel's content with a "Refresh" button.
 
 #### Scenario: Tab copy [unit]
 - **WHEN** the Plugins tab is shown
@@ -37,12 +37,19 @@ The panel SHALL show a "Plugins" tab after Messaging only while `getPlugins()` l
 - **WHEN** the panel opens on the v2 fixture with `?plugins`, which registers `@aurelia/i18n`
 - **THEN** the tab list ends with "Plugins" and the listbox contains "Cart", "i18n" and "Dialogs"
 
-#### Scenario: Tab disappears [unit]
-- **WHEN** the Plugins tab is active and a `plugins-changed` event leaves no panels
-- **THEN** Components is selected and "Plugins tab closed: no plugin panels on this page." is announced
+### Requirement: Plugins tab without plugin panels
+When the page has no plugin panel, the Plugins tab SHALL show, instead of the list, "No plugin panels on this page", a sentence on what plugin panels are, a short `aurelia-devtools-plugin-register` code example and a "Plugin API documentation" link to the user guide's Plugin API section, opened in a new tab. Before the first answer from the page it SHALL show neither.
+
+#### Scenario: Empty page [unit]
+- **WHEN** the Plugins tab is shown on a page whose `getPluginPanels()` returns no panels
+- **THEN** it shows "No plugin panels on this page", the register example and the "Plugin API documentation" link, and no "Plugin panels" listbox
+
+#### Scenario: Last panel goes away
+- **WHEN** the Plugins tab is active and the last plugin unregisters
+- **THEN** the tab stays selected and shows "No plugin panels on this page"
 
 ### Requirement: Plugins tab updates
-The panel SHALL check the plugin list after detection (asking again up to five times, one second apart, while the hook is not installed yet), on `plugins-changed` and `app-started` events and after the page navigates. The Plugins tab SHALL pull panels only while it is shown.
+The Plugins tab SHALL pull panels only while it is shown: when it becomes active, after detection, on `plugins-changed` and `app-started` events and after the page navigates.
 
 #### Scenario: Hidden tab pulls nothing [unit]
 - **WHEN** a `plugins-changed` event arrives while another tab is shown

@@ -2,7 +2,7 @@
 :description: Panels and inspector sections added by Aurelia plugins and by the app, with built-in i18n, Dialogs and Validation views.
 
 Aurelia plugins and the app itself can add their own state to the inspector and to a *Plugins* tab, on Aurelia 1 and 2.
-The tab is the last one and is shown only while at least one plugin panel exists.
+The tab is always the last one.
 Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh*, when you expand a plugin section and after an action.
 
 .The i18n panel on a page that registers @aurelia/i18n
@@ -15,7 +15,7 @@ image::plugins.png[Plugins tab with the plugin panel list and the i18n panel sho
 *Refresh* ("Ask the plugin for fresh data") asks the plugin again.
 * A plugin that fails shows "Cart failed: <message>" with *Retry*.
 A call over 50 ms shows "Took <n> ms", and content over the limits ends with "Some content was left out (limit reached)."
-* When the last panel goes away while the tab is shown, the panel switches to Components and says "Plugins tab closed: no plugin panels on this page."
+* On a page without plugin panels the tab says "No plugin panels on this page", explains what they are, shows a short register example and links to the Plugin API documentation.
 
 == Inspector sections
 

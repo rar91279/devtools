@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
-// The v2 fixture with ?plugins in the real DevTools panel: the Plugins tab is added after detection, without any plugin event.
+// The v2 fixture with ?plugins in the real DevTools panel: the Plugins tab lists the plugins after detection, without any plugin event.
 
 const TABS = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
 const OPTIONS = `[...document.querySelectorAll('#panel-plugins [role=option] .timeline-title')].map((o) => o.textContent.trim())`;
@@ -18,7 +18,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await context.close();
   });
 
-  test('is added after detection and lists the page plugin and the built-ins', async () => {
+  test('lists the page plugin and the built-ins after detection', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/forms?plugins');
     await expect(app.locator('.forms-page')).toBeVisible();

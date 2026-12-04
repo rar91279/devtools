@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { PluginsTab } from '@/panel/tabs/plugins-tab';
+import { PLUGIN_DOCS_URL, PluginsTab } from '@/panel/tabs/plugins-tab';
 import { PluginContent } from '@/sidebar/components/plugin-content';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
@@ -108,6 +108,34 @@ describe('PluginsTab', () => {
     host.getPluginPanels.mockImplementation(async () => ({ error: 'DevTools hook not available' }) as never);
     const { appHost, tearDown } = await render(host);
     expect(text(appHost)).toContain('DevTools hook not available');
+    await tearDown();
+  });
+});
+
+describe('PluginsTab with no plugin panels', () => {
+  it('explains plugin panels and how to register one', async () => {
+    const { appHost, tearDown } = await render(makeHost([]));
+    const empty = appHost.querySelector('.plugins-empty')!;
+    expect(empty.querySelector('.notice-title')!.textContent).toBe('No plugin panels on this page');
+    expect(text(empty)).toContain('Plugin panels show state from Aurelia plugins and from the app itself');
+    expect(empty.querySelector('pre')!.textContent).toContain("window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register'");
+    const link = empty.querySelector('a')!;
+    expect(link.textContent).toBe('Plugin API documentation');
+    expect(link.getAttribute('href')).toBe(PLUGIN_DOCS_URL);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(appHost.querySelector('[role="listbox"]')).toBeNull();
+    await tearDown();
+  });
+
+  it('shows nothing before the first answer', async () => {
+    let answer!: (panels: PluginResult[]) => void;
+    const host = makeHost([]);
+    host.getPluginPanels.mockImplementation(() => new Promise((res) => (answer = res)));
+    const { appHost, tearDown } = await render(host);
+    expect(appHost.querySelector('.plugins-empty')).toBeNull();
+    answer([panel('cart', 'Cart')]);
+    await settle();
+    expect(options(appHost).map(text)).toEqual(['Cart']);
     await tearDown();
   });
 });

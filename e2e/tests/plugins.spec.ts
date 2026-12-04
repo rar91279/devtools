@@ -21,6 +21,19 @@ async function openForms(context: BrowserContext, extensionId: string, url = FOR
 }
 
 test.describe('Plugins tab', () => {
+  test('is always shown and explains plugin panels on a page without any', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'plugins' });
+    await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
+    const empty = pluginsTab(panel).locator('.plugins-empty');
+    await expect(empty).toContainText('No plugin panels on this page');
+    await expect(empty).toContainText('No plugin has registered a panel on this page.');
+    await expect(empty.locator('pre')).toContainText("window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register'");
+    await expect(empty.getByRole('link', { name: 'Plugin API documentation' })).toHaveAttribute('href', /docs\/user-guide\.md#plugin-api-experimental$/);
+    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' })).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
   test('lists the page plugin and the built-ins, last in the tab list', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');

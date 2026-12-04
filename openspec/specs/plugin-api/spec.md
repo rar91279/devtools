@@ -18,7 +18,7 @@ The hook SHALL register a plugin from an `aurelia-devtools-plugin-register` wind
 - **THEN** it is no longer listed and a `plugins-changed` event is emitted
 
 ### Requirement: Plugin list without provider calls
-The hook SHALL provide `getPlugins()`, which lists every registered and available built-in plugin as `{ id, label, order, builtIn, hasPanel, hasInspector }` sorted by `order`, then label, without calling any plugin function. The UI SHALL use it to decide which inspector sections and whether the Plugins tab to show.
+The hook SHALL provide `getPlugins()`, which lists every registered and available built-in plugin as `{ id, label, order, builtIn, hasPanel, hasInspector }` sorted by `order`, then label, without calling any plugin function. The UI SHALL use it to decide which inspector sections to show.
 
 #### Scenario: Listing calls nothing [unit]
 - **WHEN** `getPlugins()` runs with a plugin that has `panel`

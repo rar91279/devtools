@@ -1,6 +1,13 @@
 <template>
   <div class="plugins-tab">
-    <split-pane storage-key="plugins" min-start="160" label="Resize plugin panel list">
+    <div if.bind="isEmpty" class="notice plugins-empty">
+      <p class="notice-title">No plugin panels on this page</p>
+      <p>Plugin panels show state from Aurelia plugins and from the app itself, for example the current locale of <code>@aurelia/i18n</code> or the open dialogs of <code>@aurelia/dialog</code>. No plugin has registered a panel on this page.</p>
+      <p>A library or the app adds one with a window event, no import needed:</p>
+      <pre class="plugins-snippet"><code>${snippet}</code></pre>
+      <p><a href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Plugin API documentation</a></p>
+    </div>
+    <split-pane else storage-key="plugins" min-start="160" label="Resize plugin panel list">
       <div au-slot="start" class="plugins-start">
         <state-notice if.bind="error" state="error" message.bind="error" retry-label="Plugin panels" retry.bind="refresh"></state-notice>
         <div role="listbox"

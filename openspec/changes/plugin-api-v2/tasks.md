@@ -26,3 +26,9 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 - [x] 5.1 `e2e/tests/plugins.spec.ts`: Plugins tab lists `cart`, `i18n`, `Dialogs`; change locale to `de`; open the dialog and see it listed; form "Validate now" shows the error row; the v1 fixture shows a page-API plugin registered by a test script.
 - [x] 5.2 Sync `openspec/specs` (`plugin-api`, `plugin-ui`, `devtools-panel`); new user guide section and Antora page `plugins.adoc` ("Plugin API" with the registration snippet, limits and the experimental note); remove the Known limitations line about `aurelia-devtools-panel-data`; screenshots.
 - [x] 5.3 `bun test`, `bun run lint`, touched e2e and `bun run build` green.
+
+## Plugins tab always shown (user decision 2026-12-04)
+
+- [x] Unit first: the tab list always ends with Plugins and a stored Plugins tab is restored; the tab shows the empty state only after an answer with no panels.
+- [x] E2E: bridged v2 page without plugins shows the empty state; panel tab lists, Home/End and Alt+[/] expect eight tabs; the v1 real-DevTools plugin test goes from the empty state to the plugin and back.
+- [x] Specs, user guide, Antora page and roadmap updated.

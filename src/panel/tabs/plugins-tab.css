@@ -25,3 +25,23 @@
   padding-left: 4px;
   font-weight: 600;
 }
+
+.plugins-empty {
+  max-width: 72ch;
+  gap: 8px;
+}
+
+.plugins-empty p {
+  margin: 0;
+}
+
+.plugins-snippet {
+  margin: 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  border: 1px solid var(--divider);
+  background: var(--bg-inset);
+  color: var(--text);
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
