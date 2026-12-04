@@ -40,6 +40,25 @@ describe('hook instance registry', () => {
     expect(second.customElementInfo.instanceId).toBe(first.customElementInfo.instanceId);
   });
 
+  it('does not list the custom element among its custom attributes', () => {
+    const { el, controller } = makeV2Component('user-card', { name: 'Ann' });
+    controller.vmKind = 'customElement';
+    const highlight: any = {
+      vmKind: 'customAttribute',
+      definition: { name: 'highlight', key: 'au:resource:custom-attribute:highlight', bindables: {} },
+      viewModel: { color: 'red' },
+      host: el,
+    };
+    Object.assign((el as any).$au, {
+      'au:resource:custom-element:user-card': controller,
+      'au:resource:custom-attribute:highlight': highlight,
+    });
+
+    const info = hooks.getCustomElementInfo(el, false);
+
+    expect(info.customAttributesInfo.map((a: any) => a.name)).toEqual(['highlight']);
+  });
+
   it('gives repeated components distinct instanceIds', () => {
     const a = makeV2Component('my-item', { label: 'one' });
     const b = makeV2Component('my-item', { label: 'two' });

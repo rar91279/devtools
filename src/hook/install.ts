@@ -442,7 +442,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
               }
             );
 
-            customAttributes = customAttributeKeys.map((x) => auV2[x]).filter(attr => attr != null);
+            customAttributes = customAttributeKeys.map((x) => auV2[x]).filter(attr =>
+              attr != null && attr !== customElement && attr.vmKind !== 'customElement');
           }
           // Try Aurelia v1
           else {
