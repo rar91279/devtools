@@ -155,6 +155,7 @@ export interface AureliaHooks {
   getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
   getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError;
   dispatchSignal?(appIndex: number, name: string): DispatchSignalResult;
+  publishMessage?(appIndex: number, channel: string, json: string): DispatchSignalResult;
   configureMessageLog?(config?: Partial<MessageLogConfig>): MessageLogConfig | HookCallError;
   getMessageLog?(sinceSeq?: number): MessageLogSnapshot | HookCallError;
   clearMessageLog?(): true | HookCallError;

@@ -191,6 +191,17 @@ The hook SHALL dispatch a named signal on the app's signaler on request and repo
 - **WHEN** Dispatch is requested on an app without a signaler
 - **THEN** the call returns `{ error }` and nothing is thrown
 
+### Requirement: Publish a message
+The hook SHALL publish a message on request, `publishMessage(appIndex, channel, json)`: it SHALL parse `json` and call the app's root event aggregator `publish(channel, payload)` on Aurelia 2 and Aurelia 1, and report `{ ok: true }`. Invalid JSON SHALL return `{ error: "Invalid JSON: <parser message>" }` without publishing; an app without an event aggregator SHALL return `{ error }`. The publish SHALL go through the same patched `publish`, so the message log records it.
+
+#### Scenario: Publish a JSON payload (unit)
+- **WHEN** `publishMessage(0, 'counter:changed', '{"value": 42}')` is called
+- **THEN** the root event aggregator's `publish` receives `('counter:changed', { value: 42 })` and the call returns `{ ok: true }`
+
+#### Scenario: Invalid JSON (unit)
+- **WHEN** the JSON does not parse
+- **THEN** the call returns an error starting with "Invalid JSON: " and `publish` is not called
+
 ### Requirement: Open a subscriber in Sources
 The debug host SHALL open a channel or type subscriber in the Sources panel: the real callback (unwrapped from `subscribeOnce`) through DevTools' `inspect()`; for a bound function with a known subscribe site, that site through `chrome.devtools.panels.openResource(url, line - 1, column - 1)`. It SHALL refuse opaque channels and signal listeners, and SHALL return the row's `sourceless` reason as an error instead of inspecting a framework wrapper.
 

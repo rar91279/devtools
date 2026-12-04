@@ -887,9 +887,12 @@ describe('SidebarDebugHost', () => {
       ChromeTest.setEvalToReturn([{ result: { ok: true } }]);
       expect(await host.dispatchSignal(0, hostile)).toEqual({ ok: true });
       expect(lastCode()).toContain(`hook.dispatchSignal(0, ${JSON.stringify(hostile)})`);
+      ChromeTest.setEvalToReturn([{ result: { ok: true } }]);
+      expect(await host.publishMessage(0, hostile, hostile)).toEqual({ ok: true });
+      expect(lastCode()).toContain(`hook.publishMessage(0, ${JSON.stringify(hostile)}, ${JSON.stringify(hostile)})`);
     });
 
-    it.each(['getMessagingSnapshot', 'getMessagingListeners', 'dispatchSignal'])('%s returns the typed error', async (method) => {
+    it.each(['getMessagingSnapshot', 'getMessagingListeners', 'dispatchSignal', 'publishMessage'])('%s returns the typed error', async (method) => {
       ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
       expect(await host[method](0, 'signal', 'x')).toEqual({ error: 'boom' });
       ChromeTest.setEvalToReturn([{ result: null }]);

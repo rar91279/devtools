@@ -227,3 +227,49 @@ messaging-tab {
   .messaging-summary { display: none; }
   .messaging-message .timeline-time { display: none; }
 }
+
+.messaging-publish {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px 6px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.messaging-publish-input {
+  width: 100%;
+  min-height: 60px;
+  padding: 4px 6px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-code);
+  font-size: var(--size-ui);
+  resize: vertical;
+}
+
+.messaging-publish-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.messaging-publish-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.messaging-publish-error {
+  margin: 0;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.messaging-publish-note {
+  margin: 0;
+  padding: 0;
+}
+
+.messaging-publish-actions {
+  display: flex;
+  gap: 4px;
+}

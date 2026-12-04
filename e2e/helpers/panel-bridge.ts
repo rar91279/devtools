@@ -25,6 +25,7 @@ const BRIDGED = [
   'getMessagingSnapshot',
   'getMessagingListeners',
   'dispatchSignal',
+  'publishMessage',
   'configureMessageLog',
   'getMessageLog',
   'clearMessageLog',

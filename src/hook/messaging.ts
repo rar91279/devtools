@@ -179,3 +179,22 @@ export function dispatchSignal(records: AppRecord[], deps: MessagingDeps, appInd
     return errorOf(error);
   }
 }
+
+export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string): DispatchSignalResult {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(json);
+  } catch (error) {
+    return { error: `Invalid JSON: ${errorOf(error).error}` };
+  }
+  try {
+    const record = recordAt(records, appIndex);
+    if ('error' in record) return record;
+    const ea = eventAggregatorOf(record, deps);
+    if (typeof ea?.publish !== 'function') return { error: 'No event aggregator in this app' };
+    ea.publish(String(channel), payload);
+    return { ok: true };
+  } catch (error) {
+    return errorOf(error);
+  }
+}

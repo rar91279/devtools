@@ -617,6 +617,14 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
   signal in the page. Double click or Alt+Enter on a listener runs Open in
   Sources or Select component.
+- **Publish…** on a channel opens a "Payload (JSON)" field prefilled with
+  `{}`. **Publish** (or Ctrl+Enter in the field) publishes the payload on that
+  channel in the page, on Aurelia 2 and Aurelia 1, and the message appears in
+  Messages like any other publish. Invalid JSON shows "Invalid JSON: …" and
+  sends nothing; Esc or **Cancel** closes the field. Message types have no
+  Publish… button, because the extension cannot build an instance of an app
+  class. Aurelia's own `au:` channels show the note "This channel belongs to
+  Aurelia. Publishing can change app state."
 - Router channels (`au:router:*`) only show a count: their subscribers are the
   router's event wrapper and cannot be named or opened.
 - The view reads a new snapshot when it is shown, on Refresh, after the page

@@ -121,8 +121,12 @@ export class MessagingTab {
   messageFilter = '';
   paused = false;
   selectedSeq: number | null = null;
+  publishOpen = false;
+  publishText = '{}';
+  publishError: string | null = null;
 
   root: HTMLElement | null = null;
+  publishInput: HTMLTextAreaElement | null = null;
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
   messageFilterInput: HTMLInputElement | null = null;
@@ -739,6 +743,7 @@ export class MessagingTab {
     this.selectedKey = { appIndex: entry.appIndex, group: entry.group, name: entry.name };
     this.rowIndex = null;
     this.listeners = null;
+    this.closePublish();
     await this.loadListeners();
   }
 
@@ -835,6 +840,62 @@ export class MessagingTab {
     if (!key || key.group !== 'signal') return;
     const result = await this.debugHost.dispatchSignal(key.appIndex, key.name);
     this.announcer.announce(isHookCallError(result) ? `Could not dispatch ${key.name}: ${result.error}` : `Dispatched ${key.name}`);
+  }
+
+  get canPublish(): boolean {
+    return this.selected?.group === 'channel';
+  }
+
+  get publishLabel(): string {
+    return `Publish a message on ${this.selected?.name ?? ''}`;
+  }
+
+  get publishFramework(): boolean {
+    return !!this.selected?.name.startsWith('au:');
+  }
+
+  get publishInvalid(): boolean {
+    return !!this.publishError;
+  }
+
+  openPublish(): void {
+    this.publishOpen = true;
+    this.publishText = '{}';
+    this.publishError = null;
+    queueTask(() => this.publishInput?.focus());
+  }
+
+  closePublish(): void {
+    this.publishOpen = false;
+    this.publishError = null;
+  }
+
+  async publish(): Promise<void> {
+    const key = this.selectedKey;
+    if (!key || key.group !== 'channel') return;
+    try {
+      JSON.parse(this.publishText);
+    } catch (error) {
+      this.publishError = `Invalid JSON: ${error instanceof Error ? error.message : String(error)}`;
+      return;
+    }
+    const result = await this.debugHost.publishMessage(key.appIndex, key.name, this.publishText);
+    if (isHookCallError(result)) {
+      this.publishError = result.error;
+      return;
+    }
+    this.closePublish();
+    this.announcer.announce(`Published on ${key.name}`);
+    void this.refresh();
+  }
+
+  onPublishKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void this.publish();
+    else if (event.key === 'Escape') this.closePublish();
+    else return true;
+    event.preventDefault();
+    event.stopPropagation();
+    return false;
   }
 
   // Toolbar

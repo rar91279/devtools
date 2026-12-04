@@ -49,6 +49,7 @@ function makeHost(snapshot: unknown = snap()) {
     getMessagingSnapshot: mock(async (): Promise<unknown> => snapshot),
     getMessagingListeners: mock(async (_app: number, _group: string, name: string): Promise<unknown> => LISTENERS[name] ?? { error: 'gone' }),
     dispatchSignal: mock(async (_app: number, _name: string): Promise<unknown> => ({ ok: true })),
+    publishMessage: mock(async (_app: number, _channel: string, _json: string): Promise<unknown> => ({ ok: true })),
     openMessagingSource: mock(async (_app: number, _group: string, _name: string, _index: number): Promise<unknown> => true),
     logToConsole: mock(async (_target: unknown, _path: unknown[], _label: string): Promise<unknown> => ({ ok: true, found: true })),
     highlight: mock(async () => true),
@@ -391,6 +392,60 @@ describe('MessagingTab rendered: selection and actions', () => {
     await click(options()[0]);
     await click(button('Log to console'));
     expect(host.logToConsole.mock.calls[0][0]).toEqual({ kind: 'listener', appIndex: 0, group: 'signal', name: 'refresh', index: 0 });
+    await stop(true);
+  });
+
+  it('publishes a JSON payload on the selected channel', async () => {
+    const { host, root, row, click, button, announcer, stop } = await render();
+    await click(row('user:saved'));
+    const open = button('Publish…');
+    expect(open.getAttribute('aria-label')).toBe('Publish a message on user:saved');
+    await click(open);
+    const field = root.querySelector<HTMLTextAreaElement>('.messaging-publish textarea')!;
+    expect(root.querySelector(`label[for="${field.id}"]`)?.textContent?.trim()).toBe('Payload (JSON)');
+    expect(field.value).toBe('{}');
+    expect(root.querySelector('.messaging-publish-note')).toBeNull();
+
+    field.value = '{value';
+    field.dispatchEvent(new Event('input'));
+    await click(root.querySelector<HTMLButtonElement>('.messaging-publish-send')!);
+    expect(root.querySelector('.messaging-publish-error')?.textContent).toMatch(/^Invalid JSON: /);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(host.publishMessage).not.toHaveBeenCalled();
+
+    field.value = '{"value": 42}';
+    field.dispatchEvent(new Event('input'));
+    press(field, { key: 'Enter', ctrlKey: true });
+    await settle();
+    expect(host.publishMessage.mock.calls).toEqual([[0, 'user:saved', '{"value": 42}']]);
+    expect(announcer.message).toBe('Published on user:saved');
+    expect(root.querySelector('.messaging-publish')).toBeNull();
+    await stop(true);
+  });
+
+  it('closes the publish editor on Cancel and keeps Enter for new lines', async () => {
+    const { host, root, row, click, button, stop } = await render();
+    await click(row('user:saved'));
+    await click(button('Publish…'));
+    const field = root.querySelector<HTMLTextAreaElement>('.messaging-publish textarea')!;
+    expect(press(field, { key: 'Enter' }).defaultPrevented).toBe(false);
+    await click([...root.querySelectorAll<HTMLButtonElement>('.messaging-publish button')].find((b) => b.textContent?.trim() === 'Cancel')!);
+    expect(root.querySelector('.messaging-publish')).toBeNull();
+    expect(host.publishMessage).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('offers Publish only on channels and warns on Aurelia channels', async () => {
+    const host = makeHost(snap(app({ channels: [{ name: 'au:dialog:open', count: 1, framework: true, opaque: false }] })));
+    const { root, vm, row, click, button, stop } = await render(host);
+    await click(row('refresh'));
+    expect(button('Publish…')).toBeUndefined();
+    await click(row('Qx (class)'));
+    expect(button('Publish…')).toBeUndefined();
+    await vm.select('0:channel:au:dialog:open');
+    await settle();
+    await click(button('Publish…'));
+    expect(root.querySelector('.messaging-publish-note')?.textContent?.trim()).toBe('This channel belongs to Aurelia. Publishing can change app state.');
     await stop(true);
   });
 

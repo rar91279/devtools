@@ -1155,6 +1155,10 @@ export class SidebarDebugHost {
     return this.evalHook<DispatchSignalResult>('dispatchSignal', appIndex, name).then(orUnavailable);
   }
 
+  publishMessage(appIndex: number, channel: string, json: string): Promise<DispatchSignalResult> {
+    return this.evalHook<DispatchSignalResult>('publishMessage', appIndex, channel, json).then(orUnavailable);
+  }
+
   configureMessageLog(config: Partial<MessageLogConfig>): Promise<MessageLogConfig | HookCallError> {
     return this.evalHook<MessageLogConfig>('configureMessageLog', config).then(orUnavailable);
   }

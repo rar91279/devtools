@@ -200,4 +200,29 @@ test.describe('Messaging tab (panel bridge)', () => {
     await app.close();
     await panel.close();
   });
+
+  test('Publish… sends a JSON payload on a channel and Messages lists it', async ({ context, extensionId }) => {
+    const { app, panel } = await openSubscribers(context, extensionId);
+    await clickInPage(app, '.nav-about');
+    await expect(app.locator('.about-page')).toBeVisible();
+    await tab(panel).getByRole('button', { name: 'Refresh channels and signals' }).click();
+    await row(panel, 'counter:changed').click();
+    await tab(panel).getByRole('button', { name: 'Publish a message on counter:changed' }).click();
+    const payload = tab(panel).getByRole('textbox', { name: 'Payload (JSON)' });
+    await expect(payload).toHaveValue('{}');
+    await expect(payload).toBeFocused();
+    await payload.fill('{value: 42}');
+    await tab(panel).getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(tab(panel).locator('.messaging-publish-error')).toContainText('Invalid JSON: ');
+    await payload.fill('{"value": 42}');
+    await payload.press('Control+Enter');
+    await expect(live(panel)).toHaveText('Published on counter:changed');
+    await expect(payload).toHaveCount(0);
+    await panel.locator('#tab-messages').click();
+    const published = messages(panel).filter({ hasText: 'counter:changed' }).first();
+    await expect(published.locator('.messaging-preview')).toContainText('value: 42');
+    await expect(published.locator('.messaging-delivered')).toHaveText('1');
+    await app.close();
+    await panel.close();
+  });
 });

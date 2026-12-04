@@ -3,7 +3,7 @@ import { getByName } from '@/hook/di';
 import { walkControllers } from '@/hook/tree';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { createConsoleRefs } from '@/hook/console-refs';
-import { dispatchSignal, messagingList, messagingSource, readMessagingListeners, readMessagingSnapshot, type MessagingDeps } from '@/hook/messaging';
+import { dispatchSignal, publishMessage, messagingList, messagingSource, readMessagingListeners, readMessagingSnapshot, type MessagingDeps } from '@/hook/messaging';
 import type { AppRecord } from '@/hook/apps';
 import type { MessagingApp, MessagingSnapshot } from '@/shared/types';
 
@@ -265,6 +265,36 @@ describe('dispatchSignal', () => {
 
   it('returns an error without a signaler', () => {
     expect(dispatchSignal([record(container([]))], deps(), 0, 'refresh')).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe('publishMessage', () => {
+  it('publishes the parsed payload on the root event aggregator', () => {
+    const { records, ea } = fixture();
+    const publish = mock();
+    ea.publish = publish;
+    expect(publishMessage(records, deps(), 0, 'counter:changed', '{"value": 42}')).toEqual({ ok: true });
+    expect(publish.mock.calls).toEqual([['counter:changed', { value: 42 }]]);
+  });
+
+  it('rejects invalid JSON without publishing', () => {
+    const { records, ea } = fixture();
+    const publish = mock();
+    ea.publish = publish;
+    expect(publishMessage(records, deps(), 0, 'counter:changed', '{value')).toEqual({ error: expect.stringMatching(/^Invalid JSON: /) });
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('publishes on an Aurelia 1 event aggregator', () => {
+    const { records, ea } = v1Fixture();
+    const publish = mock();
+    ea.publish = publish;
+    expect(publishMessage(records, deps(), 0, 'counter:changed', '[1]')).toEqual({ ok: true });
+    expect(publish.mock.calls).toEqual([['counter:changed', [1]]]);
+  });
+
+  it('returns an error without an event aggregator', () => {
+    expect(publishMessage([record(container([]))], deps(), 0, 'x', '{}')).toEqual({ error: 'No event aggregator in this app' });
   });
 });
 

@@ -148,7 +148,7 @@ For a channel the snapshot marks opaque, the detail SHALL show no listener rows 
 - **THEN** the explanation with 6 is shown and no Open in Sources button exists
 
 ### Requirement: Listener actions
-The detail SHALL offer, for the selected listener row, Open in Sources (channel or type subscriber), Select component (signal listener with an owner) and Log to console, and, for a selected signal, Dispatch. Buttons without a valid target SHALL be disabled with the reason as title.
+The detail SHALL offer, for the selected listener row, Open in Sources (channel or type subscriber), Select component (signal listener with an owner) and Log to console, for a selected signal, Dispatch, and for a selected channel, Publish…. Buttons without a valid target SHALL be disabled with the reason as title.
 
 #### Scenario: No row selected (unit)
 - **WHEN** a channel is selected but no subscriber row
@@ -190,6 +190,18 @@ A Dispatch button (no shortcut, no confirmation) SHALL dispatch the selected sig
 #### Scenario: Dispatch updates the page (panel e2e)
 - **WHEN** `refresh` is selected and the user activates Dispatch
 - **THEN** the live region says "Dispatched refresh" and the signalled text in the page changes (polled)
+
+### Requirement: Publish a message from the UI
+A selected channel's detail (not an opaque router channel, not a message type, not a signal) SHALL offer a "Publish…" button (`aria-label` "Publish a message on <channel>"). It SHALL open an inline editor: a textarea labelled "Payload (JSON)" prefilled with `{}` and focused, and the buttons "Publish" and "Cancel". Publish, or Ctrl/Cmd+Enter in the textarea, SHALL parse the text; invalid JSON SHALL show "Invalid JSON: <parser message>" under the field, set `aria-invalid` and send nothing. A valid payload SHALL be published in the page, the editor SHALL close and the live region SHALL say "Published on <channel>". Escape or Cancel SHALL close the editor; selecting another name SHALL close it. Channels starting with `au:` SHALL show the note "This channel belongs to Aurelia. Publishing can change app state.". Message types SHALL have no Publish button, because constructing an app class cannot be guessed.
+
+#### Scenario: Publish on counter:changed (panel e2e, Aurelia 2 and Aurelia 1)
+- **GIVEN** About is shown, so `counter:changed` has 1 subscriber
+- **WHEN** the user publishes `{"value": 42}` on `counter:changed`
+- **THEN** Messages shows a `counter:changed` row with the preview `value: 42` and 1 delivery
+
+#### Scenario: Invalid JSON (unit)
+- **WHEN** the field holds `{value` and the user activates Publish
+- **THEN** "Invalid JSON: …" is shown and nothing is sent
 
 ### Requirement: Tab-scoped keyboard shortcuts
 While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select component and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.

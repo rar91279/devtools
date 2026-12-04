@@ -321,6 +321,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getMessageJson: (seq) => messageLog.json(seq),
     getMessagingListeners: (appIndex: number, group: MessagingGroup, name: string) => messaging.readMessagingListeners(appRecords(), messagingDeps, appIndex, group, name),
     dispatchSignal: (appIndex: number, name: string) => messaging.dispatchSignal(appRecords(), messagingDeps, appIndex, name),
+    publishMessage: (appIndex: number, channel: string, json: string) => messaging.publishMessage(appRecords(), messagingDeps, appIndex, channel, json),
     getMessagingSource: (appIndex: number, group: MessagingGroup, name: string, index: number) => messaging.messagingSource(appRecords(), messagingDeps, appIndex, group, name, index),
     getAllInfo: (root) => {
       root = root ?? document.body;

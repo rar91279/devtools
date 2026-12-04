@@ -186,6 +186,32 @@
                         aria-label.bind="dispatchLabel"
                         title="Dispatch this signal in the page"
                         click.trigger="dispatch()">Dispatch</button>
+                <button if.bind="canPublish"
+                        type="button"
+                        class="text-btn"
+                        aria-label.bind="publishLabel"
+                        aria-expanded="${publishOpen}"
+                        title="Publish a message with a JSON payload on this channel"
+                        click.trigger="openPublish()">Publish…</button>
+              </div>
+              <div if.bind="publishOpen" class="messaging-publish">
+                <label for="messaging-publish-payload" class="messaging-section-title">Payload (JSON)</label>
+                <textarea id="messaging-publish-payload"
+                          class="messaging-publish-input"
+                          rows="4"
+                          spellcheck="false"
+                          aria-keyshortcuts="Control+Enter Meta+Enter"
+                          aria-invalid="${publishInvalid}"
+                          aria-describedby="messaging-publish-error"
+                          ref="publishInput"
+                          value.bind="publishText"
+                          keydown.trigger="onPublishKeydown($event)"></textarea>
+                <p if.bind="publishError" id="messaging-publish-error" class="messaging-publish-error" role="alert">${publishError}</p>
+                <p if.bind="publishFramework" class="empty small messaging-publish-note">This channel belongs to Aurelia. Publishing can change app state.</p>
+                <div class="messaging-publish-actions">
+                  <button type="button" class="text-btn messaging-publish-send" title="Publish (Ctrl+Enter)" click.trigger="publish()">Publish</button>
+                  <button type="button" class="text-btn" click.trigger="closePublish()">Cancel</button>
+                </div>
               </div>
               <state-notice if.bind="listenerError" state="error" message.bind="listenerError" retry-label="listeners" retry.bind="() => loadListeners()"></state-notice>
               <p if.bind="noListeners" class="empty">No listeners.</p>

@@ -329,6 +329,29 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Messaging publishes a JSON payload on a v1 channel', async () => {
+    const app = await openV1(context);
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('message-log')).toBeVisible();
+    const panel = await openPanel(port);
+    await showTab(panel, 'Messaging');
+    await panel.eval(`(document.getElementById('tab-subscribers').click(), true)`);
+    const channel = `[...document.querySelectorAll('#panel-messaging [role=treeitem]')].find((r) => r.getAttribute('aria-label')?.split(', ')[0] === 'counter:changed')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${channel}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${channel}.querySelector('.node-name').click(), true)`);
+    const publish = `document.querySelector('#panel-messaging [aria-label="Publish a message on counter:changed"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${publish}`)).toBe(true);
+    await panel.eval(`(${publish}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#messaging-publish-payload')`)).toBe(true);
+    await panel.eval(`(() => { const f = document.querySelector('#messaging-publish-payload'); f.value = '{"value": 42}'; f.dispatchEvent(new Event('input')); document.querySelector('.messaging-publish-send').click(); return true; })()`);
+    await expect.poll(() => panel.eval<boolean>(`!document.querySelector('#messaging-publish-payload')`)).toBe(true);
+    await panel.eval(`(document.getElementById('tab-messages').click(), true)`);
+    const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
+    await expect.poll(() => panel.eval<string>(`${message}?.querySelector('.messaging-preview').textContent ?? ''`), { timeout: 10000 }).toContain('value: 42');
+    await expect(app.locator('message-log')).toContainText('counter:changed 42');
+    panel.close();
+  });
+
   test('Elements pane: the counter host, the highlighted div and a repeated user-card', async () => {
     await openV1(context);
     const devtools = await inspectInElements(port, 'counter');
