@@ -141,6 +141,9 @@ test.describe('Reactivity section (panel, production build)', () => {
     await templateHeader.click();
     await reactivity(panel).locator('[data-section="reactivity"]').focus();
     await panel.keyboard.press('Tab');
+    await expect(reactivity(panel).getByRole('button', { name: 'List', exact: true })).toBeFocused();
+    await panel.keyboard.press('Tab');
+    await panel.keyboard.press('Tab');
     await expect(entry).toBeFocused();
     await panel.keyboard.press('Home');
     await expect(reactivityRow(panel, 'email')).toBeFocused();
@@ -148,6 +151,49 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expect(entry).toBeFocused();
     await panel.keyboard.press('Alt+Enter');
     await expect.poll(() => panel.evaluate(() => document.activeElement?.closest('[data-binding-id]')?.getAttribute('data-binding-id'))).toBe(bindingId);
+    await app.close();
+    await panel.close();
+  });
+});
+
+test.describe('Reactivity graph view (panel, production build)', () => {
+  const vertex = (page: Page, id: string) => reactivity(page).locator(`[data-vertex="${id}"]`);
+  const focusedVertex = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('data-vertex') ?? null);
+
+  test('draws the name, initials and binding chain, walks it with the keyboard and opens the binding', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await selectAndExpand(panel, 'user-card');
+    const templateHeader = panel.locator('[data-section="template"]');
+    if ((await templateHeader.getAttribute('aria-expanded')) === 'true') await templateHeader.click();
+    const graphButton = reactivity(panel).getByRole('button', { name: 'Graph', exact: true });
+    await graphButton.click();
+    await expect(graphButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(reactivity(panel).getByRole('group', { name: 'Reactive dependencies graph' })).toBeVisible();
+    await expect(reactivity(panel).locator('tree-view')).toBeHidden();
+
+    await expect(vertex(panel, 'n:initials')).toHaveAttribute('aria-label', 'initials, getter, 1 read, 1 used by');
+    await expect(vertex(panel, 'n:initials').locator('.graph-kind')).toHaveText('get');
+    const edge = reactivity(panel).locator('[data-edge^="n:initials>b:"]');
+    await expect(edge).toHaveCount(1);
+    const bindingVertex = (await edge.getAttribute('data-edge'))!.split('>')[1];
+    const binding = vertex(panel, bindingVertex);
+    await expect(binding).toHaveAttribute('aria-label', /^initials, /);
+    const x = (el: typeof binding) => el.evaluate((node) => Number(node.getAttribute('x')));
+    expect(await x(vertex(panel, 'n:name'))).toBeLessThan(await x(vertex(panel, 'n:initials')));
+    expect(await x(vertex(panel, 'n:initials'))).toBeLessThan(await x(binding));
+    await expect(reactivity(panel).locator('[data-edge="n:name>n:initials"]')).toHaveCount(1);
+
+    await vertex(panel, 'n:name').focus();
+    await panel.keyboard.press('ArrowRight');
+    expect(await focusedVertex(panel)).toBe('n:initials');
+    await expect(vertex(panel, 'n:name')).toHaveClass(/related/);
+    await panel.keyboard.press('ArrowRight');
+    expect(await focusedVertex(panel)).toBe(bindingVertex);
+
+    await binding.dblclick();
+    await expect(templateHeader).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => panel.evaluate(() => document.activeElement?.getAttribute('data-binding-id'))).toBe(bindingVertex.slice(2));
+    await expect.poll(() => panel.evaluate(() => localStorage.getItem('au-devtools.reactivity.view'))).toBe('graph');
     await app.close();
     await panel.close();
   });
@@ -246,13 +292,14 @@ test.describe('Reactivity section placement, loading and open (panel, production
 });
 
 test.describe('Reactivity section (narrow sidebar)', () => {
-  test('shows compact counts at 220px without horizontal scroll', async ({ context, extensionId }) => {
+  test('shows compact counts at 220px without horizontal scroll, and the list even when the graph is stored', async ({ context, extensionId }) => {
     const app = await openApp(context);
     const id = await idOf(app, 'user-card');
     const sidebar = await context.newPage();
     await sidebar.setViewportSize({ width: 220, height: 700 });
     await sidebar.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
       app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
+    await sidebar.addInitScript(() => localStorage.setItem('au-devtools.reactivity.view', 'graph'));
     await sidebar.goto(`chrome-extension://${extensionId}/sidebar.html`);
     await sidebar.waitForSelector('sidebar-app');
     await sidebar.evaluate(async (componentId) => {
@@ -269,6 +316,9 @@ test.describe('Reactivity section (narrow sidebar)', () => {
     await expect(initials.locator('.node-kind.compact-count')).toHaveText('1·1');
     await expect(initials.locator('.node-kind.compact-count')).toBeVisible();
     await expect(initials.locator('.node-kind.full-count').first()).toBeHidden();
+    await expect(reactivity(sidebar).locator('.reactivity-switch')).toBeHidden();
+    await expect(reactivity(sidebar).locator('reactivity-graph-view')).toBeHidden();
+    await expect(reactivity(sidebar).locator('tree-view')).toBeVisible();
     const fits = await reactivity(sidebar).evaluate((el) => el.scrollWidth <= el.clientWidth);
     expect(fits).toBe(true);
     await app.close();
