@@ -52,8 +52,12 @@ tab-bar {
   min-width: 0;
 }
 
+/* Tabs that do not fit scroll instead of running under the toolbar; focus scrolls them into view */
 .tablist {
   display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab {
@@ -186,6 +190,7 @@ button.crumb:hover {
 
 @container (max-width: 719.98px) {
   .panel-bar .toolbar-version { display: none; }
+  .tablist .tab-note { display: none; }
 }
 
 @container (max-width: 399.98px) {
