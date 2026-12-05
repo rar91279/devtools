@@ -49,8 +49,8 @@ At 200px width every sidebar row SHALL fit its container (shrinking inputs, elli
 - **THEN** for `document.scrollingElement` and every element with `overflow` auto or scroll, `scrollWidth <= clientWidth`
 
 ### Requirement: Follow-selection toggle stays in the toolbar
-The sidebar SHALL keep its toolbar follow-selection toggle, reading and writing the same stored setting as the settings dialog.
+The sidebar SHALL keep its toolbar follow-selection toggle, reading and writing the same stored setting as the Settings page.
 
 #### Scenario: Toggle and setting agree
 - **WHEN** the user turns follow selection off in the sidebar toolbar
-- **THEN** the panel's settings dialog shows "Follow Elements selection" unchecked
+- **THEN** the panel's Settings page shows "Follow Elements selection" unchecked

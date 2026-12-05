@@ -476,6 +476,11 @@ Requested by the user on 2026-12-04 for the round after round 6.
    Performance track (which call into the inspected page) would need new
    messaging, and it would take the user out of DevTools. The in-surface page
    needs no new permissions, no manifest change and no new dependencies.
+   Done 2026-12-05 as round 7 item 4 `settings-page`, with a Keyboard shortcuts section
+   built from `src/shared/shortcuts.ts` and the `?` key. The panel's tabs stay laid out
+   under the page (`visibility: hidden`), so virtual lists keep their scroll position.
+   Router and Store refresh on page events whether or not their tab is shown (unchanged);
+   only the polling tabs (Services, Messaging, Plugins, Profiler) pause under the page.
 
 Planned 2026-12-05 in roadmap "Next: round 7": #1 is item 3 `lifecycle-hook-navigation`
 (built on item 1 `workspace-first-sources`, which makes every Open in Sources prefer the

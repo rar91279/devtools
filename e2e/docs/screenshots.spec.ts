@@ -186,9 +186,12 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     // The bridged panel cannot evaluate in the page, so the dev server folder is set as detection would
     await panel.evaluate(() => ((window as any).__vm.editor.detectedRoot = 'C:\\dev\\my-app'));
     await panel.getByRole('button', { name: 'Settings' }).first().click();
-    await expect(panel.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await expect(panel.getByRole('region', { name: 'Settings' })).toBeVisible();
     await panel.waitForTimeout(300);
     await shot(panel, 'settings');
+    await panel.setViewportSize({ width: 360, height: 720 });
+    await panel.waitForTimeout(300);
+    await shot(panel, 'settings-narrow');
   });
 });
 

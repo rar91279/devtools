@@ -918,8 +918,17 @@ Aurelia tab yourself.
 
 ## Settings
 
-The gear in either surface opens the settings. Changes apply at once, are
-stored per browser profile, and sync live between the panel and the pane.
+The gear in either surface opens the Settings page in place of the open tab
+(in the Elements pane: in place of the inspector). The tab stays open
+underneath: **Back**, Escape or the gear bring it back with the same selection,
+scroll position and expanded rows, and focus returns to the gear. **?** (on a
+German keyboard Shift+ß) opens the page at the keyboard shortcuts, except while
+you type in a text field. Changes apply at once, are stored per browser
+profile, and sync live between the panel and the pane.
+
+The page groups the settings under General, Components tree (panel only),
+Timeline (panel only) and Editor, then lists every keyboard shortcut, one table
+per area. In a wide panel the groups sit in two columns.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -931,11 +940,9 @@ stored per browser profile, and sync live between the panel and the pane.
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
-Escape or a click outside closes the settings.
-
-The settings end with a muted line naming the extension version, for example
-"Aurelia DevTools 2.0.0", and "Aurelia 2 on this page" (or 1) once Aurelia is
-detected. It has no links.
+The page ends with a muted line naming the extension version, for example
+"Aurelia DevTools 2.0.0", "Aurelia 2 on this page" (or 1) once Aurelia is
+detected, and the link **All shortcuts and docs** to this guide.
 
 ### Flash components on update
 
@@ -1065,6 +1072,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | Keys | Where | Action |
 | --- | --- | --- |
 | Alt+[ / Alt+] (de-DE: Alt+Ü / Alt++) | Panel | Previous / next tab |
+| ? (de-DE: Shift+ß) | Panel, pane | Show keyboard shortcuts in Settings (not while typing in a text field) |
 | Alt+P | Panel, pane | Start or stop the picker |
 | Escape | While picking | Cancel the picker |
 | Alt+H | Panel, pane | Toggle hover highlight |
@@ -1095,8 +1103,10 @@ event detail. Set it up once in the **Editor** group of the settings:
 | Ctrl/Cmd+K | Store | Clear action log |
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
+The Settings page lists the same table: press ? or open Settings with the gear.
+
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
-ones only while their tab is shown. The Router and Messaging tabs' Ctrl/Cmd+F,
+ones only while their tab is shown (not while Settings covers it). The Router and Messaging tabs' Ctrl/Cmd+F,
 Alt+O, Alt+C (and Alt+L in Messaging) work with focus anywhere in the panel,
 including the tab bar. The Messaging tab keeps its shortcuts from DevTools,
 so Ctrl/Cmd+F focuses its filter instead of opening the DevTools Find bar. The

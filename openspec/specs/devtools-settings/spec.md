@@ -2,46 +2,74 @@
 
 ## Purpose
 
-Provides the user settings of the DevTools UI (follow selection, hover highlight and more; the theme always follows DevTools), their dialog, and their persistence and sync across the panel and the sidebar.
+Provides the user settings of the DevTools UI (follow selection, hover highlight and more; the theme always follows DevTools), their Settings page, and their persistence and sync across the panel and the sidebar.
 
 ## Requirements
 
-### Requirement: Settings dialog from the gear
-A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expanded` SHALL open a non-modal `role=dialog` labelled "Settings" that contains, in this order, a "Follow Elements selection" checkbox, a "Highlight on hover" checkbox, and a "Show Aurelia in the Performance panel" checkbox (`performance-track`). There is no theme control: the theme follows DevTools (`ui-theme` "Theme resolution").
+### Requirement: Settings page from the gear
+A gear button labelled "Settings" with `aria-expanded` and `aria-controls="settings-page"` SHALL replace the content below the header with a Settings page, in the Aurelia panel and in the Elements pane. The page SHALL be a `region` labelled by its heading "Settings" (`h2`, `tabindex="-1"`), start with a "Back" button (`aria-label` "Back to <tab name>" in the panel, "Back to inspector" in the pane), and contain, in this order, the fieldsets "General" ("Follow Elements selection", "Highlight on hover", "Flash components on update", "Show Aurelia in the Performance panel"), "Components tree" (panel only), "Timeline" (panel only, buffer size), "Editor", the "Keyboard shortcuts" section, and the About line. There is no theme control: the theme follows DevTools (`ui-theme` "Theme resolution"). Settings SHALL never be a tab: the tab list is hidden while the page is open and Alt+[ / Alt+] do nothing. The views the page covers SHALL stay mounted underneath (the panel's tabs keep their layout with `visibility: hidden`, so scroll positions and virtual lists survive; the pane restores its scroll position), and their shortcuts SHALL not act while covered. Back, Escape inside the page and the gear SHALL close the page, show the view that was open with its selection, scroll position and expanded rows unchanged, return focus to the gear and announce the view's name. Opening SHALL focus the heading (or the requested field) and announce "Settings". An outside click SHALL not close the page. Every change SHALL still apply at once through `onSettingChange`, with the existing setting keys, pref keys and defaults.
 
-#### Scenario: Gear opens the dialog
+#### Scenario: Gear opens the page
 - **WHEN** the user activates the Settings button in `panel.html`
-- **THEN** a dialog named "Settings" is visible, the gear has `aria-expanded="true"`, and focus is on the first control
+- **THEN** the region "Settings" fills the content area, the tab list is hidden, the gear has `aria-expanded="true"`, focus is on the "Settings" heading and "Settings" is announced
 
-#### Scenario: Escape closes and restores focus
-- **WHEN** the dialog is open and the user presses Escape
-- **THEN** the dialog is closed and focus is back on the Settings button
+#### Scenario: Back restores the open tab
+- **GIVEN** the Timeline tab is open
+- **WHEN** the user opens Settings and activates "Back to Timeline"
+- **THEN** the Timeline tab is selected again, focus is on the Settings button and "Timeline" is announced
 
-#### Scenario: Outside click closes
-- **WHEN** the user clicks outside the open dialog
-- **THEN** the dialog closes
+#### Scenario: Virtual tree keeps its scroll position
+- **GIVEN** the Components tree is scrolled to its last row
+- **WHEN** the user opens Settings, toggles "Hide template controllers" and goes back
+- **THEN** the tree still shows the rows near its end
 
-#### Scenario: Performance track row order
-- **WHEN** the dialog is open
-- **THEN** "Show Aurelia in the Performance panel" is the last checkbox, after "Follow Elements selection" and "Highlight on hover"
+#### Scenario: Field link
+- **WHEN** the user activates "Change buffer size" in the Timeline, or Open in editor without an editor set up
+- **THEN** the Settings page opens with focus on the buffer size field, or on the missing editor field
+
+#### Scenario: Elements pane
+- **WHEN** the user opens Settings in the Elements pane and presses Escape
+- **THEN** the page lists General, Editor and Keyboard shortcuts (no Components tree, no Timeline), and Escape brings back the same inspected component with focus on the gear
+
+#### Scenario: Polling stops while open [unit]
+- **WHEN** Settings is open over the Services tab
+- **THEN** the Services tab stops polling and reads again when Settings closes
 
 #### Scenario: Help lines share one class
-- **WHEN** the dialog is open
+- **WHEN** the page is open
 - **THEN** the help line under "Show Aurelia in the Performance panel" carries the `.setting-hint` class and no `.setting-help` element exists
 
+### Requirement: Keyboard shortcuts section
+The Settings page SHALL list every shortcut from `src/shared/shortcuts.ts` in a "Keyboard shortcuts" section (`h3 id="settings-shortcuts"`, `tabindex="-1"`), one table per area in the order the areas first appear (caption = area, columns "Keys" and "Action", keys in `<kbd>`). A unit test SHALL fail when the table and the rows of the Antora `shortcuts.adoc` differ.
+
+#### Scenario: Table lists the editor shortcut [unit]
+- **WHEN** the Settings page is rendered
+- **THEN** the "Inspector" table has a row "Alt+Shift+O" / "Open in editor (not while typing in a text field)"
+
+### Requirement: Question mark opens the shortcuts
+Pressing `?` (by `event.key`, without Ctrl, Alt or Meta) outside a text field (`input`, `textarea`, `select`, contenteditable) SHALL open the Settings page with focus on the "Keyboard shortcuts" heading, on both surfaces, and prevent the default action.
+
+#### Scenario: de-DE question mark [unit]
+- **WHEN** a keydown with `key: '?'`, `shiftKey: true`, `code: 'Minus'` reaches the shell outside a text field
+- **THEN** Settings opens at "Keyboard shortcuts"
+
+#### Scenario: Typing in a filter [unit]
+- **WHEN** the same key is pressed in a text field
+- **THEN** the field gets `?` and Settings stays closed
+
 ### Requirement: Components tree group
-The panel's Settings dialog SHALL show a "Components tree" fieldset after the checkboxes with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The sidebar's dialog SHALL NOT show the group.
+The panel's Settings page SHALL show a "Components tree" fieldset after the checkboxes with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The Elements pane's page SHALL NOT show the group.
 
 #### Scenario: Group only in the panel [unit]
-- **WHEN** the dialog is opened without a bound tree setting
+- **WHEN** the page is rendered without a bound tree setting
 - **THEN** there is no "Components tree" fieldset
 
 ### Requirement: About line in the settings
-The Settings dialog SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from `chrome.runtime.getManifest().version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL contain no links.
+The Settings page SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from `chrome.runtime.getManifest().version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL end with the link "All shortcuts and docs" to the user guide's Keyboard shortcuts section, opened in a new tab.
 
 #### Scenario: Versions shown [unit]
-- **WHEN** the manifest version is 2.0.0, Aurelia 2 is detected and the dialog is open
-- **THEN** its last element reads "Aurelia DevTools 2.0.0" and "Aurelia 2 on this page" and holds no `a` element
+- **WHEN** the manifest version is 2.0.0, Aurelia 2 is detected and the page is open
+- **THEN** its last element reads "Aurelia DevTools 2.0.0" and "Aurelia 2 on this page" and links "All shortcuts and docs"
 
 #### Scenario: Nothing detected [unit]
 - **WHEN** no Aurelia version is detected
@@ -59,7 +87,7 @@ Settings SHALL be stored in `localStorage` under `au-devtools.followChromeSelect
 
 #### Scenario: Restored after reload
 - **WHEN** the user unchecks follow selection, then reloads the page
-- **THEN** the dialog shows follow selection unchecked
+- **THEN** the Settings page shows follow selection unchecked
 
 #### Scenario: Storage throws
 - **WHEN** `localStorage.setItem` and `getItem` are stubbed to throw and the user toggles a setting
@@ -77,10 +105,10 @@ A settings change in one surface SHALL be applied live in the other surface of t
 - **THEN** the panel's follow selection is off without reload
 
 ### Requirement: Update highlight setting in the dialog
-The Settings dialog SHALL contain a "Flash components on update" checkbox directly below "Highlight on hover", unchecked by default, with `aria-keyshortcuts="Alt+U"` and described (`aria-describedby`) by a `.setting-hint` reading "Outlines a component when a binding in its template updates the DOM. (Alt+U)".
+The Settings page SHALL contain a "Flash components on update" checkbox directly below "Highlight on hover", unchecked by default, with `aria-keyshortcuts="Alt+U"` and described (`aria-describedby`) by a `.setting-hint` reading "Outlines a component when a binding in its template updates the DOM. (Alt+U)".
 
 #### Scenario: Update checkbox with hint [e2e]
-- **WHEN** the Settings dialog is open in `panel.html`
+- **WHEN** the Settings page is open in `panel.html`
 - **THEN** a checkbox named "Flash components on update" follows "Highlight on hover", is unchecked, has `aria-keyshortcuts="Alt+U"` and its description contains "binding in its template"
 
 #### Scenario: Toggle announced [unit]
@@ -99,7 +127,7 @@ The update highlight setting SHALL be stored in `localStorage` under `au-devtool
 - **THEN** the sidebar shows the setting on without reload
 
 ### Requirement: Editor settings
-The Settings dialog of both surfaces SHALL end, before the About line, with a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Zed, Custom URL), a text field "URL template" shown only for Custom URL, and a hint below them.
+The Settings page of both surfaces SHALL show, before the Keyboard shortcuts section, a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Zed, Custom URL), a text field "URL template" shown only for Custom URL, and a hint below them.
 
 #### Scenario: Custom template field [unit]
 - **WHEN** the user selects "Custom URL"

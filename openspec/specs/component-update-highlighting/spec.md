@@ -178,12 +178,12 @@ Pressing Alt+U (`event.code === 'KeyU'` with Alt, without Ctrl, Meta or Shift) w
 - **THEN** the counter flashes on the page
 
 ### Requirement: Update highlighting error states
-When `enableUpdateHighlight` is missing or returns `{ error }`, the settings dialog SHALL keep the checkbox checked and show a `.notice-error` with `role=alert` "Could not attach to bindings: <message>" and a Retry button that calls enable again, and tree count badges and `Clear counts` SHALL be hidden. On Aurelia 1 the checkbox SHALL be `aria-disabled="true"` with the hint "Not available for Aurelia 1.". Status `pending` SHALL show no error.
+When `enableUpdateHighlight` is missing or returns `{ error }`, the Settings page SHALL keep the checkbox checked and show a `.notice-error` with `role=alert` "Could not attach to bindings: <message>" and a Retry button that calls enable again, and tree count badges and `Clear counts` SHALL be hidden. On Aurelia 1 the checkbox SHALL be `aria-disabled="true"` with the hint "Not available for Aurelia 1.". Status `pending` SHALL show no error.
 
 #### Scenario: Patch failure with Retry [unit]
 - **WHEN** the debug host returns `{ error: 'boom' }` for enable
 - **THEN** the dialog shows "Could not attach to bindings: boom" with Retry, and Retry calls enable again
 
 #### Scenario: Aurelia 1 [unit]
-- **WHEN** the settings dialog renders with `aureliaVersion === 1`
+- **WHEN** the Settings page renders with `aureliaVersion === 1`
 - **THEN** the update checkbox has `aria-disabled="true"` and the hint "Not available for Aurelia 1."
