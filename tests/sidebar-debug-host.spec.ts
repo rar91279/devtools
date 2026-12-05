@@ -587,6 +587,15 @@ describe('SidebarDebugHost', () => {
       expect(code()).not.toContain('findElementByComponentInfo');
     });
 
+    it('reveals the nearest connected ancestor through getConnectedAncestor and inspect', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.revealConnectedAncestor('aui-4')).toBe(true);
+      expect(code()).toContain('getConnectedAncestor("aui-4")');
+      expect(code()).toContain('inspect(');
+      ChromeTest.setEvalToReturn([{ result: false }]);
+      expect(await host.revealConnectedAncestor('aui-4')).toBe(false);
+    });
+
     it('opens the class by id through getComponentType and inspect', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       expect(await host.openInSources('aui-4')).toBe(true);
@@ -754,7 +763,14 @@ describe('SidebarDebugHost', () => {
       const built = { result: { text: 'class Built {}' } };
       ChromeTest.setEvalToReturn([built, built, built]);
       const several = await host.openInEditor({ kind: 'component', id: 'aui-1', componentName: 'user-card' }, JETBRAINS);
-      expect(several).toEqual({ ok: false, message: 'Several files are named user-card: src/components/user-card.ts, src/pages/user-card.ts. Turn on source maps so the exact file can be found.' });
+      expect(several).toEqual({
+        ok: false,
+        message: 'Several files are named user-card. Pick one:',
+        choices: [
+          { path: 'src/components/user-card.ts', absolute: 'C:/dev/app/src/components/user-card.ts' },
+          { path: 'src/pages/user-card.ts', absolute: 'C:/dev/app/src/pages/user-card.ts' },
+        ],
+      });
       const none = await host.openInEditor({ kind: 'component', id: 'aui-1', componentName: 'nav-bar' }, JETBRAINS);
       expect(none).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
       const nameless = await host.openInEditor({ kind: 'route', routeId: '//x' }, JETBRAINS);
@@ -769,6 +785,14 @@ describe('SidebarDebugHost', () => {
       expect(code).not.toContain('inspect(');
       ChromeTest.setEvalToReturn([{ result: { text: 'binding() {}' } }]);
       expect(await host.openInEditor({ kind: 'lifecycle', id: 'aui-1', hook: 'binding', componentName: 'user-card' }, JETBRAINS)).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
+    });
+
+    it('opens a chosen file at line 1 with the usual outcome', async () => {
+      fetchMock = mock(async () => new Response(''));
+      globalThis.fetch = fetchMock as any;
+      expect(await host.openFileInEditor({ path: 'src/pages/user-card.ts', absolute: 'C:/dev/app/src/pages/user-card.ts' }, JETBRAINS)).toEqual({ ok: true, message: 'Opened src/pages/user-card.ts:1 in JetBrains IDEs' });
+      expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('C:/dev/app/src/pages/user-card.ts:1:1'))).toBe(true);
+      expect(await host.openFileInEditor({ path: '../x.ts', absolute: 'C:/dev/x.ts' }, JETBRAINS)).toEqual({ ok: false, message: 'The file C:/dev/x.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
     });
 
     it('opens the single name match at line 1', async () => {
@@ -1733,6 +1757,12 @@ describe('SidebarDebugHost', () => {
       chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
       await host.openPanel(undefined, 'timeline');
       expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, tab: 'timeline' });
+    });
+
+    it('asks the panel to focus its Frame select', async () => {
+      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
+      await host.openPanel(undefined, undefined, 'frame');
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, focus: 'frame' });
     });
 
     it('resolves false outside DevTools', async () => {

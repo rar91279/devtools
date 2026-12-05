@@ -142,10 +142,11 @@ export interface AureliaHooks {
   getMessageLog?(sinceSeq?: number): MessageLogSnapshot | HookCallError;
   clearMessageLog?(): true | HookCallError;
   getMessageJson?(seq: number): string | HookCallError;
-  scrollComponentIntoView?: (id: string) => boolean;
+  scrollComponentIntoView?: (id: string) => boolean | HookCallError;
   // page-only: used inside inspect() evals, never transported
   getMessagingSource?: (appIndex: number, group: MessagingGroup, name: string, index: number) => Function | SourceSite | false | HookCallError;
   getComponentHost?: (id: string) => Node | null;
+  getConnectedAncestor?: (id: string) => Node | null | HookCallError;
   getComponentType?: (id: string) => Function | null;
   getRouteSource?: (routeId: string, target?: RouteSourceTarget) => Function | HookCallError;
 }
@@ -467,6 +468,8 @@ export interface OpenPanelMessage {
   tab?: string;
   /** The frame the component lives in, null for the top frame; absent keeps the panel's frame */
   frameUrl?: string | null;
+  /** Focus a panel control, e.g. the Frame select */
+  focus?: 'frame';
 }
 
 export interface InspectRequestPayload { componentId: string }

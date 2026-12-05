@@ -18,7 +18,7 @@ describe('EditorOpener', () => {
   function create(root = '') {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root, preset: 'vscode', template: '' }));
     const container = DI.createContainer();
-    container.register(Registration.instance(SidebarDebugHost, { openInEditor }));
+    container.register(Registration.instance(SidebarDebugHost, { openInEditor, openFileInEditor: openInEditor }));
     const opener = container.get(IEditorOpener);
     opener.load();
     return { opener, announcer: container.get(IAnnouncer) };
@@ -49,6 +49,14 @@ describe('EditorOpener', () => {
     opener.detectedRoot = 'C:\\dev\\my-app';
     expect(await opener.open(TARGET)).toEqual({ ok: true, message: 'Opened src/a.ts:3 in VS Code' });
     expect(openInEditor.mock.calls[0][1].root).toBe('C:\\dev\\saved');
+  });
+
+  it('opens a chosen file through the same settings and announces the outcome', async () => {
+    const { opener, announcer } = create('C:\dev\saved');
+    const choice = { path: 'src/a.ts', absolute: 'C:/dev/saved/src/a.ts' };
+    expect(await opener.openFile(choice)).toEqual({ ok: true, message: 'Opened src/a.ts:3 in VS Code' });
+    expect(openInEditor.mock.calls).toEqual([[choice, { root: 'C:\dev\saved', preset: 'vscode', template: '' }]]);
+    expect(announcer.message).toBe('Opened src/a.ts:3 in VS Code');
   });
 
   it('leaves failures through the detected folder as they are', async () => {

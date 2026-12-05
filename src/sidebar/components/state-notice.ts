@@ -46,6 +46,10 @@ export class StateNotice {
   @bindable retry: (() => void) | null = null;
   @bindable reload: (() => void) | null = null;
   @bindable iframeHint = true;
+  /** Elements pane only: opens the Aurelia panel at its Frame select */
+  @bindable openFrames: (() => void) | null = null;
+
+  readonly iframeCheck = IFRAME_CHECK;
 
   readonly troubleshootingUrl = TROUBLESHOOTING_URL;
 
@@ -96,6 +100,10 @@ export class StateNotice {
 
   onReload(): void {
     this.reload?.();
+  }
+
+  onOpenFrames(): void {
+    this.openFrames?.();
   }
 
   onRetry(): void {

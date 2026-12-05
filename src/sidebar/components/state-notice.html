@@ -5,7 +5,10 @@
     <p if.bind="text">${text}</p>
     <template if.bind="checks.length">
       <ul class="notice-checks">
-        <li repeat.for="check of checks">${check}</li>
+        <li repeat.for="check of checks">
+          <template if.bind="openFrames && check === iframeCheck">App in an iframe? <button type="button" class="text-btn" click.trigger="onOpenFrames()">Choose the frame in the Aurelia panel</button></template>
+          <template else>${check}</template>
+        </li>
       </ul>
       <p><a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Troubleshooting</a></p>
     </template>

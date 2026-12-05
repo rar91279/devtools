@@ -3,7 +3,7 @@ import { DEFAULT_EDITOR, editorTemplate, isValidTemplate, parseEditorPrefs, type
 import { IAnnouncer } from './announcer';
 import { IDebugHost } from './di';
 import { PREF_EDITOR, readPref, writePref } from './preferences';
-import type { EditorOpenResult, EditorTarget } from './sidebar-debug-host';
+import type { EditorFileChoice, EditorOpenResult, EditorTarget } from './sidebar-debug-host';
 import { ROOT_FIELD_ID, TEMPLATE_FIELD_ID } from './components/settings-page';
 
 export const NO_PROJECT_ROOT = 'Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.';
@@ -41,11 +41,20 @@ export class EditorOpener {
     return isValidTemplate(editorTemplate(this.prefs)) ? null : NO_TEMPLATE;
   }
 
-  async open(target: EditorTarget): Promise<EditorOpenResult> {
+  open(target: EditorTarget): Promise<EditorOpenResult> {
+    return this.run((prefs) => this.debugHost.openInEditor(target, prefs));
+  }
+
+  /** One of the same-named files an earlier open offered */
+  openFile(choice: EditorFileChoice): Promise<EditorOpenResult> {
+    return this.run((prefs) => this.debugHost.openFileInEditor(choice, prefs));
+  }
+
+  private async run(call: (prefs: EditorPrefs) => Promise<EditorOpenResult>): Promise<EditorOpenResult> {
     const reason = this.unavailableReason;
     if (reason) this.openSettings?.(reason === NO_PROJECT_ROOT ? ROOT_FIELD_ID : TEMPLATE_FIELD_ID);
     const detected = !this.prefs.root.trim();
-    const result = reason ? { ok: false, message: reason } : await this.debugHost.openInEditor(target, { ...this.prefs, root: this.effectiveRoot });
+    const result = reason ? { ok: false, message: reason } : await call({ ...this.prefs, root: this.effectiveRoot });
     if (!reason && detected && result.ok && result.message.startsWith('Opened ')) result.message = `${result.message} ${FROM_DEV_SERVER}`;
     this.announcer.announce(result.message);
     return result;

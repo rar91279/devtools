@@ -153,6 +153,18 @@ p {
   color: var(--danger);
 }
 
+.nav-choices {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-choices .text-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
 .empty {
   padding: 14px 12px;
   color: var(--text-muted);

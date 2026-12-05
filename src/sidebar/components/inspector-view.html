@@ -122,6 +122,11 @@
     </p>
     <div if.bind="navError" class="notice notice-error" role="alert">
       <p class="notice-title">${navError} <a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Why?</a></p>
+      <ul if.bind="navChoices.length" class="nav-choices">
+        <li repeat.for="choice of shownNavChoices"><button type="button" class="text-btn" aria-label="Open ${choice.path} in editor" click.trigger="openChoice(choice)">${choice.path}</button></li>
+      </ul>
+      <p if.bind="moreNavChoices">${moreNavChoices}</p>
+      <p if.bind="navGone"><button type="button" class="text-btn" click.trigger="selectGoneParent()">Select parent</button></p>
     </div>
     <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
 

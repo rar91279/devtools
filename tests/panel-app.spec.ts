@@ -997,6 +997,23 @@ describe('PanelApp frames', () => {
     return new Promise((resolve) => setTimeout(resolve, 0));
   };
 
+  it('focuses the Frame select for a frame request, or says there are no other frames', async () => {
+    const focus = mock();
+    app.frameSelect = { focus };
+    const frameRequest = async () => {
+      (window as any)[OPEN_REQUEST_KEY] = { type: 'au-devtools:open-panel', tabId: 7, focus: 'frame' };
+      window.dispatchEvent(new Event(OPEN_REQUEST_EVENT));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await tasksSettled();
+    };
+    await frameRequest();
+    expect(focus).toHaveBeenCalledTimes(1);
+    debugHost.listFrames.mockResolvedValue([{ ...TOP, label: 'Top frame', apps: 1 }]);
+    await frameRequest();
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(app.announcer.announce).toHaveBeenCalledWith('This page has no other frames with an Aurelia app.');
+  });
+
   it('switches to the frame of an open request, then selects the component', async () => {
     await openRequest(IFRAME.url);
     expect(debugHost.selectFrame).toHaveBeenCalledWith(IFRAME.url, 'panel');

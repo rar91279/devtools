@@ -543,11 +543,11 @@ export class ComponentsTab {
     return true;
   }
 
-  selectParent(): void {
+  readonly selectParent = (): boolean => {
     let parent = this.knownParents.get(this.selectedKey ?? '') ?? null;
     while (parent && !this.parents.has(parent)) parent = this.knownParents.get(parent) ?? null;
-    if (parent) this.selectComponent(parent);
-  }
+    return !!parent && this.selectComponent(parent);
+  };
 
   searchTextChanged(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);

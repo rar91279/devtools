@@ -616,6 +616,24 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       expect(app.earlyEventsNote).toBe('200 events happened before DevTools opened; 37 older ones were not kept.');
     });
 
+    it('opens the panel at its Frame select and announces it', async () => {
+      debugHost.openPanel = mock().mockResolvedValue(true);
+      const announce = spyOn(app.announcer, 'announce');
+      await app.openFrames();
+      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined, undefined, 'frame');
+      expect(announce).toHaveBeenLastCalledWith('Choose a frame');
+      debugHost.openPanel = mock().mockResolvedValue(false);
+      await app.openFrames();
+      expect(announce).toHaveBeenLastCalledWith('Switch to the Aurelia tab to choose a frame');
+    });
+
+    it('selects the parent of a gone component in Elements', async () => {
+      debugHost.revealConnectedAncestor = mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      expect(await app.selectParent('aui-3')).toBe(true);
+      expect(debugHost.revealConnectedAncestor).toHaveBeenCalledWith('aui-3');
+      expect(await app.selectParent('aui-3')).toBe(false);
+    });
+
     it('shows the early events in the panel Timeline and falls back when the panel is not shown', async () => {
       localStorage.clear();
       debugHost.openPanel = mock().mockResolvedValue(true);

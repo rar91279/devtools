@@ -1,4 +1,4 @@
-import { ICustomElementViewModel, observable } from 'aurelia';
+import { ICustomElementViewModel, observable, queueTask } from 'aurelia';
 import { DevtoolsShell } from '../sidebar/devtools-shell';
 import {
   DEFAULT_TIMELINE_BUFFER,
@@ -86,6 +86,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     const index = this.tabs.findIndex((tab) => tab.id === this.activeTab);
     this.activeTab = this.tabs[(index + step + this.tabs.length) % this.tabs.length].id;
   };
+
+  frameSelect: HTMLSelectElement | null = null;
 
   get showFrameSelect(): boolean {
     return this.frames.some((frame) => frame.url !== null && frame.apps > 0);
@@ -300,5 +302,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (message.frameUrl !== undefined && message.frameUrl !== this.selectedFrame && !(await this.enterFrame(message.frameUrl))) return;
     if (message.tab && parseTab(message.tab)) this.activeTab = message.tab;
     if (message.componentId) this.selectComponent(message.componentId);
+    if (message.focus === 'frame') await this.focusFrameSelect();
+  }
+
+  private async focusFrameSelect(): Promise<void> {
+    await this.refreshFrames();
+    if (this.showFrameSelect) queueTask(() => this.frameSelect?.focus());
+    else this.announcer.announce('This page has no other frames with an Aurelia app.');
   }
 }

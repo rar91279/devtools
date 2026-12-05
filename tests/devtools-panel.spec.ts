@@ -59,6 +59,19 @@ describe('devtools page: Aurelia panel', () => {
     expect(panel.show).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a request from the pane until the panel first shows', async () => {
+    delete (window as any)[OPEN_REQUEST_KEY];
+    const { panel, send } = installChrome();
+    await importFresh('@/devtools/devtools');
+    send({ type: 'au-devtools:open-panel', tabId: 7, focus: 'frame' });
+    expect((window as any)[OPEN_REQUEST_KEY]).toBeUndefined();
+    panel.onShown.fire(window);
+    expect((window as any)[OPEN_REQUEST_KEY]).toEqual({ type: 'au-devtools:open-panel', tabId: 7, focus: 'frame' });
+    delete (window as any)[OPEN_REQUEST_KEY];
+    send({ type: 'au-devtools:open-panel', tabId: 7, tab: 'timeline' });
+    expect((window as any)[OPEN_REQUEST_KEY]).toBeUndefined();
+  });
+
   it('ignores requests for another tab', async () => {
     const { panel, send } = installChrome();
     await importFresh('@/devtools/devtools');

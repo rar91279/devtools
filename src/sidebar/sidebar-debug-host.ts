@@ -91,11 +91,24 @@ export type EditorTarget =
   | { kind: 'service'; containerId: string; name: string }
   | { kind: 'site'; site: SourceSite };
 
+function editorChoice(root: string, match: SourcePath): EditorFileChoice {
+  const file = projectFile(root, match);
+  const raw = 'relative' in match ? match.relative : match.absolute;
+  return file ? { path: file.relative, absolute: file.absolute } : { path: raw, absolute: raw };
+}
+
 export const noServiceClass = (name: string): string => `${name} is registered as a value, so there is no class to open.`;
+
+export interface EditorFileChoice {
+  path: string;
+  absolute: string;
+}
 
 export interface EditorOpenResult {
   ok: boolean;
   message: string;
+  /** Same-named files to pick from when the exact one cannot be found */
+  choices?: EditorFileChoice[];
 }
 
 export type SiteOpenResult = EditorOpenResult;
@@ -157,7 +170,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
@@ -410,8 +423,8 @@ export class SidebarDebugHost {
     return typeof tabId === 'number' ? tabId : null;
   }
 
-  openPanel(componentId?: string, tab?: string): Promise<boolean> {
-    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}), ...(tab ? { tab } : {}) })).then((response) => response?.shown === true);
+  openPanel(componentId?: string, tab?: string, focus?: OpenPanelMessage['focus']): Promise<boolean> {
+    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}), ...(tab ? { tab } : {}), ...(focus ? { focus } : {}) })).then((response) => response?.shown === true);
   }
 
   private sendToDevtoolsPage<R>(message: (tabId: number) => object): Promise<R | undefined> {
@@ -1220,6 +1233,11 @@ export class SidebarDebugHost {
     return this.navigate(inspectVia('getComponentHost', componentId));
   }
 
+  /** Selects in Elements the host of the nearest ancestor component still on the page */
+  revealConnectedAncestor(componentId: string): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getConnectedAncestor', componentId));
+  }
+
   scrollIntoView(componentId: string): Promise<boolean | HookCallError> {
     return this.evalHook<boolean>('scrollComponentIntoView', componentId).then(orUnavailable);
   }
@@ -1282,16 +1300,25 @@ export class SidebarDebugHost {
 
   async openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
     const located = await this.locateForEditor(target);
+    if ('choices' in located) return { ok: false, message: located.error, choices: located.choices.map((match) => editorChoice(prefs.root, match)) };
     if ('error' in located) return { ok: false, message: located.error };
-    const file = projectFile(prefs.root, located.file);
-    if (!file) return { ok: false, message: `The file ${'relative' in located.file ? located.file.relative : located.file.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
-    const label = `${file.relative}:${located.line}`;
-    if (await openEditorUrl(editorUrl(editorTemplate(prefs), file, located.line, located.column))) return { ok: true, message: `Opened ${label} in ${editorName(prefs)}` };
-    const copied = await navigator.clipboard?.writeText(`${file.absolute}:${located.line}:${located.column}`).then(() => true, () => false);
+    return this.openEditorAt(located.file, located.line, located.column, prefs);
+  }
+
+  openFileInEditor(choice: EditorFileChoice, prefs: EditorPrefs): Promise<EditorOpenResult> {
+    return this.openEditorAt({ absolute: choice.absolute }, 1, 1, prefs);
+  }
+
+  private async openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs): Promise<EditorOpenResult> {
+    const file = projectFile(prefs.root, path);
+    if (!file) return { ok: false, message: `The file ${'relative' in path ? path.relative : path.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
+    const label = `${file.relative}:${line}`;
+    if (await openEditorUrl(editorUrl(editorTemplate(prefs), file, line, column))) return { ok: true, message: `Opened ${label} in ${editorName(prefs)}` };
+    const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
     return copied ? { ok: true, message: `Copied ${label}. Open it in your editor.` } : { ok: false, message: `Could not open ${label}` };
   }
 
-  private async locateForEditor(target: EditorTarget): Promise<Located> {
+  private async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
     if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
       : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook)
@@ -1308,7 +1335,7 @@ export class SidebarDebugHost {
     const name = target.kind === 'component' || target.kind === 'route' ? target.componentName : undefined;
     const matches = name ? await this.locator.byName(name) : [];
     if (matches.length === 1) return { file: matches[0], line: 1, column: 1 };
-    if (matches.length > 1) return { error: `Several files are named ${name}: ${matches.slice(0, 3).map((match) => ('relative' in match ? match.relative : match.absolute)).join(', ')}. Turn on source maps so the exact file can be found.` };
+    if (matches.length > 1) return { error: `Several files are named ${name}. Pick one:`, choices: matches };
     return { error: NOT_FOUND };
   }
 

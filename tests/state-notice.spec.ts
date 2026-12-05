@@ -45,6 +45,18 @@ describe('state-notice', () => {
     await tearDown();
   });
 
+  it('turns the iframe check into a frame link when it can open the frames', async () => {
+    const openFrames = mock();
+    const { appHost, tearDown } = await render('<state-notice state="not-found" open-frames.bind="openFrames"></state-notice>', { openFrames });
+    const first = appHost.querySelector('.notice-checks li')!;
+    expect(text(first)).toBe('App in an iframe? Choose the frame in the Aurelia panel');
+    const button = first.querySelector('button')!;
+    expect(button.textContent!.trim()).toBe('Choose the frame in the Aurelia panel');
+    button.click();
+    expect(openFrames).toHaveBeenCalledTimes(1);
+    await tearDown();
+  });
+
   it('leaves out the iframe check when the page has no iframe app', async () => {
     const { appHost, tearDown } = await render('<state-notice state="not-found" iframe-hint.bind="false"></state-notice>', {});
     expect([...appHost.querySelectorAll('.notice-checks li')].map(text)).toEqual([

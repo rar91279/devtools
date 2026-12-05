@@ -39,6 +39,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     clearErrors: mock().mockResolvedValue(true),
     openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in Sources' }),
     openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
+    openFileInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
     openLifecycleHook: mock().mockResolvedValue(true),
     openPanel: mock().mockResolvedValue(true),
     revealSlot: mock().mockResolvedValue(true),
@@ -760,14 +761,15 @@ describe('InspectorView source navigation (rendered)', () => {
   };
   const comp = (id: string, name = 'counter') => ({ ...ci(name, id), instanceId: id });
 
-  async function render(host: ReturnType<typeof stubDebugHost>, state: { version?: number; readonly?: boolean } = {}) {
+  async function render(host: ReturnType<typeof stubDebugHost>, state: { version?: number; readonly?: boolean; selectParent?: (id: string) => Promise<boolean> } = {}) {
     const App = class {
       component: IControllerInfo | null = comp('aui-4');
       version = state.version ?? 2;
       readonly = state.readonly ?? false;
+      selectParent = state.selectParent ?? null;
     };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" aurelia-version.bind="version" readonly.bind="readonly"></inspector-view>',
+      '<inspector-view component.bind="component" aurelia-version.bind="version" readonly.bind="readonly" select-parent.bind="selectParent"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -834,6 +836,41 @@ describe('InspectorView source navigation (rendered)', () => {
     app.component = comp('aui-5', 'user-card');
     await settle();
     expect(notice()).toBeNull();
+    await tearDown();
+  });
+
+  it('offers Select parent when the component is gone, and says when the parent is gone too', async () => {
+    const selectParent = mock().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const host = navHost({ revealInElements: mock().mockResolvedValue(false), scrollIntoView: mock().mockResolvedValue({ error: 'gone' }) });
+    const { appHost, reveal, tearDown } = await render(host, { selectParent });
+    const notice = () => appHost.querySelector('.notice-error[role="alert"]');
+    const selectButton = () => [...notice()!.querySelectorAll('button')].find((el) => el.textContent!.trim() === 'Select parent');
+    reveal.click();
+    await settle();
+    expect(notice()!.textContent).toContain('This component is no longer on the page.');
+    expect(notice()!.textContent).not.toContain('Select it again');
+    selectButton()!.click();
+    await settle();
+    expect(selectParent).toHaveBeenCalledWith('aui-4');
+    expect(notice()).toBeNull();
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Scroll into view')!.click();
+    await settle();
+    expect(notice()!.textContent).toContain('This component is no longer on the page.');
+    selectButton()!.click();
+    await settle();
+    expect(notice()!.textContent).toContain('Its parent is no longer on the page either. Select a component on the page.');
+    expect(selectButton()).toBeUndefined();
+    await tearDown();
+  });
+
+  it('keeps "Select it again" without a parent callback', async () => {
+    const { appHost, reveal, tearDown } = await render(navHost({ revealInElements: mock().mockResolvedValue(false) }));
+    reveal.click();
+    await settle();
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component is no longer on the page. Select it again.');
+    expect(appHost.querySelector('.notice-error[role="alert"] button')).toBeNull();
     await tearDown();
   });
 
@@ -936,7 +973,7 @@ describe('InspectorView open in editor (rendered)', () => {
 
   async function render(openInEditor: ReturnType<typeof mock>, state: { version?: number; root?: string } = {}) {
     if (state.root !== undefined) localStorage.setItem('au-devtools.editor', JSON.stringify({ root: state.root, preset: 'jetbrains', template: '' }));
-    const host = stubDebugHost({ openInEditor, highlight: mock().mockResolvedValue(true) });
+    const host = stubDebugHost({ openInEditor, highlight: mock().mockResolvedValue(true), openFileInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened src/p1/user-card.ts:1 in JetBrains IDEs' }) });
     const App = class {
       component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
       version = state.version ?? 2;
@@ -954,8 +991,41 @@ describe('InspectorView open in editor (rendered)', () => {
     fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await tasksSettled();
     const item = [...fixture.appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Open in editor')!;
-    return Object.assign(fixture, { item });
+    return Object.assign(fixture, { item, host });
   }
+
+  it('offers one button per same-named file, at most 5, and opens the chosen one', async () => {
+    const choices = Array.from({ length: 7 }, (_, i) => ({ path: `src/p${i}/user-card.ts`, absolute: `C:/app/src/p${i}/user-card.ts` }));
+    const openInEditor = mock().mockResolvedValue({ ok: false, message: 'Several files are named user-card. Pick one:', choices });
+    const { appHost, item, host, tearDown } = await render(openInEditor, { root: 'C:/app' });
+    item.click();
+    await settle();
+    const notice = () => appHost.querySelector('.notice-error[role="alert"]');
+    expect(notice()!.textContent).toContain('Several files are named user-card. Pick one:');
+    const buttons = [...notice()!.querySelectorAll<HTMLButtonElement>('.nav-choices button')];
+    expect(buttons.map((el) => [el.textContent!.trim(), el.getAttribute('aria-label')])).toEqual(choices.slice(0, 5).map((c) => [c.path, `Open ${c.path} in editor`]));
+    expect(notice()!.textContent).toContain('and 2 more. Turn on source maps so the exact file can be found.');
+    buttons[1].click();
+    await settle();
+    expect(host.openFileInEditor).toHaveBeenCalledWith(choices[1], { root: 'C:/app', preset: 'jetbrains', template: '' });
+    expect(notice()).toBeNull();
+    await tearDown();
+  });
+
+  it('shows the outcome when a chosen file does not open', async () => {
+    const choices = [{ path: 'src/a/user-card.ts', absolute: 'C:/app/src/a/user-card.ts' }, { path: 'src/b/user-card.ts', absolute: 'C:/app/src/b/user-card.ts' }];
+    const { appHost, item, host, tearDown } = await render(mock().mockResolvedValue({ ok: false, message: 'Several files are named user-card. Pick one:', choices }), { root: 'C:/app' });
+    host.openFileInEditor.mockResolvedValue({ ok: false, message: 'Could not open src/b/user-card.ts:1' });
+    item.click();
+    await settle();
+    expect(appHost.textContent).not.toContain('more. Turn on source maps');
+    appHost.querySelectorAll<HTMLButtonElement>('.nav-choices button')[1].click();
+    await settle();
+    const notice = appHost.querySelector('.notice-error[role="alert"]')!;
+    expect(notice.textContent).toContain('Could not open the component class in your editor: Could not open src/b/user-card.ts:1');
+    expect(notice.querySelector('.nav-choices')).toBeNull();
+    await tearDown();
+  });
 
   it('opens Settings at the project root field without a project root', async () => {
     const openInEditor = mock();

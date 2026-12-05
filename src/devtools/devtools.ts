@@ -500,12 +500,14 @@ function showPanel(): boolean {
   return shown;
 }
 
+let pendingOpen: OpenPanelMessage | null = null;
+
 chrome.runtime.onMessage.addListener((message: Partial<OpenPanelMessage>, _sender, sendResponse) => {
   if (message?.type !== 'au-devtools:open-panel' || message.tabId !== chrome.devtools.inspectedWindow.tabId) return;
+  // A panel that exists hears the message itself; one that is still to load gets it on its first show
+  if (!panelWindow) pendingOpen = message as OpenPanelMessage;
   sendResponse({ shown: showPanel() });
 });
-
-let pendingOpen: OpenPanelMessage | null = null;
 
 function deliverOpen(win: Window, message: OpenPanelMessage) {
   (win as any)[OPEN_KEY] = message;

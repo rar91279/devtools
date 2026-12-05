@@ -6,7 +6,7 @@ import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut } from './property-list';
 import type { SettingKey, SettingValue } from './settings-page';
-import type { SidebarDebugHost } from '../sidebar-debug-host';
+import type { EditorFileChoice, SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
 import type { PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, serializeProperties, siteLabel } from '../format';
@@ -81,6 +81,9 @@ const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
   open: 'Could not open the component class in Sources. Reload the page with DevTools open and try again.',
   scroll: 'This component has nothing rendered to scroll to.',
 };
+const GONE_NOTICE = 'This component is no longer on the page.';
+const NO_PARENT_NOTICE = 'Its parent is no longer on the page either. Select a component on the page.';
+const MAX_CHOICES = 5;
 const NO_TYPE_TITLE = 'This Aurelia version does not report the component class, so there is nothing to open.';
 
 const COPIED_FEEDBACK_MS = 1500;
@@ -290,6 +293,8 @@ export class InspectorView {
   @bindable consoleSlot: number | null = null;
   /** Panel only: selects a component in the Components tab; false when it is gone */
   @bindable selectComponent: ((componentId: string) => boolean) | null = null;
+  /** Selects the nearest ancestor still on the page; false when there is none */
+  @bindable selectParent: ((componentId: string) => boolean | Promise<boolean>) | null = null;
   /** Panel only: shows the component's route in the Router tab */
   @bindable showInRouter: ((componentId: string) => void) | null = null;
   @bindable updateHighlight = false;
@@ -305,6 +310,8 @@ export class InspectorView {
   isMoreOpen = false;
   navBusy: NavAction | null = null;
   navError: string | null = null;
+  navChoices: EditorFileChoice[] = [];
+  navGone = false;
   hookError: string | null = null;
   moreButton: HTMLButtonElement | null = null;
 
@@ -373,7 +380,7 @@ export class InspectorView {
   componentChanged(): void {
     if (this.componentKey !== this.filterOwnerKey) this.propertyFilter = '';
     this.filterOwnerKey = this.componentKey;
-    this.navError = null;
+    this.setNavNotice(null);
     this.hookError = null;
     this.isMoreOpen = false;
     this.clearReactivityTimer();
@@ -1262,7 +1269,7 @@ export class InspectorView {
   }
 
   onConsoleDetached(): void {
-    this.navError = DETACHED_NOTICE;
+    this.setNavNotice(DETACHED_NOTICE);
   }
 
   private async log(path: ConsolePathSegment[], name: string, confirm?: () => void): Promise<void> {
@@ -1426,17 +1433,47 @@ export class InspectorView {
     const unavailable = action === 'open' ? this.openUnavailable : action === 'editor' ? !!this.editorDisabled : this.revealUnavailable;
     if (!id || unavailable || this.navBusy) return;
     this.navBusy = action;
-    this.navError = null;
+    this.setNavNotice(null);
     this.highlighter.clear();
     if (action === 'editor') {
       const opened = await this.editor.open({ kind: 'component', id, componentName: this.component?.name });
       this.navBusy = null;
-      if (!opened.ok && id === this.componentKey) this.navError = `${NAV_FAILED.editor}: ${opened.message}`;
+      if (!opened.ok && id === this.componentKey) this.setNavNotice(opened.choices ? opened.message : `${NAV_FAILED.editor}: ${opened.message}`, { choices: opened.choices });
       return;
     }
     const result = await (action === 'reveal' ? this.debugHost.revealInElements(id) : action === 'open' ? this.debugHost.openInSources(id) : this.debugHost.scrollIntoView(id));
     this.navBusy = null;
     if (result === true || id !== this.componentKey) return;
-    this.navError = isHookCallError(result) ? `${NAV_FAILED[action]}: ${result.error}` : NAV_ERRORS[action];
+    const gone = action !== 'open' && (action === 'reveal' ? result === false : isHookCallError(result) && result.error === 'gone');
+    if (gone) this.setNavNotice(this.selectParent ? GONE_NOTICE : NAV_ERRORS.reveal, { gone: !!this.selectParent });
+    else this.setNavNotice(isHookCallError(result) ? `${NAV_FAILED[action]}: ${result.error}` : NAV_ERRORS[action]);
+  }
+
+  get shownNavChoices(): EditorFileChoice[] {
+    return this.navChoices.slice(0, MAX_CHOICES);
+  }
+
+  get moreNavChoices(): string {
+    const more = this.navChoices.length - MAX_CHOICES;
+    return more > 0 ? `and ${more} more. Turn on source maps so the exact file can be found.` : '';
+  }
+
+  async openChoice(choice: EditorFileChoice): Promise<void> {
+    const id = this.componentKey;
+    const opened = await this.editor.openFile(choice);
+    if (id === this.componentKey) this.setNavNotice(opened.ok ? null : `${NAV_FAILED.editor}: ${opened.message}`);
+  }
+
+  async selectGoneParent(): Promise<void> {
+    const id = this.componentKey;
+    if (!id || !this.selectParent) return;
+    const found = await this.selectParent(id);
+    if (id === this.componentKey) this.setNavNotice(found ? null : NO_PARENT_NOTICE);
+  }
+
+  private setNavNotice(message: string | null, extras: { choices?: EditorFileChoice[]; gone?: boolean } = {}): void {
+    this.navError = message;
+    this.navChoices = extras.choices ?? [];
+    this.navGone = !!extras.gone;
   }
 }

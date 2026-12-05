@@ -8,6 +8,7 @@
     <span if.bind="isDetected" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     <select if.bind="showFrameSelect"
             class="frame-select"
+            ref="frameSelect"
             aria-label="Frame"
             title="Choose which frame's Aurelia app to inspect"
             value.bind="selectedFrame"

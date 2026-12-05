@@ -223,7 +223,7 @@ describe('ComponentsTab', () => {
     tab.selectTreeNode('panel');
     debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree(false));
     await tab.loadComponentTree();
-    tab.selectParent();
+    expect(tab.selectParent()).toBe(true);
     expect(tab.selectedKey).toBe('if');
   });
 
