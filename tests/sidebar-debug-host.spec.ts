@@ -1061,9 +1061,12 @@ describe('SidebarDebugHost', () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       expect(await host.clearUpdateCounts()).toBe(true);
       expect(lastCode()).toContain('hook.clearUpdateCounts()');
+      ChromeTest.setEvalToReturn([{ result: [{ t: 1, target: 'text', expression: 'value' }] }]);
+      expect(await host.getRecentUpdates('aui-2')).toEqual([{ t: 1, target: 'text', expression: 'value' }]);
+      expect(lastCode()).toContain('hook.getRecentUpdates("aui-2")');
     });
 
-    it.each(['enableUpdateHighlight', 'getUpdateCounts', 'clearUpdateCounts'])('%s reports a missing hook or an exception', async (method) => {
+    it.each(['enableUpdateHighlight', 'getUpdateCounts', 'clearUpdateCounts', 'getRecentUpdates'])('%s reports a missing hook or an exception', async (method) => {
       ChromeTest.setEvalToReturn([{ result: null }]);
       expect(await host[method](true)).toEqual({ error: 'DevTools hook not available' });
       ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);

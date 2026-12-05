@@ -5,7 +5,7 @@ import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
-import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../../shared/types';
+import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
@@ -18,7 +18,10 @@ const COUNT_MAX = 9999;
 export interface UpdateCounts {
   counts: Record<string, number>;
   recent: Record<string, true>;
+  last?: LastUpdates;
 }
+
+type LastUpdates = NonNullable<UpdateCountsPayload['last']>;
 
 export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null };
 
@@ -29,14 +32,14 @@ const BADGE_WORDS: Record<string, TreeBadge> = {
   attr: { text: 'attr', word: 'attribute' },
 };
 
-function countBadge(count: number, recent: boolean): TreeBadge {
+function countBadge(count: number, recent: boolean, last?: LastUpdates[string]): TreeBadge {
   const times = `${count} time${count === 1 ? '' : 's'}`;
   return {
     text: count > COUNT_MAX ? `×${COUNT_MAX}+` : `×${count}`,
     word: `updated ${times}`,
     count: true,
     className: recent ? 'count recent' : 'count',
-    title: `Updated ${times}`,
+    title: last ? `Updated ${times}. Last: ${last.target} ← ${last.expression}` : `Updated ${times}.`,
   };
 }
 
@@ -53,7 +56,7 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
   if (node.name === 'repeat') badges.push({ text: `×${node.children.length}`, word: `${node.children.length} items` });
   const count = updates?.counts[node.componentId];
-  if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId]));
+  if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId], updates!.last?.[node.componentId]));
   if (errors[node.componentId]) badges.push(errorBadge(errors[node.componentId]));
   return badges;
 }
@@ -120,6 +123,7 @@ export class ComponentsTab {
   private updateCounts: Record<string, number> = {};
   private errorCounts: Record<string, number> = {};
   private recentIds: Record<string, true> = {};
+  private lastUpdates: LastUpdates = {};
   private pendingCounts: Record<string, number> | null = null;
   private countsTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly recentTimers = new Set<ReturnType<typeof setTimeout>>();
@@ -146,7 +150,7 @@ export class ComponentsTab {
     this.stopTreeListener = this.shell?.onTreeChanged(() => this.scheduleReload()) ?? null;
     if (this.shell) {
       this.unsubscribers.push(
-        this.shell.onUpdateCounts((counts, replace) => this.onUpdateCounts(counts, replace)),
+        this.shell.onUpdateCounts((counts, replace, last) => this.onUpdateCounts(counts, replace, last)),
         this.shell.onPageNavigated(() => {
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
@@ -231,7 +235,7 @@ export class ComponentsTab {
   }
 
   private rebuildItems(): void {
-    this.items = toTreeItems(this.snapshot?.apps ?? [], this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds } : null, this.errorCounts);
+    this.items = toTreeItems(this.snapshot?.apps ?? [], this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null, this.errorCounts);
   }
 
   private onErrors(entries: ErrorEntry[]): void {
@@ -256,15 +260,17 @@ export class ComponentsTab {
   }
 
   // Pushed totals are merged and applied at most every COUNTS_FLUSH_MS, so a 60 Hz component does not re-render the tree per frame
-  private onUpdateCounts(counts: Record<string, number>, replace: boolean): void {
+  private onUpdateCounts(counts: Record<string, number>, replace: boolean, last: LastUpdates = {}): void {
     if (replace) {
       this.cancelCountsFlush();
       this.updateCounts = {};
       this.recentIds = {};
+      this.lastUpdates = {};
       this.rebuildItems();
       return;
     }
     if (this.hidden) return;
+    this.lastUpdates = { ...this.lastUpdates, ...last };
     this.pendingCounts = { ...this.pendingCounts, ...counts };
     this.countsTimer ??= setTimeout(() => this.flushCounts(), COUNTS_FLUSH_MS);
   }

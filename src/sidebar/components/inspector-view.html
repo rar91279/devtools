@@ -158,6 +158,21 @@
         </div>
       </section>
 
+      <section class="section extra">
+        <button type="button" class="section-header" data-section="updates" aria-expanded="${expandedSections.updates}" click.trigger="toggleSection('updates')">
+          <span class="disclosure ${expandedSections.updates ? 'open' : ''}"></span>
+          <span class="section-title">Recent updates</span>
+        </button>
+        <div if.bind="expandedSections.updates" class="section-body recent-updates" switch.bind="recentUpdatesState">
+          <p case="v1" class="empty small">Recent updates needs Aurelia 2. Property changes show in the Timeline. <button type="button" class="text-btn" click.trigger="showTimeline()">Show in Timeline</button></p>
+          <p case="off" class="empty small">Turn on Flash components on update to record why this component updates. <button type="button" class="text-btn" click.trigger="turnOnUpdateHighlight()">Turn on</button></p>
+          <p case="empty" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
+          <ol case="list" class="recent-update-list" role="list">
+            <li repeat.for="update of recentUpdateRows" class="recent-update"><time class="mono">${update.time}</time> <span class="recent-update-target">${update.target}</span> ← <code>${update.expression}</code></li>
+          </ol>
+        </div>
+      </section>
+
       <section if.bind="filtered.context.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.context}" click.trigger="toggleSection('context')">
           <span class="disclosure ${expandedSections.context ? 'open' : ''}"></span>

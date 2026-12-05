@@ -85,6 +85,9 @@
                       live-notice.bind="shell.liveUpdatesNotice"
                       console-slot.bind="shell.selectedConsoleSlot"
                       readonly.bind="isStale"
+                      update-highlight.bind="shell.updateHighlight"
+                      on-setting-change.bind="shell.onSettingChange"
+                      show-timeline.bind="shell.showTimeline"
                       component.ref="shell.inspector"></inspector-view>
     </div>
   </split-pane>

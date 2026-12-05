@@ -30,6 +30,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     getErrors: mock().mockResolvedValue([]),
+    getRecentUpdates: mock().mockResolvedValue([]),
     getPlugins: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
@@ -477,6 +478,102 @@ describe('InspectorView (rendered)', () => {
       vm.notifyErrors([entry(3, 'pushed'), entry(4, 'other', { componentId: 'x' })]);
       await settle();
       expect([...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent)).toEqual(['pushed']);
+      await tearDown();
+    });
+  });
+
+  describe('recent updates section', () => {
+    const at = (s: number) => new Date(2026, 0, 1, 9, 5, s, 42).getTime();
+    const updates = [
+      { t: at(2), target: 'text', expression: 'value' },
+      { t: at(1), target: 'input.value', expression: 'user.name' },
+    ];
+
+    async function renderUpdates(host: ReturnType<typeof stubDebugHost>, opts: { on?: boolean; version?: number } = {}) {
+      localStorage.clear();
+      const onSettingChange = mock();
+      const showTimeline = mock();
+      const App = class {
+        component = ci('counter', 'aui-2');
+        updateHighlight = opts.on ?? true;
+        version = opts.version ?? 2;
+        onSettingChange = onSettingChange;
+        showTimeline = showTimeline;
+      };
+      const fixture = createFixture(
+        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" on-setting-change.bind="onSettingChange" show-timeline.bind="showTimeline"></inspector-view>',
+        App,
+        [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+      );
+      await fixture.startPromise;
+      await settle();
+      const vm = CustomElement.for(fixture.appHost.querySelector('inspector-view')!).viewModel as any;
+      const header = () => fixture.appHost.querySelector('[data-section="updates"]') as HTMLButtonElement;
+      const body = () => (fixture.appHost.querySelector('.recent-updates') as HTMLElement | null)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+      return Object.assign(fixture, { vm, header, body, onSettingChange, showTimeline });
+    }
+
+    it('is collapsed by default after Properties and lists the updates newest first once expanded', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
+      const { appHost, header, tearDown } = await renderUpdates(host);
+      expect(header().getAttribute('aria-expanded')).toBe('false');
+      expect(header().textContent).toContain('Recent updates');
+      expect(host.getRecentUpdates).not.toHaveBeenCalled();
+      header().click();
+      await settle();
+      expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
+      const rows = [...appHost.querySelectorAll('.recent-update')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+      expect(rows).toEqual(['09:05:02.042 text ← value', '09:05:01.042 input.value ← user.name']);
+      expect(appHost.querySelector('.recent-updates [role="list"]')).not.toBeNull();
+      await tearDown();
+    });
+
+    it('reloads on update counts for the selected component, at most once per 250 ms', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
+      const { vm, header, tearDown } = await renderUpdates(host);
+      header().click();
+      await settle();
+      host.getRecentUpdates.mockClear();
+      vm.notifyUpdateCounts(['aui-9']);
+      vm.notifyUpdateCounts(['aui-2']);
+      vm.notifyUpdateCounts(['aui-2', 'aui-3']);
+      expect(host.getRecentUpdates).not.toHaveBeenCalled();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(host.getRecentUpdates).toHaveBeenCalledTimes(1);
+      await tearDown();
+    });
+
+    it('says how to turn the setting on and turns it on', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
+      const { appHost, header, body, onSettingChange, tearDown } = await renderUpdates(host, { on: false });
+      header().click();
+      await settle();
+      expect(body()).toContain('Turn on Flash components on update to record why this component updates.');
+      expect(host.getRecentUpdates).not.toHaveBeenCalled();
+      (appHost.querySelector('.recent-updates .text-btn') as HTMLButtonElement).click();
+      expect(onSettingChange).toHaveBeenCalledWith('updateHighlight', true);
+      await tearDown();
+    });
+
+    it('says when nothing was recorded yet', async () => {
+      const { header, body, tearDown } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue([]) }));
+      header().click();
+      await settle();
+      expect(body()).toBe('No updates yet. They appear here when a binding of this component writes to the page.');
+      await tearDown();
+    });
+
+    it('points Aurelia 1 to the Timeline', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue({ error: 'unsupported' }) });
+      const { appHost, header, body, showTimeline, tearDown } = await renderUpdates(host, { version: 1 });
+      header().click();
+      await settle();
+      expect(body()).toContain('Recent updates needs Aurelia 2. Property changes show in the Timeline.');
+      expect(host.getRecentUpdates).not.toHaveBeenCalled();
+      const link = appHost.querySelector('.recent-updates .text-btn') as HTMLButtonElement;
+      expect(link.textContent).toBe('Show in Timeline');
+      link.click();
+      expect(showTimeline).toHaveBeenCalled();
       await tearDown();
     });
   });

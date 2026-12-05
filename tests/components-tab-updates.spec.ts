@@ -31,15 +31,21 @@ describe('toTreeItems with update counts', () => {
     const items = toTreeItems(tree().apps, { counts: { a2: 2 }, recent: { a2: true } });
     const badges = find(items, 'a2')!.badges!;
     expect(badges.map((b) => b.text)).toEqual(['containerless', '×2']);
-    expect(badges[1]).toMatchObject({ word: 'updated 2 times', count: true, className: 'count recent', title: 'Updated 2 times' });
+    expect(badges[1]).toMatchObject({ word: 'updated 2 times', count: true, className: 'count recent', title: 'Updated 2 times.' });
     expect(find(items, 'a1')!.badges).toEqual([]);
   });
 
   it('caps the text above 9999 and keeps the exact number in the title', () => {
     const badge = find(toTreeItems(tree().apps, { counts: { a2: 12345 }, recent: {} }), 'a2')!.badges!.at(-1)!;
     expect(badge.text).toBe('×9999+');
-    expect(badge.title).toBe('Updated 12345 times');
+    expect(badge.title).toBe('Updated 12345 times.');
     expect(badge.className).toBe('count');
+  });
+
+  it('names the last update in the title, with singular time', () => {
+    const last = { a2: { target: 'text', expression: 'value' } };
+    expect(find(toTreeItems(tree().apps, { counts: { a2: 4 }, recent: {}, last }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 4 times. Last: text ← value');
+    expect(find(toTreeItems(tree().apps, { counts: { a2: 1 }, recent: {} }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 1 time.');
   });
 });
 
@@ -48,7 +54,7 @@ describe('ComponentsTab update counts', () => {
   let debugHost: any;
   let announcer: Announcer;
   let shell: any;
-  let push: (counts: Record<string, number>, replace: boolean) => void;
+  let push: (counts: Record<string, number>, replace: boolean, last?: Record<string, { target: string; expression: string }>) => void;
   let treeChanged: () => void;
   let navigated: () => void;
   let pushErrors: (entries: any[]) => void;
@@ -117,6 +123,17 @@ describe('ComponentsTab update counts', () => {
     expect(counter()?.className).toBe('count recent');
     jest.advanceTimersByTime(RECENT_MS);
     expect(counter()?.className).toBe('count');
+  });
+
+  it('keeps the newest pushed last update for the badge title and forgets it on reset', () => {
+    push({ a2: 1 }, false, { a2: { target: 'text', expression: 'count' } });
+    push({ a2: 2 }, false, { a2: { target: 'text', expression: 'value' } });
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    expect(counter()?.title).toBe('Updated 2 times. Last: text ← value');
+    push({}, true);
+    push({ a2: 1 }, false);
+    jest.advanceTimersByTime(COUNTS_FLUSH_MS);
+    expect(counter()?.title).toBe('Updated 1 time.');
   });
 
   it('keeps counts across a tree refresh', async () => {
@@ -248,7 +265,7 @@ describe('tree-view count badge', () => {
     const count = badges.at(-1)!;
     expect(count.textContent).toBe('×2');
     expect(count.className).toBe('node-kind count recent');
-    expect(count.getAttribute('title')).toBe('Updated 2 times');
+    expect(count.getAttribute('title')).toBe('Updated 2 times.');
     expect(count.getAttribute('aria-hidden')).toBe('true');
     expect(row.getAttribute('aria-label')).toContain('updated 2 times');
     await tearDown();

@@ -1948,6 +1948,36 @@ reactivity-graph-view {
   white-space: nowrap;
 }
 
+.recent-update-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-update {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: var(--row);
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.recent-update time {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-code);
+  font-size: var(--size-small);
+}
+
+.recent-update code {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-code);
+  color: var(--syntax-attr);
+  text-overflow: ellipsis;
+}
+
 .errors-section .section-body > .text-btn {
   margin: 2px 10px 4px;
 }

@@ -5,6 +5,7 @@ import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut } from './property-list';
+import type { SettingKey, SettingValue } from './settings-page';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
 import type { PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
@@ -34,6 +35,7 @@ import {
   ReactivityEntry,
   ReactivityNode,
   ReactivitySnapshot,
+  RecentUpdate,
   isHookCallError,
 } from '../../shared/types';
 
@@ -46,6 +48,7 @@ export type SectionId =
   | 'context'
   | 'controller'
   | 'attributes'
+  | 'updates'
   | 'errors'
   | 'lifecycle'
   | 'computed'
@@ -79,6 +82,7 @@ const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
 const NO_TYPE_TITLE = 'This Aurelia version does not report the component class, so there is nothing to open.';
 
 const COPIED_FEEDBACK_MS = 1500;
+export const RECENT_UPDATES_THROTTLE_MS = 250;
 export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
 
 const isEditable = (element: Element | null): boolean =>
@@ -91,6 +95,7 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   context: true,
   controller: false,
   attributes: true,
+  updates: false,
   errors: true,
   lifecycle: false,
   computed: false,
@@ -284,6 +289,9 @@ export class InspectorView {
   @bindable selectComponent: ((componentId: string) => boolean) | null = null;
   /** Panel only: shows the component's route in the Router tab */
   @bindable showInRouter: ((componentId: string) => void) | null = null;
+  @bindable updateHighlight = false;
+  @bindable onSettingChange: ((key: SettingKey, value: SettingValue) => void) | null = null;
+  @bindable showTimeline: (() => void) | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   expandedPlugins: Record<string, boolean> = restorePluginSections();
@@ -308,6 +316,7 @@ export class InspectorView {
   definition: DefinitionInfo | null = null;
   reactivity: ReactivitySnapshot | null = null;
   errors: ErrorEntry[] = [];
+  recentUpdates: RecentUpdate[] = [];
   isReactivityLoading = false;
   reactivitySelectedId: string | null = null;
   reactivityView: ReactivityView = readPref(PREF_REACTIVITY_VIEW, parseReactivityView, 'list');
@@ -353,6 +362,7 @@ export class InspectorView {
   private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private logConfirmedTimer: ReturnType<typeof setTimeout> | null = null;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
+  private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
 
   componentChanged(): void {
     if (this.componentKey !== this.filterOwnerKey) this.propertyFilter = '';
@@ -367,6 +377,7 @@ export class InspectorView {
     this.loadEnhancedInfo();
     void this.loadReactivity();
     void this.loadErrors();
+    void this.loadRecentUpdates();
     void this.loadPlugins();
   }
 
@@ -376,7 +387,12 @@ export class InspectorView {
     this.loadEnhancedInfo();
     void this.loadReactivity();
     void this.loadErrors();
+    void this.loadRecentUpdates();
     void this.loadPlugins();
+  }
+
+  updateHighlightChanged(): void {
+    void this.loadRecentUpdates();
   }
 
   attached(): void {
@@ -390,6 +406,8 @@ export class InspectorView {
     if (this.logConfirmedTimer) clearTimeout(this.logConfirmedTimer);
     this.logConfirmedTimer = null;
     this.clearReactivityTimer();
+    if (this.recentUpdatesTimer) clearTimeout(this.recentUpdatesTimer);
+    this.recentUpdatesTimer = null;
   }
 
   get componentKey(): string | null {
@@ -412,6 +430,7 @@ export class InspectorView {
   toggleSection(id: SectionId): void {
     this.expandedSections[id] = !this.expandedSections[id];
     this.persistSections();
+    if (id === 'updates') void this.loadRecentUpdates();
     if (id !== 'reactivity') return;
     if (this.expandedSections.reactivity) void this.loadReactivity();
     else this.clearReactivityTimer();
@@ -585,6 +604,41 @@ export class InspectorView {
     this.errors = [];
     this.host.dispatchEvent(new CustomEvent('errors-cleared', { bubbles: true, detail: key }));
     this.announcer.announce('Errors cleared');
+  }
+
+  // Recent updates: pulled only while expanded, refreshed when the selected component's update count changes
+
+  get recentUpdatesState(): 'v1' | 'off' | 'empty' | 'list' {
+    if (this.aureliaVersion === 1) return 'v1';
+    if (!this.updateHighlight) return 'off';
+    return this.recentUpdates.length ? 'list' : 'empty';
+  }
+
+  get recentUpdateRows(): Array<RecentUpdate & { time: string }> {
+    return this.recentUpdates.map((update) => ({ ...update, time: formatTimestamp(update.t) }));
+  }
+
+  private async loadRecentUpdates(): Promise<void> {
+    const componentKey = this.componentKey;
+    if (!componentKey || !this.expandedSections.updates || this.recentUpdatesState === 'v1' || !this.updateHighlight) {
+      this.recentUpdates = [];
+      return;
+    }
+    const result = await this.debugHost.getRecentUpdates(componentKey);
+    if (componentKey === this.componentKey) this.recentUpdates = Array.isArray(result) ? result : [];
+  }
+
+  notifyUpdateCounts(componentIds: string[]): void {
+    const key = this.componentKey;
+    if (!key || !this.expandedSections.updates || this.recentUpdatesTimer || !componentIds.includes(key)) return;
+    this.recentUpdatesTimer = setTimeout(() => {
+      this.recentUpdatesTimer = null;
+      void this.loadRecentUpdates();
+    }, RECENT_UPDATES_THROTTLE_MS);
+  }
+
+  turnOnUpdateHighlight(): void {
+    this.onSettingChange?.('updateHighlight', true);
   }
 
   notifyPropertyChanged(componentKey: string): void {

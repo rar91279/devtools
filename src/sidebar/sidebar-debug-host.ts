@@ -37,6 +37,7 @@ import {
   UpdateHighlightStatus,
   ProfileSnapshot,
   ProfilingStatus,
+  RecentUpdate,
   TimelineConfig,
   TimelineSnapshot,
   RECORD_ON_START_KEY,
@@ -1415,6 +1416,10 @@ export class SidebarDebugHost {
 
   clearUpdateCounts(): Promise<true | HookCallError> {
     return this.evalHook<true>('clearUpdateCounts').then(orUnavailable);
+  }
+
+  getRecentUpdates(componentId: string): Promise<RecentUpdate[] | HookCallError> {
+    return this.evalHook<RecentUpdate[]>('getRecentUpdates', componentId).then(orUnavailable);
   }
 
   startProfiling(): Promise<ProfilingStatus | HookCallError> {

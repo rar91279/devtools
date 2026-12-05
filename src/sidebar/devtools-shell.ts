@@ -67,7 +67,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -96,7 +96,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
   private readonly pageListeners = new Set<() => void>();
-  private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean) => void>();
+  private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean, last?: UpdateCountsPayload['last']) => void>();
   private readonly errorListeners = new Set<(entries: ErrorEntry[]) => void>();
   private readonly pluginListeners = new Set<() => void>();
 
@@ -463,7 +463,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   /** replace: drop every known count first (the setting changed) */
-  onUpdateCounts(listener: (counts: Record<string, number>, replace: boolean) => void): () => void {
+  onUpdateCounts(listener: (counts: Record<string, number>, replace: boolean, last?: UpdateCountsPayload['last']) => void): () => void {
     this.updateCountListeners.add(listener);
     return () => this.updateCountListeners.delete(listener);
   }
@@ -526,7 +526,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') this.applyPropertyPush(event.payload as PropertyChangedPayload);
       else if (event.kind === 'picker-hover' && this.isElementPickerActive) this.pickerHoverId = (event.payload as PickerHoverPayload).componentId;
-      else if (event.kind === 'update-counts') this.updateCountListeners.forEach((listener) => listener((event.payload as UpdateCountsPayload).counts, false));
+      else if (event.kind === 'update-counts') {
+        const { counts, last } = event.payload as UpdateCountsPayload;
+        this.updateCountListeners.forEach((listener) => listener(counts, false, last));
+        this.inspector?.notifyUpdateCounts(Object.keys(counts));
+      }
     }
     if (events.some((event) => event.kind === 'plugins-changed' || event.kind === 'app-started')) {
       this.inspector?.notifyPluginsChanged();
