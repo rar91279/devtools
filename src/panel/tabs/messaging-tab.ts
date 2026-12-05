@@ -6,6 +6,8 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
+import { originView, type OriginView } from './origin-note';
+import { RECORD_ORIGINS_FIELD_ID } from '../../sidebar/components/settings-page';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -25,6 +27,7 @@ import {
   PANEL_VISIBILITY_EVENT,
   PanelVisibilityDetail,
   RouterNavigationEvent,
+  SourceSite,
   isHookCallError,
 } from '../../shared/types';
 
@@ -49,6 +52,8 @@ export interface MessagingShell {
   onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
+  recordOrigins?: boolean;
+  openSettings?(fieldId: string): void;
 }
 
 interface NameEntry {
@@ -362,6 +367,22 @@ export class MessagingTab {
 
   get selectedMessage(): MessageLogEntry | null {
     return this.messages.find((m) => m.seq === this.selectedSeq) ?? null;
+  }
+
+  get messageOrigin(): OriginView {
+    return originView(this.selectedMessage ?? {}, !!this.shell?.recordOrigins, 'messaging');
+  }
+
+  openOriginSettings(): void {
+    this.shell?.openSettings?.(RECORD_ORIGINS_FIELD_ID);
+  }
+
+  async openSite(site: SourceSite): Promise<void> {
+    this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
+  }
+
+  async openSiteInEditor(site: SourceSite): Promise<void> {
+    await this.editor.open({ kind: 'site', site });
   }
 
   get messageTitle(): string {

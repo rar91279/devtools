@@ -11,6 +11,7 @@ import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
+import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
@@ -711,6 +712,7 @@ const elements = await Promise.all([
   defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
   defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
+  defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html'),
 ]);
 
 async function settle() {
@@ -923,6 +925,61 @@ describe('StoreTab Show in Timeline', () => {
     const button = showButton(root)!;
     expect(button.disabled).toBe(true);
     expect(button.getAttribute('title')).toBe('This is the initial state, so there is no moment to show.');
+    await stop(true);
+  });
+});
+
+describe('StoreTab Dispatched from', () => {
+  const APP = 'at StorePanel.addFromCode (http://localhost:4173/src/components/store-panel.ts:9:16)';
+  const FRAMEWORK = 'at dispatch (http://localhost:4173/node_modules/.vite/deps/@aurelia_state.js:1:1)';
+  const region = (root: Element) => root.querySelector('[role="region"][aria-label="Dispatched from"]');
+  const note = (root: Element) => region(root)?.querySelector('.origin-note')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  async function renderWith(extra: Partial<StoreActionRecord>, recordOrigins = false) {
+    const host = Object.assign(makeHost(), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened store-panel.ts:9 in Sources' })) });
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, extra)], currentIndex: 1 }));
+    const shell = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined) });
+    const rendered = await render(host, shell);
+    return Object.assign(rendered, { host, shell });
+  }
+
+  it('lists the stack after Action payload with the app frame first, opening Sources on click', async () => {
+    const { root, host, stop } = await renderWith({ stack: `${FRAMEWORK}\n${APP}` }, true);
+    const sections = [...root.querySelectorAll('.store-detail [role="region"], [role="region"]')].map((s) => s.getAttribute('aria-label'));
+    expect(sections.indexOf('Dispatched from')).toBe(sections.indexOf('Action payload') + 1);
+    const frames = [...region(root)!.querySelectorAll('ol.stack-trace li .stack-fn')].map((el) => el.textContent);
+    expect(frames).toEqual(['StorePanel.addFromCode', 'dispatch']);
+    region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!.click();
+    await settle();
+    expect(host.openSourceSite.mock.calls[0]).toEqual([{ url: 'http://localhost:4173/src/components/store-panel.ts', line: 9, column: 16 }]);
+    await stop(true);
+  });
+
+  it('says the Store tab dispatched its own actions', async () => {
+    const { root, stop } = await renderWith({ origin: 'store-tab' });
+    expect(note(root)).toBe('Dispatched from the Store tab.');
+    await stop(true);
+  });
+
+  it('offers Open Settings while the setting is off', async () => {
+    const { root, shell, stop } = await renderWith({});
+    expect(note(root)).toBe('Turn on Record where actions and messages come from in Settings to see the code that dispatched this action. Open Settings');
+    [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Open Settings')!.click();
+    expect(shell.openSettings.mock.calls).toEqual([['record-origins']]);
+    await stop(true);
+  });
+
+  it('explains a missing stack for an action recorded before the setting was on', async () => {
+    const { root, stop } = await renderWith({}, true);
+    expect(note(root)).toBe('No stack trace: this action was recorded before the setting was on.');
+    await stop(true);
+  });
+
+  it('has no section for @init', async () => {
+    const { root, stop } = await renderWith({});
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
+    await settle();
+    expect(region(root)).toBeNull();
     await stop(true);
   });
 });

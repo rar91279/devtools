@@ -17,6 +17,7 @@ import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { controlNames, defineElement } from './helpers';
+import { StackTrace } from '@/sidebar/components/stack-trace';
 
 const app = (extra: Partial<MessagingApp> = {}, appIndex = 0): MessagingApp => ({
   appIndex,
@@ -90,6 +91,7 @@ const elements = await Promise.all([
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
   defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
   defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
+  defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html'),
 ]);
 
 async function settle() {
@@ -949,6 +951,52 @@ describe('MessagingTab subscribers', () => {
     const { root, row, click, stop } = await render();
     await click(row('user:saved'));
     expect([...root.querySelectorAll('button')].some((b) => b.textContent!.trim() === 'More actions')).toBe(false);
+    await stop(true);
+  });
+});
+
+describe('MessagingTab Published from', () => {
+  const APP = 'at Counter.increment (http://localhost:4173/src/components/counter.ts:12:13)';
+  const region = (root: Element) => root.querySelector('[role="region"][aria-label="Published from"]');
+  const note = (root: Element) => region(root)?.querySelector('.origin-note')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  async function renderWith(extra: Partial<MessageLogEntry>, recordOrigins = false) {
+    const host = Object.assign(withLog([entry(1, 'counter:changed', extra)]), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened' })) });
+    const shell = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined) });
+    const rendered = await render(host, shell);
+    await rendered.click(rendered.messages()[0]);
+    return Object.assign(rendered, { host, shell });
+  }
+
+  it('lists the publisher frames after Payload and opens Sources on click', async () => {
+    const { root, host, stop } = await renderWith({ stack: APP }, true);
+    const detail = root.querySelector('.messaging-message-detail')!;
+    const titles = [...detail.querySelectorAll('.messaging-section-title')].map((el) => el.textContent!.trim());
+    expect(titles.slice(0, 2)).toEqual(['Payload', 'Published from']);
+    expect([...region(root)!.querySelectorAll('.stack-fn')].map((el) => el.textContent)).toEqual(['Counter.increment']);
+    region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!.click();
+    await settle();
+    expect(host.openSourceSite.mock.calls[0]).toEqual([{ url: 'http://localhost:4173/src/components/counter.ts', line: 12, column: 13 }]);
+    await stop(true);
+  });
+
+  it('says the Messaging tab published its own messages', async () => {
+    const { root, stop } = await renderWith({ origin: 'messaging-tab' });
+    expect(note(root)).toBe('Published from the Messaging tab.');
+    await stop(true);
+  });
+
+  it('offers Open Settings while the setting is off', async () => {
+    const { root, shell, stop } = await renderWith({});
+    expect(note(root)).toBe('Turn on Record where actions and messages come from in Settings to see the code that published this message. Open Settings');
+    [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Open Settings')!.click();
+    expect(shell.openSettings.mock.calls).toEqual([['record-origins']]);
+    await stop(true);
+  });
+
+  it('explains a missing stack for a message recorded before the setting was on', async () => {
+    const { root, stop } = await renderWith({}, true);
+    expect(note(root)).toBe('No stack trace: this message was recorded before the setting was on.');
     await stop(true);
   });
 });

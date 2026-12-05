@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parseStack } from '@/shared/stack';
+import { appFrameFirst, parseStack } from '@/shared/stack';
 
 describe('parseStack', () => {
   it('reads named, anonymous, async and new frames with line and column', () => {
@@ -31,5 +31,23 @@ describe('parseStack', () => {
   it('returns nothing for an empty or missing stack', () => {
     expect(parseStack('')).toEqual([]);
     expect(parseStack(undefined)).toEqual([]);
+  });
+});
+
+describe('appFrameFirst', () => {
+  it('moves the first app frame above framework frames and keeps the rest in order', () => {
+    const stack = [
+      'at dispatch (http://localhost:4173/node_modules/.vite/deps/@aurelia_state.js:1:1)',
+      'at callSource (http://localhost:4173/node_modules/@aurelia/runtime-html/dist/index.mjs:2:2)',
+      'at StorePanel.addFromCode (http://localhost:4173/src/components/store-panel.ts:9:16)',
+      'at main (http://localhost:4173/src/main.ts:3:1)',
+    ];
+    expect(appFrameFirst(stack.join('\n')).split('\n')).toEqual([stack[2], stack[0], stack[1], stack[3]]);
+  });
+
+  it('keeps the stack when the first frame is app code or no frame is', () => {
+    expect(appFrameFirst('at a (http://x/src/a.ts:1:1)\nat b (http://x/node_modules/b.js:1:1)')).toBe('at a (http://x/src/a.ts:1:1)\nat b (http://x/node_modules/b.js:1:1)');
+    expect(appFrameFirst('at b (http://x/node_modules/b.js:1:1)')).toBe('at b (http://x/node_modules/b.js:1:1)');
+    expect(appFrameFirst('')).toBe('');
   });
 });

@@ -22,3 +22,14 @@ export function parseStack(stack: string | undefined): StackFrame[] {
     .filter((line) => line.startsWith('at '))
     .map(frameOf);
 }
+
+/** Aurelia packages, node_modules and the extension: not the app code that started a call. */
+export const FRAMEWORK_URL = /\/(?:@aurelia|aurelia-[\w-]+|node_modules)\/|^chrome-extension:/;
+
+/** The stack with its first app frame moved to the top, so the code that made the call comes first. */
+export function appFrameFirst(stack: string): string {
+  const frames = parseStack(stack);
+  const at = frames.findIndex(({ site }) => site && !FRAMEWORK_URL.test(site.url));
+  const ordered = at > 0 ? [frames[at], ...frames.slice(0, at), ...frames.slice(at + 1)] : frames;
+  return ordered.map((frame) => frame.raw).join('\n');
+}

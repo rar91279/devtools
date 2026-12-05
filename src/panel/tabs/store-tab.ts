@@ -2,6 +2,9 @@ import { isClearShortcut } from '../../shared/shortcuts';
 import { queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
+import { RECORD_ORIGINS_FIELD_ID } from '../../sidebar/components/settings-page';
+import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { diffStates, type StateChange } from '../../shared/state-diff';
 import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
@@ -17,6 +20,7 @@ import {
   StoreActionRecord,
   StoreCommandResult,
   StoreSnapshot,
+  SourceSite,
   isHookCallError,
 } from '../../shared/types';
 
@@ -35,6 +39,8 @@ export interface StoreShell {
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   showTimelineAt?(t: number): void;
+  recordOrigins?: boolean;
+  openSettings?(fieldId: string): void;
 }
 
 export interface LogRow {
@@ -97,6 +103,7 @@ export class StoreTab {
   stateProperties: Property[] = [];
   stateNotKept = false;
   payloadOpen = false;
+  originOpen = true;
   changesOpen = true;
   changeRows: ChangeRow[] = [];
   changesNote = '';
@@ -123,6 +130,7 @@ export class StoreTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   private readonly expanded = new Set<string>();
   private readonly fetched = new Map<number, Promise<void>>();
   private visible = true;
@@ -299,6 +307,26 @@ export class StoreTab {
 
   get payloadProperties(): Property[] {
     return toProperties(this.selected?.action);
+  }
+
+  get origin(): OriginView {
+    return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store');
+  }
+
+  toggleOrigin(): void {
+    this.originOpen = !this.originOpen;
+  }
+
+  openOriginSettings(): void {
+    this.shell?.openSettings?.(RECORD_ORIGINS_FIELD_ID);
+  }
+
+  async openSite(site: SourceSite): Promise<void> {
+    this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
+  }
+
+  async openSiteInEditor(site: SourceSite): Promise<void> {
+    await this.editor.open({ kind: 'site', site });
   }
 
   get isInitial(): boolean {

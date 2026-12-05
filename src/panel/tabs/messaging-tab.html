@@ -137,6 +137,14 @@
             <h3 class="messaging-section-title">Payload</h3>
             <property-list if.bind="payloadIsObject" properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
             <p else class="messaging-payload-value">${messagePreview}</p>
+            <section role="region" aria-label="Published from">
+              <h3 class="messaging-section-title">Published from</h3>
+              <stack-trace if.bind="messageOrigin.stack" stack.bind="messageOrigin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+              <p else class="empty small origin-note">
+                ${messageOrigin.note}
+                <button if.bind="messageOrigin.offerSettings" type="button" class="text-btn" click.trigger="openOriginSettings()">Open Settings</button>
+              </p>
+            </section>
             <h3 class="messaging-section-title">Delivered to</h3>
             <p if.bind="noDelivery" class="empty small">Nobody was subscribed.</p>
             <ul class="messaging-delivered-list">

@@ -194,6 +194,19 @@
             <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
           </div>
         </section>
+        <section if.bind="showPayload" class="section" role="region" aria-label="Dispatched from">
+          <button type="button" class="section-header" aria-expanded="${originOpen}" click.trigger="toggleOrigin()">
+            <span class="disclosure ${originOpen ? 'open' : ''}"></span>
+            <span class="section-title">Dispatched from</span>
+          </button>
+          <div if.bind="originOpen" class="section-body">
+            <stack-trace if.bind="origin.stack" stack.bind="origin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+            <p else class="empty small origin-note">
+              ${origin.note}
+              <button if.bind="origin.offerSettings" type="button" class="text-btn" click.trigger="openOriginSettings()">Open Settings</button>
+            </p>
+          </div>
+        </section>
       </div>
     </split-pane>
   </div>

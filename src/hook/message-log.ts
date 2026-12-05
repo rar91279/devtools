@@ -1,5 +1,5 @@
 import type { HookCallError, MessageLogConfig, MessageLogEntry, MessageLogSnapshot, MessagingListener, SourceSite } from '../shared/types';
-import { parseStack } from '../shared/stack';
+import { FRAMEWORK_URL, parseStack } from '../shared/stack';
 import { previewValue, toJson } from '../shared/value-preview';
 import type { AppRecord } from './apps';
 import { methodOwner } from './patch';
@@ -28,7 +28,6 @@ export const PRE_ATTACH_ONCE = 'subscribeOnce (made before recording started)';
 export const PRE_ATTACH_REASON = 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.';
 export const BOUND_REASON = 'Source unknown: bound function';
 
-const FRAMEWORK_URL = /\/(?:@aurelia|aurelia-[\w-]+|node_modules)\/|^chrome-extension:/;
 const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
 const errorOf = (error: unknown): HookCallError => ({ error: error instanceof Error ? error.message : String(error) });
 
