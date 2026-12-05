@@ -1530,6 +1530,18 @@ describe('SidebarDebugHost', () => {
       delete w.inspect;
     });
 
+    it('revealTimelineTarget inspects the recorded element and passes gone through', async () => {
+      const button = document.createElement('button');
+      const inspected: unknown[] = [];
+      w.inspect = (value: unknown) => inspected.push(value);
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getTimelineTarget: (id: string) => (id === 'tl-3' ? button : { error: 'gone' }) };
+      evaluateInPage();
+      expect(await host.revealTimelineTarget('tl-3')).toBe(true);
+      expect(inspected.length === 1 && inspected[0] === button).toBe(true);
+      expect(await host.revealTimelineTarget('tl-4')).toEqual({ error: 'gone' });
+      delete w.inspect;
+    });
+
     it('openServiceSource inspects the class and passes no-class through', async () => {
       class ScopedCounter {}
       const inspected: unknown[] = [];

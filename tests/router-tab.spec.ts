@@ -1058,3 +1058,50 @@ describe('RouterTab window shortcuts', () => {
     await stop(true);
   });
 });
+
+describe('RouterTab showNavigation', () => {
+  afterEach(() => {
+    mock.restore();
+    localStorage.clear();
+  });
+
+  const historyRows = (root: Element) => [...root.querySelectorAll<HTMLElement>('[role="list"][aria-label="Navigation history"] [role="listitem"]')];
+
+  it('selects and focuses the History item with the navigation id', async () => {
+    const { root, shell, stop } = await renderDetail();
+    shell.push(nav('start', 3, 1), nav('end', 3, 2), nav('start', 4, 3), nav('end', 4, 4), nav('start', 5, 5));
+    await settle();
+    await (shell as any).routerTab.showNavigation({ id: 4, path: 'users' });
+    await settle();
+    await settle();
+    expect((shell as any).routerTab.subTab).toBe('history');
+    const current = historyRows(root).filter((row) => row.getAttribute('aria-current') === 'true');
+    expect(current.map((row) => row.querySelector('.history-id')!.textContent)).toEqual(['#4']);
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('true');
+    await stop(true);
+  });
+
+  it('selects the route a path matches, without query or hash, when History has no such navigation', async () => {
+    const testRoute = mock(async (_path: string): Promise<unknown> => ({ route: 'about', params: {}, query: {} }));
+    const { selected, shell, stop } = await renderDetail(routeHost({ testRoute }));
+    (shell as any).routerTab.subTab = 'history';
+    await (shell as any).routerTab.showNavigation({ id: 9, path: 'about?page=2#top' });
+    await settle();
+    expect((shell as any).routerTab.subTab).toBe('routes');
+    expect(testRoute.mock.calls).toEqual([['about']]);
+    expect(selected()).toBe('about');
+    await stop(true);
+  });
+
+  it('falls back to the current route and says so', async () => {
+    const testRoute = mock(async (_path: string): Promise<unknown> => ({ route: null, params: {}, query: {} }));
+    const { selected, item, shell, announcer, stop } = await renderDetail(routeHost({ testRoute }));
+    item('about').click();
+    await settle();
+    await (shell as any).routerTab.showNavigation({ path: 'nowhere' });
+    await settle();
+    expect(selected()).toBe('users/:id');
+    expect(announcer.message).toBe('This navigation is no longer in the Router history. Showing the current route.');
+    await stop(true);
+  });
+});

@@ -101,7 +101,8 @@
             <div role="list" aria-label="Navigation history" ref="historyList" keydown.trigger="onHistoryKeydown($event)">
               <div repeat.for="item of history"
                    role="listitem"
-                   class="timeline-row layer-navigation router-history-row"
+                   class="timeline-row layer-navigation router-history-row ${item.key === historyKey ? 'selected' : ''}"
+                   aria-current="${item.key === historyKey}"
                    tabindex="${$index === historyFocus ? 0 : -1}"
                    title.bind="item.channel"
                    click.trigger="selectHistory(item)">

@@ -65,6 +65,12 @@ interface DetailSection {
   properties: Property[];
 }
 
+/** A navigation named by another tab: the router's navigation id, else the path it went to. */
+export interface NavigationTarget {
+  id?: number;
+  path?: string;
+}
+
 export interface NavigateResult {
   kind: 'cancel' | 'error' | 'test';
   text: string;
@@ -88,11 +94,11 @@ function findNode(node: RouteNodeInfo | null | undefined, id: string | null): Ro
   return null;
 }
 
-function findByComponent(node: RouteNodeInfo | null | undefined, componentId: string): RouteNodeInfo | null {
+function findWhere(node: RouteNodeInfo | null | undefined, test: (node: RouteNodeInfo) => boolean): RouteNodeInfo | null {
   if (!node) return null;
-  if (node.componentId === componentId) return node;
+  if (test(node)) return node;
   for (const child of node.children) {
-    const found = findByComponent(child, componentId);
+    const found = findWhere(child, test);
     if (found) return found;
   }
   return null;
@@ -142,6 +148,7 @@ export class RouterTab {
   result: NavigateResult | null = null;
   loadPending = false;
   historyFocus = 0;
+  historyKey: string | null = null;
   expanded: Record<string, boolean> = { route: true, config: true, hooks: true, params: true, query: true, data: true };
   @observable searchText = '';
   filter = '';
@@ -573,12 +580,47 @@ export class RouterTab {
     this.subTab = 'routes';
     if (this.searchText || this.filter) this.clearSearch();
     await this.refresh();
-    const node = findByComponent(this.snapshot?.tree, componentId);
+    const node = findWhere(this.snapshot?.tree, (n) => n.componentId === componentId);
     if (node) this.select(node.id);
     else {
       this.selectCurrentRoute();
       this.announcer.announce('This component has no route of its own. Showing the current route.');
     }
+    this.revealSelected();
+  }
+
+  /** Cross-tab entry point from the Timeline: the navigation in History, else the route its path matches, else the current route. */
+  async showNavigation({ id, path }: NavigationTarget): Promise<void> {
+    let index = -1;
+    if (id != null) this.history.forEach((item, i) => (index = item.id === id ? i : index));
+    if (index >= 0) return this.showHistoryItem(index);
+    this.subTab = 'routes';
+    if (this.searchText || this.filter) this.clearSearch();
+    await this.refresh();
+    const node = path ? await this.routeForPath(path) : null;
+    if (node) this.select(node.id);
+    else {
+      this.selectCurrentRoute();
+      this.announcer.announce('This navigation is no longer in the Router history. Showing the current route.');
+    }
+    this.revealSelected();
+  }
+
+  private showHistoryItem(index: number): void {
+    const item = this.history[index];
+    this.subTab = 'history';
+    this.historyFocus = index;
+    this.selectHistory(item);
+    queueTask(() => this.historyList?.querySelectorAll<HTMLElement>('[role="listitem"]')[index]?.focus());
+  }
+
+  private async routeForPath(path: string): Promise<RouteNodeInfo | null> {
+    const result = await this.debugHost.testRoute(path.split(/[?#]/)[0].replace(/^\/+/, ''));
+    if (isHookCallError(result) || result.route === null) return null;
+    return findWhere(this.snapshot?.tree, (n) => n.path === result.route);
+  }
+
+  private revealSelected(): void {
     const id = this.selectedId;
     if (!id) return;
     this.treeView?.reveal(id);
@@ -724,6 +766,7 @@ export class RouterTab {
   }
 
   selectHistory(item: HistoryItem): void {
+    this.historyKey = item.key;
     const match = (node: RouteNodeInfo | null | undefined): RouteNodeInfo | null =>
       !node ? null : node.active && node.finalPath === item.instructions ? node : node.children.map(match).find(Boolean) ?? null;
     const found = match(this.snapshot?.tree);

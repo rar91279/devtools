@@ -809,3 +809,95 @@ describe('timeline-tab errors layer', () => {
     await tearDown();
   });
 });
+
+describe('timeline-tab links', () => {
+  const linkByText = (root: Element, text: string) => [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Event detail"] button')].find((b) => b.textContent!.trim() === text) ?? null;
+
+  it('reveals the target of an events row in Elements, and only there', async () => {
+    const host = Object.assign(makeHost(), { revealTimelineTarget: mock(async (_id: string): Promise<unknown> => true) });
+    const { appHost, shell, announcer, tearDown } = await render({ host });
+    shell.push(row({ detail: { target: 'button#save' } }), row({ layer: 'lifecycle', title: 'activate' }));
+    await settle();
+    options(appHost)[1].click();
+    await settle();
+    expect(linkByText(appHost, 'Reveal in Elements')).toBeNull();
+    options(appHost)[0].click();
+    await settle();
+    const reveal = linkByText(appHost, 'Reveal in Elements')!;
+    expect(reveal.getAttribute('aria-label')).toBe('Reveal button#save in Elements');
+    reveal.click();
+    await settle();
+    expect(host.revealTimelineTarget.mock.calls).toEqual([['tl-1']]);
+    host.revealTimelineTarget.mockResolvedValue({ error: 'gone' });
+    reveal.click();
+    await settle();
+    expect(announcer.message).toBe('This element is no longer on the page.');
+    await tearDown();
+  });
+
+  it('shows navigation rows in the Router with the navigation id and path', async () => {
+    const showNavigation = mock((_target: unknown) => undefined);
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ showNavigation }) });
+    const nav = (detail: Record<string, unknown>) => row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined, detail: detail as TimelineRow['detail'] });
+    shell.push(
+      nav({ id: 4, instructions: 'users/2?tab=posts', trigger: 'api' }),
+      nav({ from: 'http://localhost:4175/#/', to: 'http://localhost:4175/#/users' }),
+      nav({ instructions: '/about', trigger: 'page load' }),
+      row()
+    );
+    await settle();
+    for (const index of [0, 1, 2]) {
+      options(appHost)[index].click();
+      await settle();
+      linkByText(appHost, 'Show in Router')!.click();
+    }
+    expect(showNavigation.mock.calls).toEqual([[{ id: 4, path: 'users/2' }], [{ path: 'users' }], [{ path: 'about' }]]);
+    options(appHost)[3].click();
+    await settle();
+    expect(linkByText(appHost, 'Show in Router')).toBeNull();
+    await tearDown();
+  });
+
+  it('showMoment selects the nearest row within a second', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    shell.push(row({ t: 1000 }), row({ t: 1400 }), row({ t: 2600 }));
+    await settle();
+    tab.showMoment(1500);
+    await settle();
+    expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-tl-2');
+    await tearDown();
+  });
+
+  it('showMoment clears a filter and turns on a layer that hide the row', async () => {
+    const { appHost, shell, tab, tearDown } = await render();
+    shell.push(row({ t: 1000, title: 'click' }), row({ t: 5000, layer: 'lifecycle', title: 'activate' }));
+    await settle();
+    tab.filterText = 'click';
+    tab.filter = 'click';
+    tab.toggleLayer('lifecycle');
+    await settle();
+    tab.showMoment(5100);
+    await settle();
+    expect(tab.filterText).toBe('');
+    expect(tab.layerOn.lifecycle).toBe(true);
+    expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-tl-2');
+    tab.toggleLayer('events');
+    tab.showMoment(900);
+    await settle();
+    expect(tab.layerOn.events).toBe(true);
+    expect(tab.selectedId).toBe('tl-1');
+    await tearDown();
+  });
+
+  it('showMoment says so and keeps the selection when nothing is near', async () => {
+    const { appHost, shell, tab, announcer, tearDown } = await render();
+    shell.push(row({ t: 1000 }));
+    await settle();
+    options(appHost)[0].click();
+    tab.showMoment(9000);
+    await settle();
+    expect(tab.selectedId).toBe('tl-1');
+    expect(announcer.message).toBe('The Timeline has no events from this moment. Record in the Timeline, then dispatch again.');
+    await tearDown();
+  });
+});

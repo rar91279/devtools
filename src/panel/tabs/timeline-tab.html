@@ -113,6 +113,10 @@
             <div if.bind="expanded.event" class="section-body">
               <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
               <button if.bind="isBusRow" type="button" class="link-btn timeline-show-listeners" aria-label="Show listeners of ${busChannel} in Messaging" click.trigger="showListeners()">Show listeners</button>
+              <p if.bind="targetName || navigationTarget" class="timeline-error-links">
+                <button if.bind="targetName" type="button" class="text-btn" aria-label="Reveal ${targetName} in Elements" title="Reveal in Elements" click.trigger="revealTarget()">Reveal in Elements</button>
+                <button if.bind="navigationTarget" type="button" class="text-btn" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
+              </p>
               <p if.bind="site || docsUrl" class="timeline-error-links">
                 <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in Sources" title="Open ${siteName} in Sources" click.trigger="openSite()">Open in Sources</button>
                 <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in editor" title.bind="siteEditorTitle" click.trigger="openSiteInEditor()">Open in editor</button>

@@ -1,5 +1,5 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { observable, resolve } from 'aurelia';
+import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -9,11 +9,14 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { HookCallError, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
+import type { NavigationTarget } from './router-tab';
 
 export const FILTER_DEBOUNCE_MS = 150;
 const SLOW_MS = 16;
 const PAGE_ROWS = 10;
 const ROW_PX = 20;
+const MOMENT_MS = 1000;
+const NO_MOMENT = 'The Timeline has no events from this moment. Record in the Timeline, then dispatch again.';
 
 const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
   { layer: 'events', label: 'Events', tag: 'EVT', hint: 'DOM events handled by event bindings' },
@@ -35,6 +38,16 @@ const parseLayers = (raw: string): TimelineLayer[] | undefined => {
   }
 };
 
+// An Aurelia 1 history row carries the full URL; with hash routing the route follows '#/'
+export function routePath(raw: string): string {
+  let path = raw;
+  try {
+    const url = new URL(raw);
+    path = /^#!?\//.test(url.hash) ? url.hash.replace(/^#!?/, '') : url.pathname;
+  } catch {}
+  return path.split(/[?#]/)[0].replace(/^\/+/, '');
+}
+
 export const formatDuration = (ms: number): string => (ms < 1 ? '<1 ms' : `${ms.toFixed(1)} ms`);
 
 export interface TimelineShell {
@@ -47,6 +60,7 @@ export interface TimelineShell {
   openSettings(fieldId: string): void;
   setTimelineRecording(recording: boolean): void;
   showMessagingChannel?(name: string): void;
+  showNavigation?(target: NavigationTarget): void;
 }
 
 export interface TimelineItem {
@@ -277,6 +291,59 @@ export class TimelineTab {
 
   get busChannel(): string {
     return String(this.selected?.row.detail?.channel ?? this.selected?.row.title ?? '');
+  }
+
+  get targetName(): string {
+    const row = this.selected?.row;
+    return row?.layer === 'events' && typeof row.detail?.target === 'string' ? row.detail.target : '';
+  }
+
+  async revealTarget(): Promise<void> {
+    const row = this.selected?.row;
+    if (!row || !this.targetName) return;
+    const result = await this.debugHost.revealTimelineTarget(row.id);
+    if (result === true) this.announcer.announce(`Revealed ${this.targetName} in Elements`);
+    else if (isHookCallError(result) && result.error !== 'gone') this.announcer.announce(`Could not reveal the element in Elements: ${result.error}`);
+    else this.announcer.announce('This element is no longer on the page.');
+  }
+
+  get navigationTarget(): NavigationTarget | null {
+    const row = this.selected?.row;
+    if (row?.layer !== 'navigation') return null;
+    const { id, instructions, to } = row.detail ?? {};
+    const raw = instructions ?? to;
+    return { ...(typeof id === 'number' ? { id } : {}), ...(raw == null ? {} : { path: routePath(String(raw)) }) };
+  }
+
+  showInRouter(): void {
+    const target = this.navigationTarget;
+    if (target) this.shell?.showNavigation?.(target);
+  }
+
+  /** Cross-tab entry point: selects the row nearest to t (within a second), showing it first if a filter or layer hides it. */
+  showMoment(t: number): void {
+    let best: TimelineItem | null = null;
+    for (const item of this.items) {
+      const distance = Math.abs(item.row.t - t);
+      if (distance <= MOMENT_MS && (!best || distance < Math.abs(best.row.t - t))) best = item;
+    }
+    if (!best) {
+      this.announcer.announce(NO_MOMENT);
+      return;
+    }
+    if (!this.layerOn[best.row.layer]) {
+      this.layerOn[best.row.layer] = true;
+      void this.sendLayers();
+    }
+    if (!this.matcher.test(best.search)) this.clearFilter();
+    this.select(best);
+    this.focusId = best.row.id;
+    const id = best.domId;
+    queueTask(() => {
+      const element = this.root?.querySelector<HTMLElement>(`#${id}`);
+      element?.scrollIntoView?.({ block: 'nearest' });
+      element?.focus();
+    });
   }
 
   showListeners(): void {
