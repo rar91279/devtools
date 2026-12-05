@@ -105,6 +105,7 @@ export interface AureliaHooks {
   getUpdateCounts?(): Record<string, number>;
   clearUpdateCounts?(): true;
   getUpdateFlashes?(): UpdateFlash[];
+  getRecentUpdates?(componentId: string): RecentUpdate[] | HookCallError;
   startProfiling?(): ProfilingStatus | HookCallError;
   stopProfiling?(): ProfileSnapshot | HookCallError;
   getProfilingStatus?(): ProfilingStatus;
@@ -627,7 +628,8 @@ export interface StoreSnapshot {
 export type StoreCommandResult = { ok: true } | HookCallError;
 
 // update-highlighting
-export interface UpdateCountsPayload { counts: Record<string, number> }
+export interface RecentUpdate { t: number; target: string; expression: string }
+export interface UpdateCountsPayload { counts: Record<string, number>; last?: Record<string, Omit<RecentUpdate, 't'>> }
 export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }
 export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
 

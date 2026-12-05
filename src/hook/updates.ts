@@ -1,4 +1,4 @@
-import type { UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
+import type { HookCallError, RecentUpdate, UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
 import type { BindingOwners } from './binding-owners';
 import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
@@ -18,6 +18,10 @@ export interface UpdateHighlighterDeps {
   clearTimeout: (handle: any) => void;
   isV1: () => boolean;
   rectOf?: (controller: Controller) => DOMRect | null;
+  /** Wall clock for recent updates (the Timeline clock); defaults to now */
+  stamp?: () => number;
+  unparse?: (ast: unknown) => string | undefined;
+  isLive?: (componentId: string) => boolean;
   doc?: Document;
 }
 
@@ -29,6 +33,8 @@ const MAX_BOXES = 50;
 const LABEL_MIN_WIDTH = 40;
 const LABEL_MIN_HEIGHT = 20;
 const ACTIVATED = 2;
+const RECENT_MAX = 20;
+const EXPRESSION_MAX = 120;
 
 const CSS = `
 .box { position: absolute; box-sizing: border-box; border: 2px solid ${ACCENT}; animation: au-fade ${LIFETIME}ms linear forwards; }
@@ -86,6 +92,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   const counts = new Map<string, number>();
   const dirty = new Map<string, Controller>();
   const boxes = new Map<string, Box>();
+  const recent = new Map<string, Array<{ t: number; binding: any }>>();
+  const stamp = deps.stamp ?? now;
   let enabled = false;
   let rootCtor: unknown = undefined;
   let frame = 0;
@@ -101,6 +109,9 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     if (!component) return;
     const id = getInstanceId(component);
     counts.set(id, (counts.get(id) ?? 0) + 1);
+    const ring = recent.get(id) ?? recent.set(id, []).get(id)!;
+    ring.push({ t: stamp(), binding });
+    if (ring.length > RECENT_MAX) ring.shift();
     dirty.set(id, component);
     if (!frame) frame = deps.raf(draw);
   }
@@ -166,13 +177,38 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     const changed = [...dirty];
     dirty.clear();
     if (!changed.length) return;
-    emit('update-counts', { counts: Object.fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])) });
+    emit('update-counts', {
+      counts: Object.fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])),
+      last: Object.fromEntries(changed.flatMap(([id]) => (recent.get(id)?.length ? [[id, describe(recent.get(id)!.at(-1)!.binding)]] : []))),
+    });
     changed.sort(([a], [b]) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
     for (const [id, component] of changed.slice(0, MAX_BOXES)) {
       const rect = rectOf(component);
       if (visible(rect)) drawBox(id, component, rect, counts.get(id) ?? 0);
     }
     scheduleSweep();
+  }
+
+  function describeTarget(binding: any): string {
+    const target = binding.target;
+    if (target?.nodeType === 3) return 'text';
+    if (target?.$controller) return `${target.$controller.definition?.name}.${binding.targetProperty}`;
+    if (target?.nodeType === 1) return `${String(target.tagName).toLowerCase()}.${binding.targetProperty ?? binding.targetAttribute ?? 'attribute'}`;
+    return binding.targetProperty ?? '?';
+  }
+
+  function describeExpression(binding: any): string {
+    try {
+      const text = deps.unparse?.(binding.ast);
+      if (!text) return '?';
+      return text.length > EXPRESSION_MAX ? `${text.slice(0, EXPRESSION_MAX - 1)}…` : text;
+    } catch {
+      return '?';
+    }
+  }
+
+  function describe(binding: any): Omit<RecentUpdate, 't'> {
+    return { target: describeTarget(binding), expression: describeExpression(binding) };
   }
 
   function scheduleSweep(): void {
@@ -205,6 +241,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     host = root = null;
     boxes.clear();
     counts.clear();
+    recent.clear();
     dirty.clear();
   }
 
@@ -224,11 +261,20 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     counts: (): Record<string, number> => Object.fromEntries(counts),
     clear(): true {
       counts.clear();
+      recent.clear();
       dirty.clear();
       return true;
     },
     drop(ids: string[]): void {
-      ids.forEach((id) => counts.delete(id));
+      ids.forEach((id) => {
+        counts.delete(id);
+        recent.delete(id);
+      });
+    },
+    recent(componentId: string): RecentUpdate[] | HookCallError {
+      if (isV1()) return { error: 'unsupported' };
+      if (deps.isLive && !deps.isLive(componentId)) return { error: 'gone' };
+      return (recent.get(componentId) ?? []).map(({ t, binding }) => ({ t, ...describe(binding) })).reverse();
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
     onTreeChanged(): void {

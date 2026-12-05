@@ -79,7 +79,7 @@ function clock() {
 
 const RECT = { x: 10, y: 20, width: 200, height: 50, left: 10, top: 20, right: 210, bottom: 70 } as DOMRect;
 
-function setup(opts: { v1?: boolean; noBindings?: boolean; rectOf?: (c: any) => DOMRect | null } = {}) {
+function setup(opts: { v1?: boolean; noBindings?: boolean; rectOf?: (c: any) => DOMRect | null; live?: (id: string) => boolean } = {}) {
   const { C, Base, B } = classes();
   const app = new C('customElement', 'app');
   const ifAttr = new C('customAttribute', 'if', app, true);
@@ -114,6 +114,9 @@ function setup(opts: { v1?: boolean; noBindings?: boolean; rectOf?: (c: any) => 
     clearTimeout: c.clearTimeout,
     rectOf,
     isV1: () => !!opts.v1,
+    stamp: () => 1000 + c.now(),
+    unparse: (ast: any) => ast?.text,
+    isLive: opts.live,
   });
   return { C, Base, B, app, view, counter, counterBinding, viewBinding, getInstanceId, ownerOf, c, emit, rectOf, hl };
 }
@@ -271,7 +274,7 @@ describe('update highlighter', () => {
     s.counterBinding.updateTarget(3);
     s.c.frame();
     const id = s.getInstanceId(s.counter);
-    expect(s.emit.mock.calls).toEqual([['update-counts', { counts: { [id]: 3 } }]]);
+    expect(s.emit.mock.calls).toEqual([['update-counts', { counts: { [id]: 3 }, last: { [id]: { target: '?', expression: '?' } } }]]);
     expect(s.hl.counts()).toEqual({ [id]: 3 });
   });
 
@@ -322,6 +325,109 @@ describe('update highlighter', () => {
     s.counterBinding.updateTarget(1);
     expect(s.hl.counts()).toEqual({});
     expect(s.c.raf).not.toHaveBeenCalled();
+  });
+});
+
+describe('recent updates', () => {
+  const textBinding = (s: ReturnType<typeof setup>, text = 'value') => {
+    const b: any = new s.B(s.counter);
+    b.target = document.createTextNode('');
+    b.ast = { text };
+    return b;
+  };
+
+  it('keeps the last 20 per component while enabled, newest first', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const b = textBinding(s);
+    for (let i = 0; i < 25; i++) {
+      b.ast = { text: `e${i}` };
+      b.updateTarget(i);
+      s.c.advance(1);
+    }
+    const list = s.hl.recent(s.getInstanceId(s.counter)) as any[];
+    expect(list.length).toBe(20);
+    expect(list[0]).toEqual({ t: 1024, target: 'text', expression: 'e24' });
+    expect(list[19].t).toBe(1005);
+  });
+
+  it('keeps nothing while off', () => {
+    const s = setup();
+    textBinding(s).updateTarget(1);
+    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([]);
+  });
+
+  it('discards entries on drop, clear and disable', () => {
+    const s = setup();
+    const id = s.getInstanceId(s.counter);
+    s.hl.enable(true);
+    const b = textBinding(s);
+    b.updateTarget(1);
+    s.hl.drop([id]);
+    expect(s.hl.recent(id)).toEqual([]);
+    b.updateTarget(1);
+    s.hl.clear();
+    expect(s.hl.recent(id)).toEqual([]);
+    b.updateTarget(1);
+    s.hl.enable(false);
+    expect(s.hl.recent(id)).toEqual([]);
+  });
+
+  it('describes text, element property, element attribute and child bindable targets', () => {
+    const s = setup();
+    s.hl.enable(true);
+    textBinding(s).updateTarget(1);
+    const input: any = new s.B(s.counter);
+    input.target = document.createElement('input');
+    input.targetProperty = 'value';
+    input.ast = { text: 'user.name' };
+    input.updateTarget(1);
+    const attr: any = new s.B(s.counter);
+    attr.target = document.createElement('div');
+    attr.targetAttribute = 'aria-label';
+    attr.ast = { text: 'label' };
+    attr.updateTarget(1);
+    const child: any = new s.B(s.counter);
+    child.target = { $controller: { definition: { name: 'user-card' } } };
+    child.targetProperty = 'user';
+    child.ast = { text: 'selected' };
+    child.updateTarget(1);
+    const list = (s.hl.recent(s.getInstanceId(s.counter)) as any[]).map(({ target, expression }) => `${target} ← ${expression}`);
+    expect(list).toEqual(['user-card.user ← selected', 'div.aria-label ← label', 'input.value ← user.name', 'text ← value']);
+  });
+
+  it('gives ? when unparse fails and cuts long expressions to 120 characters', () => {
+    const s = setup();
+    s.hl.enable(true);
+    textBinding(s, 'x'.repeat(200)).updateTarget(1);
+    const b = textBinding(s);
+    b.ast = {
+      get text() {
+        throw new Error('odd ast');
+      },
+    };
+    b.updateTarget(2);
+    const [failed, long] = s.hl.recent(s.getInstanceId(s.counter)) as any[];
+    expect(failed.expression).toBe('?');
+    expect(long.expression.length).toBe(120);
+    expect(long.expression.endsWith('…')).toBe(true);
+  });
+
+  it('reports gone for an unknown id and unsupported on Aurelia 1', () => {
+    expect(setup({ live: () => false }).hl.recent('aui-9')).toEqual({ error: 'gone' });
+    expect(setup({ v1: true }).hl.recent('aui-1')).toEqual({ error: 'unsupported' });
+  });
+
+  it('adds the newest update of the reported ids only to update-counts', () => {
+    const s = setup();
+    s.hl.enable(true);
+    s.viewBinding.updateTarget(1);
+    s.c.frame();
+    textBinding(s, 'count').updateTarget(1);
+    textBinding(s, 'value').updateTarget(2);
+    s.c.frame();
+    const [, payload] = s.emit.mock.calls[1] as [string, any];
+    expect(payload.last).toEqual({ [s.getInstanceId(s.counter)]: { target: 'text', expression: 'value' } });
   });
 });
 

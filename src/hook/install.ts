@@ -162,6 +162,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     raf: (fn) => window.requestAnimationFrame(fn),
     cancelRaf: (handle) => window.cancelAnimationFrame(handle),
     now: () => performance.now(),
+    stamp: timelineClock,
+    unparse: (ast) => unparseExpression(ast),
+    isLive: (id) => !!getControllerByInstanceId(id),
     isV1: isV1Page,
     ...timers,
   });
@@ -367,6 +370,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUpdateCounts: updates.counts,
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
+    getRecentUpdates: updates.recent,
     startProfiling: profiler.start,
     stopProfiling: profiler.stop,
     getProfilingStatus: profiler.status,
