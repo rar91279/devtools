@@ -1,8 +1,9 @@
 <template>
   <div class="profiler-tab" ref="root">
     <div if.bind="unsupported" class="notice">
-      <p class="notice-title">Not supported in this version</p>
-      <p>The Profiler supports Aurelia 2.</p>
+      <p class="notice-title">The Profiler needs Aurelia 2</p>
+      <p>This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors.</p>
+      <button type="button" class="text-btn" click.trigger="openTimeline()">Open Timeline</button>
     </div>
 
     <template else>

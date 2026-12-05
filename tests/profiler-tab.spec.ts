@@ -39,7 +39,7 @@ function makeHost(profile: ProfileSnapshot | { error: string } = PROFILE) {
 }
 
 function makeShell(overrides: Record<string, unknown> = {}) {
-  return { aureliaVersion: 2 as number | null, profilerTab: null as unknown, selectComponent: mock(), ...overrides };
+  return { aureliaVersion: 2 as number | null, profilerTab: null as unknown, selectComponent: mock(), showTab: mock(), ...overrides };
 }
 
 async function render(options: { host?: ReturnType<typeof makeHost>; shell?: ReturnType<typeof makeShell> } = {}) {
@@ -157,10 +157,14 @@ describe('profiler-tab states', () => {
     await f.tearDown();
   });
 
-  it('is not supported on Aurelia 1 and has no Record button', async () => {
-    const f = await render({ shell: makeShell({ aureliaVersion: 1 }) });
-    expect(text(f.appHost)).toContain('Not supported in this version');
+  it('says it needs Aurelia 2 on Aurelia 1, points to the Timeline and has no Record button', async () => {
+    const shell = makeShell({ aureliaVersion: 1 });
+    const f = await render({ shell });
+    expect(f.appHost.querySelector('.notice-title')!.textContent).toBe('The Profiler needs Aurelia 2');
+    expect(text(f.appHost)).toContain('This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors.');
     expect(recordBtn(f.appHost)).toBeUndefined();
+    button(f.appHost, 'Open Timeline').click();
+    expect(shell.showTab).toHaveBeenCalledWith('timeline');
     await f.tearDown();
   });
 });

@@ -3,7 +3,7 @@
 
   <header class="panel-bar">
     <img class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
-    <tab-bar if.bind="isDetected" hidden.bind="settingsOpen" tabs.bind="tabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
+    <tab-bar if.bind="isDetected" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="isDetected" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     <select if.bind="showFrameSelect"

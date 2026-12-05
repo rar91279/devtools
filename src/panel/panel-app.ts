@@ -25,6 +25,7 @@ export interface PanelTab {
   label: string;
   component: unknown;
   title: string;
+  note?: string;
   recording?: boolean;
 }
 
@@ -38,6 +39,8 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
   { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
 ];
+
+const V1_NOTES: Record<string, true> = { profiler: true };
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
@@ -132,6 +135,16 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   activeTabChanged(id: string): void {
     writePref(PREF_PANEL_TAB, id);
     this.syncTabActivity();
+  }
+
+  get barTabs(): PanelTab[] {
+    if (this.aureliaVersion !== 1) return this.tabs;
+    return this.tabs.map((tab) => (V1_NOTES[tab.id] ? { ...tab, note: 'needs Aurelia 2', title: `${tab.label}: needs Aurelia 2. This page runs Aurelia 1.` } : tab));
+  }
+
+  showTab(id: string): void {
+    this.activeTab = id;
+    setTimeout(() => document.getElementById(`tab-${id}`)?.focus());
   }
 
   protected override get settingsReturnName(): string {

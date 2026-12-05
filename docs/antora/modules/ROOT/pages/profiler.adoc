@@ -3,7 +3,7 @@
 
 The Profiler tab shows which components take time.
 Nothing is measured until you press *Record*.
-Aurelia 2 only: on an Aurelia 1 page the tab shows "Not supported in this version".
+Aurelia 2 only: on an Aurelia 1 page the tab is marked "needs Aurelia 2" and says "The Profiler needs Aurelia 2", with *Open Timeline*, which switches to the xref:timeline.adoc[Timeline] (it shows navigations, event bus messages and errors on Aurelia 1).
 
 .Profiler after a click on + and Add User, with the new user-card selected
 image::profiler.png[Profiler tab with the frame strip, a flame graph of the Add User frame and the detail line of the new user-card with Select in Components]

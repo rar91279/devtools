@@ -4,6 +4,7 @@ export interface TabDefinition {
   id: string;
   label: string;
   title?: string;
+  note?: string;
   recording?: boolean;
 }
 

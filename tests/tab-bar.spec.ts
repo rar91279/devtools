@@ -55,6 +55,24 @@ describe('tab-bar', () => {
     await tearDown();
   });
 
+  it('shows a muted note after the label and keeps the tab selectable', async () => {
+    const App = class {
+      tabs = [{ id: 'timeline', label: 'Timeline' }, { id: 'profiler', label: 'Profiler', note: 'needs Aurelia 2', title: 'Profiler: needs Aurelia 2. This page runs Aurelia 1.' }];
+      active = 'timeline';
+    };
+    const { appHost, component, tearDown } = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+      TabBarElement,
+      Registration.instance(IPlatform, PLATFORM),
+    ]);
+    const profiler = tabs(appHost)[1];
+    expect(profiler.querySelector('.tab-note')!.textContent!.trim()).toBe('needs Aurelia 2');
+    expect(profiler.title).toBe('Profiler: needs Aurelia 2. This page runs Aurelia 1.');
+    profiler.click();
+    await tasksSettled();
+    expect(component.active).toBe('profiler');
+    await tearDown();
+  });
+
   it('moves focus and selection with ArrowRight and ArrowLeft', async () => {
     const { appHost, component, tearDown } = await render();
     tabs(appHost)[0].focus();

@@ -530,7 +530,9 @@ the Timeline only.
 The Profiler tab shows which components take time. Press **Record**
 (Ctrl/Cmd+E while the tab is shown), use the app, then press **Record** again
 to stop. Nothing is measured until you press Record. Aurelia 2 only: on an
-Aurelia 1 page the tab shows "Not supported in this version".
+Aurelia 1 page the tab is marked "needs Aurelia 2" and says "The Profiler needs
+Aurelia 2", with **Open Timeline**, which switches to the Timeline (it shows
+navigations, event bus messages and errors on Aurelia 1).
 
 - While recording, the toolbar shows "Recording… 3 s, 12 frames".
   Recording stops by itself at 500 frames or 20,000 spans and then says
@@ -1164,7 +1166,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Timeline | Event bus, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. Events and Lifecycle are disabled, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. |
-| Profiler | "Not supported in this version". |
+| Profiler | Marked "needs Aurelia 2" in the tab bar; the tab says "The Profiler needs Aurelia 2" and offers **Open Timeline**. |
 | Plugins | The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |

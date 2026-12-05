@@ -20,7 +20,7 @@ const sectionHeader = (scope: string, title: string) =>
 const expand = (cdp: Cdp, scope: string, title: string) =>
   cdp.eval(`(() => { const h = ${sectionHeader(scope, title)}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
 const sectionText = (cdp: Cdp, scope: string, title: string) => cdp.eval<string>(`${sectionHeader(scope, title)}?.closest('section')?.innerText ?? ''`);
-const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
+const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)} || t.id === ${js(`tab-${tab.toLowerCase()}`)}).click(), true)`);
 const visiblePanelText = (panel: Cdp, id: string) => panel.eval<string>(`document.getElementById(${js(id)})?.innerText ?? ''`);
 
 async function openV1(context: BrowserContext): Promise<Page> {
@@ -360,12 +360,17 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Profiler is not supported and offers no Record button', async () => {
+  test('Profiler is marked as needing Aurelia 2, offers no Record button and leads to the Timeline', async () => {
     await openV1(context);
     const panel = await openPanel(port);
+    await expect.poll(() => panel.eval<string>(`document.getElementById('tab-profiler')?.textContent.trim() ?? ''`)).toBe('Profiler needs Aurelia 2');
+    expect(await panel.eval<string>(`document.getElementById('tab-profiler').title`)).toBe('Profiler: needs Aurelia 2. This page runs Aurelia 1.');
     await showTab(panel, 'Profiler');
-    await expect.poll(() => visiblePanelText(panel, 'panel-profiler')).toContain('Not supported in this version');
+    await expect.poll(() => visiblePanelText(panel, 'panel-profiler')).toContain('The Profiler needs Aurelia 2');
     expect(await panel.eval<number>(`document.querySelectorAll('#panel-profiler button[aria-keyshortcuts="Control+E"]').length`)).toBe(0);
+    await panel.eval(`([...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Open Timeline').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('[role=tab][aria-selected=true]')?.id ?? ''`)).toBe('tab-timeline');
+    await expect.poll(() => panel.eval<string>('document.activeElement?.id ?? ""')).toBe('tab-timeline');
     panel.close();
   });
 

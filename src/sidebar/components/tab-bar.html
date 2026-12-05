@@ -9,7 +9,7 @@
             title.bind="tab.title"
             aria-selected="${tab.id === active}"
             tabindex="${tab.id === active ? 0 : -1}"
-            click.trigger="select(tab.id)">${tab.label}<span if.bind="tab.recording" class="recording-dot tab-dot" title="Timeline is recording" aria-hidden="true"></span></button>
+            click.trigger="select(tab.id)">${tab.label}<span if.bind="tab.note" class="tab-note"> ${tab.note}</span><span if.bind="tab.recording" class="recording-dot tab-dot" title="Timeline is recording" aria-hidden="true"></span></button>
   </div>
   <div class="tab-menu">
     <button type="button" class="tab-menu-btn" aria-haspopup="menu" aria-expanded="${isMenuOpen}" title.bind="menuTitle" click.trigger="toggleMenu()">${activeLabel}</button>
@@ -20,7 +20,7 @@
               class="more-item"
               aria-checked="${tab.id === active}"
               title.bind="tab.title || 'Show the ' + tab.label + ' tab'"
-              click.trigger="chooseFromMenu(tab.id)">${tab.label}</button>
+              click.trigger="chooseFromMenu(tab.id)">${tab.label}<span if.bind="tab.note" class="tab-note"> ${tab.note}</span></button>
     </div>
   </div>
 </template>

@@ -51,7 +51,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Not available.
 
 |Profiler
-|"Not supported in this version".
+|Marked "needs Aurelia 2" in the tab bar; the tab says "The Profiler needs Aurelia 2" and offers *Open Timeline*.
 
 |Plugins
 |The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only.

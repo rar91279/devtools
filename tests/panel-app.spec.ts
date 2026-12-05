@@ -642,6 +642,27 @@ describe('PanelApp timeline hooks', () => {
     app = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
   });
 
+  it('marks the Profiler as needing Aurelia 2 on Aurelia 1 pages only', () => {
+    const profiler = () => app.barTabs.find((tab: any) => tab.id === 'profiler');
+    expect(profiler().note).toBeUndefined();
+    app.status.version = 1;
+    expect(profiler().note).toBe('needs Aurelia 2');
+    expect(profiler().title).toBe('Profiler: needs Aurelia 2. This page runs Aurelia 1.');
+    expect(app.barTabs.map((tab: any) => tab.id)).toEqual(PANEL_TABS.map((tab) => tab.id));
+    expect(app.barTabs.find((tab: any) => tab.id === 'messaging').note).toBeUndefined();
+  });
+
+  it('shows a tab and focuses its tab button', async () => {
+    const button = document.createElement('button');
+    button.id = 'tab-timeline';
+    document.body.append(button);
+    app.showTab('timeline');
+    expect(app.activeTab).toBe('timeline');
+    await new Promise((done) => setTimeout(done, 0));
+    expect(document.activeElement?.id).toBe('tab-timeline');
+    button.remove();
+  });
+
   it('marks the Timeline tab while recording without touching the shared tab list', () => {
     app.setTimelineRecording(true);
     expect(app.tabs.find((tab: any) => tab.id === 'timeline').recording).toBe(true);

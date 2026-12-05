@@ -19,6 +19,7 @@ export interface ProfilerShell {
   aureliaVersion: number | null;
   profilerTab?: unknown;
   selectComponent(componentId: string): void;
+  showTab?(id: string): void;
 }
 
 export interface FrameItem {
@@ -98,6 +99,10 @@ export class ProfilerTab {
     window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopPolling();
     if (this.shell?.profilerTab === this) this.shell.profilerTab = null;
+  }
+
+  openTimeline(): void {
+    this.shell?.showTab?.('timeline');
   }
 
   get unsupported(): boolean {

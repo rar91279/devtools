@@ -42,7 +42,7 @@ The tab SHALL show one state text for each of: no recording yet, recording, an e
 
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** the page runs only Aurelia 1
-- **THEN** the tab shows "Not supported in this version" and no Record button
+- **THEN** the tab shows heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors.", an "Open Timeline" button that switches to and focuses the Timeline tab, and no Record button
 
 ### Requirement: Frame strip
 After a recording the tab SHALL show the frames as a `role=listbox` labelled "Frames", one bar per frame with height proportional to its duration, each option named "Frame <n>: <ms> ms, <k> components". The longest frame SHALL be selected after Stop. Arrow keys, Home and End SHALL change the selected frame.
