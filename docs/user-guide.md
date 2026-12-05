@@ -259,7 +259,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
 | Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
 | Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
-| Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. |
+| Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. **Log result to console** logs the value to the Console instead (see [Console references](#console-references)). |
 
 If one section cannot be read, only that section shows "Could not read
 &lt;section&gt;." with a **Retry** button.
@@ -419,6 +419,30 @@ Alt+L logs the focused row when a loggable row has focus and the selected
 component anywhere else in the Components tab or Elements pane. It does
 nothing while you type in an input, the Evaluate box or the value editor, and
 Ctrl+Alt+L or Alt+Shift+L are left to Chrome. On macOS it is Option+L.
+
+#### From the Console to the panel
+
+`inspectAurelia(target)` in the Console brings the Aurelia panel to the
+front and selects the component in Components. `target` can be an element
+(the nearest component is used, so `inspectAurelia($0)` works for any
+element inside a component), a component view-model or a controller. The
+Console prints "Selecting <name> in the Aurelia panel.", or
+"inspectAurelia: this element is not inside an Aurelia component." and
+"inspectAurelia: pass an element, a component view-model or a controller."
+when there is nothing to select. When the component lives in an iframe, the
+panel switches its Frame select to that frame; a frame the panel cannot
+inspect is announced instead. A page that defines its own `inspectAurelia`
+keeps it. The function exists once DevTools has been opened for the tab.
+
+#### Evaluate in the Console
+
+**Log result to console**, next to **Run** in the inspector's Evaluate
+section, logs the expression's value with the page console as
+`[Aurelia DevTools] <expression>`, so you get the Console's full object
+viewer instead of the flat text Evaluate prints. An error shows as the
+Evaluate error. The hint under the field names the component's Console
+reference, for example "For a full object viewer, use the Console: $au0 is
+this component.".
 
 When the tree pane is narrow, the `== $auN` row hint hides; the inspector
 header still shows it. In the narrow Elements pane, the header's log button
@@ -1276,7 +1300,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Show in Services | Not available. |
 | Watch and Break | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
-| Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
+| Console references | Supported: `$au0` to `$au4`, Log to console, Log result to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | Event bus, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. Events and Lifecycle are disabled, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. The inspector's Recent updates section points to the Timeline instead. |

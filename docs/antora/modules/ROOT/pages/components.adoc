@@ -156,7 +156,7 @@ The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, an
 Tags show slots, shadow DOM mode and containerless.
 
 |Evaluate
-|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse.
+|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. *Log result to console* logs the value to the Console instead (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
 |===
 
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.

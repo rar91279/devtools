@@ -5,7 +5,7 @@ Evaluate SHALL offer "Log result to console" after Run (`aria-label` "Log the re
 
 #### Scenario: Log [e2e]
 - **WHEN** the user types `this.value` in Evaluate for Main Counter and activates "Log result to console"
-- **THEN** the page console receives "[Aurelia] this.value" with the counter's value
+- **THEN** the page console receives "[Aurelia DevTools] this.value" with the counter's value
 
 #### Scenario: Hint [unit]
 - **WHEN** the selected component holds Console slot 0

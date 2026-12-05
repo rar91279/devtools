@@ -1,5 +1,5 @@
 = Console references
-:description: $au0 to $au4 and Log to console.
+:description: $au0 to $au4, Log to console and inspectAurelia.
 
 == $au0 to $au4
 
@@ -47,6 +47,28 @@ If the component was removed, the inspector shows "Component is no longer attach
 If the logged property is gone, the Console shows `undefined` and the live region says "<name> no longer exists".
 
 TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_watch_and_break_on_change[Watch] output.
+
+== From the Console to the panel
+
+`inspectAurelia(target)` brings the Aurelia panel to the front and selects the component in Components.
+`target` can be an element (the nearest component is used), a component view-model or a controller.
+
+[source,js]
+----
+inspectAurelia($0)
+inspectAurelia(document.querySelector('user-card'))
+----
+
+The Console prints "Selecting <name> in the Aurelia panel.", or "inspectAurelia: this element is not inside an Aurelia component." and "inspectAurelia: pass an element, a component view-model or a controller." when there is nothing to select.
+When the component lives in an iframe, the panel switches its Frame select to that frame; a frame the panel cannot inspect is announced instead.
+A page that defines its own `inspectAurelia` keeps it.
+The function exists once DevTools has been opened for the tab.
+
+== Evaluate in the Console
+
+*Log result to console*, next to *Run* in the inspector's Evaluate section, logs the expression's value with the page console as `[Aurelia DevTools] <expression>`, so you get the Console's full object viewer instead of the flat text Evaluate prints.
+An error shows as the Evaluate error.
+The hint under the field names the component's Console reference, for example "For a full object viewer, use the Console: $au0 is this component.".
 
 == Console links in your editor
 

@@ -19,8 +19,8 @@ The hook SHALL define `inspectAurelia(target)` on the page window (non-enumerabl
 - **THEN** it returns "inspectAurelia: pass an element, a component view-model or a controller." and posts nothing
 
 ### Requirement: Log an expression
-`logExpression(componentKey, expression)` SHALL evaluate the expression as Evaluate does and log the value to the page console with the label "[Aurelia] <expression>", returning `{ ok: true }`, or the error without logging.
+`logExpression(componentKey, expression)` SHALL evaluate the expression as Evaluate does and log the value to the page console with the expression as label (the page logger prefixes "[Aurelia DevTools]"), returning `{ ok: true }`, or the error without logging.
 
 #### Scenario: Logged value [unit]
 - **WHEN** `logExpression` runs `this.value` on a counter with value 3
-- **THEN** the page logger receives "[Aurelia] this.value" and 3
+- **THEN** the page logger receives "this.value" and 3
