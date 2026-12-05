@@ -425,7 +425,7 @@ Acceptance, UI copy: see `openspec/changes/plain-words/specs/*` (every new strin
 
 ### ASK USER
 
-Each question has a default the team uses if there is no answer; nothing blocks on them.
+Answered by the user on 2026-12-05: use the default for every question below.
 
 - "Open in editor: when your dev server publishes its project folder (com.chrome.devtools.json), should the extension use it automatically while no project root is saved, or only after you click 'Use this folder' in Settings?" Default: use it automatically, never save it on its own, and show it in Settings.
 - "Clear: should Ctrl+L clear the recording in every tab (as in the DevTools Console), with the Store's Ctrl+K kept as an alias for one release and then removed?" Default: yes.
