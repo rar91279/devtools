@@ -1,4 +1,5 @@
 import type { HookCallError, MessageLogConfig, MessageLogEntry, MessageLogSnapshot, MessagingListener, SourceSite } from '../shared/types';
+import { parseStack } from '../shared/stack';
 import { previewValue, toJson } from '../shared/value-preview';
 import type { AppRecord } from './apps';
 import { methodOwner } from './patch';
@@ -25,18 +26,13 @@ export const PRE_ATTACH_ONCE = 'subscribeOnce (made before recording started)';
 export const PRE_ATTACH_REASON = 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.';
 export const BOUND_REASON = 'Source unknown: bound function';
 
-const FRAME = /((?:https?|file):\/\/[^\s()]+):(\d+):(\d+)\)?\s*$/;
 const FRAMEWORK_URL = /\/(?:@aurelia|aurelia-[\w-]+|node_modules)\/|^chrome-extension:/;
 const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
 const errorOf = (error: unknown): HookCallError => ({ error: error instanceof Error ? error.message : String(error) });
 
 /** The first stack frame in app code: frames of the hook (eval, no URL), Aurelia packages and node_modules are skipped. */
 export function siteFromStack(stack: string | undefined, ownUrl?: string): SourceSite | undefined {
-  for (const line of String(stack ?? '').split('\n')) {
-    const match = FRAME.exec(line);
-    if (match && match[1] !== ownUrl && !FRAMEWORK_URL.test(match[1])) return { url: match[1], line: Number(match[2]), column: Number(match[3]) };
-  }
-  return undefined;
+  return parseStack(stack).find(({ site }) => site && site.url !== ownUrl && !FRAMEWORK_URL.test(site.url))?.site ?? undefined;
 }
 
 const siteLabel = (site: SourceSite) => `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}`;
@@ -56,7 +52,7 @@ export function createMessageLog(deps: MessageLogDeps) {
   const capacity = deps.capacity ?? 500;
   const stack = deps.stack ?? (() => new Error().stack);
   // When the hook itself was loaded from a URL (a script tag), its own frames must not count as the subscribe site
-  const ownUrl = FRAME.exec(String(new Error().stack).split('\n')[1] ?? '')?.[1];
+  const ownUrl = parseStack(new Error().stack)[0]?.site?.url;
   const subscriptions: Subscriptions = deps.subscriptions ?? new WeakMap();
   const eaIndex = new WeakMap<object, number>();
   const stats = new Map<string, { published: number; lastT: number }>();
