@@ -287,6 +287,8 @@ export class ComponentsTab {
     for (const { componentId, since } of pending) starts[componentId] = since;
     for (const { componentId } of settled) delete starts[componentId];
     this.setPendingStarts(starts);
+    // A component waiting in binding() has not touched the DOM, so no tree-changed brought its row
+    if (pending.some(({ componentId }) => !this.parents.has(componentId))) this.scheduleReload();
   }
 
   // One ticker while anything is pending, so the seconds in the badges count up

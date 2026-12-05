@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
-import { ComponentsTab, PENDING_TICK_MS, toTreeItems } from '@/panel/tabs/components-tab';
+import { ComponentsTab, PENDING_TICK_MS, TREE_CHANGED_DEBOUNCE_MS, toTreeItems } from '@/panel/tabs/components-tab';
 import type { TreeItem } from '@/sidebar/components/tree-view';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -116,6 +116,14 @@ describe('ComponentsTab pending activations', () => {
     jest.advanceTimersByTime(PENDING_TICK_MS * 3);
     expect(tab.items).toBe(items);
     expect(debugHost.getComponentTreeV2.mock.calls.length).toBe(calls);
+  });
+
+  it('reloads the tree when a pending component has no row yet', async () => {
+    await mount();
+    const calls = debugHost.getComponentTreeV2.mock.calls.length;
+    activations([{ componentId: 'a9', since: 9_000 }], []);
+    jest.advanceTimersByTime(TREE_CHANGED_DEBOUNCE_MS);
+    expect(debugHost.getComponentTreeV2.mock.calls.length).toBe(calls + 1);
   });
 
   it('takes pending state from the snapshot', async () => {
