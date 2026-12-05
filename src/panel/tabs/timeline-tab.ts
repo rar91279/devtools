@@ -1,5 +1,5 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { observable, queueTask, resolve } from 'aurelia';
+import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -339,7 +339,8 @@ export class TimelineTab {
     this.select(best);
     this.focusId = best.row.id;
     const id = best.domId;
-    queueTask(() => {
+    // A task later than the panel's own, which unhides this tab first
+    setTimeout(() => {
       const element = this.root?.querySelector<HTMLElement>(`#${id}`);
       element?.scrollIntoView?.({ block: 'nearest' });
       element?.focus();

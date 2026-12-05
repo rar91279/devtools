@@ -1,0 +1,127 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Links from Timeline rows to Elements and the Router, and from a Store action to the Timeline, in real DevTools.
+
+const js = JSON.stringify;
+const V1_URL = 'http://localhost:4175/';
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const OPTION = (pattern: string) =>
+  `[...document.querySelectorAll('#panel-timeline [role=option]')].find((o) => new RegExp(${js(pattern)}).test(o.querySelector('.timeline-title').textContent.trim()))`;
+const DETAIL_BUTTON = (text: string) => `[...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === ${js(text)})`;
+const SELECTED_NODE = `(async () => {
+  const UI = await import('./ui/legacy/legacy.js');
+  const SDK = await import('./core/sdk/sdk.js');
+  const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
+  return node ? node.localName() + '.' + node.getAttribute('class') : null;
+})()`;
+
+async function openPanel(port: string): Promise<Cdp> {
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!${VM}.timelineTab`), { timeout: 15000 }).toBe(true);
+  return panel;
+}
+
+async function record(panel: Cdp, app: Page) {
+  await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+  await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+}
+
+async function selectRow(panel: Cdp, pattern: string) {
+  await expect.poll(() => panel.eval<boolean>(`!!${OPTION(pattern)}`), { timeout: 10000 }).toBe(true);
+  await panel.eval(`(${OPTION(pattern)}.click(), true)`);
+}
+
+test.describe('Timeline and Store links in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('Reveal in Elements on a recorded click selects the clicked button', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await openPanel(port);
+    await record(panel, app);
+    await app.locator('counter button.increment').first().click();
+    await selectRow(panel, '^click$');
+    await expect.poll(() => panel.eval<string>(`${DETAIL_BUTTON('Reveal in Elements')}?.getAttribute('aria-label')`)).toBe('Reveal button.increment in Elements');
+    await panel.eval(`(${DETAIL_BUTTON('Reveal in Elements')}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('elements');
+    await expect.poll(() => devtools.eval<string>(SELECTED_NODE)).toBe('button.increment');
+    devtools.close();
+    panel.close();
+  });
+
+  test('Show in Router on a navigation row selects the same navigation in History', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    await expect(app.locator('p.home-page')).toBeVisible();
+    const panel = await openPanel(port);
+    await record(panel, app);
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('.about-page')).toBeVisible();
+    await selectRow(panel, '^navigation-end');
+    const id = await panel.eval<number>(`${VM}.timelineTab.selected.row.detail.id`);
+    expect(typeof id).toBe('number');
+    await panel.eval(`(${DETAIL_BUTTON('Show in Router')}.click(), true)`);
+
+    await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('router');
+    const current = `document.querySelector('#panel-history [role=listitem][aria-current="true"] .history-id')?.textContent.trim()`;
+    await expect.poll(() => panel.eval<string>(current), { timeout: 10000 }).toBe(`#${id}`);
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-current')`)).toBe('true');
+    panel.close();
+  });
+
+  test('Show in Timeline on a Store action selects the row of that moment', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    await expect(app.locator('.store-count')).toHaveText('0');
+    const panel = await openPanel(port);
+    await record(panel, app);
+    await app.locator('.store-increment-btn').click();
+    await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-timeline [role=option]').length`), { timeout: 10000 }).toBeGreaterThan(0);
+
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    const labels = `[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(labels), { timeout: 10000 }).toEqual(['increment', '@init']);
+    await panel.eval(`(document.querySelector('#panel-store [role=option]').click(), true)`);
+    const show = `document.querySelector('#panel-store button[aria-label="Show increment in Timeline"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${show} && !${show}.disabled`)).toBe(true);
+    const actionTime = await panel.eval<number>(`document.querySelector('store-tab').$au['au:resource:custom-element'].viewModel.selected.t`);
+    await panel.eval(`(${show}.click(), true)`);
+
+    await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
+    const selected = `${VM}.timelineTab.selected?.row`;
+    await expect.poll(() => panel.eval<boolean>(`!!${selected} && document.querySelector('#panel-timeline [role=option][aria-selected="true"]')?.id === 'timeline-row-' + ${selected}.id`)).toBe(true);
+    expect(Math.abs((await panel.eval<number>(`${selected}.t`)) - actionTime)).toBeLessThanOrEqual(1000);
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.id`)).toBe(await panel.eval<string>(`'timeline-row-' + ${selected}.id`));
+    panel.close();
+  });
+
+  test('Aurelia 1: Show in Router on a history row opens the Router at its route', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(V1_URL);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await openPanel(port);
+    await record(panel, app);
+    await app.locator('a.nav-about').click();
+    await expect(app).toHaveURL(/\/about$/);
+    await selectRow(panel, '^pushState$');
+    await panel.eval(`(${DETAIL_BUTTON('Show in Router')}.click(), true)`);
+
+    await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('router');
+    const selectedRoute = `document.querySelector('#panel-router [role=treeitem][aria-selected="true"] .node-name')?.textContent.trim()`;
+    await expect.poll(() => panel.eval<string>(selectedRoute), { timeout: 10000 }).toBe('about');
+    panel.close();
+  });
+});

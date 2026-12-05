@@ -591,12 +591,12 @@ export class RouterTab {
 
   /** Cross-tab entry point from the Timeline: the navigation in History, else the route its path matches, else the current route. */
   async showNavigation({ id, path }: NavigationTarget): Promise<void> {
+    await this.refresh();
     let index = -1;
     if (id != null) this.history.forEach((item, i) => (index = item.id === id ? i : index));
     if (index >= 0) return this.showHistoryItem(index);
     this.subTab = 'routes';
     if (this.searchText || this.filter) this.clearSearch();
-    await this.refresh();
     const node = path ? await this.routeForPath(path) : null;
     if (node) this.select(node.id);
     else {
@@ -611,7 +611,7 @@ export class RouterTab {
     this.subTab = 'history';
     this.historyFocus = index;
     this.selectHistory(item);
-    queueTask(() => this.historyList?.querySelectorAll<HTMLElement>('[role="listitem"]')[index]?.focus());
+    setTimeout(() => this.historyList?.querySelectorAll<HTMLElement>('[role="listitem"]')[index]?.focus());
   }
 
   private async routeForPath(path: string): Promise<RouteNodeInfo | null> {
