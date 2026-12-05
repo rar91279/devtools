@@ -1,6 +1,8 @@
 import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
+import { noServiceClass } from '../../sidebar/sidebar-debug-host';
 import { toProperties } from '../../sidebar/format';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
@@ -123,6 +125,7 @@ export class ServicesTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   private panelVisible = true;
   private loaded = false;
   private stopTree: (() => void) | null = null;
@@ -322,6 +325,26 @@ export class ServicesTab {
     if (!r) return [];
     const extra = r.aliasOf !== undefined ? { aliasOf: r.aliasOf } : r.count !== undefined ? { count: r.count } : {};
     return toProperties({ key: `${r.name} (${r.keyKind}${r.minified ? ', minified' : ''})`, lifetime: r.lifetime, origin: r.origin, container: this.containerLabel, ...extra });
+  }
+
+  get editorTitle(): string {
+    return this.editor.unavailableReason ?? `Open the ${this.selectedName} class in your editor`;
+  }
+
+  async openSource(): Promise<void> {
+    const containerId = this.selectedContainerId;
+    const name = this.selectedName;
+    if (!containerId || !name) return;
+    const result = await this.debugHost.openServiceSource(containerId, name);
+    if (result === true) return;
+    if (!isHookCallError(result)) this.announcer.announce(`Could not open the ${name} class in Sources. Reload the page with DevTools open and try again.`);
+    else this.announcer.announce(result.error === 'no-class' ? noServiceClass(name) : `Could not open ${name} in Sources: ${result.error}`);
+  }
+
+  async openInEditor(): Promise<void> {
+    const containerId = this.selectedContainerId;
+    const name = this.selectedName;
+    if (containerId && name) await this.editor.open({ kind: 'service', containerId, name });
   }
 
   get stateLogTarget(): ConsoleLogTarget | null {

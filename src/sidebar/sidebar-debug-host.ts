@@ -89,6 +89,8 @@ export type EditorTarget =
   | { kind: 'service'; containerId: string; name: string }
   | { kind: 'site'; site: SourceSite };
 
+export const noServiceClass = (name: string): string => `${name} is registered as a value, so there is no class to open.`;
+
 export interface EditorOpenResult {
   ok: boolean;
   message: string;
@@ -1292,7 +1294,7 @@ export class SidebarDebugHost {
         : sourceTextVia('getMessagingSource', target.appIndex, target.group, target.name, target.index);
     const page = await this.evalPage<{ text: string } | { site: SourceSite } | HookCallError | false>(code);
     if (!page) return { error: NOT_FOUND };
-    if ('error' in page) return page;
+    if ('error' in page) return target.kind === 'service' && page.error === 'no-class' ? { error: noServiceClass(target.name) } : page;
     if ('site' in page) return this.locator.locate(page.site.url, page.site.line - 1, page.site.column - 1);
     const position = await this.locator.findFunction(page.text);
     if (position) return this.locator.locate(position.url, position.line, position.column);

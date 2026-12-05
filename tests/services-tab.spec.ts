@@ -6,6 +6,7 @@ import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { ServicesTab, LOADING_DELAY_MS, POLL_MS, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS, PREF_SERVICES_FILTERS, parseFilters, lifetimeLabel } from '@/panel/tabs/services-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { IEditorOpener } from '@/sidebar/editor-opener';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
 import { IHighlightService } from '@/sidebar/highlight-service';
 import { PropertyList } from '@/sidebar/components/property-list';
@@ -565,6 +566,51 @@ describe('ServicesTab rendering', () => {
     const { root, tearDown } = await render();
     await key(root.querySelector('[role="tree"]')!, 'f', { ctrlKey: true });
     expect(document.activeElement).toBe(root.querySelector('input[aria-label="Filter services"]'));
+    await tearDown();
+  });
+});
+
+describe('ServicesTab class source', () => {
+  beforeEach(() => localStorage.clear());
+
+  const sourceHost = () =>
+    Object.assign(makeHost(), {
+      openServiceSource: mock(async (_id: string, name: string): Promise<unknown> => (name === 'IAppConfig' ? { error: 'no-class' } : true)),
+      openInEditor: mock(async (_target: unknown, _prefs: unknown): Promise<unknown> => ({ ok: true, message: 'Opened src/services.ts:3 in VS Code' })),
+    });
+
+  async function select(root: HTMLElement, name: string) {
+    root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name},"]`)!.click();
+    await settle();
+  }
+
+  it('opens the selected registration class in Sources and in the editor', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
+    const host = sourceHost();
+    const { root, container, tearDown } = await render(host);
+    container.get(IEditorOpener).load();
+    await select(root, 'AuthService');
+    const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in Sources"]')!;
+    const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
+    expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources', 'Open the AuthService class in your editor']);
+    sources.click();
+    await settle();
+    expect(host.openServiceSource.mock.calls).toEqual([['root:0', 'AuthService']]);
+    editor.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'service', containerId: 'root:0', name: 'AuthService' });
+    await tearDown();
+  });
+
+  it('says when a registration has no class and gives the editor reason', async () => {
+    const host = sourceHost();
+    const { root, container, tearDown } = await render(host);
+    container.get(IEditorOpener).load();
+    await select(root, 'IAppConfig');
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in editor"]')!.title).toBe(container.get(IEditorOpener).unavailableReason!);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Open IAppConfig in Sources"]')!.click();
+    await settle();
+    expect(container.get(IAnnouncer).message).toBe('IAppConfig is registered as a value, so there is no class to open.');
     await tearDown();
   });
 });

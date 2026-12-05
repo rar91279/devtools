@@ -83,6 +83,8 @@ describe('SidebarDebugHost.openInEditor', () => {
     findFunction.mockImplementation(async () => null);
     expect(await host.openInEditor({ kind: 'service', containerId: 'root:0', name: 'ScopedCounter' }, prefs('vscode'))).toMatchObject({ ok: false });
     expect(byName).not.toHaveBeenCalled();
+    ChromeTest.setEvalImplementation((_expression, callback) => callback({ error: 'no-class' }));
+    expect(await host.openInEditor({ kind: 'service', containerId: 'root:0', name: 'AppConfig' }, prefs('vscode'))).toEqual({ ok: false, message: 'AppConfig is registered as a value, so there is no class to open.' });
   });
 
   it('passes the locator error through', async () => {
