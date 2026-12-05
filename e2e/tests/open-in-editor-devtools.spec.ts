@@ -113,6 +113,25 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
+  // Records the editor link and still calls the real window.open; whether Chrome hands it to an installed
+  // editor depends on the machine, so the outcome may be opened, copied or failed, but the link must be right
+  for (const [preset, name, scheme] of [['vscode', 'VS Code', 'vscode'], ['zed', 'Zed', 'zed']] as const) {
+    test(`the ${name} preset opens a ${scheme}:// link for user-card.ts, installed or not`, async () => {
+      const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+      await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: ${js(preset)}, template: '' }), true)`);
+      await panel.eval(`(() => { const real = window.open.bind(window); window.__editorLinks = []; window.open = (url, target) => { window.__editorLinks.push(String(url)); return real(url, target); }; return true; })()`);
+      await selectComponent(panel, 'user-card');
+      await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(`window.__editorLinks`), { timeout: 10000 }).toHaveLength(1);
+      const [link] = await panel.eval<string[]>(`window.__editorLinks`);
+      expect(link).toMatch(new RegExp(`^${scheme}://file/C:/dev/fixture/src/components/user-card\\.ts:\\d+:\\d+$`));
+      await expect.poll(() => panel.eval<string>(LIVE)).toMatch(
+        new RegExp(`^(Opened src/components/user-card\\.ts:\\d+ in ${name}|Copied src/components/user-card\\.ts:\\d+\\. Open it in your editor\\.|Could not open src/components/user-card\\.ts:\\d+)$`),
+      );
+      panel.close();
+    });
+  }
+
   test('the Router detail opens the user-detail route component', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/users/1', (app) => expect(app.locator('p.user-detail')).toHaveText('User 1'));
     await useCustomEditor(panel);
