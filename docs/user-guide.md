@@ -229,9 +229,9 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. Each implemented hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Computed | Getters and setters, marked `get` and `set`. |
 | Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
-| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). **Show in Services** under the available services opens the component's container in the Services tab. |
-| Route | The current route and its parameters, for routed components. |
-| Slots | Each slot and whether content is projected into it. |
+| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). **Show in Services** under the available services opens the component's container in the Services tab. In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. |
+| Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
+| Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
 | Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
 | Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. |
@@ -638,6 +638,8 @@ state (Aurelia 1).
   class in your editor (see [Open in editor](#open-in-editor)).
 - **Select in Components** (Alt+C) selects the route's component in the
   Components tab. It is disabled for routes that are not active.
+- The Components inspector's **Show in Router** (in its Route section) opens
+  this tab with the inspected component's route selected and focused.
 - **History** lists the navigations since the panel attached: time, id, kind
   (`start`, `end`, `cancel`, `error`) and instructions. `end` rows show the
   duration, `error` rows the message. When a redirect route moved an in-app
@@ -700,6 +702,10 @@ and 2).
   you select another service, until the panel is closed.
 - **Show in Services** (Alt+S, the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest
   container.
+- The detail header has **Open in Sources** and **Open in editor** for the
+  selected registration's class (or the factory function of a callback
+  registration). A registration of a plain value, such as `IAppConfig`, says
+  it has no class to open.
 
 Origin is a best guess. Production builds minify class names, so class keys
 show their minified names, marked "(minified)" when they are two characters

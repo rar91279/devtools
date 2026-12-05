@@ -1,4 +1,4 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Open the service class
 The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in Sources" with title "Open the <name> class in Sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in your editor". Open in Sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.

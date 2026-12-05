@@ -521,6 +521,11 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
    to Sources and the editor, Store actions to the Timeline moment. M.
    Planned for round 8 (2026-12-05), split in two: item 2 `inspector-links` (owners, Route,
    Slots, Services class) and item 3 `timeline-store-links` (event target, navigation rows, Store).
+   Item 2 built 2026-12-05. It also made the Route and Slots sections show on real Aurelia 2
+   apps (Route from the router tree, `au-slot` from the controller tree). Still open:
+   Aurelia 1's Route section shows only when a view-model keeps `routeConfig`, and the v1
+   router snapshot has no `componentId`, so Show in Router on Aurelia 1 always falls back
+   to the current route; an `au-slot` showing its fallback content counts as projected.
 5. **Header text labels and menu tidy-up** [7]. Text labels "Elements", "Sources", "Editor"
    beside the inspector header icons when the panel is wide (container query); Copy as JSON
    moves into the `⋯` menu. S.

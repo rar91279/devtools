@@ -48,6 +48,8 @@ The tab never loads a lazy route to read it.
 * *Select in Components* (kbd:[Alt+C]) selects the route's component in the xref:components.adoc[Components tab].
 It is disabled for routes that are not active.
 
+The Components inspector's *Show in Router* (in its Route section) opens this tab with the inspected component's route selected and focused.
+
 [#history]
 == History
 

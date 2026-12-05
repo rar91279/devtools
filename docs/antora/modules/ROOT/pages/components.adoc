@@ -112,12 +112,15 @@ Aurelia 1 and 2.
 
 |Dependencies / Dependency injection
 |Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). *Show in Services* under the available services opens the component's container in the Services tab.
+In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (*Root* for the root container, which belongs to the app root); it selects that component.
 
 |Route
-|The current route and its parameters, for routed components.
+|The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it).
+In the panel, *Show in Router* opens the xref:router.adoc[Router tab] with this component's route selected; a component without a route of its own selects the current route and says so.
 
 |Slots
-|Each slot and whether content is projected into it.
+|Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it.
+A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Definition
 |Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–".

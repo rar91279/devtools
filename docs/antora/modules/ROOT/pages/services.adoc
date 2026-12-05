@@ -36,6 +36,8 @@ Values can be edited like in the xref:components.adoc#_live_values_and_editing[i
 Both start expanded and stay as you left them when you select another service, until the panel is closed.
 * *Show in Services* (kbd:[Alt+S], the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest container.
 * *Show in Services* on an injected dependency in the Components inspector selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
+* The detail header has *Open in Sources* and *Open in editor* for the selected registration's class (or the factory function of a callback registration).
+A registration of a plain value, such as `IAppConfig`, says it has no class to open.
 
 NOTE: Origin is a best guess.
 Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer; a resource class shows its resource name instead (`debounce`, `if`), and interface keys (`DI.createInterface`) keep their friendly name. The inspector's available services mark minified class names the same way.

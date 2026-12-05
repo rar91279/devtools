@@ -1,4 +1,4 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Show a component's route from another tab
 The Router tab SHALL expose `showComponentRoute(componentId)`: it SHALL switch to the Routes view, clear a search that hides the target, select the route node whose `componentId` matches, scroll it into view and focus it. When no node matches it SHALL select the current route and announce "This component has no route of its own. Showing the current route.".

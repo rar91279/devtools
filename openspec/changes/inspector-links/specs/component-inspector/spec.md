@@ -1,4 +1,4 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Container owners link to Components
 In the Dependency injection section's "Container hierarchy" (Aurelia 2), each ancestor container whose owner component the hook reports (`ContainerInfo.ownerId`) SHALL render its owner name (or "Root" for the root container) as a link button with `aria-label` and title "Select <name> in Components". In the panel it SHALL select that component in the Components tab and focus its tree row.
@@ -43,3 +43,14 @@ Each Slots row with projected content SHALL have an icon button with `aria-label
 #### Scenario: Content gone [unit]
 - **WHEN** `getSlotNode` returns `{ error: 'empty' }`
 - **THEN** "This slot has no content on the page anymore." is announced
+
+### Requirement: Slots and Route found on real apps
+The hook SHALL list a component's slots from its `au-slot` controllers (public `children`, `name` and `nodes`; `au-slot` is containerless, so it is not in the DOM) and from the native `slot` elements of its shadow root, or of its host when it has none. On Aurelia 2, when the view-model carries no route, the Route section SHALL show the path and params of the active route node that renders the component (the Router tab's tree, matched by `componentId`).
+
+#### Scenario: Projected au-slot [unit]
+- **WHEN** a component's controller has an `au-slot` child whose nodes include an element
+- **THEN** the Slots section lists that slot as projected and `getSlotNode` returns the element
+
+#### Scenario: Routed component [unit]
+- **WHEN** the router tree has an active node with `componentId` `aui-17` and final path `users/2`
+- **THEN** the inspector's route for `aui-17` is `/users/2` with its params

@@ -322,6 +322,17 @@ Below 320 px tab width, the count SHALL drop the total (with the total in `title
 - **WHEN** the panel viewport is 380 px wide on the Routes sub tab (bridged panel e2e)
 - **THEN** `scrollWidth <= clientWidth` holds for the tab root, "Find route" is visible, "Previous match" and "Next match" appear once text is typed, and the `reports` row's `lazy` badge is visible
 
+### Requirement: Show a component's route from another tab
+The Router tab SHALL expose `showComponentRoute(componentId)`: it SHALL switch to the Routes view, clear a search that hides the target, select the route node whose `componentId` matches, scroll it into view and focus it. When no node matches it SHALL select the current route and announce "This component has no route of its own. Showing the current route.".
+
+#### Scenario: Matching node [unit]
+- **WHEN** `showComponentRoute('aui-7')` runs and a route node has `componentId` `aui-7`
+- **THEN** that node is selected and focused in the Routes view
+
+#### Scenario: No matching node [unit]
+- **WHEN** `showComponentRoute('aui-99')` runs and no node has that component
+- **THEN** the current route is selected and the fallback sentence is announced
+
 ### Requirement: Show a navigation from another tab
 The Router tab SHALL expose `showNavigation({ id?, path? })`: with an `id` that a History item has, it SHALL switch to History and mark that item (`aria-current="true"`) and focus it; else, with a `path` (query and hash removed) that a route matches, it SHALL switch to Routes and select that route; else it SHALL select the current route and announce "This navigation is no longer in the Router history. Showing the current route.".
 
