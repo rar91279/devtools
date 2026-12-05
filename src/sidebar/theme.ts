@@ -1,9 +1,7 @@
-import type { ThemeSetting } from '../shared/types';
-
 export type Theme = 'light' | 'dark';
 
-export function resolveTheme(setting: ThemeSetting, devtoolsTheme: string | null, prefersDark: boolean): Theme {
-  if (setting === 'light' || setting === 'dark') return setting;
+/** DevTools' Settings > Appearance > Theme decides; the OS colour scheme only when DevTools reports none. */
+export function resolveTheme(devtoolsTheme: string | null, prefersDark: boolean): Theme {
   if (devtoolsTheme) return devtoolsTheme === 'dark' ? 'dark' : 'light';
   return prefersDark ? 'dark' : 'light';
 }

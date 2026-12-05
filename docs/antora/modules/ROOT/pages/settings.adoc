@@ -6,7 +6,7 @@ Changes apply at once, are stored per browser profile, and sync live between the
 kbd:[Esc] or a click outside closes the settings.
 
 .Settings
-image::settings.png[Settings popover: Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Theme, Components tree, Timeline buffer size, Editor and the extension version]
+image::settings.png[Settings popover: Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Components tree, Timeline buffer size, Editor and the extension version]
 
 [cols="2,1,4"]
 |===
@@ -27,10 +27,6 @@ image::settings.png[Settings popover: Follow Elements selection, Highlight on ho
 |Show Aurelia in the Performance panel
 |Off
 |Adds an Aurelia track group to Chrome Performance recordings. See <<performance>>.
-
-|Theme
-|Auto
-|Auto follows the DevTools theme, also when you change it in DevTools *Settings > Appearance* while DevTools is open. Light and Dark override it.
 
 |Components tree: Hide template controllers, Hide custom attributes, Hide framework elements
 |Off

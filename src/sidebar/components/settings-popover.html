@@ -2,7 +2,7 @@
   <button type="button"
           class="tool-btn"
           ref="gear"
-          title="Settings: selection, highlighting, theme and Performance panel"
+          title="Settings: selection, highlighting, editor and Performance panel"
           aria-label="Settings"
           aria-haspopup="dialog"
           aria-expanded="${isOpen}"
@@ -47,13 +47,6 @@
     </label>
     <p if.bind="hasPerformanceTrackError" id="performance-track-help" class="setting-hint notice-error" role="alert">${performanceTrackError}</p>
     <p else id="performance-track-help" class="setting-hint">${performanceTrackHelp}</p>
-    <fieldset class="setting-group">
-      <legend>Theme</legend>
-      <label repeat.for="option of themes" class="setting">
-        <input type="radio" name="au-devtools-theme" model.bind="option.value" checked.bind="theme" change.trigger="emit('theme', option.value)">
-        ${option.label}
-      </label>
-    </fieldset>
     <fieldset if.bind="treeHide" class="setting-group">
       <legend>Components tree</legend>
       <label class="setting">

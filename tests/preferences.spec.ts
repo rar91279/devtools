@@ -3,9 +3,7 @@ import {
   PREF_FOLLOW_SELECTION,
   PREF_HOVER_HIGHLIGHT,
   PREF_PERFORMANCE_TRACK,
-  PREF_THEME,
   parseBoolean,
-  parseTheme,
   readPref,
   splitPrefKey,
   writePref,
@@ -17,8 +15,8 @@ describe('preferences', () => {
   it('round-trips values', () => {
     writePref(PREF_FOLLOW_SELECTION, 'false');
     expect(readPref(PREF_FOLLOW_SELECTION, parseBoolean, true)).toBe(false);
-    writePref(PREF_THEME, 'dark');
-    expect(readPref(PREF_THEME, parseTheme, 'auto')).toBe('dark');
+    writePref(PREF_HOVER_HIGHLIGHT, 'false');
+    expect(readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true)).toBe(false);
   });
 
   it('stores the performance track flag under its own key and falls back to off', () => {
@@ -34,8 +32,6 @@ describe('preferences', () => {
     expect(readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true)).toBe(true);
     localStorage.setItem(PREF_HOVER_HIGHLIGHT, 'maybe');
     expect(readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true)).toBe(true);
-    localStorage.setItem(PREF_THEME, 'purple');
-    expect(readPref(PREF_THEME, parseTheme, 'auto')).toBe('auto');
   });
 
   it('never throws when storage fails', () => {
@@ -45,8 +41,8 @@ describe('preferences', () => {
     };
     Object.defineProperty(globalThis, 'localStorage', { value: { getItem: deny, setItem: deny }, configurable: true });
     try {
-      expect(() => writePref(PREF_THEME, 'dark')).not.toThrow();
-      expect(readPref(PREF_THEME, parseTheme, 'auto')).toBe('auto');
+      expect(() => writePref(PREF_HOVER_HIGHLIGHT, 'false')).not.toThrow();
+      expect(readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true)).toBe(true);
     } finally {
       Object.defineProperty(globalThis, 'localStorage', original);
     }
@@ -55,7 +51,6 @@ describe('preferences', () => {
   it('names the keys', () => {
     expect(PREF_FOLLOW_SELECTION).toBe('au-devtools.followChromeSelection');
     expect(PREF_HOVER_HIGHLIGHT).toBe('au-devtools.hoverHighlight');
-    expect(PREF_THEME).toBe('au-devtools.theme');
     expect(splitPrefKey('components', 'v')).toBe('au-devtools.split.components.v');
   });
 });

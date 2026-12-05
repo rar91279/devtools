@@ -95,7 +95,6 @@ When DevTools is docked to the side, the panel adapts:
 == Light and dark theme
 
 The extension follows the DevTools theme, also when you change it in DevTools *Settings > Appearance* while DevTools is open.
-The *Theme* xref:settings.adoc[setting] can force Light or Dark.
 
 .The Components tab in the dark theme
 image::components-dark.png[The Components tab in the dark theme]

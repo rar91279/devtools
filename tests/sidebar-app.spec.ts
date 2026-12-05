@@ -118,7 +118,7 @@ describe('SidebarApp', () => {
       expect(document.documentElement.classList.contains('light')).toBe(true);
     });
 
-    it('follows a live DevTools theme change unless the setting forces a theme', () => {
+    it('follows a live DevTools theme change', () => {
       let onTheme: () => void = () => undefined;
       debugHost.onThemeChange.mockImplementation((cb: () => void) => ((onTheme = cb), mock()));
       debugHost.getThemeName.mockReturnValue('dark');
@@ -128,11 +128,6 @@ describe('SidebarApp', () => {
       debugHost.getThemeName.mockReturnValue('default');
       onTheme();
       expect(document.documentElement.className).toBe('light');
-
-      app.themeSetting = 'dark';
-      debugHost.getThemeName.mockReturnValue('default');
-      onTheme();
-      expect(document.documentElement.className).toBe('dark');
     });
 
     it('rereads the DevTools theme when the panel becomes visible', () => {

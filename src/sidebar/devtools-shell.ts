@@ -6,7 +6,6 @@ import {
   PREF_FOLLOW_SELECTION,
   PREF_HOVER_HIGHLIGHT,
   PREF_PERFORMANCE_TRACK,
-  PREF_THEME,
   PREF_UPDATE_HIGHLIGHT,
   PREF_TREE_HIDE,
   PREF_EDITOR,
@@ -14,7 +13,6 @@ import {
   type TreeHide,
   parseTreeHide,
   parseBoolean,
-  parseTheme,
   readPref,
   writePref,
 } from './preferences';
@@ -26,7 +24,7 @@ import type { EditorPrefs } from '../shared/editor-link';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, ThemeSetting, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -73,7 +71,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   pickerHoverId: string | null = null;
   followChromeSelection = true;
   hoverHighlight = true;
-  themeSetting: ThemeSetting = 'auto';
   performanceTrack = false;
   performanceTrackError: string | null = null;
   updateHighlight = false;
@@ -170,7 +167,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   protected applyTheme(): void {
-    applyTheme(document.documentElement, resolveTheme(this.themeSetting, this.debugHost.getThemeName(), this.darkQuery?.matches === true));
+    applyTheme(document.documentElement, resolveTheme(this.debugHost.getThemeName(), this.darkQuery?.matches === true));
   }
 
   // Detection
@@ -612,12 +609,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.announcer.announce(rootChanged && root ? `Project root set to ${root}` : 'Editor settings saved');
         break;
       }
-      case 'theme':
-        this.themeSetting = parseTheme(String(value)) ?? 'auto';
-        writePref(PREF_THEME, this.themeSetting);
-        this.applyTheme();
-        this.announcer.announce(`Theme set to ${this.themeSetting}`);
-        break;
     }
   }
 
@@ -644,7 +635,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private restoreSettings(): void {
     this.followChromeSelection = readPref(PREF_FOLLOW_SELECTION, parseBoolean, true);
     this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
-    this.themeSetting = readPref(PREF_THEME, parseTheme, 'auto');
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
@@ -652,7 +642,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_THEME, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_TREE_HIDE, PREF_EDITOR].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_TREE_HIDE, PREF_EDITOR].includes(key ?? '')) return;
     const updateHighlight = this.updateHighlight;
     this.restoreSettings();
     this.applyTheme();

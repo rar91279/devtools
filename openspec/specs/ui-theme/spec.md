@@ -22,21 +22,16 @@ Both surfaces SHALL take all colours from one token stylesheet with light values
 - **THEN** the computed `--bg` and `--text` of both pages are equal
 
 ### Requirement: Theme resolution
-The theme class on `<html>` SHALL be chosen in this order: the theme setting when it is Light or Dark; otherwise the DevTools theme name; otherwise the OS `prefers-color-scheme`, updated live when it changes. The DevTools theme SHALL be followed live: when `chrome.devtools.panels.setThemeChangeHandler` exists, both surfaces SHALL register a handler and reapply the theme with the reported name; they SHALL also reread the theme whenever the page or panel becomes visible.
+The theme class on `<html>` SHALL follow DevTools, with no theme setting of its own: the DevTools theme name; otherwise the OS `prefers-color-scheme`, updated live when it changes. The DevTools theme SHALL be followed live: when `chrome.devtools.panels.setThemeChangeHandler` exists, both surfaces SHALL register a handler and reapply the theme with the reported name; they SHALL also reread the theme whenever the page or panel becomes visible.
 
-#### Scenario: Setting wins
-- **WHEN** the theme setting is "light" and the DevTools theme is "dark"
-- **THEN** `<html>` has class `light` and not `dark`
-
-#### Scenario: Auto follows DevTools, then OS
-- **WHEN** the theme setting is "auto" and the DevTools theme is unavailable and `matchMedia('(prefers-color-scheme: dark)')` matches
+#### Scenario: DevTools, then OS
+- **WHEN** the DevTools theme is unavailable and `matchMedia('(prefers-color-scheme: dark)')` matches
 - **THEN** `<html>` has class `dark`
 - **AND** when the media query change event reports light, `<html>` switches to `light`
 
 #### Scenario: Forced DevTools theme while open
-- **WHEN** the setting is "auto", the panel shows `dark`, and the user sets DevTools Settings > Appearance > Theme to Light
+- **WHEN** the panel shows `dark` and the user sets DevTools Settings > Appearance > Theme to Light
 - **THEN** `<html>` switches to `light` without reopening DevTools
-- **AND** with the setting on "dark" the class stays `dark`
 
 ### Requirement: Text contrast meets WCAG AA
 In both themes every text token (`--text`, `--text-muted`, `--text-faint`, `--accent-text`, `--danger`, `--ok`) SHALL have a contrast ratio of at least 4.5:1 against `--bg`, `--bg-toolbar` and `--bg-inset`; `--text` SHALL reach 4.5:1 on the selected-row background composited over `--bg`, and `--on-accent` on `--accent`.

@@ -226,9 +226,7 @@ test.describe('Aurelia panel settings', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('checkbox', { name: 'Follow Elements selection' })).toBeFocused();
 
-    await dialog.getByRole('radio', { name: 'Light' }).check();
     await dialog.getByRole('checkbox', { name: 'Follow Elements selection' }).uncheck();
-    await expect(page.locator('html')).toHaveClass('light');
     await expect(page.locator('[role="status"]')).toHaveText('Follow Elements selection off');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
@@ -237,7 +235,6 @@ test.describe('Aurelia panel settings', () => {
     await page.reload();
     await page.waitForSelector('panel-app');
     await page.getByRole('button', { name: 'Settings' }).click();
-    await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Follow Elements selection' })).not.toBeChecked();
     await page.close();
   });
@@ -256,8 +253,6 @@ test.describe('Aurelia panel settings', () => {
     });
     await openPanel(page, extensionId);
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('radio', { name: 'Dark' }).check();
-    await expect(page.locator('html')).toHaveClass('dark');
     await page.getByRole('checkbox', { name: 'Highlight on hover' }).uncheck();
     await expect(page.getByRole('button', { name: 'Highlight on hover' })).toHaveAttribute('aria-pressed', 'false');
     expect(errors).toEqual([]);
@@ -587,15 +582,12 @@ test.describe('Aurelia panel settings dialog', () => {
     await page.close();
   });
 
-  test('applies the theme and hover highlight immediately', async ({ context, extensionId }) => {
+  test('applies hover highlight immediately and offers no theme of its own', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await detect(page);
     await page.getByRole('button', { name: 'Settings' }).click();
-
-    await page.getByRole('radio', { name: 'Dark' }).check();
-    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-    await expect(page.getByRole('status')).toHaveText('Theme set to dark');
+    await expect(page.getByRole('radio')).toHaveCount(0);
 
     await page.getByRole('checkbox', { name: 'Highlight on hover' }).uncheck();
     expect(await page.evaluate(() => localStorage.getItem('au-devtools.hoverHighlight'))).toBe('false');
@@ -604,17 +596,16 @@ test.describe('Aurelia panel settings dialog', () => {
     await page.close();
   });
 
-  test('an invalid stored theme resolves as Auto', async ({ context, extensionId }) => {
+  test('ignores a theme stored by older versions', async ({ context, extensionId }) => {
     const page = await context.newPage();
-    await page.addInitScript(() => localStorage.setItem('au-devtools.theme', 'purple'));
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.addInitScript(() => localStorage.setItem('au-devtools.theme', 'dark'));
     await openPanel(page, extensionId);
-    await page.getByRole('button', { name: 'Settings' }).click();
-
-    await expect(page.getByRole('radio', { name: 'Auto' })).toBeChecked();
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
     await page.close();
   });
 
-  test('auto theme follows the OS colour scheme', async ({ context, extensionId }) => {
+  test('outside DevTools the theme follows the OS colour scheme', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.emulateMedia({ colorScheme: 'dark' });
     await openPanel(page, extensionId);
@@ -656,25 +647,6 @@ test.describe('Panel and sidebar together', () => {
     const sidebar = await context.newPage();
     await openSidebar(sidebar, extensionId);
     await expect(bindables(sidebar)).toHaveAttribute('aria-expanded', 'false');
-    await panel.close();
-    await sidebar.close();
-  });
-
-  test('theme chosen in the panel reaches an open sidebar without reload', async ({ context, extensionId }) => {
-    const sidebar = await context.newPage();
-    await openSidebar(sidebar, extensionId);
-    const panel = await context.newPage();
-    await openPanel(panel, extensionId);
-    await panel.getByRole('button', { name: 'Settings' }).click();
-    await panel.getByRole('radio', { name: 'Dark' }).check();
-
-    await expect(sidebar.locator('html')).toHaveClass(/\bdark\b/);
-    const tokens = (page: Page) =>
-      page.evaluate(() => {
-        const style = getComputedStyle(document.documentElement);
-        return [style.getPropertyValue('--bg').trim(), style.getPropertyValue('--text').trim()];
-      });
-    expect(await tokens(sidebar)).toEqual(await tokens(panel));
     await panel.close();
     await sidebar.close();
   });

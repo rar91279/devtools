@@ -15,11 +15,10 @@ async function render(onChange = mock()) {
   const App = class {
     follow = true;
     highlight = true;
-    theme = 'auto';
     onChange = onChange;
   };
   const fixture = createFixture(
-    '<settings-popover follow.bind="follow" highlight.bind="highlight" theme.bind="theme" on-change.bind="onChange"></settings-popover><button id="outside">outside</button>',
+    '<settings-popover follow.bind="follow" highlight.bind="highlight" on-change.bind="onChange"></settings-popover><button id="outside">outside</button>',
     App,
     [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
   );
@@ -42,8 +41,8 @@ describe('settings-popover', () => {
     expect(gear(appHost).getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(dialog(appHost)!.querySelector('input'));
     const labels = [...dialog(appHost)!.querySelectorAll('label')].map((label) => label.textContent!.trim());
-    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Flash components on update', 'Show Aurelia in the Performance panel', 'Auto', 'Light', 'Dark']);
-    expect(dialog(appHost)!.querySelector('legend')!.textContent).toBe('Theme');
+    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Flash components on update', 'Show Aurelia in the Performance panel']);
+    expect([...dialog(appHost)!.querySelectorAll('legend')].map((legend) => legend.textContent)).not.toContain('Theme');
     await tearDown();
   });
 
@@ -76,12 +75,10 @@ describe('settings-popover', () => {
     inputs[1].click();
     inputs[2].click();
     inputs[3].click();
-    inputs[6].click();
     expect(onChange.mock.calls).toEqual([
       ['highlight', false],
       ['updateHighlight', true],
       ['performanceTrack', true],
-      ['theme', 'dark'],
     ]);
     await tearDown();
   });
@@ -119,15 +116,6 @@ describe('shell settings', () => {
   const create = <T>(type: new (...args: any[]) => T) =>
     DI.createContainer().register(Registration.instance(SidebarDebugHost, stubHost())).get(type) as any;
 
-  it('applies the theme override at once and announces it', () => {
-    const app = create(PanelApp);
-    app.attaching();
-    app.applySetting('theme', 'dark');
-    expect(document.documentElement.className).toBe('dark');
-    expect(app.announcer.message).toBe('Theme set to dark');
-    expect(localStorage.getItem('au-devtools.theme')).toBe('dark');
-    app.detaching();
-  });
 
   it('reads the extension version for the about line', () => {
     const app = create(PanelApp);
@@ -171,24 +159,16 @@ describe('shell settings', () => {
     app.detaching();
   });
 
-  it('restores stored settings and treats an invalid theme as auto', () => {
-    localStorage.setItem('au-devtools.theme', 'purple');
+  it('restores stored settings and ignores a theme stored by older versions', () => {
+    localStorage.setItem('au-devtools.theme', 'dark');
     localStorage.setItem('au-devtools.hoverHighlight', 'false');
     const app = create(SidebarApp);
     app.attaching();
-    expect(app.themeSetting).toBe('auto');
+    expect(document.documentElement.className).toBe('light');
     expect(app.hoverHighlight).toBe(false);
     app.detaching();
   });
 
-  it('applies a theme change from the other surface without reload', () => {
-    const app = create(SidebarApp);
-    app.attaching();
-    localStorage.setItem('au-devtools.theme', 'dark');
-    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.theme', newValue: 'dark' }));
-    expect(document.documentElement.className).toBe('dark');
-    app.detaching();
-  });
 
   it('keeps follow selection in sync between the sidebar toggle and the panel', () => {
     const sidebar = create(SidebarApp);
@@ -294,11 +274,10 @@ describe('settings-popover performance track row', () => {
     await tearDown();
   });
 
-  it('comes after the hover row and before the Theme group', async () => {
+  it('comes after the hover row', async () => {
     const { appHost, tearDown } = await renderTrack();
     const inputs = [...dialog(appHost)!.querySelectorAll('input')];
     expect(inputs.indexOf(checkbox(appHost))).toBe(3);
-    expect(checkbox(appHost).compareDocumentPosition(dialog(appHost)!.querySelector('fieldset')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await tearDown();
   });
 

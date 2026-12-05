@@ -1,10 +1,9 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { EDITOR_PRESETS, isValidTemplate, type EditorPrefs } from '../../shared/editor-link';
-import type { ThemeSetting } from '../../shared/types';
 import type { TreeHide } from '../preferences';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'theme' | 'bufferSize' | 'treeHide' | 'editor';
-export type SettingValue = boolean | ThemeSetting | number | TreeHide | EditorPrefs;
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'bufferSize' | 'treeHide' | 'editor';
+export type SettingValue = boolean | number | TreeHide | EditorPrefs;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
@@ -23,16 +22,10 @@ export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {colum
 export const JETBRAINS_HINT = 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
 
-export const THEME_OPTIONS: { value: ThemeSetting; label: string }[] = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
 
 export class SettingsPopover {
   @bindable follow = true;
   @bindable highlight = true;
-  @bindable theme: ThemeSetting = 'auto';
   @bindable bufferSize: number | null = null;
   @bindable updateHighlight = false;
   @bindable updateHighlightError: string | null = null;
@@ -53,7 +46,6 @@ export class SettingsPopover {
 
   readonly bufferFieldId = BUFFER_FIELD_ID;
 
-  readonly themes = THEME_OPTIONS;
   readonly presets = EDITOR_PRESETS;
   readonly templateFieldId = TEMPLATE_FIELD_ID;
   readonly rootFieldId = ROOT_FIELD_ID;

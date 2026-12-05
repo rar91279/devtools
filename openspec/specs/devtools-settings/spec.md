@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Provides the user settings of the DevTools UI (follow selection, hover highlight, theme override), their dialog, and their persistence and sync across the panel and the sidebar.
+Provides the user settings of the DevTools UI (follow selection, hover highlight and more; the theme always follows DevTools), their dialog, and their persistence and sync across the panel and the sidebar.
 
 ## Requirements
 
 ### Requirement: Settings dialog from the gear
-A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expanded` SHALL open a non-modal `role=dialog` labelled "Settings" that contains, in this order, a "Follow Elements selection" checkbox, a "Highlight on hover" checkbox, a "Show Aurelia in the Performance panel" checkbox (`performance-track`) and a "Theme" radio group (Auto, Light, Dark).
+A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expanded` SHALL open a non-modal `role=dialog` labelled "Settings" that contains, in this order, a "Follow Elements selection" checkbox, a "Highlight on hover" checkbox, and a "Show Aurelia in the Performance panel" checkbox (`performance-track`). There is no theme control: the theme follows DevTools (`ui-theme` "Theme resolution").
 
 #### Scenario: Gear opens the dialog
 - **WHEN** the user activates the Settings button in `panel.html`
@@ -23,14 +23,14 @@ A gear button labelled "Settings" with `aria-haspopup="dialog"` and `aria-expand
 
 #### Scenario: Performance track row order
 - **WHEN** the dialog is open
-- **THEN** "Show Aurelia in the Performance panel" is the last checkbox, after "Follow Elements selection" and "Highlight on hover", and comes before the Theme group
+- **THEN** "Show Aurelia in the Performance panel" is the last checkbox, after "Follow Elements selection" and "Highlight on hover"
 
 #### Scenario: Help lines share one class
 - **WHEN** the dialog is open
 - **THEN** the help line under "Show Aurelia in the Performance panel" carries the `.setting-hint` class and no `.setting-help` element exists
 
 ### Requirement: Components tree group
-The panel's Settings dialog SHALL show a "Components tree" fieldset after Theme with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The sidebar's dialog SHALL NOT show the group.
+The panel's Settings dialog SHALL show a "Components tree" fieldset after the checkboxes with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The sidebar's dialog SHALL NOT show the group.
 
 #### Scenario: Group only in the panel [unit]
 - **WHEN** the dialog is opened without a bound tree setting
@@ -50,35 +50,31 @@ The Settings dialog SHALL end with a muted `.settings-about` line showing "Aurel
 ### Requirement: Settings apply immediately
 Each control SHALL take effect when changed, without a Save button, and the change SHALL be announced in the live region.
 
-#### Scenario: Theme override
-- **WHEN** the user selects Dark in the Theme group
-- **THEN** `<html>` has class `dark` and the live region says "Theme set to dark"
-
 #### Scenario: Hover highlight stored
 - **WHEN** the user unchecks "Highlight on hover"
 - **THEN** the stored value is "false" and the panel's highlight toggle has `aria-pressed="false"`
 
 ### Requirement: Settings persistence
-Settings SHALL be stored in `localStorage` under `au-devtools.followChromeSelection`, `au-devtools.hoverHighlight` and `au-devtools.theme`, exported as constants from `src/sidebar/preferences.ts`, which is the only place these key strings are written (later features import them); every read and write SHALL be wrapped so storage failures never break the UI, and invalid stored values SHALL fall back to defaults (follow on, highlight on, theme auto).
+Settings SHALL be stored in `localStorage` under `au-devtools.followChromeSelection` and `au-devtools.hoverHighlight`, exported as constants from `src/sidebar/preferences.ts`, which is the only place these key strings are written (later features import them); every read and write SHALL be wrapped so storage failures never break the UI, and invalid stored values SHALL fall back to defaults (follow on, highlight on); a leftover `au-devtools.theme` from older versions SHALL be ignored.
 
 #### Scenario: Restored after reload
-- **WHEN** the user sets theme Light and unchecks follow selection, then reloads the page
-- **THEN** the dialog shows Light and follow selection unchecked
+- **WHEN** the user unchecks follow selection, then reloads the page
+- **THEN** the dialog shows follow selection unchecked
 
 #### Scenario: Storage throws
 - **WHEN** `localStorage.setItem` and `getItem` are stubbed to throw and the user toggles a setting
 - **THEN** the UI reflects the new value and no error is logged to the console
 
 #### Scenario: Invalid stored value
-- **WHEN** `au-devtools.theme` holds "purple"
-- **THEN** the theme resolves as Auto
+- **WHEN** `au-devtools.theme` holds "dark" from an older version and DevTools reports the light theme
+- **THEN** `<html>` has class `light`
 
 ### Requirement: Settings sync between surfaces
 A settings change in one surface SHALL be applied live in the other surface of the same extension origin.
 
 #### Scenario: Storage event updates the other surface
-- **WHEN** `au-devtools.theme` is set to "dark" in localStorage and a `storage` event for that key is dispatched in `sidebar.html`
-- **THEN** the sidebar applies class `dark` without reload
+- **WHEN** `au-devtools.followChromeSelection` is set to "false" in localStorage and a `storage` event for that key is dispatched in `panel.html`
+- **THEN** the panel's follow selection is off without reload
 
 ### Requirement: Update highlight setting in the dialog
 The Settings dialog SHALL contain a "Flash components on update" checkbox directly below "Highlight on hover", unchecked by default, with `aria-keyshortcuts="Alt+U"` and described (`aria-describedby`) by a `.setting-hint` reading "Outlines a component when a binding in its template updates the DOM. (Alt+U)".

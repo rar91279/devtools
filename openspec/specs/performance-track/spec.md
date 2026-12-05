@@ -9,7 +9,7 @@ Test tags used below: **[unit]** is a `bun test` spec. **[e2e]** is Playwright t
 ## Requirements
 
 ### Requirement: Performance track setting
-Both the panel and the Elements sidebar SHALL show a "Show Aurelia in the Performance panel" checkbox in the settings dialog as its last checkbox, before the Theme group. It SHALL be unchecked by default, and a help line linked through `aria-describedby` SHALL say to turn on "Show custom tracks" in the Performance capture settings.
+Both the panel and the Elements sidebar SHALL show a "Show Aurelia in the Performance panel" checkbox in the settings dialog as its last checkbox. It SHALL be unchecked by default, and a help line linked through `aria-describedby` SHALL say to turn on "Show custom tracks" in the Performance capture settings.
 
 #### Scenario: Off by default in both surfaces
 - **WHEN** the user opens the settings dialog in `panel.html` and in `sidebar.html` with empty storage
