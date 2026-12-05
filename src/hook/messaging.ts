@@ -2,6 +2,7 @@ import type { DispatchSignalResult, HookCallError, MessagingApp, MessagingChanne
 import type { AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
 import type { MessageLog } from './message-log';
+import type { OriginCapture } from './origins';
 import { eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler } from './v1';
 
 export interface MessagingDeps {
@@ -10,6 +11,7 @@ export interface MessagingDeps {
   owners: BindingOwners;
   getInstanceId: (controller: any) => string;
   log?: MessageLog;
+  origins?: OriginCapture;
 }
 
 type Obj = Record<string, any>;
@@ -193,7 +195,9 @@ export function publishMessage(records: AppRecord[], deps: MessagingDeps, appInd
     if ('error' in record) return record;
     const ea = eventAggregatorOf(record, deps);
     if (typeof ea?.publish !== 'function') return { error: 'No event aggregator in this app' };
-    ea.publish(String(channel), payload);
+    const publish = () => ea.publish(String(channel), payload);
+    if (deps.origins) deps.origins.runAs('messaging-tab', publish);
+    else publish();
     return { ok: true };
   } catch (error) {
     return errorOf(error);

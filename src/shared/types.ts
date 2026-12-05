@@ -106,6 +106,7 @@ export interface AureliaHooks {
   clearUpdateCounts?(): true;
   getUpdateFlashes?(): UpdateFlash[];
   getRecentUpdates?(componentId: string): RecentUpdate[] | HookCallError;
+  setOriginCapture?(on: boolean): true;
   getPendingActivation?(componentId: string): PendingActivation | false | HookCallError;
   startProfiling?(): ProfilingStatus | HookCallError;
   stopProfiling?(): ProfileSnapshot | HookCallError;
@@ -635,7 +636,10 @@ export interface ContainerLookup { containerId: string; own: boolean }
 export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }
 // state is left out (stateOmitted: true) when it is too large to push or snapshot; read it with getStoreState
 // prev is the record whose state the action started from, changes the number of state paths it changed
-export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; prev?: number; changes?: number }
+/** Who made a Store action or published message when the extension itself did: its Dispatch or Publish */
+export type RecordOrigin = 'store-tab' | 'messaging-tab';
+/** stack: the dispatching code's frames, kept while Record where actions and messages come from is on */
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin }
 export interface StoreSnapshot {
   status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[];
   store?: string;
@@ -696,6 +700,8 @@ export interface MessageLogEntry {
   preview: string;
   payload: unknown;
   delivered: MessagingListener[];
+  stack?: string;
+  origin?: RecordOrigin;
 }
 export interface MessageLogConfig { recording: boolean }
 export interface MessageLogSnapshot { entries: MessageLogEntry[]; recording: boolean; dropped: number }

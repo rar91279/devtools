@@ -3,6 +3,7 @@ export const PREF_FOLLOW_SELECTION = 'au-devtools.followChromeSelection';
 export const PREF_HOVER_HIGHLIGHT = 'au-devtools.hoverHighlight';
 export const PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
 export const PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
+export const PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
 export const PREF_SECTIONS = 'au-devtools.sections';
 export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
 export const PREF_ROUTER_FULL_PATH = 'aurelia-devtools.router.fullPath';

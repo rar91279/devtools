@@ -32,6 +32,7 @@ import { createProfiler } from './profiler';
 import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
+import { createOriginCapture } from './origins';
 import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
 
@@ -207,6 +208,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     toProperties: (value) => convertObjectToDebugInfo(value).properties,
     di: { listRegistrations, resolverInstance },
   });
+  const origins = createOriginCapture({});
   const stores = createStoreInspector({
     getAppRecords: () => getAppRecords(window, pre),
     getByName,
@@ -215,6 +217,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     sanitize: (value) => sanitizeForTransport(value),
     pre,
     track,
+    origins,
   });
   const messageLog = createMessageLog({
     getAppRecords: () => getAppRecords(window, pre),
@@ -224,6 +227,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     now: timelineClock,
     tapPublish: (listener) => timeline.tapPublish(listener),
     subscriptions: pre?.subscriptions,
+    origins,
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,
@@ -231,6 +235,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     unparse: (ast) => unparseExpression(ast),
     owners: createBindingOwners({ walk: walkControllers }),
     getInstanceId,
+    origins,
   };
   const appRecords = () => getAppRecords(window, pre);
   const consoleRefs = createConsoleRefs({
@@ -321,6 +326,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     treeObserver.setActive(false);
     timeline.configurePerformanceTrack({ enabled: false });
     updates.onDevtoolsClosed();
+    origins.set(false);
     profiler.drop();
   });
   const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
@@ -399,6 +405,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
     getRecentUpdates: updates.recent,
+    setOriginCapture: origins.set,
     getPendingActivation: (componentId: string) => {
       if (isV1Page()) return { error: 'unsupported' };
       const controller = getControllerByInstanceId(componentId);

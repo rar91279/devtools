@@ -1,5 +1,5 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch } from '../shared/types';
-import type { PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
+import type { PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 import { PREF_EDITOR, readPref } from '../sidebar/preferences';
 import { DEFAULT_EDITOR, fetchText, parseEditorPrefs } from '../shared/editor-link';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
@@ -13,11 +13,13 @@ const OPEN_KEY: typeof OPEN_REQUEST_KEY = '__auDevtoolsOpenRequest';
 const OPEN_EVENT: typeof OPEN_REQUEST_EVENT = 'au-devtools:open-request';
 const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
 const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
+const RECORD_ORIGINS_PREF: typeof PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
 
 // Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
 const PREF_HOOK_CALLS: Array<{ key: string; method: string; args: (on: boolean) => unknown }> = [
   { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => ({ enabled: on }) },
   { key: UPDATE_HIGHLIGHT_PREF, method: 'enableUpdateHighlight', args: (on) => on },
+  { key: RECORD_ORIGINS_PREF, method: 'setOriginCapture', args: (on) => on },
 ];
 
 function readFlag(key: string): boolean {

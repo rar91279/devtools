@@ -1,11 +1,12 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { createMessageLog, siteFromStack, type MessageLogDeps } from '@/hook/message-log';
-import { readMessagingListeners, readMessagingSnapshot, messagingSource, type MessagingDeps } from '@/hook/messaging';
+import { publishMessage, readMessagingListeners, readMessagingSnapshot, messagingSource, type MessagingDeps } from '@/hook/messaging';
 import { getByName, protoOf } from '@/hook/di';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
 import type { AppRecord } from '@/hook/apps';
 import type { Subscriptions } from '@/hook/subscribe-recorder';
+import { createOriginCapture, type OriginCapture } from '@/hook/origins';
 import type { MessageLogSnapshot, MessagingApp, MessagingSnapshot } from '@/shared/types';
 
 const iface = (friendlyName: string) => ({ $isInterface: true, friendlyName });
@@ -60,7 +61,7 @@ function classes(version: 1 | 2 = 2) {
 
 const APP_STACK = 'Error\n    at Ea.subscribe (eval at x (http://localhost:4173/hook.js:1:1), <anonymous>:1:1)\n    at http://localhost:4173/node_modules/.vite/deps/aurelia.js:10:2\n    at AboutPage.attached (http://localhost:4173/src/pages/about-page.ts?t=12:10:23)\n    at http://localhost:4173/src/main.ts:3:1';
 
-function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscriptions) {
+function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscriptions, origins?: OriginCapture) {
   const { Ea } = classes(version);
   const ea = new Ea();
   const c: any = { parent: null };
@@ -85,6 +86,7 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscripti
     now: () => clock++,
     stack: () => stack,
     subscriptions,
+    origins,
     tapPublish: mock((listener) => {
       tap = listener;
       return true;
@@ -92,7 +94,7 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscripti
   };
   const log = createMessageLog(deps);
   log.ensurePatched();
-  const messagingDeps: MessagingDeps = { getByName, unparse: () => '', owners: createBindingOwners({ walk: walkControllers }), getInstanceId: () => 'aui-1', log };
+  const messagingDeps: MessagingDeps = { getByName, unparse: () => '', owners: createBindingOwners({ walk: walkControllers }), getInstanceId: () => 'aui-1', log, origins };
   const entries = () => (log.get() as MessageLogSnapshot).entries;
   return { ea, log, deps, records, messagingDeps, entries };
 }
@@ -285,5 +287,37 @@ describe('siteFromStack with the hook URL', () => {
   it('skips frames of the hook script itself', () => {
     const stack = 'Error\n    at Ea.subscribe (http://localhost:4173/hook.js:1:500)\n    at About.attached (http://localhost:4173/assets/index.js:9:7)';
     expect(siteFromStack(stack, 'http://localhost:4173/hook.js')).toEqual({ url: 'http://localhost:4173/assets/index.js', line: 9, column: 7 });
+  });
+});
+
+describe('publish origins', () => {
+  const PUBLISH_STACK = ['Error', '    at record (<anonymous>:1:1)', '    at Counter.increment (http://localhost:4173/src/components/counter.ts:12:13)'].join('\n');
+
+  it('keeps the publisher stack while on', () => {
+    const origins = createOriginCapture({ stack: () => PUBLISH_STACK });
+    origins.set(true);
+    const { ea, log, entries } = setup(APP_STACK, 2, undefined, origins);
+    log.configure({ recording: true });
+    ea.publish('counter:changed', { value: 1 });
+    expect(entries()[0].stack).toBe('at Counter.increment (http://localhost:4173/src/components/counter.ts:12:13)');
+  });
+
+  it('takes no stack while off', () => {
+    const stack = mock(() => PUBLISH_STACK);
+    const { ea, log, entries } = setup(APP_STACK, 2, undefined, createOriginCapture({ stack }));
+    log.configure({ recording: true });
+    ea.publish('counter:changed', { value: 1 });
+    expect(entries()[0]).not.toHaveProperty('stack');
+    expect(stack).not.toHaveBeenCalled();
+  });
+
+  it('marks the Messaging tab Publish instead of a stack', () => {
+    const origins = createOriginCapture({ stack: () => PUBLISH_STACK });
+    origins.set(true);
+    const { log, entries, records, messagingDeps } = setup(APP_STACK, 2, undefined, origins);
+    log.configure({ recording: true });
+    expect(publishMessage(records, messagingDeps, 0, 'counter:changed', '{"value": 2}')).toEqual({ ok: true });
+    expect(entries()[0]).toMatchObject({ origin: 'messaging-tab' });
+    expect(entries()[0]).not.toHaveProperty('stack');
   });
 });

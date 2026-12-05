@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, spyOn, mock } from 'bun:te
 import { createStoreInspector, timelineBufferSize, type StoreDeps } from '@/hook/store';
 import { createTimeline, timelineClock } from '@/hook/timeline';
 import { createPerformanceTrack } from '@/hook/performance-track';
+import { createOriginCapture, type OriginCapture } from '@/hook/origins';
 import { importFresh } from './helpers';
 import type { StoreActionRecord, StoreSnapshot } from '@/shared/types';
 
@@ -93,6 +94,7 @@ interface Setup {
   bufferSize?: () => number;
   sanitize?: (value: unknown) => unknown;
   defaultClock?: boolean;
+  origins?: OriginCapture;
 }
 
 function setup(options: Setup = {}) {
@@ -116,6 +118,7 @@ function setup(options: Setup = {}) {
     win: w,
     now: options.defaultClock ? undefined : () => (clock += 10),
     track,
+    origins: options.origins,
   };
   const inspector = createStoreInspector(deps);
   const snapshot = (name?: string) => inspector.getStoreSnapshot(name) as StoreSnapshot;
@@ -665,9 +668,14 @@ class V1Store {
   }
   dispatch(action: string | ((state: any, ...params: any[]) => any), ...params: any[]) {
     const reducer = typeof action === 'string' ? [...this.actions].find(([, a]) => a.type === action)![0] : action;
+    this.queueDispatch([{ reducer, params }]);
+  }
+  queueDispatch(actions: { reducer: (state: any, ...params: any[]) => any; params: any[] }[]) {
+    const [{ reducer, params }] = actions;
     let next = reducer(this.value, ...params);
+    const calling = { name: reducer.name, params, pipedActions: [{ name: reducer.name, params }] };
     for (const [fn, placement] of this.middlewares) {
-      if (placement === 'after') next = fn(next, this.value, undefined, { name: reducer.name, params }) || next;
+      if (placement === 'after') next = fn(next, this.value, undefined, calling) || next;
     }
     this.value = next;
   }
@@ -677,7 +685,7 @@ function increment(state: any, by = 1) {
   return { ...state, count: state.count + by };
 }
 
-function setupV1(options: { shim?: boolean } = {}) {
+function setupV1(options: { shim?: boolean; origins?: OriginCapture } = {}) {
   const shim = options.shim === false ? null : fakeShim();
   if (shim) w.__REDUX_DEVTOOLS_EXTENSION__ = shim.shim;
   const store = new V1Store({ count: 0 });
@@ -691,6 +699,7 @@ function setupV1(options: { shim?: boolean } = {}) {
     sanitize: (value) => value,
     pre: shim?.pre ?? null,
     win: w,
+    origins: options.origins,
   });
   return { store, inspector, emit, snapshot: () => inspector.getStoreSnapshot() as StoreSnapshot };
 }
@@ -708,7 +717,7 @@ describe('aurelia-store on Aurelia 1', () => {
     snapshot();
     store.dispatch(increment, 2);
     const snap = snapshot();
-    expect(snap.actions.map((a) => a.action)).toEqual([{ type: '@init' }, { name: 'increment', params: [2] }]);
+    expect(snap.actions.map((a) => a.action)).toEqual([{ type: '@init' }, { name: 'increment', params: [2], pipedActions: [{ name: 'increment', params: [2] }] }]);
     expect(snap.actions[1].state).toEqual({ count: 2 });
     expect(snap.state).toEqual({ count: 2 });
     expect(emit).toHaveBeenCalledWith('store-action', expect.objectContaining({ index: 1, state: { count: 2 } }));
@@ -812,5 +821,76 @@ describe('import a state', () => {
     snapshot();
     expect(inspector.storeImport('default', '{ "count": 9 }')).toEqual({ ok: true });
     expect(store.current()).toEqual({ count: 9 });
+  });
+});
+
+describe('dispatch origins', () => {
+  const APP_STACK = ['Error', '    at hook (<anonymous>:1:1)', '    at StorePanel.addFromCode (http://localhost:4173/src/components/store-panel.ts:9:16)'].join('\n');
+  const capture = (stack = () => APP_STACK) => createOriginCapture({ stack });
+
+  it('keeps the app caller stack on each action while on, without hook frames', () => {
+    const origins = capture();
+    origins.set(true);
+    const { snapshot, store, emit } = setup({ origins });
+    snapshot();
+    store.dispatch({ type: 'increment' });
+    const record = snapshot().actions[1];
+    expect(record.stack).toBe('at StorePanel.addFromCode (http://localhost:4173/src/components/store-panel.ts:9:16)');
+    expect(record.origin).toBeUndefined();
+    expect(emit).toHaveBeenCalledWith('store-action', expect.objectContaining({ index: 1, stack: record.stack }));
+  });
+
+  it('takes no stack while off', () => {
+    const stack = mock(() => APP_STACK);
+    const { snapshot, store } = setup({ origins: capture(stack) });
+    snapshot();
+    store.dispatch({ type: 'increment' });
+    expect(snapshot().actions[1]).not.toHaveProperty('stack');
+    expect(stack).not.toHaveBeenCalled();
+  });
+
+  it('marks the Store tab Dispatch instead of a stack', () => {
+    const origins = capture();
+    origins.set(true);
+    const { inspector, snapshot } = setup({ origins });
+    snapshot();
+    expect(inspector.storeDispatch('default', '{ "type": "increment" }')).toEqual({ ok: true });
+    expect(snapshot().actions[1]).toMatchObject({ origin: 'store-tab' });
+    expect(snapshot().actions[1]).not.toHaveProperty('stack');
+  });
+
+  it('pairs each aurelia-store action with its own dispatch call', () => {
+    const origins = capture();
+    origins.set(true);
+    const { inspector, snapshot, store } = setupV1({ origins });
+    store.registerAction('increment', increment);
+    snapshot();
+    store.dispatch(increment, 1);
+    inspector.storeDispatch('default', '[2]', 'increment');
+    const [, app, own] = snapshot().actions;
+    expect(app.stack).toContain('store-panel.ts');
+    expect(own).toMatchObject({ origin: 'store-tab' });
+    expect(own).not.toHaveProperty('stack');
+  });
+
+  it('stays within 0.05 ms per dispatch while on', () => {
+    const origins = createOriginCapture({});
+    origins.set(true);
+    const store = new Store({ n: 0 }, (state) => ({ n: state.n + 1 }));
+    const { snapshot } = setup({ stores: { default: store }, origins });
+    snapshot();
+    const tick = () => {
+      for (let i = 0; i < 1000; i++) store.dispatch({ type: 'tick' });
+    };
+    origins.set(false);
+    let started = performance.now();
+    tick();
+    const off = performance.now() - started;
+    origins.set(true);
+    started = performance.now();
+    tick();
+    const on = performance.now() - started;
+    console.info(`origins: 1000 dispatches in ${off.toFixed(1)} ms off, ${on.toFixed(1)} ms on`);
+    expect((on - off) / 1000).toBeLessThan(0.05);
   });
 });

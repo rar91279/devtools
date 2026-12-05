@@ -5,6 +5,7 @@ import type { AppRecord } from './apps';
 import { methodOwner } from './patch';
 import { recordSubscriptions, type Subscriptions } from './subscribe-recorder';
 import type { PublishTap } from './timeline';
+import type { OriginCapture } from './origins';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 
 export interface MessageLogDeps {
@@ -17,6 +18,7 @@ export interface MessageLogDeps {
   stack?: () => string | undefined;
   /** Subscriptions the pre-hook recorded from page start, shared so startup subscribeOnce callbacks can be opened. */
   subscriptions?: Subscriptions;
+  origins?: OriginCapture;
   capacity?: number;
 }
 
@@ -124,6 +126,7 @@ export function createMessageLog(deps: MessageLogDeps) {
         const { sourceless: _, ...row } = describe(fn);
         return row;
       }),
+      ...deps.origins?.take(),
     };
     entries.push(entry);
     payloads.set(entry.seq, payload);

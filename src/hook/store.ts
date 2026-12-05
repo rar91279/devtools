@@ -4,6 +4,7 @@ import { storeLabel, type PerformanceTrack } from './performance-track';
 import { timelineClock, type Timeline } from './timeline';
 import { v1Instance } from './v1';
 import { diffStates } from '../shared/state-diff';
+import type { OriginCapture, OriginFields } from './origins';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
@@ -18,6 +19,7 @@ export interface StoreDeps {
   win?: any;
   now?: () => number;
   track?: PerformanceTrack;
+  origins?: OriginCapture;
 }
 
 export interface StoreInspector {
@@ -93,6 +95,8 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   const entries = new Map<string, Entry>();
   const attached = new WeakSet<object>();
   const now = deps.now ?? timelineClock;
+  // Keyed by the action object (@aurelia/state) or the params array aurelia-store hands its middlewares as pipedActions[0].params
+  const originOf = new WeakMap<object, OriginFields>();
 
   const copy = (value: unknown): { json: string; value: unknown } => {
     try {
@@ -136,10 +140,10 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     return record?.listeners.length ? record : null;
   }
 
-  function push(entry: Entry, action: unknown, state: unknown): Kept {
+  function push(entry: Entry, action: unknown, state: unknown, origin?: OriginFields): Kept {
     const { json, value } = copy(state);
     const from = entry.records.find((r) => r.index === entry.current);
-    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, state: value, json };
+    const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, state: value, json, ...origin };
     if (from) Object.assign(record, { prev: from.index, changes: from.json === json ? 0 : diffStates(from.state, value).total });
     entry.records.push(record);
     entry.current = record.index;
@@ -160,9 +164,11 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       push(entry, { type: '@attached' }, stateOf(store));
     }
     if (deps.track) trackDispatch(name, store, deps.track);
+    if (deps.origins) tapOrigins(store, deps.origins);
     const record = (state: unknown, action: unknown) => {
       try {
-        const { json, ...kept } = push(entry, action, state);
+        const key = originKey(store, action);
+        const { json, ...kept } = push(entry, action, state, key && originOf.get(key));
         deps.emit('store-action', json.length > PUSH_LIMIT ? omitState(kept) : kept);
       } catch {
         // never break the app's dispatch
@@ -170,6 +176,28 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       return undefined;
     };
     store.registerMiddleware(isV1(store) ? (state: unknown, _original: unknown, _settings: unknown, action: unknown) => record(state, action) : record, 'after');
+  }
+
+  const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
+  const originKey = (store: Store, action: any): object | undefined => {
+    const key = isV1(store) ? action?.pipedActions?.[0]?.params : action;
+    return isObject(key) ? key : undefined;
+  };
+
+  // Runs inside the caller; aurelia-store queues actions, so its stack is taken in queueDispatch, which dispatch and pipe both call
+  function tapOrigins(store: Store, origins: OriginCapture): void {
+    const v1 = isV1(store);
+    const method = v1 ? 'queueDispatch' : 'dispatch';
+    const orig = store[method];
+    if (typeof orig !== 'function') return;
+    store[method] = function (this: unknown, first: any) {
+      const key = v1 ? first?.[0]?.params : first;
+      if (isObject(key)) {
+        const origin = origins.take();
+        if (origin) originOf.set(key, origin);
+      }
+      return orig.apply(this, arguments as any);
+    };
   }
 
   // The instance's own dispatch: @aurelia/state stays untouched and mangled builds keep the public name
@@ -282,13 +310,15 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       try {
         const store = discover().find(([n]) => n === name)?.[1];
         if (!store) return unknownStore(name);
+        const own = <T>(call: () => T): T => (deps.origins ? deps.origins.runAs('store-tab', call) : call());
         let result: any;
         if (isV1(store)) {
           if (!Array.isArray(parsed)) return { error: 'Arguments must be a JSON array' };
           if (!actionNamesOf(store).includes(String(action))) return { error: `Unknown action "${action}"` };
-          result = store.dispatch(action, ...parsed);
+          const args = parsed;
+          result = own(() => store.dispatch(action, ...args));
         } else {
-          result = store.dispatch(parsed);
+          result = own(() => store.dispatch(parsed));
         }
         // the store already logs a failed async action; the panel call must not add an unhandled rejection
         if (typeof result?.catch === 'function') result.catch(() => undefined);
