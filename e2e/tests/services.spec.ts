@@ -199,6 +199,8 @@ test.describe('Services tab', () => {
     await panel.keyboard.type(names.AuthService);
     // Minified two-letter class names can also match other rows, so only the AuthService row is asserted
     await expect(option(panel, names.AuthService)).toHaveCount(1);
+    // Enter opens the list's tab stop, its first row, so wait until the debounced filter put AuthService first
+    await expect(servicesTab(panel).getByRole('option').first()).toHaveAttribute('aria-label', new RegExp(`^${names.AuthService}[ ,]`));
     await option(panel, names.AuthService).focus();
     await panel.keyboard.press('Enter');
     await expect(servicesTab(panel).getByRole('region', { name: 'State', exact: true })).toBeVisible();

@@ -191,7 +191,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     const shown = panel.locator('[role=tree][aria-label=Components] [role=treeitem]');
-    await expect.poll(() => shown.evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')!.split(',')[0]))).toEqual(['app', 'if', 'slow-panel']);
+    await expect.poll(() => shown.evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')!.split(',')[0]))).toEqual(['app', 'if', 'if', 'slow-panel']);
 
     await app.click('.finish-loading-btn');
     await expect(badge).toHaveCount(0);

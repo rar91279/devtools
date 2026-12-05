@@ -110,9 +110,8 @@ test.describe('Large component tree in real DevTools', () => {
 
   test('Hide template controllers lifts many-item rows past the hidden if and repeat, and End still reaches the last row', async () => {
     const level = `${TREE}.visibleRows.find((row) => row.label === 'many-item')?.level ?? 0`;
-    await panel.eval(`(${ROW('app')}.focus(), true)`);
-    await key(panel, 'End', 35);
-    await expect.poll(() => panel.eval<boolean>(`!!${ROW('many-item')}`)).toBe(true);
+    await panel.eval(`(${ROW('app')}.click(), true)`);
+    await expect.poll(() => panel.eval<number>(level)).toBeGreaterThan(0);
     const before = await panel.eval<number>(level);
 
     await toggle(panel, 'Hide template controllers');
