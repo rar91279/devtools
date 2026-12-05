@@ -482,3 +482,61 @@ export interface StackFrame { fn: string | null; site: SourceSite | null; raw: s
 | The seeded `devtools.file_system_paths` preference changes format | Own e2e spec that fails loudly; product code uses public APIs only |
 | The extension fetch of `com.chrome.devtools.json` is blocked | `workspace-editor-root` spike 1.1; hook-side fetch fallback |
 | The extension cannot tell whether the workspace folder is connected | The Settings hint is shown whenever a root is detected; the user connects once in Sources > Workspace |
+
+## 14. Round 8 decisions (2026-12-05)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the four changes of roadmap "Next: round 8"; each change's `design.md` under `openspec/changes/<id>/` holds the detail. Principles §1 hold unchanged. **No new manifest permission, no new extension dependency, no `chrome.debugger`.**
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R8-1 | `devtools-link-handler` | The **devtools page** (only) registers one `chrome.devtools.panels.setOpenResourceHandler(handler)` per DevTools window, without the undocumented `urlScheme` argument. The handler takes `(resource, lineNumber?, columnNumber?)`, 1-based, missing = 1. Resolution in pure `src/devtools/link-handler.ts`: editor not set up -> Sources; page script with a map -> mapped original; compiled `.js/.mjs/.cjs` without a map -> Sources; same-origin or `webpack://` URL -> its project path; outside the root or anything else -> Sources (`openResource`, status read). Root = saved, else detected (`com.chrome.devtools.json`, read by the devtools page itself, once per origin and page load). Custom-scheme editor URLs: `window.open` from the devtools page, or, if a spike shows Chrome blocks it without a gesture, the background's `chrome.tabs.update(inspectedTabId, { url })` (no `tabs` permission needed for that call). | The frontend keeps one registration per extension origin per DevTools window, bound to the frame that registered last; the devtools page lives as long as the window, the panel and pane do not. The user's choice ("Link handling") is the opt-in, so the extension needs no switch and no permission. Fallbacks go through `onOpenResource` -> `Revealer`, never the Linkifier, so they cannot loop. |
+| R8-2 | `inspector-links` | `ContainerInfo.ownerId` from the controller parent chain; new hook lookups `getSlotNode(componentKey, slotIndex)` and `getServiceSource(containerId, name)`, both used through `inspect()` (Elements / Sources) and `sourceTextVia` (editor). Shell routes "Show in Router" (`showRoute` -> `routerTab.showComponentRoute`). | Same id-only eval and `inspect()` paths as Reveal and Open in Sources; public Controller API and the `Resolver._state` rule only. |
+| R8-3 | `timeline-store-links` | The hook keeps `Map<rowId, WeakRef<Element>>` for DOM event rows, pruned with the ring buffer and on clear; `getTimelineTarget(rowId)`. Store records use the Timeline clock (`performance.timeOrigin + performance.now()`). Shell routes `showNavigation({ id?, path? })` and `showTimelineAt(t)` (nearest row within 1 s). | `WeakRef` never keeps removed nodes alive and the map is bounded by the buffer; one clock makes the Store-to-Timeline link a plain comparison. |
+| R8-4 | `toolbar-consistency` | One toolbar order (scope, primary, Clear, filter + regex or tree search, chips, spacer, count, Refresh) and a shared `<refresh-button things>` element ("Refresh <things>", "Reload <things> from the page"). Builds after round 7 `plain-words`. | One element stops the icon and wording from drifting again; the order is checked by DOM-order unit tests. |
+
+### 14.1 Contract additions (`src/shared/types.ts`)
+
+```ts
+// --- inspector-links
+// ContainerInfo gains: ownerId?: string
+// debug-host-local EditorTarget gains: { kind: 'service'; containerId: string; name: string }
+```
+
+`devtools-link-handler` (local `LinkOutcome` type in `link-handler.ts` only), `timeline-store-links` and `toolbar-consistency` add no contract types.
+
+### 14.2 Hook methods (additions to §4.1)
+
+| Feature | Methods |
+|---|---|
+| devtools-link-handler | none |
+| inspector-links | `getSlotNode(componentKey, slotIndex): Node \| HookCallError`, `getServiceSource(containerId, name): Function \| HookCallError`; `extractContainerHierarchy` adds `ownerId` |
+| timeline-store-links | `getTimelineTarget(rowId): Element \| HookCallError` |
+| toolbar-consistency | none |
+
+### 14.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| DevTools link to the editor | first click per script ≤ 1.5 s (map load), cached ≤ 100 ms; nothing runs before a click |
+| `build/devtools.js` | grows by at most 10 KB minified (`SourceLocator`, `editor-link`) |
+| Timeline target references | one `Map.set` per DOM event row, at most buffer-size entries |
+| Owner ids | one parent walk per DI snapshot, no extra eval |
+
+### 14.4 Drift checklist additions (§10)
+
+- [ ] `setOpenResourceHandler` is called only in `src/devtools/devtools.ts`, once, without `urlScheme`.
+- [ ] The open-resource handler never logs to the page and falls back to `openResource` (status read) for every link it cannot open in the editor.
+- [ ] Every new hook lookup that returns a DOM node or function is used only through `inspect()` or `sourceTextVia`, never serialised.
+- [ ] Timeline `WeakRef` entries are deleted with their rows.
+- [ ] Every reloading tab uses `<refresh-button>`; toolbar DOM order matches `toolbar-consistency` design D1.
+
+### 14.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| The undocumented `columnNumber` changes or goes away | Treated as optional (default 1); unit test with `undefined` |
+| Chrome blocks custom-scheme editor URLs opened from the devtools page without a gesture | `devtools-link-handler` spike 1.1; background `tabs.update` path, no new permission |
+| Workspace-bound `file:` locations are not forwarded to extensions without file access | Spike 1.2; documented limit; no "Allow access to file URLs" request |
+| Users forget clicks now open the editor | Settings hint and user guide name the setting and "Auto" |
+| An old registration survives an extension update until DevTools is reopened | User guide note |
+| Round 8 item 4 collides with round 7 `plain-words` in the same templates | Build order: `toolbar-consistency` starts after `plain-words` is merged |

@@ -497,6 +497,7 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
    Opt-in in DevTools Settings > Extensions > Link handling; Console stack traces and
    Network initiators then open in the configured editor. No permission. S, after round 7
    items 1 and 2. Check first whether the handler receives a column.
+   Planned for round 8 (2026-12-05) as item 1 `devtools-link-handler`; it does (1-based, undocumented).
 2. **Pick one of several matching files** [3]. "Several files are named user-card. Pick
    one:" with one button per file instead of a list in the message. Needs a small shared
    chooser that works in every tab. S-M.
@@ -507,6 +508,8 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
    Elements"), the Timeline DOM event target to Elements (needs the hook to keep a weak
    element reference per row), Timeline navigation rows to the Router, the Services class
    to Sources and the editor, Store actions to the Timeline moment. M.
+   Planned for round 8 (2026-12-05), split in two: item 2 `inspector-links` (owners, Route,
+   Slots, Services class) and item 3 `timeline-store-links` (event target, navigation rows, Store).
 5. **Header text labels and menu tidy-up** [7]. Text labels "Elements", "Sources", "Editor"
    beside the inspector header icons when the panel is wide (container query); Copy as JSON
    moves into the `⋯` menu. S.
@@ -514,6 +517,7 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
    Clear, filter + regex, chips, spacer, count, Refresh), the same Refresh icon and title
    "Reload <things> from the page", Router and Store get Refresh, Services detail section
    headers become collapsible buttons. M, then a screenshot pass.
+   Planned for round 8 (2026-12-05): item 4 `toolbar-consistency`, after round 7 `plain-words`.
 7. **Evaluate: Log result to console** [12]. Button "Log result to console" and the hint
    "For a full object viewer, use the Console: $au0 is this component.". S.
 8. **Aurelia pane in Sources** [13]. `chrome.devtools.panels.sources.createSidebarPane`
