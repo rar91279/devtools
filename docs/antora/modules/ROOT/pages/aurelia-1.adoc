@@ -51,6 +51,9 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Not available.
 The inspector's Recent updates section points to the Timeline instead.
 
+|Pending activations
+|Not available: *Pending only* is disabled with "Pending activations need Aurelia 2." and no pending badges appear.
+
 |Profiler
 |Marked "needs Aurelia 2" in the tab bar; the tab says "The Profiler needs Aurelia 2" and offers *Open Timeline*.
 

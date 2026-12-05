@@ -171,6 +171,30 @@ keyboard, search and levels follow the shown rows. When the selected component
 is hidden, the tree says "The selected component is hidden by a tree setting."
 and the inspector still shows it. The Elements-pane search is not affected.
 
+#### Pending activations
+
+When a page hangs on "loading", the tree shows which component is still
+waiting. While the panel or the Elements pane is open, an Aurelia 2 custom
+element whose activation (an `async binding()`, `attaching()` or `loading()`)
+has not finished after half a second gets a `pending 2.3 s` badge that counts
+up every second. Its tooltip reads "Activation has not finished for 2.3 s. A
+lifecycle hook (binding, attaching, loading …) is still waiting." A component
+that started activating before DevTools was opened shows `pending` without a
+time. The badge goes away as soon as the activation finishes, without a tree
+reload. Ancestors that wait for the same child are pending too.
+
+- **Pending only** in the tree toolbar shows only pending components and their
+  ancestors. With nothing pending it says "No pending activations. Every
+  component has finished activating.". On Aurelia 1 it is disabled: "Pending
+  activations need Aurelia 2."
+- A `promise` row (`promise.bind`) shows which branch is rendered: `pending`,
+  `resolved` or `rejected`.
+- The inspector of a pending component says "Activation pending for 2.3 s."
+  and, when a child it waits for is pending too, "Waiting for slow-panel." with
+  the deepest pending child as a link (in the Elements pane it opens the
+  Aurelia panel there). When the selected component finishes, screen readers
+  hear "slow-panel finished activating after 2.3 s".
+
 A tree with more than 300 visible rows renders only the rows in view, so large
 apps stay fast; scrolling, the keyboard, Find component and the picker still
 reach every row.
@@ -1256,6 +1280,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Timeline | Event bus, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. Events and Lifecycle are disabled, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. The inspector's Recent updates section points to the Timeline instead. |
+| Pending activations | Not available: **Pending only** is disabled with "Pending activations need Aurelia 2." and no pending badges appear. |
 | Profiler | Marked "needs Aurelia 2" in the tab bar; the tab says "The Profiler needs Aurelia 2" and offers **Open Timeline**. |
 | Plugins | The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
