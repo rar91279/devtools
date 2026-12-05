@@ -298,6 +298,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`([...document.querySelectorAll('#panel-store [role=option]')].at(-1).click(), true)`);
     await panel.eval(`(document.querySelector('#panel-store .store-jump').click(), true)`);
     await expect(app.locator('.store-state')).toHaveText('0 todos, filter all');
+    await panel.eval(`(document.querySelector('#panel-store button[aria-label="Refresh store state"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent`)).toContain('2 actions');
+    expect(await storeLabels()).toEqual(['addTodo', 'addTodo', '@init']);
+    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-store .notice-error')`)).toBe(false);
 
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     const flash = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Flash components on update'))`;

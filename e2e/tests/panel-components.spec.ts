@@ -82,7 +82,7 @@ test.describe('Panel Components tab', () => {
     await row(page, 'aui-u2').click();
     await expect(row(page, 'aui-u2')).toHaveAttribute('aria-selected', 'true');
     await setTree(page, fixtureApps({ users: 3 }), false);
-    await page.getByRole('button', { name: 'Refresh component tree' }).click();
+    await page.getByRole('button', { name: 'Refresh components' }).click();
     await expect(row(page, 'aui-u3')).toBeVisible();
     await expect(row(page, 'aui-u2')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('inspector-view .component-name')).toHaveText('aui-u2');
@@ -331,7 +331,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
         return { error: 'TypeError: x is undefined\n    at walk' };
       };
     });
-    await page.getByRole('button', { name: 'Refresh component tree' }).click();
+    await page.getByRole('button', { name: 'Refresh components' }).click();
     const alert = page.locator('components-tab [role=alert]');
     await expect(alert).toContainText("Couldn't read the component tree.");
     await expect(alert).toContainText('TypeError: x is undefined');

@@ -152,7 +152,7 @@ store-tab {
 }
 
 @container (max-width: 479.98px) {
-  .store-toolbar > .filter-field { flex-basis: 100%; }
+  .store-toolbar.toolbar-wrap > .filter-field { flex-basis: 100%; }
 }
 
 @container (max-width: 400px) {

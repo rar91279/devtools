@@ -38,7 +38,7 @@ test.describe('Plugins tab', () => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
     await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*i18n\s*built-in\s*$/, /^\s*Dialogs\s*built-in\s*$/]);
-    await expect(pluginsTab(panel).getByRole('button', { name: 'Refresh' })).toHaveAttribute('title', 'Ask the plugin for fresh data');
+    await expect(pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Reload plugin data from the page');
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('2');
     await pluginsTab(panel).getByRole('button', { name: 'Add item' }).click();
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('3');
@@ -54,7 +54,7 @@ test.describe('Plugins tab', () => {
     await pluginsTab(panel).getByRole('button', { name: 'Change locale' }).click();
     await expect(app.locator('.forms-title')).toHaveText('Formulare');
     await expect(async () => {
-      await pluginsTab(panel).getByRole('button', { name: 'Refresh' }).click();
+      await pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' }).click();
       await expect(rowValue(pluginsTab(panel), 'Current locale')).toHaveText('"de"', { timeout: 500 });
     }).toPass();
     await app.close();
@@ -67,7 +67,7 @@ test.describe('Plugins tab', () => {
     await expect(pluginsTab(panel).locator('.property-name')).toHaveText('No open dialogs');
     await clickInPage(app, '.open-dialog');
     await expect(app.locator('.fixture-dialog')).toBeVisible();
-    await pluginsTab(panel).getByRole('button', { name: 'Refresh' }).click();
+    await pluginsTab(panel).getByRole('button', { name: 'Refresh plugin data' }).click();
     const table = pluginsTab(panel).locator('table.plugin-table');
     await expect(table.locator('th')).toHaveText(['Component', 'Modal', 'Lock', 'Order']);
     await expect(table.locator('tbody tr td').first()).toHaveText('"fixture-dialog"');

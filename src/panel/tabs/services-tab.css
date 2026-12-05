@@ -144,7 +144,7 @@ services-tab {
 }
 
 @container (max-width: 479.98px) {
-  .services-toolbar > .filter-field { flex-basis: 100%; }
+  .services-toolbar.toolbar-wrap > .filter-field { flex-basis: 100%; }
 }
 
 @container (max-width: 399px) {
