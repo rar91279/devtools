@@ -23,6 +23,7 @@ An interface created without a name (such as Aurelia's own `IModuleLoader`) is n
 * *Filter* filters services by name (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]).
 kbd:[Ctrl+F] (kbd:[Cmd+F]) focuses the filter.
 * The chips are remembered.
+* The filter, the chips and *Refresh services* share one toolbar row; below 480px the filter takes a line of its own.
 
 == State
 
@@ -31,6 +32,8 @@ The tab re-reads the selected container every 2 seconds while it is visible.
 * Select an instantiated singleton or an instance to see its *State*.
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
 * A singleton nobody used yet says it is not instantiated yet: the tool never resolves or creates a service.
+* The *Registration* and *State* sections collapse from their headers (click, kbd:[Enter] or kbd:[Space]).
+Both start expanded and stay as you left them when you select another service, until the panel is closed.
 * *Show in Services* (kbd:[Alt+S], the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest container.
 * *Show in Services* on an injected dependency in the Components inspector selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
 

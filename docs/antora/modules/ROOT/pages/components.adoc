@@ -16,7 +16,7 @@ A red `!2` after a name means the component has two recorded errors (see xref:ti
 
 The tree updates by itself when components are added or removed.
 The count next to the search box shows the number of components.
-The refresh button re-reads the tree by hand.
+*Refresh components* re-reads the tree by hand.
 
 Search:: Type in *Find component* (kbd:[Ctrl+F] or kbd:[Cmd+F] focuses it).
 Matching rows are marked, their ancestors stay visible, other rows are hidden, and the count shows "current of matches", for example `2 of 5`.

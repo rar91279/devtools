@@ -25,6 +25,8 @@ It filters the tree by path, component name and the row markers.
 While it has text it shows the number of matches and the *Previous match* / *Next match* buttons.
 kbd:[Enter] and kbd:[Shift+Enter], or the buttons, select the next or previous match and wrap at the ends; the count then shows `current / total`.
 kbd:[Esc] clears the search, a second kbd:[Esc] moves focus to the tree.
+Refresh routes:: The last button of the Routes / History row re-reads the route tree and the current route and says "Routes reloaded".
+History keeps its rows.
 Show full paths:: The checkbox under the search shows each route as its full configured path (`users/:id/posts`) instead of its own segment.
 The setting is remembered.
 

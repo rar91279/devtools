@@ -86,6 +86,15 @@ The panel header holds the tab list, the detected version (for example
 `Aurelia 2`), and the **Panel actions** toolbar: the picker, the hover
 highlight toggle and the settings gear.
 
+Every tab toolbar uses the same order, leaving out what a tab does not have:
+the view or store picker, the main actions (Record, Pause, Dispatch…, Reset),
+Clear, the filter or search, chips and view options, the count, and last
+**Refresh**. Refresh is the same circular-arrow button in every tab that reads
+data from the page (Components, Services, Messaging subscribers, Router, Store
+and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
+says "Reload routes from the page". A toolbar that does not fit wraps onto a
+second line instead of scrolling.
+
 The panel remembers the last tab you used. Alt+[ and Alt+] switch to the
 previous and next tab from anywhere in the panel except text fields. They are
 matched by the physical key, so on a German keyboard they are Alt+Ü and Alt++.
@@ -128,7 +137,7 @@ component has two recorded errors (see [Errors](#errors)); it shows even when
 the Timeline is not recording.
 
 The tree updates by itself when components are added or removed. The count
-next to the search box shows the number of components. The refresh button
+next to the search box shows the number of components. **Refresh components**
 re-reads the tree by hand.
 
 - **Search**: type in **Find component** (Ctrl/Cmd+F focuses it). Matching
@@ -608,6 +617,9 @@ state (Aurelia 1).
   select the next or previous match and wrap at the ends; the count then shows
   `current / total`. Escape clears the search, a second Escape moves focus to
   the tree.
+- **Refresh routes** (the last button of the Routes / History row) re-reads
+  the route tree and the current route and says "Routes reloaded". History
+  keeps its rows.
 - **Show full paths** (checkbox under the search) shows each route as its full configured path
   (`users/:id/posts`) instead of its own segment. The setting is remembered.
 - The detail shows the **Route** (path, final path, component, title),
@@ -675,12 +687,17 @@ and 2).
 - The **App**, **Framework** and **Resources** chips filter by origin (only App
   is on at first), and **Filter** filters services by name (`.*` for a
   regular expression, as in the Timeline). Ctrl/Cmd+F focuses
-  the filter. The chips are remembered.
+  the filter. The chips are remembered. The filter, the chips and **Refresh
+  services** share one toolbar row; below 480px the filter takes a line of its
+  own.
 - A singleton shows ○ until something resolves it and ● afterwards. The tab
   re-reads the selected container every 2 seconds while it is visible.
 - Select an instantiated singleton or an instance to see its **State**. Values
   can be edited like in the inspector. A singleton nobody used yet says it is
   not instantiated yet: the tool never resolves or creates a service.
+- The **Registration** and **State** sections collapse from their headers
+  (click, Enter or Space). Both start expanded and stay as you left them when
+  you select another service, until the panel is closed.
 - **Show in Services** (Alt+S, the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest
   container.
 
@@ -722,6 +739,10 @@ store (Aurelia 1).
   dispatch again." The button is disabled on `@init`, which has no moment to
   show.
 - **Clear action log** (Ctrl/Cmd+L; Ctrl/Cmd+K still works in this release) only clears the tab.
+- **Refresh store state** (the last toolbar button) re-reads the store and
+  says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
+  The picker, the actions, the filter and Refresh share one toolbar row; below
+  480px the filter takes a line of its own.
 - **Filter actions** shows only the rows whose label matches (`.*` for a
   regular expression, as in the Timeline). **Hide matching** hides those rows
   instead. The filter changes what is shown, not what is recorded; the first
@@ -853,7 +874,7 @@ Aurelia plugins and the app itself can add their own state to the
 inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab is always the last
 one. Plugin
 functions run only when you look: when the Plugins tab is shown, when you
-press **Refresh** ("Ask the plugin for fresh data"), when you expand a
+press **Refresh plugin data** (the Refresh button), when you expand a
 plugin section and after an action.
 
 - The **Plugins** tab lists the panels in the "Plugin panels" list (built-in

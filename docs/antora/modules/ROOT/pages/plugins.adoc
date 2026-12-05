@@ -3,7 +3,7 @@
 
 Aurelia plugins and the app itself can add their own state to the inspector and to a *Plugins* tab, on Aurelia 1 and 2.
 The tab is always the last one.
-Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh*, when you expand a plugin section and after an action.
+Plugin functions run only when you look: when the Plugins tab is shown, on *Refresh plugin data*, when you expand a plugin section and after an action.
 
 .The i18n panel on a page that registers @aurelia/i18n
 image::plugins.png[Plugins tab with the plugin panel list and the i18n panel showing the current locale and Change locale]
@@ -12,7 +12,7 @@ image::plugins.png[Plugins tab with the plugin panel list and the i18n panel sho
 
 * The "Plugin panels" list shows the panels; built-in ones say `built-in`.
 * The selected panel shows its rows, tables and actions.
-*Refresh* ("Ask the plugin for fresh data") asks the plugin again.
+*Refresh plugin data* (the Refresh button, "Reload plugin data from the page") asks the plugin again.
 * A plugin that fails shows "Cart failed: <message>" with *Retry*.
 A call over 50 ms shows "Took <n> ms", and content over the limits ends with "Some content was left out (limit reached)."
 * On a page without plugin panels the tab says "No plugin panels on this page", explains what they are, shows a short register example and links to the Plugin API documentation.
