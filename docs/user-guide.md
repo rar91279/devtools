@@ -475,6 +475,18 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   component in the Components tab. Hovering a row highlights its component.
 - An Event bus row's Event section has a **Show listeners** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
+- A DOM event row's Event section has **Reveal in Elements**, which selects
+  the element the event was recorded on (for example `button.increment`) in
+  the Elements panel. If the element has left the page since, it says "This
+  element is no longer on the page." DOM event rows are Aurelia 2 only.
+- A Navigation row's Event section has **Show in Router**, which opens the
+  Router tab with the same navigation marked in History. When History no
+  longer has it (or the row has no navigation id, as on Aurelia 1), the Router
+  selects the route the row's path matches, else the current route, and says
+  so.
+- The Store tab's **Show in Timeline** opens this tab at the row nearest to an
+  action's time (within one second), turning on its layer and clearing the
+  filter if they hide it.
 - Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
   [Settings](#settings)). When older rows are dropped, a banner says how many,
   with a **Change buffer size** button.
@@ -619,7 +631,10 @@ state (Aurelia 1).
   duration, `error` rows the message. When a redirect route moved an in-app
   navigation (Aurelia 1 and 2), its `end` row shows where it ended and adds
   "redirected from /old-users" after the duration. The clear button empties
-  the list. A
+  the list. A Timeline navigation row's **Show in Router** opens History with
+  the same navigation marked and focused; if History no longer has it, Routes
+  selects the route its path matches, or the current route with "This
+  navigation is no longer in the Router history. Showing the current route." A
   full page load (a reload or a typed URL) adds a `page load` row with the
   path the app settled on; if a redirect route moved it, the row says
   "redirected from /old-users". The router finishes this first navigation
@@ -700,6 +715,12 @@ store (Aurelia 1).
 - **Jump to state** (button, Enter or double-click on a row) sets the page to
   that row's state. **Reset** (Shift+R) restores the initial state. Rows after
   the current one stay, so you can jump forward again.
+- **Show in Timeline** opens the Timeline tab at the row nearest to the
+  selected action's time, usually the click that dispatched it. The Timeline
+  must have been recording: with no row within one second it says "The
+  Timeline has no events from this moment. Record in the Timeline, then
+  dispatch again." The button is disabled on `@init`, which has no moment to
+  show.
 - **Clear action log** (Ctrl/Cmd+L; Ctrl/Cmd+K still works in this release) only clears the tab.
 - **Filter actions** shows only the rows whose label matches (`.*` for a
   regular expression, as in the Timeline). **Hide matching** hides those rows

@@ -46,6 +46,7 @@ The tab never loads a lazy route to read it.
 * *Select in Components* (kbd:[Alt+C]) selects the route's component in the xref:components.adoc[Components tab].
 It is disabled for routes that are not active.
 
+[#history]
 == History
 
 .History after a page load and two navigations
@@ -55,6 +56,9 @@ image::router-history.png[History rows: page load, then start and end rows for o
 `end` rows show the duration, `error` rows the message.
 When a redirect route moved an in-app navigation (Aurelia 1 and 2), its `end` row shows where it ended and adds "redirected from /old-users" after the duration.
 The clear button empties the list.
+
+A Timeline navigation row's *Show in Router* opens History with the same navigation marked and focused.
+If History no longer has it, the Routes view selects the route its path matches, or the current route with "This navigation is no longer in the Router history. Showing the current route."
 
 A full page load (a reload or a typed URL) adds a `page load` row with the path the app settled on.
 If a redirect route moved it, the row says "redirected from /old-users".

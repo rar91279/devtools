@@ -15,6 +15,9 @@ The row marked `*` is the page's current state.
 Each row shows how many state paths its action changed ("3 changes").
 The list stops after 200 paths ("and 34 more").
 * *Jump to state* (button, kbd:[Enter] or double-click on a row) sets the page to that row's state.
+* *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row nearest to the selected action's time, usually the click that dispatched it.
+The Timeline must have been recording: with no row within one second it says "The Timeline has no events from this moment. Record in the Timeline, then dispatch again."
+The button is disabled on `@init`, which has no moment to show.
 * *Reset* (kbd:[Shift+R]) restores the initial state.
 Rows after the current one stay, so you can jump forward again.
 * *Clear action log* (kbd:[Ctrl+L] or kbd:[Cmd+L]; kbd:[Ctrl+K] still works in this release) only clears the tab.

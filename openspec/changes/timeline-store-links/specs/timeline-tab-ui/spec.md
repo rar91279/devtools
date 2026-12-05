@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Reveal the event target in Elements
-In the detail of an `events` row with a target, the target line SHALL have an icon button with `aria-label` "Reveal <target> in Elements" and title "Reveal in Elements". It SHALL select the recorded target element in the Elements panel. When the element is gone it SHALL announce "This element is no longer on the page.". Rows without a target SHALL have no button.
+In the detail of an `events` row with a target, the Event section SHALL have a button "Reveal in Elements" with `aria-label` "Reveal <target> in Elements". It SHALL select the recorded target element in the Elements panel. When the element is gone it SHALL announce "This element is no longer on the page.". Rows without a target SHALL have no button.
 
 #### Scenario: Click target revealed [e2e]
 - **WHEN** the user records a click on a fixture button, selects that row and activates its Reveal button
@@ -12,11 +12,15 @@ In the detail of an `events` row with a target, the target line SHALL have an ic
 - **THEN** "This element is no longer on the page." is announced
 
 ### Requirement: Show a navigation row in the Router
-The detail of a `navigation` row SHALL have a button "Show in Router". It SHALL open the Router tab with the same navigation selected in History when the row has a navigation id that History lists, else the route matching the row's path in Routes.
+The detail of a `navigation` row SHALL have a button "Show in Router". It SHALL open the Router tab with the same navigation selected in History when the row has a navigation id that History lists, else the route matching the row's path in Routes. The path comes from `detail.instructions`, else from `detail.to` (an Aurelia 1 URL, whose hash route counts when it starts with `#/`), without query, hash and leading slashes.
 
 #### Scenario: Navigation selected in History [e2e]
 - **WHEN** the user records a fixture navigation, selects its navigation row and activates "Show in Router"
-- **THEN** the Router tab is active and the selected History item has the row's navigation id
+- **THEN** the Router tab is active and the History item marked current has the row's navigation id
+
+#### Scenario: Aurelia 1 navigation opens its route [e2e]
+- **WHEN** the user records a navigation in the Aurelia 1 fixture, selects its `pushState` row and activates "Show in Router"
+- **THEN** the Router tab is active with the `about` route selected
 
 #### Scenario: Aurelia 1 history row [unit]
 - **WHEN** an Aurelia 1 row with `detail.to` `http://localhost:4175/#/users` is shown in the Router
