@@ -815,7 +815,7 @@ store (Aurelia 1).
   in Settings; while that is off the section says so and offers **Open
   Settings**. Actions from the tab's own **Dispatch…** read "Dispatched from
   the Store tab."
-- **Clear action log** (Ctrl/Cmd+L; Ctrl/Cmd+K still works in this release) only clears the tab.
+- **Clear action log** (Ctrl/Cmd+L) only clears the tab.
 - **Refresh store state** (the last toolbar button) re-reads the store and
   says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
   The picker, the actions, the filter and Refresh share one toolbar row; below
@@ -1311,7 +1311,6 @@ handling."
 | Shift+Enter | Navigate field | Test the path without navigating |
 | Enter | Store log | Jump to state |
 | Shift+R | Store | Reset |
-| Ctrl+K / Cmd+K | Store | Clear action log (old key, kept for this release; use Ctrl+L) |
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
 The Settings page lists the same table: press ? or open Settings with the gear.

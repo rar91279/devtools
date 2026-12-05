@@ -125,10 +125,6 @@
 |Store
 |Reset
 
-|kbd:[Ctrl+K] / kbd:[Cmd+K]
-|Store
-|Clear action log (old key, kept for this release; use kbd:[Ctrl+L])
-
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
 |Store editor
 |Dispatch the action, or apply the imported state

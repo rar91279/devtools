@@ -706,7 +706,7 @@ export class StoreTab {
   onKeydown(event: KeyboardEvent): boolean {
     if ((event.target as Element | null)?.closest?.('textarea, input, select')) return true;
     if (event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'r') void this.reset();
-    else if (isClearShortcut(event) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) this.clear();
+    else if (isClearShortcut(event)) this.clear();
     else return true;
     event.preventDefault();
     return false;

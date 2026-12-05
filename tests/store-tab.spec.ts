@@ -686,13 +686,15 @@ describe('StoreTab view model', () => {
       expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
     });
 
-    it('resets on Shift+R and clears on Ctrl+K inside the tab', async () => {
+    it('resets on Shift+R and no longer clears on Ctrl+K', async () => {
       await start();
       tab.onKeydown(key('R', { shiftKey: true }));
       await flush();
       expect(host.storeReset).toHaveBeenCalledTimes(1);
+      const before = options().map((row) => row.label);
       tab.onKeydown(key('k', { ctrlKey: true }));
-      expect(options().map((row) => row.label)).toEqual(['@cleared']);
+      tab.onKeydown(key('k', { metaKey: true }));
+      expect(options().map((row) => row.label)).toEqual(before);
     });
 
     it('clears on Ctrl+L and Cmd+L inside the tab', async () => {

@@ -332,6 +332,9 @@ test.describe('Store acceptance on the production fixture', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
+    await options(panel).nth(0).focus();
+    await panel.keyboard.press('Control+k');
+    await expect(options(panel)).toHaveCount(3);
     await storeTab(panel).getByRole('button', { name: 'Clear action log' }).click();
     await expect(log(panel).locator('.store-label')).toHaveText(['@cleared']);
     await expect(app.locator('.store-count')).toHaveText('1');

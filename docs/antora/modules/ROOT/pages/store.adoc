@@ -24,7 +24,7 @@ It needs xref:settings.adoc#origins[Record where actions and messages come from]
 Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
 * *Reset* (kbd:[Shift+R]) restores the initial state.
 Rows after the current one stay, so you can jump forward again.
-* *Clear action log* (kbd:[Ctrl+L] or kbd:[Cmd+L]; kbd:[Ctrl+K] still works in this release) only clears the tab.
+* *Clear action log* (kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.
 * *Refresh store state* (the last toolbar button) re-reads the store and says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
 The picker, the actions, the filter and Refresh share one toolbar row; below 480px the filter takes a line of its own.
 * *Filter actions* shows only the rows whose label matches (`.*` for a regular expression, as in the Timeline).
