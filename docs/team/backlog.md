@@ -502,6 +502,11 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
    Network initiators then open in the configured editor. No permission. S, after round 7
    items 1 and 2. Check first whether the handler receives a column.
    Planned for round 8 (2026-12-05) as item 1 `devtools-link-handler`; it does (1-based, undocumented).
+   Built 2026-12-05. Still open: a manual check in headed Chrome that a VS Code or Zed link
+   from the handler (`chrome.tabs.update` on the inspected tab) shows Chrome's "Open …?"
+   dialog and launches the editor (spike 1.1 could only run headless). Also open: the
+   panel's own Open in editor still uses `window.open` for custom schemes, which in the
+   spike left an empty tab; consider the same `tabs.update` path there.
 2. **Pick one of several matching files** [3]. "Several files are named user-card. Pick
    one:" with one button per file instead of a list in the message. Needs a small shared
    chooser that works in every tab. S-M.

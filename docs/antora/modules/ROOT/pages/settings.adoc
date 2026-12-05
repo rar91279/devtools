@@ -160,6 +160,27 @@ If the code is in no script, a component is matched by file name (`user-card.ts`
 * Aurelia 1: Messaging subscribers and the Timeline.
 The inspector action is not available, like Open in Sources.
 
+[#devtools-links]
+=== Open DevTools links in your editor
+
+Links that DevTools itself draws (Console messages and stack traces, Network initiators, Performance call frames) can open in your editor too.
+In DevTools Settings (kbd:[F1]) > *Preferences* > *Extensions* > *Link handling*, choose *AureliaDevTools*.
+The *Editor* group says the same: "To open links from the Console and other DevTools panels in your editor, choose AureliaDevTools in DevTools Settings > Preferences > Extensions > Link handling."
+
+* A click on such a link opens the file in the editor from the *Editor* group, with the same project folder (saved, else the one your dev server publishes) and the same preset.
+A bundle position is followed through its source map; an original file of the page (`/src/app.ts`, `+webpack:///./src/app.js+`) opens at its own path.
+Aurelia 1 and 2, and pages without Aurelia.
+* A link the editor cannot open is revealed in Sources, as DevTools would have done, without a message: no project folder or URL template, compiled code without a source map, files of another site, files outside the project folder.
+* Every link's context menu keeps *Reveal in Sources panel*, and lists *Open using AureliaDevTools* even while another choice is active.
+To go back to plain Sources links, set *Link handling* to *Auto*.
+* The choice is a DevTools setting, so it applies to every DevTools window.
+Only one extension handles the links; DevTools warns in its own Console when another extension also registers for all links.
+* VS Code and Zed links are handed to the inspected tab, so Chrome may ask there whether to open the editor; the page stays where it is.
+
+NOTE: DevTools hands no `file:` locations, `debugger://` scripts, scripts named with `+//# sourceURL+` or other extensions' files to any extension, so such a click does nothing.
+A link to a file in a connected Sources > Workspace folder is passed with its page URL and opens normally.
+After you update the extension, close and reopen DevTools so the new version handles the links.
+
 [#dev-server-folder]
 === Project folder from your dev server
 

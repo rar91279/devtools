@@ -47,3 +47,8 @@ If the component was removed, the inspector shows "Component is no longer attach
 If the logged property is gone, the Console shows `undefined` and the live region says "<name> no longer exists".
 
 TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_watch_and_break_on_change[Watch] output.
+
+== Console links in your editor
+
+The Console's own links (stack traces, message sources) can open in your editor instead of Sources: choose *AureliaDevTools* in DevTools Settings > *Preferences* > *Extensions* > *Link handling*.
+See xref:settings.adoc#devtools-links[Open DevTools links in your editor].

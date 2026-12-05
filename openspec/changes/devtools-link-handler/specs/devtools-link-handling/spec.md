@@ -1,4 +1,4 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: One open-resource handler per DevTools window
 The devtools page SHALL register exactly one handler with `chrome.devtools.panels.setOpenResourceHandler` when it loads, when the API exists. The Aurelia panel and the Elements pane SHALL NOT call `setOpenResourceHandler`. The extension SHALL NOT pass the `urlScheme` argument and SHALL request no new permission for it.
@@ -69,7 +69,7 @@ The handler SHALL reveal the link in Sources with `chrome.devtools.panels.openRe
 - **THEN** it calls `openResource` once and is not called again by that call
 
 ### Requirement: Editor URLs open without a page gesture
-The handler SHALL open `http(s)` editor URLs with a `no-cors` fetch and other schemes with `window.open` from the devtools page, or, if spike 1.1 shows that Chrome blocks that without a user gesture, through the background service worker with `chrome.tabs.update(inspectedTabId, { url })`. Both paths SHALL use the same `editorUrl` as Open in editor.
+The handler SHALL open `http(s)` editor URLs with a `no-cors` fetch and other schemes (`vscode://`, `zed://`) with `chrome.tabs.update(inspectedTabId, { url })` from the devtools page, which needs no user gesture and no permission, keeps the inspected page and opens no blank tab (spike 1.1: `window.open` from the devtools page left an empty tab). Both paths SHALL use the same `editorUrl` as Open in editor.
 
 #### Scenario: JetBrains preset [unit]
 - **WHEN** the preset is JetBrains IDEs
@@ -77,4 +77,4 @@ The handler SHALL open `http(s)` editor URLs with a `no-cors` fetch and other sc
 
 #### Scenario: VS Code preset [unit]
 - **WHEN** the preset is VS Code
-- **THEN** the `vscode://file/…` URL is handed to the chosen custom-scheme path once
+- **THEN** the `vscode://file/…` URL is handed to `chrome.tabs.update` on the inspected tab once
