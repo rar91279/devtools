@@ -449,3 +449,34 @@ Requested by the user on 2026-12-04 for the round after round 6.
    through the existing source-map lookup and editor preset. Aurelia 1 and 2;
    a hook that is not implemented has no actions. Bindings stay out of scope
    (template expressions have no reliable source location).
+
+2. **Settings as a separate page.** Today the gear button in the header opens
+   `settings-popover`, a dropdown dialog over the current view (not a tab), in
+   both the Aurelia panel and the Elements sidebar pane. The same gear button
+   instead swaps the whole content area below the header for a full-height
+   Settings page with the same groups and fields; the tab bar and the current
+   tab's state stay as they were underneath.
+   Acceptance:
+   - The gear opens the Settings page in the panel and in the sidebar pane;
+     "Change buffer size" in the Timeline opens it focused on the buffer
+     field, as today.
+   - Settings never appears in the tab list and is not a tab; arrow keys in
+     the tab bar skip it.
+   - A Back button at the top of the page, Escape, and the gear again return
+     to the tab (and selection, scroll and expanded rows) that was open before.
+   - Focus moves to the page heading on open and back to the gear on close;
+     the gear keeps `aria-expanded`, the page is a labelled `region` (no longer
+     `role="dialog"`), and the announcer says "Settings" / the tab name.
+   - Every change still applies at once through `onSettingChange`; existing
+     setting keys, `localStorage` pref keys and defaults are unchanged, so
+     saved settings survive the update.
+   - Narrow sidebar and wide panel both lay out via container queries; light
+     and dark themes; zero lint warnings; unit tests and the e2e settings
+     specs updated.
+   Open question, recommendation included: in-surface page vs a Chrome
+   `options_page`. Recommend the in-surface page: an options page is another
+   document with its own `localStorage` view of the extension origin but no
+   live link to the shell, so Follow selection, Update highlighting and the
+   Performance track (which call into the inspected page) would need new
+   messaging, and it would take the user out of DevTools. The in-surface page
+   needs no new permissions, no manifest change and no new dependencies.
