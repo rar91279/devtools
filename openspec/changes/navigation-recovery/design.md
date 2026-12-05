@@ -18,6 +18,14 @@
 
 **D4 Frame link.** In `state-notice`, the iframe check renders "App in an iframe?" followed by a link-button "Choose the frame in the Aurelia panel" when a bindable `openFrames` callback is set (pane). The pane passes `debugHost.openPanel(undefined, undefined, 'frame')`, which sends `OpenPanelMessage { focus: 'frame' }`; the panel focuses the Frame select (or, when it is hidden because there is one frame, announces "This page has no other frames with an Aurelia app."). The pane announces "Choose a frame".
 
+## As built
+
+- `openFileInEditor(choice, prefs)` takes the editor prefs like `openInEditor`; `EditorOpener.openFile(choice)` adds the effective root and the announcement. A choice outside the project root gets the usual outside-root message. With choices the notice shows the message alone, without the "Could not open the component class in your editor:" prefix.
+- Aurelia 2 sets `controller.parent = null` on unbind, so a gone component has no parent to walk. The hook records the parent chain (a `WeakMap`) when it first gives a controller an id, and `getConnectedAncestor` walks `controller.parent ?? remembered parent`, considering custom elements only (template controllers and custom attributes are skipped). It reads the stored controller even when it is no longer active.
+- "Gone" is `false` from Reveal and `{ error: 'gone' }` from Scroll into view (the hook now returns that for an inactive or unknown component; a plain `false` still means nothing rendered). Without a `selectParent` callback the old "Select it again." copy stays.
+- The `selectParent` bindable receives the component id: `(componentId) => boolean | Promise<boolean>`.
+- A pane request (`OpenPanelMessage`) that arrives before the panel window exists is kept by the devtools page and delivered on the panel's first show, like `inspectAurelia` requests. The panel refreshes its frame list before it focuses the Frame select. The pane announces "Choose a frame", or "Switch to the Aurelia tab to choose a frame" when the panel cannot be shown.
+
 ## Contracts (architecture §4)
 
 - `EditorFileChoice { path: string; absolute: string }`; `EditorOpenResult.choices?: EditorFileChoice[]`.

@@ -81,6 +81,14 @@ Aurelia 1 and 2.
 In narrow layouts it replaces the separate buttons.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the header until you select another component.
+Where there is a next step, the error offers it:
+
+* *Several files with the component's name.* When Open in editor cannot find the exact file, it says "Several files are named user-card. Pick one:" with a button per file (at most 5, then "and 2 more. Turn on source maps so the exact file can be found.").
+A button opens that file at line 1.
+* *The component is gone.* When Reveal in Elements or Scroll into view finds that the component has left the page, the error reads "This component is no longer on the page." with *Select parent*.
+In the panel it selects the nearest ancestor still in the tree; in the Elements pane it selects the host of the nearest ancestor component still on the page in Elements, and the pane follows it.
+When that ancestor is gone too: "Its parent is no longer on the page either. Select a component on the page."
+On Aurelia 1 the Elements pane cannot find the parent and says so; the panel can.
 
 The sections below the header appear when the component has data for them.
 Each can be collapsed, and the open or closed state is shared by both surfaces.

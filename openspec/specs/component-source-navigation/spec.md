@@ -121,7 +121,7 @@ When the function text is not found in any script, the debug host SHALL match th
 
 #### Scenario: Several matches [unit]
 - **WHEN** two sources are named `user-card.ts`
-- **THEN** nothing is opened and the message "Several files match user-card: <paths>" is shown
+- **THEN** nothing is opened and the message "Several files are named user-card. Pick one:" is shown with both files as choices
 
 ### Requirement: Paths stay inside the project root
 The debug host SHALL put only paths inside the configured project root into an editor URL; a resolved path outside it SHALL give "The source file is outside the project root." and open nothing.
@@ -224,7 +224,7 @@ For a local origin (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`) the debug 
 - **THEN** the editor URL uses the saved root
 
 ### Requirement: Editor messages name a next step
-Open in editor SHALL use these texts: no root "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json."; not found "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build."; several matches "Several files are named <name>: <paths>. Turn on source maps so the exact file can be found."; no map "No source map for <script file>. Turn on source maps in your build to open the original file."; outside root "The file <path> is outside the project folder <root>. Check the project root in Settings.".
+Open in editor SHALL use these texts: no root "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json."; not found "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build."; several matches "Several files are named <name>. Pick one:" with the files as choices; no map "No source map for <script file>. Turn on source maps in your build to open the original file."; outside root "The file <path> is outside the project folder <root>. Check the project root in Settings.".
 
 #### Scenario: No root and nothing detected [unit]
 - **WHEN** the root is empty and no root is detected
@@ -251,3 +251,14 @@ Open in Sources for a hook SHALL evaluate `inspect(hook.getLifecycleHookSource(i
 #### Scenario: v1 hook in editor [e2e]
 - **WHEN** the user picks Open in editor on the `attached` row of `message-log` on the v1 fixture with a Custom URL template
 - **THEN** the requested URL contains `src/components/message-log.js` and the line of `attached()`
+
+### Requirement: Choose among same-named files
+When Open in editor finds no exact location and several project files match the component name, the result SHALL carry every match as a choice (`path`, `absolute`) with the message "Several files are named <name>. Pick one:". Opening a choice SHALL open that file at line 1 in the configured editor with the usual outcome message.
+
+#### Scenario: Choices returned [unit]
+- **WHEN** the locator finds `src/a/user-card.ts` and `src/b/user-card.ts` for `user-card`
+- **THEN** `openInEditor` returns `ok: false`, the message "Several files are named user-card. Pick one:" and both choices
+
+#### Scenario: Open a choice [unit]
+- **WHEN** `openFileInEditor` receives the choice `src/b/user-card.ts` with the JetBrains preset
+- **THEN** the editor URL for that file at line 1 is opened and "Opened src/b/user-card.ts:1 in JetBrains IDE" is returned

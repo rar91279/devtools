@@ -226,7 +226,21 @@ The inspector header shows the component name and kind, plus these actions:
   on the right. In narrow layouts it replaces the separate buttons.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the
-header until you select another component.
+header until you select another component. Where there is a next step, the
+error offers it:
+
+- **Several files with the component's name.** When Open in editor cannot find
+  the exact file, it says "Several files are named user-card. Pick one:" with a
+  button per file (at most 5, then "and 2 more. Turn on source maps so the
+  exact file can be found."). A button opens that file at line 1.
+- **The component is gone.** When Reveal in Elements or Scroll into view finds
+  that the component has left the page, the error reads "This component is no
+  longer on the page." with **Select parent**. In the panel it selects the
+  nearest ancestor still in the tree; in the Elements pane it selects the host
+  of the nearest ancestor component still on the page in Elements, and the
+  pane follows it. When that ancestor is gone too: "Its parent is no longer
+  on the page either. Select a component on the page." On Aurelia 1 the
+  Elements pane cannot find the parent and says so; the panel can.
 
 The sections below the header appear when the component has data for them.
 Each can be collapsed, and the open or closed state is shared by both
@@ -1031,6 +1045,11 @@ the app of that iframe, same-origin or cross-origin. If the page buffered events
 says how many ("12 events happened before DevTools opened.") with a **Show in Timeline** link, which opens the Aurelia
 panel on its Timeline tab.
 
+When the pane finds no app and the page has iframes, its notice says "App in
+an iframe?" with the link **Choose the frame in the Aurelia panel**. The link
+opens the Aurelia panel with its Frame select focused; if the panel shows no
+Frame select, it says "This page has no other frames with an Aurelia app."
+
 **Open in Aurelia panel** at the bottom switches to the Aurelia panel and
 selects the same component. On Chrome versions that cannot switch panels from
 an extension, the link changes to "Switch to the Aurelia tab"; click the
@@ -1218,8 +1237,8 @@ event detail. Set it up once in the **Editor** group of the settings:
   "No source map for <file>. Turn on source maps in your build to open the
   original file.", "Could not find this code in the page's scripts. Reload
   the page with DevTools open, or turn on source maps in your build.",
-  "Several files are named <name>: <paths>. Turn on source maps so the exact
-  file can be found." and "Unsupported source map (index map)".
+  "Several files are named <name>. Pick one:" (with a button per file, see
+  [Inspector](#inspector)) and "Unsupported source map (index map)".
 - Aurelia 1: Messaging subscribers and the Timeline. The inspector action is
   not available, like Open in Sources.
 
@@ -1404,7 +1423,8 @@ loaded before the extension was active. Reload the page.
 **"No Aurelia app on this page yet".** No app has started
 yet. If the app starts later it is picked up. Check that the page really runs
 Aurelia and has not [opted out](#opting-out). If the app runs in an iframe,
-choose that frame in the Aurelia panel's **Frame** select. A production build may
+choose that frame in the Aurelia panel's **Frame** select (the Elements pane
+links to it). A production build may
 remove what DevTools needs to find the app. If you installed the extension
 after opening the page, reload the page.
 
@@ -1415,6 +1435,14 @@ in the **Frame** select of the panel toolbar (see
 [Apps in iframes](#apps-in-iframes)). If there is no Frame select, the app in
 the iframe has not started yet, or the page was loaded before the extension
 was active: reload the page.
+
+**"This component is no longer on the page."** The component left the page,
+for example under an `if` that turned false. Use **Select parent** to go to
+the nearest ancestor that is still there, or select a component on the page.
+
+**"Several files are named <name>. Pick one:"** Open in editor found several
+files with the component's name and cannot tell which one is meant. Pick one,
+or turn on source maps in the build so the exact file is found.
 
 **The picker stopped with "Picker stopped: page reloaded".** The page
 navigated during picking. Start the picker again.

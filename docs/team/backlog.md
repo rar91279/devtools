@@ -514,6 +514,7 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
 3. **Element gone: Select parent** [3]. Reveal and Scroll failures offer "Select parent",
    as the Components tab does. S.
    Planned for round 9 (2026-12-05) in item 5 `navigation-recovery`.
+   Built in round 9. Left open: on Aurelia 1 the Elements pane cannot find the parent (v1 controllers keep no parent; the panel uses its tree), so it shows the "parent is no longer on the page" text.
 4. **More cross-panel links** [4]: container owners to Components ("Select owner"), the
    inspector's Route to the Router ("Show in Router"), Slots to Elements ("Reveal in
    Elements"), the Timeline DOM event target to Elements (needs the hook to keep a weak

@@ -15,7 +15,7 @@ Reload the page.
 No app has started yet.
 If the app starts later it is picked up.
 Check that the page really runs Aurelia and has not xref:settings.adoc#opting-out[opted out].
-If the app runs in an iframe, choose that frame in the Aurelia panel's *Frame* select.
+If the app runs in an iframe, choose that frame in the Aurelia panel's *Frame* select (the Elements pane links to it).
 A production build may remove what DevTools needs to find the app.
 If you installed the extension after opening the page, reload the page.
 
@@ -25,6 +25,14 @@ Close and reopen DevTools.
 My app runs in an iframe and the panel finds nothing::
 Choose the iframe in the *Frame* select of the panel toolbar (see xref:components.adoc#_apps_in_iframes[Apps in iframes]).
 If there is no Frame select, the app in the iframe has not started yet, or the page was loaded before the extension was active: reload the page.
+
+"This component is no longer on the page."::
+The component left the page, for example under an `if` that turned false.
+Use *Select parent* to go to the nearest ancestor that is still there, or select a component on the page.
+
+"Several files are named <name>. Pick one:"::
+Open in editor found several files with the component's name and cannot tell which one is meant.
+Pick one, or turn on source maps in the build so the exact file is found.
 
 The picker stopped with "Picker stopped: page reloaded"::
 The page navigated during picking.
