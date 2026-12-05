@@ -78,7 +78,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
 
   await panel.goto(`chrome-extension://${extensionId}/panel.html`);
   await panel.waitForSelector('panel-app', { timeout: 10000 });
-  await panel.evaluate((methods) => {
+  await panel.evaluate(({ methods, version }) => {
     const w = window as any;
     const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
     const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
@@ -91,7 +91,8 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
       selectComponentByKey: async () => undefined,
     });
     vm.detectionState = 'detected';
-  }, BRIDGED);
+    vm.status.version = version;
+  }, { methods: BRIDGED, version: options.version ?? 2 });
   await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
   if (options.tab) {
     // Below 400px the tab bar collapses into a menu, so the tab is selected through the view model
