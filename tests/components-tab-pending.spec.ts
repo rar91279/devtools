@@ -50,7 +50,7 @@ describe('toTreeItems with pending activations', () => {
 
   it('shows the promise branch', () => {
     const badges = find(toTreeItems(tree().apps), 'a5')!.badges!;
-    expect(badges.map((b) => b.text)).toEqual(['tc', 'pending']);
+    expect(badges.map((b) => b.text)).toEqual(['template', 'pending']);
     expect(badges[1]).toMatchObject({ word: 'promise pending', title: 'Promise state as shown by promise.bind' });
   });
 });

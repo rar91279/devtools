@@ -16,10 +16,10 @@ function fixtureTree(extraUsers: TreeItem[] = []): TreeItem[] {
     id: 'app', label: 'app', children: [
       leaf('c1', 'counter'),
       leaf('c2', 'counter'),
-      { id: 'if', label: 'if', badges: [{ text: 'tc', word: 'template controller' }], children: [leaf('panel', 'toggled-panel')] },
-      { id: 'repeat', label: 'repeat', badges: [{ text: 'tc', word: 'template controller' }], children: [leaf('u1', 'user-card'), leaf('u2', 'user-card'), ...extraUsers] },
+      { id: 'if', label: 'if', badges: [{ text: 'template', word: 'template controller' }], children: [leaf('panel', 'toggled-panel')] },
+      { id: 'repeat', label: 'repeat', badges: [{ text: 'template', word: 'template controller' }], children: [leaf('u1', 'user-card'), leaf('u2', 'user-card'), ...extraUsers] },
       leaf('note', 'plain-note', [{ text: 'containerless', word: 'containerless' }]),
-      { id: 'card', label: 'shadow-card', children: [leaf('child', 'shadow-child', [{ text: '#shadow', word: 'shadow' }])] },
+      { id: 'card', label: 'shadow-card', children: [leaf('child', 'shadow-child', [{ text: 'shadow', word: 'shadow' }])] },
     ],
   }];
 }
@@ -312,6 +312,10 @@ describe('tree-view', () => {
     app.filter = 'shadow';
     await tasksSettled();
     expect(row(appHost, 'child').hidden).toBe(false);
+
+    app.filter = 'controller';
+    await tasksSettled();
+    expect(row(appHost, 'if').hidden).toBe(false);
 
     app.filter = '';
     await tasksSettled();

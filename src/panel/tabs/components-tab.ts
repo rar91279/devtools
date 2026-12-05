@@ -33,10 +33,10 @@ export interface PendingStarts {
 export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null };
 
 const BADGE_WORDS: Record<string, TreeBadge> = {
-  tc: { text: 'tc', word: 'template controller' },
-  containerless: { text: 'containerless', word: 'containerless' },
-  shadow: { text: '#shadow', word: 'shadow' },
-  attr: { text: 'attr', word: 'attribute' },
+  tc: { text: 'template', word: 'template controller', title: 'Template controller: adds, removes or repeats views (if, repeat.for, with, promise …)' },
+  containerless: { text: 'containerless', word: 'containerless', title: 'Renders without a host element' },
+  shadow: { text: 'shadow', word: 'shadow', title: 'Rendered inside a shadow root' },
+  attr: { text: 'attribute', word: 'attribute', title: 'Custom attribute' },
 };
 
 function countBadge(count: number, recent: boolean, last?: LastUpdates[string]): TreeBadge {

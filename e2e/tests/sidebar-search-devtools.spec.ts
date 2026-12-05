@@ -57,7 +57,7 @@ test.describe('Elements-pane search in real DevTools', () => {
     const sidebar = await openSidebar(port);
 
     await sidebar.eval(search('shadow-ch'));
-    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el shadow-child #shadow']);
+    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el shadow-child shadow']);
 
     await sidebar.eval(search('plain'));
     await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el plain-note containerless']);

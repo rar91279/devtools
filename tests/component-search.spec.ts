@@ -185,7 +185,7 @@ describe('ComponentSearch option badges (rendered)', () => {
     await flush();
     await tasksSettled();
     const badges = [...appHost.querySelectorAll('[role="option"]')].map((o) => [...o.querySelectorAll('.node-kind')].map((b) => b.textContent));
-    expect(badges).toEqual([['containerless'], ['#shadow']]);
+    expect(badges).toEqual([['containerless'], ['shadow']]);
     await tearDown();
   });
 });

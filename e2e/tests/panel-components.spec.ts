@@ -70,6 +70,9 @@ test.describe('Panel Components tab', () => {
     await expect(row(page, 'aui-5')).toHaveAttribute('aria-label', /containerless/);
     await expect(row(page, 'aui-9')).toHaveAttribute('aria-label', /shadow/);
     await expect(row(page, 'aui-6')).toHaveAttribute('aria-label', /template controller/);
+    await expect(row(page, 'aui-6').locator('.node-kind').first()).toHaveText('template');
+    await expect(row(page, 'aui-6').locator('.node-kind').first()).toHaveAttribute('title', /^Template controller: /);
+    await expect(row(page, 'aui-9').locator('.node-kind').first()).toHaveText('shadow');
     expect(await row(page, 'aui-5').getAttribute('aria-expanded')).toBeNull();
     await page.close();
   });

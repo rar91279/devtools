@@ -118,7 +118,7 @@ test.describe('Sidebar Panel', () => {
     await page.close();
   });
 
-  test('search options with containerless and #shadow badges fit a 200px pane', async ({ context, extensionId }) => {
+  test('search options with containerless and shadow badges fit a 200px pane', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.setViewportSize({ width: 200, height: 600 });
     await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
@@ -135,7 +135,7 @@ test.describe('Sidebar Panel', () => {
     await page.getByRole('combobox', { name: 'Find component' }).fill('n');
     await expect(page.getByRole('option')).toHaveCount(2);
     await expect(page.getByRole('option').first().locator('.node-kind')).toHaveText('containerless');
-    await expect(page.getByRole('option').nth(1).locator('.node-kind')).toHaveText('#shadow');
+    await expect(page.getByRole('option').nth(1).locator('.node-kind')).toHaveText('shadow');
     const overflow = await page.evaluate(() => [document.documentElement, document.querySelector('.search-dropdown')!]
       .map((el) => el.scrollWidth - el.clientWidth));
     expect(overflow).toEqual([0, 0]);

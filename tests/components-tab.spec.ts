@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
-import { ComponentsTab, hiddenRowIds, toTreeItems, withoutRows } from '@/panel/tabs/components-tab';
+import { ComponentsTab, badgesOf, hiddenRowIds, toTreeItems, withoutRows } from '@/panel/tabs/components-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { ComponentNode, TreeChangedPayload } from '@/shared/types';
@@ -30,9 +30,23 @@ describe('toTreeItems', () => {
       node('e', 'shadow-child', [], { inShadowRoot: true }),
       node('f', 'tooltip', [], { kind: 'custom-attribute' }),
     ]);
-    expect(items.map((i) => i.badges!.map((b) => b.text))).toEqual([['tc', '×2'], ['containerless'], ['#shadow'], ['attr']]);
+    expect(items.map((i) => i.badges!.map((b) => b.text))).toEqual([['template', '×2'], ['containerless'], ['shadow'], ['attribute']]);
     expect(items[0].badges!.map((b) => b.word)).toEqual(['template controller', '2 items']);
     expect(items[0].children.map((c) => c.id)).toEqual(['b', 'c']);
+  });
+
+  it('explains each word badge in its title', () => {
+    const badges = badgesOf(node('t', 'tooltip', [], { kind: 'custom-attribute', inShadowRoot: true }));
+    expect(badges.map((b) => [b.text, b.title])).toEqual([
+      ['attribute', 'Custom attribute'],
+      ['shadow', 'Rendered inside a shadow root'],
+    ]);
+    expect(badgesOf(node('i', 'if', [], { kind: 'template-controller' }))[0]).toMatchObject({
+      text: 'template',
+      word: 'template controller',
+      title: 'Template controller: adds, removes or repeats views (if, repeat.for, with, promise …)',
+    });
+    expect(badgesOf(node('n', 'plain-note', [], { containerless: true }))[0].title).toBe('Renders without a host element');
   });
 });
 
