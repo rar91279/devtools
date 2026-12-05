@@ -1518,6 +1518,30 @@ describe('SidebarDebugHost', () => {
       expect(await host.evaluateExpression('k', '1')).toEqual({ success: false, error: expected });
     });
 
+    it('revealSlot inspects the projected node and passes { error } through', async () => {
+      const node = document.createElement('span');
+      const inspected: unknown[] = [];
+      w.inspect = (value: unknown) => inspected.push(value);
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getSlotNode: (id: string, index: number) => (id === 'aui-4' && index === 1 ? node : { error: 'empty' }) };
+      evaluateInPage();
+      expect(await host.revealSlot('aui-4', 1)).toBe(true);
+      expect(inspected.length === 1 && inspected[0] === node).toBe(true);
+      expect(await host.revealSlot('aui-4', 0)).toEqual({ error: 'empty' });
+      delete w.inspect;
+    });
+
+    it('openServiceSource inspects the class and passes no-class through', async () => {
+      class ScopedCounter {}
+      const inspected: unknown[] = [];
+      w.inspect = (value: unknown) => inspected.push(value);
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getServiceSource: (id: string, name: string) => (id === 'root:0' && name === 'ScopedCounter' ? ScopedCounter : { error: 'no-class' }) };
+      evaluateInPage();
+      expect(await host.openServiceSource('root:0', 'ScopedCounter')).toBe(true);
+      expect(inspected[0] === ScopedCounter).toBe(true);
+      expect(await host.openServiceSource('root:0', 'AppConfig')).toEqual({ error: 'no-class' });
+      delete w.inspect;
+    });
+
     it('keeps null as no data', async () => {
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getSlotInfo: () => null };
       evaluateInPage();

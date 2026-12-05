@@ -86,6 +86,7 @@ export type EditorTarget =
   | { kind: 'lifecycle'; id: string; hook: string; componentName?: string }
   | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }
   | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number }
+  | { kind: 'service'; containerId: string; name: string }
   | { kind: 'site'; site: SourceSite };
 
 export interface EditorOpenResult {
@@ -152,11 +153,11 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource', ...args: unknown[]) =>
-  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function') return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode', ...args: unknown[]) =>
+  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
-const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource', ...args: unknown[]) =>
+const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 
@@ -1235,6 +1236,14 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook));
   }
 
+  revealSlot(componentId: string, slotIndex: number): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getSlotNode', componentId, slotIndex));
+  }
+
+  openServiceSource(containerId: string, name: string): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getServiceSource', containerId, name));
+  }
+
   /** Original file first (DevTools shows a bound workspace file in its place), then the bundle position. */
   async openSourceSite(site: SourceSite): Promise<SiteOpenResult> {
     const located = await this.locator.locate(site.url, site.line - 1, site.column - 1);
@@ -1279,6 +1288,7 @@ export class SidebarDebugHost {
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
       : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook)
       : target.kind === 'route' ? sourceTextVia('getRouteSource', target.routeId, target.target)
+      : target.kind === 'service' ? sourceTextVia('getServiceSource', target.containerId, target.name)
         : sourceTextVia('getMessagingSource', target.appIndex, target.group, target.name, target.index);
     const page = await this.evalPage<{ text: string } | { site: SourceSite } | HookCallError | false>(code);
     if (!page) return { error: NOT_FOUND };
@@ -1287,7 +1297,7 @@ export class SidebarDebugHost {
     const position = await this.locator.findFunction(page.text);
     if (position) return this.locator.locate(position.url, position.line, position.column);
     // A name match would open the class at line 1, not the hook
-    const name = target.kind === 'messaging' || target.kind === 'lifecycle' ? undefined : target.componentName;
+    const name = target.kind === 'component' || target.kind === 'route' ? target.componentName : undefined;
     const matches = name ? await this.locator.byName(name) : [];
     if (matches.length === 1) return { file: matches[0], line: 1, column: 1 };
     if (matches.length > 1) return { error: `Several files are named ${name}: ${matches.slice(0, 3).map((match) => ('relative' in match ? match.relative : match.absolute)).join(', ')}. Turn on source maps so the exact file can be found.` };

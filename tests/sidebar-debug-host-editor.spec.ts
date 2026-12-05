@@ -72,6 +72,19 @@ describe('SidebarDebugHost.openInEditor', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it('opens a service class from its function text, with no name fallback', async () => {
+    ChromeTest.setEvalImplementation((expression, callback) => callback(expression.includes('getServiceSource("root:0", "ScopedCounter")') ? { text: 'class ScopedCounter {}' } : false));
+    const findFunction = mock(async (_text: string): Promise<unknown> => ({ url: 'http://localhost:4173/src/services.ts', line: 4, column: 0 }));
+    const byName = mock(async () => []);
+    host.locator = { locate, findFunction, byName };
+    expect(await host.openInEditor({ kind: 'service', containerId: 'root:0', name: 'ScopedCounter' }, prefs('vscode'))).toMatchObject({ ok: true });
+    expect(findFunction.mock.calls).toEqual([['class ScopedCounter {}']]);
+    expect(locate.mock.calls).toEqual([['http://localhost:4173/src/services.ts', 4, 0]]);
+    findFunction.mockImplementation(async () => null);
+    expect(await host.openInEditor({ kind: 'service', containerId: 'root:0', name: 'ScopedCounter' }, prefs('vscode'))).toMatchObject({ ok: false });
+    expect(byName).not.toHaveBeenCalled();
+  });
+
   it('passes the locator error through', async () => {
     locate.mockImplementation(async () => ({ error: 'No source map for a.js. Turn on source maps in your build to open the original file.' }));
     expect(await host.openInEditor(site, prefs('zed'))).toEqual({ ok: false, message: 'No source map for a.js. Turn on source maps in your build to open the original file.' });
