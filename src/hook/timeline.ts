@@ -37,6 +37,8 @@ export interface Timeline {
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
   recordError(entry: ErrorEntry): void;
+  /** The element an events row was recorded on, while it is still on the page. */
+  target(rowId: string): Element | HookCallError;
   /** An Aurelia 2 controller seen before its app is listed, so recording from startup can patch before the first activate. */
   onController(controller: Controller): void;
 }
@@ -52,6 +54,9 @@ const MAX_PENDING_NAVIGATIONS = 20;
 const ROUTER_PREFIX = 'au:router:';
 const NAV_RESULTS: Record<string, string> = { 'navigation-end': 'end', 'navigation-cancel': 'cancel', 'navigation-error': 'error' };
 const EVENT_FIELDS = ['type', 'isTrusted', 'key', 'code', 'button', 'clientX', 'clientY'];
+
+/** Epoch milliseconds with sub-millisecond precision; Timeline rows and store actions share it, so their times compare directly. */
+export const timelineClock = (): number => performance.timeOrigin + performance.now();
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const clampBuffer = (size: unknown, fallback: number): number => {
@@ -111,6 +116,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const patched = { bus: false, lifecycle: false, nav: false };
   const navStarts = new Map<unknown, { start: number; instructions: string; trigger: string }>();
   let rows: TimelineRow[] = [];
+  // Weak, and pruned with the buffer, so a recorded row never keeps a removed node alive
+  const targets = new Map<string, WeakRef<Element>>();
   let seq = 0;
   let dropped = 0;
   let owners = new WeakMap<object, Controller>();
@@ -138,7 +145,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const trim = () => {
     while (rows.length > config.bufferSize) {
-      rows.shift();
+      targets.delete(rows.shift()!.id);
       dropped++;
     }
   };
@@ -178,7 +185,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   function recordEvent(binding: any, event: any): TimelineRow {
     const detail: Record<string, string> = {};
-    const target = describeTarget(binding.target ?? event?.currentTarget);
+    const element = binding.target ?? event?.currentTarget;
+    const target = describeTarget(element);
     if (target) detail.target = target;
     const handler = handlerOf(binding);
     if (handler) detail.handler = handler;
@@ -186,7 +194,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     for (const key of EVENT_FIELDS) if (event?.[key] !== undefined) payload[key] = event[key];
     if (event?.target?.value !== undefined) payload['target.value'] = event.target.value;
     if (event?.target?.checked !== undefined) payload['target.checked'] = event.target.checked;
-    return push({
+    const row = push({
       layer: 'events',
       t: deps.now(),
       title: eventType(binding, event),
@@ -194,6 +202,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       payload: deps.sanitize(payload),
       detail,
     });
+    if (element?.nodeType === 1) targets.set(row.id, new WeakRef(element));
+    return row;
   }
 
   function spanEvent(binding: any, event: any, start: number): void {
@@ -473,6 +483,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     },
     clear() {
       rows = [];
+      targets.clear();
       dropped = 0;
       return true;
     },
@@ -494,6 +505,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       } catch (error) {
         return { error: errorOf(error) };
       }
+    },
+    target(rowId) {
+      const element = targets.get(String(rowId))?.deref();
+      return element?.isConnected ? element : { error: 'gone' };
     },
     recordError(entry) {
       if (!rec.errors) return;

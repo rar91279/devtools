@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, spyOn, mock } from 'bun:test';
 import { createStoreInspector, timelineBufferSize, type StoreDeps } from '@/hook/store';
-import { createTimeline } from '@/hook/timeline';
+import { createTimeline, timelineClock } from '@/hook/timeline';
 import { createPerformanceTrack } from '@/hook/performance-track';
 import { importFresh } from './helpers';
 import type { StoreActionRecord, StoreSnapshot } from '@/shared/types';
@@ -92,6 +92,7 @@ interface Setup {
   shim?: boolean;
   bufferSize?: () => number;
   sanitize?: (value: unknown) => unknown;
+  defaultClock?: boolean;
 }
 
 function setup(options: Setup = {}) {
@@ -113,7 +114,7 @@ function setup(options: Setup = {}) {
     sanitize: options.sanitize ?? ((value) => JSON.parse(JSON.stringify(value))),
     pre: shim?.pre ?? null,
     win: w,
-    now: () => (clock += 10),
+    now: options.defaultClock ? undefined : () => (clock += 10),
     track,
   };
   const inspector = createStoreInspector(deps);
@@ -187,6 +188,19 @@ describe('store discovery', () => {
 });
 
 describe('store action log', () => {
+  it('times actions on the Timeline clock when no clock is given', () => {
+    const now = spyOn(performance, 'now').mockReturnValue(250);
+    try {
+      const { inspector, store } = setup({ defaultClock: true });
+      store.dispatch({ type: 'increment' });
+      const snap = inspector.getStoreSnapshot() as StoreSnapshot;
+      expect(snap.actions.at(-1)!.t).toBe(timelineClock());
+      expect(timelineClock()).toBe(performance.timeOrigin + 250);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('starts with @init and logs actions with ascending indices and times', () => {
     const { snapshot, store } = setup();
     const first = snapshot();

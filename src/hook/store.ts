@@ -1,7 +1,7 @@
 import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { storeLabel, type PerformanceTrack } from './performance-track';
-import type { Timeline } from './timeline';
+import { timelineClock, type Timeline } from './timeline';
 import { v1Instance } from './v1';
 import { diffStates } from '../shared/state-diff';
 
@@ -92,7 +92,7 @@ function storesOf(registry: any): Array<[string, Store]> {
 export function createStoreInspector(deps: StoreDeps): StoreInspector {
   const entries = new Map<string, Entry>();
   const attached = new WeakSet<object>();
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timelineClock;
 
   const copy = (value: unknown): { json: string; value: unknown } => {
     try {

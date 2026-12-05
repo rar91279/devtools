@@ -9,7 +9,7 @@ import { validationPlugin } from './plugins/validation';
 import { componentName } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
-import { createTimeline } from './timeline';
+import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { bindingAst, bindingTarget, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
@@ -115,7 +115,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
   const track = createPerformanceTrack({ perf: performance });
   const errors = createErrorLog({
-    now: () => performance.timeOrigin + performance.now(),
+    now: timelineClock,
     emit: (entry) => {
       stream.emit('error', entry);
       timeline.recordError(entry);
@@ -148,7 +148,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     emit: stream.emit,
     protoOf,
     getByName,
-    now: () => performance.timeOrigin + performance.now(),
+    now: timelineClock,
     track,
     pageLoad: () => pre?.pageLoad,
     onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: String(controller?.definition?.name ?? '') }),
@@ -208,7 +208,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getByName,
     protoOf,
     sanitize: (value) => sanitizeForTransport(value),
-    now: () => performance.timeOrigin + performance.now(),
+    now: timelineClock,
     tapPublish: (listener) => timeline.tapPublish(listener),
     subscriptions: pre?.subscriptions,
   });
@@ -355,6 +355,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     configureTimeline: timeline.configure,
     getTimeline: timeline.get,
     clearTimeline: timeline.clear,
+    getTimelineTarget: timeline.target,
     configurePerformanceTrack,
     enableUpdateHighlight: (on: boolean) => {
       try {

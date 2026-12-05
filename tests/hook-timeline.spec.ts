@@ -1008,3 +1008,38 @@ describe('timeline recorder: profiler spans', () => {
     expect(s.profiler.status()).toMatchObject({ frames: 0, spans: 0 });
   });
 });
+
+describe('timeline recorder: event targets', () => {
+  const sameNode = (a: unknown, b: unknown) => a === b;
+
+  it('returns the recorded target of an events row while it is on the page', () => {
+    const s = setup();
+    document.body.appendChild(s.button);
+    s.record(['events']);
+    s.binding.handleEvent(click(s.button));
+    expect(sameNode(s.timeline.target(s.rows()[0].id), s.button)).toBe(true);
+    s.button.remove();
+  });
+
+  it('reports gone once the element left the document, and for unknown rows', () => {
+    const s = setup();
+    document.body.appendChild(s.button);
+    s.record(['events']);
+    s.binding.handleEvent(click(s.button));
+    s.button.remove();
+    expect(s.timeline.target(s.rows()[0].id)).toEqual({ error: 'gone' });
+    expect(s.timeline.target('tl-999')).toEqual({ error: 'gone' });
+  });
+
+  it('forgets targets of rows that left the buffer and after Clear', () => {
+    const s = setup();
+    document.body.appendChild(s.button);
+    s.record(['events'], 100);
+    for (let i = 0; i < 150; i++) s.binding.handleEvent(click(s.button));
+    expect(s.timeline.target('tl-50')).toEqual({ error: 'gone' });
+    expect(sameNode(s.timeline.target('tl-51'), s.button)).toBe(true);
+    s.timeline.clear();
+    expect(s.timeline.target('tl-150')).toEqual({ error: 'gone' });
+    s.button.remove();
+  });
+});

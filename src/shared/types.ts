@@ -99,6 +99,7 @@ export interface AureliaHooks {
   configureTimeline?(cfg?: Partial<TimelineConfig>): TimelineConfig | HookCallError;
   getTimeline?(sinceSeq?: number): TimelineSnapshot | HookCallError;
   clearTimeline?(): true | HookCallError;
+  getTimelineTarget?(rowId: string): Element | HookCallError;
   configurePerformanceTrack?(cfg?: { enabled?: boolean }): PerformanceTrackConfig | HookCallError;
   enableUpdateHighlight?(on: boolean): UpdateHighlightStatus | HookCallError;
   getUpdateCounts?(): Record<string, number>;
