@@ -11,6 +11,7 @@ import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
+import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
 import type { TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
@@ -20,6 +21,7 @@ import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html');
 const PropertyListElement = await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html');
 const SplitPaneElement = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
+const StackTraceElement = await defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html');
 
 const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
 const T0 = new Date(2026, 0, 1, 12, 1, 3, 120).getTime();
@@ -82,7 +84,7 @@ async function render(options: { host?: ReturnType<typeof makeHost>; shell?: Ret
       tab = TabElement;
       shell = shell;
     },
-    [TabElement, PropertyListElement, SplitPaneElement, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+    [TabElement, PropertyListElement, SplitPaneElement, StackTraceElement, HighlightSource, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
   );
   await fixture.startPromise;
   await settle();
@@ -736,12 +738,36 @@ describe('timeline-tab errors layer', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(q(appHost, '.timeline-stack')!.textContent).toContain('broken-widget.ts:5:11');
+    expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('BrokenWidget.binding');
     expect(q(appHost, 'a.timeline-docs')).toBeNull();
     byLabel(appHost, 'Open broken-widget.ts:5 in Sources').click();
     expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
     await settle();
     expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in Sources');
+    await tearDown();
+  });
+
+  it('opens a stack frame in Sources and Shift+click opens it in the editor', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const host = Object.assign(makeHost(), {
+      openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in Sources' })),
+      openInEditor: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in JetBrains IDEs' })),
+    });
+    const { appHost, shell, announcer, tearDown } = await render({ host });
+    shell.push(errorRow());
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const frame = byLabel(appHost, 'Open broken-widget.ts line 5 in Sources');
+    frame.click();
+    await settle();
+    expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
+    expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in Sources');
+    frame.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+    await settle();
+    expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 } });
+    expect(host.openSourceSite).toHaveBeenCalledTimes(1);
+    localStorage.clear();
     await tearDown();
   });
 
@@ -769,7 +795,7 @@ describe('timeline-tab errors layer', () => {
     const link = q(appHost, 'a.timeline-docs') as HTMLAnchorElement;
     expect(link.href).toBe('https://docs.aurelia.io/aur0000');
     expect(link.target).toBe('_blank');
-    expect(q(appHost, '.timeline-stack')).toBeNull();
+    expect(q(appHost, 'ol.stack-trace')).toBeNull();
     await tearDown();
   });
 

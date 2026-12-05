@@ -254,12 +254,26 @@ timeline-tab {
   text-decoration: none;
 }
 
-.timeline-stack {
+.stack-trace {
   margin: 4px 0 0;
   padding: 0 12px 4px;
+  list-style: none;
   overflow-x: auto;
   font-family: var(--font-code);
   font-size: var(--size-small);
   color: var(--text-muted);
-  white-space: pre;
+}
+
+.stack-trace li {
+  white-space: nowrap;
+}
+
+.stack-trace .link-btn {
+  margin-left: 6px;
+  color: var(--accent-text);
+  font-family: var(--font-code);
+}
+
+.stack-trace .link-btn:hover {
+  text-decoration: underline;
 }

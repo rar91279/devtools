@@ -299,8 +299,7 @@ export class TimelineTab {
     return this.site ? siteLabel(this.site) : '';
   }
 
-  async openSite(): Promise<void> {
-    const site = this.site;
+  async openSite(site = this.site): Promise<void> {
     if (!site) return;
     this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   }
@@ -309,8 +308,8 @@ export class TimelineTab {
     return this.editor.unavailableReason ?? `Open ${this.siteName} in your editor`;
   }
 
-  async openSiteInEditor(): Promise<void> {
-    if (this.site) await this.editor.open({ kind: 'site', site: this.site });
+  async openSiteInEditor(site = this.site): Promise<void> {
+    if (site) await this.editor.open({ kind: 'site', site });
   }
 
   get hasComponent(): boolean {

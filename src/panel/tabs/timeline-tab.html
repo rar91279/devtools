@@ -118,7 +118,7 @@
                 <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in editor" title.bind="siteEditorTitle" click.trigger="openSiteInEditor()">Open in editor</button>
                 <a if.bind="docsUrl" class="text-btn timeline-docs" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
               </p>
-              <pre if.bind="stack" class="timeline-stack">${stack}</pre>
+              <stack-trace if.bind="stack" stack.bind="stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
             </div>
           </section>
           <section if.bind="hasPayload" class="section">

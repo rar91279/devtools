@@ -1,0 +1,9 @@
+<template>
+  <ol class="stack-trace" aria-label="Stack trace">
+    <li repeat.for="frame of frames">
+      <span class="stack-fn">${frame.fn}</span>
+      <button if.bind="frame.site" type="button" class="link-btn" aria-label.bind="frame.ariaLabel" title="Open in Sources (Shift+click: open in your editor)" click.trigger="activate(frame.site, $event)" keydown.trigger="onKeydown(frame.site, $event)">${frame.label}</button>
+    </li>
+    <li if.bind="moreText" class="stack-more">${moreText}</li>
+  </ol>
+</template>
