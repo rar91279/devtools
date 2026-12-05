@@ -89,6 +89,10 @@
 |Timeline list
 |Copy the row
 
+|kbd:[Shift+Enter]
+|Timeline stack frame
+|Open the frame in your editor (Enter: in Sources)
+
 |kbd:[Alt+C]
 |Router
 |Select in Components

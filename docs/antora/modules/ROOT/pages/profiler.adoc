@@ -38,7 +38,8 @@ Self time is a bar's time up to where it started waiting, minus its children's; 
 
 == Detail line
 
-Selecting a bar shows a line such as `user-card · activate · wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, and *Show in Components*, which selects the component in the xref:components.adoc[Components] tab.
+Selecting a bar shows a line such as `user-card · activate · wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, *Show in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in Sources* and *Open in editor* for the component's class.
+For a component that is no longer on the page the buttons are disabled.
 For a component that is no longer on the page the button is disabled.
 
 == Limits

@@ -27,6 +27,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: '1 to 5', where: 'Timeline list', action: 'Toggle a layer' },
   { keys: 'Alt+Enter', where: 'Timeline list', action: "Select the row's component" },
   { keys: 'Ctrl+C / Cmd+C', where: 'Timeline list', action: 'Copy the row' },
+  { keys: 'Shift+Enter', where: 'Timeline stack frame', action: 'Open the frame in your editor (Enter: in Sources)' },
   { keys: 'Alt+C', where: 'Router', action: 'Select in Components' },
   { keys: 'Alt+O', where: 'Router', action: "Open the selected route's component in Sources" },
   { keys: 'Enter / Shift+Enter', where: 'Find component (Components), Find route', action: 'Next / previous match' },

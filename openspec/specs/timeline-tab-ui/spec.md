@@ -246,9 +246,24 @@ The Event section of a selected Event bus row SHALL show a "Show listeners" link
 - **THEN** the Messaging filter is set to that channel and the no-match line is shown
 
 ### Requirement: Errors layer rows and detail
-The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught errors, failed lifecycle hooks and navigations". Error rows SHALL use the `--danger` token for their left border and title. Selecting one SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as preformatted text.
+The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught errors, failed lifecycle hooks and navigations". Error rows SHALL use the `--danger` token for their left border and title. Selecting one SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as a list of frame links (see "Stack frames are links").
 
 #### Scenario: Error row detail
 - **GIVEN** an error row with a stack and a site in `broken-widget.ts` line 5
 - **WHEN** it is selected and "Open broken-widget.ts:5 in Sources" is activated
 - **THEN** `openSourceSite` is called with that site, and no Docs link is shown
+
+### Requirement: Stack frames are links
+The event detail SHALL render a row's stack as an ordered list labelled "Stack trace". Each frame SHALL show its function name (or "(anonymous)"); a frame with a URL SHALL also have a button `<file>:<line>` with `aria-label` "Open <file> line <line> in Sources" and title "Open in Sources (Shift+click: open in your editor)". Click or Enter SHALL open the frame in Sources (original file first); Shift+click or Shift+Enter SHALL open it in the editor. Frames from the extension (`chrome-extension://`, `/build/hook.js`) SHALL be left out. More than 50 frames SHALL end with "… <n> more frames".
+
+#### Scenario: Frame opens the original [e2e]
+- **WHEN** the broken widget error row is selected in the real DevTools panel and the user activates the `broken-widget.ts` frame link
+- **THEN** Sources shows a URL ending in `src/components/broken-widget.ts`
+
+#### Scenario: Shift opens the editor [unit]
+- **WHEN** the user presses Shift+Enter on a frame link
+- **THEN** the editor opener is called with `{ kind: 'site', site }` for that frame and Sources is not called
+
+#### Scenario: Extension frames hidden [unit]
+- **WHEN** the stack contains a `chrome-extension://…/build/hook.js` frame
+- **THEN** that frame is not listed

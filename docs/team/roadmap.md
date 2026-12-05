@@ -411,7 +411,7 @@ Design: the gear swaps the content area for a full-height Settings page (`region
 
 Acceptance: as backlog round-7 #2, plus "Back to <tab name>", announcements "Settings" / tab name, "Keyboard shortcuts" tables (caption = area, columns "Keys", "Action"), link "All shortcuts and docs", `?` (de-DE Shift+ß) opens it outside text fields. E2E: open, change Theme, Escape returns to the same selected component; "Change buffer size" focuses the field; `?` opens the shortcuts.
 
-### 5. `cross-panel-links` (M)
+### 5. `cross-panel-links` (M) - done
 
 Design: one stack parser `src/shared/stack.ts` (the hook's `siteFromStack` uses it too) and a `<stack-trace>` element: each Timeline stack frame is a link that opens Sources (item 1 order), Shift opens the editor. Injected dependencies in the panel's inspector get "Show in Services" (registration selected, ancestor fallback). The Profiler detail gets Open in Sources / Open in editor. The pane's early-events note gets "Show in Timeline" (`OpenPanelMessage.tab`). Stack links and the pane link on Aurelia 1 and 2; Services and Profiler links Aurelia 2 only. Out of scope: owners, Route, Slots, DOM event targets, navigation rows, Store to Timeline.
 

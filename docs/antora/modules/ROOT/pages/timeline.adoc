@@ -81,6 +81,10 @@ The app still gets the same error; the extension only looks at it.
 The last 200 errors are kept.
 While the Timeline records the *Errors* layer, each one is also a red ERR row.
 Its Event section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in Sources* and *Open in editor* for the first app frame of the stack, a *Docs* link only when the message itself contains one, and the stack.
+
+The stack is a list of frames: each shows its function name and, for a frame with a file, a link such as `broken-widget.ts:12`.
+Click the link (or press kbd:[Enter]) to open that line in Sources, original file first; kbd:[Shift]+click (or kbd:[Shift+Enter]) opens it in your editor.
+Frames of the extension itself are left out, and a long stack stops after 50 frames with "… <n> more frames".
 Open in Sources opens your original file through the source map and announces it, for example "Opened src/components/broken-widget.ts:12 in Sources".
 When the project folder is connected in Sources > Workspace, DevTools shows the file on disk instead.
 Without a source map it opens the compiled bundle line and says "This is compiled code: the script has no source map."

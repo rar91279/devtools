@@ -111,7 +111,7 @@ Aurelia 1 and 2.
 |What depends on what, see <<reactivity>>. Loaded only while the section is open.
 
 |Dependencies / Dependency injection
-|Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). *Open in Services* jumps to the Services tab.
+|Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). *Open in Services* jumps to the Services tab.
 
 |Route
 |The current route and its parameters, for routed components.

@@ -219,7 +219,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. Each implemented hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Computed | Getters and setters, marked `get` and `set`. |
 | Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
-| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). **Open in Services** jumps to the Services tab. |
+| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). **Open in Services** jumps to the Services tab. |
 | Route | The current route and its parameters, for routed components. |
 | Slots | Each slot and whether content is projected into it. |
 | Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
@@ -505,6 +505,12 @@ when the message has one, **Open in Sources** and **Open in editor** for the
 first app frame of the stack, a **Docs** link only when the message itself contains one, and the
 stack.
 
+The stack is a list of frames: each shows its function name and, for a frame
+with a file, a link such as `broken-widget.ts:12`. Click the link (or press
+Enter) to open that line in Sources, original file first; Shift+click (or
+Shift+Enter) opens it in your editor. Frames of the extension itself are left
+out, and a long stack stops after 50 frames with "… <n> more frames".
+
 Open in Sources on an error, a Timeline row or a subscribe site opens your
 original file through the source map, for example
 "Opened src/components/broken-widget.ts:12 in Sources". When you connected the
@@ -546,9 +552,10 @@ Aurelia 1 page the tab shows "Not supported in this version".
   where it started waiting, minus its children; awaited time is not part of
   it.
 - Selecting a bar shows a detail line, for example `user-card · activate ·
-  wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, and **Show in Components**,
-  which selects the component in the Components tab. For a component that is
-  no longer on the page the button is disabled.
+  wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, **Show in Components**,
+  which selects the component in the Components tab, and **Open in Sources** and
+  **Open in editor** for the component's class. For a component that is
+  no longer on the page the buttons are disabled.
 - **Clear** drops the shown profile.
 
 Wall time is the whole call, including the wait when an `activate` awaits
@@ -672,8 +679,8 @@ elements that hold app registrations (for example through
 `NewInstance.of`), nested by the page structure. Aurelia 1 turns a singleton
 into an instance once it is resolved, so an instance of its own class key
 shows as a resolved singleton. A row named after what it holds, such as
-`instance of PipelineSlot`, takes the origin of that class. Show container and Open in Services from the
-inspector are not available for Aurelia 1.
+`instance of PipelineSlot`, takes the origin of that class. Show container, Open in Services and Show in
+Services from the inspector are not available for Aurelia 1.
 
 ## Store tab
 
@@ -909,7 +916,8 @@ narrow widths (down to 200px). Its toolbar has:
 Below is the same [inspector](#inspector) as in the panel, without Show
 container. When the selected element is inside an iframe, the pane inspects
 the app of that iframe, same-origin or cross-origin. If the page buffered events before DevTools opened, a muted note
-shows their count.
+shows their count with a **Show in Timeline** link, which opens the Aurelia
+panel on its Timeline tab.
 
 **Open in Aurelia panel** at the bottom switches to the Aurelia panel and
 selects the same component. On Chrome versions that cannot switch panels from
@@ -1092,6 +1100,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | 1 to 5 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
+| Shift+Enter | Timeline stack frame | Open the frame in your editor (Enter: in Sources) |
 | Alt+C | Router | Select in Components |
 | Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload |
 | Alt+O | Router | Open the selected route's component in Sources |
