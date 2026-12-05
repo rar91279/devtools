@@ -277,6 +277,7 @@ export class InspectorView {
   @bindable readonly = false;
   @bindable aureliaVersion: number | null = null;
   @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
+  @bindable showRegistration: ((componentId: string, componentName: string, key: string) => void) | null = null;
   @bindable consoleSlot: number | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
@@ -833,6 +834,15 @@ export class InspectorView {
         markerTitle: state ?? '',
       };
     });
+  }
+
+  get canShowRegistration(): boolean {
+    return !!this.showRegistration && this.canShowContainer;
+  }
+
+  showDependency(key: string): void {
+    const id = this.componentKey;
+    if (id && this.canShowRegistration) this.showRegistration!(id, this.component?.name ?? id, key);
   }
 
   showOwnContainer(): void {

@@ -187,6 +187,17 @@ describe('PanelApp', () => {
     expect(app.selectedElement.properties[0].isChanged).toBeFalsy();
   });
 
+  it('switches to the tab an open-panel request names', () => {
+    app.attaching();
+    app.activeTab = 'router';
+    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, tab: 'timeline' });
+    expect(app.activeTab).toBe('timeline');
+    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 7, tab: 'nope' });
+    expect(app.activeTab).toBe('timeline');
+    handlers['au-devtools:open-panel']({ type: 'au-devtools:open-panel', tabId: 8, tab: 'store' });
+    expect(app.activeTab).toBe('timeline');
+  });
+
   it('routes open-panel requests for the inspected tab through selectComponent', () => {
     app.attaching();
     app.activeTab = 'router';
@@ -216,6 +227,17 @@ describe('PanelApp', () => {
     await app.showContainer('aui-9', 'leaf-card');
     expect(app.activeTab).toBe('components');
     expect(app.announcer.message).toBe('Could not find the container of leaf-card');
+  });
+
+  it('shows an injected registration in the Services tab or keeps it pending', async () => {
+    debugHost.findContainerId = mock().mockResolvedValue({ containerId: 'aui-3', own: true });
+    await app.showRegistration('aui-9', 'leaf-card', 'AuthService');
+    expect(app.activeTab).toBe('services');
+    expect(app.pendingContainer).toEqual({ lookup: { containerId: 'aui-3', own: true }, componentName: 'leaf-card', key: 'AuthService' });
+    const tab = { showRegistration: mock(), onTabActive: mock() };
+    app.servicesTab = tab;
+    await app.showRegistration('aui-9', 'leaf-card', 'AuthService');
+    expect(tab.showRegistration.mock.calls).toEqual([[{ containerId: 'aui-3', own: true }, 'AuthService']]);
   });
 
   it('tells the Services tab when the active tab changes', () => {

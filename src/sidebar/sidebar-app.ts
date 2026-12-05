@@ -1,5 +1,6 @@
 import { ICustomElementViewModel, queueTask } from 'aurelia';
 import { DevtoolsShell } from './devtools-shell';
+import { PREF_PANEL_TAB, writePref } from './preferences';
 
 export type { DetectionState } from './detection-status';
 export type { SelectedNodeType } from './components/inspector-view';
@@ -29,5 +30,14 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
     const shown = await this.debugHost.openPanel(this.selectedElement?.instanceId);
     this.panelFallback = !shown;
     if (!shown) this.announcer.announce('Switch to the Aurelia tab to see the component');
+  }
+
+  async showTimeline(event?: Event): Promise<void> {
+    event?.preventDefault();
+    // A panel that has not loaded yet misses the message and starts on its saved tab
+    writePref(PREF_PANEL_TAB, 'timeline');
+    const shown = await this.debugHost.openPanel(undefined, 'timeline');
+    this.panelFallback = !shown;
+    if (!shown) this.announcer.announce('Switch to the Aurelia tab to see the Timeline');
   }
 }

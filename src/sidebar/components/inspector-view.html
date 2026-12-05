@@ -315,6 +315,7 @@
                   <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
                   <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
                   <span else class="dep-key">${dep.name}</span>
+                  <button if.bind="canShowRegistration" type="button" class="link-btn dep-show" aria-label="Show ${dep.name} in Services" title="Show ${dep.name} in Services" click.trigger="showDependency(dep.name)">Show in Services</button>
                 </div>
                 <div if.bind="dep.instancePreview" class="dep-preview">
                   <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">

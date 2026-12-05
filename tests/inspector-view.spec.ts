@@ -1066,7 +1066,7 @@ describe('InspectorView services links (rendered)', () => {
   };
   const di = {
     version: 2,
-    dependencies: [],
+    dependencies: [{ name: 'AuthService', key: 'AuthService', type: 'service', containerDepth: 1, containerInfo: null, instanceName: 'AuthService' }],
     containerHierarchy: null,
     availableServices: [
       { name: 'AuthService', key: 'AuthService', type: 'service', isFromAncestor: true, lifetime: 'singleton', origin: 'app', instantiated: false },
@@ -1076,17 +1076,18 @@ describe('InspectorView services links (rendered)', () => {
     ],
   };
 
-  async function render(showContainer: ((id: string, name: string) => void) | null) {
+  async function render(showContainer: ((id: string, name: string) => void) | null, showRegistration: ((id: string, name: string, key: string) => void) | null = null) {
     localStorage.clear();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ dependencies: true }));
     const App = class {
       component = { ...ci('app', 'aui-1'), instanceId: 'aui-1' };
       show = showContainer;
+      showRegistration = showRegistration;
       hidden = false;
     };
     const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue(di) });
     const fixture = createFixture(
-      '<div hidden.bind="hidden"><inspector-view component.bind="component" aurelia-version.bind="2" show-container.bind="show"></inspector-view></div>',
+      '<div hidden.bind="hidden"><inspector-view component.bind="component" aurelia-version.bind="2" show-container.bind="show" show-registration.bind="showRegistration"></inspector-view></div>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -1136,6 +1137,19 @@ describe('InspectorView services links (rendered)', () => {
     expect(show).toHaveBeenCalledTimes(2);
     [...appHost.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Open in Services'))!.click();
     expect(show).toHaveBeenCalledTimes(3);
+    await tearDown();
+  });
+
+  it('offers Show in Services per injected dependency only in the panel', async () => {
+    const pane = await render(null);
+    expect(pane.appHost.querySelector('button[aria-label="Show AuthService in Services"]')).toBeNull();
+    await pane.tearDown();
+    const showRegistration = mock();
+    const { appHost, tearDown } = await render(mock(), showRegistration);
+    const button = appHost.querySelector<HTMLButtonElement>('.dep-row button[aria-label="Show AuthService in Services"]')!;
+    expect(button.textContent!.trim()).toBe('Show in Services');
+    button.click();
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'AuthService']]);
     await tearDown();
   });
 

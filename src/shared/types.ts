@@ -453,6 +453,8 @@ export interface OpenPanelMessage {
   type: 'au-devtools:open-panel';
   tabId: number;
   componentId?: string;
+  /** A panel tab id to show, e.g. 'timeline' */
+  tab?: string;
 }
 
 // iframe-apps

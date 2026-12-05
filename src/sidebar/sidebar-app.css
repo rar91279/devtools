@@ -305,6 +305,17 @@ p {
   text-decoration: underline;
 }
 
+.early-events-link {
+  margin-left: 4px;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.early-events-link:hover,
+.early-events-link:focus-visible {
+  text-decoration: underline;
+}
+
 @container (max-width: 239.98px) {
   .toolbar-version { display: none; }
 }
@@ -1026,6 +1037,17 @@ inspector-view {
 
 .dep-key {
   color: var(--text-muted);
+}
+
+.dep-show {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--accent-text);
+  font-size: var(--size-small);
+}
+
+.dep-show:hover {
+  text-decoration: underline;
 }
 
 .dep-preview {

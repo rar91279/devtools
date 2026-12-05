@@ -41,6 +41,7 @@ const STATE_NOTES: Partial<Record<ServiceRegistration['lifetime'], string>> = {
 export interface PendingContainer {
   lookup: ContainerLookup;
   componentName?: string;
+  key?: string;
 }
 
 export interface ServicesShell {
@@ -180,7 +181,10 @@ export class ServicesTab {
     }
     const pending = this.shell?.pendingContainer;
     if (pending && this.shell) this.shell.pendingContainer = null;
-    void this.refresh().then(() => (pending ? this.showContainer(pending.lookup, pending.componentName) : undefined));
+    void this.refresh().then(() => {
+      if (pending?.key) return this.showRegistration(pending.lookup, pending.key);
+      return pending ? this.showContainer(pending.lookup, pending.componentName) : undefined;
+    });
     this.pollTimer ??= setInterval(() => void this.poll(), POLL_MS);
   }
 
@@ -468,6 +472,32 @@ export class ServicesTab {
     this.treeView?.reveal(lookup.containerId);
     this.treeView?.focusLater(lookup.containerId);
     if (!lookup.own && componentName) this.announcer.announce(`${componentName} has no own registrations, showing ${this.containerLabel}`);
+  }
+
+  /** Entry point for "Show in Services": selects the registration in the nearest container, from the component's up, that has it. */
+  async showRegistration(lookup: ContainerLookup, key: string): Promise<void> {
+    if (!this.containers.some((c) => c.containerId === lookup.containerId)) await this.loadContainers();
+    let id: string | null = lookup.containerId;
+    let found: ServiceRegistration | undefined;
+    let rows: ServiceRegistration[] = [];
+    while (id && !found) {
+      const result = await this.debugHost.listRegistrations(id);
+      rows = isHookCallError(result) ? [] : result;
+      found = rows.find((r) => r.name === key);
+      if (!found) id = this.containers.find((c) => c.containerId === id)?.parentId ?? null;
+    }
+    if (!id || !found) {
+      await this.showContainer(lookup);
+      this.announcer.announce(`${key} is not registered in this container or its parents.`);
+      return;
+    }
+    this.selectContainer(id);
+    this.registrations = rows;
+    this.treeView?.reveal(id);
+    if (!this.filters[found.origin]) this.toggleFilter(found.origin);
+    if (!this.matcher.test(key)) this.filterText = this.query = '';
+    this.selectService(key);
+    this.focusOption(key);
   }
 
   // Filters

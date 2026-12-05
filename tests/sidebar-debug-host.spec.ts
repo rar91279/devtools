@@ -1659,6 +1659,12 @@ describe('SidebarDebugHost', () => {
       expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42 });
     });
 
+    it('names the tab to show', async () => {
+      chromeMock().runtime.sendMessage.mockImplementation((_message: unknown, callback: Function) => callback({ shown: true }));
+      await host.openPanel(undefined, 'timeline');
+      expect(chromeMock().runtime.sendMessage.mock.calls[0][0]).toEqual({ type: 'au-devtools:open-panel', tabId: 42, tab: 'timeline' });
+    });
+
     it('resolves false outside DevTools', async () => {
       delete chromeMock().devtools.inspectedWindow.tabId;
       expect(await host.openPanel('x')).toBe(false);

@@ -418,8 +418,8 @@ export class SidebarDebugHost {
     return typeof tabId === 'number' ? tabId : null;
   }
 
-  openPanel(componentId?: string): Promise<boolean> {
-    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}) })).then((response) => response?.shown === true);
+  openPanel(componentId?: string, tab?: string): Promise<boolean> {
+    return this.sendToDevtoolsPage<{ shown?: boolean }>((tabId): OpenPanelMessage => ({ type: 'au-devtools:open-panel', tabId, ...(componentId ? { componentId } : {}), ...(tab ? { tab } : {}) })).then((response) => response?.shown === true);
   }
 
   private sendToDevtoolsPage<R>(message: (tabId: number) => object): Promise<R | undefined> {

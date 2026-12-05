@@ -355,6 +355,45 @@ describe('ServicesTab view model', () => {
     expect(tab.selectedContainerId).toBe('aui-3');
     expect(shell.pendingContainer).toBeNull();
   });
+
+  it('shows a registration in the component container', async () => {
+    await start();
+    await tab.showRegistration({ containerId: 'aui-3', own: true }, 'ScopedCounter');
+    await flush();
+    expect(tab.selectedContainerId).toBe('aui-3');
+    expect(tab.selectedName).toBe('ScopedCounter');
+  });
+
+  it('shows a registration made in a parent container and turns its category on', async () => {
+    await start();
+    await tab.showRegistration({ containerId: 'aui-3', own: true }, 'IEventAggregator');
+    await flush();
+    expect(tab.selectedContainerId).toBe('root:0');
+    expect(tab.selectedName).toBe('IEventAggregator');
+    expect(tab.filters.framework).toBe(true);
+    expect(tab.visibleRegistrations.some((r) => r.name === 'IEventAggregator')).toBe(true);
+  });
+
+  it('stays on the container and explains when no container has the key', async () => {
+    await start();
+    await tab.showRegistration({ containerId: 'aui-3', own: true }, 'IMissing');
+    await flush();
+    expect(tab.selectedContainerId).toBe('aui-3');
+    expect(tab.selectedName).toBeNull();
+    expect(announcer.message).toBe('IMissing is not registered in this container or its parents.');
+  });
+
+  it('applies a pending Show in Services once it becomes visible', async () => {
+    create({ activeTab: 'components' });
+    await start();
+    shell.pendingContainer = { lookup: { containerId: 'aui-3', own: true }, key: 'AuthService' };
+    shell.activeTab = 'services';
+    tab.onTabActive();
+    await flush();
+    await flush();
+    expect(tab.selectedContainerId).toBe('root:0');
+    expect(tab.selectedName).toBe('AuthService');
+  });
 });
 
 const TabElement = await defineElement('services-tab', ServicesTab, 'src/panel/tabs/services-tab.html');

@@ -588,6 +588,21 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 200, dropped: 37 } });
       expect(app.earlyEventsNote).toBe('200 early events, 37 dropped (buffer limit)');
     });
+
+    it('shows the early events in the panel Timeline and falls back when the panel is not shown', async () => {
+      localStorage.clear();
+      debugHost.openPanel = mock().mockResolvedValue(true);
+      const event = { preventDefault: mock() } as any;
+      await app.showTimeline(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined, 'timeline');
+      expect(localStorage.getItem('au-devtools.panel.tab')).toBe('timeline');
+      debugHost.openPanel = mock().mockResolvedValue(false);
+      const announce = spyOn(app.announcer, 'announce');
+      await app.showTimeline();
+      expect(announce).toHaveBeenCalledWith('Switch to the Aurelia tab to see the Timeline');
+      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');
+    });
   });
 
 });
@@ -744,7 +759,7 @@ describe('SidebarApp without the per-component timeline', () => {
     const css = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.css'), 'utf8');
     expect(css).not.toMatch(/\.timeline-|\.recording-dot|\.text-btn\.recording/);
     const template = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.html'), 'utf8');
-    expect(template).not.toMatch(/Timeline|Start recording/);
+    expect(template).not.toMatch(/timelineEvents|toggleTimelineEvent|Start recording/);
   });
 });
 

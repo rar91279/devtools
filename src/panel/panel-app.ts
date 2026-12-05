@@ -166,6 +166,18 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     else this.pendingContainer = { lookup, componentName };
   };
 
+  /** Cross-tab entry point from the inspector: shows the Services tab with one injected registration selected. */
+  readonly showRegistration = async (componentId: string, componentName: string, key: string): Promise<void> => {
+    const lookup = await this.debugHost.findContainerId(componentId);
+    if (isHookCallError(lookup)) {
+      this.announcer.announce(`Could not find the container of ${componentName}`);
+      return;
+    }
+    this.activeTab = 'services';
+    if (this.servicesTab) void this.servicesTab.showRegistration(lookup, key);
+    else this.pendingContainer = { lookup, componentName, key };
+  };
+
   override attaching(): void {
     super.attaching();
     this.unsubscribers.push(
@@ -228,7 +240,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   private onOpenPanel(message: OpenPanelMessage): void {
-    if (!message.componentId || message.tabId !== this.debugHost.getInspectedTabId()) return;
-    this.selectComponent(message.componentId);
+    if (message.tabId !== this.debugHost.getInspectedTabId()) return;
+    if (message.tab && parseTab(message.tab)) this.activeTab = message.tab;
+    if (message.componentId) this.selectComponent(message.componentId);
   }
 }

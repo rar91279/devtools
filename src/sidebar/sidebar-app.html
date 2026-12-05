@@ -59,7 +59,7 @@
     <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
 
     <div if.bind="isDetected" class="sidebar-body" hidden.bind="settingsOpen">
-      <div if.bind="earlyEventsNote" class="empty small">${earlyEventsNote}</div>
+      <div if.bind="earlyEventsNote" class="empty small">${earlyEventsNote} <a href="#" class="early-events-link" click.trigger="showTimeline($event)">Show in Timeline</a></div>
 
       <inspector-view component.bind="selectedElement"
                       attributes.bind="selectedElementAttributes"
