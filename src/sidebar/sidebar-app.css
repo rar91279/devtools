@@ -1184,7 +1184,7 @@ inspector-view {
 
 .binding-row,
 .controller-row {
-  padding: 3px 10px 3px 8px;
+  padding: 3px 10px 3px 4px;
   border-left: 2px solid transparent;
   cursor: default;
 }

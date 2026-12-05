@@ -429,8 +429,11 @@
                  class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''}"
                  tabindex="-1"
                  data-binding-id="${binding.id}"
+                 aria-expanded="${!!expandedBindingIds[binding.id]}"
+                 title="${expandedBindingIds[binding.id] ? 'Hide binding details' : 'Show binding details'}"
                  click.trigger="toggleBindingExpand(binding)">
               <div class="binding-head">
+                <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
                 <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
                 <span class="binding-target">${binding.target}</span>
                 <span class="binding-mode ${bindingModeClass(binding.mode)}" title="Binding mode: ${binding.mode || 'default'}">${bindingModeLabel(binding.mode, binding.type)}</span>
@@ -449,8 +452,11 @@
             <div class="group-title">Template controllers <span class="section-count">${templateControllersCount}</span></div>
             <div repeat.for="ctrl of templateControllers"
                  class="controller-row ${ctrl.type} ${ctrl.isActive ? 'active' : 'inactive'} ${expandedControllerIds[ctrl.id] ? 'open' : ''}"
+                 aria-expanded="${!!expandedControllerIds[ctrl.id]}"
+                 title="${expandedControllerIds[ctrl.id] ? 'Hide details' : 'Show details'}"
                  click.trigger="toggleControllerExpand(ctrl)">
               <div class="controller-head">
+                <span class="disclosure ${expandedControllerIds[ctrl.id] ? 'open' : ''}" aria-hidden="true"></span>
                 <span class="controller-type">${ctrl.type}</span>
                 <span if.bind="ctrl.expression" class="controller-expr">${ctrl.expression}</span>
                 <span class="controller-state">${ctrl.isActive ? 'active' : 'inactive'}</span>
