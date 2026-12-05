@@ -70,12 +70,6 @@ roadmap "Next: deferred round 3"; what did not fit is the ordered list
   shadow-DOM component (UX §6.3). The e2e tests stub `inspect` and only
   check the node or class it receives. Reason: needs a real DevTools window,
   which the e2e harness cannot drive.
-- **Open in Sources disabled up front for a v2 hook without
-  `getComponentType`**. Today the item stays enabled and shows the inline
-  "Could not open in Sources" error on click, instead of being
-  `aria-disabled` with the reason in its title as the "Aurelia 1
-  availability" requirement says. Reason: minor; real v2 hooks expose
-  `getComponentType`, and the failure is still reported to the user.
 - **E2e coverage for custom attribute and template controller rects**. The
   fixture app has no custom attribute and no template-controller tree row,
   so the `(attr)` rect and the TC/synthetic Range rect, and sidebar

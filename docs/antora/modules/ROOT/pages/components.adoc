@@ -51,6 +51,8 @@ The inspector header shows the component name and kind, plus these actions:
 * *Reveal in Elements* (kbd:[Alt+E]) selects the component's host element in the Elements panel.
 For containerless components and template controllers it selects the first element they render.
 * *Open in Sources* (kbd:[Alt+O]) opens the component class in the Sources panel (Aurelia 2 only).
+It is unavailable, with the reason in its tooltip, when the page's Aurelia version does not report the component class.
+When the project folder is connected in Sources > Workspace, DevTools shows the file on disk.
 * *Copy component as JSON* copies the inspected data to the clipboard.
 * *Show container* (kbd:[Alt+S]) opens the xref:services.adoc[Services tab] on the component's nearest DI container (Aurelia 2 custom elements, panel only).
 * *Log component to console* (kbd:[Alt+L]) logs the live view-model in the page console.

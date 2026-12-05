@@ -11,9 +11,9 @@ For a stack site (error, Timeline row, Messaging subscriber, page lookup returni
 - **WHEN** the first `openResource` callback receives `{ isError: true, code: 'E_NOTFOUND' }`
 - **THEN** `openResource` is called a second time with the bundle URL and 0-based position
 
-#### Scenario: Webpack originals kept as written [unit]
-- **WHEN** the map names `webpack:///./src/components/message-log.js`
-- **THEN** that exact URL is passed to `openResource`
+#### Scenario: Webpack originals named as DevTools names them [unit]
+- **WHEN** the map names `webpack://fixture/./src/components/message-log.js`
+- **THEN** `webpack://fixture/src/components/message-log.js` (dot segments removed, as DevTools does) is passed to `openResource`
 
 #### Scenario: Error row opens the original [e2e]
 - **WHEN** the broken widget error is recorded and the user picks Open in Sources on its Timeline row in the real DevTools panel
@@ -45,7 +45,7 @@ When the component's definition reports `hasType: false`, the inspector's Open i
 ## MODIFIED Requirements
 
 ### Requirement: Navigation errors
-A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Open or Scroll SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a sentence that names the reason and one next step, followed by a "Why?" link to the user guide's Troubleshooting section. Texts for `false`: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.". A `HookCallError` shows the first sentence followed by ": <error>". The notice SHALL clear on the next selection.
+A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Open or Scroll SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a sentence that names the reason and one next step, followed by a "Why?" link to the user guide's Troubleshooting section. Texts for `false`: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.". A `HookCallError` names the failed action followed by ": <error>": "Could not open the component class in Sources", "Could not reveal the component in Elements", "Could not scroll the component into view"; an Open in editor failure is "Could not open the component class in your editor: <opener message>". The notice SHALL clear on the next selection.
 
 #### Scenario: False result shows an error
 - **WHEN** the mocked eval returns `false` for Open in Sources
@@ -53,4 +53,4 @@ A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Op
 
 #### Scenario: Error object shows its message
 - **WHEN** the mocked eval returns `{ error: "boom" }` for Reveal
-- **THEN** the notice text contains "boom"
+- **THEN** the notice text contains "Could not reveal the component in Elements: boom"

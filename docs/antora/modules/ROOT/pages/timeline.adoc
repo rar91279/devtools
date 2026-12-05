@@ -81,6 +81,9 @@ The app still gets the same error; the extension only looks at it.
 The last 200 errors are kept.
 While the Timeline records the *Errors* layer, each one is also a red ERR row.
 Its Event section shows the message, the source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code when the message has one, *Open in Sources* and *Open in editor* for the first app frame of the stack, a *Docs* link only when the message itself contains one, and the stack.
+Open in Sources opens your original file through the source map and announces it, for example "Opened src/components/broken-widget.ts:12 in Sources".
+When the project folder is connected in Sources > Workspace, DevTools shows the file on disk instead.
+Without a source map it opens the compiled bundle line and says "This is compiled code: the script has no source map."
 Errors of a component also give its tree row a red `!N` badge and its inspector an *Errors* section (see xref:components.adoc[Components]); errors without a component appear in the Timeline only.
 
 When an Aurelia 2 component inside `if` fails with a rejected promise (an async hook), Aurelia removes it again, so it has no tree row: its error is in the Timeline only.

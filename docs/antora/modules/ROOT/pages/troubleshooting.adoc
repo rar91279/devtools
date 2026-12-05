@@ -56,10 +56,12 @@ For JetBrains IDEs, turn on *Settings > Build, Execution, Deployment > Debugger 
 Check that the project root in the settings is the folder your source paths start from (the one with `src`).
 
 Open in Sources shows compiled code::
+Open in Sources tries, in order: the file on disk from Sources > Workspace (when the folder is connected), the original file from the source map, then the compiled bundle line.
+The message after opening tells you which one you got: "the script has no source map" means the build ships no maps; "DevTools has not loaded the original file" means the map exists but DevTools did not load it.
 DevTools can only show your original file when the app ships source maps.
 Turn them on in the app's build: Vite `build: { sourcemap: true }`, webpack `devtool: 'source-map'`.
 Keep the DevTools setting "JavaScript source maps" on (Settings > Preferences > Sources).
-To edit the files on disk from Sources, also set up https://developer.chrome.com/docs/devtools/automatic-workspaces[Automatic Workspace Folders] (localhost only, Chrome 135 or later).
+To edit the files on disk from Sources, also set up https://developer.chrome.com/docs/devtools/automatic-workspaces[Automatic Workspace Folders] (localhost only, Chrome 135 or later) or add the folder in Sources > Workspace.
 Minified production builds without maps cannot be traced back to the original class.
 
 Something else is wrong::
@@ -67,7 +69,6 @@ Right-click inside the panel or pane, choose *Inspect*, and check the console of
 
 == Known limitations
 
-* Open in Sources stays enabled for an Aurelia 2 hook that cannot report the component class, and shows "Could not open in Sources" when used.
 * In the Services tab, only the selected container's count follows the text filter.
 * The Store tab does not remember the selected store between sessions.
 * Map and Set changes inside a property are not pushed live.

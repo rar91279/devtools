@@ -173,7 +173,8 @@ The inspector header shows the component name and kind, plus these actions:
   Elements panel. For containerless components and template controllers it
   selects the first element they render.
 - **Open in Sources** (Alt+O) opens the component class in the Sources panel
-  (Aurelia 2 only).
+  (Aurelia 2 only). It is unavailable, with the reason in its tooltip, when the
+  page's Aurelia version does not report the component class.
 - **Copy component as JSON** copies the inspected data to the clipboard.
 - **Show container** (Alt+S) opens the Services tab on the component's nearest
   DI container (Aurelia 2 custom elements, panel only).
@@ -501,7 +502,15 @@ each one is also a red ERR row. Its Event section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
 when the message has one, **Open in Sources** and **Open in editor** for the
 first app frame of the stack, a **Docs** link only when the message itself contains one, and the
-stack. Errors of a component also give its tree row a red `!N` badge and its
+stack.
+
+Open in Sources on an error, a Timeline row or a subscribe site opens your
+original file through the source map, for example
+"Opened src/components/broken-widget.ts:12 in Sources". When you connected the
+project folder in Sources > Workspace, DevTools shows the file on disk
+instead, which you can edit and save. Without a source map it opens the
+compiled bundle line and says so: "This is compiled code: the script has no
+source map." Errors of a component also give its tree row a red `!N` badge and its
 inspector an **Errors** section; errors without a component appear in the
 Timeline only.
 
@@ -1133,8 +1142,6 @@ The Router tab also shows "Not supported in this version" for
 
 ## Known limitations
 
-- Open in Sources stays enabled for an Aurelia 2 hook that cannot report the
-  component class, and shows "Could not open in Sources" when used.
 - In the Services tab, only the selected container's count follows the text
   filter.
 - The Store tab does not remember the selected store between sessions.
@@ -1206,12 +1213,18 @@ you need are on and that the filter is empty.
 **Class names look like `t` or `e` in Services or Timeline.** Production
 bundles minify class names. Inspect a development build for readable names.
 
-**Open in Sources shows compiled code.** DevTools can only show your original
+**Open in Sources shows compiled code.** Open in Sources tries, in order: the
+file on disk from Sources > Workspace (when the folder is connected), the
+original file from the source map, then the compiled bundle line. The message
+after opening tells you which one you got. "the script has no source map"
+means the build ships no maps; "DevTools has not loaded the original file"
+means the map exists but DevTools did not load it. DevTools can only show your original
 file when the app ships source maps. Turn them on in the app's build: Vite
 `build: { sourcemap: true }`, webpack `devtool: 'source-map'`. Keep the
 DevTools setting "JavaScript source maps" on (Settings > Preferences >
 Sources). To edit the files on disk from Sources, also set up Automatic
-Workspace Folders (localhost only, Chrome 135 or later). Minified production
+Workspace Folders (localhost only, Chrome 135 or later) or add the folder in
+Sources > Workspace. Minified production
 builds without maps cannot be traced back to the original class.
 
 **Open in editor says "Opened" but the editor shows nothing.** For JetBrains
