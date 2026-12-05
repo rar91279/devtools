@@ -340,9 +340,9 @@ export class ServicesTab {
     return STATE_NOTES[r.lifetime] ?? null;
   }
 
+  /** Origin and container are in the Registration section, so the header only carries the state */
   get stateMarker(): string {
-    const state = this.selected ? stateWord(this.selected) : null;
-    return state ? `${this.selected!.origin} · ${state} · ${this.containerLabel}` : `${this.selected?.origin ?? ''} · ${this.containerLabel}`;
+    return (this.selected && stateWord(this.selected)) ?? '';
   }
 
   get stateCount(): number {

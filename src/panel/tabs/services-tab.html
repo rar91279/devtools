@@ -90,7 +90,7 @@
           <div class="pane-toolbar services-detail-toolbar">
             <span class="services-detail-name" title.bind="selected.name">${selected.name}<span if.bind="selected.minified" class="services-minified"> (minified)</span></span>
             <span class="services-lifetime-chip">${selectedLifetime}</span>
-            <span class="services-summary">${stateMarker}</span>
+            <span if.bind="stateMarker" class="services-summary">${stateMarker}</span>
           </div>
           <section class="section" role="region" aria-label="Registration">
             <div class="section-header" tabindex="-1">
