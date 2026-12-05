@@ -14,6 +14,6 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 3. E2E, docs, build
 
-- [ ] 3.1 Update the e2e settings specs (panel and pane): open by gear, change Theme, Escape returns to the same selected component; "Change buffer size" focuses the field; `?` opens Keyboard shortcuts.
+- [ ] 3.1 Update the e2e settings specs (panel and pane): open by gear, change Highlight on hover, Escape returns to the same selected component; "Change buffer size" focuses the field; `?` opens Keyboard shortcuts.
 - [ ] 3.2 Sync `openspec/specs/devtools-settings`; user guide Settings and Keyboard shortcuts; Antora `settings.adoc`, `shortcuts.adoc`; screenshots via `e2e/docs/screenshots.spec.ts` (Settings page, wide and narrow); backlog round-7 #2 marked done.
 - [ ] 3.3 `bun test`, `bun run lint`, touched e2e and `bun run build` green.
