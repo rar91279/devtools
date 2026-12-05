@@ -66,20 +66,37 @@ function scanDom(root: Node, visit: (node: any) => void, shadowRoots: ShadowRoot
   }
 }
 
+const isRendered = (branch: any) => !!branch?.view?.isActive;
+
+// promise.bind keeps its branch view-models in public fields (runtime-html PromiseTemplateController)
+function branchOf(controller: Controller): ComponentNode['branch'] {
+  if (controller.vmKind !== 'customAttribute' || controller.definition?.name !== 'promise') return undefined;
+  const vm = controller.viewModel;
+  if (isRendered(vm?.fulfilled)) return 'resolved';
+  if (isRendered(vm?.rejected)) return 'rejected';
+  if (isRendered(vm?.pending)) return 'pending';
+  return undefined;
+}
+
+export type Annotate = (controller: Controller, node: ComponentNode) => void;
+
 export interface CollectedTree {
   apps: ComponentNode[];
   controllers: Controller[];
   ids: string[];
   shadowRoots: ShadowRoot[];
+  /** Rendered promise branches, so a branch swap without added or removed controllers still counts as a change */
+  branches: string;
 }
 
-export function collectTree(roots: Controller[], getId: (c: Controller) => string): CollectedTree {
+export function collectTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate): CollectedTree {
   const seen = new Set<Controller>();
   const nodes = new Map<Controller, ComponentNode>();
   const apps: ComponentNode[] = [];
   const ids: string[] = [];
   const controllers: Controller[] = [];
   const shadowRoots: ShadowRoot[] = [];
+  let branches = '';
 
   const add = ({ controller, parent, appIndex }: WalkedController) => {
     const node: ComponentNode = {
@@ -91,6 +108,12 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       appIndex,
       children: [],
     };
+    const branch = branchOf(controller);
+    if (branch) {
+      node.branch = branch;
+      branches += `${node.componentId}:${branch} `;
+    }
+    annotate?.(controller, node);
     nodes.set(controller, node);
     controllers.push(controller);
     ids.push(node.componentId);
@@ -115,12 +138,12 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
     }, shadowRoots);
   });
 
-  return { apps, controllers, ids, shadowRoots };
+  return { apps, controllers, ids, shadowRoots, branches };
 }
 
-export function buildTree(roots: Controller[], getId: (c: Controller) => string): ComponentTreeSnapshot | HookCallError {
+export function buildTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate): ComponentTreeSnapshot | HookCallError {
   try {
-    return { version: 2, apps: collectTree(roots, getId).apps, generatedAt: Date.now() };
+    return { version: 2, apps: collectTree(roots, getId, annotate).apps, generatedAt: Date.now() };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
@@ -208,6 +231,7 @@ const DEBOUNCE = 100;
 export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeout, clearTimeout, MutationObserver: Observer = globalThis.MutationObserver }: TreeObserverOptions) {
   const observed = new Map<Node, MutationObserver>();
   let lastIds: string[] = [];
+  let branches = '';
   let timer: unknown = null;
   let active = false;
 
@@ -242,8 +266,11 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
   const collect = () => {
     const roots = getRoots();
     const v1 = roots.length ? null : getV1Roots?.();
+    branches = '';
     if (v1) return collectV1(v1);
-    const { ids, shadowRoots } = collectTree(roots, getId);
+    const collected = collectTree(roots, getId);
+    const { ids, shadowRoots } = collected;
+    branches = collected.branches;
     sync([...roots.map((root) => root?.host).filter(Boolean), ...shadowRoots]);
     return ids;
   };
@@ -252,10 +279,11 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
     timer = null;
     if (!active) return;
     try {
+      const before = branches;
       const ids = collect();
       const diff = diffIds(lastIds, ids);
       lastIds = ids;
-      if (diff.added.length || diff.removed.length) emit('tree-changed', diff);
+      if (diff.added.length || diff.removed.length || branches !== before) emit('tree-changed', diff);
     } catch {
       // a page mid-update can throw; the next mutation re-collects
     }

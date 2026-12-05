@@ -77,6 +77,34 @@ describe('hook tree builder', () => {
     expect(tree.apps[0].componentId).toBe(getId(root));
   });
 
+  it.each([
+    ['pending', 'pending'],
+    ['fulfilled', 'resolved'],
+    ['rejected', 'rejected'],
+  ])('gives a promise row the branch whose %s view is rendered', (field, branch) => {
+    const promise = ca('promise', { pending: { view: { isActive: false } }, fulfilled: { view: undefined }, rejected: {} }, true);
+    promise.viewModel[field] = { view: { isActive: true } };
+    const tree = snap(buildTree([ce('app', { children: [promise] })], getId));
+    expect(byName(tree, 'promise')[0].node.branch).toBe(branch as ComponentNode['branch']);
+  });
+
+  it('gives no branch when no promise view is rendered and none to other template controllers', () => {
+    const promise = ca('promise', { pending: { view: { isActive: false } } }, true);
+    const other = ca('if', { pending: { view: { isActive: true } } }, true);
+    const tree = snap(buildTree([ce('app', { children: [promise, other] })], getId));
+    expect(byName(tree, 'promise')[0].node.branch).toBeUndefined();
+    expect(byName(tree, 'if')[0].node.branch).toBeUndefined();
+  });
+
+  it('lets the caller annotate every node with its controller', () => {
+    const counter = ce('counter');
+    const tree = snap(buildTree([ce('app', { children: [counter] })], getId, (c, node) => {
+      if (c === counter) node.pendingSince = 5;
+    }));
+    expect(byName(tree, 'counter')[0].node.pendingSince).toBe(5);
+    expect(byName(tree, 'app')[0].node.pendingSince).toBeUndefined();
+  });
+
   it('hangs an if view CE under the template controller row', () => {
     const panel = ce('toggled-panel');
     const ifCtrl = ca('if', {}, true);

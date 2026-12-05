@@ -102,6 +102,18 @@ describe('tree observer', () => {
     expect(emit).not.toHaveBeenCalled();
   });
 
+  it('emits an empty tree-changed when a promise branch swaps without new controllers', () => {
+    const vm: Fake = { pending: { view: { isActive: true } }, fulfilled: { view: { isActive: false } } };
+    const promise = { vmKind: 'customAttribute', definition: { name: 'promise', isTemplateController: true }, viewModel: vm, isActive: true, children: null, parent: root };
+    root.children = [promise];
+    observer.setActive(true);
+    vm.pending.view.isActive = false;
+    vm.fulfilled.view.isActive = true;
+    fire(root.host);
+    jest.advanceTimersByTime(100);
+    expect(emit.mock.calls).toEqual([['tree-changed', { added: [], removed: [] }]]);
+  });
+
   it('emits nothing while inactive', () => {
     observer.setActive(true);
     observer.setActive(false);

@@ -106,6 +106,7 @@ export interface AureliaHooks {
   clearUpdateCounts?(): true;
   getUpdateFlashes?(): UpdateFlash[];
   getRecentUpdates?(componentId: string): RecentUpdate[] | HookCallError;
+  getPendingActivation?(componentId: string): PendingActivation | null | HookCallError;
   startProfiling?(): ProfilingStatus | HookCallError;
   stopProfiling?(): ProfileSnapshot | HookCallError;
   getProfilingStatus?(): ProfilingStatus;
@@ -411,7 +412,9 @@ export type HookEventKind =
   | 'picker-hover'
   | 'update-counts'
   | 'error'
-  | 'plugins-changed';
+  | 'plugins-changed'
+  | 'activations-pending'
+  | 'activation-settled';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 
@@ -499,6 +502,12 @@ export interface ComponentNode {
   inShadowRoot: boolean;
   appIndex: number;
   children: ComponentNode[];
+  /** Start of a tracked activation pending at least 500 ms */
+  pendingSince?: number;
+  /** Activating, but started before tracking began */
+  pending?: true;
+  /** The rendered branch of a promise template controller */
+  branch?: 'pending' | 'resolved' | 'rejected';
 }
 
 export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }
@@ -630,6 +639,12 @@ export type StoreCommandResult = { ok: true } | HookCallError;
 // update-highlighting
 export interface RecentUpdate { t: number; target: string; expression: string }
 export interface UpdateCountsPayload { counts: Record<string, number>; last?: Record<string, Omit<RecentUpdate, 't'>> }
+
+// pending-activations
+export interface ActivationsPendingPayload { items: { componentId: string; since: number }[] }
+export interface ActivationSettledPayload { componentId: string; after: number }
+/** since is null when the activation began before tracking */
+export interface PendingActivation { since: number | null; waitingFor?: { componentId: string; name: string } }
 export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }
 export interface UpdateFlash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
 

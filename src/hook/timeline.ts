@@ -6,6 +6,7 @@ import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath } from './router';
 import { eventAggregatorOf, handlerType } from './v1';
 import type { Profiler } from './profiler';
+import type { PendingActivations } from './pending';
 
 type Controller = any;
 
@@ -26,6 +27,8 @@ export interface TimelineDeps {
   onError?: (error: unknown, controller: Controller) => void;
   /** While on, the lifecycle wrapper reports custom element spans to it. */
   profiler?: Pick<Profiler, 'on' | 'begin' | 'span' | 'now'>;
+  /** While on, activations that return a promise are tracked until they settle. */
+  pending?: Pick<PendingActivations, 'on' | 'start' | 'end'>;
 }
 
 export interface Timeline {
@@ -336,12 +339,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   };
 
   const profiler = deps.profiler;
+  const pending = deps.pending;
   const lifecycleWrapper = (title: 'activate' | 'deactivate') => (orig: (...args: any[]) => any) =>
     function (this: any) {
-      if (!(gate.lifecycle || deps.onError || profiler?.on) || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
+      if (!(gate.lifecycle || deps.onError || profiler?.on || pending?.on) || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
       const recording = rec.lifecycle;
       const tracking = track.on;
       const profiling = !!profiler?.on;
+      const waiting = title === 'activate' && !!pending?.on;
       const t = recording ? deps.now() : 0;
       const start = tracking ? track.now() : 0;
       const p0 = profiling ? profiler!.begin() : 0;
@@ -355,6 +360,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       }
       let returned: number | undefined;
       const end = () => {
+        if (waiting) pending!.end(this);
         if (profiling) profiler!.span(this, title, p0, returned);
         if (recording) push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
         if (tracking) spanLifecycle(this, title, start);
@@ -362,6 +368,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       // The handlers go on the original promise, which is returned unchanged, so its caller still sees the rejection
       if (result && typeof result.then === 'function') {
         if (profiling) returned = profiler!.now();
+        if (waiting) pending!.start(this);
         result.then(end, (error: unknown) => {
           deps.onError?.(error, this);
           end();
@@ -429,7 +436,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
       if (flags.events) patchEvents();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
-      if ((flags.lifecycle || deps.onError || profiler?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
+      if ((flags.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = patchHistory();
       if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
@@ -523,7 +530,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     },
     onController(controller) {
       try {
-        if ((gate.lifecycle || deps.onError || profiler?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycleOf(controller);
+        if ((gate.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycleOf(controller);
         if (gate.busOrNav && !patched.bus) patched.bus = patchBusOf({ container: controller.container, version: 2 });
       } catch {}
     },

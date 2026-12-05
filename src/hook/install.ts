@@ -29,6 +29,7 @@ import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
 import { createProfiler } from './profiler';
+import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
 import { slotInfo, slotNode } from './slots';
@@ -138,8 +139,17 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (on) timeline.onTreeChanged();
     },
   });
+  const pending = createPendingActivations({
+    getInstanceId,
+    walkControllers,
+    emit: stream.emit,
+    now: Date.now,
+    setInterval: (fn, ms) => window.setInterval(fn, ms),
+    clearInterval: (handle) => window.clearInterval(handle),
+  });
   const timeline = createTimeline({
     profiler,
+    pending,
     getAppRecords: () => getAppRecords(window, pre),
     walkControllers,
     getInstanceId,
@@ -292,6 +302,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     const data = event.data as Partial<ContentToPageMessage> | null;
     if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;
     stream.setStreaming(false);
+    pending.setOn(false);
     treeObserver.setActive(false);
     timeline.configurePerformanceTrack({ enabled: false });
     updates.onDevtoolsClosed();
@@ -333,6 +344,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getApps: () => getApps(window, pre),
     setStreaming: (on: boolean) => {
       stream.setStreaming(!!on);
+      pending.setOn(!!on);
+      if (on) timeline.onTreeChanged();
       treeObserver.setActive(!!on);
       sendPageLoad();
     },
@@ -371,6 +384,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
     getRecentUpdates: updates.recent,
+    getPendingActivation: (componentId: string) => {
+      if (isV1Page()) return { error: 'unsupported' };
+      const controller = getControllerByInstanceId(componentId);
+      return controller ? pending.get(controller) : { error: 'gone' };
+    },
     startProfiling: profiler.start,
     stopProfiling: profiler.stop,
     getProfilingStatus: profiler.status,
@@ -478,7 +496,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           records.forEach((record, i) => record.host && roots[i]?.behavior && overlay.v1Id(record.host, roots[i]));
           return buildV1Tree(roots, getInstanceId) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
         }
-        return buildTree(v2Roots(), getInstanceId);
+        return buildTree(v2Roots(), getInstanceId, pending.annotate);
       } catch (e) {
         return { error: errorMessage(e) };
       }

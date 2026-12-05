@@ -46,7 +46,7 @@ function classes() {
   return { ListenerBinding, EventAggregator, Controller };
 }
 
-function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad; onError?: TimelineDeps['onError']; profiler?: TimelineDeps['profiler'] } = {}) {
+function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean; pageLoad?: PageLoad; onError?: TimelineDeps['onError']; profiler?: TimelineDeps['profiler']; pending?: TimelineDeps['pending'] } = {}) {
   const { ListenerBinding, EventAggregator, Controller } = classes();
   const ea = new EventAggregator();
   const root = new Controller('customElement', 'app');
@@ -87,6 +87,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     pageLoad: () => options.pageLoad,
     onError: options.onError,
     profiler: options.profiler,
+    pending: options.pending,
   };
   const timeline = createTimeline(deps);
   return {
@@ -829,6 +830,50 @@ describe('timeline recorder: publish tap', () => {
     timeline.tapPublish(null);
     ea.publish('a');
     expect(tap).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('timeline recorder: pending activations', () => {
+  const tracked = (on: boolean) => {
+    const pending = { on, start: mock((_c: unknown) => undefined), end: mock((_c: unknown) => undefined) };
+    const s = setup({ pending });
+    s.timeline.onTreeChanged();
+    return { ...s, pending };
+  };
+
+  it('tracks a promise activation until it resolves and returns the original promise', async () => {
+    const s = tracked(true);
+    let resolve!: () => void;
+    const promise = new Promise<void>((r) => (resolve = r));
+    s.counter.result = promise;
+    expect(s.counter.activate()).toBe(promise);
+    expect(s.pending.start).toHaveBeenCalledWith(s.counter);
+    expect(s.pending.end).not.toHaveBeenCalled();
+    resolve();
+    await promise;
+    await Promise.resolve();
+    expect(s.pending.end).toHaveBeenCalledWith(s.counter);
+  });
+
+  it('ends tracking when the activation rejects', async () => {
+    const s = tracked(true);
+    const promise = Promise.reject(new Error('x'));
+    s.counter.result = promise;
+    await expect(s.counter.activate() as Promise<unknown>).rejects.toThrow('x');
+    await Promise.resolve();
+    expect(s.pending.end).toHaveBeenCalledWith(s.counter);
+  });
+
+  it('tracks nothing while off or for deactivate and sync activations', async () => {
+    const off = tracked(false);
+    off.counter.result = Promise.resolve();
+    off.counter.activate();
+    expect(off.pending.start).not.toHaveBeenCalled();
+    const on = tracked(true);
+    on.counter.activate();
+    on.counter.result = Promise.resolve();
+    on.counter.deactivate();
+    expect(on.pending.start).not.toHaveBeenCalled();
   });
 });
 
