@@ -1,4 +1,4 @@
-import { resolve } from 'aurelia';
+import { queueTask, resolve } from 'aurelia';
 import { DebugHostConsumer } from './sidebar-debug-host';
 import { IDebugHost } from './di';
 import { applyTheme, resolveTheme } from './theme';
@@ -64,6 +64,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   /** Where the Settings page puts focus when it opens: a field id, 'shortcuts', or null for its heading */
   settingsFocus: string | null = null;
   settingsButton: HTMLButtonElement | null = null;
+  private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
   inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged'> | null = null;
@@ -600,6 +601,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.settingsOpen = false;
     this.onSettingsToggled();
     this.settingsButton?.focus();
+    const top = this.scrollBeforeSettings;
+    queueTask(() => document.scrollingElement?.scrollTo(0, top));
     const name = this.settingsReturnName;
     this.announcer.announce(name.charAt(0).toUpperCase() + name.slice(1));
   }
@@ -670,6 +673,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.settings?.focus(fieldId);
       return;
     }
+    this.scrollBeforeSettings = document.scrollingElement?.scrollTop ?? 0;
     this.settingsOpen = true;
     this.onSettingsToggled();
     this.announcer.announce('Settings');

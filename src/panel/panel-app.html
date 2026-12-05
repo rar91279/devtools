@@ -64,34 +64,36 @@
 
   <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
 
-  <main if.bind="showTabs" class="panel-tabs" hidden.bind="settingsOpen">
-    <div repeat.for="tab of tabs"
-         class="tab-panel"
-         role="tabpanel"
-         id="panel-${tab.id}"
-         aria-labelledby="tab-${tab.id}"
-         hidden.bind="tab.id !== activeTab">
-      <au-compose component.bind="tab.component" model.bind="shell"></au-compose>
-    </div>
-  </main>
-  <settings-page if.bind="settingsOpen"
-                 component.ref="settings"
-                 back-label.bind="settingsBackLabel"
-                 focus-target.bind="settingsFocus"
-                 follow.bind="followChromeSelection"
-                 highlight.bind="hoverHighlight"
-                 update-highlight.bind="updateHighlight"
-                 update-highlight-error.bind="updateHighlightError"
-                 on-update-highlight-retry.bind="retryUpdateHighlight"
-                 performance-track.bind="performanceTrack"
-                 performance-track-supported.bind="performanceTrackSupported"
-                 performance-track-error.bind="performanceTrackError"
-                 aurelia-version.bind="aureliaVersion"
-                 extension-version.bind="extensionVersion"
-                 tree-hide.bind="treeHide"
-                 editor.bind="editor.prefs"
-                 detected-root.bind="editor.detectedRoot"
-                 on-close.bind="onSettingsClose"
-                 buffer-size.bind="timelineBufferSize"
-                 on-change.bind="onSettingChange"></settings-page>
+  <div class="panel-content">
+    <main if.bind="showTabs" class="panel-tabs" hidden.bind="settingsOpen">
+      <div repeat.for="tab of tabs"
+           class="tab-panel"
+           role="tabpanel"
+           id="panel-${tab.id}"
+           aria-labelledby="tab-${tab.id}"
+           hidden.bind="tab.id !== activeTab">
+        <au-compose component.bind="tab.component" model.bind="shell"></au-compose>
+      </div>
+    </main>
+    <settings-page if.bind="settingsOpen"
+                   component.ref="settings"
+                   back-label.bind="settingsBackLabel"
+                   focus-target.bind="settingsFocus"
+                   follow.bind="followChromeSelection"
+                   highlight.bind="hoverHighlight"
+                   update-highlight.bind="updateHighlight"
+                   update-highlight-error.bind="updateHighlightError"
+                   on-update-highlight-retry.bind="retryUpdateHighlight"
+                   performance-track.bind="performanceTrack"
+                   performance-track-supported.bind="performanceTrackSupported"
+                   performance-track-error.bind="performanceTrackError"
+                   aurelia-version.bind="aureliaVersion"
+                   extension-version.bind="extensionVersion"
+                   tree-hide.bind="treeHide"
+                   editor.bind="editor.prefs"
+                   detected-root.bind="editor.detectedRoot"
+                   on-close.bind="onSettingsClose"
+                   buffer-size.bind="timelineBufferSize"
+                   on-change.bind="onSettingChange"></settings-page>
+  </div>
 </template>

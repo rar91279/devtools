@@ -1431,9 +1431,25 @@ inspector-view {
 }
 
 .sidebar-body[hidden],
-tab-bar[hidden],
-.panel-tabs[hidden] {
+tab-bar[hidden] {
   display: none;
+}
+
+/* The panel's tabs keep their layout under the page, so scroll positions and virtual lists survive */
+.panel-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.panel-content > * {
+  grid-area: 1 / 1;
+}
+
+.panel-tabs[hidden] {
+  display: block;
+  visibility: hidden;
 }
 
 settings-page {
@@ -1441,6 +1457,7 @@ settings-page {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  background: var(--bg);
   container: settings / inline-size;
 }
 
