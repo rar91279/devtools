@@ -635,6 +635,7 @@ describe('SidebarApp live region (rendered)', () => {
       await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      await defineElement('settings-popover', (await import('@/sidebar/components/settings-popover')).SettingsPopover, 'src/sidebar/components/settings-popover.html'),
     ];
     const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null) });
     const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
@@ -682,6 +683,7 @@ describe('SidebarApp picker (rendered)', () => {
       await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      await defineElement('settings-popover', (await import('@/sidebar/components/settings-popover')).SettingsPopover, 'src/sidebar/components/settings-popover.html'),
     ];
     const host = stubSidebarDebugHost();
     const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [

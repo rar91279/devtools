@@ -81,11 +81,14 @@ test.describe('Open in editor in real DevTools', () => {
     await context.close();
   });
 
-  test('without a project root the inspector action explains how to enable it', async () => {
+  test('without a project root the inspector action opens Settings at the project root', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await selectComponent(panel, 'user-card');
-    expect(await panel.eval<string>(`${MENU_ITEM('Open in editor')}.getAttribute('aria-disabled')`)).toBe('true');
+    expect(await panel.eval<string | null>(`${MENU_ITEM('Open in editor')}.getAttribute('aria-disabled')`)).toBeNull();
     expect(await panel.eval<string>(`${MENU_ITEM('Open in editor')}.title`)).toBe('Set a project root in Settings to open files in your editor.');
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expect.poll(() => panel.eval<string | null>(`document.activeElement?.id ?? null`)).toBe('editor-root');
+    expect(await panel.eval<boolean>(`!!document.querySelector('.settings-dialog')`)).toBe(true);
     panel.close();
   });
 

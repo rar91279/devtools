@@ -150,6 +150,7 @@ In the IDE, turn on *Settings > Build, Execution, Deployment > Debugger > Allow 
 Chrome may ask once whether to open Visual Studio Code.
 * The extension finds the code in the page's scripts, follows the script's source map and joins the original path with the project root, so the app must ship source maps.
 If the code is in no script, a component is matched by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
+* Open in editor without a project root, or with an invalid custom URL template, opens these settings at the missing field.
 * Files outside the project root are never opened ("The source file is outside the project root.").
 * When the editor cannot be reached, the path is copied instead: "Copied src/components/user-card.ts:12. Open it in your editor."
 * Other messages: "No source map for <file>. Ship source maps to open the original file.", "Could not find this code in the page's scripts.", "Several files match <name>: …" and "Unsupported source map (index map)".

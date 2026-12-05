@@ -848,8 +848,11 @@ describe('RouterTab Config and Hooks', () => {
   it('opens the route component in the editor once a project root is set', async () => {
     const openInEditor = mock(async () => ({ ok: false, message: 'The source file is outside the project root.' }));
     const noRoot = await renderDetail(routeHost({ openInEditor }));
-    expect(noRoot.button('Open user-detail in editor').getAttribute('aria-disabled')).toBe('true');
+    expect(noRoot.button('Open user-detail in editor').getAttribute('aria-disabled')).toBe('false');
     expect(noRoot.button('Open user-detail in editor').title).toBe('Set a project root in Settings to open files in your editor.');
+    noRoot.button('Open user-detail in editor').click();
+    await settle();
+    expect(openInEditor).not.toHaveBeenCalled();
     await noRoot.stop(true);
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
     const { button, root, stop } = await renderDetail(routeHost({ openInEditor }));

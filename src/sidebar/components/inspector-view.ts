@@ -1167,16 +1167,12 @@ export class InspectorView {
   }
 
   get editorDisabled(): 'true' | null {
-    return this.openUnavailable || !!this.editor.unavailableReason || this.navBusy === 'editor' ? 'true' : null;
+    return this.openUnavailable || this.navBusy === 'editor' ? 'true' : null;
   }
 
   get editorTitle(): string {
     if (this.openUnavailable) return this.openTitle;
     return this.editor.unavailableReason ?? 'Open the component class in your editor';
-  }
-
-  get errorEditorDisabled(): 'true' | null {
-    return this.editor.unavailableReason ? 'true' : null;
   }
 
   get errorEditorTitle(): string {

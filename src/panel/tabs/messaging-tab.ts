@@ -682,7 +682,7 @@ export class MessagingTab {
   }
 
   get canOpenInEditor(): boolean {
-    return this.canOpenSource && !this.editor.unavailableReason;
+    return this.canOpenSource;
   }
 
   get editorTitle(): string {

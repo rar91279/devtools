@@ -33,7 +33,8 @@
       </template>
       <span else class="toolbar-spacer"></span>
 
-      <settings-popover follow.bind="followChromeSelection"
+      <settings-popover component.ref="settings"
+                        follow.bind="followChromeSelection"
                         highlight.bind="hoverHighlight"
                         theme.bind="themeSetting"
                         update-highlight.bind="updateHighlight"

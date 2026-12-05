@@ -811,14 +811,17 @@ describe('InspectorView open in editor (rendered)', () => {
     return Object.assign(fixture, { item });
   }
 
-  it('stays focusable but unavailable without a project root', async () => {
+  it('opens Settings at the project root field without a project root', async () => {
     const openInEditor = mock();
-    const { item, tearDown } = await render(openInEditor);
-    expect(item.getAttribute('aria-disabled')).toBe('true');
+    const { item, container, tearDown } = await render(openInEditor);
+    const openSettings = mock();
+    container.get(IEditorOpener).openSettings = openSettings;
+    expect(item.getAttribute('aria-disabled')).toBeNull();
     expect(item.title).toBe('Set a project root in Settings to open files in your editor.');
     item.click();
     await settle();
     expect(openInEditor).not.toHaveBeenCalled();
+    expect(openSettings.mock.calls).toEqual([['editor-root']]);
     await tearDown();
   });
 

@@ -9,7 +9,7 @@ import {
   readPref,
   writePref,
 } from '../sidebar/preferences';
-import type { SettingKey, SettingValue, SettingsPopover } from '../sidebar/components/settings-popover';
+import type { SettingKey, SettingValue } from '../sidebar/components/settings-popover';
 import { InspectedFrame, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
@@ -55,7 +55,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
-  settings: SettingsPopover | null = null;
   frames: InspectedFrame[] = [];
   /** url of the inspected iframe, null for the top frame */
   selectedFrame: string | null = null;
@@ -208,11 +207,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     writePref(PREF_TIMELINE_BUFFER, String(this.timelineBufferSize));
     this.announcer.announce(`Timeline buffer size set to ${this.timelineBufferSize}`);
     this.timelineTab?.onBufferSizeChanged(this.timelineBufferSize);
-  }
-
-  /** Opens the settings with focus on one field, for in-tab links such as "Change buffer size". */
-  openSettings(fieldId: string): void {
-    this.settings?.open(fieldId);
   }
 
   setTimelineRecording(recording: boolean): void {

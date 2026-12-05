@@ -77,7 +77,7 @@
       <legend>Editor</legend>
       <label class="setting setting-field">
         Project root
-        <input type="text" placeholder="C:\dev\my-app" spellcheck="false" autocomplete="off" value.to-view="editor.root" change.trigger="emitEditorRoot($event)">
+        <input type="text" id.bind="rootFieldId" placeholder="C:\dev\my-app" spellcheck="false" autocomplete="off" value.to-view="editor.root" change.trigger="emitEditorRoot($event)">
       </label>
       <label class="setting setting-field">
         Open with

@@ -18,7 +18,7 @@ import {
   readPref,
   writePref,
 } from './preferences';
-import type { SettingKey, SettingValue } from './components/settings-popover';
+import type { SettingKey, SettingValue, SettingsPopover } from './components/settings-popover';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { IEditorOpener } from './editor-opener';
@@ -58,7 +58,8 @@ export const isPerformanceTrackSupported = (version: number | null): boolean => 
 export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly status = new DetectionStatus();
   readonly announcer = resolve(IAnnouncer);
-  readonly editor = resolve(IEditorOpener);
+  readonly editor = Object.assign(resolve(IEditorOpener), { openSettings: (fieldId: string) => this.openSettings(fieldId) });
+  settings: SettingsPopover | null = null;
 
   selectedElement: IControllerInfo | null = null;
   inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged'> | null = null;
@@ -622,6 +623,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.performanceTrackError = null;
     writePref(PREF_PERFORMANCE_TRACK, String(result.enabled));
     this.announcer.announce(`Aurelia performance track ${result.enabled ? 'on' : 'off'}`);
+  }
+
+  /** Opens the settings with focus on one field, for links such as "Change buffer size" or an unset editor. */
+  openSettings(fieldId: string): void {
+    this.settings?.open(fieldId);
   }
 
   private restoreSettings(): void {

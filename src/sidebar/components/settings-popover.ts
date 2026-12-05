@@ -14,6 +14,7 @@ export const UPDATE_HIGHLIGHT_HELP = 'Outlines a component when a binding in its
 export const UPDATE_HIGHLIGHT_V1 = 'Not available for Aurelia 1.';
 
 export const TEMPLATE_FIELD_ID = 'editor-template';
+export const ROOT_FIELD_ID = 'editor-root';
 export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {column}';
 export const JETBRAINS_HINT = 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
@@ -49,6 +50,7 @@ export class SettingsPopover {
   readonly themes = THEME_OPTIONS;
   readonly presets = EDITOR_PRESETS;
   readonly templateFieldId = TEMPLATE_FIELD_ID;
+  readonly rootFieldId = ROOT_FIELD_ID;
   templateInvalid = false;
   isOpen = false;
   gear: HTMLButtonElement | null = null;

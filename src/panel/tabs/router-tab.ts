@@ -376,7 +376,7 @@ export class RouterTab {
   }
 
   get openEditorDisabled(): boolean {
-    return this.openPending || !!this.openEditorReason;
+    return this.openPending || !!this.openSourceReason;
   }
 
   get openEditorTitle(): string {

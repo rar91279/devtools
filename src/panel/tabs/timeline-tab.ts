@@ -310,10 +310,6 @@ export class TimelineTab {
     return this.editor.unavailableReason ?? `Open ${this.siteName} in your editor`;
   }
 
-  get siteEditorDisabled(): boolean {
-    return !!this.editor.unavailableReason;
-  }
-
   async openSiteInEditor(): Promise<void> {
     if (this.site) await this.editor.open({ kind: 'site', site: this.site });
   }
