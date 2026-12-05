@@ -80,15 +80,17 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   // A v1 app root has no `au` on its host; its controller is `host.aurelia.root`
   const v1Refs = (element) => element.au ?? (element.aurelia?.root?.behavior ? { controller: element.aurelia.root } : undefined);
 
-  function getControllerByInstanceId(instanceId) {
-    if (!instanceId) return null;
-    const ref = instanceRegistry.get(instanceId);
+  function getStoredController(instanceId) {
+    const ref = instanceId ? instanceRegistry.get(instanceId) : null;
     if (!ref) return null;
     const controller = typeof ref.deref === 'function' ? ref.deref() : ref;
-    if (!controller) {
-      instanceRegistry.delete(instanceId);
-      return null;
-    }
+    if (!controller) instanceRegistry.delete(instanceId);
+    return controller || null;
+  }
+
+  function getControllerByInstanceId(instanceId) {
+    const controller = getStoredController(instanceId);
+    if (!controller) return null;
     if ('isActive' in controller) {
       return controller.isActive ? controller : null;
     }
@@ -199,7 +201,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
   const pageLog = createPageLog();
   const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog });
-  const overlay = createOverlay({ getController: getControllerByInstanceId, getInstanceId, emit: stream.emit });
+  const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, getInstanceId, emit: stream.emit });
   const services = createServices({
     getAppRecords: () => getAppRecords(window, pre),
     walkControllers,
@@ -379,6 +381,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     stopPicker: overlay.stopPicker,
     getPickedComponentId: overlay.getPickedComponentId,
     getComponentHost: overlay.getComponentHost,
+    getConnectedAncestor: overlay.getConnectedAncestor,
     scrollComponentIntoView: overlay.scrollIntoView,
     getComponentType: overlay.getComponentType,
     currentElement: undefined,

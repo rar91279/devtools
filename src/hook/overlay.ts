@@ -7,6 +7,8 @@ type Controller = any;
 
 export interface OverlayDeps {
   getController: (id: string) => Controller | null;
+  /** Also returns a deactivated controller while the page still holds it; defaults to getController */
+  getStoredController?: (id: string) => Controller | null;
   getInstanceId: (controller: Controller) => string;
   emit: (kind: 'picked' | 'picker-cancelled' | 'picker-hover', payload: PickedPayload | PickerHoverPayload | Record<string, never>) => void;
 }
@@ -71,7 +73,7 @@ export function controllerRect(c: Controller): DOMRect | null {
   return range.getBoundingClientRect();
 }
 
-export function createOverlay({ getController, getInstanceId, emit }: OverlayDeps) {
+export function createOverlay({ getController, getStoredController = getController, getInstanceId, emit }: OverlayDeps) {
   const v1Hosts = new WeakMap<Controller, Element>();
   let host: HTMLElement | null = null;
   let root: ShadowRoot | null = null;
@@ -325,12 +327,24 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
       const c = getController(id);
       return c ? hostOf(c) : null;
     },
-    scrollIntoView(id: string): boolean {
+    scrollIntoView(id: string): boolean | { error: 'gone' } {
       const c = getController(id);
-      const node = c ? hostOf(c) : null;
+      if (!c) return { error: 'gone' };
+      const node = hostOf(c);
       if (!isElement(node)) return false;
       node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       return true;
+    },
+    /** v1 controllers have no parent, so they never find one */
+    getConnectedAncestor(id: string): Node | null | { error: 'gone' } {
+      const c = getStoredController(id);
+      if (!c) return { error: 'gone' };
+      for (let parent = c.parent; parent; parent = parent.parent) {
+        if (parent.vmKind !== 'customElement' && !parent.behavior?.elementName) continue;
+        const node = hostOf(parent);
+        if (isElement(node) && node.isConnected) return node;
+      }
+      return null;
     },
     getComponentType(id: string): Function | null {
       const c = getController(id);

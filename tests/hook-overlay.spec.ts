@@ -187,7 +187,31 @@ describe('hook overlay', () => {
 
     it('cannot scroll to a component with no rendered element or an unknown id', () => {
       expect(overlay.scrollIntoView(getInstanceId(containerless('empty-note', [])))).toBe(false);
-      expect(overlay.scrollIntoView('aui-99999')).toBe(false);
+      expect(overlay.scrollIntoView('aui-99999')).toEqual({ error: 'gone' });
+    });
+
+    it('finds the host of the nearest ancestor element still on the page', () => {
+      const shell = ce('page-shell');
+      const attr = ca('tooltip', shell.host);
+      const view = { vmKind: 'synthetic', nodes: { firstChild: null, lastChild: null }, parent: attr };
+      attr.parent = shell;
+      const lost = ce('lost-card');
+      lost.parent = view;
+      lost.host.remove();
+      const panel = ce('toggled-panel');
+      panel.parent = lost;
+      panel.host.remove();
+      panel.isActive = false;
+      expect((overlay.getConnectedAncestor(getInstanceId(panel)) as Element).localName).toBe('page-shell');
+    });
+
+    it('reports no ancestor when none is on the page, and gone for an unknown id', () => {
+      const orphan = ce('orphan-card');
+      orphan.host.remove();
+      expect(overlay.getConnectedAncestor(getInstanceId(orphan))).toBeNull();
+      const v1 = { behavior: { elementName: 'v1-card' }, viewModel: {}, view: {} };
+      expect(overlay.getConnectedAncestor(getInstanceId(v1))).toBeNull();
+      expect(overlay.getConnectedAncestor('aui-99999')).toEqual({ error: 'gone' });
     });
 
     it('returns definition.Type', () => {
