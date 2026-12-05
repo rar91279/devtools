@@ -18,6 +18,10 @@ The list stops after 200 paths ("and 34 more").
 * *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row nearest to the selected action's time, usually the click that dispatched it.
 The Timeline must have been recording: with no row within one second it says "The Timeline has no events from this moment. Record in the Timeline, then dispatch again."
 The button is disabled on `@init`, which has no moment to show.
+* *Dispatched from* (after Action payload) lists the code that dispatched the selected action, with the first app frame on top.
+Click a frame to open it in Sources, kbd:[Shift]+click to open it in your editor.
+It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off the section says so and offers *Open Settings*.
+Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
 * *Reset* (kbd:[Shift+R]) restores the initial state.
 Rows after the current one stay, so you can jump forward again.
 * *Clear action log* (kbd:[Ctrl+L] or kbd:[Cmd+L]; kbd:[Ctrl+K] still works in this release) only clears the tab.

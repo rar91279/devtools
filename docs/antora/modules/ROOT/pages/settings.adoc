@@ -10,7 +10,7 @@ The page groups the settings under *General*, *Components tree* (panel only), *T
 In a wide panel the groups sit in two columns.
 
 .Settings
-image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel), Components tree, Timeline buffer size, Editor, Keyboard shortcuts and the extension version]
+image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Record where actions and messages come from), Components tree, Timeline buffer size, Editor, Keyboard shortcuts and the extension version]
 
 .Settings in a narrow panel: one column
 image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one column]
@@ -34,6 +34,10 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Show Aurelia in the Performance panel
 |Off
 |Adds an Aurelia track group to Chrome Performance recordings. See <<performance>>.
+
+|Record where actions and messages come from
+|Off
+|Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See <<origins>>.
 
 |Components tree: Hide template controllers, Hide custom attributes, Hide framework elements
 |Off
@@ -124,6 +128,30 @@ Interactions after the app has started are recorded.
 * Aurelia 1: only navigation (`pushState`, `replaceState`, `popstate`, as zero-width Router entries) and Messages are shown.
 * There is no keyboard shortcut.
 * If the page cannot be reached the checkbox reverts and shows "Could not reach the page: …".
+
+[#origins]
+== Record where actions and messages come from
+
+Shows which code dispatched a Store action or published a message.
+
+. Turn on *Record where actions and messages come from* in the panel's Settings > General.
+The hint reads "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower."
+. Dispatch or publish in the app.
+. In the xref:store.adoc[Store tab] select the action, or in xref:messaging.adoc[Messaging] > Messages the message.
+*Dispatched from* or *Published from* lists the stack frames, the first app frame on top.
+
+Notes:
+
+* Only actions and messages recorded while the setting is on have a stack.
+Older ones say "No stack trace: this action was recorded before the setting was on." (or "this message").
+* The stack is taken synchronously, in the call to `dispatch` or `publish`.
+A dispatch from a promise callback or a timer shows the frames up to that callback, not the code that scheduled it (no async stacks).
+* Frames of the extension and of Aurelia packages from `node_modules` are dropped or listed after the app frame.
+In a production bundle that inlines the framework, a framework frame can stay on top; the app frame is still in the list.
+* At most 20 frames are kept per record, inside the Store and message log limits.
+* Works on Aurelia 1 and 2.
+The setting is applied again after reloads and switched off in the page while DevTools is closed.
+The Elements pane does not show it.
 
 [#editor]
 == Open in editor

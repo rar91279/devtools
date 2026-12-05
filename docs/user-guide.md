@@ -32,6 +32,7 @@ for what works on Aurelia 1 pages.
 - [Settings](#settings)
   - [Flash components on update](#flash-components-on-update)
   - [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
+  - [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
   - [Open in editor](#open-in-editor)
     - [Open DevTools links in your editor](#open-devtools-links-in-your-editor)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -793,6 +794,13 @@ store (Aurelia 1).
   Timeline has no events from this moment. Record in the Timeline, then
   dispatch again." The button is disabled on `@init`, which has no moment to
   show.
+- **Dispatched from** (after Action payload) lists the code that dispatched
+  the selected action, with the first app frame on top. Click a frame to open
+  it in Sources, Shift+click to open it in your editor. It needs
+  [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
+  in Settings; while that is off the section says so and offers **Open
+  Settings**. Actions from the tab's own **Dispatch…** read "Dispatched from
+  the Store tab."
 - **Clear action log** (Ctrl/Cmd+L; Ctrl/Cmd+K still works in this release) only clears the tab.
 - **Refresh store state** (the last toolbar button) re-reads the store and
   says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
@@ -856,6 +864,12 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
   function. **Log payload** (Alt+L) logs the payload to the console and
   **Copy JSON** copies it as JSON.
+- **Published from** (after Payload) lists the code that published the
+  message, the same way as the Store tab's Dispatched from: a frame opens
+  Sources, Shift+click your editor. It needs
+  [Record where actions and messages come from](#record-where-actions-and-messages-come-from);
+  messages from the tab's own **Publish** read "Published from the Messaging
+  tab."
 - Message class names of 2 characters or fewer are probably minified by the
   production build; their tooltip says so.
 
@@ -1042,6 +1056,7 @@ per area. In a wide panel the groups sit in two columns.
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
 | Flash components on update | Off | Outlines a component in the page when a binding in its template updates the DOM, and counts updates in the Components tree. Alt+U. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
+| Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. See [Component tree](#component-tree). |
 | Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
@@ -1126,6 +1141,36 @@ Notes:
 - There is no keyboard shortcut.
 - If the page cannot be reached the checkbox reverts and shows "Could not reach
   the page: …".
+
+### Record where actions and messages come from
+
+Shows which code dispatched a Store action or published a message.
+
+1. Turn on **Record where actions and messages come from** in the panel's
+   Settings > General. The hint reads "Adds a stack trace to each Store action
+   and published message. Makes dispatch and publish slightly slower."
+2. Dispatch or publish in the app.
+3. In the Store tab select the action, or in Messaging > Messages the message.
+   **Dispatched from** or **Published from** lists the stack frames, the first
+   app frame on top.
+
+Notes:
+
+- Only actions and messages recorded while the setting is on have a stack.
+  Older ones say "No stack trace: this action was recorded before the setting
+  was on." (or "this message").
+- The stack is taken synchronously, in the call to `dispatch` or `publish`.
+  A dispatch from a promise callback or a timer shows the frames up to that
+  callback, not the code that scheduled it (no async stacks).
+- Frames of the extension and of Aurelia packages from `node_modules` are
+  dropped or listed after the app frame. In a production bundle that inlines
+  the framework, a framework frame can stay on top; the app frame is still in
+  the list.
+- At most 20 frames are kept per record, inside the Store and message log
+  limits.
+- Works on Aurelia 1 (`aurelia-store`, `aurelia-event-aggregator`) and
+  Aurelia 2. The setting is applied again after reloads and switched off in the
+  page while DevTools is closed. The Elements pane does not show it.
 
 ### Open in editor
 

@@ -20,6 +20,8 @@ The log keeps the last 500 messages.
 The *Framework* chip hides `au:` (router) and `i18n:` messages; it is shared with Subscribers and remembered.
 * Selecting a message shows its payload (objects in the same property list as the Components tab) and *Delivered to*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON.
+* *Published from* (after Payload) lists the code that published the message: a frame opens Sources, kbd:[Shift]+click your editor.
+It needs xref:settings.adoc#origins[Record where actions and messages come from]; messages from the tab's own *Publish* read "Published from the Messaging tab."
 * Message class names of 2 characters or fewer are probably minified by the production build; their tooltip says so.
 
 [#subscribers]

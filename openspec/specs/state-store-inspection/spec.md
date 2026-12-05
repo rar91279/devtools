@@ -186,3 +186,14 @@ No store middleware, connection or log SHALL exist before the full hook is insta
 #### Scenario: Fixture without DevTools
 - **WHEN** the fixture is loaded and the full hook is never injected
 - **THEN** the hook global has no store methods and the shim lists no connection made by this extension
+
+### Requirement: Dispatch stacks
+While origin capture is on, each recorded Store action SHALL carry `stack` (the caller's stack, hook frames removed, at most 20 lines). Actions sent by the Store tab's Dispatch SHALL carry `origin: 'store-tab'` instead of a stack, also while capture is off. While off, no stack SHALL be taken. For `aurelia-store`, which queues actions, the stack SHALL be taken when the action is queued and paired with the record through the action's parameters.
+
+#### Scenario: Stack on [unit]
+- **WHEN** origin capture is on and app code dispatches `increment`
+- **THEN** the record's `stack` contains the app code's frame and no hook frame
+
+#### Scenario: Off [unit]
+- **WHEN** origin capture is off
+- **THEN** records have no `stack` and no `Error` is created

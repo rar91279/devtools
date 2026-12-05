@@ -180,3 +180,10 @@ The Editor group of the Settings page on both surfaces SHALL show, after the edi
 #### Scenario: Hint in the real Settings page [e2e]
 - **WHEN** the user opens Settings in the Aurelia panel
 - **THEN** the Editor group shows the Link handling sentence
+
+### Requirement: Record origins setting
+The panel's Settings > General SHALL show the checkbox "Record where actions and messages come from" with the hint "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.", off by default and stored under the pref key `recordOrigins`. Its value SHALL be sent to the hook with `setOriginCapture` on connect, after a reload and on change. The Elements pane's Settings SHALL NOT show it.
+
+#### Scenario: Pushed to the hook [unit]
+- **WHEN** the user turns the setting on
+- **THEN** the debug host calls `setOriginCapture(true)` and the pref `recordOrigins` is saved
