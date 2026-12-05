@@ -62,7 +62,7 @@ import {
   FrameSurface,
   InspectedFrame,
 } from '../shared/types';
-import { editorName, editorTemplate, editorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { editorName, editorTemplate, editorUrl, fetchText, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
@@ -228,19 +228,6 @@ function pageDocuments(): Promise<string[]> {
 }
 
 const FRAME_DISCOVERY_DEBOUNCE_MS = 300;
-
-const fetchText = (url: string): Promise<string | null> => fetch(url).then((response) => (response.ok ? response.text() : null), () => null);
-
-// http(s) editor endpoints (JetBrains built-in server) answer opaque requests; other schemes go to the OS through window.open
-async function openEditorUrl(url: string): Promise<boolean> {
-  try {
-    if (/^https?:/i.test(url)) await fetch(url, { mode: 'no-cors' });
-    else if (!window.open(url, '_blank')) return false;
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 // No extension API selects the Console; the DevTools key forwarder runs its Ctrl+` "Show Console" action, which opens the drawer
 function showConsoleDrawer(): void {

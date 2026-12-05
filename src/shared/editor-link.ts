@@ -102,3 +102,16 @@ export function nameMatches(source: string, name: string): boolean {
   const base = source.replace(/[?#].*$/, '').split('/').pop() ?? '';
   return [name, pascal(name)].some((candidate) => /^\.[cm]?[jt]sx?$/.test(base.slice(candidate.length)) && base.startsWith(candidate));
 }
+
+export const fetchText = (url: string): Promise<string | null> => fetch(url).then((response) => (response.ok ? response.text() : null), () => null);
+
+// http(s) editor endpoints (JetBrains built-in server) answer opaque requests; other schemes go to the OS through window.open
+export async function openEditorUrl(url: string, openExternal: (link: string) => boolean | Promise<boolean> = (link) => !!window.open(link, '_blank')): Promise<boolean> {
+  try {
+    if (/^https?:/i.test(url)) await fetch(url, { mode: 'no-cors' });
+    else if (!(await openExternal(url))) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
