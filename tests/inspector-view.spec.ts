@@ -837,7 +837,7 @@ describe('InspectorView open in editor (rendered)', () => {
     const openSettings = mock();
     container.get(IEditorOpener).openSettings = openSettings;
     expect(item.getAttribute('aria-disabled')).toBeNull();
-    expect(item.title).toBe('Set a project root in Settings to open files in your editor.');
+    expect(item.title).toBe('Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.');
     item.click();
     await settle();
     expect(openInEditor).not.toHaveBeenCalled();

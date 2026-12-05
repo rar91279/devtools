@@ -110,6 +110,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.tabsShown = false;
     this.clearSelection();
     await this.debugHost.selectFrame(url, 'panel');
+    void this.refreshWorkspaceRoot();
     await this.refreshDetectionState();
     this.tabsShown = true;
   }

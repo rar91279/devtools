@@ -77,8 +77,13 @@
       <legend>Editor</legend>
       <label class="setting setting-field">
         Project root
-        <input type="text" id.bind="rootFieldId" placeholder="C:\dev\my-app" spellcheck="false" autocomplete="off" value.to-view="editor.root" change.trigger="emitEditorRoot($event)">
+        <input type="text" id.bind="rootFieldId" placeholder.bind="rootPlaceholder" spellcheck="false" autocomplete="off" aria-describedby.bind="rootDescribedBy" value.to-view="editor.root" change.trigger="emitEditorRoot($event)">
       </label>
+      <p if.bind="detectedRootHint" id.bind="rootHintId" class="setting-hint">
+        ${detectedRootHint}
+        <button type="button" class="text-btn" click.trigger="useDetectedRoot()">Use this folder</button>
+      </p>
+      <p if.bind="detectedRoot" class="setting-hint">${workspaceHint}</p>
       <label class="setting setting-field">
         Open with
         <select value.to-view="editor.preset" change.trigger="emitEditorPreset($event)">

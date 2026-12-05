@@ -15,6 +15,10 @@ export const UPDATE_HIGHLIGHT_V1 = 'Not available for Aurelia 1.';
 
 export const TEMPLATE_FIELD_ID = 'editor-template';
 export const ROOT_FIELD_ID = 'editor-root';
+export const ROOT_HINT_ID = 'editor-root-hint';
+export const ROOT_PLACEHOLDER = 'C:\\dev\\my-app';
+export const WORKSPACE_HINT = 'To edit files on disk from Sources, connect this folder in Sources > Workspace.';
+const folderKey = (path: string) => path.trim().replace(/\\/g, '/').replace(/\/+$/, '');
 export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {column}';
 export const JETBRAINS_HINT = 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
@@ -42,6 +46,8 @@ export class SettingsPopover {
   @bindable treeHide: TreeHide | null = null;
   /** Editor settings for Open in editor; the group shows only when bound */
   @bindable editor: EditorPrefs | null = null;
+  /** The project folder the dev server publishes in com.chrome.devtools.json */
+  @bindable detectedRoot: string | null = null;
   @bindable onChange: SettingChange | null = null;
   @bindable onClose: (() => void) | null = null;
 
@@ -51,6 +57,8 @@ export class SettingsPopover {
   readonly presets = EDITOR_PRESETS;
   readonly templateFieldId = TEMPLATE_FIELD_ID;
   readonly rootFieldId = ROOT_FIELD_ID;
+  readonly rootHintId = ROOT_HINT_ID;
+  readonly workspaceHint = WORKSPACE_HINT;
   templateInvalid = false;
   isOpen = false;
   gear: HTMLButtonElement | null = null;
@@ -160,6 +168,28 @@ export class SettingsPopover {
 
   get templateTitle(): string | null {
     return this.templateInvalid ? INVALID_TEMPLATE : null;
+  }
+
+  get rootPlaceholder(): string {
+    return this.detectedRoot ?? ROOT_PLACEHOLDER;
+  }
+
+  /** Offers the dev server's folder while the saved root is empty or different */
+  get detectedRootHint(): string | null {
+    const detected = this.detectedRoot;
+    if (!detected || !this.editor) return null;
+    const root = this.editor.root.trim();
+    if (!root) return `Detected from your dev server: ${detected}.`;
+    return folderKey(root) === folderKey(detected) ? null : `Your dev server reports a different folder: ${detected}.`;
+  }
+
+  get rootDescribedBy(): string | null {
+    return this.detectedRootHint ? ROOT_HINT_ID : null;
+  }
+
+  useDetectedRoot(): void {
+    this.emit('editor', { ...this.editor!, root: this.detectedRoot! });
+    queueTask(() => this.dialog?.querySelector<HTMLElement>(`#${ROOT_FIELD_ID}`)?.focus());
   }
 
   emitEditorRoot(event: Event): void {

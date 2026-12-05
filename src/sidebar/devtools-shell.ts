@@ -149,6 +149,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     );
 
     this.debugHost.attach(this);
+    void this.refreshWorkspaceRoot();
     this.status.start();
     this.refreshDetectionState();
     this.startDetectionPolling();
@@ -482,9 +483,16 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   /** The sidebar moved to the frame of the Elements selection */
   onFrameChanged(): void {
     void this.refreshDetectionState();
+    void this.refreshWorkspaceRoot();
+  }
+
+  /** The project folder the dev server publishes, used by Open in editor while no root is saved */
+  protected async refreshWorkspaceRoot(): Promise<void> {
+    this.editor.detectedRoot = await this.debugHost.detectWorkspaceRoot();
   }
 
   onInspectedPageNavigated(): void {
+    void this.refreshWorkspaceRoot();
     this.pickerHoverId = null;
     this.pageListeners.forEach((listener) => listener());
   }
@@ -597,10 +605,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         writePref(PREF_TREE_HIDE, JSON.stringify(this.treeHide));
         this.announcer.announce(treeHideAnnouncement(this.treeHide));
         break;
-      case 'editor':
+      case 'editor': {
+        const root = (value as EditorPrefs).root.trim();
+        const rootChanged = root !== this.editor.prefs.root.trim();
         this.editor.save(value as EditorPrefs);
-        this.announcer.announce('Editor settings saved');
+        this.announcer.announce(rootChanged && root ? `Project root set to ${root}` : 'Editor settings saved');
         break;
+      }
       case 'theme':
         this.themeSetting = parseTheme(String(value)) ?? 'auto';
         writePref(PREF_THEME, this.themeSetting);

@@ -54,7 +54,7 @@ describe('SourceLocator', () => {
   });
 
   it('explains a missing map, an index map, an unreadable map and an unmapped position', async () => {
-    expect(await locator({ [B]: 'class X {}' }).locator.locate(B, 0, 0)).toEqual({ error: 'No source map for index.js. Ship source maps to open the original file.' });
+    expect(await locator({ [B]: 'class X {}' }).locator.locate(B, 0, 0)).toEqual({ error: 'No source map for index.js. Turn on source maps in your build to open the original file.' });
     expect(await locator({ [`${B}.map`]: '{"version":3,"sections":[]}' }).locator.locate(B, 0, 0)).toEqual({ error: 'Unsupported source map (index map)' });
     expect(await locator({ [`${B}.map`]: null }).locator.locate(B, 0, 0)).toEqual({ error: 'Could not load the source map for index.js.' });
     expect(await locator({ [`${B}.map`]: '<html>' }).locator.locate(B, 0, 0)).toEqual({ error: 'Could not load the source map for index.js.' });

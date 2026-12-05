@@ -65,6 +65,7 @@ import {
 import { editorName, editorTemplate, editorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
+import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
@@ -157,7 +158,6 @@ const inspectSource = (lookup: 'getRouteSource' | 'getMessagingSource', ...args:
 const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
-const OUTSIDE_ROOT = 'The source file is outside the project root.';
 
 // The runtime Resource carries `type`; @types/chrome leaves it out
 type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
@@ -274,6 +274,7 @@ export class SidebarDebugHost {
   private pausedPolls: { picker: boolean; properties: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
   private readonly locator = new SourceLocator({ scripts: pageScripts, fetchText });
+  private readonly workspaceRoots = new Map<string, Promise<string | null>>();
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;
   private surface: FrameSurface = 'sidebar';
@@ -824,6 +825,7 @@ export class SidebarDebugHost {
 
   private onNavigated(): void {
     this.locator.clear();
+    this.workspaceRoots.clear();
     this.selectedFrame = null;
     this.selectedFrameId = null;
     this.consumer?.onInspectedPageNavigated?.();
@@ -1254,11 +1256,23 @@ export class SidebarDebugHost {
     return { ok: true, message: `Opened ${siteLabel(site)} in Sources. This is compiled code: ${reason}.` };
   }
 
+  /** The project folder a local dev server publishes for Chrome's automatic workspace folders, read once per origin and page load. */
+  async detectWorkspaceRoot(): Promise<string | null> {
+    const origin = await this.evalPage<string>('location.origin');
+    if (typeof origin !== 'string' || !isLocalOrigin(origin)) return null;
+    let root = this.workspaceRoots.get(origin);
+    if (!root) {
+      root = fetchText(origin + WORKSPACE_JSON_PATH).then((text) => (text === null ? null : parseDevtoolsJson(text)));
+      this.workspaceRoots.set(origin, root);
+    }
+    return root;
+  }
+
   async openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
     const located = await this.locateForEditor(target);
     if ('error' in located) return { ok: false, message: located.error };
     const file = projectFile(prefs.root, located.file);
-    if (!file) return { ok: false, message: OUTSIDE_ROOT };
+    if (!file) return { ok: false, message: `The file ${'relative' in located.file ? located.file.relative : located.file.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
     const label = `${file.relative}:${located.line}`;
     if (await openEditorUrl(editorUrl(editorTemplate(prefs), file, located.line, located.column))) return { ok: true, message: `Opened ${label} in ${editorName(prefs)}` };
     const copied = await navigator.clipboard?.writeText(`${file.absolute}:${located.line}:${located.column}`).then(() => true, () => false);
@@ -1279,7 +1293,7 @@ export class SidebarDebugHost {
     const name = target.kind === 'messaging' ? undefined : target.componentName;
     const matches = name ? await this.locator.byName(name) : [];
     if (matches.length === 1) return { file: matches[0], line: 1, column: 1 };
-    if (matches.length > 1) return { error: `Several files match ${name}: ${matches.slice(0, 3).map((match) => ('relative' in match ? match.relative : match.absolute)).join(', ')}` };
+    if (matches.length > 1) return { error: `Several files are named ${name}: ${matches.slice(0, 3).map((match) => ('relative' in match ? match.relative : match.absolute)).join(', ')}. Turn on source maps so the exact file can be found.` };
     return { error: NOT_FOUND };
   }
 

@@ -14,6 +14,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     detach: mock(),
     isRuntimeAvailable: mock().mockReturnValue(true),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
+    detectWorkspaceRoot: mock().mockResolvedValue(null),
     getThemeName: mock().mockReturnValue('default'),
     onThemeChange: mock().mockReturnValue(mock()),
     onRuntimeMessage: mock().mockReturnValue(mock()),

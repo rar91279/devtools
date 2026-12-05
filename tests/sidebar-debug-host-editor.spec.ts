@@ -68,12 +68,12 @@ describe('SidebarDebugHost.openInEditor', () => {
 
   it('never opens a file outside the project root', async () => {
     locate.mockImplementation(async () => ({ file: { absolute: 'C:/other/b.ts' }, line: 1, column: 1 }));
-    expect(await host.openInEditor(site, prefs('vscode'))).toEqual({ ok: false, message: 'The source file is outside the project root.' });
+    expect(await host.openInEditor(site, prefs('vscode'))).toEqual({ ok: false, message: 'The file C:/other/b.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
     expect(open).not.toHaveBeenCalled();
   });
 
   it('passes the locator error through', async () => {
-    locate.mockImplementation(async () => ({ error: 'No source map for a.js. Ship source maps to open the original file.' }));
-    expect(await host.openInEditor(site, prefs('zed'))).toEqual({ ok: false, message: 'No source map for a.js. Ship source maps to open the original file.' });
+    locate.mockImplementation(async () => ({ error: 'No source map for a.js. Turn on source maps in your build to open the original file.' }));
+    expect(await host.openInEditor(site, prefs('zed'))).toEqual({ ok: false, message: 'No source map for a.js. Turn on source maps in your build to open the original file.' });
   });
 });

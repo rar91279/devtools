@@ -728,11 +728,11 @@ describe('SidebarDebugHost', () => {
       const built = { result: { text: 'class Built {}' } };
       ChromeTest.setEvalToReturn([built, built, built]);
       const several = await host.openInEditor({ kind: 'component', id: 'aui-1', componentName: 'user-card' }, JETBRAINS);
-      expect(several).toEqual({ ok: false, message: 'Several files match user-card: src/components/user-card.ts, src/pages/user-card.ts' });
+      expect(several).toEqual({ ok: false, message: 'Several files are named user-card: src/components/user-card.ts, src/pages/user-card.ts. Turn on source maps so the exact file can be found.' });
       const none = await host.openInEditor({ kind: 'component', id: 'aui-1', componentName: 'nav-bar' }, JETBRAINS);
-      expect(none).toEqual({ ok: false, message: "Could not find this code in the page's scripts." });
+      expect(none).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
       const nameless = await host.openInEditor({ kind: 'route', routeId: '//x' }, JETBRAINS);
-      expect(nameless).toEqual({ ok: false, message: "Could not find this code in the page's scripts." });
+      expect(nameless).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
     });
 
     it('opens the single name match at line 1', async () => {
@@ -744,7 +744,7 @@ describe('SidebarDebugHost', () => {
     it('never builds a url for a file outside the project root', async () => {
       fetchMock = mock(async () => new Response(JSON.stringify({ version: 3, sources: ['webpack:///../../secret.txt'], mappings: 'AAAA;EAWE' })));
       globalThis.fetch = fetchMock as any;
-      expect(await host.openInEditor(SITE, JETBRAINS)).toEqual({ ok: false, message: 'The source file is outside the project root.' });
+      expect(await host.openInEditor(SITE, JETBRAINS)).toEqual({ ok: false, message: 'The file ../../secret.txt is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes('63342'))).toBe(false);
     });
 
@@ -779,6 +779,43 @@ describe('SidebarDebugHost', () => {
       ChromeTest.triggerNavigated();
       await host.openInEditor(SITE, JETBRAINS);
       expect(mapFetches()).toBe(2);
+    });
+    describe('workspace root from the dev server', () => {
+      const JSON_URL = 'http://localhost:4173/.well-known/appspecific/com.chrome.devtools.json';
+      const DEVTOOLS_JSON = JSON.stringify({ workspace: { root: '/home/me/app', uuid: 'x' } });
+      const jsonFetches = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('com.chrome.devtools.json')).map(([url]) => url);
+
+      beforeEach(() => {
+        fetchMock = mock(async (url: string) => new Response(String(url).endsWith('com.chrome.devtools.json') ? DEVTOOLS_JSON : ''));
+        globalThis.fetch = fetchMock as any;
+      });
+
+      it('reads the folder of a local origin once and again after navigation', async () => {
+        host.attach(consumer);
+        ChromeTest.setEvalToReturn([{ result: 'http://localhost:4173' }, { result: 'http://localhost:4173' }, { result: 'http://localhost:4173' }]);
+        expect(await host.detectWorkspaceRoot()).toBe('/home/me/app');
+        expect(String(devtools().inspectedWindow.eval.mock.calls[0][0])).toBe('location.origin');
+        expect(await host.detectWorkspaceRoot()).toBe('/home/me/app');
+        expect(jsonFetches()).toEqual([JSON_URL]);
+        ChromeTest.triggerNavigated();
+        await host.detectWorkspaceRoot();
+        expect(jsonFetches()).toEqual([JSON_URL, JSON_URL]);
+      });
+
+      it('never fetches for a remote origin', async () => {
+        ChromeTest.setEvalToReturn([{ result: 'https://example.com' }]);
+        expect(await host.detectWorkspaceRoot()).toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+      });
+
+      it('detects nothing when the file is missing or invalid', async () => {
+        globalThis.fetch = mock(async () => new Response('nope', { status: 404 })) as any;
+        ChromeTest.setEvalToReturn([{ result: 'http://127.0.0.1:8080' }]);
+        expect(await host.detectWorkspaceRoot()).toBeNull();
+        globalThis.fetch = mock(async () => new Response(JSON.stringify({ workspace: { root: 'C:\\' } }))) as any;
+        ChromeTest.setEvalToReturn([{ result: 'http://[::1]:3000' }]);
+        expect(await host.detectWorkspaceRoot()).toBeNull();
+      });
     });
   });
 

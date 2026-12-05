@@ -864,10 +864,10 @@ describe('RouterTab Config and Hooks', () => {
   });
 
   it('opens the route component in the editor once a project root is set', async () => {
-    const openInEditor = mock(async () => ({ ok: false, message: 'The source file is outside the project root.' }));
+    const openInEditor = mock(async () => ({ ok: false, message: 'The file src/pages/user-detail.ts is outside the project folder C:/app. Check the project root in Settings.' }));
     const noRoot = await renderDetail(routeHost({ openInEditor }));
     expect(noRoot.button('Open user-detail in editor').getAttribute('aria-disabled')).toBe('false');
-    expect(noRoot.button('Open user-detail in editor').title).toBe('Set a project root in Settings to open files in your editor.');
+    expect(noRoot.button('Open user-detail in editor').title).toBe('Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.');
     noRoot.button('Open user-detail in editor').click();
     await settle();
     expect(openInEditor).not.toHaveBeenCalled();
@@ -879,7 +879,7 @@ describe('RouterTab Config and Hooks', () => {
     open.click();
     await settle();
     expect(openInEditor.mock.calls as unknown[]).toEqual([[{ kind: 'route', routeId: '//users/:id', componentName: 'user-detail' }, { root: 'C:/app', preset: 'vscode', template: '' }]]);
-    expect(root.querySelector('.route-open-error')!.textContent).toBe('The source file is outside the project root.');
+    expect(root.querySelector('.route-open-error')!.textContent).toBe('The file src/pages/user-detail.ts is outside the project folder C:/app. Check the project root in Settings.');
     localStorage.clear();
     await stop(true);
   });

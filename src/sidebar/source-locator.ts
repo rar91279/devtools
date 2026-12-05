@@ -1,7 +1,7 @@
 import { INDEX_MAP_ERROR, SourceMap, readDataUrl, sourceMappingUrl } from '../shared/source-map';
 import { nameMatches, sourcePath, type SourcePath } from '../shared/editor-link';
 
-export const NOT_FOUND = "Could not find this code in the page's scripts.";
+export const NOT_FOUND = "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.";
 
 export interface ScriptSource {
   url: string;
@@ -116,7 +116,7 @@ export class SourceLocator {
 
   private async loadMap(url: string, script?: ScriptSource): Promise<LoadedMap | { error: string }> {
     const reference = sourceMappingUrl((await this.text(url, script)) ?? '');
-    if (!reference) return { error: `${NO_SOURCE_MAP} ${fileName(url)}. Ship source maps to open the original file.` };
+    if (!reference) return { error: `${NO_SOURCE_MAP} ${fileName(url)}. Turn on source maps in your build to open the original file.` };
     const inline = readDataUrl(reference);
     const mapUrl = inline === null ? new URL(reference, url).href : url;
     const raw = inline ?? (await this.deps.fetchText(mapUrl));

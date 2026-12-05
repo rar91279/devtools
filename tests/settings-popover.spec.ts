@@ -101,6 +101,7 @@ function stubHost() {
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
     listFrames: mock().mockResolvedValue([]),
     onFrameDocumentAdded: mock().mockReturnValue(mock()),
+    detectWorkspaceRoot: mock().mockResolvedValue(null),
   };
 }
 
@@ -539,6 +540,71 @@ describe('settings-popover editor group', () => {
     await tearDown();
   });
 
+  describe('detected project root', () => {
+    const DETECTED = 'C:\\dev\\my-app';
+    async function renderDetected(root: string, detectedRoot: string | null, onChange = mock()) {
+      const App = class {
+        editor = { root, preset: 'vscode', template: '' };
+        detectedRoot = detectedRoot;
+        onChange = onChange;
+      };
+      const fixture = createFixture(
+        '<settings-popover editor.bind="editor" detected-root.bind="detectedRoot" on-change.bind="onChange"></settings-popover>',
+        App,
+        [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+      );
+      await fixture.startPromise;
+      fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!.click();
+      await tasksSettled();
+      return Object.assign(fixture, { onChange });
+    }
+    const rootHint = (root: Element) => root.querySelector('#editor-root-hint')?.textContent!.replace(/\s+/g, ' ').trim() ?? null;
+    const useButton = (root: Element) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Use this folder');
+    const workspaceLine = (root: Element) => [...group(root).querySelectorAll('.setting-hint')].find((p) => p.textContent!.includes('Sources > Workspace'))?.textContent!.trim();
+
+    it('offers the detected folder while no root is saved', async () => {
+      const { appHost, onChange, tearDown } = await renderDetected('', DETECTED);
+      const input = field(appHost, 'Project root')!;
+      expect(input.getAttribute('placeholder')).toBe(DETECTED);
+      expect(input.getAttribute('aria-describedby')).toBe('editor-root-hint');
+      expect(rootHint(appHost)).toBe('Detected from your dev server: C:\\dev\\my-app. Use this folder');
+      expect(workspaceLine(appHost)).toBe('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
+      expect(onChange).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('saves the detected folder through the editor prefs and focuses the root field', async () => {
+      const { appHost, component, onChange, tearDown } = await renderDetected('', DETECTED);
+      onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
+      useButton(appHost)!.click();
+      await tasksSettled();
+      expect(onChange.mock.calls).toEqual([['editor', { root: DETECTED, preset: 'vscode', template: '' }]]);
+      expect(rootHint(appHost)).toBeNull();
+      expect(document.activeElement?.id).toBe('editor-root');
+      await tearDown();
+    });
+
+    it('points out a different folder from the dev server', async () => {
+      const { appHost, tearDown } = await renderDetected('C:\\dev\\other', DETECTED);
+      expect(rootHint(appHost)).toBe('Your dev server reports a different folder: C:\\dev\\my-app. Use this folder');
+      expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
+      await tearDown();
+    });
+
+    it('adds no row when the saved root matches or nothing is detected', async () => {
+      const same = await renderDetected('C:\\dev\\my-app', DETECTED);
+      expect(rootHint(same.appHost)).toBeNull();
+      expect(useButton(same.appHost)).toBeUndefined();
+      expect(workspaceLine(same.appHost)).toBe('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
+      await same.tearDown();
+      const none = await renderDetected('', null);
+      expect(rootHint(none.appHost)).toBeNull();
+      expect(workspaceLine(none.appHost)).toBeUndefined();
+      expect(field(none.appHost, 'Project root')!.getAttribute('aria-describedby')).toBeNull();
+      await none.tearDown();
+    });
+  });
+
   it('emits the root and the preset with the other values kept', async () => {
     const { appHost, onChange, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: 'x://{path}' });
     change(field(appHost, 'Project root')!, 'C:\\dev\\app');
@@ -593,10 +659,31 @@ describe('shell editor settings', () => {
     expect(panel.editor.prefs).toEqual({ root: '', preset: 'jetbrains', template: '' });
     panel.applySetting('editor', { root: 'C:\\dev\\app', preset: 'vscode', template: '' });
     expect(JSON.parse(localStorage.getItem('au-devtools.editor')!)).toEqual({ root: 'C:\\dev\\app', preset: 'vscode', template: '' });
+    expect(panel.announcer.message).toBe('Project root set to C:\\dev\\app');
+    panel.applySetting('editor', { root: 'C:\\dev\\app', preset: 'zed', template: '' });
     expect(panel.announcer.message).toBe('Editor settings saved');
     window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.editor' }));
     expect(sidebar.editor.prefs.root).toBe('C:\\dev\\app');
     panel.detaching();
     sidebar.detaching();
+  });
+
+  it('reads the dev server folder on attach, navigation and frame change', async () => {
+    const host = stubHost();
+    host.detectWorkspaceRoot.mockResolvedValue('C:\\dev\\my-app');
+    const panel = DI.createContainer().register(Registration.instance(SidebarDebugHost, host)).get(PanelApp) as any;
+    panel.attaching();
+    await Promise.resolve();
+    expect(panel.editor.detectedRoot).toBe('C:\\dev\\my-app');
+    host.detectWorkspaceRoot.mockResolvedValue(null);
+    panel.onInspectedPageNavigated();
+    await Promise.resolve();
+    expect(panel.editor.detectedRoot).toBeNull();
+    host.detectWorkspaceRoot.mockResolvedValue('/srv/app');
+    panel.onFrameChanged();
+    await Promise.resolve();
+    expect(panel.editor.detectedRoot).toBe('/srv/app');
+    expect(JSON.parse(localStorage.getItem('au-devtools.editor') ?? '{"root":""}').root).toBe('');
+    panel.detaching();
   });
 });
