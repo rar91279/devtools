@@ -319,6 +319,21 @@ export function createServices(deps: ServicesDeps) {
       return 'error' in found ? { error: 'not-found' } : { root: deps.di.resolverInstance(found.resolver) };
     },
 
+    /** The class or factory a registration builds from, or the class of its instance; never constructs */
+    getServiceSource(containerId: string, name: string): Function | HookCallError {
+      try {
+        const container = resolveContainer(containerId);
+        if (!container) return { error: 'container-not-found' };
+        const found = api.describeContainer(container).find((entry) => entry.row.name === name);
+        if (!found) return { error: 'service-not-found' };
+        const state = isInstanceProvider(found.resolver) ? providedInstance(found.resolver) : stateOf(found.resolver);
+        const source = typeof state === 'function' ? state : typeof state === 'object' && state ? state.constructor : undefined;
+        return typeof source === 'function' && !(source as any).$isInterface && source !== Object && source !== Array ? source : { error: 'no-class' };
+      } catch (error) {
+        return { error: errorOf(error) };
+      }
+    },
+
     setServiceProperty(containerId: string, name: string, property: string, value: unknown): SetPropertyResult {
       try {
         const found = findRegistration(containerId, name);

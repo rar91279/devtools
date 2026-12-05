@@ -221,6 +221,8 @@ export interface ContainerInfo {
   isRoot: boolean;
   registrationCount: number;
   ownerName?: string;
+  /** Instance id of the component that owns this ancestor container */
+  ownerId?: string;
 }
 
 export interface EnhancedDependencyInfo {

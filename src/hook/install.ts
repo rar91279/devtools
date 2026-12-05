@@ -31,6 +31,7 @@ import { createUpdateHighlighter } from './updates';
 import { createProfiler } from './profiler';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
+import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
 
 function errorMessage(error: unknown): string {
@@ -384,6 +385,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     listContainers: services.listContainers,
     listRegistrations: services.listRegistrations,
     getServiceState: services.getServiceState,
+    getServiceSource: services.getServiceSource,
     setServiceProperty: services.setServiceProperty,
     findContainerId: services.findContainerId,
     getStoreSnapshot: stores.getStoreSnapshot,
@@ -920,10 +922,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     getDefinition: (componentKey) => definitionInfo(findControllerByKey(componentKey)),
 
-    getSlotInfo: (componentKey) => {
-      const controller = findControllerByKey(componentKey);
-      return extractSlotInfo(controller);
-    },
+    getSlotInfo: (componentKey) => slotInfo(findControllerByKey(componentKey)),
+    getSlotNode: (componentKey: string, slotIndex: number) => slotNode(findControllerByKey(componentKey), Number(slotIndex)),
 
     getReactivity: (componentId: string) => {
       try {
@@ -1401,11 +1401,25 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return null;
   }
 
+  // Nearest custom element on the parent chain per container; the app root owns the root container
+  function containerOwners(controller) {
+    const owners = new Map();
+    let top = controller;
+    for (let c = controller; c; c = c.parent) {
+      if (c.container && c.vmKind !== 'synthetic' && c.vmKind !== 'customAttribute' && !owners.has(c.container)) owners.set(c.container, getInstanceId(c));
+      top = c;
+    }
+    const root = top.container?.root;
+    if (root && !owners.has(root)) owners.set(root, getInstanceId(top));
+    return owners;
+  }
+
   function extractContainerHierarchy(controller) {
     const container = controller.container;
     if (!container) return null;
 
     try {
+      const owners = containerOwners(controller);
       const ancestors = [];
       let current = container;
       let depthCounter = 0;
@@ -1416,7 +1430,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           depth: typeof current.depth === 'number' ? current.depth : depthCounter,
           isRoot: current.parent === null,
           registrationCount: getRegistrationCount(current),
-          ownerName: getContainerOwnerName(current)
+          ownerName: getContainerOwnerName(current),
+          ...(depthCounter > 0 && owners.has(current) ? { ownerId: owners.get(current) } : {})
         });
         current = current.parent;
         depthCounter++;
@@ -1645,45 +1660,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       } catch {}
 
       return info;
-    } catch {
-      return null;
-    }
-  }
-
-  function extractSlotInfo(controller) {
-    if (!controller) return null;
-
-    try {
-      const slots = [];
-      const host = controller.host || (controller.view && controller.view.host);
-
-      if (host) {
-        const auSlots = host.querySelectorAll('au-slot');
-        auSlots.forEach(el => {
-          const name = el.getAttribute('name') || 'default';
-          slots.push({
-            name,
-            hasContent: el.childNodes.length > 0 || (el.textContent && el.textContent.trim().length > 0),
-            nodeCount: el.childNodes.length
-          });
-        });
-
-        const nativeSlots = host.querySelectorAll('slot');
-        nativeSlots.forEach(el => {
-          const name = el.getAttribute('name') || 'default';
-          const assigned = el.assignedNodes ? el.assignedNodes() : [];
-          slots.push({
-            name,
-            hasContent: assigned.length > 0,
-            nodeCount: assigned.length
-          });
-        });
-      }
-
-      return {
-        slots,
-        hasDefaultSlot: slots.some(s => s.name === 'default')
-      };
     } catch {
       return null;
     }

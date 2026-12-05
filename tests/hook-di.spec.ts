@@ -122,6 +122,21 @@ describe('enhanced DI unavailable reason', () => {
     expect(di.availableServices.map((s: any) => s.name)).toContain('IEventAggregator');
   });
 
+  it('gives owned ancestor containers and the root the id of their owner component', () => {
+    const root = fakeContainer([]);
+    const middle = fakeContainer([], root);
+    const plain = fakeContainer([], middle);
+    const own = fakeContainer([], plain);
+    const app = mountV2('my-app', middle);
+    const synthetic: any = { vmKind: 'synthetic', container: plain, parent: app };
+    const child = mountV2('child-el', own);
+    child.parent = synthetic;
+    const { current, ancestors } = (hooks.getEnhancedDISnapshot(child.host.localName) as any).containerHierarchy;
+    const ownerTag = (info: any) => info.ownerId && (hooks.getComponentHost(info.ownerId) as Element | null)?.localName;
+    expect(current.ownerId).toBeUndefined();
+    expect(ancestors.map(ownerTag)).toEqual([undefined, 'my-app', 'my-app']);
+  });
+
   it('reports build when no registration map exists', () => {
     mountV2('my-app', { parent: null, get: () => undefined });
     expect((hooks.getEnhancedDISnapshot('my-app') as any).unavailableReason).toBe('build');

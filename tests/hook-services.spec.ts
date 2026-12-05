@@ -475,6 +475,35 @@ describe('services: console log root', () => {
   });
 });
 
+describe('services: class source', () => {
+  it('returns the registered class, factory or instance constructor, without constructing anything', () => {
+    const factory = function makeClient() {
+      return {};
+    };
+    constructed = 0;
+    const c = container([
+      [ScopedCounter, mangled(1, ScopedCounter)],
+      [ApiClient, resolver(3, factory)],
+      [AuthService, resolver(0, new AuthService(), { _cachedFactory: countingFactory })],
+      [IAppConfig, resolver(0, { apiUrl: '/api' })],
+      [IAuth, resolver(5, AuthService)],
+      [IEventAggregator, resolver(5, IAppConfig)],
+      [INode, new InstanceProvider()],
+    ]);
+    const { services } = setup(() => [record(c)]);
+    expect(services.getServiceSource('root:0', 'ScopedCounter') === ScopedCounter).toBe(true);
+    expect(services.getServiceSource('root:0', 'ApiClient') === factory).toBe(true);
+    expect(services.getServiceSource('root:0', 'AuthService') === AuthService).toBe(true);
+    expect(services.getServiceSource('root:0', 'IAuth') === AuthService).toBe(true);
+    expect(services.getServiceSource('root:0', 'IAppConfig')).toEqual({ error: 'no-class' });
+    expect(services.getServiceSource('root:0', 'IEventAggregator')).toEqual({ error: 'no-class' });
+    expect(services.getServiceSource('root:0', 'INode')).toEqual({ error: 'no-class' });
+    expect(services.getServiceSource('root:0', 'Nope')).toEqual({ error: 'service-not-found' });
+    expect(services.getServiceSource('root:9', 'ScopedCounter')).toEqual({ error: 'container-not-found' });
+    expect(constructed).toBe(0);
+  });
+});
+
 describe('services: Aurelia 1', () => {
   // aurelia-dependency-injection's StrategyResolver keeps public strategy and state; templating's per-element ProviderResolver has neither
   const v1 = (strategy: number, state: unknown) => ({ strategy, state, get() {} });
