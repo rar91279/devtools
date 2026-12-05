@@ -492,6 +492,10 @@ export interface FrameSelectMessage {
 
 export const PANEL_VISIBILITY_EVENT = 'au-devtools:visibility' as const;
 
+// Devtools page -> panel window: the request stays on the window, so a panel that is still starting reads it when it attaches
+export const OPEN_REQUEST_KEY = '__auDevtoolsOpenRequest' as const;
+export const OPEN_REQUEST_EVENT = 'au-devtools:open-request' as const;
+
 // DevTools lifetime: devtools page -> background (port) -> contentscript -> page
 export const DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:' as const;
 export interface DevtoolsClosedMessage { type: 'au-devtools:devtools-closed' }

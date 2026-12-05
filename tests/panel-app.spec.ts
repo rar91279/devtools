@@ -17,7 +17,7 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { SettingsPage } from '@/sidebar/components/settings-page';
 import { TimelineTab } from '@/panel/tabs/timeline-tab';
-import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
+import { OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
@@ -989,6 +989,43 @@ describe('PanelApp frames', () => {
     await app.onFrameGone();
     expect(app.selectedFrame).toBeNull();
     expect(app.announcer.announce).toHaveBeenCalledWith('The selected frame is gone. Showing the top frame.');
+  });
+
+  const openRequest = (frameUrl: string | null) => {
+    (window as any)[OPEN_REQUEST_KEY] = { type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-3', frameUrl };
+    window.dispatchEvent(new Event(OPEN_REQUEST_EVENT));
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  it('switches to the frame of an open request, then selects the component', async () => {
+    await openRequest(IFRAME.url);
+    expect(debugHost.selectFrame).toHaveBeenCalledWith(IFRAME.url, 'panel');
+    expect(app.selectedFrame).toBe(IFRAME.url);
+    expect(app.activeTab).toBe('components');
+    expect(app.pendingComponentId).toBe('aui-3');
+    expect((window as any)[OPEN_REQUEST_KEY]).toBeUndefined();
+  });
+
+  it('stays in the frame when the request comes from it', async () => {
+    await openRequest(null);
+    expect(debugHost.selectFrame).not.toHaveBeenCalled();
+    expect(app.pendingComponentId).toBe('aui-3');
+  });
+
+  it('announces a frame the panel cannot inspect and selects nothing', async () => {
+    await openRequest(CROSS.url);
+    expect(debugHost.selectFrame).not.toHaveBeenCalled();
+    expect(app.pendingComponentId).toBeNull();
+    expect(app.announcer.announce).toHaveBeenCalledWith('This component is in a frame the panel cannot inspect.');
+  });
+
+  it('reads a request left on the window before it attached', async () => {
+    app.detaching();
+    (window as any)[OPEN_REQUEST_KEY] = { type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-5', frameUrl: null };
+    app.attaching();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(app.pendingComponentId).toBe('aui-5');
+    expect((window as any)[OPEN_REQUEST_KEY]).toBeUndefined();
   });
 
   it('goes back to the top frame and lists the frames again after the page navigates', async () => {

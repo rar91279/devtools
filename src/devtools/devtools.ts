@@ -1,4 +1,4 @@
-import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
+import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch } from '../shared/types';
 import type { PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
 import { PREF_EDITOR, readPref } from '../sidebar/preferences';
 import { DEFAULT_EDITOR, fetchText, parseEditorPrefs } from '../shared/editor-link';
@@ -9,6 +9,8 @@ import { createLinkHandler } from './link-handler';
 // Each literal is checked against the shared constant
 const VISIBILITY_EVENT: typeof PANEL_VISIBILITY_EVENT = 'au-devtools:visibility';
 const PORT_PREFIX: typeof DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';
+const OPEN_KEY: typeof OPEN_REQUEST_KEY = '__auDevtoolsOpenRequest';
+const OPEN_EVENT: typeof OPEN_REQUEST_EVENT = 'au-devtools:open-request';
 const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
 const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
 
@@ -474,6 +476,8 @@ function createAureliaPanel() {
     aureliaPanel = panel;
     panel.onShown.addListener((win: Window) => {
       panelWindow = win;
+      if (pendingOpen) deliverOpen(win, pendingOpen);
+      pendingOpen = null;
       panelVisible = true;
       installHooksIfAllowed();
       dispatchPanelVisibility(win, true);
@@ -487,12 +491,39 @@ function createAureliaPanel() {
   });
 }
 
-chrome.runtime.onMessage.addListener((message: Partial<OpenPanelMessage>, _sender, sendResponse) => {
-  if (message?.type !== 'au-devtools:open-panel' || message.tabId !== chrome.devtools.inspectedWindow.tabId) return;
+function showPanel(): boolean {
   const panel = aureliaPanel as (chrome.devtools.panels.ExtensionPanel & { show?: () => void }) | null;
   const shown = typeof panel?.show === 'function';
   if (shown) panel!.show!();
-  sendResponse({ shown });
+  return shown;
+}
+
+chrome.runtime.onMessage.addListener((message: Partial<OpenPanelMessage>, _sender, sendResponse) => {
+  if (message?.type !== 'au-devtools:open-panel' || message.tabId !== chrome.devtools.inspectedWindow.tabId) return;
+  sendResponse({ shown: showPanel() });
+});
+
+let pendingOpen: OpenPanelMessage | null = null;
+
+function deliverOpen(win: Window, message: OpenPanelMessage) {
+  (win as any)[OPEN_KEY] = message;
+  win.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+// inspectAurelia() in the Console: bring the panel to the front and select the component there
+chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender) => {
+  if (message?.type !== 'au-devtools:events' || sender?.tab?.id !== chrome.devtools.inspectedWindow.tabId) return;
+  const request = message.batch?.events?.filter((event) => event.kind === 'inspect-request').pop();
+  if (!request) return;
+  const open: OpenPanelMessage = {
+    type: 'au-devtools:open-panel',
+    tabId: chrome.devtools.inspectedWindow.tabId,
+    componentId: (request.payload as InspectRequestPayload).componentId,
+    frameUrl: sender.frameId === 0 ? null : sender.url ?? null,
+  };
+  showPanel();
+  if (panelWindow) deliverOpen(panelWindow, open);
+  else pendingOpen = open;
 });
 
 // Must be at the end of the file after hooksAsStringv2 is defined

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
 import './setup';
 import { importFresh } from './helpers';
+import { OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY } from '@/shared/types';
 
 type Listener = (...args: any[]) => void;
 const event = () => {
@@ -24,9 +25,9 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
     },
   };
   (globalThis as any).chrome = chrome;
-  const send = (message: unknown) => {
+  const send = (message: unknown, sender: unknown = {}) => {
     let response: unknown;
-    onMessage.fire(message, {}, (reply: unknown) => (response = reply));
+    onMessage.fire(message, sender, (reply: unknown) => (response = reply));
     return response;
   };
   return { chrome, panel, pane, send };
@@ -90,6 +91,61 @@ describe('devtools page: Aurelia panel', () => {
     panel.onShown.fire(window);
     const expressions = chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]));
     expect(expressions.some((expression: string) => expression.includes('__au_devtools_installed__'))).toBe(true);
+  });
+});
+
+describe('devtools page: inspect requests from the page', () => {
+  let original: unknown;
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+    delete (window as any)[OPEN_REQUEST_KEY];
+  });
+
+  afterEach(() => {
+    (globalThis as any).chrome = original;
+  });
+
+  const batch = (...kinds: string[]) => ({
+    type: 'au-devtools:events',
+    batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: kinds.map((kind) => ({ kind, seq: 0, t: 0, payload: { componentId: 'aui-3' } })) },
+  });
+  const top = { tab: { id: 7 }, frameId: 0, url: 'http://localhost/' };
+  const request = () => (window as any)[OPEN_REQUEST_KEY];
+
+  it('shows the panel and delivers the request on its first show', async () => {
+    const { panel, send } = installChrome();
+    await importFresh('@/devtools/devtools');
+    send(batch('inspect-request'), top);
+    expect(panel.show).toHaveBeenCalledTimes(1);
+    expect(request()).toBeUndefined();
+
+    const seen: number[] = [];
+    const listener = () => seen.push(1);
+    window.addEventListener(OPEN_REQUEST_EVENT, listener);
+    panel.onShown.fire(window);
+    window.removeEventListener(OPEN_REQUEST_EVENT, listener);
+    expect(request()).toEqual({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-3', frameUrl: null });
+    expect(seen).toEqual([1]);
+  });
+
+  it('delivers at once with the frame URL once the panel window exists', async () => {
+    const { panel, send } = installChrome();
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    send(batch('inspect-request'), { tab: { id: 7 }, frameId: 3, url: 'http://localhost:4174/' });
+    expect(panel.show).toHaveBeenCalledTimes(1);
+    expect(request()).toEqual({ type: 'au-devtools:open-panel', tabId: 7, componentId: 'aui-3', frameUrl: 'http://localhost:4174/' });
+  });
+
+  it('ignores other tabs and other event kinds', async () => {
+    const { panel, send } = installChrome();
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    send(batch('inspect-request'), { tab: { id: 8 }, frameId: 0 });
+    send(batch('tree-changed', 'picked'), top);
+    expect(panel.show).not.toHaveBeenCalled();
+    expect(request()).toBeUndefined();
   });
 });
 

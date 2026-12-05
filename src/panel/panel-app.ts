@@ -10,7 +10,7 @@ import {
   writePref,
 } from '../sidebar/preferences';
 import type { SettingKey, SettingValue } from '../sidebar/components/settings-page';
-import { InspectedFrame, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
+import { InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab } from './tabs/profiler-tab';
@@ -66,6 +66,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   tabsShown = true;
   private visible = true;
 
+  private readonly onOpenRequest = () => {
+    const message = (window as any)[OPEN_REQUEST_KEY] as OpenPanelMessage | undefined;
+    delete (window as any)[OPEN_REQUEST_KEY];
+    if (message) void this.onOpenPanel(message);
+  };
+
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
@@ -107,6 +113,18 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     await this.switchFrame(null);
     this.announcer.announce('The selected frame is gone. Showing the top frame.');
     void this.refreshFrames();
+  }
+
+  private async enterFrame(url: string | null): Promise<boolean> {
+    if (url !== null) {
+      await this.refreshFrames();
+      if (this.frames.find((frame) => frame.url === url)?.inspectable === false) {
+        this.announcer.announce('This component is in a frame the panel cannot inspect.');
+        return false;
+      }
+    }
+    await this.switchFrame(url);
+    return true;
   }
 
   private async switchFrame(url: string | null): Promise<void> {
@@ -204,11 +222,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     void this.refreshFrames();
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.addEventListener('keydown', this.onKeydown, true);
+    window.addEventListener(OPEN_REQUEST_EVENT, this.onOpenRequest);
+    this.onOpenRequest();
   }
 
   override detaching(): void {
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onKeydown, true);
+    window.removeEventListener(OPEN_REQUEST_EVENT, this.onOpenRequest);
     super.detaching();
   }
 
@@ -274,8 +295,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (tab) tab.recording = recording;
   }
 
-  private onOpenPanel(message: OpenPanelMessage): void {
+  private async onOpenPanel(message: OpenPanelMessage): Promise<void> {
     if (message.tabId !== this.debugHost.getInspectedTabId()) return;
+    if (message.frameUrl !== undefined && message.frameUrl !== this.selectedFrame && !(await this.enterFrame(message.frameUrl))) return;
     if (message.tab && parseTab(message.tab)) this.activeTab = message.tab;
     if (message.componentId) this.selectComponent(message.componentId);
   }
