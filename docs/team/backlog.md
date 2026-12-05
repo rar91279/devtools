@@ -530,7 +530,7 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
 5. **Header text labels and menu tidy-up** [7]. Text labels "Elements", "Sources", "Editor"
    beside the inspector header icons when the panel is wide (container query); Copy as JSON
    moves into the `⋯` menu. S.
-   Planned for round 9 (2026-12-05) in item 6 `readable-labels`.
+   Built in round 9 (`readable-labels`).
 6. **Toolbar order and Refresh consistency** [11]. One order in every tab (primary action,
    Clear, filter + regex, chips, spacer, count, Refresh), the same Refresh icon and title
    "Reload <things> from the page", Router and Store get Refresh, Services detail section
@@ -551,12 +551,12 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
     notice links to the panel's Frame select. S.
     Planned for round 9 (2026-12-05) in item 5 `navigation-recovery`.
 11. **Tree badges in words** [8]. `tc` and `attr` badges get readable labels or a legend. S.
-    Planned for round 9 (2026-12-05) in item 6 `readable-labels` (words, no legend).
+    Built in round 9 (`readable-labels`; words with titles, no legend).
 12. **Version label** [6]. The panel header shows "Aurelia" before the version is known;
     show the version or nothing, as the pane does. S.
-    Planned for round 9 (2026-12-05) in item 6 `readable-labels`.
+    Built in round 9 (`readable-labels`).
 13. **Remove the Store's Ctrl+K alias** (after one release of round 7 `plain-words`). S.
-    Planned for round 9 (2026-12-05) in item 6 `readable-labels`.
+    Built in round 9 (`readable-labels`).
 14. **Plain words for the remaining "Not supported in this version" notices** (left over from
     round 7 `plain-words`): the Router tab for `@aurelia/router-direct` and the Messaging tab
     when an older hook answers `unsupported`. Say what is missing and offer a next step,
