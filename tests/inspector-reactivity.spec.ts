@@ -4,7 +4,7 @@ import { DI, INode, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import type { IControllerInfo, ReactivityNode, ReactivitySnapshot } from '@/shared/types';
-import { InspectorView } from '@/sidebar/components/inspector-view';
+import { InspectorView, REACTIVITY_DEBOUNCE_MS } from '@/sidebar/components/inspector-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { TreeView } from '@/sidebar/components/tree-view';
@@ -423,12 +423,16 @@ describe('Reactivity graph view (rendered)', () => {
   });
 
   it('keeps focus on the same vertex after a refresh', async () => {
-    const { appHost, app, tearDown } = await render({ expanded: true, view: 'graph' });
+    const host = stubDebugHost({ getReactivity: mock(async () => userCard()) });
+    const { appHost, app, tearDown } = await render({ expanded: true, view: 'graph', host });
     vertex(appHost, 'n:initials').focus();
     vertex(appHost, 'n:initials').dispatchEvent(new FocusEvent('focus'));
-    await app.inspector.retry('reactivity');
+    app.inspector.notifyPropertyChanged('aui-4');
+    await new Promise((resolve) => setTimeout(resolve, REACTIVITY_DEBOUNCE_MS + 10));
     await settle();
-    expect(document.activeElement).toBe(vertex(appHost, 'n:initials'));
+    expect(host.getReactivity).toHaveBeenCalledTimes(2);
+    // ids, not elements: a failing toBe on DOM nodes makes bun print the whole app and run out of memory
+    expect(document.activeElement?.getAttribute('data-vertex')).toBe('n:initials');
     expect(vertex(appHost, 'n:initials').getAttribute('tabindex')).toBe('0');
     await tearDown();
   });
