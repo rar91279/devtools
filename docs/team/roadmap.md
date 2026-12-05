@@ -549,7 +549,7 @@ Acceptance, UI copy: badge titles "Template controller: adds, removes or repeats
 
 ### ASK USER
 
-Defaults apply if the user does not answer.
+Answered on 2026-12-05: the user did not answer, so the default applies to every question below.
 
 - "Recent updates: keep the last 20 updates per component, only while 'Flash components on update' is on, without values?" Default: yes; values stay out (they can be large or private).
 - "Pending activations: mark a component as pending after it has waited 500 ms (shorter waits are normal data loading)?" Default: 500 ms.
