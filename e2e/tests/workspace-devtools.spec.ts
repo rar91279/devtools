@@ -31,7 +31,10 @@ async function sourcesShows(port: string, file: RegExp): Promise<void> {
 }
 
 // Records the broken widget's binding error in the Timeline and opens its row in Sources
-async function openErrorRow(app: Page, panel: Cdp): Promise<void> {
+const OPEN_SITE = `[...document.querySelectorAll('#panel-timeline button')].find((b) => /^Open .+ in Sources$/.test(b.getAttribute('aria-label') ?? ''))`;
+const BINDING_FRAME = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn').textContent.includes('binding'))?.querySelector('button')`;
+
+async function openErrorRow(app: Page, panel: Cdp, open = OPEN_SITE): Promise<void> {
   await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
   await panel.eval(click('#panel-timeline button[aria-label="Start recording"]'));
@@ -40,7 +43,6 @@ async function openErrorRow(app: Page, panel: Cdp): Promise<void> {
   const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => o.textContent.includes('AUR0000: fixture failure'))`;
   await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
   await panel.eval(`(${row}.click(), true)`);
-  const open = `[...document.querySelectorAll('#panel-timeline button')].find((b) => /^Open .+ in Sources$/.test(b.getAttribute('aria-label') ?? ''))`;
   await expect.poll(() => panel.eval<boolean>(`!!${open}`)).toBe(true);
   await panel.eval(`(${open}.click(), true)`);
 }
@@ -59,6 +61,36 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     await openErrorRow(app, panel);
     await sourcesShows(port, /^http:\/\/localhost:4173\/src\/components\/broken-widget\.ts /);
     await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in Sources$/);
+    panel.close();
+  });
+
+  test('a stack frame link in the Timeline detail opens the source-mapped broken-widget.ts', async () => {
+    let port: string;
+    ({ context, port } = await launchWithDevTools());
+    const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
+    await openErrorRow(app, panel, BINDING_FRAME);
+    await sourcesShows(port, /^http:\/\/localhost:4173\/src\/components\/broken-widget\.ts /);
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/broken-widget\.ts:\d+ in Sources$/);
+    panel.close();
+  });
+
+  test('the Profiler detail opens the counter class in Sources', async () => {
+    let port: string;
+    ({ context, port } = await launchWithDevTools());
+    const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
+    await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
+    const record = `[...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Record')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
+    await panel.eval(`(${record}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
+    await app.locator('counter button.increment').first().click();
+    await panel.eval(`(${record}.click(), true)`);
+    const bar = `[...document.querySelectorAll('#panel-profiler [aria-label="Flame graph"] [role="listitem"]')].find((b) => /^counter update/.test(b.getAttribute('aria-label')))`;
+    await expect.poll(() => panel.eval<boolean>(`!!${bar}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${bar}.dispatchEvent(new MouseEvent('click', { bubbles: true })), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-profiler button[aria-label="Open counter in Sources"]')`)).toBe(true);
+    await panel.eval(click('#panel-profiler button[aria-label="Open counter in Sources"]'));
+    await sourcesShows(port, /\/src\/components\/counter\.ts /);
     panel.close();
   });
 

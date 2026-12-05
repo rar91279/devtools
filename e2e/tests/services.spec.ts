@@ -320,6 +320,23 @@ test.describe('Services tab acceptance details', () => {
     await panel.close();
   });
 
+  test('Show in Services on an injected dependency selects its registration', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
+    const names = await fixtureNames(app);
+    await bridgeComponentSelection(panel);
+    const components = panel.locator('#panel-components');
+    await components.locator('[role="treeitem"][aria-label^="service-scope"]').click();
+    const deps = components.locator('[data-section="dependencies"]');
+    if ((await deps.getAttribute('aria-expanded')) !== 'true') await deps.click();
+    await components.getByRole('button', { name: `Show ${names.ScopedCounter} in Services` }).click();
+    await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
+    await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
+    await expect(option(panel, names.ScopedCounter)).toHaveAttribute('aria-selected', 'true');
+    await expect(option(panel, names.ScopedCounter)).toBeFocused();
+    await app.close();
+    await panel.close();
+  });
+
   test('inspector DI rows show lifetime and origin and link to Services', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     const names = await fixtureNames(app);

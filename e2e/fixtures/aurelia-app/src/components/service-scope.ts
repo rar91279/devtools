@@ -1,8 +1,10 @@
-import { Registration, resolve } from 'aurelia';
+import { Registration } from 'aurelia';
 import { ScopedCounter } from '../services';
 
 export class ServiceScope {
   static dependencies = [Registration.singleton(ScopedCounter, ScopedCounter)];
+  // Constructor injection, so the inspector lists ScopedCounter under Injected
+  static inject = [ScopedCounter];
 
-  readonly counter = resolve(ScopedCounter);
+  constructor(readonly counter: ScopedCounter) {}
 }
