@@ -342,7 +342,6 @@ export class InspectorView {
   expressionError = '';
   expressionHistory: string[] = [];
 
-  isExportCopied = false;
   isLogConfirmed = false;
 
   propertyFilter = '';
@@ -371,7 +370,6 @@ export class InspectorView {
     event.preventDefault();
   };
   private readonly host = resolve(INode) as HTMLElement;
-  private exportCopiedTimer: ReturnType<typeof setTimeout> | null = null;
   private logConfirmedTimer: ReturnType<typeof setTimeout> | null = null;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
   private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
@@ -416,8 +414,6 @@ export class InspectorView {
 
   detaching(): void {
     window.removeEventListener('keydown', this.onShortcut);
-    if (this.exportCopiedTimer) clearTimeout(this.exportCopiedTimer);
-    this.exportCopiedTimer = null;
     if (this.logConfirmedTimer) clearTimeout(this.logConfirmedTimer);
     this.logConfirmedTimer = null;
     this.clearReactivityTimer();
@@ -1318,12 +1314,7 @@ export class InspectorView {
       return;
     }
 
-    this.isExportCopied = true;
-    if (this.exportCopiedTimer) clearTimeout(this.exportCopiedTimer);
-    this.exportCopiedTimer = setTimeout(() => {
-      this.isExportCopied = false;
-      this.exportCopiedTimer = null;
-    }, COPIED_FEEDBACK_MS);
+    this.announcer.announce('Copied component as JSON');
   }
 
   // Source navigation: Reveal in Elements and Open in Sources, both by component id

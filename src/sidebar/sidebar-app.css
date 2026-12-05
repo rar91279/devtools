@@ -787,6 +787,20 @@ inspector-view {
   color: var(--text-muted);
 }
 
+.action-label {
+  display: none;
+}
+
+@container (min-width: 560px) {
+  .header-actions .icon-btn:has(.action-label) {
+    width: auto;
+    gap: 4px;
+    padding: 0 6px 0 4px;
+  }
+
+  .action-label { display: inline; }
+}
+
 @container (max-width: 399.98px) {
   .inspector:not(.compact) .header-actions { display: none; }
 }

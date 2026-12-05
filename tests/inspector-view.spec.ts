@@ -359,9 +359,7 @@ describe('InspectorView', () => {
       expect(payload.meta.name).toBe('comp');
       expect(payload.bindables).toEqual({ a: { value: 1, type: 'number' } });
       expect(payload.customAttributes[0].bindables).toEqual({ b: { value: 'x', type: 'string' } });
-      expect(view.isExportCopied).toBe(true);
-      jest.advanceTimersByTime(1500);
-      expect(view.isExportCopied).toBe(false);
+      expect(view.announcer.message).toBe('Copied component as JSON');
     });
 
     it('does nothing without a selection or when the clipboard fails', async () => {
@@ -369,7 +367,7 @@ describe('InspectorView', () => {
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('x')) }, configurable: true });
       view.component = ci('comp');
       await view.exportComponentAsJson();
-      expect(view.isExportCopied).toBe(false);
+      expect(view.announcer.message).toBe('');
     });
 
     it('reveals the selected component by id', () => {
@@ -656,6 +654,35 @@ describe('InspectorView (rendered)', () => {
     await settle();
     expect(appHost.querySelector('.inspector')!.hasAttribute('aria-busy')).toBe(false);
     await tearDown();
+  });
+
+  it('labels Elements, Sources and Editor in the panel header and keeps Copy as JSON in the menu only', async () => {
+    const host = stubDebugHost();
+    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    const labelled = [...appHost.querySelectorAll('.header-actions button')].filter((b) => b.querySelector('.action-label'));
+    expect(labelled.map((b) => [b.getAttribute('aria-label'), b.querySelector('.action-label')!.textContent!.trim(), b.querySelector('.action-label')!.getAttribute('aria-hidden')])).toEqual([
+      ['Reveal in Elements panel', 'Elements', 'true'],
+      ['Open component class in Sources panel', 'Sources', 'true'],
+      ['Open component class in editor', 'Editor', 'true'],
+    ]);
+    expect(appHost.querySelector('.header-actions button[aria-label="Copy component as JSON"]')).toBeNull();
+    (appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement).click();
+    await tasksSettled();
+    expect([...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim())).toContain('Copy component as JSON');
+    await tearDown();
+  });
+
+  it('shows no header text labels in the Elements pane', async () => {
+    const host = stubDebugHost();
+    const fixture = createFixture('<inspector-view component.bind="component" compact.bind="true" node-type="custom-element"></inspector-view>', class { component = ci('my-comp'); }, [
+      ...(await elements),
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await fixture.startPromise;
+    await settle();
+    expect(fixture.appHost.querySelectorAll('.action-label').length).toBe(0);
+    await fixture.tearDown();
   });
 
   it('offers a More actions menu with the header actions', async () => {
