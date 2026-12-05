@@ -19,6 +19,7 @@ import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createOverlay } from './overlay';
 import { definitionInfo } from './definition';
+import { lifecycleHookSource, V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
 import { createServices } from './services';
 import { createStoreInspector, timelineBufferSize } from './store';
@@ -895,6 +896,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const controller = findControllerByKey(componentKey);
       return extractLifecycleHooks(controller);
     },
+    getLifecycleHookSource: (componentKey: string, hook: string) => lifecycleHookSource(findControllerByKey(componentKey), String(hook)),
 
     getComputedProperties: (componentKey) => {
       const controller = findControllerByKey(componentKey);
@@ -1036,8 +1038,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   }
 
   // Enhanced Component Inspection - Lifecycle Hooks
-  const V2_LIFECYCLE_HOOKS = ['define', 'hydrating', 'hydrated', 'created', 'binding', 'bound', 'attaching', 'attached', 'detaching', 'unbinding', 'dispose'];
-  const V1_LIFECYCLE_HOOKS = ['created', 'bind', 'attached', 'detached', 'unbind'];
 
   function detectControllerVersion(controller) {
     if (!controller) return 2;

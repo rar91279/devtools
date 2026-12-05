@@ -735,6 +735,16 @@ describe('SidebarDebugHost', () => {
       expect(nameless).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
     });
 
+    it('reads a lifecycle hook by id and name without the component name fallback', async () => {
+      ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
+      expect((await host.openInEditor({ kind: 'lifecycle', id: 'aui-4', hook: 'binding', componentName: 'user-card' }, JETBRAINS)).ok).toBe(true);
+      const code = String(devtools().inspectedWindow.eval.mock.calls[0][0]);
+      expect(code).toContain('getLifecycleHookSource("aui-4", "binding")');
+      expect(code).not.toContain('inspect(');
+      ChromeTest.setEvalToReturn([{ result: { text: 'binding() {}' } }]);
+      expect(await host.openInEditor({ kind: 'lifecycle', id: 'aui-1', hook: 'binding', componentName: 'user-card' }, JETBRAINS)).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
+    });
+
     it('opens the single name match at line 1', async () => {
       globalThis.fetch = mock(async () => new Response(JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts'], mappings: 'AAAA' }))) as any;
       ChromeTest.setEvalToReturn([{ result: { text: 'class Built {}' } }]);
@@ -1178,6 +1188,15 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain(`getMessagingSource(0, "channel", ${JSON.stringify(hostile)}, 2)`);
       expect(lastCode()).toContain('inspect(');
       expect(lastCode()).toContain('try');
+    });
+
+    it('openLifecycleHook inspects getLifecycleHookSource with JSON arguments', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openLifecycleHook('aui-4', 'binding')).toBe(true);
+      expect(lastCode()).toContain('getLifecycleHookSource("aui-4", "binding")');
+      expect(lastCode()).toContain('inspect(');
+      ChromeTest.setEvalToReturn([{ result: { error: 'Hook not implemented' } }]);
+      expect(await host.openLifecycleHook('aui-4', 'bound')).toEqual({ error: 'Hook not implemented' });
     });
 
     it('openMessagingSource passes false and { error } through', async () => {
