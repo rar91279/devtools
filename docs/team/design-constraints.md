@@ -184,3 +184,18 @@ Global:
 - Shared pieces to build once: `split-pane`, `tab-bar`, `tree-view` (roving tabindex, virtualisation), `inspector` (sections), `property-list` (exists), `state-notice`.
 - Only `sidebar-debug-host.ts` (and a panel equivalent) touch `chrome.*`.
 - e2e: each new view gets a Playwright check for light + dark screenshot-free assertions (roles, focus order, states), plus keyboard path in section 6.
+
+## 10. Words
+
+UI copy uses one name per action. New copy follows this table; the Architect's drift checklist (architecture §10) checks it.
+
+| Use | Not |
+|---|---|
+| Select in Components | Show in Components, Select component |
+| Show in <Tab> (Services, Router, Timeline) | Open in Services, Show container |
+| Reveal in Elements, Open in Sources, Open in editor, Log to console | other variants |
+| Loading … (the `…` character, U+2026), e.g. "Loading routes…" | `...` |
+| Filter <things> for list filters ("Filter events"), Find <thing> for tree search ("Find component") | a bare "Filter" |
+| Clear the recording: Ctrl+L (Cmd+L on macOS) | Ctrl+K |
+| Empty states say what is missing and when it appears ("No channels yet. They appear when …") | internal API names without a next step |
+| Unsupported on Aurelia 1: "needs Aurelia 2" plus a way to what does work | "Not supported in this version" alone |

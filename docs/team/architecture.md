@@ -328,7 +328,8 @@ Notes:
 - [ ] Nothing new runs while DevTools is closed, except pre-hook listeners. Patches no-op when not recording.
 - [ ] `chrome.*` is called only in `sidebar-debug-host.ts` and `devtools.ts`.
 - [ ] The inspector is one element used by both surfaces. Tokens come from `tokens.css` only.
-- [ ] v1 path either works as before or shows "Not supported in this version".
+- [ ] v1 path either works as before or says what needs Aurelia 2 and points to what works.
+- [ ] New UI copy follows the glossary in `design-constraints.md` §10 Words.
 - [ ] `bun test` is green (≥ 244 plus new tests). The e2e for the change's acceptance criteria is added. No source changes outside the change's declared files without a note.
 
 ## 11. Risks and open questions
