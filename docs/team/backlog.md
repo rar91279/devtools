@@ -342,13 +342,16 @@ new extension dependency or the `chrome.debugger` permission.
    as `pending 2.3s` in the tree, with a "Pending" filter chip, and show the
    current branch of `promise` template controllers. Aurelia 2 first; v1 only
    router activation. High, M.
+   Planned for round 9 (2026-12-05) as item 2 `pending-activations` (Aurelia 2; v1 router activation left).
 2. **Recent updates (why did this update).** Behind "Flash components on
    update", keep the last 20 updates per owner (time, binding kind, target,
    expression; no values) and show them as an inspector section and in the
    `×N` tooltip. Aurelia 2. High, S-M.
+   Planned for round 9 (2026-12-05) as item 1 `recent-updates`.
 3. **Dispatched from / Published from.** Opt-in setting to capture a stack in
    the store dispatch tap and the `publish` patch, shown as a file:line link
    with Open in Sources. High, S.
+   Planned for round 9 (2026-12-05) as item 4 `action-origins` (setting off by default).
 4. **Watched changes in the Timeline.** Watch also emits a `STATE` Timeline
    row (`component.prop`, old → new preview); never creates observers. Med, S.
 5. **Hover an element-valued property** to draw the overlay, plus Reveal in
@@ -364,6 +367,7 @@ new extension dependency or the `chrome.debugger` permission.
    jump. Med-high, M.
 10. **Select from the Console**: `inspectAurelia(elementOrViewModel)`; bare
     `$au` stays unused. Med, S.
+    Planned for round 9 (2026-12-05) in item 3 `console-interop`.
 11. **Watch nested paths and getters** (round-2 later item). Getters only
     when a computed observer already exists. Med, M.
 12. **`services-resolution-path`** (round-2 later item): which container
@@ -501,8 +505,10 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
 2. **Pick one of several matching files** [3]. "Several files are named user-card. Pick
    one:" with one button per file instead of a list in the message. Needs a small shared
    chooser that works in every tab. S-M.
+   Planned for round 9 (2026-12-05) in item 5 `navigation-recovery` (buttons in the inspector notice, no shared popover).
 3. **Element gone: Select parent** [3]. Reveal and Scroll failures offer "Select parent",
    as the Components tab does. S.
+   Planned for round 9 (2026-12-05) in item 5 `navigation-recovery`.
 4. **More cross-panel links** [4]: container owners to Components ("Select owner"), the
    inspector's Route to the Router ("Show in Router"), Slots to Elements ("Reveal in
    Elements"), the Timeline DOM event target to Elements (needs the hook to keep a weak
@@ -513,6 +519,7 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
 5. **Header text labels and menu tidy-up** [7]. Text labels "Elements", "Sources", "Editor"
    beside the inspector header icons when the panel is wide (container query); Copy as JSON
    moves into the `⋯` menu. S.
+   Planned for round 9 (2026-12-05) in item 6 `readable-labels`.
 6. **Toolbar order and Refresh consistency** [11]. One order in every tab (primary action,
    Clear, filter + regex, chips, spacer, count, Refresh), the same Refresh icon and title
    "Reload <things> from the page", Router and Store get Refresh, Services detail section
@@ -520,19 +527,25 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
    Planned for round 8 (2026-12-05): item 4 `toolbar-consistency`, after round 7 `plain-words`.
 7. **Evaluate: Log result to console** [12]. Button "Log result to console" and the hint
    "For a full object viewer, use the Console: $au0 is this component.". S.
+   Planned for round 9 (2026-12-05) in item 3 `console-interop`.
 8. **Aurelia pane in Sources** [13]. `chrome.devtools.panels.sources.createSidebarPane`
    showing the last selected component in compact mode, empty state "Shows the component
    last selected in the Aurelia panel or the Elements pane.". Spike first: do
    `inspectedWindow.eval` reads work while the debugger is paused? M.
+   Deferred by the user on 2026-12-05: needs research first (spike: inspectedWindow.eval while paused). Not before round 10.
 9. **Open template** (`workspaces-interop.md` §5). Templates are inlined strings without
    map entries; an "Open template" action would use the project root plus the naming
    convention (`user-card.html`). S-M.
 10. **Elements pane frame link** [10]. When the page has iframes, the pane's not-found
     notice links to the panel's Frame select. S.
+    Planned for round 9 (2026-12-05) in item 5 `navigation-recovery`.
 11. **Tree badges in words** [8]. `tc` and `attr` badges get readable labels or a legend. S.
+    Planned for round 9 (2026-12-05) in item 6 `readable-labels` (words, no legend).
 12. **Version label** [6]. The panel header shows "Aurelia" before the version is known;
     show the version or nothing, as the pane does. S.
+    Planned for round 9 (2026-12-05) in item 6 `readable-labels`.
 13. **Remove the Store's Ctrl+K alias** (after one release of round 7 `plain-words`). S.
+    Planned for round 9 (2026-12-05) in item 6 `readable-labels`.
 14. **Plain words for the remaining "Not supported in this version" notices** (left over from
     round 7 `plain-words`): the Router tab for `@aurelia/router-direct` and the Messaging tab
     when an older hook answers `unsupported`. Say what is missing and offer a next step,

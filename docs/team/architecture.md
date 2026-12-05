@@ -540,3 +540,75 @@ Owner: Architect with the Project Owner and the UX designer. Binding for the fou
 | Users forget clicks now open the editor | Settings hint and user guide name the setting and "Auto" |
 | An old registration survives an extension update until DevTools is reopened | User guide note |
 | Round 8 item 4 collides with round 7 `plain-words` in the same templates | Build order: `toolbar-consistency` starts after `plain-words` is merged |
+
+## 15. Round 9 decisions (2026-12-05)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the six changes of roadmap "Next: round 9"; each change's `design.md` under `openspec/changes/<id>/` holds the detail. Principles §1 hold unchanged. **No new manifest permission, no new extension dependency, no `chrome.debugger`.** Round 9 starts after round 8 is merged.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R9-1 | `recent-updates` | The update highlighter keeps a ring of 20 `{ t, binding }` per counted component, only while enabled, dropped with the counts. Text is built on request (`getRecentUpdates`) with the shared `unparseExpression`; `update-counts` adds `last` per reported id. No values. | The `updateTarget` gate already sees the binding; storing the reference and unparsing lazily keeps the hot path to one push. |
+| R9-2 | `pending-activations` | The existing `Controller.activate` wrapper also tracks thenable activations in `Map<controller, start>` behind `gate.pending` (on with streaming). One timer exists only while the map is not empty and emits `activations-pending` (≥ 500 ms) and `activation-settled`. The tree snapshot adds `pendingSince`, `pending` (state bit, untracked) and `branch` for `promise` controllers. | Reuses the one lifecycle patch; no polling of the tree; bounded events (≤ 2/s). |
+| R9-3 | `console-interop` | The hook defines `inspectAurelia` (ownership rule as `$auN`) and posts an `inspect-request` batch at once, outside the stream gate. The content script relays it as any batch; the **devtools page** calls `panel.show()` and sends `OpenPanelMessage { componentId, frameUrl }`, keeping it for the first `onShown` when the panel window does not exist. `logExpression` = evaluate + `pageLog`. | Only the devtools page owns the panel object; the existing relay and open-panel paths carry it without a new channel. |
+| R9-4 | `action-origins` | Opt-in pref `recordOrigins` -> `setOriginCapture(on)`; the dispatch wrapper and publish tap take `new Error().stack` (hook frames removed, 20 lines) only while on; the extension's own Dispatch and Publish are marked `origin` instead. Shown with the round 7 `<stack-trace>`. | A synchronous stack names the caller; off by default because it costs on every dispatch and publish. |
+| R9-5 | `navigation-recovery` | `openInEditor` returns `choices` for several name matches and `openFileInEditor(choice)` opens one; the inspector's `selectParent` is a shell callback (panel: Components tab; pane: hook `getConnectedAncestor` through `inspect()`); `OpenPanelMessage.focus = 'frame'`. | Each dead end reuses an existing path (editor URL, `selectParent`, `inspect()`, open-panel). |
+| R9-6 | `readable-labels` | Badge words in `BADGE_WORDS`; empty `versionLabel` when unknown with a separate announcement getter; header labels by container query at 560 px (panel only); Store Ctrl+K removed with its `shortcuts.ts` row. | UI-only; the shortcuts sync test keeps docs and code equal. |
+
+### 15.1 Contract additions (`src/shared/types.ts`)
+
+```ts
+// --- recent-updates
+export interface RecentUpdate { t: number; target: string; expression: string }
+// UpdateCountsPayload gains: last?: Record<string, { target: string; expression: string }>
+// --- pending-activations
+// ComponentNode gains: pendingSince?: number; pending?: true; branch?: 'pending' | 'resolved' | 'rejected'
+export interface ActivationsPendingPayload { items: { componentId: string; since: number }[] }
+export interface ActivationSettledPayload { componentId: string; after: number }
+// HookEvent kinds gain: 'activations-pending' | 'activation-settled' | 'inspect-request'
+// --- console-interop
+// OpenPanelMessage gains: frameUrl?: string | null
+// --- action-origins
+// StoreActionRecord gains: stack?: string; origin?: 'store-tab'
+// MessageLogEntry gains: stack?: string; origin?: 'messaging-tab'
+// --- navigation-recovery
+export interface EditorFileChoice { path: string; absolute: string }
+// EditorOpenResult gains: choices?: EditorFileChoice[]; OpenPanelMessage gains: focus?: 'frame'
+```
+
+### 15.2 Hook methods (additions to §4.1)
+
+| Feature | Methods |
+|---|---|
+| recent-updates | `getRecentUpdates(componentId): RecentUpdate[] \| HookCallError` |
+| pending-activations | none (events and snapshot fields) |
+| console-interop | `logExpression(componentKey, expression): { ok: true } \| HookCallError`; page global `inspectAurelia(target): string` |
+| action-origins | `setOriginCapture(on): true` |
+| navigation-recovery | `getConnectedAncestor(componentKey): Node \| HookCallError` |
+| readable-labels | none |
+
+### 15.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Recent updates | one push per update while Flash is on; ≤ 20 entries per counted component; update-highlighting timing within 10 % |
+| Pending activations | one `Map.set`/`delete` per async activation while DevTools is open; ≤ 2 events/s; no timer while nothing is pending |
+| Origins | off: one flag check; on: ≤ 0.05 ms per dispatch or publish, ≤ 2 KB per record inside existing ring caps |
+| `inspectAurelia` | one message per call; nothing runs before a call |
+
+### 15.4 Drift checklist additions (§10)
+
+- [ ] `inspectAurelia` and `$auN` never replace a page's own globals.
+- [ ] `inspect-request` is the only event posted outside the stream gate, and only from a user's Console call.
+- [ ] No stack is taken while `recordOrigins` is off; no update ring entry while Flash is off.
+- [ ] Recent updates never read or send values.
+- [ ] `panel.show()` is called only from `src/devtools/devtools.ts`.
+
+### 15.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| Aurelia 2 `promise` branch field names differ between versions | `pending-activations` spike 1.1; no badge instead of an error |
+| A binding kept alive by the recent-updates ring | Bounded (20 per component), dropped with the counts and on tree removal |
+| A page defines `inspectAurelia` | Kept; user guide note |
+| Async dispatch stacks end at a microtask | Documented; no async stitching |
+| Round 9 edits files round 8 changes | Round 9 starts after round 8 is merged; each item names the round 8 change it follows |

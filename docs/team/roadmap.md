@@ -467,7 +467,7 @@ Acceptance, UI copy: `aria-label` "Refresh <things>", title "Reload <things> fro
 
 ### ASK USER
 
-Defaults apply if the user does not answer.
+Answered by the user on 2026-12-05: use the default for every question below.
 
 - "DevTools links in your editor: register the handler always (choosing AureliaDevTools in DevTools Settings > Extensions > Link handling is the opt-in, and 'Open using AureliaDevTools' then also appears in every link's context menu), or only after a new switch in our Settings > Editor?" Default: always; Chrome's setting is the opt-in.
 - "When a clicked DevTools link cannot open in the editor (no project folder, compiled code without a source map, another site), open it in Sources as DevTools would, without a message?" Default: yes.
@@ -475,3 +475,85 @@ Defaults apply if the user does not answer.
 - "Container owner links in the Elements pane: open the Aurelia panel with the owner selected (like 'Open in Aurelia panel'), or show them only in the panel?" Default: open the panel.
 - "Store 'Show in Timeline': when no Timeline event is within one second of the action, announce it and leave the Timeline as it is, or jump to the nearest row however far away?" Default: announce and leave it.
 - "Toolbars: merge the two-row Services and Store toolbars into one row that wraps on narrow panels?" Default: yes.
+
+## Next: round 9
+
+Decided 2026-12-05 by the Project Owner with the Architect and the UX designer. The user named no items; the team chose them from `backlog.md` "## round-8 candidates" (2, 3, 5, 10, 11, 12, 13) and "## deferred-round-3: next round" (1, 2, 3, 10), ranked by user value per effort. Six items, in build order. Architecture decisions: `architecture.md` §15 (R9-1 to R9-6). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md`, delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria with the exact UI copy, the summaries below are for planning. Each item is sized for one developer in one session.
+
+Round 9 starts after round 8 is merged (all four items and their QA). Every item touches files that round 8 changes, so none starts earlier; the per-item "After" line names the round 8 change it builds on.
+
+Rules per item, as in round 8: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; new UI copy follows the glossary in `design-constraints.md` §10; no new dependency in the extension's `package.json`; no new manifest permission (none of the six needs one); no `chrome.debugger`. The v2 fixture gains one component (`slow-panel`, item 2) and no package. Local only: no push, no PR, no publish.
+
+### 1. `recent-updates` (M) - backlog deferred-round-3 #2 "why did this update"
+
+After: round 8 complete (the inspector gains sections in `inspector-links`).
+
+Design: while "Flash components on update" is on, the update highlighter's existing `onUpdate` also keeps, per component, the last 20 updates as `{ t, binding }` (no values). The text is built only when asked: new hook method `getRecentUpdates(componentId)` returns `{ t, target, expression }[]`, newest first, where `target` is `<tag>.<property>` for an element property or attribute, "text" for a text node, `<name>.<bindable>` for a child component's bindable, and `expression` is `unparseExpression(binding.ast)` (cut at 120 characters). Entries go with `drop(ids)`, Clear counts and turning the setting off. The inspector gets a "Recent updates" section (after Bindables and properties, collapsed by default, refreshed on each `update-counts` event for the selected component); the tree's `×N` badge title adds the last update. Aurelia 2 only (the update highlighter is Aurelia 2 only).
+
+Acceptance, UI copy: section "Recent updates"; rows "<time> <target> ← <expression>" with time as `HH:MM:SS.mmm`; setting off: "Turn on Flash components on update to record why this component updates." + button "Turn on"; empty: "No updates yet. They appear here when a binding of this component writes to the page."; Aurelia 1: "Recent updates needs Aurelia 2. Property changes show in the Timeline." + "Show in Timeline"; badge title "Updated <n> times. Last: <target> ← <expression>". Budget: one array push per update while on, at most 20 entries per counted component; no extra work while off. Risks: a binding kept alive by the list after its view is gone (bounded, dropped with the component's counts); minified ASTs still unparse (shared `unparseExpression`). Out of scope: old and new values, a "why" for activations (item 2), per-binding counts, the Elements pane's `×N`. E2E: click + on the fixture's Main Counter with the setting on; its Recent updates section lists "text ← value" and the `×N` badge title ends "Last: text ← value".
+
+### 2. `pending-activations` (M) - backlog deferred-round-3 #1
+
+After: `toolbar-consistency` (the Components toolbar gets a toggle in its order).
+
+Design: the existing `Controller.activate` wrapper (Timeline and Profiler) also tracks activations that return a promise, in `Map<controller, start>`, gated by a new `gate.pending` that is on while a DevTools surface streams. One hook timer runs only while the map is not empty: every 500 ms it emits `activations-pending` with the ids pending for at least 500 ms; a settle of an announced activation emits `activation-settled`. `ComponentNode` gains `pendingSince?: number` (and `pending: true` with no time for controllers found in the activating state before tracking began), and `promise` template controllers gain `branch: 'pending' | 'resolved' | 'rejected'` from which branch view is active. The tree shows a "pending 2.3 s" badge (one 1 s interval while any row is pending), a "Pending only" toggle in the Components toolbar, and the inspector a line naming the deepest pending child. Aurelia 2 only; Aurelia 1 shows the toggle disabled.
+
+Acceptance, UI copy: badge "pending <s> s" (one decimal), `aria` word "activation pending for <s> seconds", title "Activation has not finished for <s> s. A lifecycle hook (binding, attaching, loading …) is still waiting."; badge "pending" with title "Activation has not finished." when the start is unknown; promise badges "pending" / "resolved" / "rejected" with title "Promise state as shown by promise.bind"; toggle `aria-label` "Show only components with pending activations", text "Pending only", Aurelia 1 title "Pending activations need Aurelia 2."; empty with the toggle on "No pending activations. Every component has finished activating."; inspector "Activation pending for <s> s." and "Waiting for <child>." (link "Select <child> in Components"). Announcement "<name> finished activating after <s> s" for the selected component. Budget: one `Map.set`/`delete` per async activation while DevTools is open; at most two events per second. Risks: parents are pending while a child is (shown as such; the inspector names the deepest); Aurelia 2 private field names for the promise branches (read the public `pending`, `fulfilled`, `rejected` view-model fields; spike against `aurelia-core`); a never-settling activation (stays pending, cleared on reload). Out of scope: router `canLoad`/`loading` waiting without a component (Router tab), Aurelia 1 router activation, forcing branches (backlog #6), a Timeline row for slow activations. E2E: new fixture `slow-panel`, rendered only after a "Show slow panel" button so the app start never waits, whose `binding()` awaits a "Finish loading" button; the tree shows "pending", "Pending only" leaves it and its ancestors, clicking the button removes the badge; the fixture's `promise.bind` row shows "pending" then "resolved".
+
+### 3. `console-interop` (M) - backlog deferred-round-3 #10 and round-8 candidate 7
+
+After: `devtools-link-handler` (both touch `src/devtools/devtools.ts`).
+
+Design: the hook defines `window.inspectAurelia(target)` (non-enumerable, same ownership rule as `$auN`: never replaces a page's own). It accepts an element (nearest component, as the picker), a view-model or a controller, and returns a short string for the Console. It posts a one-event batch `{ kind: 'inspect-request', payload: { componentId } }` directly, outside the streaming gate (the Console is the visible surface). The content script relays it as today; the devtools page, for its own tab, calls `panel.show()` and sends an `OpenPanelMessage` with the component id and the frame URL (the existing "Open in Aurelia panel" path; a panel window that does not exist yet gets the request on its first show; the panel switches its Frame select when needed). Evaluate gets "Log result to console" (new hook method `logExpression(componentKey, expression)` = the evaluate path plus the page console logger) and a hint naming the right `$auN`. Aurelia 1 and 2.
+
+Acceptance, UI copy: Console return values "Selecting <name> in the Aurelia panel.", "inspectAurelia: this element is not inside an Aurelia component.", "inspectAurelia: pass an element, a component view-model or a controller."; page console line from Log `[Aurelia] <expression>` followed by the value; button "Log result to console" (`aria-label` "Log the result of the expression to the Console"); hint "For a full object viewer, use the Console: $au<n> is this component." (no slot: "For a full object viewer, use Log result to console."); announcement "Logged to the Console". User guide and Antora list `inspectAurelia($0)`. Risks: a page that defines `inspectAurelia` itself (kept, documented); the panel not created yet (the existing pending-id path); `panel.show()` missing on old Chrome (announce nothing, the panel selects on next open). Out of scope: a bare `$au` alias, Console autocompletion, selecting in the Elements pane. E2E: run `inspectAurelia(document.querySelector('user-card'))` through the Console (CDP `Runtime.evaluate` with `includeCommandLineAPI`) and assert the panel shows with `user-card` selected; "Log result to console" logs the value (page console listener).
+
+### 4. `action-origins` (S-M) - backlog deferred-round-3 #3
+
+After: `timeline-store-links` (Store detail and the Timeline clock).
+
+Design: Settings > General gets "Record where actions and messages come from" (off by default, pref key `recordOrigins`), pushed to the hook with `setOriginCapture(on)` on connect and change. While on, the Store's dispatch tap and the event aggregator publish tap keep `new Error().stack` (first 20 lines) on `StoreActionRecord.stack` and `MessageLogEntry.stack`. The Store detail gets a "Dispatched from" section and the Messaging message detail a "Published from" section, both with the round 7 `<stack-trace>` element (click opens Sources, Shift+click the editor). With the setting off the sections say how to turn it on. Aurelia 1 and 2 (the Store tab and Messaging both run on Aurelia 1).
+
+Acceptance, UI copy: setting "Record where actions and messages come from", hint "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower."; sections "Dispatched from" / "Published from"; off: "Turn on Record where actions and messages come from in Settings to see the code that dispatched this action." / "… that published this message." + link "Open Settings" (focuses the field, as "Change buffer size"); recorded before the setting was on: "No stack trace: this action was recorded before the setting was on."; actions from the extension's own Dispatch: "Dispatched from the Store tab."; messages from Publish: "Published from the Messaging tab.". Budget: ≤ 0.05 ms extra per dispatch or publish with the setting on (unit-measured on the fixture), nothing when off. Risks: the first app frame hidden by framework frames (the stack element shows all frames, the app frame first via `siteFromStack`); async dispatch from a promise callback (stack ends at the microtask; documented). Out of scope: async stack stitching, origins for Timeline rows, `@aurelia/state` action handlers. E2E: with the setting on, the fixture's store button dispatch shows "Dispatched from" with a frame in `store-panel.ts` that opens Sources; a published message shows "Published from" with a fixture frame.
+
+### 5. `navigation-recovery` (M) - backlog round-8 candidates 2, 3 and 10
+
+After: `inspector-links` (the inspector's navigation errors and the slot messages).
+
+Design: three dead ends get a way out. (a) When Open in editor finds several files with the component's name, the debug host returns them as choices and the inspector's navigation notice shows one button per file (`openFileInEditor(file, 1)`). (b) When Reveal in Elements or Scroll into view fails because the component is gone, the notice offers "Select parent": the panel calls the Components tab's existing `selectParent()`, the pane reveals the nearest ancestor host that is still on the page (new hook lookup `getConnectedAncestor(componentKey)` through `inspect()`; the pane then follows the Elements selection). (c) The pane's "not found" check "App in an iframe? Choose the frame in the Aurelia panel." becomes a link that opens the panel with its Frame select focused (`OpenPanelMessage.focus = 'frame'`). Aurelia 1 and 2.
+
+Acceptance, UI copy: "Several files are named <name>. Pick one:" + one button per file (text = project-relative path, `aria-label` "Open <path> in editor"), at most 5, then "and <n> more. Turn on source maps so the exact file can be found."; "This component is no longer on the page." + button "Select parent"; parent gone too: "Its parent is no longer on the page either. Select a component on the page."; pane link text "Choose the frame in the Aurelia panel", announced "Choose a frame". Risks: choice paths that the editor cannot open (same outcome copy as Open in editor); a detached controller already collected (fallback copy). Out of scope: choices for Open in Sources (DevTools opens by URL, no ambiguity), a remembered choice, a shared chooser popover. E2E: no fixture with two same-named files is added, so the chooser is covered by unit tests with a stubbed locator; in the Elements pane, select the `toggled-panel` host, click the fixture's Toggle Panel, activate Reveal in Elements: the notice offers "Select parent", which selects the nearest ancestor host still on the page in Elements; the pane notice link opens the panel with the Frame select focused on the iframe fixture page.
+
+### 6. `readable-labels` (M, with a screenshot pass) - backlog round-8 candidates 5, 11, 12 and 13
+
+After: `toolbar-consistency` and the round 8 screenshot pass; last in the round because it changes most screenshots.
+
+Design: small UI words in one change. Tree badges: `tc` reads "template", `attr` reads "attribute", `#shadow` reads "shadow", each with a title that explains it. The panel header shows "Aurelia 2" (or 1) only when the version is known, nothing before (as the pane). Inspector header: when the panel's inspector is at least 560 px wide (container query), the Reveal, Sources and Editor icons show text labels "Elements", "Sources", "Editor"; Copy as JSON moves into the `⋯` menu. The Store's Ctrl+K alias is removed (one release has passed since round 7 `plain-words`) and the shortcuts list drops its row. Aurelia 1 and 2.
+
+Acceptance, UI copy: badge titles "Template controller: adds, removes or repeats views (if, repeat.for, with, promise …)", "Custom attribute", "Rendered inside a shadow root"; header labels "Elements", "Sources", "Editor"; menu item "Copy as JSON"; no header text "Aurelia" without a number; Ctrl+K in the Store does nothing. Risks: e2e selectors on the old badge text; header width with labels at 560-720 px (screenshot pass at 360, 720 and 1200 px). Out of scope: a legend, labels in the pane, new shortcuts. E2E: tree rows show "template"; the wide panel inspector shows "Sources"; Ctrl+K in the Store keeps the log; regenerate the Antora screenshots (`e2e/docs/playwright.config.ts`) and check light and dark.
+
+### Why these
+
+- Rounds 7 and 8 made navigation work and linked the panels. Round 9 keeps that direction with the leftovers that remove dead ends and unclear words (items 5 and 6) and adds the Console as one more DevTools part that works with the panel (item 3).
+- Three Aurelia-specific insights with the highest value per effort in the deferred list: why a component updated (item 1), which activation is stuck (item 2), and where an action or message came from (item 4). Each reuses a tap that already exists (update highlighter, lifecycle wrapper, dispatch and publish taps) and the round 7 stack links.
+- Tiny items (11, 12, 13 and 5) are grouped into one session; 2, 3 and 10 share the "what now?" theme and the same notices.
+
+### Left out
+
+- Round-8 candidate 8 "Aurelia pane in Sources": deferred by the user on 2026-12-05, needs a spike first (does `inspectedWindow.eval` work while paused?). Not before round 10.
+- Round-8 candidate 9 "Open template": needs a naming-convention guess for inlined templates; better after the Open in editor chooser (item 5) shows how often names collide.
+- Deferred-round-3 #4 watched changes in the Timeline, #5 hover element-valued property, #7 Open in Sources for getters and methods, #8 scope chain: good S items for round 10, next to each other in the inspector.
+- #9 deep editing, #11 nested watch paths, #13 live Map/Set, #14 navigation waterfall, #16 statistics, #20 resources view, #24 command palette, #25 declared in: M or larger with lower value per effort, or needing a decision first (#24).
+- #6 force template-controller branches: builds on item 2's `branch`; next round.
+- Round-6 leftovers (open in editor index maps and HTML views, profiler export and compare, graph zoom, plugin API extras, iframe edge cases): unchanged in the backlog.
+
+### ASK USER
+
+Defaults apply if the user does not answer.
+
+- "Recent updates: keep the last 20 updates per component, only while 'Flash components on update' is on, without values?" Default: yes; values stay out (they can be large or private).
+- "Pending activations: mark a component as pending after it has waited 500 ms (shorter waits are normal data loading)?" Default: 500 ms.
+- "Console: name the function `inspectAurelia(…)` (short, unlikely to clash), and should it also bring the Aurelia panel to the front?" Default: `inspectAurelia`, and yes, bring the panel to the front.
+- "Dispatched from / Published from: off by default behind a setting, because a stack trace costs a little on every dispatch and publish?" Default: off by default.
+- "Store Ctrl+K: remove it now (round 7 kept it for one release)?" Default: remove it.
+- "Tree badges: words ('template', 'attribute', 'shadow') with explaining titles, or keep the short badges and add a legend in Settings?" Default: words.
