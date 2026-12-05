@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext } from '@playwright/test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { connect, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Unlike the bridged specs, this drives the real chrome.devtools path: devtools.ts injects the hook and
 // toggles streaming, and pushed batches travel through the content script and runtime messaging.
@@ -42,6 +42,26 @@ test.describe('Store tab in real DevTools', () => {
     await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
     await app.locator('.store-increment-btn').click();
     await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
+    panel.close();
+  });
+
+  test('with Record where actions and messages come from on, a dispatch from code lists its store-panel.ts frame, which opens Sources', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    const panel = await showAureliaPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.applySetting('recordOrigins', true), ${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel)).toEqual(['@init']);
+
+    await app.locator('.store-code-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['addItem', '@init']);
+    const frames = `[...document.querySelectorAll('#panel-store [role="region"][aria-label="Dispatched from"] ol.stack-trace li')]`;
+    await expect.poll(() => panel.eval<string>(`${frames}[0]?.querySelector('.stack-fn').textContent ?? ''`)).toContain('addFromCode');
+    await panel.eval(`(${frames}[0].querySelector('button').click(), true)`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /store-panel\.ts /);
+    devtools.close();
     panel.close();
   });
 

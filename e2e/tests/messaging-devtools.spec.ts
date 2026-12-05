@@ -215,4 +215,22 @@ test.describe('Messaging tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .messaging-delivered-row')?.textContent ?? ''`)).toContain('onCounterChanged');
     panel.close();
   });
+
+  test('with Record where actions and messages come from on, the counter message is published from counter.ts', async () => {
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await panel.eval(`(${VM}.applySetting('recordOrigins', true), ${VM}.messagingTab.subTab = 'messages', true)`);
+    await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+    const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${message}.click(), true)`);
+    const first = `document.querySelector('#panel-messaging [role="region"][aria-label="Published from"] ol.stack-trace li')`;
+    await expect.poll(() => panel.eval<string>(`${first}?.querySelector('.stack-fn').textContent ?? ''`)).toContain('increment');
+    await panel.eval(`(${first}.querySelector('button').click(), true)`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /counter\.ts /);
+    devtools.close();
+    panel.close();
+  });
 });

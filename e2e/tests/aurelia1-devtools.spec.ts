@@ -549,4 +549,28 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(async () => (await measures(app)).map((e) => e.track), { timeout: 3000 }).toContain('Router');
     panel.close();
   });
+
+  test('Record where actions and messages come from: an addTodo and a counter publish list their app frames', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting('recordOrigins', true), true)`);
+    await showTab(panel, 'Store');
+    const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
+    await expect.poll(() => storeLabels(), { timeout: 10000 }).toEqual(['@init']);
+    await app.locator('.add-todo-btn').click();
+    await expect.poll(() => storeLabels()).toEqual(['addTodo', '@init']);
+    // The v1 fixture bundles aurelia-store with the app, so its Store.dispatch frame cannot be told apart and comes first
+    const storeFrames = `[...document.querySelectorAll('#panel-store [role="region"][aria-label="Dispatched from"] ol.stack-trace li .stack-fn')].map((el) => el.textContent)`;
+    await expect.poll(() => panel.eval<string[]>(storeFrames)).toEqual(expect.arrayContaining([expect.stringContaining('addTodo')]));
+
+    await showTab(panel, 'Messaging');
+    await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.messagingTab.subTab = 'messages', true)`);
+    await app.locator('counter button.increment').first().click();
+    const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${message}.click(), true)`);
+    const messageFrame = `document.querySelector('#panel-messaging [role="region"][aria-label="Published from"] ol.stack-trace li .stack-fn')`;
+    await expect.poll(() => panel.eval<string>(`${messageFrame}?.textContent ?? ''`)).toContain('increment');
+    panel.close();
+  });
 });
