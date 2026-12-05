@@ -97,7 +97,7 @@ The row whose state the page holds SHALL be marked with `aria-current="true"` an
 
 #### Scenario: New action on a branch
 - **WHEN** the page is at row 1 of 3 and a new action arrives
-- **THEN** a divider row "Branch: later actions were on the previous timeline" is shown before the new row, and the new row is current
+- **THEN** a divider row "Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path." is shown before the new row, and the new row is current
 
 ### Requirement: Jump to state
 "Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be offered as a button in the state pane header when the selected row is not current, and by Enter or double-click on a row. No confirmation SHALL be asked. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".

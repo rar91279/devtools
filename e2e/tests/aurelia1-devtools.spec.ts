@@ -149,7 +149,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await propertyValue(panel, I, 'value')).toBe('0');
     // The observers aurelia-binding created are watched, so the inspector does not fall back to the 500 ms poll
     await expect.poll(() => panel.eval<boolean>(`document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.debugHost.propertyWatchInterval === null`)).toBe(true);
-    expect(await inspectorText(panel, I)).not.toContain('Live updates unavailable');
+    expect(await inspectorText(panel, I)).not.toContain('live updates are not available');
 
     await app.locator('counter button.increment').first().click();
     await expect.poll(() => propertyValue(panel, I, 'value'), { timeout: 1500 }).toBe('1');
@@ -441,7 +441,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('${I} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('counter');
     await expect.poll(() => propertyValue(sidebar, I, 'label')).toBe('"Main Counter"');
     expect(await propertyValue(sidebar, I, 'value')).toBe('0');
-    expect(await inspectorText(sidebar, I)).not.toContain('Live updates unavailable');
+    expect(await inspectorText(sidebar, I)).not.toContain('live updates are not available');
     await expand(sidebar, I, 'Custom attributes');
     await expect.poll(() => sectionText(sidebar, I, 'Custom attributes')).toContain('highlight');
     expect(await sectionText(sidebar, I, 'Custom attributes')).toContain('color');

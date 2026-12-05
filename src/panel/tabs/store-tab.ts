@@ -23,7 +23,7 @@ import {
 export const LOADING_DELAY_MS = 300;
 const PAGE_ROWS = 10;
 const ROW_HEIGHT = 20;
-const BRANCH_TEXT = 'Branch: later actions were on the previous timeline';
+const BRANCH_TEXT = 'Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path.';
 const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kept.';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 

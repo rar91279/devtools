@@ -316,7 +316,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await clickInPage(app, '.store-increment-btn');
     await expect(options(panel)).toHaveCount(4);
     await expect(app.locator('.store-count')).toHaveText('2');
-    await expect(storeTab(panel)).toContainText('Branch: later actions were on the previous timeline');
+    await expect(storeTab(panel)).toContainText('Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path.');
     await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
 
     await options(panel).nth(0).focus();

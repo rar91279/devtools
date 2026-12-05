@@ -403,7 +403,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     });
     await setTree(page, fixtureApps());
     await row(page, 'aui-2').click();
-    await expect(page.getByText('Live updates unavailable; refreshing every 500ms.')).toBeVisible();
+    await expect(page.getByText('Changes are checked every 0.5 s because live updates are not available on this page.')).toBeVisible();
     await expect(page.locator('components-tab [role=alert]')).toHaveCount(0);
     await page.close();
   });

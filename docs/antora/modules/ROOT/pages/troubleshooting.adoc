@@ -27,7 +27,7 @@ The picker stopped with "Picker stopped: page reloaded"::
 The page navigated during picking.
 Start the picker again.
 
-Values do not update and the inspector says "Live updates unavailable"::
+Values do not update and the inspector says "live updates are not available"::
 The component has no observed property, so it cannot be watched.
 Values refresh every 500 ms while the inspector is visible.
 

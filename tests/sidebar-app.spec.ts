@@ -359,7 +359,7 @@ describe('SidebarApp', () => {
       debugHost.stopPropertyWatching.mockClear();
       pick('aui-3');
       await flush();
-      expect(app.liveUpdatesNotice).toBe('Live updates unavailable; refreshing every 500ms.');
+      expect(app.liveUpdatesNotice).toBe('Changes are checked every 0.5 s because live updates are not available on this page.');
       expect(debugHost.startPropertyWatching).toHaveBeenCalledWith({ componentKey: 'aui-3', pollInterval: 500 });
       expect(debugHost.stopPropertyWatching).not.toHaveBeenCalled();
     });
@@ -584,9 +584,11 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
       expect(app.earlyEventsNote).toBeNull();
       await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 12, dropped: 0 } });
-      expect(app.earlyEventsNote).toBe('12 early events');
+      expect(app.earlyEventsNote).toBe('12 events happened before DevTools opened.');
+      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 1, dropped: 0 } });
+      expect(app.earlyEventsNote).toBe('1 event happened before DevTools opened.');
       await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 200, dropped: 37 } });
-      expect(app.earlyEventsNote).toBe('200 early events, 37 dropped (buffer limit)');
+      expect(app.earlyEventsNote).toBe('200 events happened before DevTools opened; 37 older ones were not kept.');
     });
 
     it('shows the early events in the panel Timeline and falls back when the panel is not shown', async () => {

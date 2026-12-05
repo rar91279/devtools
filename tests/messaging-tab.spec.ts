@@ -240,15 +240,15 @@ describe('MessagingTab rendered: tree and states', () => {
 
   it('shows each empty group line, and no signaler is not an error', async () => {
     const { root, stop } = await render(makeHost(snap(app({ channels: [], types: [], signals: null }))));
-    expect(root.textContent).toContain('No channels. Nothing has called ea.subscribe yet.');
-    expect(root.textContent).toContain('No signals. ISignaler is created by the first & signal binding.');
+    expect(root.textContent).toContain('No channels yet. They appear when the app subscribes to a message.');
+    expect(root.textContent).toContain('No signals yet. They appear after the first binding that uses & signal.');
     expect(root.querySelector('state-notice .notice-error')).toBeNull();
     await stop(true);
   });
 
   it('says no event aggregator, and unavailable parts are not errors', async () => {
     const { root, stop } = await render(makeHost(snap(app({ channels: null, types: null, signals: 'unavailable' }))));
-    expect(root.textContent).toContain('No event aggregator. Nothing in this app has resolved IEventAggregator.');
+    expect(root.textContent).toContain('No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator.');
     expect(root.textContent).toContain('Not available in this Aurelia version.');
     await stop(true);
   });

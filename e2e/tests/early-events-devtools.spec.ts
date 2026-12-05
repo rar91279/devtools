@@ -41,7 +41,7 @@ test.describe('Early events in real DevTools', () => {
     await app.goto('http://localhost:4173/');
     await expect(app.locator('counter').first()).toBeVisible();
     const sidebar = await openSidebar(port);
-    await expect.poll(() => sidebar.eval<string>(`${LINK}?.parentElement.textContent.trim() ?? ''`), { timeout: 10000 }).toMatch(/^\d+ early events? Show in Timeline$/);
+    await expect.poll(() => sidebar.eval<string>(`${LINK}?.parentElement.textContent.trim() ?? ''`), { timeout: 10000 }).toMatch(/^\d+ events? happened before DevTools opened(; \d+ older ones were not kept)?\. Show in Timeline$/);
     await sidebar.eval(`(${LINK}.click(), true)`);
     // Headless DevTools answers panel.show() with shown: true but keeps the Elements panel selected, so the test shows the
     // panel itself; the pane saved the Timeline as the panel's tab before sending the message

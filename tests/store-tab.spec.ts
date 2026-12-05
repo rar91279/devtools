@@ -177,7 +177,7 @@ describe('StoreTab view model', () => {
       await tab.jump();
       shell.push([rec(3, 'add', {})]);
       const labels = tab.rows.map((row) => row.label);
-      expect(labels).toEqual(['add', 'Branch: later actions were on the previous timeline', 'increment', 'increment', '@init']);
+      expect(labels).toEqual(['add', 'Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path.', 'increment', 'increment', '@init']);
       expect(tab.currentIndex).toBe(3);
     });
   });

@@ -244,12 +244,12 @@ After an inspected-page navigation, a read that fails or finds no app SHALL be r
 - **THEN** the detail shows "refresh is no longer subscribed."
 
 ### Requirement: Empty, loading and error states
-Each group without rows SHALL show its own line ("No channels. Nothing has called ea.subscribe yet.", "No signals. ISignaler is created by the first & signal binding.", "No event aggregator. Nothing in this app has resolved IEventAggregator."). An unavailable part SHALL show "Not available in this Aurelia version.". Snapshot and listener errors SHALL each show their own error notice with Retry.
+Each group without rows SHALL show its own line ("No channels yet. They appear when the app subscribes to a message.", "No signals yet. They appear after the first binding that uses & signal.", "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator."). An unavailable part SHALL show "Not available in this Aurelia version.". Snapshot and listener errors SHALL each show their own error notice with Retry.
 
 #### Scenario: No signaler is not an error (unit)
 - **GIVEN** a snapshot whose signals are `null`
 - **WHEN** the tab renders
-- **THEN** the Signals group shows "No signals. ISignaler is created by the first & signal binding." and no error notice
+- **THEN** the Signals group shows "No signals yet. They appear after the first binding that uses & signal." and no error notice
 
 #### Scenario: Listener error keeps the tree (unit)
 - **WHEN** the listener request for `refresh` fails

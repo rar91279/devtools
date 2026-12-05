@@ -36,7 +36,7 @@ const DETECTION_POLL_MS = 2000;
 const isTyping = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
 const PROPERTY_POLL_MS = 500;
-export const LIVE_UPDATES_UNAVAILABLE = 'Live updates unavailable; refreshing every 500ms.';
+export const LIVE_UPDATES_UNAVAILABLE = 'Changes are checked every 0.5 s because live updates are not available on this page.';
 const PERFORMANCE_TRACK_MIN_CHROME = 128;
 
 interface NavigatorLike {

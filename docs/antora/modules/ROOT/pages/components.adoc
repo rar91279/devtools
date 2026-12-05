@@ -176,7 +176,7 @@ The section reloads shortly after a property of the selected component changes.
 The inspector watches the selected component through the observers Aurelia already created (bindables and properties a binding reads), so property values update as the app changes them.
 This works on Aurelia 1 and 2.
 A changed value is briefly marked.
-When live updates are not possible (the component has no observed property), the inspector says "Live updates unavailable; refreshing every 500ms." and polls instead, only while it is visible.
+When live updates are not possible (the component has no observed property), the inspector says "Changes are checked every 0.5 s because live updates are not available on this page." and polls instead, only while it is visible.
 
 To edit a value, double-click it, or focus its row and press kbd:[Enter] or kbd:[F2].
 kbd:[Enter] commits, kbd:[Esc] cancels.

@@ -13,8 +13,8 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
   get earlyEventsNote(): string | null {
     const { count, dropped } = this.status.earlyEvents;
     if (!count) return null;
-    const events = `${count} early ${count === 1 ? 'event' : 'events'}`;
-    return dropped > 0 ? `${events}, ${dropped} dropped (buffer limit)` : events;
+    const happened = `${count} ${count === 1 ? 'event' : 'events'} happened before DevTools opened`;
+    return dropped > 0 ? `${happened}; ${dropped} older ones were not kept.` : `${happened}.`;
   }
 
   protected override focusPicked(): void {

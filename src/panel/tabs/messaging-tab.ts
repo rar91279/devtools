@@ -551,14 +551,14 @@ export class MessagingTab {
         else if (isHookCallError(value)) lines.push(`${title} could not be read: ${value.error}`);
         else if (Array.isArray(value) && !value.length && empty) lines.push(empty);
       };
-      if (app.channels === null) lines.push('No event aggregator. Nothing in this app has resolved IEventAggregator.');
+      if (app.channels === null) lines.push('No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator.');
       else {
         const appChannels = Array.isArray(app.channels) ? app.channels.filter((c) => !c.framework) : app.channels;
-        part(appChannels, 'Channels', 'No channels. Nothing has called ea.subscribe yet.');
-        part(app.types, 'Message types', 'No message types. Nothing has subscribed with a message class yet.');
+        part(appChannels, 'Channels', 'No channels yet. They appear when the app subscribes to a message.');
+        part(app.types, 'Message types', 'No message types yet. They appear when the app subscribes with a message class.');
       }
-      if (app.signals === null) lines.push('No signals. ISignaler is created by the first & signal binding.');
-      else part(app.signals, 'Signals', 'No signals. ISignaler is created by the first & signal binding.');
+      if (app.signals === null) lines.push('No signals yet. They appear after the first binding that uses & signal.');
+      else part(app.signals, 'Signals', 'No signals yet. They appear after the first binding that uses & signal.');
       return lines.map((line) => prefix + line);
     });
   }

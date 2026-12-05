@@ -276,8 +276,8 @@ The inspector watches the selected component through the observers Aurelia
 already created (bindables and properties a binding reads), so property values
 update as the app changes them. This works on Aurelia 1 and 2. A changed value
 is briefly marked. When live updates are not possible (the component has no
-observed property), the inspector says "Live updates unavailable; refreshing
-every 500ms." and polls instead, only while it is visible.
+observed property), the inspector says "Changes are checked every 0.5 s
+because live updates are not available on this page." and polls instead, only while it is visible.
 
 To edit a value, double-click it, or focus its row and press Enter or F2.
 Enter commits, Escape cancels. The text is converted to the property's
@@ -772,9 +772,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - Only the root container's event aggregator is read; child-container event
   aggregators are not listed (the Channels group's tooltip says "Root
   container only").
-- An empty group explains why, for example "No event aggregator. Nothing in
-  this app has resolved IEventAggregator." or "No signals. ISignaler is
-  created by the first & signal binding."
+- An empty group explains why, for example "No event aggregator yet. Aurelia
+  creates it the first time the app injects IEventAggregator." or "No signals yet. They appear
+  after the first binding that uses & signal."
 - A channel whose subscribers were all disposed stays in the list, muted, as
   "0 subscribers, disposed".
 - A `+N` badge means the count is higher than in the previous snapshot. Growth
@@ -912,9 +912,9 @@ narrow widths (down to 200px). Its toolbar has:
 - the detected version and the settings gear
 
 Below is the same [inspector](#inspector) as in the panel, without Show
-container. When the selected element is inside an iframe, the pane inspects
+in Services. When the selected element is inside an iframe, the pane inspects
 the app of that iframe, same-origin or cross-origin. If the page buffered events before DevTools opened, a muted note
-shows their count with a **Show in Timeline** link, which opens the Aurelia
+says how many ("12 events happened before DevTools opened.") with a **Show in Timeline** link, which opens the Aurelia
 panel on its Timeline tab.
 
 **Open in Aurelia panel** at the bottom switches to the Aurelia panel and
@@ -1230,7 +1230,7 @@ was active: reload the page.
 **The picker stopped with "Picker stopped: page reloaded".** The page
 navigated during picking. Start the picker again.
 
-**Values do not update and the inspector says "Live updates unavailable".**
+**Values do not update and the inspector says "live updates are not available".**
 The component has no observed property, so it cannot be watched. Values
 refresh every 500 ms while the inspector is visible.
 

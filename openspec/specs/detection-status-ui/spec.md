@@ -89,11 +89,11 @@ When the pre-hook buffered early events, the sidebar SHALL show a muted note wit
 
 #### Scenario: Events without drops
 - **WHEN** `earlyEvents` is `{ count: 12, dropped: 0 }`
-- **THEN** the note reads "12 early events"
+- **THEN** the note reads "12 events happened before DevTools opened." (one event: "1 event happened before DevTools opened.")
 
 #### Scenario: Events with drops
 - **WHEN** `earlyEvents` is `{ count: 200, dropped: 37 }`
-- **THEN** the note reads "200 early events, 37 dropped (buffer limit)"
+- **THEN** the note reads "200 events happened before DevTools opened; 37 older ones were not kept."
 
 ### Requirement: Notices fit a 200px sidebar
 At a sidebar width of 200px, the detection notices, the reload button and the early-events note SHALL wrap without horizontal scrolling or truncated button labels.

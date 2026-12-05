@@ -37,7 +37,7 @@ image::messaging-subscribers.png[Subscribers view: Channels, Message types, Fram
 A channel published while nobody listens is listed too, with a ⚠.
 With several apps on the page each app gets its own top level.
 * Only the root container's event aggregator is read; child-container event aggregators are not listed (the Channels group's tooltip says "Root container only").
-* An empty group explains why, for example "No event aggregator. Nothing in this app has resolved IEventAggregator." or "No signals. ISignaler is created by the first & signal binding."
+* An empty group explains why, for example "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator." or "No signals yet. They appear after the first binding that uses & signal."
 * A channel whose subscribers were all disposed stays in the list, muted, as "0 subscribers, disposed".
 * A `+N` badge means the count is higher than in the previous snapshot.
 Growth on a first visit to a route is normal; only growth on every repeated visit suggests a leak.
