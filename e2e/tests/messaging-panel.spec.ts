@@ -201,6 +201,23 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.close();
   });
 
+  test('Ctrl+L clears the Messages view, but not while typing in the filter', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    await clickInPage(app, '.nav-about');
+    await expect(app.locator('.about-page')).toBeVisible();
+    await clickInPage(app, 'counter .increment');
+    await expect(messages(panel).filter({ hasText: 'counter:changed' }).first()).toBeVisible({ timeout: 5000 });
+    await tab(panel).getByRole('searchbox', { name: 'Filter messages' }).focus();
+    await panel.keyboard.press('Control+l');
+    await expect(messages(panel).filter({ hasText: 'counter:changed' }).first()).toBeVisible();
+    await messages(panel).first().click();
+    await panel.keyboard.press('Control+l');
+    await expect(messages(panel)).toHaveCount(0);
+    await expect(live(panel)).toHaveText('Messages cleared');
+    await app.close();
+    await panel.close();
+  });
+
   test('Publish… sends a JSON payload on a channel and Messages lists it', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
     await clickInPage(app, '.nav-about');
