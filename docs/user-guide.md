@@ -1018,7 +1018,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 
 | Field | Default | Effect |
 | --- | --- | --- |
-| Project root | empty | The project folder on disk, for example `C:\dev\my-app`. Open in editor stays unavailable until it is set. |
+| Project root | empty | The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see below). Without either, Open in editor opens these settings at this field. |
 | Open with | JetBrains IDEs | JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Zed, or Custom URL. |
 | URL template | empty | Custom URL only. Placeholders `{path}` (absolute path), `{relativePath}` (relative to the project root), `{line}` and `{column}`. The template needs `{path}` or `{relativePath}`. |
 
@@ -1034,13 +1034,29 @@ event detail. Set it up once in the **Editor** group of the settings:
   source map and joins the original path with the project root, so the app
   must ship source maps. If the code is in no script, a component is matched
   by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
-- Files outside the project root are never opened ("The source file is
-  outside the project root.").
+- **Project folder from your dev server.** Dev servers that support Chrome's
+  Automatic Workspace Folders publish the project folder in
+  `/.well-known/appspecific/com.chrome.devtools.json`. On `localhost`,
+  `*.localhost`, `127.0.0.1` and `[::1]` the extension reads it, and Open in
+  editor uses it while no project root is saved. The message then ends with
+  "(project folder from your dev server)". The folder is never saved on its
+  own: the Editor group shows "Detected from your dev server: <folder>." with
+  a **Use this folder** button that saves it, or "Your dev server reports a
+  different folder: <folder>." when the saved root differs. It also reminds
+  you: "To edit files on disk from Sources, connect this folder in Sources >
+  Workspace." The extension cannot connect the folder for you. Other origins
+  are never asked.
+- Files outside the project root are never opened ("The file <path> is
+  outside the project folder <root>. Check the project root in Settings.").
 - When the editor cannot be reached, the path is copied instead: "Copied
   src/components/user-card.ts:12. Open it in your editor."
-- Other messages: "No source map for <file>. Ship source maps to open the
-  original file.", "Could not find this code in the page's scripts.",
-  "Several files match <name>: …" and "Unsupported source map (index map)".
+- Other messages: "Open in editor needs your project folder. Set it in
+  Settings, or let your dev server publish it in com.chrome.devtools.json.",
+  "No source map for <file>. Turn on source maps in your build to open the
+  original file.", "Could not find this code in the page's scripts. Reload
+  the page with DevTools open, or turn on source maps in your build.",
+  "Several files are named <name>: <paths>. Turn on source maps so the exact
+  file can be found." and "Unsupported source map (index map)".
 - Aurelia 1: Messaging subscribers and the Timeline. The inspector action is
   not available, like Open in Sources.
 
@@ -1231,7 +1247,15 @@ builds without maps cannot be traced back to the original class.
 IDEs, turn on Settings > Build, Execution, Deployment > Debugger > "Allow
 unsigned requests" and open the project in the IDE. Check that the project
 root in the settings is the folder your source paths start from (the one with
-`src`).
+`src`). Without a saved root the folder from your dev server is used; the
+Editor group in the settings shows which one.
+
+**Open in editor opens the settings instead of the file.** No project root
+is saved and the dev server publishes none. Type the folder in **Project
+root**, or let your dev server serve
+`/.well-known/appspecific/com.chrome.devtools.json` (Vite with
+`vite-plugin-devtools-json`, Angular CLI 19 or later); the extension reads it
+on `localhost`, `*.localhost`, `127.0.0.1` and `[::1]`.
 
 **Something else is wrong.** Right-click inside the panel or pane, choose
 **Inspect**, and check the console of that DevTools window for errors.

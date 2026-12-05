@@ -91,11 +91,11 @@ In narrow layouts (panel under 400px, sidebar at 200px) both actions SHALL be re
 - **THEN** Reveal in Elements and Open in Sources are `menuitem`s in the `[⋯]` menu
 
 ### Requirement: Open in editor action
-Every place that offers Open in Sources (inspector `⋯` menu and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a project root the action SHALL stay focusable with `aria-disabled="true"` and the title "Set a project root in Settings to open files in your editor.".
+Every place that offers Open in Sources (inspector `⋯` menu and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a saved or detected project root the action SHALL stay enabled with the title "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json." and activating it SHALL open Settings at the Project root field.
 
 #### Scenario: No project root [unit]
-- **WHEN** the inspector menu opens with an empty project root
-- **THEN** "Open in editor" has `aria-disabled="true"` and that title
+- **WHEN** the inspector menu opens with an empty project root and nothing detected
+- **THEN** "Open in editor" has that title and activating it opens Settings at the Project root field
 
 #### Scenario: Aurelia 1 component [unit]
 - **WHEN** the selected component is from an Aurelia 1 app
@@ -194,3 +194,34 @@ When the component's definition reports `hasType: false`, the inspector's Open i
 #### Scenario: No type [unit]
 - **WHEN** `getDefinition` returns `hasType: false` for an Aurelia 2 component
 - **THEN** both buttons have `aria-disabled="true"` and that title, and no eval is made on click
+
+### Requirement: Project root from the dev server
+For a local origin (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`) the debug host SHALL read `/.well-known/appspecific/com.chrome.devtools.json` once per origin and page load (on attach, navigation and frame change) and accept `workspace.root` only when it is an absolute folder path of at most 1,024 characters without `.`/`..` segments, not a drive root, `/` or a UNC path, from a file of at most 16 KB. Open in editor SHALL use the saved project root, else the detected one, and SHALL NOT save the detected one on its own. An open through the detected root SHALL announce "Opened <path>:<line> in <editor> (project folder from your dev server)". Other origins SHALL never be fetched.
+
+#### Scenario: Detected root opens the file [e2e]
+- **GIVEN** no saved project root and a Custom URL template pointing at a local test server
+- **WHEN** the user picks Open in editor on `user-card` on the v2 fixture in real DevTools
+- **THEN** the requested `{path}` is the fixture folder followed by `src/components/user-card.ts`, the announcement ends with "(project folder from your dev server)" and the stored root stays empty
+
+#### Scenario: Aurelia 1 detected root [e2e]
+- **WHEN** the same is done for the `message-log` subscriber on the v1 fixture
+- **THEN** the `{path}` is the v1 fixture folder followed by `src/components/message-log.js`
+
+#### Scenario: Invalid roots ignored [unit]
+- **WHEN** the JSON has `root` `C:\`, `/`, `relative/path`, `C:\dev\..\x`, `\\server\share` or a 2,000-character string
+- **THEN** no root is detected
+
+#### Scenario: Remote origin not fetched [unit]
+- **WHEN** the inspected origin is `https://example.com`
+- **THEN** `fetchText` is not called
+
+#### Scenario: Saved root wins [unit]
+- **WHEN** a root is saved and a different one is detected
+- **THEN** the editor URL uses the saved root
+
+### Requirement: Editor messages name a next step
+Open in editor SHALL use these texts: no root "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json."; not found "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build."; several matches "Several files are named <name>: <paths>. Turn on source maps so the exact file can be found."; no map "No source map for <script file>. Turn on source maps in your build to open the original file."; outside root "The file <path> is outside the project folder <root>. Check the project root in Settings.".
+
+#### Scenario: No root and nothing detected [unit]
+- **WHEN** the root is empty and no root is detected
+- **THEN** the action stays enabled with the no-root title, and activating it opens Settings at the Project root field

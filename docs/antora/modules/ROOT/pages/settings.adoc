@@ -133,7 +133,7 @@ Set it up once in the *Editor* group of the settings:
 
 |Project root
 |empty
-|The project folder on disk, for example `C:\dev\my-app`. Open in editor stays unavailable until it is set.
+|The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see <<dev-server-folder>>). Without either, Open in editor opens these settings at this field.
 
 |Open with
 |JetBrains IDEs
@@ -152,11 +152,28 @@ Chrome may ask once whether to open Visual Studio Code.
 * The extension finds the code in the page's scripts, follows the script's source map and joins the original path with the project root, so the app must ship source maps.
 If the code is in no script, a component is matched by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
 * Open in editor without a project root, or with an invalid custom URL template, opens these settings at the missing field.
-* Files outside the project root are never opened ("The source file is outside the project root.").
+* Files outside the project root are never opened ("The file <path> is outside the project folder <root>. Check the project root in Settings.").
 * When the editor cannot be reached, the path is copied instead: "Copied src/components/user-card.ts:12. Open it in your editor."
-* Other messages: "No source map for <file>. Ship source maps to open the original file.", "Could not find this code in the page's scripts.", "Several files match <name>: …" and "Unsupported source map (index map)".
+* Other messages: "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.", "No source map for <file>. Turn on source maps in your build to open the original file.", "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.", "Several files are named <name>: <paths>. Turn on source maps so the exact file can be found." and "Unsupported source map (index map)".
 * Aurelia 1: Messaging subscribers and the Timeline.
 The inspector action is not available, like Open in Sources.
+
+[#dev-server-folder]
+=== Project folder from your dev server
+
+Dev servers that support Chrome's https://developer.chrome.com/docs/devtools/automatic-workspaces[Automatic Workspace Folders] publish the project folder in `/.well-known/appspecific/com.chrome.devtools.json`.
+On `localhost`, `*.localhost`, `127.0.0.1` and `[::1]` the extension reads it once per page load, and Open in editor uses it while no project root is saved.
+The message then ends with "(project folder from your dev server)".
+Other origins are never asked, and a folder that is not an absolute path (or is a drive root, `/` or a network share) is ignored.
+
+The folder is never saved on its own. The *Editor* group shows:
+
+* "Detected from your dev server: <folder>." and *Use this folder* while the project root is empty; the field's placeholder shows the folder too.
+* "Your dev server reports a different folder: <folder>." and *Use this folder* when the saved root differs.
+* Nothing extra when the saved root is the same folder.
+
+*Use this folder* saves the folder as the project root and announces "Project root set to <folder>".
+While a folder is detected the group also says "To edit files on disk from Sources, connect this folder in Sources > Workspace."; the extension cannot connect it for you, and DevTools offers it in Sources > Workspace once.
 
 [#opting-out]
 == Opting out

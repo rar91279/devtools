@@ -54,6 +54,11 @@ If you rebound it in DevTools' settings, press kbd:[Esc] to show the Console dra
 Open in editor says "Opened" but the editor shows nothing::
 For JetBrains IDEs, turn on *Settings > Build, Execution, Deployment > Debugger > Allow unsigned requests* and open the project in the IDE.
 Check that the project root in the settings is the folder your source paths start from (the one with `src`).
+Without a saved root the folder from your dev server is used; the *Editor* group in the settings shows which one (see xref:settings.adoc#dev-server-folder[Project folder from your dev server]).
+
+Open in editor opens the settings instead of the file::
+No project root is saved and the dev server publishes none.
+Type the folder in *Project root*, or let your dev server serve `/.well-known/appspecific/com.chrome.devtools.json` (Vite with `vite-plugin-devtools-json`, Angular CLI 19 or later); the extension reads it on `localhost`, `*.localhost`, `127.0.0.1` and `[::1]`.
 
 Open in Sources shows compiled code::
 Open in Sources tries, in order: the file on disk from Sources > Workspace (when the folder is connected), the original file from the source map, then the compiled bundle line.

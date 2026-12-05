@@ -256,3 +256,10 @@ Run in real DevTools (Chrome for Testing via Playwright, headless) from the Aure
 - Vite (4173): `http://localhost:4173/src/components/broken-widget.ts` opens the source-mapped original; the bundle `assets/index-*.js` also opens. `openResource` does no source-map translation of a bundle position.
 - Webpack (4175): DevTools names originals with dot segments removed: the map's `webpack://aurelia1-e2e-fixture/./src/components/message-log.js` is `E_NOTFOUND`, `webpack://aurelia1-e2e-fixture/src/components/message-log.js` opens. `new URL(source, mapUrl).href` gives exactly that form, so the locator uses it for every source. The bundle is `/dist/app.js`.
 - Windows paths and `file:` sources are never passed (they would need "Allow access to file URLs").
+
+## 18. Spike results (com.chrome.devtools.json, round 7)
+
+Real DevTools (Chrome for Testing via Playwright, headless), panel page fetching `http://localhost:4173/.well-known/appspecific/com.chrome.devtools.json` (v2 `vite preview` with the fixture's inline plugin) and `http://localhost:4175/...` (v1 Bun server):
+- The extension page reads the file directly with `fetch`; `host_permissions` (`http://*/*`) lifts CORS, as for source maps. The hook fallback from the design is not needed.
+- `location.origin` is evaluated through `evalIn`, so it is the selected frame's origin; only the top frame was checked, not a cross-origin iframe.
+- `vite-plugin-devtools-json` only hooks the dev server; `vite preview` needs `configurePreviewServer`, which the fixture plugin adds.

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Detected project root in the Editor group
-When the dev server publishes a project folder, the Editor group SHALL show it under "Project root": with an empty root, the field's placeholder is the detected path and the hint reads "Detected from your dev server: <root>." with a button "Use this folder"; with a different saved root the hint reads "Your dev server reports a different folder: <root>." with the same button; with an equal root or nothing detected there is no extra row. While a root is detected the group SHALL also show "To edit files on disk from Sources, connect this folder in Sources > Workspace.". "Use this folder" SHALL save the root through the existing editor prefs and announce "Project root set to <root>".
+When the dev server publishes a project folder, the Editor group SHALL show it under "Project root": the field's placeholder is the detected path; with an empty root the hint (`#editor-root-hint`, referenced by the field's `aria-describedby`) reads "Detected from your dev server: <root>." with a button "Use this folder"; with a different saved root the hint reads "Your dev server reports a different folder: <root>." with the same button; with an equal root or nothing detected there is no extra row. While a root is detected the group SHALL also show "To edit files on disk from Sources, connect this folder in Sources > Workspace.". "Use this folder" SHALL save the root through the existing editor prefs, move focus to the Project root field and announce "Project root set to <root>" (also announced when the root is typed).
 
 #### Scenario: Empty root shows the detected folder [unit]
 - **WHEN** the root is empty and `C:\dev\my-app` is detected
@@ -13,4 +13,4 @@ When the dev server publishes a project folder, the Editor group SHALL show it u
 
 #### Scenario: Settings show the fixture folder [e2e]
 - **WHEN** Settings are opened on the v2 fixture with no saved root
-- **THEN** the hint names the fixture folder
+- **THEN** the hint names the fixture folder and "Use this folder" saves it

@@ -1,16 +1,16 @@
 ## ADDED Requirements
 
 ### Requirement: Project root from the dev server
-For a local origin (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`) the debug host SHALL read `/.well-known/appspecific/com.chrome.devtools.json` once per origin and page load and accept `workspace.root` only when it is an absolute folder path of at most 1,024 characters without `.`/`..` segments, not a drive root, `/` or a UNC path. Open in editor SHALL use the saved project root, else the detected one, and SHALL NOT save the detected one on its own. Other origins SHALL never be fetched.
+For a local origin (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`) the debug host SHALL read `/.well-known/appspecific/com.chrome.devtools.json` once per origin and page load (on attach, navigation and frame change) and accept `workspace.root` only when it is an absolute folder path of at most 1,024 characters without `.`/`..` segments, not a drive root, `/` or a UNC path, from a file of at most 16 KB. Open in editor SHALL use the saved project root, else the detected one, and SHALL NOT save the detected one on its own. An open through the detected root SHALL announce "Opened <path>:<line> in <editor> (project folder from your dev server)". Other origins SHALL never be fetched.
 
 #### Scenario: Detected root opens the file [e2e]
 - **GIVEN** no saved project root and a Custom URL template pointing at a local test server
 - **WHEN** the user picks Open in editor on `user-card` on the v2 fixture in real DevTools
-- **THEN** the requested URL contains the fixture folder followed by `src/components/user-card.ts` and the announcement ends with "(project folder from your dev server)"
+- **THEN** the requested `{path}` is the fixture folder followed by `src/components/user-card.ts`, the announcement ends with "(project folder from your dev server)" and the stored root stays empty
 
 #### Scenario: Aurelia 1 detected root [e2e]
 - **WHEN** the same is done for the `message-log` subscriber on the v1 fixture
-- **THEN** the URL contains the v1 fixture folder followed by `src/components/message-log.js`
+- **THEN** the `{path}` is the v1 fixture folder followed by `src/components/message-log.js`
 
 #### Scenario: Invalid roots ignored [unit]
 - **WHEN** the JSON has `root` `C:\`, `/`, `relative/path`, `C:\dev\..\x`, `\\server\share` or a 2,000-character string
@@ -29,4 +29,4 @@ Open in editor SHALL use these texts: no root "Open in editor needs your project
 
 #### Scenario: No root and nothing detected [unit]
 - **WHEN** the root is empty and no root is detected
-- **THEN** the action has `aria-disabled="true"` and the no-root title, and activating it opens Settings at the Project root field
+- **THEN** the action stays enabled with the no-root title, and activating it opens Settings at the Project root field
