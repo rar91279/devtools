@@ -11,6 +11,8 @@ export type Cdp = {
   send: (method: string, params?: Record<string, unknown>) => Promise<any>;
   on: (method: string, handler: (params: any) => void) => void;
   close: () => void;
+  /** The same connection, talking to a target attached with flatten: true */
+  session: (sessionId: string) => Cdp;
 };
 
 export async function connect(url: string): Promise<Cdp> {
@@ -28,17 +30,21 @@ export async function connect(url: string): Promise<Cdp> {
     pending.get(message.id)?.(message);
     pending.delete(message.id);
   };
-  const send = (method: string, params: Record<string, unknown> = {}) => new Promise<any>((resolve) => {
-    pending.set(++id, resolve);
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-  return {
-    eval: async (expression, options = {}) =>
-      (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, ...options })).result?.result?.value,
-    send,
-    on: (method, handler) => listeners.set(method, [...(listeners.get(method) ?? []), handler]),
-    close: () => ws.close(),
+  const client = (sessionId?: string): Cdp => {
+    const send = (method: string, params: Record<string, unknown> = {}) => new Promise<any>((resolve) => {
+      pending.set(++id, resolve);
+      ws.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+    return {
+      eval: async (expression, options = {}) =>
+        (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, ...options })).result?.result?.value,
+      send,
+      on: (method, handler) => listeners.set(method, [...(listeners.get(method) ?? []), handler]),
+      close: () => ws.close(),
+      session: client,
+    };
   };
+  return client();
 }
 
 export async function targets(port: string): Promise<Array<{ type: string; url: string; webSocketDebuggerUrl: string }>> {
@@ -82,6 +88,16 @@ export async function frontend(port: string): Promise<Cdp> {
   let target: { webSocketDebuggerUrl: string } | undefined;
   await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.startsWith('devtools://')))).toBeTruthy();
   return connect(target!.webSocketDebuggerUrl);
+}
+
+/** The extension's devtools page; /json/list leaves it out because it is an iframe of the DevTools window. */
+export async function devtoolsPage(port: string): Promise<Cdp> {
+  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  const browser = await connect(webSocketDebuggerUrl);
+  let target: { targetId: string } | undefined;
+  await expect.poll(async () => (target = (await browser.send('Target.getTargets', { filter: [{}] })).result.targetInfos.find((t: { url: string }) => t.url.endsWith('/devtools/devtools.html')))).toBeTruthy();
+  const { sessionId } = (await browser.send('Target.attachToTarget', { targetId: target!.targetId, flatten: true })).result;
+  return browser.session(sessionId);
 }
 
 export const SELECTED_PANEL = `(async () => {

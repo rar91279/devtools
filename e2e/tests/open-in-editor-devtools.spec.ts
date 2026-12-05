@@ -237,6 +237,7 @@ test.describe('Open in editor in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.getElementById('editor-root-hint')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe(`Detected from your dev server: ${FIXTURE_V2}. Use this folder`);
     expect(await panel.eval<string>(`document.getElementById('editor-root').placeholder`)).toBe(FIXTURE_V2);
     expect(await panel.eval<string>(`document.querySelector('#settings-page').textContent`)).toContain('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
+    expect(await panel.eval<string>(`document.querySelector('#settings-page').textContent`)).toContain('To open links from the Console and other DevTools panels in your editor, choose AureliaDevTools in DevTools Settings > Preferences > Extensions > Link handling.');
     await panel.eval(`([...document.querySelectorAll('#settings-page button')].find((b) => b.textContent.trim() === 'Use this folder').click(), true)`);
     await expect.poll(() => panel.eval<string>(LIVE)).toBe(`Project root set to ${FIXTURE_V2}`);
     expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.editor')`)).root).toBe(FIXTURE_V2);
