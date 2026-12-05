@@ -1,0 +1,65 @@
+import { editorTemplate, editorUrl, isValidTemplate, openEditorUrl, projectFile, sourcePath, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import type { Located } from '../sidebar/source-locator';
+
+export type LinkOutcome =
+  | { opened: 'editor'; url: string }
+  | { opened: 'sources'; reason: 'no-editor' | 'compiled' | 'other-origin' | 'outside-root' | 'not-found' };
+
+export interface LinkHandlerDeps {
+  prefs(): EditorPrefs;
+  detectRoot(): Promise<string | null>;
+  /** 0-based line and column */
+  locate(url: string, line: number, column: number): Promise<Located>;
+  inspectedOrigin(): Promise<string | null>;
+  /** Hands a non-http editor link (vscode://, zed://) to the OS */
+  openExternal(url: string): Promise<boolean>;
+  /** 0-based line and column */
+  openResource(url: string, line: number, column: number): Promise<boolean>;
+}
+
+const COMPILED = /\.[cm]?js$/i;
+
+function parse(url: string): URL | null {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
+/** Resolves a DevTools link (1-based line and column, missing = 1) to a project file in the editor, else reveals it in Sources. */
+export function createLinkHandler(deps: LinkHandlerDeps) {
+  return async (resource: { url: string }, lineNumber?: number, columnNumber?: number): Promise<LinkOutcome> => {
+    const { url } = resource;
+    const line = lineNumber || 1;
+    const column = columnNumber || 1;
+    const sources = async (reason: Extract<LinkOutcome, { opened: 'sources' }>['reason']): Promise<LinkOutcome> => {
+      await deps.openResource(url, line - 1, column - 1);
+      return { opened: 'sources', reason };
+    };
+
+    const prefs = deps.prefs();
+    const root = prefs.root.trim() || (await deps.detectRoot()) || '';
+    const template = editorTemplate(prefs);
+    if (!root || !isValidTemplate(template)) return sources('no-editor');
+
+    const located = await deps.locate(url, line - 1, column - 1);
+    let path: SourcePath;
+    let at = { line, column };
+    if ('file' in located) {
+      path = located.file;
+      at = located;
+    } else {
+      const parsed = parse(url);
+      const original = /^(webpack|file):/i.test(url);
+      if (!original && COMPILED.test(parsed?.pathname ?? url)) return sources('compiled');
+      if (!original && (!parsed || parsed.origin === 'null' || parsed.origin !== (await deps.inspectedOrigin()))) return sources('other-origin');
+      path = sourcePath(url, '', url);
+    }
+
+    const file = projectFile(root, path);
+    if (!file) return sources('outside-root');
+    const link = editorUrl(template, file, at.line, at.column);
+    return (await openEditorUrl(link, deps.openExternal)) ? { opened: 'editor', url: link } : sources('not-found');
+  };
+}

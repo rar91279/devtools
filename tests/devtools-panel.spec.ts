@@ -441,3 +441,96 @@ describe('devtools page: frames', () => {
     expect(calls.length).toBeGreaterThan(0);
   });
 });
+
+describe('devtools page: DevTools link handler', () => {
+  let original: unknown;
+  let originalFetch: typeof fetch;
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+    originalFetch = globalThis.fetch;
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    (globalThis as any).chrome = original;
+    globalThis.fetch = originalFetch;
+    localStorage.clear();
+  });
+
+  function withLinkApis(chrome: any) {
+    const setOpenResourceHandler = mock();
+    const openResource = mock((_url: string, _line: number, _column: number, callback?: (status: unknown) => void) => callback?.({}));
+    Object.assign(chrome.devtools.panels, { setOpenResourceHandler, openResource });
+    chrome.devtools.inspectedWindow.getResources = (callback: (resources: unknown[]) => void) => callback([]);
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (result: unknown) => void) => {
+      if (expression === 'location.origin') callback?.('http://localhost:4173');
+    });
+    const requests: string[] = [];
+    globalThis.fetch = mock(async (url: string) => {
+      requests.push(String(url));
+      return String(url).endsWith('com.chrome.devtools.json')
+        ? new Response(JSON.stringify({ workspace: { root: 'C:/dev/app', uuid: 'x' } }))
+        : new Response('', { status: 404 });
+    }) as any;
+    return { setOpenResourceHandler, openResource, requests };
+  }
+
+  it('registers one handler without a URL scheme', async () => {
+    const { chrome } = installChrome();
+    const { setOpenResourceHandler } = withLinkApis(chrome);
+    await importFresh('@/devtools/devtools');
+    expect(setOpenResourceHandler).toHaveBeenCalledTimes(1);
+    expect(setOpenResourceHandler.mock.calls[0]).toHaveLength(1);
+    expect(typeof setOpenResourceHandler.mock.calls[0][0]).toBe('function');
+  });
+
+  it('loads without the API in older Chrome', async () => {
+    installChrome();
+    await importFresh('@/devtools/devtools');
+  });
+
+  it('reads the detected root once per origin until the page navigates', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: '', preset: 'jetbrains', template: '' }));
+    const { chrome } = installChrome();
+    const { setOpenResourceHandler, requests } = withLinkApis(chrome);
+    await importFresh('@/devtools/devtools');
+    const handle = setOpenResourceHandler.mock.calls[0][0];
+    expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 3, 2)).toEqual({ opened: 'editor', url: 'http://localhost:63342/api/file/C:/dev/app/src/main.ts:3:2' });
+    await handle({ url: 'http://localhost:4173/src/app.ts' }, 1, 1);
+    const manifests = () => requests.filter((url) => url.endsWith('com.chrome.devtools.json'));
+    expect(manifests()).toEqual(['http://localhost:4173/.well-known/appspecific/com.chrome.devtools.json']);
+    chrome.devtools.network.onNavigated.fire('http://localhost:4173/');
+    await handle({ url: 'http://localhost:4173/src/app.ts' }, 1, 1);
+    expect(manifests()).toHaveLength(2);
+  });
+
+  it('falls back to Sources with 0-based positions', async () => {
+    const { chrome } = installChrome();
+    const { setOpenResourceHandler, openResource } = withLinkApis(chrome);
+    await importFresh('@/devtools/devtools');
+    const handle = setOpenResourceHandler.mock.calls[0][0];
+    expect(await handle({ url: 'https://cdn.example.com/lib.css' }, 4, 2)).toEqual({ opened: 'sources', reason: 'other-origin' });
+    expect(openResource.mock.calls[0].slice(0, 3)).toEqual(['https://cdn.example.com/lib.css', 3, 1]);
+  });
+
+  it('hands custom-scheme editor links to the inspected tab', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/dev/app', preset: 'vscode', template: '' }));
+    const { chrome } = installChrome();
+    const { setOpenResourceHandler } = withLinkApis(chrome);
+    (chrome as any).tabs = { update: mock(async () => ({})) };
+    await importFresh('@/devtools/devtools');
+    const handle = setOpenResourceHandler.mock.calls[0][0];
+    await handle({ url: 'http://localhost:4173/src/main.ts' }, 3, 2);
+    expect((chrome as any).tabs.update.mock.calls).toEqual([[7, { url: 'vscode://file/C:/dev/app/src/main.ts:3:2' }]]);
+  });
+
+  it('is registered only by the devtools page', async () => {
+    const { Glob } = await import('bun');
+    const files: string[] = [];
+    for await (const file of new Glob('src/**/*.ts').scan('.')) {
+      if ((await Bun.file(file).text()).includes('setOpenResourceHandler')) files.push(file.replaceAll('\\', '/'));
+    }
+    expect(files).toEqual(['src/devtools/devtools.ts']);
+  });
+});

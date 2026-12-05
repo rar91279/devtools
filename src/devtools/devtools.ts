@@ -1,7 +1,12 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail } from '../shared/types';
 import type { PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT } from '../sidebar/preferences';
+import { PREF_EDITOR, readPref } from '../sidebar/preferences';
+import { DEFAULT_EDITOR, fetchText, parseEditorPrefs } from '../shared/editor-link';
+import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
+import { SourceLocator, type ScriptSource } from '../sidebar/source-locator';
+import { createLinkHandler } from './link-handler';
 
-// devtools.js is a classic script, so it may only import types; the literal is checked against the shared constant
+// Each literal is checked against the shared constant
 const VISIBILITY_EVENT: typeof PANEL_VISIBILITY_EVENT = 'au-devtools:visibility';
 const PORT_PREFIX: typeof DEVTOOLS_PAGE_PORT_PREFIX = 'au-devtools-page:';
 const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
@@ -403,8 +408,60 @@ chrome.runtime.onConnect.addListener(() => {
 chrome.devtools.network.onNavigated.addListener(() => {
   surfaceFrames.panel = null;
   surfaceFrames.sidebar = null;
+  workspaceRoots.clear();
+  locator.clear();
   installHooksIfAllowed();
 });
+
+// The runtime Resource carries `type`; @types/chrome leaves it out
+type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
+
+function pageScripts(): Promise<ScriptSource[]> {
+  return new Promise((resolve) => {
+    if (typeof chrome.devtools.inspectedWindow.getResources !== 'function') return resolve([]);
+    chrome.devtools.inspectedWindow.getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script').map((resource) => ({
+      url: resource.url,
+      content: () => new Promise<string | null>((done) => resource.getContent((content) => done(content ?? null))),
+    }))));
+  });
+}
+
+const locator = new SourceLocator({ scripts: pageScripts, fetchText });
+const workspaceRoots = new Map<string, Promise<string | null>>();
+
+const inspectedOrigin = () => new Promise<string | null>((resolve) =>
+  chrome.devtools.inspectedWindow.eval<string>('location.origin', (origin) => resolve(typeof origin === 'string' ? origin : null)));
+
+// The folder a local dev server publishes in com.chrome.devtools.json, read once per origin and page load
+async function detectWorkspaceRoot(): Promise<string | null> {
+  const origin = await inspectedOrigin();
+  if (!origin || !isLocalOrigin(origin)) return null;
+  let root = workspaceRoots.get(origin);
+  if (!root) {
+    root = fetchText(origin + WORKSPACE_JSON_PATH).then((text) => (text === null ? null : parseDevtoolsJson(text)));
+    workspaceRoots.set(origin, root);
+  }
+  return root;
+}
+
+// openResource takes 0-based positions; older Chrome calls back without a status
+function openResource(url: string, line: number, column: number): Promise<boolean> {
+  return new Promise((resolve) => chrome.devtools.panels.openResource(url, Math.max(0, line), Math.max(0, column), (status?: { isError?: boolean }) => resolve(!status?.isError)));
+}
+
+// DevTools calls this for its own source links once the user picks AureliaDevTools under Link handling;
+// custom-scheme links go through the inspected tab, which needs no user gesture and leaves no blank tab
+function registerLinkHandler() {
+  if (typeof chrome.devtools.panels.setOpenResourceHandler !== 'function') return;
+  chrome.devtools.panels.setOpenResourceHandler(createLinkHandler({
+    prefs: () => readPref(PREF_EDITOR, parseEditorPrefs, DEFAULT_EDITOR),
+    detectRoot: detectWorkspaceRoot,
+    locate: (url, line, column) => locator.locate(url, line, column),
+    inspectedOrigin,
+    openExternal: (url) => chrome.tabs.update(chrome.devtools.inspectedWindow.tabId, { url }).then(() => true, () => false),
+    openResource,
+  }));
+}
 
 function dispatchPanelVisibility(win: Window, visible: boolean) {
   win.dispatchEvent(new CustomEvent<PanelVisibilityDetail>(VISIBILITY_EVENT, { detail: { visible } }));
@@ -443,3 +500,4 @@ connectLifetimePort();
 initializeDetectionState();
 createElementsSidebar();
 createAureliaPanel();
+registerLinkHandler();

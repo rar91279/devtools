@@ -5,7 +5,7 @@ import copy from 'rollup-plugin-copy';
 
 // Extension scripts run as classic scripts sharing one global scope, so
 // each bundle is wrapped in an IIFE to keep top-level bindings private
-const CLASSIC_SCRIPTS = new Set(['build/detector.js', 'build/contentscript.js', 'build/background.js', 'build/devtools.js']);
+const CLASSIC_SCRIPTS = new Set(['build/detector.js', 'build/contentscript.js', 'build/background.js']);
 
 function wrapClassicScripts() {
   return {
