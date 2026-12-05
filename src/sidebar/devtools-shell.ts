@@ -221,7 +221,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   get versionLabel(): string {
-    return this.aureliaVersion ? `Aurelia ${this.aureliaVersion}` : 'Aurelia';
+    return this.aureliaVersion ? `Aurelia ${this.aureliaVersion}` : '';
   }
 
   reloadPage(): void {
@@ -250,7 +250,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   private announceDetection(previous: DetectionState, previousNotice: string | null): void {
     if (this.status.isDetected) {
-      if (previous !== 'detected') this.announcer.announce(`${this.versionLabel} app detected`);
+      if (previous !== 'detected') this.announcer.announce(`${this.versionLabel || 'Aurelia'} app detected`);
       return;
     }
     const notice = this.status.notice;

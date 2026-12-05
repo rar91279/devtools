@@ -593,6 +593,13 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       expect(announce).toHaveBeenLastCalledWith('Aurelia 2 app detected');
     });
 
+    it('shows no version label and announces a plain detection while the version is unknown', async () => {
+      const announce = spyOn(app.announcer, 'announce');
+      await applySnapshot({ state: 'detected', version: null });
+      expect(app.versionLabel).toBe('');
+      expect(announce).toHaveBeenLastCalledWith('Aurelia app detected');
+    });
+
     it('reloads only from the button, never by itself', async () => {
       debugHost.reloadInspectedPage = mock();
       debugHost.getDetectionState.mockResolvedValue({ state: 'not-found', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });

@@ -29,7 +29,7 @@
           </svg>
         </button>
 
-        <span class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
+        <span if.bind="versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
       </template>
       <span else class="toolbar-spacer"></span>
 
