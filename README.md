@@ -59,7 +59,7 @@ The **Services** tab shows the app's dependency injection containers: the root c
 
 The **Store** tab shows `@aurelia/state` stores (Aurelia 2 only). Pick a store when the app has several; the log lists every action dispatched since DevTools attached, with its index and time, and the right pane shows the state after the selected action as a read-only tree.
 
-- **Jump to state** (button, Enter or double-click on a row) sets the page to that row's state; **Reset** (Shift+R) restores the initial state. Rows after the current one stay in the log, so you can jump forward again. **Clear action log** (Ctrl/Cmd+K) only clears the tab.
+- **Jump to state** (button, Enter or double-click on a row) sets the page to that row's state; **Reset** (Shift+R) restores the initial state. Rows after the current one stay in the log, so you can jump forward again. **Clear action log** (Ctrl/Cmd+L) only clears the tab.
 - Time travel restores a JSON copy of the recorded state, as Redux DevTools does, so class instances, Maps and other non-JSON values come back as plain data.
 - Actions dispatched before DevTools opened are not recorded; the log then starts with an `@attached` row holding the state at that moment.
 - Time travel needs the extension's early page hook. On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump and Reset are disabled. A Redux DevTools extension on the same page keeps receiving the app's own store connection.
