@@ -22,7 +22,7 @@ Each surface SHALL show one global notice through `<state-notice>`, chosen with 
 
 #### Scenario: Not detected, variant A
 - **WHEN** the detection reply is `{ state: 'not-found', hasPreHook: true }` on `panel.html`
-- **THEN** "No Aurelia application detected" and text saying apps started later are picked up automatically are visible, there is no "Reload page" button, no `role=tablist` is visible, and the "Settings" button is visible
+- **THEN** "No Aurelia app on this page yet" and "It is picked up automatically when it starts." are visible with the three checks and a "Troubleshooting" link, there is no "Reload page" button, no `role=tablist` is visible, and the "Settings" button is visible
 
 #### Scenario: Disabled
 - **WHEN** detection state is "disabled" (with `hasPreHook: false`)

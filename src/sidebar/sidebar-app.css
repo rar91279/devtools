@@ -122,6 +122,13 @@ p {
   font-weight: 500;
 }
 
+.notice-checks {
+  margin: 4px 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+}
+
 .picker-strip {
   display: flex;
   align-items: center;

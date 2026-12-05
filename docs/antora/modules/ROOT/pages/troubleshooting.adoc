@@ -11,10 +11,13 @@ The panel may be behind the `>>` overflow in the DevTools tab strip.
 The page was loaded before the extension was active.
 Reload the page.
 
-"No Aurelia application detected" without a button::
+"No Aurelia app on this page yet"::
 No app has started yet.
 If the app starts later it is picked up.
 Check that the page really runs Aurelia and has not xref:settings.adoc#opting-out[opted out].
+If the app runs in an iframe, choose that frame in the Aurelia panel's *Frame* select.
+A production build may remove what DevTools needs to find the app.
+If you installed the extension after opening the page, reload the page.
 
 "Extension was reloaded"::
 Close and reopen DevTools.

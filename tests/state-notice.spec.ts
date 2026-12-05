@@ -28,11 +28,29 @@ describe('state-notice', () => {
     await tearDown();
   });
 
-  it('renders variant A without a button', async () => {
+  it('renders variant A with three checks and a Troubleshooting link, without a button', async () => {
     const { appHost, tearDown } = await render('<state-notice state="not-found"></state-notice>', {});
-    expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia application detected');
-    expect(text(appHost)).toContain('Apps started later are picked up automatically.');
+    expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia app on this page yet');
+    expect(text(appHost)).toContain('It is picked up automatically when it starts.');
+    expect([...appHost.querySelectorAll('.notice-checks li')].map(text)).toEqual([
+      'App in an iframe? Choose the frame in the Aurelia panel.',
+      'Production build? Some builds remove what DevTools needs to find the app.',
+      'Opened the page before installing the extension? Reload the page.',
+    ]);
+    const link = appHost.querySelector('a')!;
+    expect(link.textContent).toBe('Troubleshooting');
+    expect(link.getAttribute('href')).toBe('https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting');
+    expect(link.getAttribute('target')).toBe('_blank');
     expect(appHost.querySelector('button')).toBeNull();
+    await tearDown();
+  });
+
+  it('leaves out the iframe check when the page has no iframe app', async () => {
+    const { appHost, tearDown } = await render('<state-notice state="not-found" iframe-hint.bind="false"></state-notice>', {});
+    expect([...appHost.querySelectorAll('.notice-checks li')].map(text)).toEqual([
+      'Production build? Some builds remove what DevTools needs to find the app.',
+      'Opened the page before installing the extension? Reload the page.',
+    ]);
     await tearDown();
   });
 

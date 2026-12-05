@@ -8,6 +8,7 @@ export type { PickedElementInfo } from './devtools-shell';
 
 export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel {
   panelFallback = false;
+  pageHasIframes = false;
   readonly followSelectionFrame = true;
 
   get earlyEventsNote(): string | null {
@@ -15,6 +16,10 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
     if (!count) return null;
     const happened = `${count} ${count === 1 ? 'event' : 'events'} happened before DevTools opened`;
     return dropped > 0 ? `${happened}; ${dropped} older ones were not kept.` : `${happened}.`;
+  }
+
+  protected override onNotFound(): void {
+    void this.debugHost.listFrames().then((frames) => (this.pageHasIframes = frames.length > 1));
   }
 
   protected override focusPicked(): void {

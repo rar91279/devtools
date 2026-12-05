@@ -15,6 +15,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     isRuntimeAvailable: mock().mockReturnValue(true),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
+    listFrames: mock().mockResolvedValue([{ url: null, label: 'Top frame', title: '', apps: 0, version: null, inspectable: true }]),
     getThemeName: mock().mockReturnValue('default'),
     onThemeChange: mock().mockReturnValue(mock()),
     onRuntimeMessage: mock().mockReturnValue(mock()),
@@ -553,6 +554,17 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       jest.advanceTimersByTime(300);
       expect(app.status.notice).toBe('detecting');
       app.detaching();
+    });
+
+    it('shows the iframe check only when the page has an iframe with an app', async () => {
+      await applySnapshot({ state: 'not-found', hasPreHook: true });
+      await Promise.resolve();
+      expect(app.pageHasIframes).toBe(false);
+      debugHost.listFrames.mockResolvedValue([{ url: null }, { url: 'http://localhost/frame.html', apps: 1 }]);
+      await applySnapshot({ state: 'detected', version: 2 });
+      await applySnapshot({ state: 'not-found', hasPreHook: true });
+      await Promise.resolve();
+      expect(app.pageHasIframes).toBe(true);
     });
 
     it('announces detection once per change', async () => {

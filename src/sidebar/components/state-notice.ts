@@ -11,12 +11,19 @@ export type NoticeState =
   | 'error';
 
 const NOT_DETECTED = 'No Aurelia application detected';
+const IFRAME_CHECK = 'App in an iframe? Choose the frame in the Aurelia panel.';
+const NOT_FOUND_CHECKS = [
+  IFRAME_CHECK,
+  'Production build? Some builds remove what DevTools needs to find the app.',
+  'Opened the page before installing the extension? Reload the page.',
+];
+export const TROUBLESHOOTING_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting';
 
 const COPY: Partial<Record<NoticeState, { heading?: string; text?: string }>> = {
   detecting: { text: 'Looking for Aurelia…' },
   'not-found': {
-    heading: NOT_DETECTED,
-    text: 'This page has not started an Aurelia app. Apps started later are picked up automatically.',
+    heading: 'No Aurelia app on this page yet',
+    text: 'It is picked up automatically when it starts.',
   },
   'not-found-reload': {
     heading: NOT_DETECTED,
@@ -38,6 +45,9 @@ export class StateNotice {
   @bindable retryLabel = '';
   @bindable retry: (() => void) | null = null;
   @bindable reload: (() => void) | null = null;
+  @bindable iframeHint = true;
+
+  readonly troubleshootingUrl = TROUBLESHOOTING_URL;
 
   private rendered = false;
 
@@ -69,6 +79,11 @@ export class StateNotice {
   get text(): string | null {
     if (this.state === 'error') return this.message || null;
     return this.state ? (COPY[this.state]?.text ?? null) : null;
+  }
+
+  get checks(): string[] {
+    if (this.state !== 'not-found') return [];
+    return this.iframeHint ? NOT_FOUND_CHECKS : NOT_FOUND_CHECKS.filter((check) => check !== IFRAME_CHECK);
   }
 
   get canReload(): boolean {

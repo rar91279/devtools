@@ -233,6 +233,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const previousNotice = this.status.notice;
     this.status.update(snapshot);
     this.announceDetection(previous, previousNotice);
+    if (this.status.notice === 'not-found' && previousNotice !== 'not-found') this.onNotFound();
 
     if (previous !== 'detected' && this.detectionState === 'detected') {
       if (this.followChromeSelection) this.debugHost.refreshSelection();
@@ -241,6 +242,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   protected onDetected(): void {}
+
+  protected onNotFound(): void {}
 
   private announceDetection(previous: DetectionState, previousNotice: string | null): void {
     if (this.status.isDetected) {

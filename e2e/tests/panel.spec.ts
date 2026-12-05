@@ -170,7 +170,7 @@ test.describe('Aurelia panel', () => {
       await openPanel(page, extensionId);
       await setPanel(page, { hasPreHook, detectionState: 'not-found' });
 
-      await expect(page.getByText('No Aurelia application detected')).toBeVisible();
+      await expect(page.getByText(variant === 'A' ? 'No Aurelia app on this page yet' : 'No Aurelia application detected')).toBeVisible();
       expect(await page.getByRole('tablist').count()).toBe(0);
       await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
       expect(await page.getByRole('button', { name: 'Reload page' }).count()).toBe(hasPreHook ? 0 : 1);
@@ -519,12 +519,18 @@ test.describe('Aurelia panel states', () => {
     await page.close();
   });
 
-  test('variant A says later apps are picked up automatically', async ({ context, extensionId }) => {
+  test('variant A says later apps are picked up automatically and lists what to check', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await setPanel(page, { hasPreHook: true, detectionState: 'not-found' });
 
     await expect(page.getByText(/picked up automatically/i)).toBeVisible();
+    await expect(page.locator('.notice-checks li')).toHaveText([
+      'App in an iframe? Choose the frame in the Aurelia panel.',
+      'Production build? Some builds remove what DevTools needs to find the app.',
+      'Opened the page before installing the extension? Reload the page.',
+    ]);
+    await expect(page.getByRole('link', { name: 'Troubleshooting' })).toHaveAttribute('href', /user-guide.md#troubleshooting$/);
     await page.close();
   });
 

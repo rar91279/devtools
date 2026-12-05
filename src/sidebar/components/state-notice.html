@@ -3,6 +3,12 @@
   <div else class="notice ${isError ? 'notice-error' : ''}" role.attr="role">
     <p if.bind="heading" class="notice-title">${heading}</p>
     <p if.bind="text">${text}</p>
+    <template if.bind="checks.length">
+      <ul class="notice-checks">
+        <li repeat.for="check of checks">${check}</li>
+      </ul>
+      <p><a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Troubleshooting</a></p>
+    </template>
     <p if.bind="canReload"><button type="button" class="text-btn" click.trigger="onReload()">Reload page</button></p>
     <p if.bind="canRetry"><button type="button" class="text-btn" aria-label="Retry ${retryLabel}" click.trigger="onRetry()">Retry</button></p>
   </div>

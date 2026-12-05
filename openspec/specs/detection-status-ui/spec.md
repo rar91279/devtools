@@ -15,7 +15,7 @@ The sidebar SHALL show exactly one detection state, chosen in this order: extens
 
 #### Scenario: Variant A
 - **WHEN** the reply is `{ state: 'not-found', hasPreHook: true }`
-- **THEN** the sidebar shows "No Aurelia application detected" with text saying apps started later are picked up automatically, and no reload button
+- **THEN** the sidebar shows "No Aurelia app on this page yet" with "It is picked up automatically when it starts.", the checks list (without the iframe check when the page has no iframe with an app), a "Troubleshooting" link, and no reload button
 
 #### Scenario: Variant B
 - **WHEN** the reply is `{ state: 'not-found', hasPreHook: false }`

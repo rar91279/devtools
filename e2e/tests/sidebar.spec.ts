@@ -39,7 +39,7 @@ test.describe('Sidebar Panel', () => {
     await page.waitForTimeout(1000);
 
     const checkingState = await page.locator('text=Looking for Aurelia').count();
-    const notFoundState = await page.locator('text=No Aurelia application detected').count();
+    const notFoundState = await page.locator('.notice-title', { hasText: /No Aurelia app/ }).count();
     const detectedContent = await page.locator('.sidebar-content').count();
 
     expect(checkingState + notFoundState + detectedContent).toBeGreaterThan(0);

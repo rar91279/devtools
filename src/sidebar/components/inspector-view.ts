@@ -1,3 +1,4 @@
+import { TROUBLESHOOTING_URL } from './state-notice';
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
@@ -74,7 +75,6 @@ const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
   open: 'Could not open the component class in Sources. Reload the page with DevTools open and try again.',
   scroll: 'This component has nothing rendered to scroll to.',
 };
-export const TROUBLESHOOTING_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting';
 const NO_TYPE_TITLE = 'This Aurelia version does not report the component class, so there is nothing to open.';
 
 const COPIED_FEEDBACK_MS = 1500;

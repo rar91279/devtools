@@ -56,7 +56,7 @@
       <p class="notice-title">${pickerError}</p>
     </div>
 
-    <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
+    <state-notice if.bind="status.notice" state.bind="status.notice" iframe-hint.bind="pageHasIframes" reload.bind="() => reloadPage()"></state-notice>
 
     <div if.bind="isDetected" class="sidebar-body" hidden.bind="settingsOpen">
       <div if.bind="earlyEventsNote" class="empty small">${earlyEventsNote} <a href="#" class="early-events-link" click.trigger="showTimeline($event)">Show in Timeline</a></div>

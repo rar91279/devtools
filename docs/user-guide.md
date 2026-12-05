@@ -102,7 +102,7 @@ settings gear stays available.
 | Notice | Meaning |
 | --- | --- |
 | Looking for Aurelia… | Detection is still running (shown after 300 ms). |
-| No Aurelia application detected. This page has not started an Aurelia app. Apps started later are picked up automatically. | The extension is active but no app has started. An app that starts later appears without a reload. |
+| No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears without a reload. The notice lists three things to check (an app in an iframe, a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane shows the iframe check only when the page has an iframe with an Aurelia app. |
 | No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach. | The page was loaded before the extension (for example, right after installing it). Use **Reload page**. |
 | Aurelia DevTools is disabled on this page | The app [opted out](#opting-out). |
 | Extension was reloaded | The extension was reloaded or updated. Close and reopen DevTools. |
@@ -1217,9 +1217,12 @@ DevTools. The panel may be behind the `>>` overflow in the DevTools tab strip.
 **"No Aurelia application detected" with a Reload page button.** The page was
 loaded before the extension was active. Reload the page.
 
-**"No Aurelia application detected" without a button.** No app has started
+**"No Aurelia app on this page yet".** No app has started
 yet. If the app starts later it is picked up. Check that the page really runs
-Aurelia and has not [opted out](#opting-out).
+Aurelia and has not [opted out](#opting-out). If the app runs in an iframe,
+choose that frame in the Aurelia panel's **Frame** select. A production build may
+remove what DevTools needs to find the app. If you installed the extension
+after opening the page, reload the page.
 
 **"Extension was reloaded".** Close and reopen DevTools.
 
