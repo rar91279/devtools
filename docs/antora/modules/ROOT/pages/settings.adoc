@@ -137,7 +137,7 @@ Set it up once in the *Editor* group of the settings:
 
 |Open with
 |JetBrains IDEs
-|JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, or Custom URL.
+|JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Zed, or Custom URL.
 
 |URL template
 |empty
@@ -148,6 +148,7 @@ Set it up once in the *Editor* group of the settings:
 In the IDE, turn on *Settings > Build, Execution, Deployment > Debugger > Allow unsigned requests*, and keep the project open.
 * *VS Code* opens `+vscode://file/{path}:{line}:{column}+`.
 Chrome may ask once whether to open Visual Studio Code.
+* *Zed* opens `+zed://file/{path}:{line}:{column}+`. Chrome may ask once whether to open Zed.
 * The extension finds the code in the page's scripts, follows the script's source map and joins the original path with the project root, so the app must ship source maps.
 If the code is in no script, a component is matched by file name (`user-card.ts`, `UserCard.ts`) and opened at line 1.
 * Open in editor without a project root, or with an invalid custom URL template, opens these settings at the missing field.

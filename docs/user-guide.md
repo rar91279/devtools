@@ -1010,7 +1010,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | Field | Default | Effect |
 | --- | --- | --- |
 | Project root | empty | The project folder on disk, for example `C:\dev\my-app`. Open in editor stays unavailable until it is set. |
-| Open with | JetBrains IDEs | JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, or Custom URL. |
+| Open with | JetBrains IDEs | JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Zed, or Custom URL. |
 | URL template | empty | Custom URL only. Placeholders `{path}` (absolute path), `{relativePath}` (relative to the project root), `{line}` and `{column}`. The template needs `{path}` or `{relativePath}`. |
 
 - **JetBrains IDEs** sends `http://localhost:63342/api/file/{path}:{line}:{column}`
@@ -1019,6 +1019,8 @@ event detail. Set it up once in the **Editor** group of the settings:
   project open.
 - **VS Code** opens `vscode://file/{path}:{line}:{column}`. Chrome may ask
   once whether to open Visual Studio Code.
+- **Zed** opens `zed://file/{path}:{line}:{column}`. Chrome may ask once
+  whether to open Zed.
 - The extension finds the code in the page's scripts, follows the script's
   source map and joins the original path with the project root, so the app
   must ship source maps. If the code is in no script, a component is matched

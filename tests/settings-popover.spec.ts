@@ -530,7 +530,7 @@ describe('settings-popover editor group', () => {
     const { appHost, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: '' });
     expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
     const select = field(appHost, 'Open with') as unknown as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Custom URL']);
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Zed', 'Custom URL']);
     expect(select.value).toBe('jetbrains');
     expect(field(appHost, 'URL template')).toBeUndefined();
     const hint = group(appHost).querySelector('.setting-hint')!.textContent!;

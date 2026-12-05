@@ -103,7 +103,7 @@ The update highlight setting SHALL be stored in `localStorage` under `au-devtool
 - **THEN** the sidebar shows the setting on without reload
 
 ### Requirement: Editor settings
-The Settings dialog of both surfaces SHALL end, before the About line, with a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Custom URL), a text field "URL template" shown only for Custom URL, and a hint below them.
+The Settings dialog of both surfaces SHALL end, before the About line, with a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Zed, Custom URL), a text field "URL template" shown only for Custom URL, and a hint below them.
 
 #### Scenario: Custom template field [unit]
 - **WHEN** the user selects "Custom URL"
