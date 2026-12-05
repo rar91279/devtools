@@ -30,6 +30,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
       capture: null,
       dependencies: null,
       watches: null,
+      hasType: false,
     };
   }
   const definition = controller?.definition;
@@ -44,5 +45,6 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
     capture: isElement ? !!definition.capture : null,
     dependencies: Array.isArray(definition.dependencies) ? definition.dependencies.map(resourceName) : null,
     watches: Array.isArray(definition.watches) ? definition.watches.length : null,
+    hasType: typeof definition.Type === 'function',
   };
 }

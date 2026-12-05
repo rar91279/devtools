@@ -62,7 +62,20 @@ export interface SnapshotRow {
 }
 
 type NavAction = 'reveal' | 'open' | 'scroll' | 'editor';
-const NAV_ERRORS: Record<NavAction, string> = { reveal: 'Could not reveal in Elements', open: 'Could not open in Sources', scroll: 'Could not scroll into view', editor: 'Could not open in editor' };
+// A hook error names the failed action; a plain false gets the likely reason and one next step
+const NAV_FAILED: Record<NavAction, string> = {
+  reveal: 'Could not reveal the component in Elements',
+  open: 'Could not open the component class in Sources',
+  scroll: 'Could not scroll the component into view',
+  editor: 'Could not open the component class in your editor',
+};
+const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
+  reveal: 'This component is no longer on the page. Select it again.',
+  open: 'Could not open the component class in Sources. Reload the page with DevTools open and try again.',
+  scroll: 'This component has nothing rendered to scroll to.',
+};
+export const TROUBLESHOOTING_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting';
+const NO_TYPE_TITLE = 'This Aurelia version does not report the component class, so there is nothing to open.';
 
 const COPIED_FEEDBACK_MS = 1500;
 export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
@@ -1141,7 +1154,7 @@ export class InspectorView {
   }
 
   get openUnavailable(): boolean {
-    return this.readonly || this.aureliaVersion === 1;
+    return this.readonly || this.aureliaVersion === 1 || this.definition?.hasType === false;
   }
 
   get revealDisabled(): 'true' | null {
@@ -1156,13 +1169,16 @@ export class InspectorView {
     return this.openUnavailable || this.navBusy === 'open' ? 'true' : null;
   }
 
+  readonly troubleshootingUrl = TROUBLESHOOTING_URL;
+
   get revealTitle(): string {
     return this.readonly ? 'Component was detached' : 'Reveal the host element in the Elements panel (Alt+E)';
   }
 
   get openTitle(): string {
     if (this.aureliaVersion === 1) return 'Not supported in Aurelia 1';
-    return this.readonly ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
+    if (this.readonly) return 'Component was detached';
+    return this.definition?.hasType === false ? NO_TYPE_TITLE : 'Open the component class in Sources (Alt+O)';
   }
 
   get editorDisabled(): 'true' | null {
@@ -1216,13 +1232,12 @@ export class InspectorView {
     if (action === 'editor') {
       const opened = await this.editor.open({ kind: 'component', id, componentName: this.component?.name });
       this.navBusy = null;
-      if (!opened.ok && id === this.componentKey) this.navError = `${NAV_ERRORS.editor}: ${opened.message}`;
+      if (!opened.ok && id === this.componentKey) this.navError = `${NAV_FAILED.editor}: ${opened.message}`;
       return;
     }
     const result = await (action === 'reveal' ? this.debugHost.revealInElements(id) : action === 'open' ? this.debugHost.openInSources(id) : this.debugHost.scrollIntoView(id));
     this.navBusy = null;
     if (result === true || id !== this.componentKey) return;
-    const label = NAV_ERRORS[action];
-    this.navError = isHookCallError(result) ? `${label}: ${result.error}` : label;
+    this.navError = isHookCallError(result) ? `${NAV_FAILED[action]}: ${result.error}` : NAV_ERRORS[action];
   }
 }

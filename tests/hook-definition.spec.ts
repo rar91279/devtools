@@ -27,7 +27,14 @@ describe('definitionInfo', () => {
       capture: true,
       dependencies: ['user-avatar', 'Helper'],
       watches: 2,
+      hasType: false,
     });
+  });
+
+  it('says whether the definition reports the component class', () => {
+    class UserCard {}
+    expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'user-card', Type: UserCard } })?.hasType).toBe(true);
+    expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'user-card' } })?.hasType).toBe(false);
   });
 
   it('reports no shadow root as none and leaves element-only fields out for attributes', () => {
@@ -42,6 +49,7 @@ describe('definitionInfo', () => {
       capture: null,
       dependencies: [],
       watches: 0,
+      hasType: false,
     });
   });
 
@@ -55,6 +63,7 @@ describe('definitionInfo', () => {
       capture: null,
       dependencies: null,
       watches: null,
+      hasType: false,
     });
     expect(definitionInfo({ behavior: { elementName: 'plain-note', containerless: true, usesShadowDOM: false } })).toMatchObject({ containerless: true, shadow: 'none' });
     expect(definitionInfo({ behavior: { attributeName: 'highlight' } })).toMatchObject({ name: 'highlight', containerless: null, shadow: null });

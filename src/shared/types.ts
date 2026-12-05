@@ -288,6 +288,8 @@ export interface DefinitionInfo {
   capture: boolean | null;
   dependencies: string[] | null;
   watches: number | null;
+  /** False when the hook cannot reach the component class, so Open in Sources has nothing to open; always false on Aurelia 1 */
+  hasType: boolean;
 }
 
 export interface SlotSnapshot {

@@ -699,10 +699,12 @@ describe('InspectorView source navigation (rendered)', () => {
     open.click();
     await settle();
     const notice = () => appHost.querySelector('.notice-error[role="alert"]');
-    expect(notice()!.textContent).toContain('Could not open in Sources');
+    expect(notice()!.textContent).toContain('Could not open the component class in Sources. Reload the page with DevTools open and try again.');
+    const why = notice()!.querySelector('a')!;
+    expect([why.textContent!.trim(), why.getAttribute('href'), why.getAttribute('target')]).toEqual(['Why?', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting', '_blank']);
     reveal.click();
     await settle();
-    expect(notice()!.textContent).toContain('boom');
+    expect(notice()!.textContent).toContain('Could not reveal the component in Elements: boom');
     app.component = comp('aui-5', 'user-card');
     await settle();
     expect(notice()).toBeNull();
@@ -725,7 +727,7 @@ describe('InspectorView source navigation (rendered)', () => {
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
     expect(appHost.querySelector('.notice-error[role="alert"]')).toBeNull();
     await scroll();
-    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Could not scroll into view');
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component has nothing rendered to scroll to.');
     await tearDown();
   });
 
@@ -743,6 +745,22 @@ describe('InspectorView source navigation (rendered)', () => {
     altKey('KeyE');
     await settle();
     expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
+    await tearDown();
+  });
+
+  it('keeps Open in Sources focusable but unavailable when the hook does not report the class', async () => {
+    const host = navHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null, hasType: false }) });
+    const { appHost, open, tearDown } = await render(host);
+    expect(open.getAttribute('aria-disabled')).toBe('true');
+    expect(open.title).toBe('This Aurelia version does not report the component class, so there is nothing to open.');
+    open.click();
+    altKey('KeyO');
+    await settle();
+    expect(host.openInSources).not.toHaveBeenCalled();
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    const editor = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Open in editor')!;
+    expect([editor.getAttribute('aria-disabled'), editor.title]).toEqual(['true', 'This Aurelia version does not report the component class, so there is nothing to open.']);
     await tearDown();
   });
 

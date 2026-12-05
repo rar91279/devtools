@@ -100,7 +100,7 @@
       </div>
     </div>
     <div if.bind="navError" class="notice notice-error" role="alert">
-      <p class="notice-title">${navError}</p>
+      <p class="notice-title">${navError} <a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Why?</a></p>
     </div>
     <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
 
