@@ -1652,6 +1652,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         }
       }
 
+      // Aurelia 2 view-models carry no route; the router's tree knows which component each route renders
+      if (!info.currentRoute && detectControllerVersion(controller) === 2) {
+        const routed = router.componentRoute(router.getRouterSnapshot(getAppRecords(window, pre), routerDeps), getInstanceId(controller));
+        if (routed) {
+          info.currentRoute = routed.path;
+          if (!info.params.length) info.params = routed.params;
+        }
+      }
+
       try {
         const urlParams = new URLSearchParams(window.location.search);
         urlParams.forEach((v, k) => {

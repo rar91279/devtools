@@ -298,6 +298,21 @@ export function getRouterSnapshot(records: AppRecord[], deps: SnapshotDeps): Rou
   }
 }
 
+/** The active route a component renders, for the inspector's Route section */
+export function componentRoute(snapshot: RouterSnapshot | HookCallError, componentId: string): { path: string; params: Array<{ name: string; value: string }> } | null {
+  const find = (node: RouteNodeInfo | null): RouteNodeInfo | null => {
+    if (!node) return null;
+    if (node.componentId === componentId) return node;
+    for (const child of node.children) {
+      const found = find(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  const node = 'tree' in snapshot ? find(snapshot.tree) : null;
+  return node ? { path: rootedPath(node.finalPath), params: Object.entries(node.params).map(([name, value]) => ({ name, value: String(value) })) } : null;
+}
+
 const CHANNELS = ['start', 'end', 'cancel', 'error'].map((kind) => `au:router:navigation-${kind}`);
 const tapped = new WeakSet<object>();
 

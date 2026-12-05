@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, testRoute, type SnapshotDeps } from '@/hook/router';
+import { componentRoute, findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, testRoute, type SnapshotDeps } from '@/hook/router';
 import { getAppRecords } from '@/hook/apps';
 import type { RouteNodeInfo, RouterSnapshot } from '@/shared/types';
 
@@ -823,5 +823,19 @@ describe('testRoute', () => {
   it('rejects an empty path and a page without a router', () => {
     expect(testRoute([v2Fixture().record], '  ')).toEqual({ error: 'Path must be a non-empty string' });
     expect(testRoute([v2(fakeContainer([]))], '/a')).toEqual({ error: 'No router found' });
+  });
+});
+
+describe('componentRoute', () => {
+  const node = (id: string, extra: Partial<RouteNodeInfo> = {}): RouteNodeInfo =>
+    ({ id, path: id, finalPath: '', component: null, params: {}, queryParams: {}, data: {}, title: null, active: false, children: [], config: {}, lazy: false, hooks: [], ...extra }) as RouteNodeInfo;
+  const snapshot = (tree: RouteNodeInfo): RouterSnapshot => ({ status: 'ok', current: { path: 'users/2', url: '/users/2', title: '' }, tree, isNavigating: false });
+
+  it('finds the path and params of the route node that renders the component', () => {
+    const users = node('//users/:id', { active: true, componentId: 'aui-17', finalPath: 'users/2', params: { id: '2' } });
+    const tree = node('/', { componentId: 'aui-1', children: [node('//about'), users] });
+    expect(componentRoute(snapshot(tree), 'aui-17')).toEqual({ path: '/users/2', params: [{ name: 'id', value: '2' }] });
+    expect(componentRoute(snapshot(tree), 'aui-99')).toBeNull();
+    expect(componentRoute({ error: 'boom' }, 'aui-17')).toBeNull();
   });
 });
