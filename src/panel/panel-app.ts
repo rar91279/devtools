@@ -14,7 +14,7 @@ import { InspectedFrame, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibili
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab } from './tabs/profiler-tab';
-import { RouterTab } from './tabs/router-tab';
+import { RouterTab, type NavigationTarget } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
 import { StoreTab } from './tabs/store-tab';
 import { MessagingTab } from './tabs/messaging-tab';
@@ -58,7 +58,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   pluginsTab: PluginsTab | null = null;
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
-  timelineTab: { onBufferSizeChanged(size: number): void } | null = null;
+  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void } | null = null;
   frames: InspectedFrame[] = [];
   /** url of the inspected iframe, null for the top frame */
   selectedFrame: string | null = null;
@@ -242,6 +242,18 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly showRoute = (componentId: string): void => {
     this.activeTab = 'router';
     void this.routerTab?.showComponentRoute(componentId);
+  };
+
+  /** Cross-tab entry point from the Timeline: shows the Router tab with a recorded navigation. */
+  readonly showNavigation = (target: NavigationTarget): void => {
+    this.activeTab = 'router';
+    void this.routerTab?.showNavigation(target);
+  };
+
+  /** Cross-tab entry point from the Store: shows the Timeline tab at the moment of an action. */
+  readonly showTimelineAt = (t: number): void => {
+    this.activeTab = 'timeline';
+    this.timelineTab?.showMoment(t);
   };
 
   override applySetting(key: SettingKey, value: SettingValue): void {

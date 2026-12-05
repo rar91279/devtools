@@ -131,6 +131,13 @@
                   aria-controls="store-import"
                   title.bind="importTitle"
                   click.trigger="openImport()">Import…</button>
+          <button if.bind="selected"
+                  type="button"
+                  class="text-btn"
+                  aria-label.bind="showTimelineLabel"
+                  disabled.bind="isInitial"
+                  title.bind="showTimelineTitle"
+                  click.trigger="showInTimeline()">Show in Timeline</button>
           <button if.bind="showJump"
                   type="button"
                   class="text-btn store-jump"

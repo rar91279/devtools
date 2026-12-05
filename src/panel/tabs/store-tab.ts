@@ -34,6 +34,7 @@ export interface StoreShell {
   reloadPage(): void;
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
+  showTimelineAt?(t: number): void;
 }
 
 export interface LogRow {
@@ -298,6 +299,23 @@ export class StoreTab {
 
   get payloadProperties(): Property[] {
     return toProperties(this.selected?.action);
+  }
+
+  get isInitial(): boolean {
+    return this.selectedLabel === '@init';
+  }
+
+  get showTimelineLabel(): string {
+    return `Show ${this.selectedLabel} in Timeline`;
+  }
+
+  get showTimelineTitle(): string {
+    return this.isInitial ? 'This is the initial state, so there is no moment to show.' : 'Show the Timeline at the moment of this action';
+  }
+
+  showInTimeline(): void {
+    const record = this.selected;
+    if (record && !this.isInitial) this.shell?.showTimelineAt?.(record.t);
   }
 
   get showJump(): boolean {

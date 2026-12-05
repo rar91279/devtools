@@ -272,6 +272,22 @@ describe('PanelApp', () => {
     expect(tab.showComponentRoute.mock.calls).toEqual([['aui-7']]);
   });
 
+  it('shows a Timeline navigation in the Router tab', () => {
+    const tab = { showNavigation: mock() };
+    app.routerTab = tab as any;
+    app.showNavigation({ id: 4, path: 'users' });
+    expect(app.activeTab).toBe('router');
+    expect(tab.showNavigation.mock.calls).toEqual([[{ id: 4, path: 'users' }]]);
+  });
+
+  it('shows a Store moment in the Timeline tab', () => {
+    const tab = { showMoment: mock(), onBufferSizeChanged: mock() };
+    app.timelineTab = tab;
+    app.showTimelineAt(1234.5);
+    expect(app.activeTab).toBe('timeline');
+    expect(tab.showMoment.mock.calls).toEqual([[1234.5]]);
+  });
+
   it('ignores open-panel messages for another tab or without a component', () => {
     app.attaching();
     app.activeTab = 'router';

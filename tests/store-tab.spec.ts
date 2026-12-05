@@ -871,3 +871,30 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 });
+
+describe('StoreTab Show in Timeline', () => {
+  const showButton = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Show in Timeline') ?? null;
+
+  it('opens the Timeline at the moment of the selected action', async () => {
+    const shell = Object.assign(makeShell(), { showTimelineAt: mock((_t: number) => undefined) });
+    const { root, stop } = await render(makeHost(), shell);
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
+    await settle();
+    const button = showButton(root)!;
+    expect(button.getAttribute('aria-label')).toBe('Show increment in Timeline');
+    expect(button.disabled).toBe(false);
+    button.click();
+    expect(shell.showTimelineAt.mock.calls).toEqual([[rec(1, 'increment', undefined).t]]);
+    await stop(true);
+  });
+
+  it('is disabled for the initial state', async () => {
+    const { root, stop } = await render();
+    (root.querySelectorAll('[role="option"]')[2] as HTMLElement).click();
+    await settle();
+    const button = showButton(root)!;
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('title')).toBe('This is the initial state, so there is no moment to show.');
+    await stop(true);
+  });
+});
