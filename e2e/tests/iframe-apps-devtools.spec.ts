@@ -109,12 +109,12 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     const shown = () => sidebar.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`);
     await expect.poll(shown, { timeout: 15000 }).toBe('counter');
     expect(await sidebarFrame()).toBe(SAME);
-    expect(await hookInstalled(app, SAME)).toBe(true);
+    await expect.poll(() => hookInstalled(app, SAME)).toBe(true);
 
     await inspect(CROSS);
     await expect.poll(sidebarFrame, { timeout: 15000 }).toBe(CROSS);
     await expect.poll(shown).toBe('counter');
-    expect(await hookInstalled(app, CROSS)).toBe(true);
+    await expect.poll(() => hookInstalled(app, CROSS)).toBe(true);
     sidebar.close();
     devtools.close();
     panel.close();
