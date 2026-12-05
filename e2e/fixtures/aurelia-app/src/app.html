@@ -54,6 +54,21 @@
     <broken-widget if.bind="showBroken"></broken-widget>
   </section>
 
+  <section if.bind="!many" class="pending card">
+    <h2>Pending Activations</h2>
+    <p class="hint"><b>Show slow panel</b> adds <code>slow-panel</code>, whose <code>binding()</code> waits until <b>Finish loading</b>: after half a second its tree row shows <code>pending 0.5 s</code> counting up, <b>Pending only</b> keeps it and its ancestors, and the inspector says how long it waits. The <code>promise</code> row below shows <code>pending</code> until <b>Resolve promise</b>, then <code>resolved</code>; <b>Restart promise</b> waits again.</p>
+    <button class="show-slow-btn" click.trigger="showSlowPanel()">Show slow panel</button>
+    <button class="finish-loading-btn" click.trigger="finishLoading()">Finish loading</button>
+    <button class="resolve-load-btn" click.trigger="resolveLoad()">Resolve promise</button>
+    <button class="restart-load-btn" click.trigger="restartLoad()">Restart promise</button>
+    <slow-panel if.bind="showSlow"></slow-panel>
+    <div promise.bind="load" class="load-state">
+      <span pending>Loading data…</span>
+      <span then.from-view="data">${data}</span>
+      <span catch>Failed</span>
+    </div>
+  </section>
+
   <section class="routing card">
     <h2>Router</h2>
     <p class="hint">Each link &rarr; Router tab history and a NAV row. <b>About</b> subscribes to <code>counter:changed</code> (Messaging: 1 subscriber; leaving shows "0 subscribers, disposed"). <b>Home</b> has signals <code>refresh</code> and <code>locale</code>: Messaging &rsaquo; Signals &rsaquo; Dispatch refreshes the tick. In Router &rsaquo; Navigate try <code>/reports</code> (lazy), <code>/old-users</code> (redirect) and <code>/users/fail</code> (error). <code>user-detail</code> lists <code>canLoad</code>, <code>loading</code> and the <code>AuditHooks</code> lifecycle hook.</p>
@@ -67,4 +82,5 @@
     <p class="hint"><code>?many=${many}</code> renders ${many} <code>many-item</code> rows, each with an <code>if</code>, then <code>last-item</code>: the Components tree renders only the rows in view.</p>
     <many-items count.bind="many"></many-items>
   </section>
+
 </div>

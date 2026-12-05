@@ -36,7 +36,7 @@ test.describe('Large component tree in real DevTools', () => {
     await app.goto('http://localhost:4173/?many=1000');
     await expect(app.locator('last-item')).toBeAttached();
     panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string[]>(NAMES), { timeout: 15000 }).toContain('many-item');
+    await expect.poll(() => panel.eval<number>(`${TAB}?.componentTreeCount ?? 0`), { timeout: 15000 }).toBeGreaterThan(1000);
   });
 
   test.afterEach(async () => {
@@ -109,8 +109,8 @@ test.describe('Large component tree in real DevTools', () => {
   });
 
   test('Hide template controllers lifts many-item rows past the hidden if and repeat, and End still reaches the last row', async () => {
-    const level = `Number(${ROWS}.find((r) => r.querySelector('.node-name').textContent.trim() === 'many-item')?.getAttribute('aria-level') ?? 0)`;
-    await panel.eval(`(${ROW('app')}.click(), true)`);
+    const level = `${TREE}.visibleRows.find((row) => row.label === 'many-item')?.level ?? 0`;
+    await panel.eval(`(${ROW('app')}.focus(), true)`);
     await key(panel, 'End', 35);
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('many-item')}`)).toBe(true);
     const before = await panel.eval<number>(level);

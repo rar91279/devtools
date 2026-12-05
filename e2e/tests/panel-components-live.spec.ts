@@ -35,6 +35,7 @@ async function openBridgedPanel(context: BrowserContext, extensionId: string) {
       watchComponent: (id: string) => call('watchComponent')(id).then((r: unknown) => r === true),
       unwatchComponent: call('unwatchComponent'),
       setPropertyById: call('setPropertyById'),
+      getPendingActivation: call('getPendingActivation'),
       selectComponentByKey: (key: string) =>
         call('getComponentByKey')(key).then((info: unknown) => vm.onElementPicked(info ? { customElementInfo: info, customAttributesInfo: [] } : null)),
     });
@@ -170,5 +171,35 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await panel.locator(`#tree-${ids['user-card'][0]}`).click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
     await expect(filter).toHaveValue('');
+  });
+
+  test('a slow binding() shows a pending badge, Pending only keeps its ancestors, and the promise row shows its branch', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const promiseRow = panel.locator('[role=treeitem][aria-label^="promise"]');
+    await expect(promiseRow).toHaveAttribute('aria-label', /promise pending/);
+    await expect(promiseRow.locator('.node-kind', { hasText: /^pending$/ })).toHaveAttribute('title', 'Promise state as shown by promise.bind');
+
+    await app.click('.show-slow-btn');
+    const slowRow = panel.locator('[role=treeitem][aria-label^="slow-panel"]');
+    const badge = slowRow.locator('.node-kind.pending');
+    await expect(badge).toHaveText(/^pending \d+\.\d s$/, { timeout: 3000 });
+    await expect(badge).toHaveAttribute('title', /^Activation has not finished for \d+\.\d s\. A lifecycle hook/);
+    await slowRow.click();
+    await expect(panel.locator('inspector-view .activation-pending')).toHaveText(/Activation pending for \d+\.\d s\./);
+
+    const toggle = panel.getByRole('button', { name: 'Show only components with pending activations' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const shown = panel.locator('[role=tree][aria-label=Components] [role=treeitem]');
+    await expect.poll(() => shown.evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')!.split(',')[0]))).toEqual(['app', 'if', 'slow-panel']);
+
+    await app.click('.finish-loading-btn');
+    await expect(badge).toHaveCount(0);
+    await expect(panel.getByText('No pending activations. Every component has finished activating.')).toBeVisible();
+    await expect(panel.locator('inspector-view .activation-pending')).toHaveCount(0);
+    await toggle.click();
+
+    await app.click('.resolve-load-btn');
+    await expect(promiseRow).toHaveAttribute('aria-label', /promise resolved/);
   });
 });

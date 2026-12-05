@@ -132,10 +132,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('the Components tree shows the app root', async () => {
+  test('the Components tree shows the app root and Pending only is disabled', async () => {
     await openV1(context);
     const panel = await openPanel(port);
     expect(await panel.eval<string>(`document.querySelector('[role=treeitem][aria-level="1"] .node-name')?.textContent.trim()`)).toBe('app');
+    const toggle = `document.querySelector('#panel-components .pending-only')`;
+    expect(await panel.eval<string[]>(`[${toggle}.getAttribute('aria-disabled'), ${toggle}.title]`)).toEqual(['true', 'Pending activations need Aurelia 2.']);
     panel.close();
   });
 

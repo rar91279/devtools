@@ -4,6 +4,7 @@ import { HomePage } from './pages/home-page';
 import { AboutPage } from './pages/about-page';
 import { UserDetail } from './pages/user-detail';
 import { FormsPage } from './pages/forms-page';
+import { finishLoading } from './components/slow-panel';
 
 export class CounterChanged {
   constructor(readonly value: number) {}
@@ -30,6 +31,9 @@ export class App {
   showPanel = true;
   loggedIn = false;
   showBroken = false;
+  showSlow = false;
+  private resolveLoadFn: (value: string) => void = () => undefined;
+  load = this.newLoad();
   // ?many=<n> renders n small components for the large-tree tests
   readonly many = Number(new URLSearchParams(location.search).get('many') ?? 0);
 
@@ -59,6 +63,26 @@ export class App {
 
   throwError() {
     throw new Error('Fixture click failure');
+  }
+
+  showSlowPanel() {
+    this.showSlow = true;
+  }
+
+  finishLoading() {
+    finishLoading();
+  }
+
+  resolveLoad() {
+    this.resolveLoadFn('Loaded data');
+  }
+
+  restartLoad() {
+    this.load = this.newLoad();
+  }
+
+  private newLoad(): Promise<string> {
+    return new Promise<string>((resolve) => (this.resolveLoadFn = resolve));
   }
 
   togglePanel() {
