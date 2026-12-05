@@ -22,6 +22,11 @@ async function pressAltU(port: string): Promise<Cdp> {
   return panel;
 }
 
+const js = JSON.stringify;
+const INSPECTOR = '#panel-components inspector-view';
+const COUNTER_ID = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'counter')?.id.slice(5)`;
+const UPDATES = `document.querySelector('${INSPECTOR} .recent-updates')`;
+
 test.describe('Update highlighting in real DevTools', () => {
   let context: BrowserContext;
   let port: string;
@@ -61,6 +66,32 @@ test.describe('Update highlighting in real DevTools', () => {
       await app.waitForTimeout(100);
       return flashNames(app);
     }, { timeout: 10000 }).toEqual([]);
+  });
+
+  test('Recent updates names the binding that wrote, and the count badge names the last update', async () => {
+    const app: Page = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+    await expect.poll(() => panel.eval<string>(COUNTER_ID), { timeout: 10000 }).toBeTruthy();
+    const id = await panel.eval<string>(COUNTER_ID);
+    await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+    const header = `document.querySelector('${INSPECTOR} [data-section="updates"]')`;
+    await expect.poll(() => panel.eval<string>(`${header}?.getAttribute('aria-expanded')`), { timeout: 10000 }).toBe('false');
+    await panel.eval(`(${header}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent ?? ''`)).toContain('Turn on Flash components on update to record why this component updates.');
+    await panel.eval(`(${UPDATES}.querySelector('.text-btn').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent ?? ''`)).toContain('No updates yet.');
+
+    await expect.poll(async () => {
+      await clickIncrement(app);
+      return panel.eval<string[]>(`[...document.querySelectorAll('${INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1).join(' '))`);
+    }, { timeout: 10000 }).toContain('text ← value');
+    const time = await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update time').textContent`);
+    expect(time).toMatch(/^\d\d:\d\d:\d\d\.\d{3}$/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: text ← value$/);
+    panel.close();
   });
 
   test('flashing continues with the Console panel shown and after a reload, and Alt+U turns it off', async () => {

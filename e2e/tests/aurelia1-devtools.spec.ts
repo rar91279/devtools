@@ -187,6 +187,17 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Recent updates points Aurelia 1 to the Timeline', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    await selectRow(panel, 'counter');
+    await expand(panel, PANEL_INSPECTOR, 'Recent updates');
+    await expect.poll(() => sectionText(panel, PANEL_INSPECTOR, 'Recent updates')).toContain('Recent updates needs Aurelia 2. Property changes show in the Timeline.');
+    await panel.eval(`(${sectionHeader(PANEL_INSPECTOR, 'Recent updates')}.closest('section').querySelector('.text-btn').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.activeTab`)).toBe('timeline');
+    panel.close();
+  });
+
   test('panel inspector lists the custom attribute on the selected element', async () => {
     await openV1(context);
     const panel = await openPanel(port);
