@@ -1111,6 +1111,14 @@ inspector-view {
   font-weight: 600;
 }
 
+button.container-owner {
+  color: var(--accent-text);
+}
+
+button.container-owner:hover {
+  text-decoration: underline;
+}
+
 .container-id {
   color: var(--text-muted);
 }
@@ -1162,7 +1170,14 @@ inspector-view {
 }
 
 .route-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--accent-text);
+}
+
+.route-show {
+  font-family: var(--font-ui);
 }
 
 .route-params {

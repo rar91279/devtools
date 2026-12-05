@@ -37,6 +37,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in Sources' }),
     openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
     openLifecycleHook: mock().mockResolvedValue(true),
+    openPanel: mock().mockResolvedValue(true),
+    revealSlot: mock().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -1589,5 +1591,121 @@ describe('InspectorView plugin sections', () => {
     view.notifyPluginsChanged();
     await flush();
     expect(view.pluginSections.map((p: any) => p.id)).toEqual(['cart']);
+  });
+});
+
+describe('InspectorView links to other tabs (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const di = {
+    version: 2,
+    dependencies: [],
+    availableServices: [],
+    containerHierarchy: {
+      current: { id: 3, depth: 3, isRoot: false, registrationCount: 2, ownerName: 'user-card' },
+      ancestors: [
+        { id: 2, depth: 2, isRoot: false, registrationCount: 1, ownerName: 'user-list', ownerId: 'aui-2' },
+        { id: 1, depth: 1, isRoot: false, registrationCount: 1, ownerName: 'detached-thing' },
+        { id: 0, depth: 0, isRoot: true, registrationCount: 9, ownerName: 'Root', ownerId: 'aui-1' },
+      ],
+    },
+  };
+  const slots = { slots: [{ name: 'default', hasContent: true, nodeCount: 1 }, { name: 'footer', hasContent: false, nodeCount: 0 }], hasDefaultSlot: true };
+
+  async function render(options: { selectComponent?: (id: string) => boolean; showInRouter?: (id: string) => void; overrides?: Record<string, any> } = {}) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ dependencies: true, route: true, slots: true }));
+    const announcer = new Announcer();
+    const host = stubDebugHost({
+      getEnhancedDISnapshot: mock().mockResolvedValue(di),
+      getRouteInfo: mock().mockResolvedValue({ currentRoute: 'users/2', params: [] }),
+      getSlotInfo: mock().mockResolvedValue(slots),
+      openPanel: mock().mockResolvedValue(true),
+      revealSlot: mock().mockResolvedValue(true),
+      ...options.overrides,
+    });
+    const App = class {
+      component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+      selectComponent = options.selectComponent ?? null;
+      showInRouter = options.showInRouter ?? null;
+    };
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="2" select-component.bind="selectComponent" show-in-router.bind="showInRouter"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+    );
+    await fixture.startPromise;
+    document.body.appendChild(fixture.appHost);
+    await settle();
+    const button = (label: string) => fixture.appHost.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    return Object.assign(fixture, { announcer, host, button });
+  }
+
+  it('links known container owners and keeps unknown owners and the current container as text', async () => {
+    const selectComponent = mock((_id: string) => true);
+    const { appHost, button, tearDown } = await render({ selectComponent });
+    expect([button('Select user-list in Components')!.title, button('Select Root in Components')!.textContent!.trim()]).toEqual(['Select user-list in Components', 'Root']);
+    expect(button('Select detached-thing in Components')).toBeNull();
+    expect(button('Select user-card in Components')).toBeNull();
+    expect([...appHost.querySelectorAll('.container-tree .container-owner')].map((el) => el.textContent!.trim())).toEqual(['Root', 'detached-thing', 'user-list', 'user-card']);
+    button('Select user-list in Components')!.click();
+    expect(selectComponent.mock.calls).toEqual([['aui-2']]);
+    await tearDown();
+  });
+
+  it('announces an owner that is gone', async () => {
+    const { announcer, button, tearDown } = await render({ selectComponent: () => false });
+    button('Select user-list in Components')!.click();
+    expect(announcer.message).toBe('This component is no longer on the page. Select it again.');
+    await tearDown();
+  });
+
+  it('opens the Aurelia panel with the owner in the Elements pane', async () => {
+    const { host, announcer, button, tearDown } = await render({ overrides: { openPanel: mock().mockResolvedValue(false) } });
+    button('Select user-list in Components')!.click();
+    await settle();
+    expect(host.openPanel.mock.calls).toEqual([['aui-2']]);
+    expect(announcer.message).toBe('Switch to the Aurelia tab to see the component');
+    await tearDown();
+  });
+
+  it('shows the route in the Router only in the panel', async () => {
+    const showInRouter = mock();
+    const panel = await render({ showInRouter });
+    const show = panel.button('Show users/2 in Router')!;
+    expect(show.textContent!.trim()).toBe('Show in Router');
+    show.click();
+    expect(showInRouter.mock.calls).toEqual([['aui-4']]);
+    await panel.tearDown();
+    const pane = await render();
+    expect(pane.button('Show users/2 in Router')).toBeNull();
+    await pane.tearDown();
+  });
+
+  it('reveals filled slots in Elements and announces the outcome', async () => {
+    const { host, announcer, button, appHost, tearDown } = await render();
+    expect(appHost.querySelectorAll('.slot-row button')).toHaveLength(1);
+    const reveal = button('Reveal default slot content in Elements')!;
+    expect(reveal.title).toBe('Reveal in Elements');
+    reveal.click();
+    await settle();
+    expect(host.revealSlot.mock.calls).toEqual([['aui-4', 0]]);
+    expect(announcer.message).toBe('Revealed the default slot content in Elements');
+    host.revealSlot.mockResolvedValue({ error: 'empty' });
+    reveal.click();
+    await settle();
+    expect(announcer.message).toBe('This slot has no content on the page anymore.');
+    host.revealSlot.mockResolvedValue({ error: 'boom' });
+    reveal.click();
+    await settle();
+    expect(announcer.message).toBe('Could not reveal the slot content in Elements: boom');
+    await tearDown();
   });
 });

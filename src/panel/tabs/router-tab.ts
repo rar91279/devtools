@@ -35,6 +35,7 @@ export interface RouterShell {
   aureliaVersion: number | null;
   onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void;
   selectComponent(componentId: string): void;
+  routerTab?: RouterTab | null;
 }
 
 export interface HistoryItem {
@@ -82,6 +83,16 @@ function findNode(node: RouteNodeInfo | null | undefined, id: string | null): Ro
   if (node.id === id) return node;
   for (const child of node.children) {
     const found = findNode(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findByComponent(node: RouteNodeInfo | null | undefined, componentId: string): RouteNodeInfo | null {
+  if (!node) return null;
+  if (node.componentId === componentId) return node;
+  for (const child of node.children) {
+    const found = findByComponent(child, componentId);
     if (found) return found;
   }
   return null;
@@ -175,6 +186,7 @@ export class RouterTab {
 
   activate(shell: RouterShell): void {
     this.shell = shell;
+    shell.routerTab = this;
   }
 
   attaching(): void {
@@ -187,6 +199,7 @@ export class RouterTab {
   detaching(): void {
     this.stopEvents?.();
     this.stopEvents = null;
+    if (this.shell?.routerTab === this) this.shell.routerTab = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onShortcut);
     for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.searchTimer]) if (timer) clearTimeout(timer);
@@ -553,6 +566,24 @@ export class RouterTab {
   selectCurrentRoute(): void {
     this.manualSelection = false;
     this.reconcile();
+  }
+
+  /** Cross-tab entry point: selects and focuses the route node of a component, else the current route. */
+  async showComponentRoute(componentId: string): Promise<void> {
+    this.subTab = 'routes';
+    if (this.searchText || this.filter) this.clearSearch();
+    await this.refresh();
+    const node = findByComponent(this.snapshot?.tree, componentId);
+    if (node) this.select(node.id);
+    else {
+      this.selectCurrentRoute();
+      this.announcer.announce('This component has no route of its own. Showing the current route.');
+    }
+    const id = this.selectedId;
+    if (!id) return;
+    this.treeView?.reveal(id);
+    queueTask(() => this.treeView?.scrollToRow(id));
+    this.treeView?.focusLater(id);
   }
 
   selectInComponents(): void {

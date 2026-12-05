@@ -440,17 +440,18 @@ export class ComponentsTab {
     void this.debugHost.revealInElements(id);
   }
 
-  /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. */
-  selectComponent(id: string): void {
+  /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. False when the component is not in the tree. */
+  selectComponent(id: string): boolean {
     if (!this.snapshot) {
       this.pendingSelection = id;
-      return;
+      return true;
     }
-    if (!this.parents.has(id)) return;
+    if (!this.parents.has(id)) return false;
     this.filter = this.searchText = '';
     this.treeView?.reveal(id);
     this.selectTreeNode(id);
     this.treeView?.focusLater(id);
+    return true;
   }
 
   selectParent(): void {

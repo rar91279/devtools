@@ -24,6 +24,7 @@ import {
   IControllerInfo,
   LifecycleHooksSnapshot,
   RouteSnapshot,
+  SlotInfo,
   SlotSnapshot,
   DefinitionInfo,
   TemplateBinding,
@@ -279,6 +280,10 @@ export class InspectorView {
   @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
   @bindable showRegistration: ((componentId: string, componentName: string, key: string) => void) | null = null;
   @bindable consoleSlot: number | null = null;
+  /** Panel only: selects a component in the Components tab; false when it is gone */
+  @bindable selectComponent: ((componentId: string) => boolean) | null = null;
+  /** Panel only: shows the component's route in the Router tab */
+  @bindable showInRouter: ((componentId: string) => void) | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   expandedPlugins: Record<string, boolean> = restorePluginSections();
@@ -861,6 +866,35 @@ export class InspectorView {
   get containerAncestorsReversed(): ContainerInfo[] {
     const ancestors = this.enhancedDI?.containerHierarchy?.ancestors ?? [];
     return [...ancestors].reverse();
+  }
+
+  async selectOwner(owner: ContainerInfo): Promise<void> {
+    const id = owner.ownerId;
+    if (!id) return;
+    if (this.selectComponent) {
+      if (!this.selectComponent(id)) this.announcer.announce(NAV_ERRORS.reveal);
+      return;
+    }
+    if (!(await this.debugHost.openPanel(id))) this.announcer.announce('Switch to the Aurelia tab to see the component');
+  }
+
+  get canShowInRouter(): boolean {
+    return !!this.showInRouter && !!this.componentKey && !this.readonly;
+  }
+
+  showRouteInRouter(): void {
+    const id = this.componentKey;
+    if (id && this.canShowInRouter) this.showInRouter!(id);
+  }
+
+  async revealSlot(slot: SlotInfo, index: number): Promise<void> {
+    const id = this.componentKey;
+    if (!id) return;
+    const name = slot.name || 'default';
+    const result = await this.debugHost.revealSlot(id, index);
+    if (result === true) this.announcer.announce(`Revealed the ${name} slot content in Elements`);
+    else if (isHookCallError(result)) this.announcer.announce(result.error === 'empty' ? 'This slot has no content on the page anymore.' : `Could not reveal the slot content in Elements: ${result.error}`);
+    else this.announcer.announce(NAV_ERRORS.reveal);
   }
 
   get currentContainerLabel(): string {

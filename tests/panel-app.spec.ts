@@ -264,6 +264,14 @@ describe('PanelApp', () => {
     expect(app.pendingComponentId).toBe('aui-2');
   });
 
+  it('shows a component route in the Router tab', () => {
+    const tab = { showComponentRoute: mock() };
+    app.routerTab = tab;
+    app.showRoute('aui-7');
+    expect(app.activeTab).toBe('router');
+    expect(tab.showComponentRoute.mock.calls).toEqual([['aui-7']]);
+  });
+
   it('ignores open-panel messages for another tab or without a component', () => {
     app.attaching();
     app.activeTab = 'router';
@@ -595,7 +603,7 @@ describe('PanelApp (rendered)', () => {
     expect(document.activeElement?.id).toBe('tree-aui-3');
     expect(host.selectComponentByKey.mock.calls).toEqual([['aui-3']]);
 
-    vm.selectComponent('aui-404');
+    expect(vm.selectComponent('aui-404')).toBe(false);
     expect(host.selectComponentByKey).toHaveBeenCalledTimes(1);
     expect(row.getAttribute('aria-selected')).toBe('true');
     await tearDown();

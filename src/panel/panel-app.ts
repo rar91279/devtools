@@ -53,6 +53,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   componentsTab: ComponentsTab | null = null;
   pendingComponentId: string | null = null;
   servicesTab: ServicesTab | null = null;
+  routerTab: RouterTab | null = null;
   messagingTab: MessagingTab | null = null;
   pluginsTab: PluginsTab | null = null;
   pendingContainer: PendingContainer | null = null;
@@ -229,12 +230,19 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.selectComponent(componentId);
   }
 
-  /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row. */
-  selectComponent(componentId: string): void {
+  /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; false when the component is gone. */
+  readonly selectComponent = (componentId: string): boolean => {
     this.activeTab = 'components';
-    if (this.componentsTab) this.componentsTab.selectComponent(componentId);
-    else this.pendingComponentId = componentId;
-  }
+    if (this.componentsTab) return this.componentsTab.selectComponent(componentId);
+    this.pendingComponentId = componentId;
+    return true;
+  };
+
+  /** Cross-tab entry point from the inspector: shows the Router tab with the component's route selected. */
+  readonly showRoute = (componentId: string): void => {
+    this.activeTab = 'router';
+    void this.routerTab?.showComponentRoute(componentId);
+  };
 
   override applySetting(key: SettingKey, value: SettingValue): void {
     if (key !== 'bufferSize') {

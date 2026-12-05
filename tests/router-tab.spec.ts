@@ -719,6 +719,41 @@ describe('RouterTab route search', () => {
   });
 });
 
+describe('RouterTab showComponentRoute', () => {
+  afterEach(() => {
+    mock.restore();
+    localStorage.clear();
+  });
+
+  it('selects and focuses the route of the component in the Routes view, clearing the search', async () => {
+    const { search, selected, item, shell, host, stop } = await renderDetail();
+    await typeInto(search(), 'about');
+    item('about').click();
+    (shell as any).routerTab.subTab = 'history';
+    await settle();
+    await (shell as any).routerTab.showComponentRoute('aui-17');
+    await settle();
+    await settle();
+    expect((shell as any).routerTab.subTab).toBe('routes');
+    expect(search().value).toBe('');
+    expect(selected()).toBe('users/:id');
+    expect(document.activeElement?.querySelector('.node-name')?.textContent).toBe('users/:id');
+    expect(host.getRouterSnapshot.mock.calls.length).toBeGreaterThan(1);
+    await stop(true);
+  });
+
+  it('falls back to the current route and says so', async () => {
+    const { selected, item, shell, announcer, stop } = await renderDetail();
+    item('about').click();
+    await settle();
+    await (shell as any).routerTab.showComponentRoute('aui-99');
+    await settle();
+    expect(selected()).toBe('users/:id');
+    expect(announcer.message).toBe('This component has no route of its own. Showing the current route.');
+    await stop(true);
+  });
+});
+
 describe('RouterTab full path and badges', () => {
   afterEach(() => {
     mock.restore();
