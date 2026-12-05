@@ -286,3 +286,10 @@ Visual contrast of muted rows in light and dark themes and the real Sources-pane
 #### Scenario: Manual pass
 - **WHEN** the change is ready to archive
 - **THEN** the tester confirms in real Chrome that muted rows and the `0⚠` and `⚠` warnings are readable in both themes and that Open in Sources on an arrow subscriber lands on the arrow function
+
+### Requirement: Plain Messaging empty states
+The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator."; "No channels yet. They appear when the app subscribes to a message."; "No message types yet. They appear when the app subscribes with a message class."; "No signals yet. They appear after the first binding that uses & signal.".
+
+#### Scenario: Empty app [unit]
+- **WHEN** an app has no event aggregator and no signaler
+- **THEN** the first and last texts are shown

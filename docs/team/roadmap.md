@@ -423,6 +423,8 @@ Design: one change for copy and consistency. Glossary in `design-constraints.md`
 
 Acceptance, UI copy: see `openspec/changes/plain-words/specs/*` (every new string is quoted there). E2E: v1 tab notes and "Open Timeline"; Ctrl+L clears Messaging; existing specs with renamed strings green.
 
+Done (2026-12-05). Built as planned with one change: only the Profiler is marked "needs Aurelia 2" on Aurelia 1. Messaging already works on Aurelia 1 (Messages, Subscribers, Publish), so it keeps no note and no v1 notice. Below 720px the tab list now scrolls and the note moves to the tooltip.
+
 ### ASK USER
 
 Answered by the user on 2026-12-05: use the default for every question below.

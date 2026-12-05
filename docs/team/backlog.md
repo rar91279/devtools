@@ -533,6 +533,10 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
 12. **Version label** [6]. The panel header shows "Aurelia" before the version is known;
     show the version or nothing, as the pane does. S.
 13. **Remove the Store's Ctrl+K alias** (after one release of round 7 `plain-words`). S.
+14. **Plain words for the remaining "Not supported in this version" notices** (left over from
+    round 7 `plain-words`): the Router tab for `@aurelia/router-direct` and the Messaging tab
+    when an older hook answers `unsupported`. Say what is missing and offer a next step,
+    as the Profiler's Aurelia 1 notice does. S.
 
 Checked and not planned (need `chrome.debugger` or a new permission): Network links for
 lazy route chunks, Console filtering, an Elements context menu entry.

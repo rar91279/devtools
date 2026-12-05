@@ -242,3 +242,10 @@ While the panel is hidden the tab SHALL run no timers and SHALL NOT request snap
 #### Scenario: Show after hide
 - **WHEN** the panel is hidden, actions are dispatched, and the panel is shown again
 - **THEN** exactly one snapshot request is made and the new actions appear
+
+### Requirement: Plain branch label
+Actions on an earlier branch SHALL be labelled "Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path.".
+
+#### Scenario: Branch after time travel [unit]
+- **WHEN** the user jumps back and dispatches a new action
+- **THEN** the older later actions carry that label
