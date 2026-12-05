@@ -236,11 +236,17 @@ describe('readMessagingListeners', () => {
     expect(readMessagingListeners(records, deps(), 0, 'signal', 'orphan')).toEqual({ opaque: false, rows: [{ label: "x & signal:'orphan'", kind: 'text' }] });
   });
 
-  it('returns gone for an unknown name', () => {
+  it('returns no listeners for a name nobody subscribes to, such as a publish-only channel', () => {
     const { records } = fixture();
-    expect(readMessagingListeners(records, deps(), 0, 'channel', 'nope')).toEqual({ error: 'gone' });
-    expect(readMessagingListeners(records, deps(), 0, 'type', 'Nope')).toEqual({ error: 'gone' });
-    expect(readMessagingListeners(records, deps(), 0, 'signal', 'nope')).toEqual({ error: 'gone' });
+    const none = { opaque: false, rows: [] };
+    expect(readMessagingListeners(records, deps(), 0, 'channel', 'nope')).toEqual(none);
+    expect(readMessagingListeners(records, deps(), 0, 'type', 'Nope')).toEqual(none);
+    expect(readMessagingListeners(records, deps(), 0, 'signal', 'nope')).toEqual(none);
+  });
+
+  it('returns gone for an app that no longer exists', () => {
+    const { records } = fixture();
+    expect(readMessagingListeners(records, deps(), 9, 'channel', 'nope')).toEqual({ error: 'gone' });
   });
 
   it('names Aurelia 1 type handlers and signal bindings', () => {

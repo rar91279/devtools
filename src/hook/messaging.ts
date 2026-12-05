@@ -105,15 +105,16 @@ export function messagingList(records: AppRecord[], deps: MessagingDeps, appInde
     if ('error' in record) return record;
     if (group === 'signal') {
       const set = signalerOf(record, deps)?.signals?.[name];
-      return set ? { root: [...set], opaque: false } : { error: 'gone' };
+      return { root: set ? [...set] : [], opaque: false };
     }
     const ea = eventAggregatorOf(record, deps);
     if (group === 'type') {
       const handlers = ((ea?.messageHandlers ?? []) as Obj[]).filter((handler) => typeName(handlerType(handler)) === name);
-      return handlers.length ? { root: handlers.map(handlerCallback), opaque: false } : { error: 'gone' };
+      return { root: handlers.map(handlerCallback), opaque: false };
     }
+    // A publish-only channel has no lookup entry: that is no listeners, not an error
     const list = ea?.eventLookup?.[name];
-    if (!Array.isArray(list)) return { error: 'gone' };
+    if (!Array.isArray(list)) return { root: [], opaque: false };
     return isOpaque(name) ? { root: [], opaque: true } : { root: [...list], opaque: false };
   } catch (error) {
     return errorOf(error);
