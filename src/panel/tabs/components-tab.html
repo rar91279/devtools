@@ -2,6 +2,16 @@
   <split-pane storage-key="components" label="Resize component tree" keydown.trigger="onKeydown($event)">
     <div au-slot="start" class="tree-pane">
       <div class="pane-toolbar">
+        <button if.bind="showClearCounts"
+                type="button"
+                class="tool-btn clear-counts"
+                aria-label="Clear counts"
+                title.bind="clearCountsTitle"
+                aria-disabled.bind="clearCountsDisabled"
+                click.trigger="clearCounts()">
+          <span class="clear-counts-long">Clear counts</span>
+          <span class="clear-counts-short" aria-hidden="true">×0</span>
+        </button>
         <input type="search"
                class="search-input filter-input tree-search"
                placeholder="Find component"
@@ -20,25 +30,7 @@
           </button>
         </template>
         <span else class="tree-count" title="Number of components in the tree">${componentTreeCount}</span>
-        <button if.bind="showClearCounts"
-                type="button"
-                class="tool-btn clear-counts"
-                aria-label="Clear counts"
-                title.bind="clearCountsTitle"
-                aria-disabled.bind="clearCountsDisabled"
-                click.trigger="clearCounts()">
-          <span class="clear-counts-long">Clear counts</span>
-          <span class="clear-counts-short" aria-hidden="true">×0</span>
-        </button>
-        <button type="button"
-                class="icon-btn"
-                title="Reload the component tree from the page"
-                aria-label="Refresh component tree"
-                click.trigger="loadComponentTree()">
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v2.5h-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
-        </button>
+        <refresh-button things="components" refresh.bind="() => loadComponentTree()"></refresh-button>
       </div>
       <div if.bind="error" class="notice notice-error" role="alert">
         <p class="notice-title">Couldn't read the component tree.</p>

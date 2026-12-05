@@ -146,6 +146,22 @@ placeholder-tab {
   border-bottom: 1px solid var(--divider);
 }
 
+.pane-toolbar.toolbar-wrap {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 26px;
+  padding-block: 2px;
+  row-gap: 2px;
+}
+
+.toolbar-wrap > .filter-field {
+  flex: 1 1 160px;
+}
+
+refresh-button {
+  display: contents;
+}
+
 .tree-pane {
   container: tree-pane / inline-size;
 }

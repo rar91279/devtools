@@ -47,3 +47,10 @@ export async function defineElement<T extends new (...args: any[]) => any>(name:
   const { resolve } = await import('node:path');
   return CustomElement.define({ name, template: readFileSync(resolve(__dirname, '..', templatePath), 'utf8') }, type);
 }
+
+export const controlNames = (root: ParentNode, selector: string): string[] =>
+  [...root.querySelectorAll(selector)].flatMap((toolbar) =>
+    [...toolbar.querySelectorAll<HTMLElement>('button, input, select')].map(
+      (control) => control.getAttribute('aria-label') ?? (control.tagName === 'SELECT' ? 'select' : control.textContent!.replace(/\s+/g, ' ').trim())
+    )
+  );

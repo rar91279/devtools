@@ -13,9 +13,10 @@ import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { ServiceContainerInfo, ServiceRegistration } from '@/shared/types';
-import { defineElement } from './helpers';
+import { controlNames, defineElement } from './helpers';
 
 const count = (app: number, framework = 0, resource = 0) => ({ app, framework, resource });
 const CONTAINERS: ServiceContainerInfo[] = [
@@ -403,6 +404,7 @@ const elements = await Promise.all([
   defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
   defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
 ]);
 
 async function settle() {
@@ -453,6 +455,15 @@ describe('ServicesTab rendering', () => {
       ['Resources', 'false', -1],
     ]);
     expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
+    await tearDown();
+  });
+
+  it('orders the toolbar as filter, regex, category chips, Refresh in one row', async () => {
+    const { root, tearDown } = await render();
+    expect(root.querySelectorAll('.services-start > .pane-toolbar')).toHaveLength(1);
+    expect(controlNames(root, '.services-start > .pane-toolbar')).toEqual([
+      'Filter services', 'Use regular expression', 'App', 'Framework', 'Resources', 'Refresh services',
+    ]);
     await tearDown();
   });
 

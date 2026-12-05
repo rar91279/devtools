@@ -15,7 +15,7 @@ import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
 import type { TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
-import { defineElement } from './helpers';
+import { controlNames, defineElement } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 
 const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html');
@@ -125,6 +125,15 @@ describe('formatDuration', () => {
 });
 
 describe('timeline-tab controls', () => {
+  it('orders the toolbar as primary actions, Clear, filter, layer chips', async () => {
+    const { appHost, tearDown } = await render();
+    expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
+      'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression',
+      'Events', 'Event bus', 'Lifecycle', 'Navigation', 'Errors',
+    ]);
+    await tearDown();
+  });
+
   it('shows the controls, the empty text and a 0/500 count on first open', async () => {
     const { appHost, tearDown } = await render();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');

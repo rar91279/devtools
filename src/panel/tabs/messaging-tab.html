@@ -13,6 +13,17 @@
 
         <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view" hidden.bind="!messagesShown">
           <div class="pane-toolbar messaging-toolbar messaging-log-toolbar">
+            <button type="button"
+                    class="icon-btn"
+                    aria-pressed="${paused}"
+                    aria-label.bind="pauseLabel"
+                    title.bind="pauseLabel"
+                    click.trigger="togglePause()"><span aria-hidden="true">${pauseIcon}</span></button>
+            <button type="button"
+                    class="icon-btn"
+                    aria-label="Clear messages"
+                    title="Clear the message log (Ctrl+L)"
+                    click.trigger="clearMessages()"><span aria-hidden="true">⊘</span></button>
             <span class="filter-field messaging-filter">
               <input type="search"
                      class="search-input filter-input"
@@ -32,17 +43,6 @@
                     aria-label.bind="chipLabel"
                     title.bind="chipTitle"
                     click.trigger="toggleFramework()"><span class="chip-long">Framework</span><span class="chip-short" aria-hidden="true">Fw</span></button>
-            <button type="button"
-                    class="icon-btn"
-                    aria-pressed="${paused}"
-                    aria-label.bind="pauseLabel"
-                    title.bind="pauseLabel"
-                    click.trigger="togglePause()"><span aria-hidden="true">${pauseIcon}</span></button>
-            <button type="button"
-                    class="icon-btn"
-                    aria-label="Clear messages"
-                    title="Clear the message log (Ctrl+L)"
-                    click.trigger="clearMessages()"><span aria-hidden="true">⊘</span></button>
             <span class="messaging-message-count">${messageCountText}</span>
           </div>
           <div class="messaging-tree">
@@ -91,15 +91,7 @@
                     aria-label.bind="chipLabel"
                     title.bind="chipTitle"
                     click.trigger="toggleFramework()"><span class="chip-long">Framework</span><span class="chip-short" aria-hidden="true">Fw</span></button>
-            <button type="button"
-                    class="icon-btn"
-                    title="Reload channels and signals from the page"
-                    aria-label="Refresh channels and signals"
-                    click.trigger="refresh()">
-              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                <path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v2.5h-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-              </svg>
-            </button>
+            <refresh-button things="channels and signals" refresh.bind="() => refresh()"></refresh-button>
           </div>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>
           <div class="messaging-tree">

@@ -50,10 +50,6 @@ store-tab {
   text-overflow: ellipsis;
 }
 
-.store-filter {
-  flex: 1 1 auto;
-}
-
 .store-spacer {
   flex: 1 1 auto;
 }
@@ -153,6 +149,10 @@ store-tab {
 
 .store-note {
   border-bottom: 1px solid var(--divider-soft);
+}
+
+@container (max-width: 479.98px) {
+  .store-toolbar > .filter-field { flex-basis: 100%; }
 }
 
 @container (max-width: 400px) {

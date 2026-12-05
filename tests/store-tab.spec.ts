@@ -10,9 +10,10 @@ import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
-import { defineElement } from './helpers';
+import { controlNames, defineElement } from './helpers';
 
 const rec = (index: number, type: string, state: unknown, extra: Partial<StoreActionRecord> = {}): StoreActionRecord => ({
   store: 'default',
@@ -709,6 +710,7 @@ const elements = await Promise.all([
   defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
   defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
 ]);
 
 async function settle() {
@@ -743,6 +745,32 @@ describe('StoreTab rendered', () => {
     expect(opts[0].getAttribute('aria-selected')).toBe('true');
     expect(root.textContent).toContain('Store: default');
     expect(root.querySelector('select')).toBeNull();
+    await stop(true);
+  });
+
+  it('orders the toolbar as picker, Dispatch, Reset, Clear, filter, Hide matching, Refresh in one row', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ stores: [{ name: 'default', source: 'state' }, { name: 'cart', source: 'state' }] }));
+    const { root, stop } = await render(host);
+    expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .pane-toolbar')).toHaveLength(1);
+    expect(controlNames(root, '.store-pane > .toolbar-wrap')).toEqual([
+      'select', 'Dispatch an action', 'Reset', 'Clear action log', 'Filter actions', 'Use regular expression', 'Hide matching', 'Refresh store state',
+    ]);
+    await stop(true);
+  });
+
+  it('Refresh store state pulls the snapshot once and announces the action count', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [...snapshot().actions, rec(3, 'increment', { count: 3, todos: [] })], currentIndex: 3 }));
+    const announce = spyOn(Announcer.prototype, 'announce');
+    const { root, stop } = await render(host);
+    host.getStoreSnapshot.mockClear();
+    announce.mockClear();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Refresh store state"]')!.click();
+    await settle();
+    expect(host.getStoreSnapshot).toHaveBeenCalledTimes(1);
+    expect(announce.mock.calls).toEqual([['3 actions']]);
+    announce.mockRestore();
     await stop(true);
   });
 

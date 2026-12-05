@@ -13,10 +13,11 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { TabBar } from '@/sidebar/components/tab-bar';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { InspectorView } from '@/sidebar/components/inspector-view';
-import { defineElement, stubDebugHost } from './helpers';
+import { controlNames, defineElement, stubDebugHost } from './helpers';
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
 
@@ -356,6 +357,7 @@ const elements = await Promise.all([
   defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
   defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
 ]);
 
 async function settle() {
@@ -387,6 +389,34 @@ describe('RouterTab rendered', () => {
   afterEach(() => {
     mock.restore();
   });
+  it('ends the view row with Refresh routes, after Clear history on History', async () => {
+    const { root, shell, stop } = await render();
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0', 'Routes', 'Refresh routes']);
+    shell.push(nav('end', 1, 0));
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    await settle();
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 1', 'History 1', 'Clear history', 'Refresh routes']);
+    await stop(true);
+  });
+
+  it('Refresh routes pulls the snapshot once, announces and keeps History', async () => {
+    const announce = spyOn(Announcer.prototype, 'announce');
+    const { root, host, shell, stop } = await render();
+    shell.push(nav('end', 1, 0));
+    await settle();
+    host.getRouterSnapshot.mockClear();
+    announce.mockClear();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Refresh routes"]')!.click();
+    await settle();
+    expect(host.getRouterSnapshot).toHaveBeenCalledTimes(1);
+    expect(announce.mock.calls).toEqual([['Routes reloaded']]);
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    await settle();
+    expect(root.querySelectorAll('.router-history-row')).toHaveLength(1);
+    announce.mockRestore();
+    await stop(true);
+  });
+
 
   it('renders the tree with roles, one tab stop and aria-current on the deepest active route only', async () => {
     const { root, stop } = await render();

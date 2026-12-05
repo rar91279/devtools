@@ -538,6 +538,11 @@ export class RouterTab {
     this.reconcile();
   }
 
+  async refreshRoutes(): Promise<void> {
+    await this.refresh();
+    if (!this.error) this.announcer.announce('Routes reloaded');
+  }
+
   private scheduleRefresh(): void {
     if (this.refreshTimer) return;
     this.refreshTimer = setTimeout(() => {

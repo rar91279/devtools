@@ -29,7 +29,7 @@
       <div au-slot="end" class="plugins-detail">
         <div class="pane-toolbar">
           <span class="plugins-title">${selected.label}</span>
-          <button type="button" class="text-btn" title="Ask the plugin for fresh data" click.trigger="refresh()">Refresh</button>
+          <refresh-button things="plugin data" refresh.bind="refresh"></refresh-button>
         </div>
         <plugin-content if.bind="selected" result.bind="selected" run-action.bind="runAction" refresh.bind="refresh"></plugin-content>
       </div>

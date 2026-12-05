@@ -7,7 +7,7 @@ import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, NOTHING_RECORDED, STATUS_POLL_MS }
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { ProfileFrame, ProfileSnapshot, ProfileSpan, ProfilingStatus } from '@/shared/types';
-import { defineElement } from './helpers';
+import { controlNames, defineElement } from './helpers';
 
 const TabElement = await defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html');
 
@@ -87,6 +87,12 @@ afterEach(() => {
 });
 
 describe('profiler-tab states', () => {
+  it('orders the toolbar as Record, Clear, views', async () => {
+    const { appHost, tearDown } = await render();
+    expect(controlNames(appHost, '.profiler-toolbar')).toEqual(['Record', '⊘ Clear', 'Flame graph', 'Ranked']);
+    await tearDown();
+  });
+
   it('shows the toolbar and the first empty text', async () => {
     const f = await render();
     expect(text(f.appHost)).toContain(EMPTY_TEXT);

@@ -11,11 +11,12 @@ import { IHighlightService } from '@/sidebar/highlight-service';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { TabBar } from '@/sidebar/components/tab-bar';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
-import { defineElement } from './helpers';
+import { controlNames, defineElement } from './helpers';
 
 const app = (extra: Partial<MessagingApp> = {}, appIndex = 0): MessagingApp => ({
   appIndex,
@@ -87,6 +88,7 @@ const elements = await Promise.all([
   defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
   defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
   defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
 ]);
 
@@ -137,6 +139,17 @@ const press = (target: EventTarget, init: KeyboardEventInit) => {
 describe('MessagingTab rendered: tree and states', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => mock.restore());
+
+  it('orders both toolbars as Pause, Clear, filter, chip and filter, chip, Refresh', async () => {
+    const { root, stop } = await render();
+    expect(controlNames(root, '.messaging-log-toolbar')).toEqual([
+      'Pause recording', 'Clear messages', 'Filter messages', 'Use regular expression', 'Show framework channels',
+    ]);
+    expect(controlNames(root, '#panel-subscribers > .pane-toolbar')).toEqual([
+      'Filter channels and signals', 'Use regular expression', 'Show framework channels', 'Refresh channels and signals',
+    ]);
+    await stop(true);
+  });
 
   it('shows the four groups with Framework channels collapsed and the Channels title', async () => {
     const { root, row, stop } = await render();

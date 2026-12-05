@@ -50,13 +50,6 @@ services-tab {
 
 .chip-short { display: none; }
 
-.services-spacer { flex: 1 1 auto; }
-
-.services-filter {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .services-header {
   flex: 0 0 auto;
   height: var(--row);
@@ -148,6 +141,10 @@ services-tab {
 
 @media (forced-colors: active) {
   .services-row.selected { outline: 1px solid CanvasText; }
+}
+
+@container (max-width: 479.98px) {
+  .services-toolbar > .filter-field { flex-basis: 100%; }
 }
 
 @container (max-width: 399px) {

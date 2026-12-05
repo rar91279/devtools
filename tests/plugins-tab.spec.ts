@@ -8,6 +8,7 @@ import { PluginContent } from '@/sidebar/components/plugin-content';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { PluginResult } from '@/shared/types';
 import { defineElement } from './helpers';
@@ -18,6 +19,7 @@ const deps = [
   await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
   await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
   await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+  await defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
 ];
 
 const panel = (id: string, label: string, order = 0): PluginResult => ({
@@ -84,10 +86,12 @@ describe('PluginsTab', () => {
     await tearDown();
   });
 
-  it('refreshes on request with the documented title', async () => {
+  it('ends the toolbar with the shared Refresh button and pulls again on click', async () => {
     const { appHost, host, tearDown } = await render();
-    const refresh = appHost.querySelector<HTMLButtonElement>('button[title="Ask the plugin for fresh data"]')!;
-    expect(text(refresh)).toBe('Refresh');
+    const buttons = [...appHost.querySelectorAll<HTMLButtonElement>('.plugins-detail > .pane-toolbar button')];
+    const refresh = buttons.at(-1)!;
+    expect(refresh.getAttribute('aria-label')).toBe('Refresh plugin data');
+    expect(refresh.getAttribute('title')).toBe('Reload plugin data from the page');
     refresh.click();
     await settle();
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);

@@ -9,6 +9,7 @@ import { ComponentsTab } from '@/panel/tabs/components-tab';
 import { StoreTab } from '@/panel/tabs/store-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { StateNotice } from '@/sidebar/components/state-notice';
+import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { InspectorView } from '@/sidebar/components/inspector-view';
 import { TreeView } from '@/sidebar/components/tree-view';
@@ -17,7 +18,7 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { SettingsPage } from '@/sidebar/components/settings-page';
 import { TimelineTab } from '@/panel/tabs/timeline-tab';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
-import { defineElement } from './helpers';
+import { controlNames, defineElement } from './helpers';
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -494,6 +495,7 @@ describe('PanelApp (rendered)', () => {
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
       defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
       defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
@@ -518,6 +520,10 @@ describe('PanelApp (rendered)', () => {
     expect(panels()).toHaveLength(8);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
+    vm.updateHighlight = true;
+    await tasksSettled();
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Search components', 'Refresh components']);
+    vm.updateHighlight = false;
 
     vm.activeTab = 'store';
     await tasksSettled();

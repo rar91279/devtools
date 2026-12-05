@@ -15,6 +15,15 @@
           </button>
           <button type="button"
                   class="text-btn"
+                  aria-label="Reload and record"
+                  aria-keyshortcuts="Control+Shift+E"
+                  title="Reload the page and record from the start (Ctrl+Shift+E)"
+                  click.trigger="reloadAndRecord()">
+            <span class="reload-icon" aria-hidden="true">↻</span>
+            <span class="btn-text">Reload and record</span>
+          </button>
+          <button type="button"
+                  class="text-btn"
                   aria-label="Clear timeline"
                   aria-keyshortcuts="Control+L"
                   title.bind="clearTitle"
@@ -22,15 +31,6 @@
                   click.trigger="clear()">
             <span class="clear-icon" aria-hidden="true">⊘</span>
             <span class="btn-text">Clear</span>
-          </button>
-          <button type="button"
-                  class="text-btn"
-                  aria-label="Reload and record"
-                  aria-keyshortcuts="Control+Shift+E"
-                  title="Reload the page and record from the start (Ctrl+Shift+E)"
-                  click.trigger="reloadAndRecord()">
-            <span class="reload-icon" aria-hidden="true">↻</span>
-            <span class="btn-text">Reload and record</span>
           </button>
           <span class="filter-field timeline-filter">
             <input type="search"
