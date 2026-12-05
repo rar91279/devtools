@@ -142,4 +142,24 @@ test.describe('Components inspector in real DevTools', () => {
     devtools.close();
     panel.close();
   });
+
+  test('Open in Sources on a lifecycle hook row lands on the hook in the original file', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('user-card').first()).toBeVisible();
+    await app.locator('.break-widget input').check();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+    await select(panel, 'broken-widget');
+    await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
+    const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open binding in Sources"]`)})`;
+    await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe('Open broken-widget.binding() in Sources');
+    await panel.eval(`(${open}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /broken-widget.ts /);
+    devtools.close();
+    panel.close();
+  });
 });

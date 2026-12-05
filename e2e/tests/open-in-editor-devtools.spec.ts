@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Open in editor in real DevTools: the panel finds the page code through getResources and the fixture's
 // source maps, then requests the Custom URL; a local server stands in for the editor.
@@ -67,6 +67,14 @@ async function selectComponent(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
   await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
+}
+
+async function openHookInEditor(panel: Cdp, component: string, hook: string) {
+  await selectComponent(panel, component);
+  await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
+  const button = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open ${hook} in editor"]`)})`;
+  await expect.poll(() => panel.eval<boolean>(`!!${button}`), { timeout: 10000 }).toBe(true);
+  await panel.eval(`(${button}.click(), true)`);
 }
 
 async function openSubscriberInEditor(panel: Cdp, channel: string) {
@@ -144,6 +152,38 @@ test.describe('Open in editor in real DevTools', () => {
       panel.close();
     });
   }
+
+  test('Alt+Shift+O opens the selected component class in the editor', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await useCustomEditor(panel);
+    await selectComponent(panel, 'user-card');
+    await panel.eval(`(document.getElementById(${js(`tree-${await panel.eval<string>(COMPONENT_ID('user-card'))}`)}).focus(), true)`);
+    await realKey(panel, 'KeyO', 'O', 1 | 8);
+    await expectOpened('src/components/user-card.ts');
+    panel.close();
+  });
+
+  test('a lifecycle hook row opens the hook in the editor', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await context.pages()[0].locator('.break-widget input').check();
+    await useCustomEditor(panel);
+    await openHookInEditor(panel, 'broken-widget', 'binding');
+    await expectOpened('src/components/broken-widget.ts');
+    expect(opened[0].searchParams.get('line')).toBe('2');
+    panel.close();
+  });
+
+  test('Aurelia 1: the attached row of message-log opens the hook through the webpack source map', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4175/', (app) => expect(app.locator('counter').first()).toBeVisible());
+    const app = context.pages()[0];
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('message-log')).toBeVisible();
+    await useCustomEditor(panel);
+    await openHookInEditor(panel, 'message-log', 'attached');
+    await expectOpened('src/components/message-log.js');
+    expect(opened[0].searchParams.get('line')).toBe('11');
+    panel.close();
+  });
 
   test('the Router detail opens the user-detail route component', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/users/1', (app) => expect(app.locator('p.user-detail')).toHaveText('User 1'));
