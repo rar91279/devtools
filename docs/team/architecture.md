@@ -419,3 +419,65 @@ export interface FrameSelectMessage { type: 'au-devtools:frame'; tabId: number; 
 | DevTools extension pages may not hand custom URL schemes (`vscode://`) to the OS | `open-in-editor` task 1.1 spike; clipboard fallback |
 | The plugin page API becomes a public contract | `api: 2` field, unknown fields ignored, documented as experimental |
 | Profiler wall time includes awaited work in `activate` | Awaited time (promise returned to settled) shown apart: dashed bar segment, "awaited" in the detail lines, Awaited column in Ranked; self time excludes it |
+
+## 13. Round 7 decisions (2026-12-05)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the six changes of roadmap "Next: round 7"; each change's `design.md` under `openspec/changes/<id>/` holds the detail. Research: `workspaces-interop.md` (platform behaviour, verified against devtools-frontend) and `ux-audit-round-7.md`. Principles §1 hold unchanged. **No new manifest permission and no new extension dependency** in any of the six; no `chrome.debugger`.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R7-1 | `workspace-first-sources` | Code navigation order: workspace file (implicit) -> source-mapped original -> bundle -> plain error. Function targets keep `inspect(fn)`. Stack sites are mapped with `SourceLocator.locate` (which now also returns the original URL: `new URL(sourceRoot + source, mapUrl).href`, non-hierarchical schemes such as `webpack://` kept as written) and opened with `openResource(originalUrl)`; on `{ isError }` the bundle position opens. `openSite` reads the callback status. Never pass `file://` to `openResource`. Site opens return `SiteOpenResult { ok, message }`; `navigate()` maps it back to `SourceNavResult`. `DefinitionInfo.hasType` lets the UI disable Open up front. | DevTools swaps in the bound workspace file for any request aimed at the page file or original (`TabbedEditorContainer.showFile`), so the extension needs no workspace API and no permission; `file://` would need the "Allow access to file URLs" toggle. |
+| R7-2 | `workspace-editor-root` | The debug host reads `/.well-known/appspecific/com.chrome.devtools.json` with `fetchText` for local origins only (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`), once per origin and page load; pure validation in `src/shared/workspace-root.ts`. Effective editor root = saved root, else detected root; the detected root is never written to `localStorage` by itself. | Removes the main Open in editor dead end with data the dev server already publishes; extension pages may fetch under the existing `host_permissions`; local-only keeps real sites untouched. |
+| R7-3 | `lifecycle-hook-navigation` | New page lookup `getLifecycleHookSource(componentKey, hook)` on `controller.viewModel` (own function, then prototype chain below `Object.prototype`; lifecycle names only). Sources via `inspect`, editor via function text. Header Open in editor icon + Alt+Shift+O (matched by `KeyO`). | Same proven paths as the component class; works on v1 and v2 with public API only. |
+| R7-4 | `settings-page` | Settings is a shell state (`settingsOpen`), not a tab: content area swapped, tab views kept alive with `show.bind`, polling tabs treat it as hidden. One shortcut table `src/shared/shortcuts.ts`, checked against `shortcuts.adoc` by a unit test. `?` by `event.key`. | Keeps every setting's live link to the shell (an `options_page` would not have it); one table stops UI and docs drifting. |
+| R7-5 | `cross-panel-links` | One V8 stack parser in `src/shared/stack.ts`, shared by the hook (`siteFromStack`) and a `<stack-trace>` element. Panel-only "Show in Services" through the shell (`showRegistration`). `OpenPanelMessage` gains `tab?`. | Links reuse existing navigation paths; nothing new runs on the page. |
+| R7-6 | `plain-words` | A UI glossary in `design-constraints.md` binds future copy; one Clear shortcut (Ctrl+L / Cmd+L) through a shared `isClearShortcut`; Aurelia 1 tab notes via a `note` on tab entries. | Consistency is cheapest when written down once and checked in review. |
+
+### 13.1 Contract additions (`src/shared/types.ts`)
+
+```ts
+// --- workspace-first-sources
+export interface SiteOpenResult { ok: boolean; message: string }
+// DefinitionInfo gains: hasType: boolean
+
+// --- cross-panel-links   (StackFrame lives in src/shared/stack.ts)
+export interface StackFrame { fn: string | null; site: SourceSite | null; raw: string }
+// OpenPanelMessage gains: tab?: string
+```
+
+`workspace-editor-root`, `lifecycle-hook-navigation` (beyond the local `EditorTarget` member `{ kind: 'lifecycle'; id; hook; componentName }`), `settings-page` and `plain-words` add no contract types.
+
+### 13.2 Hook methods (additions to §4.1)
+
+| Feature | Methods |
+|---|---|
+| workspace-first-sources | none; `getDefinition` adds `hasType` |
+| workspace-editor-root | none (fallback `fetchWorkspaceJson()` only if the spike shows the extension fetch is blocked) |
+| lifecycle-hook-navigation | `getLifecycleHookSource(componentKey, hook): Function \| HookCallError` |
+| cross-panel-links | none; `siteFromStack` reuses `src/shared/stack.ts` |
+
+### 13.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Open a stack site in Sources | first ≤ 1.5 s (map load), cached ≤ 100 ms + one `openResource` round trip (two on fallback) |
+| Workspace root detection | one eval + at most one fetch per origin per page load, not awaited by selection or tree loads |
+| Stack trace rendering | parse once per selected row, ≤ 50 frames rendered |
+| Settings page | no page evals; hidden tabs pause polling |
+
+### 13.4 Drift checklist additions (§10)
+
+- [ ] No `file:` URL reaches `chrome.devtools.panels.openResource`.
+- [ ] Every `openResource` call reads its callback status.
+- [ ] `com.chrome.devtools.json` is fetched only for local origins, and its root is used only as the editor root.
+- [ ] New UI copy follows the glossary in `design-constraints.md`.
+- [ ] New shortcuts are added to `src/shared/shortcuts.ts` (the test fails otherwise once the docs list them).
+
+### 13.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| The original URL the extension builds differs from DevTools' `UISourceCode` URL | Unit tests for Vite, webpack and `/@fs/`; `E_NOTFOUND` falls back to the bundle with an honest message (`workspace-first-sources` spike 1.1) |
+| The seeded `devtools.file_system_paths` preference changes format | Own e2e spec that fails loudly; product code uses public APIs only |
+| The extension fetch of `com.chrome.devtools.json` is blocked | `workspace-editor-root` spike 1.1; hook-side fetch fallback |
+| The extension cannot tell whether the workspace folder is connected | The Settings hint is shown whenever a root is detected; the user connects once in Sources > Workspace |

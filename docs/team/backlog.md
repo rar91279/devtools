@@ -480,3 +480,54 @@ Requested by the user on 2026-12-04 for the round after round 6.
    Performance track (which call into the inspected page) would need new
    messaging, and it would take the user out of DevTools. The in-surface page
    needs no new permissions, no manifest change and no new dependencies.
+
+Planned 2026-12-05 in roadmap "Next: round 7": #1 is item 3 `lifecycle-hook-navigation`
+(built on item 1 `workspace-first-sources`, which makes every Open in Sources prefer the
+workspace file, then the source-mapped file, then the bundle); #2 is item 4 `settings-page`,
+which also gains a Keyboard shortcuts section and the `?` key. The other round 7 items are
+`workspace-first-sources`, `workspace-editor-root`, `cross-panel-links` and `plain-words`.
+
+## round-8 candidates
+
+Left out of round 7 on 2026-12-05 (sources: `ux-audit-round-7.md` finding numbers in
+brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
+
+1. **Open DevTools source links in the editor** (`chrome.devtools.panels.setOpenResourceHandler`).
+   Opt-in in DevTools Settings > Extensions > Link handling; Console stack traces and
+   Network initiators then open in the configured editor. No permission. S, after round 7
+   items 1 and 2. Check first whether the handler receives a column.
+2. **Pick one of several matching files** [3]. "Several files are named user-card. Pick
+   one:" with one button per file instead of a list in the message. Needs a small shared
+   chooser that works in every tab. S-M.
+3. **Element gone: Select parent** [3]. Reveal and Scroll failures offer "Select parent",
+   as the Components tab does. S.
+4. **More cross-panel links** [4]: container owners to Components ("Select owner"), the
+   inspector's Route to the Router ("Show in Router"), Slots to Elements ("Reveal in
+   Elements"), the Timeline DOM event target to Elements (needs the hook to keep a weak
+   element reference per row), Timeline navigation rows to the Router, the Services class
+   to Sources and the editor, Store actions to the Timeline moment. M.
+5. **Header text labels and menu tidy-up** [7]. Text labels "Elements", "Sources", "Editor"
+   beside the inspector header icons when the panel is wide (container query); Copy as JSON
+   moves into the `⋯` menu. S.
+6. **Toolbar order and Refresh consistency** [11]. One order in every tab (primary action,
+   Clear, filter + regex, chips, spacer, count, Refresh), the same Refresh icon and title
+   "Reload <things> from the page", Router and Store get Refresh, Services detail section
+   headers become collapsible buttons. M, then a screenshot pass.
+7. **Evaluate: Log result to console** [12]. Button "Log result to console" and the hint
+   "For a full object viewer, use the Console: $au0 is this component.". S.
+8. **Aurelia pane in Sources** [13]. `chrome.devtools.panels.sources.createSidebarPane`
+   showing the last selected component in compact mode, empty state "Shows the component
+   last selected in the Aurelia panel or the Elements pane.". Spike first: do
+   `inspectedWindow.eval` reads work while the debugger is paused? M.
+9. **Open template** (`workspaces-interop.md` §5). Templates are inlined strings without
+   map entries; an "Open template" action would use the project root plus the naming
+   convention (`user-card.html`). S-M.
+10. **Elements pane frame link** [10]. When the page has iframes, the pane's not-found
+    notice links to the panel's Frame select. S.
+11. **Tree badges in words** [8]. `tc` and `attr` badges get readable labels or a legend. S.
+12. **Version label** [6]. The panel header shows "Aurelia" before the version is known;
+    show the version or nothing, as the pane does. S.
+13. **Remove the Store's Ctrl+K alias** (after one release of round 7 `plain-words`). S.
+
+Checked and not planned (need `chrome.debugger` or a new permission): Network links for
+lazy route chunks, Console filtering, an Elements context menu entry.
