@@ -842,6 +842,10 @@ inspector-view {
   color: var(--text);
 }
 
+.group > .text-btn {
+  margin: 4px 10px 2px;
+}
+
 /* Property rows */
 
 .property-list {
