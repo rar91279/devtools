@@ -9,6 +9,10 @@
 |Panel
 |Previous / next tab
 
+|kbd:[?] (de-DE: kbd:[Shift+ß])
+|Panel, pane
+|Show keyboard shortcuts in Settings (not while typing in a text field)
+
 |kbd:[Alt+P]
 |Panel, pane
 |Start or stop the picker
