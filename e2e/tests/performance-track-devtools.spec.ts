@@ -5,7 +5,7 @@ import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } f
 // and only the real DevTools page holds the lifetime port whose close turns the track off.
 
 const PROD_URL = 'http://localhost:4174/';
-const CHECKBOX = `[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.includes('Show Aurelia in the Performance panel'))?.querySelector('input')`;
+const CHECKBOX = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Show Aurelia in the Performance panel'))?.querySelector('input')`;
 
 const trackState = (app: Page) =>
   app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.configurePerformanceTrack?.() ?? null);

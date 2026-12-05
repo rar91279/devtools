@@ -8,9 +8,10 @@ const ROWS = `[...document.querySelectorAll('#component-tree [role=treeitem]')].
 const levelOf = (rows: [string, number][], name: string) => rows.find(([n]) => n === name)?.[1];
 
 async function toggle(panel: Cdp, label: string) {
-  await panel.eval(`(document.querySelector('[role=dialog][aria-label="Settings"]') || document.querySelector('button[aria-label="Settings"]').click(), true)`);
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('[role=dialog][aria-label="Settings"]')`)).toBe(true);
-  await panel.eval(`([...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input').click(), true)`);
+  await panel.eval(`(document.querySelector('#settings-page') || document.querySelector('button[aria-label="Settings"]').click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#settings-page')`)).toBe(true);
+  await panel.eval(`([...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input').click(), true)`);
+  await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
 }
 
 test.describe('Components tree settings in real DevTools', () => {

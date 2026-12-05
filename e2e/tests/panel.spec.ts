@@ -222,9 +222,9 @@ test.describe('Aurelia panel settings', () => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await page.getByRole('button', { name: 'Settings' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    const dialog = page.getByRole('region', { name: 'Settings' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('checkbox', { name: 'Follow Elements selection' })).toBeFocused();
+    await expect(dialog.getByRole('heading', { name: 'Settings' })).toBeFocused();
 
     await dialog.getByRole('checkbox', { name: 'Follow Elements selection' }).uncheck();
     await expect(page.locator('[role="status"]')).toHaveText('Follow Elements selection off');
@@ -565,20 +565,43 @@ test.describe('Aurelia panel states', () => {
   });
 });
 
-test.describe('Aurelia panel settings dialog', () => {
-  test('gear expands, focuses the first control and closes on an outside click', async ({ context, extensionId }) => {
+test.describe('Aurelia panel settings page', () => {
+  test('the gear swaps the open tab for Settings and Back brings the tab back unchanged', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await detect(page);
+    await page.getByRole('tab', { name: 'Timeline' }).click();
     const gear = page.getByRole('button', { name: 'Settings' });
     await gear.click();
 
-    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await expect(settings).toBeVisible();
     await expect(gear).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('checkbox', { name: 'Follow Elements selection' })).toBeFocused();
+    await expect(settings.getByRole('heading', { name: 'Settings' })).toBeFocused();
+    await expect(page.getByRole('tablist')).toBeHidden();
+    await expect(page.getByRole('status')).toHaveText('Settings');
     await page.mouse.click(600, 600);
-    await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
-    await expect(gear).toHaveAttribute('aria-expanded', 'false');
+    await expect(settings).toBeVisible();
+
+    await settings.getByRole('button', { name: 'Back to Timeline' }).click();
+    await expect(settings).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
+    await expect(gear).toBeFocused();
+    await expect(page.getByRole('status')).toHaveText('Timeline');
+    await page.close();
+  });
+
+  test('? opens Settings at the keyboard shortcuts and Escape closes it', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await page.getByRole('button', { name: 'Settings' }).focus();
+    await page.keyboard.press('Shift+?');
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await expect(settings.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeFocused();
+    await expect(settings.getByRole('table', { name: 'Inspector' }).getByRole('row', { name: /^Alt\+Shift\+O / })).toContainText('Open in editor');
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0);
     await page.close();
   });
 

@@ -49,7 +49,7 @@ async function expectCounterFlash(app: Page) {
 
 const settingsCheckbox = async (page: Page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
-  return page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox', { name: SETTING });
+  return page.getByRole('region', { name: 'Settings' }).getByRole('checkbox', { name: SETTING });
 };
 
 const counterRow = (panel: Page) => panel.locator('[role=treeitem]').filter({ has: panel.locator('.node-name', { hasText: /^counter$/ }) }).first();
@@ -98,7 +98,7 @@ test.describe('Update highlighting', () => {
     await expect(checkbox).not.toBeChecked();
     await expect(checkbox).toHaveAttribute('aria-keyshortcuts', 'Alt+U');
     await expect(checkbox).toHaveAccessibleDescription(/binding in its template/);
-    const boxes = page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox');
+    const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
     await expect(boxes.nth(1)).toHaveAccessibleName('Highlight on hover');
     await expect(boxes.nth(2)).toHaveAccessibleName(SETTING);
     await page.close();

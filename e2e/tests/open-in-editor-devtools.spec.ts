@@ -109,16 +109,16 @@ test.describe('Open in editor in real DevTools', () => {
     expect(await panel.eval<string>(`${MENU_ITEM('Open in editor')}.title`)).toBe('Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.');
     await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
     await expect.poll(() => panel.eval<string | null>(`document.activeElement?.id ?? null`)).toBe('editor-root');
-    expect(await panel.eval<boolean>(`!!document.querySelector('.settings-dialog')`)).toBe(true);
+    expect(await panel.eval<boolean>(`!!document.querySelector('#settings-page')`)).toBe(true);
     panel.close();
   });
 
   test('settings entered in the dialog open user-card.ts through the source map', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
-    const field = (label: string) => `[...document.querySelectorAll('.settings-dialog fieldset label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input, select')`;
+    const field = (label: string) => `[...document.querySelectorAll('#settings-page fieldset label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input, select')`;
     const change = (label: string, value: string) => panel.eval(`(() => { const f = ${field(label)}; f.value = ${js(value)}; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('.settings-dialog')`)).toBe(true);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#settings-page')`)).toBe(true);
     expect(await panel.eval<string>(`${field('Open with')}.value`)).toBe('jetbrains');
     await change('Project root', 'C:\\dev\\fixture');
     await change('Open with', 'custom');
@@ -236,8 +236,8 @@ test.describe('Open in editor in real DevTools', () => {
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('editor-root-hint')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe(`Detected from your dev server: ${FIXTURE_V2}. Use this folder`);
     expect(await panel.eval<string>(`document.getElementById('editor-root').placeholder`)).toBe(FIXTURE_V2);
-    expect(await panel.eval<string>(`document.querySelector('.settings-dialog').textContent`)).toContain('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
-    await panel.eval(`([...document.querySelectorAll('.settings-dialog button')].find((b) => b.textContent.trim() === 'Use this folder').click(), true)`);
+    expect(await panel.eval<string>(`document.querySelector('#settings-page').textContent`)).toContain('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
+    await panel.eval(`([...document.querySelectorAll('#settings-page button')].find((b) => b.textContent.trim() === 'Use this folder').click(), true)`);
     await expect.poll(() => panel.eval<string>(LIVE)).toBe(`Project root set to ${FIXTURE_V2}`);
     expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.editor')`)).root).toBe(FIXTURE_V2);
     expect(await panel.eval<string | null>(`document.activeElement?.id ?? null`)).toBe('editor-root');

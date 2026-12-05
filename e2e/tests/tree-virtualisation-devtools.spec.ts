@@ -18,9 +18,9 @@ async function key(panel: Cdp, key: string, keyCode: number, modifiers = 0) {
 }
 
 async function toggle(panel: Cdp, label: string) {
-  await panel.eval(`(document.querySelector('[role=dialog][aria-label="Settings"]') || document.querySelector('button[aria-label="Settings"]').click(), true)`);
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('[role=dialog][aria-label="Settings"]')`)).toBe(true);
-  await panel.eval(`([...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input').click(), true)`);
+  await panel.eval(`(document.querySelector('#settings-page') || document.querySelector('button[aria-label="Settings"]').click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#settings-page')`)).toBe(true);
+  await panel.eval(`([...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input').click(), true)`);
   await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
 }
 

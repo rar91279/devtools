@@ -300,7 +300,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('.store-state')).toHaveText('0 todos, filter all');
 
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
-    const flash = `[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.includes('Flash components on update'))`;
+    const flash = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Flash components on update'))`;
     await expect.poll(() => panel.eval<string>(`${flash}?.querySelector('input').getAttribute('aria-disabled')`)).toBe('true');
     expect(await panel.eval<string>(`document.getElementById('update-highlight-help').textContent.trim()`)).toBe('Not available for Aurelia 1.');
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 1 on this page']);
@@ -469,7 +469,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
   async function turnTrackOn(panel: Cdp, app: Page) {
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
-    const track = `[...document.querySelectorAll('[role=dialog] label')].find((l) => l.textContent.includes('Show Aurelia in the Performance panel'))?.querySelector('input')`;
+    const track = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Show Aurelia in the Performance panel'))?.querySelector('input')`;
     await expect.poll(() => panel.eval<boolean>(`!!${track}`)).toBe(true);
     expect(await panel.eval<string>(`document.getElementById('performance-track-help').textContent`)).toContain('Aurelia 1: only navigation and messages are shown.');
     await panel.eval(`(${track}.click(), true)`);

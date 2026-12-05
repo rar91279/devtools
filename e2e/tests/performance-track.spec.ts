@@ -67,7 +67,7 @@ async function openBridgedPanel(context: BrowserContext, extensionId: string) {
 
 const settingsCheckbox = async (page: Page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
-  return page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox', { name: SETTING });
+  return page.getByRole('region', { name: 'Settings' }).getByRole('checkbox', { name: SETTING });
 };
 
 test.describe('Performance track', () => {
@@ -80,12 +80,12 @@ test.describe('Performance track', () => {
       await expect(checkbox).toBeVisible();
       await expect(checkbox).not.toBeChecked();
       await expect(checkbox).toHaveAccessibleDescription(/Show custom tracks/);
-      const boxes = page.getByRole('dialog', { name: 'Settings' }).getByRole('checkbox');
+      const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
       const tree = ['Hide template controllers (if, repeat, with…)', 'Hide custom attributes', 'Hide framework elements (au-viewport, au-compose, au-slot)'];
       const order = ['Follow Elements selection', 'Highlight on hover', 'Flash components on update', SETTING, ...(surface === 'panel.html' ? tree : [])];
       await expect(boxes).toHaveCount(order.length);
       for (const [i, name] of order.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(name);
-      await expect(page.getByRole('dialog', { name: 'Settings' }).locator('.setting-help')).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'Settings' }).locator('.setting-help')).toHaveCount(0);
       await page.close();
     });
   }
