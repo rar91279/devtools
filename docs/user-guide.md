@@ -84,7 +84,7 @@ Aurelia.
 Both surfaces use the same inspector and the same settings.
 
 The panel header holds the tab list, the detected version (for example
-`Aurelia 2`), and the **Panel actions** toolbar: the picker, the hover
+`Aurelia 2`; nothing until the version is known), and the **Panel actions** toolbar: the picker, the hover
 highlight toggle and the settings gear.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have:
@@ -132,8 +132,10 @@ double-click to reset). The size is remembered.
 The tree is built from the app's controllers, so it includes custom elements,
 custom attributes, template controllers (`if`, `repeat` and so on), synthetic
 views, containerless components and components inside shadow roots. Badges
-after a name show the kind: `attr` (custom attribute), `tc` (template
-controller), `containerless` and `#shadow`. A red `!2` after a name means the
+after a name show the kind in words: `attribute` (custom attribute), `template`
+(template controller: it adds, removes or repeats views, like `if` or
+`repeat.for`), `containerless` (no host element) and `shadow` (rendered
+inside a shadow root). Hover a badge for its explanation. A red `!2` after a name means the
 component has two recorded errors (see [Errors](#errors)); it shows even when
 the Timeline is not recording.
 
@@ -213,7 +215,6 @@ The inspector header shows the component name and kind, plus these actions:
 - **Open in editor** (Alt+Shift+O) opens the component class in your
   editor, with the same availability as Open in Sources. See
   [Open in editor](#open-in-editor).
-- **Copy component as JSON** copies the inspected data to the clipboard.
 - **Show in Services** (Alt+S, the container icon) opens the Services tab on the component's nearest
   DI container (Aurelia 2 custom elements, panel only).
 - **Log component to console** (Alt+L) logs the live view-model in the page
@@ -222,8 +223,14 @@ The inspector header shows the component name and kind, plus these actions:
   is visible: its host element, or the first element a containerless
   component or template controller renders. Aurelia 1 and 2.
 - **More actions** (`⋯`) holds Reveal, Scroll into view, Open in Sources,
-  Open in editor, Copy and Log to console as a menu, with each item's shortcut
-  on the right. In narrow layouts it replaces the separate buttons.
+  Open in editor, **Copy component as JSON** and Log to console as a menu,
+  with each item's shortcut on the right. Copy component as JSON copies the
+  inspected data to the clipboard and is only in this menu. In narrow layouts
+  the menu replaces the separate buttons.
+
+When the panel's inspector is at least 560 px wide, Reveal, Open in Sources
+and Open in editor show the words **Elements**, **Sources** and **Editor**
+next to their icons. The Elements pane always shows icons only.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the
 header until you select another component. Where there is a next step, the
@@ -1035,7 +1042,7 @@ narrow widths (down to 200px). Its toolbar has:
   Down move through results, Enter selects. Hovering a result highlights it.
   On Aurelia 2 it searches the same tree as the panel, so containerless
   components and components inside shadow roots are found too; their results
-  carry the `containerless` and `#shadow` badges.
+  carry the `containerless` and `shadow` badges.
 - the **Follow Elements selection** toggle
 - the detected version and the settings gear
 

@@ -31,3 +31,10 @@ All four changes are framework-independent.
 ## Out of scope
 
 A legend, labels in the pane, new shortcuts.
+
+## As built
+
+- D1: the Elements pane's Find component results use the same "shadow" word (and the titles for `shadow` and `containerless`), so the two surfaces read alike.
+- D2: the announcement keeps its text through `versionLabel || 'Aurelia'` instead of a second getter.
+- D3: the labels render only when the inspector is not `compact` (the pane), so the pane never has them in the DOM; the 560 px container query shows them. Copying from the menu announces "Copied component as JSON", because the header icon that showed the check mark is gone.
+- D4: the in-field Ctrl+K unit test stays; it still checks that keys inside the Dispatch field do nothing.

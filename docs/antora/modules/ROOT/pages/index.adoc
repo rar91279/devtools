@@ -49,7 +49,7 @@ It shows the Aurelia component of the selected element.
 
 Both surfaces use the same inspector and the same xref:settings.adoc[settings].
 
-The panel header holds the tab list, the detected version (for example `Aurelia 2`), and the *Panel actions* toolbar: the picker, the hover highlight toggle and the settings gear.
+The panel header holds the tab list, the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker, the hover highlight toggle and the settings gear.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…, Reset), Clear, the filter or search, chips and view options, the count, and last *Refresh*.
 Refresh is the same circular-arrow button in every tab that reads data from the page (Components, Services, Messaging subscribers, Router, Store and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Reload routes from the page".

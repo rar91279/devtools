@@ -12,8 +12,8 @@ When the panel's inspector is at least 560 px wide (container query), the Reveal
 - **THEN** no header text label is shown
 
 ### Requirement: Copy as JSON in the menu only
-The inspector header SHALL NOT show a separate Copy as JSON button; "Copy as JSON" SHALL stay in the `⋯` menu.
+The inspector header SHALL NOT show a separate Copy as JSON button; "Copy component as JSON" SHALL stay in the `⋯` menu, and copying SHALL announce "Copied component as JSON".
 
 #### Scenario: Header buttons [unit]
 - **WHEN** the inspector header renders with a selected component
-- **THEN** there is no Copy as JSON icon button and the `⋯` menu contains "Copy as JSON"
+- **THEN** there is no Copy as JSON icon button and the `⋯` menu contains "Copy component as JSON"
