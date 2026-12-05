@@ -734,6 +734,18 @@ inspector-view {
   background: var(--bg-hover);
 }
 
+.more-item[aria-keyshortcuts] {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Screen readers get the shortcut from aria-keyshortcuts, so the visible copy has empty alt text */
+.more-item[aria-keyshortcuts]::after {
+  content: attr(aria-keyshortcuts) / "";
+  color: var(--text-muted);
+}
+
 @container (max-width: 399.98px) {
   .inspector:not(.compact) .header-actions { display: none; }
 }
@@ -941,6 +953,11 @@ inspector-view {
 .hook-async {
   color: var(--text-faint);
   font-size: var(--size-small);
+}
+
+.hook-error {
+  margin: 2px 10px;
+  color: var(--danger);
 }
 
 /* Computed */

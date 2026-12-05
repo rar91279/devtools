@@ -37,6 +37,17 @@
           </svg>
         </button>
         <button type="button"
+                class="icon-btn"
+                title="${editorTitle}"
+                aria-label="Open component class in editor"
+                aria-keyshortcuts="Alt+Shift+O"
+                aria-disabled.bind="editorDisabled"
+                click.trigger="openInEditor()">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button"
                 class="icon-btn ${isExportCopied ? 'copied' : ''}"
                 title="${isExportCopied ? 'Copied to clipboard' : 'Copy component as JSON'}"
                 aria-label="Copy component as JSON"
@@ -90,10 +101,10 @@
           </svg>
         </button>
         <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)">
-          <button type="button" role="menuitem" class="more-item" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
+          <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="scrollDisabled" click.trigger="scrollIntoView()">Scroll into view</button>
-          <button type="button" role="menuitem" class="more-item" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
-          <button type="button" role="menuitem" class="more-item" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
+          <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
+          <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
           <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy component as JSON</button>
           <button if.bind="canLog" type="button" role="menuitem" class="more-item" click.trigger="logComponent()">Log to console</button>
         </div>
@@ -209,10 +220,23 @@
         </button>
         <state-notice if.bind="sectionErrors.lifecycle" state="error" retry-label="Lifecycle hooks" message.bind="sectionErrors.lifecycle" retry.bind="() => retry('lifecycle')"></state-notice>
         <div if.bind="expandedSections.lifecycle" class="section-body">
-          <div repeat.for="hook of lifecycleHooks.hooks" class="hook-row ${hook.implemented ? 'on' : 'off'}">
+          <p if.bind="hookError" class="hook-error" role="alert">${hookError}</p>
+          <div repeat.for="hook of hookRows" class="hook-row ${hook.implemented ? 'on' : 'off'}">
             <span class="hook-mark" aria-hidden="true"></span>
             <span class="hook-name">${hook.name}</span>
             <span if.bind="hook.isAsync" class="hook-async">async</span>
+            <template if.bind="hook.implemented">
+              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.name} in Sources" title.bind="hook.sourcesTitle" click.trigger="openHookInSources(hook.name)">
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.name} in editor" title.bind="hook.editorTitle" click.trigger="openHookInEditor(hook.name)">
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </template>
           </div>
         </div>
       </section>

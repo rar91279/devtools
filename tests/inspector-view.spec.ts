@@ -35,6 +35,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     runPluginAction: mock().mockResolvedValue({ ok: true }),
     clearErrors: mock().mockResolvedValue(true),
     openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in Sources' }),
+    openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
+    openLifecycleHook: mock().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -856,11 +858,198 @@ describe('InspectorView open in editor (rendered)', () => {
     const openInEditor = mock().mockResolvedValue({ ok: false, message: "Could not find this code in the page's scripts." });
     const { appHost, item, tearDown } = await render(openInEditor, { root: 'C:/app' });
     expect(item.getAttribute('aria-disabled')).toBeNull();
-    expect(item.title).toBe('Open the component class in your editor');
+    expect(item.title).toBe('Open the component class in your editor (Alt+Shift+O)');
     item.click();
     await settle();
     expect(openInEditor).toHaveBeenCalledWith({ kind: 'component', id: 'aui-4', componentName: 'user-card' }, { root: 'C:/app', preset: 'jetbrains', template: '' });
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain("Could not find this code in the page's scripts.");
+    await tearDown();
+  });
+});
+
+describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const altShiftO = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'O', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+
+  beforeEach(() => localStorage.clear());
+
+  async function render(state: { version?: number } = {}) {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const openInEditor = mock().mockResolvedValue({ ok: true, message: 'Opened' });
+    const host = stubDebugHost({ openInEditor, openInSources: mock().mockResolvedValue(true), highlight: mock().mockResolvedValue(true) });
+    const App = class {
+      component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+      version = state.version ?? 2;
+    };
+    const container = DI.createContainer();
+    container.register(Registration.instance(SidebarDebugHost, host));
+    container.get(IEditorOpener).load();
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IEditorOpener, container.get(IEditorOpener))]
+    );
+    await fixture.startPromise;
+    document.body.appendChild(fixture.appHost);
+    await settle();
+    const editor = fixture.appHost.querySelector<HTMLButtonElement>('.header-actions button[aria-keyshortcuts="Alt+Shift+O"]')!;
+    return Object.assign(fixture, { editor, host });
+  }
+
+  it('shows Open in editor right after Open in Sources and opens the class', async () => {
+    const { appHost, editor, host, tearDown } = await render();
+    const labels = [...appHost.querySelectorAll('.header-actions button')].map((el) => el.getAttribute('aria-label'));
+    expect(labels.indexOf('Open component class in editor')).toBe(labels.indexOf('Open component class in Sources panel') + 1);
+    expect([editor.title, editor.getAttribute('aria-label'), editor.getAttribute('aria-disabled')]).toEqual(['Open the component class in your editor (Alt+Shift+O)', 'Open component class in editor', null]);
+    editor.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'component', id: 'aui-4', componentName: 'user-card' });
+    await tearDown();
+  });
+
+  it('is unavailable on Aurelia 1 like the menu item', async () => {
+    const { editor, host, tearDown } = await render({ version: 1 });
+    expect([editor.getAttribute('aria-disabled'), editor.title]).toEqual(['true', 'Not supported in Aurelia 1']);
+    altShiftO();
+    await settle();
+    expect(host.openInEditor).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('runs on Alt+Shift+O outside a text field and not in the property filter', async () => {
+    const { appHost, host, tearDown } = await render();
+    appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!.focus();
+    altShiftO();
+    await settle();
+    expect(host.openInEditor).not.toHaveBeenCalled();
+    expect(host.openInSources).not.toHaveBeenCalled();
+    (document.activeElement as HTMLElement).blur();
+    altShiftO();
+    await settle();
+    expect(host.openInEditor).toHaveBeenCalledTimes(1);
+    expect(host.openInSources).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('shows each menu item\'s shortcut', async () => {
+    const { appHost, tearDown } = await render();
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    const shortcuts = Object.fromEntries([...appHost.querySelectorAll('[role="menuitem"]')].map((el) => [el.textContent!.trim(), el.getAttribute('aria-keyshortcuts')]));
+    expect(shortcuts).toMatchObject({ 'Reveal in Elements panel': 'Alt+E', 'Open in Sources': 'Alt+O', 'Open in editor': 'Alt+Shift+O' });
+    await tearDown();
+  });
+});
+
+describe('InspectorView lifecycle hook navigation (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const hooks = { version: 2, hooks: [{ name: 'binding', implemented: true, isAsync: false }, { name: 'attached', implemented: false, isAsync: false }] };
+
+  async function render(overrides: Record<string, any> = {}, state: { version?: number; root?: string } = {}) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ lifecycle: true }));
+    if (state.root !== undefined) localStorage.setItem('au-devtools.editor', JSON.stringify({ root: state.root, preset: 'jetbrains', template: '' }));
+    const host = stubDebugHost({
+      getLifecycleHooks: mock().mockResolvedValue(hooks),
+      openLifecycleHook: mock().mockResolvedValue(true),
+      openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
+      highlight: mock().mockResolvedValue(true),
+      ...overrides,
+    });
+    const App = class {
+      component: IControllerInfo | null = { ...ci('broken-widget', 'aui-4'), instanceId: 'aui-4' };
+      version = state.version ?? 2;
+    };
+    const container = DI.createContainer();
+    container.register(Registration.instance(SidebarDebugHost, host));
+    container.get(IEditorOpener).load();
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IEditorOpener, container.get(IEditorOpener))]
+    );
+    await fixture.startPromise;
+    await settle();
+    const row = (name: string) => [...fixture.appHost.querySelectorAll('.hook-row')].find((el) => el.querySelector('.hook-name')!.textContent!.trim() === name)!;
+    const button = (label: string) => fixture.appHost.querySelector<HTMLButtonElement>(`.hook-row button[aria-label="${label}"]`);
+    return Object.assign(fixture, { row, button, host });
+  }
+
+  it('gives only implemented hooks both buttons, with labels and titles', async () => {
+    const { row, button, tearDown } = await render({}, { root: 'C:/app' });
+    expect(row('binding').querySelectorAll('button')).toHaveLength(2);
+    expect(row('attached').querySelectorAll('button')).toHaveLength(0);
+    expect(button('Open binding in Sources')!.title).toBe('Open broken-widget.binding() in Sources');
+    expect([button('Open binding in editor')!.title, button('Open binding in editor')!.getAttribute('aria-disabled')]).toEqual(['Open broken-widget.binding() in your editor', null]);
+    await tearDown();
+  });
+
+  it('opens the hook in Sources and in the editor by id and name', async () => {
+    const { button, host, tearDown } = await render({}, { root: 'C:/app' });
+    button('Open binding in Sources')!.click();
+    await settle();
+    expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'binding');
+    button('Open binding in editor')!.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'lifecycle', id: 'aui-4', hook: 'binding', componentName: 'broken-widget' });
+    await tearDown();
+  });
+
+  it('works on Aurelia 1, where the class itself cannot be opened', async () => {
+    const { button, host, tearDown } = await render({}, { version: 1, root: 'C:/app' });
+    expect(button('Open binding in editor')!.getAttribute('aria-disabled')).toBeNull();
+    button('Open binding in Sources')!.click();
+    await settle();
+    expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'binding');
+    await tearDown();
+  });
+
+  it('names the missing editor setting in the title and opens Settings instead', async () => {
+    const { button, container, host, tearDown } = await render();
+    const openSettings = mock();
+    container.get(IEditorOpener).openSettings = openSettings;
+    expect(button('Open binding in editor')!.title).toBe('Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.');
+    button('Open binding in editor')!.click();
+    await settle();
+    expect(host.openInEditor).not.toHaveBeenCalled();
+    expect(openSettings.mock.calls).toEqual([['editor-root']]);
+    await tearDown();
+  });
+
+  it('shows an alert in the section when the hook does not open', async () => {
+    const { appHost, button, tearDown } = await render({ openLifecycleHook: mock().mockResolvedValueOnce(false).mockResolvedValueOnce({ error: 'Hook not implemented' }) }, { root: 'C:/app' });
+    const alert = () => appHost.querySelector('.hook-error[role="alert"]');
+    expect(alert()).toBeNull();
+    button('Open binding in Sources')!.click();
+    await settle();
+    expect(alert()!.textContent!.trim()).toBe('Could not open binding in Sources. Reload the page with DevTools open and try again.');
+    button('Open binding in Sources')!.click();
+    await settle();
+    expect(alert()!.textContent!.trim()).toBe('Could not open binding in Sources: Hook not implemented');
+    await tearDown();
+  });
+
+  it('shows an editor failure in the section', async () => {
+    const { appHost, button, tearDown } = await render({ openInEditor: mock().mockResolvedValue({ ok: false, message: 'Not found.' }) }, { root: 'C:/app' });
+    button('Open binding in editor')!.click();
+    await settle();
+    expect(appHost.querySelector('.hook-error[role="alert"]')!.textContent!.trim()).toBe('Could not open binding in your editor: Not found.');
     await tearDown();
   });
 });

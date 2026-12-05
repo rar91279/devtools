@@ -288,6 +288,7 @@ export class InspectorView {
   isMoreOpen = false;
   navBusy: NavAction | null = null;
   navError: string | null = null;
+  hookError: string | null = null;
   moreButton: HTMLButtonElement | null = null;
 
   lifecycleHooks: LifecycleHooksSnapshot | null = null;
@@ -328,8 +329,11 @@ export class InspectorView {
   // A window listener: the Components tab stays attached while another tab is shown
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.host.closest('[hidden]')) return;
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !this.component) return;
-    if (isLogShortcut(event)) {
+    if (!event.altKey || event.ctrlKey || event.metaKey || !this.component) return;
+    if (event.shiftKey) {
+      if (event.code !== 'KeyO' || isEditable(document.activeElement)) return;
+      void this.openInEditor();
+    } else if (isLogShortcut(event)) {
       const active = document.activeElement;
       if (event.defaultPrevented || active?.closest('.property-row') || isEditable(active)) return;
       void this.logComponent();
@@ -348,6 +352,7 @@ export class InspectorView {
     if (this.componentKey !== this.filterOwnerKey) this.propertyFilter = '';
     this.filterOwnerKey = this.componentKey;
     this.navError = null;
+    this.hookError = null;
     this.isMoreOpen = false;
     this.clearReactivityTimer();
     this.reactivity = null;
@@ -1187,7 +1192,34 @@ export class InspectorView {
 
   get editorTitle(): string {
     if (this.openUnavailable) return this.openTitle;
-    return this.editor.unavailableReason ?? 'Open the component class in your editor';
+    return this.editor.unavailableReason ?? 'Open the component class in your editor (Alt+Shift+O)';
+  }
+
+  get hookRows(): Array<{ name: string; implemented: boolean; isAsync: boolean; sourcesTitle: string; editorTitle: string }> {
+    const owner = this.component?.name ?? 'component';
+    const reason = this.editor.unavailableReason;
+    return (this.lifecycleHooks?.hooks ?? []).map((hook) => ({
+      ...hook,
+      sourcesTitle: `Open ${owner}.${hook.name}() in Sources`,
+      editorTitle: reason ?? `Open ${owner}.${hook.name}() in your editor`,
+    }));
+  }
+
+  async openHookInSources(hook: string): Promise<void> {
+    const id = this.componentKey;
+    if (!id) return;
+    this.hookError = null;
+    const result = await this.debugHost.openLifecycleHook(id, hook);
+    if (result === true || id !== this.componentKey) return;
+    this.hookError = isHookCallError(result) ? `Could not open ${hook} in Sources: ${result.error}` : `Could not open ${hook} in Sources. Reload the page with DevTools open and try again.`;
+  }
+
+  async openHookInEditor(hook: string): Promise<void> {
+    const id = this.componentKey;
+    if (!id) return;
+    this.hookError = null;
+    const opened = await this.editor.open({ kind: 'lifecycle', id, hook, componentName: this.component?.name });
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.hookError = `Could not open ${hook} in your editor: ${opened.message}`;
   }
 
   get errorEditorTitle(): string {
