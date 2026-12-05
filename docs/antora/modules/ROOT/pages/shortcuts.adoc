@@ -73,9 +73,9 @@
 |Timeline
 |Reload the page and record from the start
 
-|kbd:[Ctrl+L]
-|Timeline
-|Clear
+|kbd:[Ctrl+L] / kbd:[Cmd+L]
+|Timeline, Store, Messaging (Messages), Profiler
+|Clear the recording (not while typing in a text field)
 
 |kbd:[1] to kbd:[5]
 |Timeline list
@@ -127,7 +127,7 @@
 
 |kbd:[Ctrl+K] / kbd:[Cmd+K]
 |Store
-|Clear action log
+|Clear action log (old key, kept for this release; use kbd:[Ctrl+L])
 
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
 |Store editor

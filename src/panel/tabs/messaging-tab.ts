@@ -1,3 +1,4 @@
+import { isClearShortcut } from '../../shared/shortcuts';
 import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -173,6 +174,7 @@ export class MessagingTab {
     else if (subscribers && alt && event.code === 'KeyC' && this.canSelectComponent) void this.selectOwner();
     else if (subscribers && alt && event.code === 'KeyL' && this.canLog) void this.log();
     else if (!subscribers && alt && event.code === 'KeyL' && this.selectedMessage) void this.logPayload();
+    else if (!subscribers && isClearShortcut(event)) void this.clearMessages();
     else return;
     event.preventDefault();
     event.stopPropagation();

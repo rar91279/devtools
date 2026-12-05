@@ -450,7 +450,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   page with recording already on, for the layers that are on. The app's first
   activations, its first navigation and its startup messages are recorded,
   and the Store log starts when the app starts.
-- **Clear** (Ctrl+L) empties the list. Recording state does not change.
+- **Clear** (Ctrl+L / Cmd+L) empties the list. Recording state does not change.
 - **Layers** choose what is captured and shown. Each chip shows its row
   count. Keys 1 to 5 toggle them while the list has focus. The choice is
   remembered.
@@ -556,7 +556,7 @@ Aurelia 1 page the tab shows "Not supported in this version".
   which selects the component in the Components tab, and **Open in Sources** and
   **Open in editor** for the component's class. For a component that is
   no longer on the page the buttons are disabled.
-- **Clear** drops the shown profile.
+- **Clear** (Ctrl+L / Cmd+L) drops the shown profile.
 
 Wall time is the whole call, including the wait when an `activate` awaits
 data (in `loading` or `binding`); that wait is also shown on its own as
@@ -697,7 +697,7 @@ store (Aurelia 1).
 - **Jump to state** (button, Enter or double-click on a row) sets the page to
   that row's state. **Reset** (Shift+R) restores the initial state. Rows after
   the current one stay, so you can jump forward again.
-- **Clear action log** (Ctrl/Cmd+K) only clears the tab.
+- **Clear action log** (Ctrl/Cmd+L; Ctrl/Cmd+K still works in this release) only clears the tab.
 - **Filter actions** shows only the rows whose label matches (`.*` for a
   regular expression, as in the Timeline). **Hide matching** hides those rows
   instead. The filter changes what is shown, not what is recorded; the first
@@ -745,7 +745,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `0⚠` means nobody was listening.
 - Recording starts when the panel opens, so messages published while another
   tab is shown are there when you switch. The log keeps the last 500
-  messages. **Pause** stops recording in the page, **Clear** empties the log,
+  messages. **Pause** stops recording in the page, **Clear** (Ctrl/Cmd+L) empties the log,
   and a full page load starts a new log.
 - The Filter field matches channel names and payload previews (`.*` for a
   regular expression, as in the Timeline; Subscribers shares it). The Framework
@@ -1094,7 +1094,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
-| Ctrl+L | Timeline | Clear |
+| Ctrl+L / Cmd+L | Timeline, Store, Messaging (Messages), Profiler | Clear the recording (not while typing in a text field) |
 | 1 to 5 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
@@ -1107,7 +1107,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | Shift+Enter | Navigate field | Test the path without navigating |
 | Enter | Store log | Jump to state |
 | Shift+R | Store | Reset |
-| Ctrl/Cmd+K | Store | Clear action log |
+| Ctrl+K / Cmd+K | Store | Clear action log (old key, kept for this release; use Ctrl+L) |
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
 The Settings page lists the same table: press ? or open Settings with the gear.

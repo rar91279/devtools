@@ -130,14 +130,14 @@ The row whose state the page holds SHALL be marked with `aria-current="true"` an
 - **THEN** the fixture DOM shows the initial state
 
 ### Requirement: Clear log
-"Clear action log" SHALL remove the rows from the tab only and never call the page. Afterwards the log SHALL hold one row `@cleared` with the current state, and focus SHALL move to the log. Ctrl/Cmd+K inside the tab SHALL do the same.
+"Clear action log" SHALL remove the rows from the tab only and never call the page. Afterwards the log SHALL hold one row `@cleared` with the current state, and focus SHALL move to the log. Ctrl/Cmd+L inside the tab SHALL do the same (button title "Clear action log (Ctrl+L)"); Ctrl/Cmd+K SHALL also do it in this release.
 
 #### Scenario: Clear keeps the page
 - **WHEN** the user activates "Clear action log"
 - **THEN** no host method is called, the log has one row `@cleared`, and the page state is unchanged
 
 ### Requirement: Dispatch an action
-A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an action", title "Dispatch an action to the selected store") SHALL open an inline editor below the toolbar, styled like the Messaging "Publish…" editor. For `@aurelia/state` it SHALL have a textarea "Action (JSON)" prefilled `{ "type": "" }`; for `aurelia-store` a select "Action" with the registered action names (`actionNames` of the snapshot) and a textarea "Arguments (JSON array)" prefilled `[]`. "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>"; the action appears in the log like any other. Tab shortcuts (Shift+R, Ctrl/Cmd+K) SHALL NOT fire while typing in the editor.
+A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an action", title "Dispatch an action to the selected store") SHALL open an inline editor below the toolbar, styled like the Messaging "Publish…" editor. For `@aurelia/state` it SHALL have a textarea "Action (JSON)" prefilled `{ "type": "" }`; for `aurelia-store` a select "Action" with the registered action names (`actionNames` of the snapshot) and a textarea "Arguments (JSON array)" prefilled `[]`. "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>"; the action appears in the log like any other. Tab shortcuts (Shift+R, Ctrl/Cmd+L, Ctrl/Cmd+K) SHALL NOT fire while typing in the editor.
 
 #### Scenario: Dispatch on Aurelia 2
 - **WHEN** the user dispatches `{ "type": "increment" }` on the fixture

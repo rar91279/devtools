@@ -12,7 +12,7 @@ image::profiler.png[Profiler tab with the frame strip, a flame graph of the Add 
 While recording, the toolbar shows "Recording… 3 s, 12 frames".
 * Recording stops by itself at 500 frames or 20,000 spans and then says "Recording stopped at the limit of 500 frames."
 Closing DevTools stops it and drops the data.
-* *Clear* drops the shown profile.
+* *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) drops the shown profile.
 
 == Frames
 

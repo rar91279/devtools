@@ -13,7 +13,7 @@ Recording keeps running in the page when you switch tabs or close the panel; whe
 When the page reloads or you type a URL, recording continues on the new page and the earlier rows stay.
 * *Reload and record* (kbd:[Ctrl+Shift+E] or kbd:[Cmd+Shift+E]) clears the list and reloads the page with recording already on, for the layers that are on.
 The app's first activations, its first navigation and its startup messages are recorded, and the Store log starts when the app starts.
-* *Clear* (kbd:[Ctrl+L]) empties the list.
+* *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the list.
 Recording state does not change.
 * *Layers* choose what is captured and shown.
 Each chip shows its row count.

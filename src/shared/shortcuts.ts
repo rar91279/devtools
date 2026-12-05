@@ -4,6 +4,13 @@ export interface Shortcut {
   action: string;
 }
 
+const isTyping = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
+
+/** Ctrl+L / Cmd+L clears the recording of the active tab; text fields keep the key */
+export const isClearShortcut = (event: KeyboardEvent): boolean =>
+  (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l' && !isTyping(event.target);
+
 /** The one list of keyboard shortcuts; tests/shortcuts.spec.ts keeps it equal to shortcuts.adoc */
 export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+[ / Alt+] (de-DE: Alt+Ü / Alt++)', where: 'Panel', action: 'Previous / next tab' },
@@ -23,7 +30,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+E / Cmd+E', where: 'Timeline', action: 'Start or stop recording' },
   { keys: 'Ctrl+E / Cmd+E', where: 'Profiler', action: 'Start or stop recording' },
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Timeline', action: 'Reload the page and record from the start' },
-  { keys: 'Ctrl+L', where: 'Timeline', action: 'Clear' },
+  { keys: 'Ctrl+L / Cmd+L', where: 'Timeline, Store, Messaging (Messages), Profiler', action: 'Clear the recording (not while typing in a text field)' },
   { keys: '1 to 5', where: 'Timeline list', action: 'Toggle a layer' },
   { keys: 'Alt+Enter', where: 'Timeline list', action: "Select the row's component" },
   { keys: 'Ctrl+C / Cmd+C', where: 'Timeline list', action: 'Copy the row' },
@@ -36,6 +43,6 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+O / Alt+C / Alt+L', where: 'Messaging', action: "Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload" },
   { keys: 'Enter', where: 'Store log', action: 'Jump to state' },
   { keys: 'Shift+R', where: 'Store', action: 'Reset' },
-  { keys: 'Ctrl+K / Cmd+K', where: 'Store', action: 'Clear action log' },
+  { keys: 'Ctrl+K / Cmd+K', where: 'Store', action: 'Clear action log (old key, kept for this release; use Ctrl+L)' },
   { keys: 'Ctrl+Enter / Cmd+Enter', where: 'Store editor', action: 'Dispatch the action, or apply the imported state' },
 ];

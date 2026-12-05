@@ -172,7 +172,7 @@ On a v1 page, the Events and Lifecycle chips SHALL be `aria-disabled="true"`, st
 
 ### Requirement: Keyboard
 While focus is inside the Timeline tab, these keys SHALL work:
-- Ctrl/Cmd+E toggles recording, Ctrl/Cmd+Shift+E reloads and records, Ctrl+L clears and Ctrl/Cmd+F focuses the filter.
+- Ctrl/Cmd+E toggles recording, Ctrl/Cmd+Shift+E reloads and records, Ctrl/Cmd+L clears (outside text fields) and Ctrl/Cmd+F focuses the filter.
 - Up/Down, Home/End and PageUp/PageDown move the selection among the visible rows, with a roving tabindex.
 - Enter moves focus to the detail, Alt+Enter goes to the component, and Escape returns from the detail to the row.
 - Keys 1–5 toggle the layers while the list has focus.

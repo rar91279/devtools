@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { SHORTCUTS } from '@/shared/shortcuts';
+import { SHORTCUTS, isClearShortcut } from '@/shared/shortcuts';
 
 const plain = (cell: string) =>
   cell
@@ -32,5 +32,32 @@ describe('SHORTCUTS', () => {
   it('lists ? for the shortcuts list and Alt+Shift+O for the editor', () => {
     expect(SHORTCUTS.some((s) => s.keys.startsWith('? ') && s.action.startsWith('Show keyboard shortcuts'))).toBe(true);
     expect(SHORTCUTS.some((s) => s.keys === 'Alt+Shift+O' && s.action.startsWith('Open in editor'))).toBe(true);
+  });
+});
+
+describe('isClearShortcut', () => {
+  const press = (init: KeyboardEventInit, target?: Element) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, ...init });
+    if (target) target.dispatchEvent(event);
+    return event;
+  };
+
+  it('is Ctrl+L or Cmd+L without Shift or Alt', () => {
+    expect(isClearShortcut(press({ key: 'l', ctrlKey: true }))).toBe(true);
+    expect(isClearShortcut(press({ key: 'L', metaKey: true }))).toBe(true);
+    expect(isClearShortcut(press({ key: 'l', ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(isClearShortcut(press({ key: 'l', ctrlKey: true, altKey: true }))).toBe(false);
+    expect(isClearShortcut(press({ key: 'k', ctrlKey: true }))).toBe(false);
+    expect(isClearShortcut(press({ key: 'l' }))).toBe(false);
+  });
+
+  it('leaves Ctrl+L to text fields', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    let seen: boolean | null = null;
+    input.addEventListener('keydown', (event) => { seen = isClearShortcut(event); });
+    press({ key: 'l', ctrlKey: true }, input);
+    expect(seen).toBe(false);
+    input.remove();
   });
 });

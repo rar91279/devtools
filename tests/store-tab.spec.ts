@@ -692,6 +692,15 @@ describe('StoreTab view model', () => {
       tab.onKeydown(key('k', { ctrlKey: true }));
       expect(options().map((row) => row.label)).toEqual(['@cleared']);
     });
+
+    it('clears on Ctrl+L and Cmd+L inside the tab', async () => {
+      await start();
+      const ctrl = key('l', { ctrlKey: true });
+      expect(tab.onKeydown(ctrl)).toBe(false);
+      expect(options().map((row) => row.label)).toEqual(['@cleared']);
+      expect(tab.onKeydown(key('L', { metaKey: true }))).toBe(false);
+      expect(tab.onKeydown(key('l', { ctrlKey: true, shiftKey: true }))).toBe(true);
+    });
   });
 });
 

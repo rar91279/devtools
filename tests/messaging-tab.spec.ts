@@ -810,6 +810,24 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('clears the Messages view with Ctrl+L outside text fields and names the key in the title', async () => {
+    const host = withLog([entry(1, 'md', { group: 'type' })]);
+    const { root, messages, stop } = await render(host);
+    expect(root.querySelector('button[aria-label="Clear messages"]')!.getAttribute('title')).toBe('Clear the message log (Ctrl+L)');
+    const filter = root.querySelector<HTMLInputElement>('input[aria-label="Filter messages"]')!;
+    const typed = press(filter, { key: 'l', code: 'KeyL', ctrlKey: true });
+    await settle();
+    expect(typed.defaultPrevented).toBe(false);
+    expect(host.clearMessageLog).not.toHaveBeenCalled();
+    host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
+    const cleared = press(window, { key: 'l', code: 'KeyL', ctrlKey: true });
+    await settle();
+    expect(cleared.defaultPrevented).toBe(true);
+    expect(host.clearMessageLog).toHaveBeenCalledTimes(1);
+    expect(messages()).toHaveLength(0);
+    await stop(true);
+  });
+
   it('labels classes, hides framework messages with the chip, and Clear shows the empty text', async () => {
     const host = withLog([entry(1, 'au:router:navigation-end'), entry(2, 'md', { group: 'type' })]);
     const { root, messages, click, stop } = await render(host);

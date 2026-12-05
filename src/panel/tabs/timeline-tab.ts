@@ -1,3 +1,4 @@
+import { isClearShortcut } from '../../shared/shortcuts';
 import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -546,7 +547,7 @@ export class TimelineTab {
     const mod = event.ctrlKey || event.metaKey;
     const keyName = event.key.toLowerCase();
     if (mod && keyName === 'e') void (event.shiftKey ? this.reloadAndRecord() : this.toggleRecording());
-    else if (event.ctrlKey && keyName === 'l') void this.clear();
+    else if (isClearShortcut(event)) void this.clear();
     else if (mod && keyName === 'f') this.filterInput?.focus();
     else if (event.target === this.filterInput) return this.onFilterKey(event);
     else if (this.detail?.contains(event.target as Node)) return this.onDetailKey(event);

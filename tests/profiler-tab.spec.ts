@@ -93,7 +93,7 @@ describe('profiler-tab states', () => {
     expect(recordBtn(f.appHost).getAttribute('aria-pressed')).toBe('false');
     expect(recordBtn(f.appHost).title).toBe('Record component activity (Ctrl+E)');
     expect(recordBtn(f.appHost).getAttribute('aria-keyshortcuts')).toBe('Control+E');
-    expect(button(f.appHost, 'Clear').title).toBe('Clear the profile');
+    expect(button(f.appHost, 'Clear').title).toBe('Clear the profile (Ctrl+L)');
     expect(button(f.appHost, 'Flame graph').getAttribute('aria-pressed')).toBe('true');
     expect(button(f.appHost, 'Ranked').getAttribute('aria-pressed')).toBe('false');
     await f.tearDown();
@@ -299,10 +299,20 @@ describe('profiler-tab results', () => {
   it('clears the profile', async () => {
     const f = await render();
     await recordAndStop(f);
+    expect(button(f.appHost, 'Clear').title).toBe('Clear the profile (Ctrl+L)');
     button(f.appHost, 'Clear').click();
     await settle();
     expect(frames(f.appHost)).toHaveLength(0);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
+    await f.tearDown();
+  });
+
+  it('clears the profile with Ctrl+L while the tab is shown', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    key(window as unknown as Element, 'l', { ctrlKey: true });
+    await settle();
+    expect(frames(f.appHost)).toHaveLength(0);
     await f.tearDown();
   });
 });

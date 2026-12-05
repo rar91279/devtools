@@ -1,3 +1,4 @@
+import { isClearShortcut } from '../../shared/shortcuts';
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -429,6 +430,11 @@ export class ProfilerTab {
 
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
+    if (isClearShortcut(event) && !this.recording) {
+      event.preventDefault();
+      this.clear();
+      return;
+    }
     if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'e') return;
     event.preventDefault();
     void this.toggleRecording();

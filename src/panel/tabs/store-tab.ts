@@ -1,3 +1,4 @@
+import { isClearShortcut } from '../../shared/shortcuts';
 import { queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -659,7 +660,7 @@ export class StoreTab {
   onKeydown(event: KeyboardEvent): boolean {
     if ((event.target as Element | null)?.closest?.('textarea, input, select')) return true;
     if (event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'r') void this.reset();
-    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') this.clear();
+    else if (isClearShortcut(event) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) this.clear();
     else return true;
     event.preventDefault();
     return false;
