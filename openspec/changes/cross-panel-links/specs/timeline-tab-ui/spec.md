@@ -1,4 +1,4 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Stack frames are links
 The event detail SHALL render a row's stack as an ordered list labelled "Stack trace". Each frame SHALL show its function name (or "(anonymous)"); a frame with a URL SHALL also have a button `<file>:<line>` with `aria-label` "Open <file> line <line> in Sources" and title "Open in Sources (Shift+click: open in your editor)". Click or Enter SHALL open the frame in Sources (original file first); Shift+click or Shift+Enter SHALL open it in the editor. Frames from the extension (`chrome-extension://`, `/build/hook.js`) SHALL be left out. More than 50 frames SHALL end with "… <n> more frames".
