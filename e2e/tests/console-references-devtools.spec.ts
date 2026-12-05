@@ -280,6 +280,54 @@ test.describe('Console references in real DevTools', () => {
     panel.close();
   });
 
+  test('inspectAurelia brings the Aurelia panel forward with the component selected, and Evaluate logs to the Console', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const logs = aureliaLogs(app);
+    const inspectAurelia = (target: string) => app.evaluate((t) => (window as any).inspectAurelia(new Function('return ' + t)()), target);
+    await expect.poll(() => app.evaluate(() => typeof (window as any).inspectAurelia), { timeout: 10000 }).toBe('function');
+    expect(await app.evaluate(() => Object.keys(window).includes('inspectAurelia'))).toBe(false);
+    expect(await inspectAurelia('({})')).toBe('inspectAurelia: pass an element, a component view-model or a controller.');
+    expect(await inspectAurelia('document.head')).toBe('inspectAurelia: this element is not inside an Aurelia component.');
+    const devtools = await frontend(port);
+    expect(await devtools.eval<string>(SELECTED_PANEL)).not.toMatch(/Aurelia$/);
+
+    expect(await inspectAurelia(`document.querySelector('user-card')`)).toBe('Selecting user-card in the Aurelia panel.');
+    // Headless DevTools ignores panel.show() and keeps Elements selected, so the test shows the panel itself;
+    // the devtools page kept the request and hands it to the panel on its first show
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    const inspected = () => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`);
+    const selectedRow = () => panel.eval<string>(`document.querySelector('[role=treeitem][aria-selected=true] .node-name')?.textContent.trim()`);
+    await expect.poll(inspected, { timeout: 15000 }).toBe('user-card');
+    await expect.poll(selectedRow).toBe('user-card');
+
+    await devtools.eval(`(async () => {
+      const UI = await import('./ui/legacy/legacy.js');
+      await UI.InspectorView.InspectorView.instance().showPanel('elements');
+      return true;
+    })()`);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('elements');
+    expect(await inspectAurelia(`document.querySelector('counter').$au['au:resource:custom-element'].viewModel`)).toBe('Selecting counter in the Aurelia panel.');
+    // The panel window exists now, so the request reaches it at once
+    await expect.poll(inspected).toBe('counter');
+    await expect.poll(selectedRow).toBe('counter');
+    devtools.close();
+
+    const evaluate = `[...document.querySelectorAll('#panel-components inspector-view .section-header')].find((h) => h.querySelector('.section-title')?.textContent.trim() === 'Evaluate')`;
+    await panel.eval(`(() => { const h = ${evaluate}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .evaluate-hint')?.textContent.trim()`)).toBe('For a full object viewer, use the Console: $au0 is this component.');
+    await panel.eval(`(() => { const input = document.querySelector('#panel-components .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
+    const log = `document.querySelector('#panel-components [aria-label="Log the result of the expression to the Console"]')`;
+    await expect.poll(() => panel.eval<boolean>(`${log}.disabled`)).toBe(false);
+    await panel.eval(`(${log}.click(), true)`);
+    await expect.poll(() => logs.length).toBe(1);
+    expect(logs[0].text()).toContain('[Aurelia DevTools]%c this.value');
+    expect(await logs[0].args().at(-1)!.jsonValue()).toBe(0);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Logged to the Console');
+    panel.close();
+  });
+
   test('an Elements selection feeds $au0 and the sidebar header', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);

@@ -229,6 +229,26 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('inspectAurelia selects the v1 component in the panel and Evaluate logs to the Console', async () => {
+    const app = await openV1(context);
+    const logs = aureliaLogs(app);
+    await expect.poll(() => app.evaluate(() => typeof (window as any).inspectAurelia), { timeout: 10000 }).toBe('function');
+    expect(await app.evaluate(() => (window as any).inspectAurelia(document.querySelector('counter button.increment')))).toBe('Selecting counter in the Aurelia panel.');
+    // Headless DevTools ignores panel.show() and keeps Elements selected, so the test shows the panel itself;
+    // the devtools page kept the request and hands it to the panel on its first show
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 15000 }).toBe('counter');
+    await expect.poll(() => panel.eval<string>(`${ROW('counter')}?.getAttribute('aria-selected')`)).toBe('true');
+
+    await expand(panel, PANEL_INSPECTOR, 'Evaluate');
+    await panel.eval(`(() => { const input = document.querySelector('${PANEL_INSPECTOR} .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await panel.eval(`(document.querySelector('${PANEL_INSPECTOR} [aria-label="Log the result of the expression to the Console"]').click(), true)`);
+    await expect.poll(() => logs.length).toBe(1);
+    expect(logs[0].text()).toContain('[Aurelia DevTools]%c this.value');
+    expect(await logs[0].args().at(-1)!.jsonValue()).toBe(0);
+    panel.close();
+  });
+
   test('hover outlines the host or the containerless content, selecting plain-note inspects it, the picker selects counter', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
