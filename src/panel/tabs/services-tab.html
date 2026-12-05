@@ -93,19 +93,21 @@
             <span if.bind="stateMarker" class="services-summary">${stateMarker}</span>
           </div>
           <section class="section" role="region" aria-label="Registration">
-            <div class="section-header" tabindex="-1">
+            <button type="button" class="section-header" data-section="registration" aria-expanded="${expandedSections.registration}" click.trigger="toggleSection('registration')">
+              <span class="disclosure ${expandedSections.registration ? 'open' : ''}"></span>
               <span class="section-title">Registration</span>
-            </div>
-            <div class="section-body">
+            </button>
+            <div if.bind="expandedSections.registration" class="section-body">
               <property-list properties.bind="registrationProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
             </div>
           </section>
           <section if.bind="showStateSection" class="section" role="region" aria-label="State">
-            <div class="section-header" tabindex="-1">
+            <button type="button" class="section-header" data-section="state" aria-expanded="${expandedSections.state}" click.trigger="toggleSection('state')">
+              <span class="disclosure ${expandedSections.state ? 'open' : ''}"></span>
               <span class="section-title">State</span>
               <span class="section-count">${stateCount}</span>
-            </div>
-            <div class="section-body">
+            </button>
+            <div if.bind="expandedSections.state" class="section-body">
               <state-notice if.bind="errors.state" state="error" message.bind="errors.state" retry-label="service state" retry.bind="() => loadState()"></state-notice>
               <property-list if.bind="stateProperties" properties.bind="stateProperties" owner.bind="null" editable.bind="true" copyable.bind="true" set-value.bind="setStateValue" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
             </div>

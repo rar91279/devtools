@@ -116,6 +116,7 @@ export class ServicesTab {
   loadingShown = false;
   busy = false;
   chipFocus = 0;
+  expandedSections: Record<'registration' | 'state', boolean> = { registration: true, state: true };
   focusedName: string | null = null;
 
   treeView: TreeView | null = null;
@@ -355,6 +356,10 @@ export class ServicesTab {
 
   get stateLogLabel(): string {
     return `Services › ${this.selectedName ?? ''}`;
+  }
+
+  toggleSection(name: 'registration' | 'state'): void {
+    this.expandedSections[name] = !this.expandedSections[name];
   }
 
   get showStateSection(): boolean {

@@ -467,6 +467,40 @@ describe('ServicesTab rendering', () => {
     await tearDown();
   });
 
+  it('collapses detail sections from their headers and keeps them collapsed across selections', async () => {
+    const { root, tearDown } = await render();
+    const option = (name: string) => root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name}"]`)!;
+    const header = (section: string) => root.querySelector<HTMLButtonElement>(`button.section-header[data-section="${section}"]`)!;
+    option('IAppConfig').click();
+    await settle();
+    expect(header('registration').getAttribute('aria-expanded')).toBe('true');
+    expect(header('state').getAttribute('aria-expanded')).toBe('true');
+    expect(header('registration').querySelector('.disclosure')).not.toBeNull();
+    header('registration').click();
+    await settle();
+    expect(header('registration').getAttribute('aria-expanded')).toBe('false');
+    expect(root.querySelector('section[aria-label="Registration"] property-list')).toBeNull();
+    option('AuthService').click();
+    await settle();
+    expect(header('registration').getAttribute('aria-expanded')).toBe('false');
+    expect(root.querySelector('section[aria-label="Registration"] property-list')).toBeNull();
+    await tearDown();
+  });
+
+  it('collapses the State section with Enter on its header', async () => {
+    const { root, tearDown } = await render();
+    root.querySelector<HTMLElement>('[role="option"][aria-label^="IAppConfig"]')!.click();
+    await settle();
+    const state = root.querySelector<HTMLButtonElement>('button.section-header[data-section="state"]')!;
+    state.focus();
+    await key(state, 'Enter');
+    state.click();
+    await settle();
+    expect(state.getAttribute('aria-expanded')).toBe('false');
+    expect(root.querySelector('section[aria-label="State"] property-list')).toBeNull();
+    await tearDown();
+  });
+
   it('marks minified names and keeps a long lifetime on one line with the full text in its title', async () => {
     const host = makeHost();
     host.listRegistrations.mockImplementation(async () => [
