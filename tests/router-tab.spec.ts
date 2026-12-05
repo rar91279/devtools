@@ -725,6 +725,24 @@ describe('RouterTab full path and badges', () => {
     localStorage.clear();
   });
 
+  it('hides the url when it equals the path and selects the current route from the Current path', async () => {
+    const { root, item, selected, stop } = await renderDetail();
+    expect(root.querySelector('.router-url')).toBeNull();
+    item('about').click();
+    await settle();
+    expect(selected()).toBe('about');
+    (root.querySelector('button.router-current') as HTMLButtonElement).click();
+    await settle();
+    expect(selected()).toBe('users/:id');
+    await stop(true);
+
+    const withQuery = detailSnapshot();
+    withQuery.current = { ...withQuery.current!, url: '/users/2?tab=posts' };
+    const query = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => withQuery) }));
+    expect(query.root.querySelector('.router-url')!.textContent).toBe('url /users/2?tab=posts');
+    await query.stop(true);
+  });
+
   it('toggles full path labels, keeps the selection and remembers the setting', async () => {
     const first = await renderDetail();
     const toggle = () => first.fullPaths();

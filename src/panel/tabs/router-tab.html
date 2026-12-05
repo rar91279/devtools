@@ -11,8 +11,8 @@
     <template if.bind="isReady">
       <div class="router-header" title.bind="currentUrl">
         <span class="router-label">Current</span>
-        <span class="router-path router-current">${currentPath}</span>
-        <span class="router-url">url ${currentUrl}</span>
+        <button type="button" class="router-path router-current" title="Select the current route" click.trigger="selectCurrentRoute()">${currentPath}</button>
+        <span if.bind="showCurrentUrl" class="router-url">url ${currentUrl}</span>
         <span if.bind="currentTitle" class="router-title">title ${currentTitle}</span>
         <span class="router-spacer"></span>
         <span if.bind="isNavigating" class="router-navigating"><span class="navigating-dot" aria-hidden="true"></span>navigating</span>

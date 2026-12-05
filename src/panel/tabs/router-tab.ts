@@ -228,6 +228,12 @@ export class RouterTab {
     return this.current?.url ?? '';
   }
 
+  /** The url only when it adds something to the path, such as a query or fragment */
+  get showCurrentUrl(): boolean {
+    const url = this.currentUrl.replace(/^\/+/, '');
+    return !!url && url !== this.currentPath.replace(/^\/+/, '');
+  }
+
   get isNavigating(): boolean {
     return !!this.snapshot?.isNavigating;
   }

@@ -55,7 +55,16 @@ router-tab {
 
 .router-current {
   flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
   font-weight: 600;
+  cursor: pointer;
+}
+
+.router-current:hover {
+  text-decoration: underline;
 }
 
 .router-spacer {
