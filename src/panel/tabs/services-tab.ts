@@ -46,6 +46,7 @@ export interface PendingContainer {
 export interface ServicesShell {
   aureliaVersion: number | null;
   activeTab?: string;
+  settingsOpen?: boolean;
   onTreeChanged(listener: () => void): () => void;
   servicesTab?: ServicesTab | null;
   pendingContainer?: PendingContainer | null;
@@ -164,7 +165,7 @@ export class ServicesTab {
 
   get isVisible(): boolean {
     const active = this.shell?.activeTab;
-    return this.panelVisible && (active === undefined || active === 'services');
+    return this.panelVisible && !this.shell?.settingsOpen && (active === undefined || active === 'services');
   }
 
   /** Called by the panel when the active tab changes. */

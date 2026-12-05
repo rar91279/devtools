@@ -3,75 +3,108 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { SettingsPopover } from '@/sidebar/components/settings-popover';
+import { SettingsPage } from '@/sidebar/components/settings-page';
 import { SidebarApp } from '@/sidebar/sidebar-app';
 import { PanelApp } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { defineElement } from './helpers';
+import { SHORTCUTS } from '@/shared/shortcuts';
 
-const PopoverElement = await defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html');
+const PageElement = await defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html');
 
-async function render(onChange = mock()) {
+async function render(onChange = mock(), extra = '') {
+  const onClose = mock();
   const App = class {
     follow = true;
     highlight = true;
     onChange = onChange;
+    onClose = onClose;
   };
   const fixture = createFixture(
-    '<settings-popover follow.bind="follow" highlight.bind="highlight" on-change.bind="onChange"></settings-popover><button id="outside">outside</button>',
+    `<settings-page follow.bind="follow" highlight.bind="highlight" back-label="Back to Components" on-change.bind="onChange" on-close.bind="onClose" ${extra}></settings-page>`,
     App,
-    [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+    [PageElement, Registration.instance(IPlatform, PLATFORM)]
   );
   await fixture.startPromise;
-  return Object.assign(fixture, { onChange });
+  return Object.assign(fixture, { onChange, onClose });
 }
 
-const gear = (root: Element) => root.querySelector('button[aria-label="Settings"]') as HTMLButtonElement;
-const dialog = (root: Element) => root.querySelector('[role="dialog"]') as HTMLElement | null;
+const page = (root: Element) => root.querySelector('[role="region"]') as HTMLElement | null;
+const groupNames = (root: Element) => [...page(root)!.querySelectorAll('legend, h3')].map((el) => el.textContent!.trim());
 
-describe('settings-popover', () => {
-  it('opens a non-modal Settings dialog from the gear and focuses the first control', async () => {
+describe('settings-page', () => {
+  it('is a region labelled by its Settings heading, with Back first and the heading focused', async () => {
     const { appHost, tearDown } = await render();
-    expect(gear(appHost).getAttribute('aria-haspopup')).toBe('dialog');
-    expect(gear(appHost).getAttribute('aria-expanded')).toBe('false');
+    const region = page(appHost)!;
+    const heading = region.querySelector('h2')!;
+    expect(region.getAttribute('aria-labelledby')).toBe(heading.id);
+    expect([heading.textContent!.trim(), heading.getAttribute('tabindex')]).toEqual(['Settings', '-1']);
+    const back = region.querySelector('button')!;
+    expect([back.textContent!.trim(), back.getAttribute('aria-label')]).toEqual(['Back', 'Back to Components']);
+    expect(document.activeElement?.id).toBe(heading.id);
+    await tearDown();
+  });
 
-    gear(appHost).click();
-    await tasksSettled();
-    expect(dialog(appHost)!.getAttribute('aria-label')).toBe('Settings');
-    expect(gear(appHost).getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement).toBe(dialog(appHost)!.querySelector('input'));
-    const labels = [...dialog(appHost)!.querySelectorAll('label')].map((label) => label.textContent!.trim());
+  it('lists the General checkboxes first, then the shortcuts', async () => {
+    const { appHost, tearDown } = await render();
+    const general = page(appHost)!.querySelector('fieldset')!;
+    expect(general.querySelector('legend')!.textContent).toBe('General');
+    const labels = [...general.querySelectorAll('label')].map((label) => label.textContent!.trim());
     expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Flash components on update', 'Show Aurelia in the Performance panel']);
-    expect([...dialog(appHost)!.querySelectorAll('legend')].map((legend) => legend.textContent)).not.toContain('Theme');
+    expect(groupNames(appHost)).toEqual(['General', 'Keyboard shortcuts']);
     await tearDown();
   });
 
-  it('closes on Escape and returns focus to the gear', async () => {
-    const { appHost, tearDown } = await render();
-    gear(appHost).click();
-    await tasksSettled();
-    dialog(appHost)!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await tasksSettled();
-    expect(dialog(appHost)).toBeNull();
-    expect(document.activeElement).toBe(gear(appHost));
+  it('shows every group in order when all are bound', async () => {
+    const { appHost, tearDown } = await render(
+      mock(),
+      `tree-hide.bind="{ templateControllers: false, attributes: false, framework: false }" buffer-size.bind="500" editor.bind="{ root: '', preset: 'vscode', template: '' }"`
+    );
+    expect(groupNames(appHost)).toEqual(['General', 'Components tree', 'Timeline', 'Editor', 'Keyboard shortcuts']);
     await tearDown();
   });
 
-  it('closes on an outside click', async () => {
-    const { appHost, tearDown } = await render();
-    gear(appHost).click();
-    await tasksSettled();
-    appHost.querySelector('#outside')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
-    await tasksSettled();
-    expect(dialog(appHost)).toBeNull();
+  it('closes on Back and on Escape, and keeps Escape from the rest of the panel', async () => {
+    const { appHost, onClose, tearDown } = await render();
+    page(appHost)!.querySelector('button')!.click();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const outer = mock();
+    appHost.addEventListener('keydown', outer);
+    page(appHost)!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(outer).not.toHaveBeenCalled();
     await tearDown();
+  });
+
+  it('lists the shortcuts in one table per area, keys in kbd, and links the docs', async () => {
+    const { appHost, tearDown } = await render();
+    const tables = [...page(appHost)!.querySelectorAll('table')];
+    expect(tables.length).toBe(new Set(SHORTCUTS.map((s) => s.where)).size);
+    const inspector = tables.find((t) => t.querySelector('caption')!.textContent!.trim() === 'Inspector')!;
+    expect([...inspector.querySelectorAll('th')].map((th) => th.textContent!.trim())).toEqual(['Keys', 'Action']);
+    const row = [...inspector.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('kbd')!.textContent === 'Alt+Shift+O')!;
+    expect(row.querySelectorAll('td')[1].textContent!.trim()).toBe('Open in editor (not while typing in a text field)');
+    const link = page(appHost)!.querySelector<HTMLAnchorElement>('.settings-about a')!;
+    expect([link.textContent!.trim(), link.getAttribute('href'), link.getAttribute('target')]).toEqual([
+      'All shortcuts and docs',
+      'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#keyboard-shortcuts',
+      '_blank',
+    ]);
+    await tearDown();
+  });
+
+  it('opens focused on a field or on the shortcuts heading', async () => {
+    const field = await render(mock(), 'buffer-size.bind="500" focus-target="timeline-buffer-size"');
+    expect(document.activeElement?.id).toBe('timeline-buffer-size');
+    await field.tearDown();
+    const shortcuts = await render(mock(), 'focus-target="shortcuts"');
+    expect(document.activeElement?.id).toBe('settings-shortcuts');
+    await shortcuts.tearDown();
   });
 
   it('reports every change immediately', async () => {
     const { appHost, onChange, tearDown } = await render();
-    gear(appHost).click();
-    await tasksSettled();
-    const inputs = [...dialog(appHost)!.querySelectorAll('input')] as HTMLInputElement[];
+    const inputs = [...page(appHost)!.querySelectorAll('input')] as HTMLInputElement[];
     inputs[1].click();
     inputs[2].click();
     inputs[3].click();
@@ -116,6 +149,82 @@ describe('shell settings', () => {
   const create = <T>(type: new (...args: any[]) => T) =>
     DI.createContainer().register(Registration.instance(SidebarDebugHost, stubHost())).get(type) as any;
 
+  const questionMark = (target: EventTarget, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key: '?', code: 'Minus', shiftKey: true, bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  it('the gear opens the page over the open tab and closes it with focus back on the gear', () => {
+    const app = create(PanelApp);
+    app.attaching();
+    const gearButton = document.body.appendChild(Object.assign(document.createElement('button'), { id: 'gear' }));
+    app.settingsButton = gearButton;
+    app.performanceTrackError = 'boom';
+    app.toggleSettings();
+    expect([app.settingsOpen, app.settingsFocus, app.announcer.message]).toEqual([true, null, 'Settings']);
+    expect(app.settingsBackLabel).toBe('Back to Components');
+    app.toggleSettings();
+    expect([app.settingsOpen, app.announcer.message, app.performanceTrackError]).toEqual([false, 'Components', null]);
+    expect(document.activeElement?.id).toBe('gear');
+    gearButton.remove();
+    app.detaching();
+  });
+
+  it('names the inspector in the Elements pane', () => {
+    const app = create(SidebarApp);
+    app.attaching();
+    app.toggleSettings();
+    expect(app.settingsBackLabel).toBe('Back to inspector');
+    app.closeSettings();
+    expect(app.announcer.message).toBe('Inspector');
+    app.detaching();
+  });
+
+  it('opens on a field, or moves focus there while already open', () => {
+    const app = create(PanelApp);
+    app.openSettings('timeline-buffer-size');
+    expect([app.settingsOpen, app.settingsFocus]).toEqual([true, 'timeline-buffer-size']);
+    app.settings = { focus: mock() };
+    app.openSettings('editor-root');
+    expect(app.settings.focus).toHaveBeenCalledWith('editor-root');
+  });
+
+  it('? (Shift+ß on de-DE) opens the keyboard shortcuts outside text fields', () => {
+    const app = create(SidebarApp);
+    app.attaching();
+    const event = questionMark(document.body);
+    expect([app.settingsOpen, app.settingsFocus, event.defaultPrevented]).toEqual([true, 'shortcuts', true]);
+    app.closeSettings();
+    expect(questionMark(document.body, { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(app.settingsOpen).toBe(false);
+    app.detaching();
+  });
+
+  it('? typed in a filter stays in the filter', () => {
+    const app = create(PanelApp);
+    app.attaching();
+    const input = document.body.appendChild(document.createElement('input'));
+    expect(questionMark(input).defaultPrevented).toBe(false);
+    expect(app.settingsOpen).toBe(false);
+    input.remove();
+    app.detaching();
+  });
+
+  it('pauses the polling tabs and tab switching while open', () => {
+    const app = create(PanelApp);
+    app.attaching();
+    app.servicesTab = { onTabActive: mock() };
+    app.messagingTab = { onTabActive: mock() };
+    app.pluginsTab = { onTabActive: mock() };
+    app.toggleSettings();
+    expect([app.servicesTab, app.messagingTab, app.pluginsTab].map((tab: any) => tab.onTabActive.mock.calls.length)).toEqual([1, 1, 1]);
+    window.dispatchEvent(new KeyboardEvent('keydown', { altKey: true, code: 'BracketRight', bubbles: true }));
+    expect(app.activeTab).toBe('components');
+    app.toggleSettings();
+    expect(app.servicesTab.onTabActive.mock.calls.length).toBe(2);
+    app.detaching();
+  });
 
   it('reads the extension version for the about line', () => {
     const app = create(PanelApp);
@@ -183,17 +292,17 @@ describe('shell settings', () => {
   });
 });
 
-describe('settings-popover timeline buffer size', () => {
+describe('settings-page timeline buffer size', () => {
   async function renderWithBuffer(onChange = mock()) {
     const App = class {
       bufferSize = 500;
       onChange = onChange;
-      popover: SettingsPopover | null = null;
+      page: SettingsPage | null = null;
     };
     const fixture = createFixture(
-      '<settings-popover component.ref="popover" buffer-size.bind="bufferSize" on-change.bind="onChange"></settings-popover>',
+      '<settings-page component.ref="page" buffer-size.bind="bufferSize" on-change.bind="onChange"></settings-page>',
       App,
-      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
     await fixture.startPromise;
     return Object.assign(fixture, { onChange });
@@ -203,16 +312,12 @@ describe('settings-popover timeline buffer size', () => {
 
   it('is absent unless a buffer size is bound', async () => {
     const { appHost, tearDown } = await render();
-    gear(appHost).click();
-    await tasksSettled();
     expect(field(appHost)).toBeNull();
     await tearDown();
   });
 
   it('shows a labelled 50-5000 step 50 field and emits the number on change', async () => {
     const { appHost, onChange, tearDown } = await renderWithBuffer();
-    gear(appHost).click();
-    await tasksSettled();
     const input = field(appHost)!;
     expect(input.closest('label')!.textContent!.trim()).toBe('Timeline buffer size');
     expect([input.min, input.max, input.step, input.value]).toEqual(['50', '5000', '50', '500']);
@@ -222,17 +327,15 @@ describe('settings-popover timeline buffer size', () => {
     await tearDown();
   });
 
-  it('opens focused on a given field', async () => {
+  it('moves focus to a given field while open', async () => {
     const { appHost, component, tearDown } = await renderWithBuffer();
-    component.popover!.open('timeline-buffer-size');
-    await tasksSettled();
-    await Promise.resolve();
-    expect(document.activeElement).toBe(field(appHost));
+    component.page!.focus('timeline-buffer-size');
+    expect(document.activeElement?.id).toBe(field(appHost)!.id);
     await tearDown();
   });
 });
 
-describe('settings-popover performance track row', () => {
+describe('settings-page performance track row', () => {
   async function renderTrack(state: { supported?: boolean; error?: string | null; version?: number | null } = {}) {
     const onChange = mock();
     const onClose = mock();
@@ -245,18 +348,16 @@ describe('settings-popover performance track row', () => {
       onClose = onClose;
     };
     const fixture = createFixture(
-      '<settings-popover performance-track.bind="performanceTrack" performance-track-supported.bind="supported" performance-track-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-close.bind="onClose"></settings-popover>',
+      '<settings-page performance-track.bind="performanceTrack" performance-track-supported.bind="supported" performance-track-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-close.bind="onClose"></settings-page>',
       App,
-      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
     await fixture.startPromise;
-    gear(fixture.appHost).click();
-    await tasksSettled();
     return Object.assign(fixture, { onChange, onClose });
   }
 
   const checkbox = (root: Element) =>
-    [...dialog(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Performance panel'))!.querySelector('input') as HTMLInputElement;
+    [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Performance panel'))!.querySelector('input') as HTMLInputElement;
   const description = (root: Element) => {
     const ids = checkbox(root).getAttribute('aria-describedby')!.split(' ');
     return ids.map((id) => root.querySelector(`#${id}`)!.textContent!.trim()).join(' ');
@@ -269,14 +370,14 @@ describe('settings-popover performance track row', () => {
     expect(input.checked).toBe(false);
     expect(input.hasAttribute('aria-disabled')).toBe(false);
     expect(description(appHost)).toBe(HELP);
-    expect(dialog(appHost)!.querySelector('#performance-track-help.setting-hint')!.textContent!.trim()).toBe(HELP);
-    expect(dialog(appHost)!.querySelector('.setting-help')).toBeNull();
+    expect(page(appHost)!.querySelector('#performance-track-help.setting-hint')!.textContent!.trim()).toBe(HELP);
+    expect(page(appHost)!.querySelector('.setting-help')).toBeNull();
     await tearDown();
   });
 
   it('comes after the hover row', async () => {
     const { appHost, tearDown } = await renderTrack();
-    const inputs = [...dialog(appHost)!.querySelectorAll('input')];
+    const inputs = [...page(appHost)!.querySelectorAll('input')];
     expect(inputs.indexOf(checkbox(appHost))).toBe(3);
     await tearDown();
   });
@@ -311,14 +412,14 @@ describe('settings-popover performance track row', () => {
 
   it('replaces the help line with an alert on error', async () => {
     const { appHost, tearDown } = await renderTrack({ error: 'Could not reach the page: DevTools hook not available' });
-    const alert = dialog(appHost)!.querySelector('[role="alert"]')!;
+    const alert = page(appHost)!.querySelector('[role="alert"]')!;
     expect(alert.textContent!.trim()).toBe('Could not reach the page: DevTools hook not available');
     expect(description(appHost)).toBe('Could not reach the page: DevTools hook not available');
-    expect(dialog(appHost)!.textContent).not.toContain('Show custom tracks');
+    expect(page(appHost)!.textContent).not.toContain('Show custom tracks');
     await tearDown();
   });
 
-  it('calls onClose when the dialog closes', async () => {
+  it('calls onClose on Escape', async () => {
     const { appHost, onClose, tearDown } = await renderTrack();
     checkbox(appHost).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await tasksSettled();
@@ -327,7 +428,7 @@ describe('settings-popover performance track row', () => {
   });
 });
 
-describe('settings-popover update highlight row', () => {
+describe('settings-page update highlight row', () => {
   async function renderUpdate(state: { error?: string | null; version?: number | null } = {}) {
     const onChange = mock();
     const onRetry = mock();
@@ -339,24 +440,22 @@ describe('settings-popover update highlight row', () => {
       onRetry = onRetry;
     };
     const fixture = createFixture(
-      '<settings-popover update-highlight.bind="updateHighlight" update-highlight-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-update-highlight-retry.bind="onRetry"></settings-popover>',
+      '<settings-page update-highlight.bind="updateHighlight" update-highlight-error.bind="error" aurelia-version.bind="version" on-change.bind="onChange" on-update-highlight-retry.bind="onRetry"></settings-page>',
       App,
-      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
     await fixture.startPromise;
-    gear(fixture.appHost).click();
-    await tasksSettled();
     return Object.assign(fixture, { onChange, onRetry });
   }
 
   const checkbox = (root: Element) =>
-    [...dialog(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Flash components on update'))!.querySelector('input') as HTMLInputElement;
+    [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Flash components on update'))!.querySelector('input') as HTMLInputElement;
   const description = (root: Element) => root.querySelector('#' + checkbox(root).getAttribute('aria-describedby'))!.textContent!.trim();
 
   it('follows the hover row, is unchecked, has its shortcut and hint', async () => {
     const { appHost, tearDown } = await renderUpdate();
-    const inputs = [...dialog(appHost)!.querySelectorAll('input')];
-    const hover = [...dialog(appHost)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Highlight on hover'))!.querySelector('input');
+    const inputs = [...page(appHost)!.querySelectorAll('input')];
+    const hover = [...page(appHost)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Highlight on hover'))!.querySelector('input');
     expect(inputs.indexOf(checkbox(appHost))).toBe(inputs.indexOf(hover!) + 1);
     expect(checkbox(appHost).checked).toBe(false);
     expect(checkbox(appHost).getAttribute('aria-keyshortcuts')).toBe('Alt+U');
@@ -387,7 +486,7 @@ describe('settings-popover update highlight row', () => {
   it('keeps the box checked and shows the error with Retry', async () => {
     const { appHost, onRetry, tearDown } = await renderUpdate({ error: 'Could not attach to bindings: boom' });
     expect(checkbox(appHost).checked).toBe(true);
-    const alert = dialog(appHost)!.querySelector('.notice-error[role="alert"]')!;
+    const alert = page(appHost)!.querySelector('.notice-error[role="alert"]')!;
     expect(alert.textContent).toContain('Could not attach to bindings: boom');
     const retry = [...alert.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Retry')!;
     retry.click();
@@ -396,16 +495,16 @@ describe('settings-popover update highlight row', () => {
   });
 });
 
-describe('settings-popover components tree group', () => {
+describe('settings-page components tree group', () => {
   async function renderTree(onChange = mock()) {
     const App = class {
       treeHide = { templateControllers: false, attributes: true, framework: false };
       onChange = onChange;
     };
     const fixture = createFixture(
-      '<settings-popover tree-hide.bind="treeHide" on-change.bind="onChange"></settings-popover>',
+      '<settings-page tree-hide.bind="treeHide" on-change.bind="onChange"></settings-page>',
       App,
-      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
     await fixture.startPromise;
     return Object.assign(fixture, { onChange });
@@ -415,16 +514,12 @@ describe('settings-popover components tree group', () => {
 
   it('is absent unless the tree settings are bound', async () => {
     const { appHost, tearDown } = await render();
-    gear(appHost).click();
-    await tasksSettled();
     expect(group(appHost)).toBeUndefined();
     await tearDown();
   });
 
   it('lists the hide checkboxes with their state and emits the whole setting on change', async () => {
     const { appHost, onChange, tearDown } = await renderTree();
-    gear(appHost).click();
-    await tasksSettled();
     const boxes = [...group(appHost)!.querySelectorAll('label')];
     expect(boxes.map((l) => l.textContent!.trim())).toEqual([
       'Hide template controllers (if, repeat, with…)',
@@ -438,56 +533,50 @@ describe('settings-popover components tree group', () => {
   });
 });
 
-describe('settings-popover about line', () => {
+describe('settings-page about line', () => {
   async function renderAbout(version: number | null) {
     const App = class {
       extensionVersion = '2.0.0';
       aureliaVersion = version;
     };
     const fixture = createFixture(
-      '<settings-popover extension-version.bind="extensionVersion" aurelia-version.bind="aureliaVersion"></settings-popover>',
+      '<settings-page extension-version.bind="extensionVersion" aurelia-version.bind="aureliaVersion"></settings-page>',
       App,
-      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
     await fixture.startPromise;
     return fixture;
   }
 
-  it('ends with the extension version and the detected Aurelia version, without links', async () => {
+  it('ends with the extension version and the detected Aurelia version and the docs link', async () => {
     const { appHost, tearDown } = await renderAbout(2);
-    gear(appHost).click();
-    await tasksSettled();
-    const about = dialog(appHost)!.lastElementChild as HTMLElement;
+    const about = page(appHost)!.lastElementChild as HTMLElement;
     expect(about.classList.contains('settings-about')).toBe(true);
     expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0', 'Aurelia 2 on this page']);
-    expect(about.querySelector('a')).toBeNull();
+    expect(about.querySelector('a')!.textContent!.trim()).toBe('All shortcuts and docs');
     await tearDown();
   });
 
   it('leaves out the page line while no Aurelia version is detected', async () => {
     const { appHost, tearDown } = await renderAbout(null);
-    gear(appHost).click();
-    await tasksSettled();
-    const about = dialog(appHost)!.querySelector('.settings-about')!;
+    const about = page(appHost)!.querySelector('.settings-about')!;
     expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0']);
     await tearDown();
   });
 });
 
-describe('settings-popover editor group', () => {
+describe('settings-page editor group', () => {
   async function renderEditor(editor: Record<string, string>, onChange = mock()) {
     const App = class {
       editor = editor;
       onChange = onChange;
     };
     const fixture = createFixture(
-      '<settings-popover editor.bind="editor" on-change.bind="onChange"></settings-popover>',
+      '<settings-page editor.bind="editor" on-change.bind="onChange"></settings-page>',
       App,
-      [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
     await fixture.startPromise;
-    fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!.click();
-    await tasksSettled();
     return Object.assign(fixture, { onChange });
   }
 
@@ -500,8 +589,6 @@ describe('settings-popover editor group', () => {
 
   it('is absent unless the editor settings are bound', async () => {
     const { appHost, tearDown } = await render();
-    gear(appHost).click();
-    await tasksSettled();
     expect([...appHost.querySelectorAll('legend')].map((l) => l.textContent)).not.toContain('Editor');
     await tearDown();
   });
@@ -528,13 +615,11 @@ describe('settings-popover editor group', () => {
         onChange = onChange;
       };
       const fixture = createFixture(
-        '<settings-popover editor.bind="editor" detected-root.bind="detectedRoot" on-change.bind="onChange"></settings-popover>',
+        '<settings-page editor.bind="editor" detected-root.bind="detectedRoot" on-change.bind="onChange"></settings-page>',
         App,
-        [PopoverElement, Registration.instance(IPlatform, PLATFORM)]
+        [PageElement, Registration.instance(IPlatform, PLATFORM)]
       );
       await fixture.startPromise;
-      fixture.appHost.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!.click();
-      await tasksSettled();
       return Object.assign(fixture, { onChange });
     }
     const rootHint = (root: Element) => root.querySelector('#editor-root-hint')?.textContent!.replace(/\s+/g, ' ').trim() ?? null;
@@ -600,7 +685,7 @@ describe('settings-popover editor group', () => {
     await tasksSettled();
     const template = field(appHost, 'URL template')!;
     expect(template).toBeDefined();
-    expect(document.activeElement).toBe(template);
+    expect(document.activeElement?.id).toBe(template.id);
     expect(group(appHost).querySelector('.setting-hint')!.textContent).not.toContain('Allow unsigned requests');
     component.editor = { root: 'C:/a', preset: 'vscode', template: '' };
     await tasksSettled();

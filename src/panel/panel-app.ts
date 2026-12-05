@@ -9,7 +9,7 @@ import {
   readPref,
   writePref,
 } from '../sidebar/preferences';
-import type { SettingKey, SettingValue } from '../sidebar/components/settings-popover';
+import type { SettingKey, SettingValue } from '../sidebar/components/settings-page';
 import { InspectedFrame, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
@@ -68,7 +68,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly cycleShortcuts = 'Alt+BracketLeft Alt+BracketRight';
 
   private readonly onKeydown = (event: KeyboardEvent) => {
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isTextField(event.target)) return;
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || this.settingsOpen || isTextField(event.target)) return;
     const step = CYCLE_CODES[event.code];
     if (!step) return;
     event.preventDefault();
@@ -131,6 +131,18 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   activeTabChanged(id: string): void {
     writePref(PREF_PANEL_TAB, id);
+    this.syncTabActivity();
+  }
+
+  protected override get settingsReturnName(): string {
+    return this.tabs.find((tab) => tab.id === this.activeTab)?.label ?? 'Components';
+  }
+
+  protected override onSettingsToggled(): void {
+    this.syncTabActivity();
+  }
+
+  private syncTabActivity(): void {
     this.servicesTab?.onTabActive();
     this.messagingTab?.onTabActive();
     this.pluginsTab?.onTabActive();

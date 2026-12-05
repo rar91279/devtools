@@ -55,6 +55,7 @@ function makeShell(extra: Record<string, unknown> = {}) {
   return {
     aureliaVersion: 2 as number | null,
     activeTab: 'services',
+    settingsOpen: false,
     servicesTab: null as ServicesTab | null,
     pendingContainer: null as any,
     onTreeChanged: mock((fn: () => void) => {
@@ -292,6 +293,21 @@ describe('ServicesTab view model', () => {
     tab.onTabActive();
     await flush();
     expect(host.listContainers).toHaveBeenCalled();
+  });
+
+  it('stops polling while Settings is open and reads again when it closes', async () => {
+    create({ activeTab: 'services' });
+    await start();
+    shell.settingsOpen = true;
+    tab.onTabActive();
+    const before = host.listContainers.mock.calls.length;
+    jest.advanceTimersByTime(10_000);
+    await flush();
+    expect(host.listContainers.mock.calls.length).toBe(before);
+    shell.settingsOpen = false;
+    tab.onTabActive();
+    await flush();
+    expect(host.listContainers.mock.calls.length).toBeGreaterThan(before);
   });
 
   it('shows "Loading services..." only after 300 ms of a pending first load', () => {

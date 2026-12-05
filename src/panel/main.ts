@@ -8,7 +8,7 @@ import { TreeView } from '../sidebar/components/tree-view';
 import { ReactivityGraphView } from '../sidebar/components/reactivity-graph-view';
 import { TabBar } from '../sidebar/components/tab-bar';
 import { SplitPane } from '../sidebar/components/split-pane';
-import { SettingsPopover } from '../sidebar/components/settings-popover';
+import { SettingsPage } from '../sidebar/components/settings-page';
 import { HighlightSource } from '../sidebar/components/highlight-source';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
@@ -21,6 +21,6 @@ import { PluginsTab } from './tabs/plugins-tab';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, ReactivityGraphView, TabBar, SplitPane, SettingsPopover, HighlightSource, ComponentsTab, TimelineTab, ProfilerTab, RouterTab, ServicesTab, StoreTab, MessagingTab, PluginsTab)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, ReactivityGraphView, TabBar, SplitPane, SettingsPage, HighlightSource, ComponentsTab, TimelineTab, ProfilerTab, RouterTab, ServicesTab, StoreTab, MessagingTab, PluginsTab)
   .app(PanelApp)
   .start();

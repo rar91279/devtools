@@ -4,6 +4,7 @@ import { isHookCallError, type PluginActionResult, type PluginResult } from '../
 
 export interface PluginsShell {
   activeTab: string;
+  settingsOpen?: boolean;
   pluginsTab: PluginsTab | null;
   onPluginsChanged(listener: () => void): () => void;
 }
@@ -65,7 +66,7 @@ export class PluginsTab {
   }
 
   private get isActive(): boolean {
-    return this.shell?.activeTab === 'plugins';
+    return this.shell?.activeTab === 'plugins' && !this.shell.settingsOpen;
   }
 
   get isEmpty(): boolean {

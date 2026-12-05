@@ -1425,28 +1425,111 @@ inspector-view {
   flex: 1 1 auto;
 }
 
-settings-popover {
-  position: relative;
-  flex: 0 0 auto;
-  display: flex;
+/* The page replaces the content below the header; the views it covers stay mounted and hidden */
+.sidebar-body {
+  display: contents;
 }
 
-.settings-dialog {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 30;
-  display: grid;
-  gap: 4px;
-  width: 220px;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 48px);
+.sidebar-body[hidden],
+tab-bar[hidden],
+.panel-tabs[hidden] {
+  display: none;
+}
+
+settings-page {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 8px 10px;
-  background: var(--bg);
-  border: 1px solid var(--divider);
-  border-radius: var(--radius);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  container: settings / inline-size;
+}
+
+.settings-page {
+  display: grid;
+  gap: 10px;
+  max-width: 960px;
+  padding: 8px 12px 12px;
+}
+
+.settings-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-top h2 {
+  margin: 0;
+  font-size: var(--size-ui);
+  font-weight: 600;
+}
+
+.settings-groups {
+  display: grid;
+  gap: 12px;
+}
+
+@container settings (min-width: 640px) {
+  .settings-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 24px;
+  }
+
+  .settings-shortcuts {
+    grid-column: 1 / -1;
+  }
+}
+
+.settings-page .setting-group {
+  gap: 4px;
+}
+
+.settings-page .setting-group legend,
+.settings-shortcuts h3 {
+  margin: 0 0 4px;
+  font-size: var(--size-ui);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-code);
+}
+
+.shortcut-table caption {
+  padding: 8px 0 2px;
+  text-align: left;
+  color: var(--text-muted);
+}
+
+.shortcut-table th,
+.shortcut-table td {
+  padding: 2px 8px 2px 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--divider-soft);
+}
+
+.shortcut-table th {
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.shortcut-table td:first-child {
+  width: 40%;
+}
+
+.shortcut-table kbd {
+  font-family: var(--font-code);
+  white-space: normal;
+}
+
+.settings-top h2:focus-visible,
+.settings-shortcuts h3:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .setting {
@@ -1468,6 +1551,7 @@ settings-popover {
 
 .settings-about {
   display: grid;
+  justify-items: start;
   margin: 4px 0 0;
   padding-top: 6px;
   border-top: 1px solid var(--divider-soft);

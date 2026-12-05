@@ -43,6 +43,7 @@ const UNAVAILABLE = 'Not available in this Aurelia version.';
 export interface MessagingShell {
   aureliaVersion: number | null;
   activeTab?: string;
+  settingsOpen?: boolean;
   messagingTab?: MessagingTab | null;
   onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
@@ -212,7 +213,7 @@ export class MessagingTab {
 
   get isVisible(): boolean {
     const active = this.shell?.activeTab;
-    return this.panelVisible && (active === undefined || active === 'messaging');
+    return this.panelVisible && !this.shell?.settingsOpen && (active === undefined || active === 'messaging');
   }
 
   /** Called by the panel when the active tab changes. */

@@ -16,7 +16,7 @@ import {
   readPref,
   writePref,
 } from './preferences';
-import type { SettingKey, SettingValue, SettingsPopover } from './components/settings-popover';
+import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue, type SettingsPage } from './components/settings-page';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { IEditorOpener } from './editor-opener';
@@ -33,6 +33,8 @@ export interface PickedElementInfo extends AureliaInfo {
 }
 
 const DETECTION_POLL_MS = 2000;
+const isTyping = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
 const PROPERTY_POLL_MS = 500;
 export const LIVE_UPDATES_UNAVAILABLE = 'Live updates unavailable; refreshing every 500ms.';
 const PERFORMANCE_TRACK_MIN_CHROME = 128;
@@ -57,7 +59,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly status = new DetectionStatus();
   readonly announcer = resolve(IAnnouncer);
   readonly editor = Object.assign(resolve(IEditorOpener), { openSettings: (fieldId: string) => this.openSettings(fieldId) });
-  settings: SettingsPopover | null = null;
+  settings: Pick<SettingsPage, 'focus'> | null = null;
+  settingsOpen = false;
+  /** Where the Settings page puts focus when it opens: a field id, 'shortcuts', or null for its heading */
+  settingsFocus: string | null = null;
+  settingsButton: HTMLButtonElement | null = null;
 
   selectedElement: IControllerInfo | null = null;
   inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged'> | null = null;
@@ -117,6 +123,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       event.preventDefault();
       event.stopPropagation();
       this.cancelPicker();
+      return;
+    }
+    // By key, not code, so Shift+ß on de-DE works too
+    if (event.key === '?' && !event.ctrlKey && !event.altKey && !event.metaKey && !this.settingsOpen && !isTyping(event.target)) {
+      event.preventDefault();
+      this.openSettings(SHORTCUTS_FOCUS);
       return;
     }
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -566,9 +578,33 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   readonly onSettingChange = (key: SettingKey, value: SettingValue) => this.applySetting(key, value);
-  readonly onSettingsClose = () => {
+  readonly onSettingsClose = () => this.closeSettings();
+
+  /** What the Settings page covers and Back returns to */
+  protected get settingsReturnName(): string {
+    return 'inspector';
+  }
+
+  get settingsBackLabel(): string {
+    return `Back to ${this.settingsReturnName}`;
+  }
+
+  toggleSettings(): void {
+    if (this.settingsOpen) this.closeSettings();
+    else this.openSettings(null);
+  }
+
+  closeSettings(): void {
     this.performanceTrackError = null;
-  };
+    if (!this.settingsOpen) return;
+    this.settingsOpen = false;
+    this.onSettingsToggled();
+    this.settingsButton?.focus();
+    const name = this.settingsReturnName;
+    this.announcer.announce(name.charAt(0).toUpperCase() + name.slice(1));
+  }
+
+  protected onSettingsToggled(): void {}
 
   applySetting(key: SettingKey, value: SettingValue): void {
     switch (key) {
@@ -627,9 +663,16 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.announcer.announce(`Aurelia performance track ${result.enabled ? 'on' : 'off'}`);
   }
 
-  /** Opens the settings with focus on one field, for links such as "Change buffer size" or an unset editor. */
-  openSettings(fieldId: string): void {
-    this.settings?.open(fieldId);
+  /** Opens the Settings page with focus on one field, for links such as "Change buffer size" or an unset editor. */
+  openSettings(fieldId: string | null): void {
+    this.settingsFocus = fieldId;
+    if (this.settingsOpen) {
+      this.settings?.focus(fieldId);
+      return;
+    }
+    this.settingsOpen = true;
+    this.onSettingsToggled();
+    this.announcer.announce('Settings');
   }
 
   private restoreSettings(): void {

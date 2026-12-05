@@ -631,7 +631,7 @@ describe('SidebarApp live region (rendered)', () => {
       await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
-      await defineElement('settings-popover', (await import('@/sidebar/components/settings-popover')).SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
     const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null) });
     const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
@@ -679,7 +679,7 @@ describe('SidebarApp picker (rendered)', () => {
       await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
-      await defineElement('settings-popover', (await import('@/sidebar/components/settings-popover')).SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
     const host = stubSidebarDebugHost();
     const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
@@ -758,14 +758,14 @@ describe('SidebarApp performance track sync (rendered)', () => {
     const { StateNotice } = await import('@/sidebar/components/state-notice');
     const { PropertyList } = await import('@/sidebar/components/property-list');
     const { InspectorView } = await import('@/sidebar/components/inspector-view');
-    const { SettingsPopover } = await import('@/sidebar/components/settings-popover');
+    const { SettingsPage } = await import('@/sidebar/components/settings-page');
     const { defineElement } = await import('./helpers');
     const elements = [
       await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
       await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
-      await defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      await defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
     ];
     const host = stubSidebarDebugHost({ getDetectionState: mock().mockResolvedValue(null), configurePerformanceTrack: mock() });
     const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
@@ -777,7 +777,7 @@ describe('SidebarApp performance track sync (rendered)', () => {
     (appHost.querySelector('button[aria-label="Settings"]') as HTMLButtonElement).click();
     await tasksSettled();
     const checkbox = () =>
-      [...appHost.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent!.includes('Performance panel'))!.querySelector('input') as HTMLInputElement;
+      [...appHost.querySelectorAll('[role="region"] label')].find((l) => l.textContent!.includes('Performance panel'))!.querySelector('input') as HTMLInputElement;
     expect(checkbox().checked).toBe(false);
 
     localStorage.setItem('au-devtools.performanceTrack', 'true');

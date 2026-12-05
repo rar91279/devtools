@@ -1,5 +1,6 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { EDITOR_PRESETS, isValidTemplate, type EditorPrefs } from '../../shared/editor-link';
+import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import type { TreeHide } from '../preferences';
 
 export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'bufferSize' | 'treeHide' | 'editor';
@@ -21,9 +22,13 @@ const folderKey = (path: string) => path.trim().replace(/\\/g, '/').replace(/\/+
 export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {column}';
 export const JETBRAINS_HINT = 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
+export const SHORTCUTS_FOCUS = 'shortcuts';
+export const SHORTCUTS_DOCS_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#keyboard-shortcuts';
+
+const SHORTCUT_GROUPS = [...new Set(SHORTCUTS.map((s) => s.where))].map((where) => ({ where, rows: SHORTCUTS.filter((s) => s.where === where) }));
 
 
-export class SettingsPopover {
+export class SettingsPage {
   @bindable follow = true;
   @bindable highlight = true;
   @bindable bufferSize: number | null = null;
@@ -43,6 +48,9 @@ export class SettingsPopover {
   @bindable detectedRoot: string | null = null;
   @bindable onChange: SettingChange | null = null;
   @bindable onClose: (() => void) | null = null;
+  @bindable backLabel = 'Back';
+  /** A field id, 'shortcuts', or null for the heading */
+  @bindable focusTarget: string | null = null;
 
   readonly bufferFieldId = BUFFER_FIELD_ID;
 
@@ -51,23 +59,24 @@ export class SettingsPopover {
   readonly rootFieldId = ROOT_FIELD_ID;
   readonly rootHintId = ROOT_HINT_ID;
   readonly workspaceHint = WORKSPACE_HINT;
+  readonly shortcutGroups: { where: string; rows: Shortcut[] }[] = SHORTCUT_GROUPS;
+  readonly docsUrl = SHORTCUTS_DOCS_URL;
   templateInvalid = false;
-  isOpen = false;
-  gear: HTMLButtonElement | null = null;
-  dialog: HTMLElement | null = null;
 
   private readonly host = resolve(INode) as HTMLElement;
-  private readonly onOutsidePointer = (event: Event) => {
-    if (!this.host.contains(event.target as Node)) this.close(false);
-  };
 
-  detaching(): void {
-    document.removeEventListener('pointerdown', this.onOutsidePointer, true);
+  attached(): void {
+    this.focus(this.focusTarget);
   }
 
-  toggle(): void {
-    if (this.isOpen) this.close(true);
-    else this.open();
+  /** Focuses a field by id, the Keyboard shortcuts heading, or the page heading */
+  focus(target: string | null): void {
+    const id = target === SHORTCUTS_FOCUS ? 'settings-shortcuts' : target ?? 'settings-heading';
+    this.host.querySelector<HTMLElement>(`#${id}`)?.focus();
+  }
+
+  back(): void {
+    this.onClose?.();
   }
 
   get hasPerformanceTrackError(): boolean {
@@ -127,23 +136,11 @@ export class SettingsPopover {
     return this.bufferSize !== null;
   }
 
-  open(fieldId?: string): void {
-    this.isOpen = true;
-    document.addEventListener('pointerdown', this.onOutsidePointer, true);
-    queueMicrotask(() => (this.dialog?.querySelector<HTMLElement>(fieldId ? `#${fieldId}` : 'input'))?.focus());
-  }
-
-  close(returnFocus: boolean): void {
-    this.isOpen = false;
-    document.removeEventListener('pointerdown', this.onOutsidePointer, true);
-    if (returnFocus) this.gear?.focus();
-    this.onClose?.();
-  }
-
-  onKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Escape') return;
+  onKeydown(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape') return true;
     event.stopPropagation();
-    this.close(true);
+    this.back();
+    return false;
   }
 
   emitTreeHide(key: keyof TreeHide, event: Event): void {
@@ -181,7 +178,7 @@ export class SettingsPopover {
 
   useDetectedRoot(): void {
     this.emit('editor', { ...this.editor!, root: this.detectedRoot! });
-    queueTask(() => this.dialog?.querySelector<HTMLElement>(`#${ROOT_FIELD_ID}`)?.focus());
+    queueTask(() => this.host.querySelector<HTMLElement>(`#${ROOT_FIELD_ID}`)?.focus());
   }
 
   emitEditorRoot(event: Event): void {
@@ -192,7 +189,7 @@ export class SettingsPopover {
     const preset = (event.target as HTMLSelectElement).value as EditorPrefs['preset'];
     this.templateInvalid = false;
     this.emit('editor', { ...this.editor!, preset });
-    if (preset === 'custom') queueTask(() => this.dialog?.querySelector<HTMLElement>(`#${TEMPLATE_FIELD_ID}`)?.focus());
+    if (preset === 'custom') queueTask(() => this.host.querySelector<HTMLElement>(`#${TEMPLATE_FIELD_ID}`)?.focus());
   }
 
   emitEditorTemplate(event: Event): void {

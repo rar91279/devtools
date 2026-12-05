@@ -5,7 +5,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
-import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-popover';
+import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { HookCallError, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 

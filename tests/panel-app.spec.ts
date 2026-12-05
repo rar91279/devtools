@@ -14,7 +14,7 @@ import { InspectorView } from '@/sidebar/components/inspector-view';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { TabBar } from '@/sidebar/components/tab-bar';
 import { SplitPane } from '@/sidebar/components/split-pane';
-import { SettingsPopover } from '@/sidebar/components/settings-popover';
+import { SettingsPage } from '@/sidebar/components/settings-page';
 import { TimelineTab } from '@/panel/tabs/timeline-tab';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import { defineElement } from './helpers';
@@ -453,7 +453,7 @@ describe('PanelApp (rendered)', () => {
       defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
       defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
       defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
-      defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
       defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
     ]);
     localStorage.clear();
@@ -497,6 +497,25 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
     expect(pick[0].getAttribute('aria-pressed')).toBe('true');
     expect(appHost.querySelector('.picker-strip[role="status"] button')!.textContent).toContain('Cancel');
+    vm.cancelPicker();
+
+    const gear = appHost.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!;
+    gear.click();
+    await tasksSettled();
+    const region = appHost.querySelector('settings-page [role="region"]')!;
+    expect(region.getAttribute('aria-labelledby')).toBe('settings-heading');
+    expect([gear.getAttribute('aria-expanded'), gear.getAttribute('aria-controls')]).toEqual(['true', region.id]);
+    expect([appHost.querySelector<HTMLElement>('.panel-tabs')!.hidden, appHost.querySelector<HTMLElement>('tab-bar')!.hidden]).toEqual([true, true]);
+    expect(tree!.isConnected).toBe(true);
+    expect(region.querySelector('button')!.getAttribute('aria-label')).toBe('Back to Store');
+    expect(document.activeElement?.id).toBe('settings-heading');
+
+    region.querySelector('h2')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await tasksSettled();
+    expect(appHost.querySelector('settings-page [role="region"]')).toBeNull();
+    expect([appHost.querySelector<HTMLElement>('.panel-tabs')!.hidden, gear.getAttribute('aria-expanded')]).toEqual([false, 'false']);
+    expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Settings');
 
     await tearDown();
   });
@@ -512,7 +531,7 @@ describe('PanelApp (rendered)', () => {
       defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
       defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
       defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
-      defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
       defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
     ]);
     localStorage.clear();
@@ -608,11 +627,10 @@ describe('PanelApp timeline hooks', () => {
   });
 
   it('opens the settings on a field and forwards buffer size changes to the timeline tab', () => {
-    app.settings = { open: mock() };
     app.timelineTab = { onBufferSizeChanged: mock() };
     app.openSettings('timeline-buffer-size');
     app.applySetting('bufferSize', 250);
-    expect(app.settings.open).toHaveBeenCalledWith('timeline-buffer-size');
+    expect([app.settingsOpen, app.settingsFocus]).toEqual([true, 'timeline-buffer-size']);
     expect(app.timelineTab.onBufferSizeChanged).toHaveBeenCalledWith(250);
   });
 });
@@ -677,7 +695,7 @@ describe('PanelApp performance track setting', () => {
     expect(localStorage.getItem('au-devtools.performanceTrack')).toBeNull();
   });
 
-  it('clears the error on the next successful toggle and when the dialog closes', async () => {
+  it('clears the error on the next successful toggle and when Settings closes', async () => {
     debugHost.configurePerformanceTrack.mockResolvedValue({ error: 'boom' });
     app.applySetting('performanceTrack', true);
     await flushAsync();
@@ -935,7 +953,7 @@ describe('PanelApp Frame select (rendered)', () => {
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
       defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
-      defineElement('settings-popover', SettingsPopover, 'src/sidebar/components/settings-popover.html'),
+      defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
     ]);
     localStorage.clear();
     const host = stubDebugHost({
