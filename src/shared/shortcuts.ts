@@ -15,7 +15,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+E', where: 'Inspector', action: 'Reveal in Elements' },
   { keys: 'Alt+O', where: 'Inspector', action: 'Open in Sources' },
   { keys: 'Alt+Shift+O', where: 'Inspector', action: 'Open in editor (not while typing in a text field)' },
-  { keys: 'Alt+S', where: 'Inspector (panel)', action: 'Show container in Services' },
+  { keys: 'Alt+S', where: 'Inspector (panel)', action: "Show the component's container in Services" },
   { keys: 'Alt+L', where: 'Inspector, Services, Store', action: 'Log the focused value, or the component, to the console' },
   { keys: 'Alt+Enter', where: 'Any tree (Components, Reactivity, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node)' },
   { keys: 'W / B', where: 'Focused property row', action: 'Toggle Watch / Break on change' },

@@ -31,7 +31,7 @@ The tab re-reads the selected container every 2 seconds while it is visible.
 * Select an instantiated singleton or an instance to see its *State*.
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
 * A singleton nobody used yet says it is not instantiated yet: the tool never resolves or creates a service.
-* *Show container* (kbd:[Alt+S]) in the Components inspector, or *Open in Services* under its available services, jumps to the component's nearest container.
+* *Show in Services* (kbd:[Alt+S], the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest container.
 * *Show in Services* on an injected dependency in the Components inspector selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
 
 NOTE: Origin is a best guess.
@@ -43,4 +43,4 @@ A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tool
 The tree lists the root container and the containers of custom elements that hold app registrations (for example through `NewInstance.of`), nested by the page structure.
 Aurelia 1 turns a singleton into an instance once it is resolved, so an instance of its own class key shows as a resolved singleton.
 A row named after what it holds, such as `instance of PipelineSlot`, takes the origin of that class.
-Show container, Open in Services and Show in Services from the inspector are not available for Aurelia 1.
+The inspector's Show in Services actions are not available for Aurelia 1.

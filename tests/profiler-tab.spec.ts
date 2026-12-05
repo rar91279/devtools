@@ -249,7 +249,7 @@ describe('profiler-tab results', () => {
     await recordAndStop(f);
     bars(f.appHost)[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
-    button(f.appHost, 'Show in Components').click();
+    button(f.appHost, 'Select in Components').click();
     expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-2');
     await f.tearDown();
   });
@@ -274,12 +274,12 @@ describe('profiler-tab results', () => {
     await f.tearDown();
   });
 
-  it('disables Show in Components for a component no longer on the page', async () => {
+  it('disables Select in Components for a component no longer on the page', async () => {
     const f = await render();
     await recordAndStop(f);
     bars(f.appHost)[3].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
-    const show = button(f.appHost, 'Show in Components');
+    const show = button(f.appHost, 'Select in Components');
     expect(show.getAttribute('aria-disabled')).toBe('true');
     expect(show.title).toBe(GONE_TITLE);
     show.click();

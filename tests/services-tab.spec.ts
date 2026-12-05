@@ -310,7 +310,7 @@ describe('ServicesTab view model', () => {
     expect(host.listContainers.mock.calls.length).toBeGreaterThan(before);
   });
 
-  it('shows "Loading services..." only after 300 ms of a pending first load', () => {
+  it('shows "Loading services…" only after 300 ms of a pending first load', () => {
     host.listContainers.mockReturnValue(new Promise(() => {}));
     tab.attaching();
     jest.advanceTimersByTime(LOADING_DELAY_MS - 1);

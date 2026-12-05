@@ -56,7 +56,7 @@ When the project folder is connected in Sources > Workspace, DevTools shows the 
 * *Open in editor* (kbd:[Alt+Shift+O]) opens the component class in your editor, with the same availability as Open in Sources.
 See xref:settings.adoc#editor[Open in editor].
 * *Copy component as JSON* copies the inspected data to the clipboard.
-* *Show container* (kbd:[Alt+S]) opens the xref:services.adoc[Services tab] on the component's nearest DI container (Aurelia 2 custom elements, panel only).
+* *Show in Services* (kbd:[Alt+S], the container icon) opens the xref:services.adoc[Services tab] on the component's nearest DI container (Aurelia 2 custom elements, panel only).
 * *Log component to console* (kbd:[Alt+L]) logs the live view-model in the page console.
 See xref:console.adoc[].
 * *Scroll into view* (in the `⋯` menu) scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
@@ -111,7 +111,7 @@ Aurelia 1 and 2.
 |What depends on what, see <<reactivity>>. Loaded only while the section is open.
 
 |Dependencies / Dependency injection
-|Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). *Open in Services* jumps to the Services tab.
+|Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). *Show in Services* under the available services opens the component's container in the Services tab.
 
 |Route
 |The current route and its parameters, for routed components.

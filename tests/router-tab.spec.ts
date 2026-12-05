@@ -131,7 +131,7 @@ describe('RouterTab view model', () => {
     expect(tab.noticeTitle).toBe('Not supported in this version');
   });
 
-  it('shows "Loading routes..." only after 300 ms of a pending first load', () => {
+  it('shows "Loading routes…" only after 300 ms of a pending first load', () => {
     host.getRouterSnapshot.mockReturnValue(new Promise(() => {}));
     tab.attaching();
     jest.advanceTimersByTime(LOADING_DELAY_MS - 1);

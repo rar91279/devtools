@@ -566,7 +566,7 @@ describe('InspectorView (rendered)', () => {
     it('narrows rows by name, shows n of m and hides sections without a match', async () => {
       const { appHost, tearDown } = await render(stubDebugHost(), counter());
       const input = appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!;
-      expect(input.placeholder).toBe('Filter');
+      expect(input.placeholder).toBe('Filter properties');
       expect(counts(appHost)).toContain('Bindables:2');
 
       await type(input, 'VAL');
@@ -1119,23 +1119,24 @@ describe('InspectorView services links (rendered)', () => {
     await tearDown();
   });
 
-  it('has neither Show container nor Open in Services without a host action (sidebar)', async () => {
+  it('has no Show in Services without a host action (sidebar)', async () => {
     const { appHost, tearDown } = await render(null);
-    expect(appHost.querySelector('button[aria-label="Show container"]')).toBeNull();
-    expect([...appHost.querySelectorAll('button')].some((b) => b.textContent?.includes('Open in Services'))).toBe(false);
+    expect(appHost.querySelector('button[aria-label="Show in Services"]')).toBeNull();
+    expect([...appHost.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Show in Services')).toBe(false);
     await tearDown();
   });
 
-  it('offers Show container (Alt+S) and Open in Services in the panel', async () => {
+  it('offers Show in Services (Alt+S) as an icon and in the DI section in the panel', async () => {
     const show = mock();
     const { appHost, tearDown } = await render(show);
-    const button = appHost.querySelector<HTMLButtonElement>('button[aria-label="Show container"]')!;
+    const button = appHost.querySelector<HTMLButtonElement>('button[aria-label="Show in Services"]')!;
     expect(button.getAttribute('aria-keyshortcuts')).toBe('Alt+S');
+    expect(button.title).toBe("Show this component's container in Services (Alt+S)");
     button.click();
     expect(show.mock.calls).toEqual([['aui-1', 'app']]);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
     expect(show).toHaveBeenCalledTimes(2);
-    [...appHost.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Open in Services'))!.click();
+    [...appHost.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.classList.contains('text-btn') && b.textContent?.trim() === 'Show in Services')!.click();
     expect(show).toHaveBeenCalledTimes(3);
     await tearDown();
   });

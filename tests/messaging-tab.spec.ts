@@ -361,13 +361,13 @@ describe('MessagingTab rendered: selection and actions', () => {
     await stop(true);
   });
 
-  it('disables Select component on a flush row, which has no shortcut', async () => {
+  it('disables Select in Components on a flush row, which has no shortcut', async () => {
     const { row, button, options, click, stop } = await render();
     await click(row('refresh'));
     expect(options()[0].getAttribute('aria-keyshortcuts')).toBe('Alt+Enter');
     expect(options()[1].getAttribute('aria-keyshortcuts')).toBeNull();
     await click(options()[1]);
-    expect(button('Select component').getAttribute('aria-disabled')).toBe('true');
+    expect(button('Select in Components').getAttribute('aria-disabled')).toBe('true');
     await stop(true);
   });
 
@@ -386,7 +386,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     await click(row('refresh'));
     await click(options()[0]);
     host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'debounce/throttle flush', kind: 'flush' }] });
-    await click(button('Select component'));
+    await click(button('Select in Components'));
     expect(shell.selectComponent).not.toHaveBeenCalled();
     expect(announcer.message).toBe('Component was detached');
     await stop(true);

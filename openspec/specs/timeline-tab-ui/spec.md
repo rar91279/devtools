@@ -11,7 +11,7 @@ The Timeline tab SHALL have:
 - a Record toggle (`button[aria-pressed]`, named "Start recording" or "Stop recording")
 - a "Reload and record" button (title "Reload the page and record from the start (Ctrl+Shift+E)")
 - a Clear button named "Clear timeline"
-- a filter input labelled "Filter events" with placeholder "Filter"
+- a filter input labelled "Filter events" with placeholder "Filter events"
 - a `shown/buffer` count
 - a `toolbar` named "Layers" with five `aria-pressed` buttons: Events, Event bus, Lifecycle, Navigation and Errors. Each chip SHALL show the number of rows of its layer in the UI buffer when it is above 0 (for example `Events 42`).
 

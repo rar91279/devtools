@@ -179,7 +179,7 @@ The inspector header shows the component name and kind, plus these actions:
   editor, with the same availability as Open in Sources. See
   [Open in editor](#open-in-editor).
 - **Copy component as JSON** copies the inspected data to the clipboard.
-- **Show container** (Alt+S) opens the Services tab on the component's nearest
+- **Show in Services** (Alt+S, the container icon) opens the Services tab on the component's nearest
   DI container (Aurelia 2 custom elements, panel only).
 - **Log component to console** (Alt+L) logs the live view-model in the page
   console. See [Console references](#console-references).
@@ -219,7 +219,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. Each implemented hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Computed | Getters and setters, marked `get` and `set`. |
 | Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
-| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). **Open in Services** jumps to the Services tab. |
+| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). **Show in Services** under the available services opens the component's container in the Services tab. |
 | Route | The current route and its parameters, for routed components. |
 | Slots | Each slot and whether content is projected into it. |
 | Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
@@ -552,7 +552,7 @@ Aurelia 1 page the tab shows "Not supported in this version".
   where it started waiting, minus its children; awaited time is not part of
   it.
 - Selecting a bar shows a detail line, for example `user-card · activate ·
-  wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, **Show in Components**,
+  wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, **Select in Components**,
   which selects the component in the Components tab, and **Open in Sources** and
   **Open in editor** for the component's class. For a component that is
   no longer on the page the buttons are disabled.
@@ -663,8 +663,7 @@ and 2).
 - Select an instantiated singleton or an instance to see its **State**. Values
   can be edited like in the inspector. A singleton nobody used yet says it is
   not instantiated yet: the tool never resolves or creates a service.
-- **Show container** (Alt+S) in the Components inspector, or **Open in
-  Services** under its available services, jumps to the component's nearest
+- **Show in Services** (Alt+S, the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest
   container.
 
 Origin is a best guess. Production builds minify class names, so class keys
@@ -679,8 +678,7 @@ elements that hold app registrations (for example through
 `NewInstance.of`), nested by the page structure. Aurelia 1 turns a singleton
 into an instance once it is resolved, so an instance of its own class key
 shows as a resolved singleton. A row named after what it holds, such as
-`instance of PipelineSlot`, takes the origin of that class. Show container, Open in Services and Show in
-Services from the inspector are not available for Aurelia 1.
+`instance of PipelineSlot`, takes the origin of that class. The inspector's Show in Services actions are not available for Aurelia 1.
 
 ## Store tab
 
@@ -802,11 +800,11 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `subscribeOnce`; for a bound function it opens the line that subscribed.
   When neither is possible the button is disabled and its tooltip says why,
   instead of opening Aurelia's code. **Open in editor** opens the same
-  function in your editor (see [Open in editor](#open-in-editor)). **Select component** (Alt+C) selects a
+  function in your editor (see [Open in editor](#open-in-editor)). **Select in Components** (Alt+C) selects a
   signal listener's component in the Components tab, **Log to console**
   (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
   signal in the page. Double click or Alt+Enter on a listener runs Open in
-  Sources or Select component.
+  Sources or Select in Components.
 - **Publish…** on a channel opens a "Payload (JSON)" field prefilled with
   `{}`. **Publish** (or Ctrl+Enter in the field) publishes the payload on that
   channel in the page, on Aurelia 2 and Aurelia 1, and the message appears in
@@ -1088,7 +1086,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | Alt+E | Inspector | Reveal in Elements |
 | Alt+O | Inspector | Open in Sources |
 | Alt+Shift+O | Inspector | Open in editor (not while typing in a text field) |
-| Alt+S | Inspector (panel) | Show container in Services |
+| Alt+S | Inspector (panel) | Show the component's container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, Reactivity, ...) | Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node) |
 | W / B | Focused property row | Toggle Watch / Break on change |
@@ -1159,7 +1157,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Open in editor | Messaging subscribers and the Timeline; not in the inspector. |
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |
-| Show container | Not available. |
+| Show in Services | Not available. |
 | Watch and Break | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |

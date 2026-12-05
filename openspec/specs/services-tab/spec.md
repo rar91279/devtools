@@ -88,23 +88,23 @@ Selecting a row SHALL show a read-only Registration section (key, key kind, life
 - **WHEN** the user selects `ApiClient`
 - **THEN** the detail shows "A new instance is created on every resolve." and no State section
 
-### Requirement: Show container from a component
-The panel's component inspector SHALL offer a "Show container" action for custom elements. It SHALL switch to the Services tab, select the component's nearest listed container and focus its tree row, keeping the filters.
+### Requirement: Show in Services from a component
+The panel's component inspector SHALL offer a "Show in Services" icon (title "Show this component's container in Services (Alt+S)") for custom elements. It SHALL switch to the Services tab, select the component's nearest listed container and focus its tree row, keeping the filters.
 
 #### Scenario: Component with own registrations
-- **WHEN** the user selects `service-scope` in Components and activates "Show container"
+- **WHEN** the user selects `service-scope` in Components and activates "Show in Services"
 - **THEN** the Services tab has `aria-selected="true"` and the "service-scope" tree item has `aria-selected="true"`
 
 #### Scenario: Component without own registrations
-- **WHEN** the user activates "Show container" on a component without own registrations
+- **WHEN** the user activates "Show in Services" on a component without own registrations
 - **THEN** the nearest listed container is selected and the live region says "<component> has no own registrations, showing <container>"
 
 #### Scenario: Not in the Elements sidebar
 - **WHEN** the inspector renders in `sidebar.html`
-- **THEN** it has no "Show container" action and no "Open in Services" link
+- **THEN** it has no "Show in Services" icon or button
 
 ### Requirement: Inspector DI rows
-The inspector's available-services rows SHALL show name, lifetime, origin badge and the singleton state marker from the shared helper data, and in the panel a footer link "Open in Services" that performs "Show container".
+The inspector's available-services rows SHALL show name, lifetime, origin badge and the singleton state marker from the shared helper data, and in the panel a footer button "Show in Services" that does the same as the container icon.
 
 #### Scenario: Lifetime in inspector rows
 - **WHEN** the inspector shows DI data for `<app>` on the fixture
@@ -122,7 +122,7 @@ The tab SHALL pull containers and the selected container's registrations when sh
 - **THEN** within one 2 s re-pull its marker flips and the live region says "<name> instantiated"
 
 ### Requirement: Loading, error and unsupported states
-The tab SHALL show "Loading services..." after 300 ms on first load, and per-zone `role=alert` errors with a Retry that re-runs only that zone's call. Aurelia 1 apps SHALL be shown like Aurelia 2 apps.
+The tab SHALL show "Loading services…" after 300 ms on first load, and per-zone `role=alert` errors with a Retry that re-runs only that zone's call. Aurelia 1 apps SHALL be shown like Aurelia 2 apps.
 
 #### Scenario: Container list error
 - **WHEN** `listContainers` returns `{ error: 'boom' }`

@@ -77,8 +77,8 @@
         <button if.bind="canShowContainer"
                 type="button"
                 class="icon-btn"
-                title="Show this component's DI container in Services (Alt+S)"
-                aria-label="Show container"
+                title="Show this component's container in Services (Alt+S)"
+                aria-label="Show in Services"
                 aria-keyshortcuts="Alt+S"
                 click.trigger="showOwnContainer()">
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
@@ -118,7 +118,7 @@
     <div class="property-filter">
       <input type="search"
              class="search-input filter-input"
-             placeholder="Filter"
+             placeholder="Filter properties"
              aria-label="Filter properties"
              aria-keyshortcuts="Control+F Meta+F"
              autocomplete="off"
@@ -357,7 +357,7 @@
                   <span if.bind="row.marker" class="service-marker" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
                 </div>
               </div>
-              <button if.bind="canShowContainer" type="button" class="text-btn" click.trigger="showOwnContainer()">Open in Services</button>
+              <button if.bind="canShowContainer" type="button" class="text-btn" click.trigger="showOwnContainer()">Show in Services</button>
             </div>
           </template>
           <template else>

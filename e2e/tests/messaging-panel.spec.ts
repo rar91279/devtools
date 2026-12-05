@@ -168,7 +168,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await row(panel, 'refresh').click();
     await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'More actions' })).toHaveCount(0);
-    await expect(tab(panel).getByRole('button', { name: /^Select .* in Components$|^Select component$/ })).toBeVisible();
+    await expect(tab(panel).getByRole('button', { name: /^Select (.+ )?in Components$/ })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'Show framework channels', exact: true })).toHaveText(/Fw/);
     const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);

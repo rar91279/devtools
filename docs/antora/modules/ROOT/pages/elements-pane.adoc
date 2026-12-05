@@ -16,7 +16,7 @@ On Aurelia 2 it searches the same tree as the panel, so containerless components
 * the *Follow Elements selection* toggle
 * the detected version and the settings gear
 
-Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show container.
+Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show in Services.
 When the selected element is inside an iframe, the pane inspects the app of that iframe, same-origin or cross-origin.
 If the page buffered events before DevTools opened, a muted note shows their count with a *Show in Timeline* link, which opens the Aurelia panel on its xref:timeline.adoc[Timeline] tab.
 

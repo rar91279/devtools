@@ -16,7 +16,7 @@
             <span class="filter-field messaging-filter">
               <input type="search"
                      class="search-input filter-input"
-                     placeholder="Filter"
+                     placeholder="Filter messages"
                      aria-label="Filter messages"
                      aria-keyshortcuts="Control+F Meta+F"
                      aria-invalid="${messageMatcher.invalid}"
@@ -75,7 +75,7 @@
             <span class="filter-field messaging-filter">
               <input type="search"
                      class="search-input filter-input"
-                     placeholder="Filter"
+                     placeholder="Filter subscribers"
                      aria-label="Filter channels and signals"
                      aria-keyshortcuts="Control+F Meta+F"
                      aria-invalid="${channelMatcher.invalid}"
@@ -190,7 +190,7 @@
                         aria-keyshortcuts="Alt+C"
                         aria-disabled="${!canSelectComponent}"
                         title.bind="selectTitle"
-                        click.trigger="selectOwner()">Select component</button>
+                        click.trigger="selectOwner()">Select in Components</button>
                 <button type="button"
                         class="text-btn"
                         aria-label.bind="logLabel"

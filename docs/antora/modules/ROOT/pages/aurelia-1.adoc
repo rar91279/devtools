@@ -29,7 +29,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Dependencies
 |Container details are not available ("Not available for Aurelia 1.").
 
-|Show container
+|Show in Services
 |Not available.
 
 |Watch and Break
@@ -72,4 +72,4 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 == Not supported yet
 
 * Route hooks and Open in Sources in the Router tab.
-* Show container and Open in Services from the inspector.
+* Show in Services from the inspector.

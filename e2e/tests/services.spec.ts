@@ -90,7 +90,7 @@ test.describe('Services hook contract on the production fixture', () => {
     await page.close();
   });
 
-  test('component containers, Show container lookup and inspector DI data', async ({ context }) => {
+  test('component containers, Show in Services lookup and inspector DI data', async ({ context }) => {
     const page = await openApp(context);
     await injectHook(page);
     const names = await fixtureNames(page);
@@ -165,7 +165,7 @@ test.describe('Services tab', () => {
     await panel.close();
   });
 
-  test('Show container from Components selects the service-scope container', async ({ context, extensionId }) => {
+  test('Show in Services from Components selects the service-scope container', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     await panel.evaluate(() => {
       const w = window as any;
@@ -175,7 +175,7 @@ test.describe('Services tab', () => {
       };
     });
     await panel.locator('#panel-components [role="treeitem"][aria-label^="service-scope"]').click();
-    await panel.locator('#panel-components').getByRole('button', { name: 'Show container' }).click();
+    await panel.locator('#panel-components').getByRole('button', { name: 'Show in Services', exact: true }).first().click();
     await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
     await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
     await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-label', 'service-scope, 1 services');
@@ -308,11 +308,11 @@ test.describe('Services tab acceptance details', () => {
     await panel.close();
   });
 
-  test('Show container on a component without own registrations falls back to the root', async ({ context, extensionId }) => {
+  test('Show in Services on a component without own registrations falls back to the root', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     await bridgeComponentSelection(panel);
     await panel.locator('#panel-components [role="treeitem"][aria-label^="counter"]').first().click();
-    await panel.locator('#panel-components').getByRole('button', { name: 'Show container' }).click();
+    await panel.locator('#panel-components').getByRole('button', { name: 'Show in Services', exact: true }).first().click();
     await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
     await expect(liveRegion(panel)).toHaveText('counter has no own registrations, showing Root container');
@@ -352,7 +352,7 @@ test.describe('Services tab acceptance details', () => {
     await expect(auth.locator('.services-minified')).toHaveCount(names.AuthService.length <= 2 ? 1 : 0);
     await expect(auth.locator('.service-lifetime')).toHaveText('singleton');
     await expect(auth.locator('.service-origin')).toHaveText('app');
-    await components.getByRole('button', { name: 'Open in Services' }).click();
+    await components.locator('.text-btn', { hasText: 'Show in Services' }).click();
     await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
     await app.close();

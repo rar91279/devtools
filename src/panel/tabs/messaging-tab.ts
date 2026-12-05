@@ -701,7 +701,7 @@ export class MessagingTab {
 
   get selectLabel(): string {
     const name = this.selectedRow?.listener.ownerName;
-    return name ? `Select ${name} in Components` : 'Select component';
+    return name ? `Select ${name} in Components` : 'Select in Components';
   }
 
   get logTitle(): string {

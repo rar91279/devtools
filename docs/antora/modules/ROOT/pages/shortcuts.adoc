@@ -43,7 +43,7 @@
 
 |kbd:[Alt+S]
 |Inspector (panel)
-|Show container in Services
+|Show the component's container in Services
 
 |kbd:[Alt+L]
 |Inspector, Services, Store

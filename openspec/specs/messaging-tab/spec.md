@@ -148,7 +148,7 @@ For a channel the snapshot marks opaque, the detail SHALL show no listener rows 
 - **THEN** the explanation with 6 is shown and no Open in Sources button exists
 
 ### Requirement: Listener actions
-The detail SHALL offer, for the selected listener row, Open in Sources (channel or type subscriber), Select component (signal listener with an owner) and Log to console, for a selected signal, Dispatch, and for a selected channel, Publish…. Buttons without a valid target SHALL be disabled with the reason as title.
+The detail SHALL offer, for the selected listener row, Open in Sources (channel or type subscriber), Select in Components (signal listener with an owner) and Log to console, for a selected signal, Dispatch, and for a selected channel, Publish…. Buttons without a valid target SHALL be disabled with the reason as title.
 
 #### Scenario: No row selected (unit)
 - **WHEN** a channel is selected but no subscriber row
@@ -164,21 +164,21 @@ The detail SHALL offer, for the selected listener row, Open in Sources (channel 
 
 #### Scenario: Flush row (unit)
 - **WHEN** a `flush` listener row is selected
-- **THEN** Select component is disabled and the row has no `aria-keyshortcuts`
+- **THEN** Select in Components is disabled and the row has no `aria-keyshortcuts`
 
 ### Requirement: Listener primary action
-Double click or Alt+Enter on a listener row SHALL run its primary action: Open in Sources for a channel or type subscriber, Select component for an owned signal listener, nothing for a flush row.
+Double click or Alt+Enter on a listener row SHALL run its primary action: Open in Sources for a channel or type subscriber, Select in Components for an owned signal listener, nothing for a flush row.
 
 #### Scenario: Double click a signal listener (unit)
 - **WHEN** the user double-clicks an owned `refresh` listener
-- **THEN** Select component is called with the owner's id and Open in Sources is not
+- **THEN** Select in Components is called with the owner's id and Open in Sources is not
 
 #### Scenario: Open in Sources outside DevTools (panel e2e)
 - **WHEN** Open in Sources runs in the panel bridge
 - **THEN** the live region says "Open in Sources needs DevTools"
 
-### Requirement: Select component
-Select component SHALL switch to the Components tab, select the owner and focus its tree row; for a detached owner it SHALL announce "Component was detached" and stay.
+### Requirement: Select in Components
+Select in Components SHALL switch to the Components tab, select the owner and focus its tree row; for a detached owner it SHALL announce "Component was detached" and stay.
 
 #### Scenario: Keyboard path to the owner (panel e2e)
 - **WHEN** the user focuses the selected tab, goes to Messaging with End (or ArrowLeft from Components), presses Ctrl+F, types `refresh`, presses Escape twice, ArrowDown to `refresh`, Enter, Alt+Enter and Alt+C
@@ -204,7 +204,7 @@ A selected channel's detail (not an opaque router channel, not a message type, n
 - **THEN** "Invalid JSON: …" is shown and nothing is sent
 
 ### Requirement: Tab-scoped keyboard shortcuts
-While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select component and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
+While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select in Components and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
 
 #### Scenario: Alt+C with focus on the tab bar (panel e2e)
 - **GIVEN** an owned `refresh` listener is selected and focus is on the tab bar
@@ -271,7 +271,7 @@ Below 720px the panes SHALL stack; below 400px tab width (container query) the c
 
 #### Scenario: 380px panel (panel e2e)
 - **WHEN** the panel is 380px wide and `refresh` is selected in Subscribers
-- **THEN** Dispatch and Select component are visible, there is no "More actions" button, the page has no horizontal scrollbar, and the chip's accessible name is "Show framework channels"
+- **THEN** Dispatch and Select in Components are visible, there is no "More actions" button, the page has no horizontal scrollbar, and the chip's accessible name is "Show framework channels"
 
 ### Requirement: Accessible actions
 Every action button SHALL have an `aria-label` naming its target (for example "Dispatch signal refresh") and `aria-keyshortcuts` where a shortcut exists; listener rows with a primary action SHALL carry `aria-keyshortcuts="Alt+Enter"`.

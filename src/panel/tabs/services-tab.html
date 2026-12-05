@@ -29,7 +29,7 @@
           <span class="filter-field services-filter">
             <input type="search"
                    class="search-input filter-input"
-                   placeholder="Filter"
+                   placeholder="Filter services"
                    aria-label="Filter services"
                    aria-controls="services-list"
                    aria-invalid="${matcher.invalid}"
@@ -40,7 +40,7 @@
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
           </span>
         </div>
-        <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services...</div>
+        <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services…</div>
 
         <split-pane storage-key="services-start" default-ratio="0.35" min-start="60" min-end="80" label="Resize container tree">
           <div au-slot="start" class="services-tree ${busy ? 'services-busy' : ''}">

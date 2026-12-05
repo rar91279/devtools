@@ -56,7 +56,7 @@ Only subscriptions made before the extension was loaded (it was installed or ena
 * *Open in Sources* (kbd:[Alt+O]) opens the subscriber's own function, also for `subscribeOnce`; for a bound function it opens the line that subscribed.
 *Open in editor* opens the same function in your editor (see xref:settings.adoc#editor[Open in editor]).
 When neither is possible the button is disabled and its tooltip says why, instead of opening Aurelia's code.
-* *Select component* (kbd:[Alt+C]) selects a signal listener's component in the Components tab.
+* *Select in Components* (kbd:[Alt+C]) selects a signal listener's component in the Components tab.
 * *Log to console* (kbd:[Alt+L]) logs the subscriber or binding.
 * *Dispatch* fires the selected signal in the page.
 * *Publish…* on a channel opens a "Payload (JSON)" field prefilled with `{}`.
@@ -64,7 +64,7 @@ When neither is possible the button is disabled and its tooltip says why, instea
 Invalid JSON shows "Invalid JSON: …" and sends nothing; kbd:[Esc] or *Cancel* closes the field.
 Message types have no Publish… button, because the extension cannot build an instance of an app class.
 Aurelia's own `au:` channels show the note "This channel belongs to Aurelia. Publishing can change app state."
-* Double click or kbd:[Alt+Enter] on a listener runs Open in Sources or Select component.
+* Double click or kbd:[Alt+Enter] on a listener runs Open in Sources or Select in Components.
 
 === Keyboard and refresh
 

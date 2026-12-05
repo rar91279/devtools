@@ -1,7 +1,7 @@
 <template>
   <div class="router-tab" ref="root" keydown.trigger="onKeydown($event)">
     <span id="route-active-desc" class="sr-only">active</span>
-    <div if.bind="loadingShown" class="empty" aria-live="polite">Loading routes...</div>
+    <div if.bind="loadingShown" class="empty" aria-live="polite">Loading routes…</div>
     <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
     <div if.bind="noticeTitle" class="notice">
       <p class="notice-title">${noticeTitle}</p>

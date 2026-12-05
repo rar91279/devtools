@@ -36,7 +36,7 @@ test.describe('Profiler tab', () => {
     await tab.getByRole('button', { name: 'Flame graph' }).click();
     await counterBar.first().click();
     await expect(tab.locator('.profiler-detail-text')).toContainText(/^counter · update · \d+ binding updates? · [\d.]+ ms$/);
-    await tab.getByRole('button', { name: 'Show in Components' }).click();
+    await tab.getByRole('button', { name: 'Select in Components' }).click();
     await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^counter/);
     await app.close();

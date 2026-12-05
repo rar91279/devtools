@@ -73,10 +73,10 @@ The Ranked view SHALL list the components of the selected frame sorted by self t
 - **THEN** `user-card` is first with "6.0 ms (… updates)"
 
 ### Requirement: Detail line and navigation
-Selecting a span bar SHALL show a detail line "<name> · <hook> · wall time <ms> ms · self <ms> ms · parent <parent name>" (no parent part for roots) and a "Show in Components" button that selects the component in the Components tab. Selecting a ranked row SHALL show "<name> · self <ms> ms · updates <ms> ms (<k> updates)" with the same button. For a component no longer on the page, the button SHALL be `aria-disabled` with the title "This component is no longer on the page.".
+Selecting a span bar SHALL show a detail line "<name> · <hook> · wall time <ms> ms · self <ms> ms · parent <parent name>" (no parent part for roots) and a "Select in Components" button that selects the component in the Components tab. Selecting a ranked row SHALL show "<name> · self <ms> ms · updates <ms> ms (<k> updates)" with the same button. For a component no longer on the page, the button SHALL be `aria-disabled` with the title "This component is no longer on the page.".
 
-#### Scenario: Show in Components
-- **WHEN** the user selects the `counter` bar and activates "Show in Components"
+#### Scenario: Select in Components
+- **WHEN** the user selects the `counter` bar and activates "Select in Components"
 - **THEN** the Components tab is shown with `counter` selected in the tree
 
 ### Requirement: Awaited time apart from work
@@ -98,7 +98,7 @@ The Profiler SHALL show the time a hook awaited apart from its work. A span bar 
 - **THEN** the frame strip is gone and the first empty text is shown
 
 ### Requirement: Open the profiled component's code
-The Profiler detail line SHALL offer "Open in Sources" (`aria-label` "Open <name> in Sources") and "Open in editor" (`aria-label` "Open <name> in editor") for the selected bar's or ranked row's component class, after "Show in Components". A failed Sources open SHALL be announced ("Could not open <name> in Sources: <error>" or "… Reload the page with DevTools open and try again."). Both SHALL be focusable with `aria-disabled="true"` and the title "This component is no longer on the page." when the component is gone; Open in editor SHALL also follow the editor's unavailable reason.
+The Profiler detail line SHALL offer "Open in Sources" (`aria-label` "Open <name> in Sources") and "Open in editor" (`aria-label` "Open <name> in editor") for the selected bar's or ranked row's component class, after "Select in Components". A failed Sources open SHALL be announced ("Could not open <name> in Sources: <error>" or "… Reload the page with DevTools open and try again."). Both SHALL be focusable with `aria-disabled="true"` and the title "This component is no longer on the page." when the component is gone; Open in editor SHALL also follow the editor's unavailable reason.
 
 #### Scenario: Open in Sources from a bar [e2e]
 - **WHEN** a recording with a `counter` bar is selected in the real DevTools panel and the user activates "Open in Sources"
