@@ -45,9 +45,14 @@ export async function targets(port: string): Promise<Array<{ type: string; url: 
   return (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
 }
 
-export async function launchWithDevTools() {
+/** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths). */
+export async function launchWithDevTools(options: { preferences?: Record<string, unknown> } = {}) {
   const extensionPath = path.join(__dirname, '..', '..', 'dist');
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'au-devtools-e2e-'));
+  if (options.preferences) {
+    fs.mkdirSync(path.join(userDataDir, 'Default'));
+    fs.writeFileSync(path.join(userDataDir, 'Default', 'Preferences'), JSON.stringify(options.preferences));
+  }
   const context = await chromium.launchPersistentContext(userDataDir, {
     headless: false,
     args: [
