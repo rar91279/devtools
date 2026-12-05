@@ -551,8 +551,7 @@ export class InspectorView {
 
   async openErrorSite(entry: ErrorEntry): Promise<void> {
     if (!entry.site) return;
-    const result = await this.debugHost.openSourceSite(entry.site);
-    if (result !== true) this.announcer.announce(`Could not open ${siteLabel(entry.site)} in Sources`);
+    this.announcer.announce((await this.debugHost.openSourceSite(entry.site)).message);
   }
 
   async clearErrors(): Promise<void> {

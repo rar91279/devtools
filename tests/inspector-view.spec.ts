@@ -34,7 +34,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
     clearErrors: mock().mockResolvedValue(true),
-    openSourceSite: mock().mockResolvedValue(true),
+    openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in Sources' }),
     ...overrides,
   };
 }
@@ -454,6 +454,8 @@ describe('InspectorView (rendered)', () => {
       expect(rows).toEqual(['AUR0000: second', 'first']);
       (appHost.querySelector('[aria-label="Open my-comp.ts:2 in Sources"]') as HTMLElement).click();
       expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/my-comp.ts', line: 2, column: 1 });
+      await settle();
+      expect((vm as unknown as { announcer: { message: string } }).announcer.message).toBe('Opened src/my-comp.ts:2 in Sources');
       const cleared = mock();
       appHost.addEventListener('errors-cleared', (e) => cleared((e as CustomEvent).detail));
       (appHost.querySelector('[aria-label="Clear errors"]') as HTMLElement).click();

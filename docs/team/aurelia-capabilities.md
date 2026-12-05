@@ -248,3 +248,11 @@ Real DevTools over CDP (headless Chrome, `e2e/fixtures/aurelia-app/public/frames
 - The pre-hook runs in every frame: an iframe's `__AURELIA_DEVTOOLS_GLOBAL_HOOK__.apps` holds its Aurelia 2 apps; Aurelia 1 only sets `version` (no `apps` entry). The top frame of `frames.html` reports `apps: 0`.
 - `$0` evaluated in the top frame also returns an element selected inside a same-origin iframe (its `ownerDocument` is the iframe's). A cross-origin iframe has its own `$0`; the top frame's is then empty. `inspect(node)` in an iframe selects the node in Elements.
 - Aurelia 1 in an iframe (the v1 fixture on 4175 in `frames-v1.html`) needs nothing extra.
+
+## 17. Spike results (openResource and source-map originals, round 7)
+
+Run in real DevTools (Chrome for Testing via Playwright, headless) from the Aurelia panel page with `chrome.devtools.panels.openResource(url, line, column, cb)`:
+- The callback always gets a status object. Success: `{ code: 'OK', description: 'OK', details: [] }`. Unknown URL: `{ code: 'E_NOTFOUND', isError: true, details: [url] }`. Treat a missing status (older Chrome) as success.
+- Vite (4173): `http://localhost:4173/src/components/broken-widget.ts` opens the source-mapped original; the bundle `assets/index-*.js` also opens. `openResource` does no source-map translation of a bundle position.
+- Webpack (4175): DevTools names originals with dot segments removed: the map's `webpack://aurelia1-e2e-fixture/./src/components/message-log.js` is `E_NOTFOUND`, `webpack://aurelia1-e2e-fixture/src/components/message-log.js` opens. `new URL(source, mapUrl).href` gives exactly that form, so the locator uses it for every source. The bundle is `/dist/app.js`.
+- Windows paths and `file:` sources are never passed (they would need "Allow access to file URLs").

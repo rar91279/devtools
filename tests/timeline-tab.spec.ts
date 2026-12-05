@@ -730,8 +730,8 @@ describe('timeline-tab errors layer', () => {
   });
 
   it('shows the stack and opens the top app frame in Sources', async () => {
-    const host = Object.assign(makeHost(), { openSourceSite: mock(async () => true) });
-    const { appHost, shell, tearDown } = await render({ host });
+    const host = Object.assign(makeHost(), { openSourceSite: mock(async () => ({ ok: true, message: 'Opened src/broken-widget.ts:5 in Sources' })) });
+    const { appHost, shell, announcer, tearDown } = await render({ host });
     shell.push(errorRow());
     await settle();
     options(appHost)[0].click();
@@ -740,6 +740,8 @@ describe('timeline-tab errors layer', () => {
     expect(q(appHost, 'a.timeline-docs')).toBeNull();
     byLabel(appHost, 'Open broken-widget.ts:5 in Sources').click();
     expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
+    await settle();
+    expect(announcer.message).toBe('Opened src/broken-widget.ts:5 in Sources');
     await tearDown();
   });
 

@@ -21,7 +21,20 @@ export interface GeneratedPosition {
   column: number;
 }
 
-export type Located = { file: SourcePath; line: number; column: number } | { error: string };
+/** `url` is the original's URL as DevTools names it in Sources; absent for file paths, which openResource refuses. */
+export type Located = { file: SourcePath; url?: string; line: number; column: number } | { error: string };
+
+export const NO_SOURCE_MAP = 'No source map for';
+
+// DevTools resolves sources like the URL parser (dot segments dropped); Windows paths parse as a one-letter scheme
+function originalUrl(source: string, sourceRoot: string, base: string): string | null {
+  try {
+    const url = new URL(sourceRoot ? `${sourceRoot.replace(/\/?$/, '/')}${source}` : source, base);
+    return url.protocol === 'file:' || /^[a-z]:$/i.test(url.protocol) ? null : url.href;
+  } catch {
+    return null;
+  }
+}
 
 interface LoadedMap {
   map: SourceMap;
@@ -61,7 +74,8 @@ export class SourceLocator {
     if ('error' in loaded) return loaded;
     const position = loaded.map.originalPositionFor(line, column);
     if (!position?.source) return { error: NOT_FOUND };
-    return { file: sourcePath(position.source, loaded.map.sourceRoot, loaded.base), line: position.line, column: position.column };
+    const original = originalUrl(position.source, loaded.map.sourceRoot, loaded.base);
+    return { file: sourcePath(position.source, loaded.map.sourceRoot, loaded.base), ...(original && { url: original }), line: position.line, column: position.column };
   }
 
   async byName(name: string): Promise<SourcePath[]> {
@@ -102,7 +116,7 @@ export class SourceLocator {
 
   private async loadMap(url: string, script?: ScriptSource): Promise<LoadedMap | { error: string }> {
     const reference = sourceMappingUrl((await this.text(url, script)) ?? '');
-    if (!reference) return { error: `No source map for ${fileName(url)}. Ship source maps to open the original file.` };
+    if (!reference) return { error: `${NO_SOURCE_MAP} ${fileName(url)}. Ship source maps to open the original file.` };
     const inline = readDataUrl(reference);
     const mapUrl = inline === null ? new URL(reference, url).href : url;
     const raw = inline ?? (await this.deps.fetchText(mapUrl));

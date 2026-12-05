@@ -302,8 +302,7 @@ export class TimelineTab {
   async openSite(): Promise<void> {
     const site = this.site;
     if (!site) return;
-    const result = await this.debugHost.openSourceSite(site);
-    if (result !== true) this.announcer.announce(`Could not open ${siteLabel(site)} in Sources`);
+    this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   }
 
   get siteEditorTitle(): string {

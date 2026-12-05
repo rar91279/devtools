@@ -656,6 +656,67 @@ describe('SidebarDebugHost', () => {
       expect(devtools().inspectedWindow.eval).not.toHaveBeenCalled();
     });
 
+    describe('open a site in Sources', () => {
+      type Status = { isError?: boolean; code?: string } | undefined;
+      const ORIGINAL = 'http://app.test/src/components/user-card.ts';
+      const FAILED = { isError: true, code: 'E_NOTFOUND' };
+      let statuses: Status[];
+      let openResource: ReturnType<typeof mock>;
+      const opened = () => openResource.mock.calls.map((call) => call.slice(0, 3));
+
+      beforeEach(() => {
+        statuses = [];
+        openResource = mock((_url: string, _line: number, _column: number, done: (status: Status) => void) => done(statuses.length ? statuses.shift() : { code: 'OK' }));
+        devtools().panels.openResource = openResource;
+      });
+
+      afterEach(() => {
+        delete devtools().panels.openResource;
+      });
+
+      it('opens the original file first, on 0-based positions', async () => {
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened src/components/user-card.ts:12 in Sources' });
+        expect(opened()).toEqual([[ORIGINAL, 11, 2]]);
+      });
+
+      it('treats a callback without a status as success', async () => {
+        statuses = [undefined];
+        expect((await host.openSourceSite(SITE.site)).ok).toBe(true);
+        expect(opened()).toHaveLength(1);
+      });
+
+      it('falls back to the bundle position when DevTools does not have the original', async () => {
+        statuses = [FAILED];
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened index.js:2 in Sources. This is compiled code: DevTools has not loaded the original file.' });
+        expect(opened()).toEqual([[ORIGINAL, 11, 2], [B, 1, 2]]);
+      });
+
+      it('opens the bundle and says so when the script has no source map', async () => {
+        const site = { url: 'http://app.test/assets/plain.js', line: 3, column: 1 };
+        expect(await host.openSourceSite(site)).toEqual({ ok: true, message: 'Opened plain.js:3 in Sources. This is compiled code: the script has no source map.' });
+        expect(opened()).toEqual([[site.url, 2, 0]]);
+      });
+
+      it('reports a failure when the bundle does not open either', async () => {
+        statuses = [FAILED, FAILED];
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: false, message: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });
+      });
+
+      it('reports a failure without DevTools', async () => {
+        delete devtools().panels.openResource;
+        expect((await host.openSourceSite(SITE.site)).ok).toBe(false);
+      });
+
+      it('keeps true and { error } for a site the page returns', async () => {
+        ChromeTest.setEvalToReturn([{ result: { site: SITE.site } }]);
+        expect(await host.openMessagingSource(0, 'type', 'CounterChanged', 0)).toBe(true);
+        expect(opened()[0]).toEqual([ORIGINAL, 11, 2]);
+        statuses = [FAILED, FAILED];
+        ChromeTest.setEvalToReturn([{ result: { site: SITE.site } }]);
+        expect(await host.openMessagingSource(0, 'type', 'CounterChanged', 0)).toEqual({ error: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });
+      });
+    });
+
     it('follows a site that the page returns for a messaging subscriber', async () => {
       ChromeTest.setEvalToReturn([{ result: { site: { url: B, line: 2, column: 3 } } }]);
       const result = await host.openInEditor({ kind: 'messaging', appIndex: 0, group: 'channels', name: 'counter:changed', index: 1 }, JETBRAINS);
@@ -1090,6 +1151,8 @@ describe('SidebarDebugHost', () => {
     });
 
     it('openMessagingSource opens a subscribe site with openResource on 0-based lines', async () => {
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = mock(async () => new Response('')) as any;
       const openResource = mock((_url: string, _line: number, _column: number, done?: () => void) => done?.());
       (global as any).chrome.devtools.panels.openResource = openResource;
       ChromeTest.setEvalToReturn([{ result: { site: { url: 'http://x/src/app.ts', line: 39, column: 5 } } }]);
@@ -1097,6 +1160,7 @@ describe('SidebarDebugHost', () => {
       expect(openResource.mock.calls[0].slice(0, 3)).toEqual(['http://x/src/app.ts', 38, 4]);
       expect(lastCode()).toContain('site:');
       delete (global as any).chrome.devtools.panels.openResource;
+      globalThis.fetch = realFetch;
     });
 
     it('message log calls pass their arguments as JSON', async () => {

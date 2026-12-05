@@ -5,6 +5,7 @@ const B = 'http://app.test/assets/index.js';
 // line 0 maps to user-card.ts 1:1, line 1 col 2 maps to user-card.ts 12:3
 const MAP = JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts', '../src/pages/user-card.ts', '../src/other.ts'], mappings: 'AAAA;EAWE' });
 const BUNDLE = `var a=1;\n  class UserCard { x = 1 }\n//# sourceMappingURL=index.js.map`;
+const ORIGINAL = 'http://app.test/src/components/user-card.ts';
 
 function locator(files: Record<string, string | null> = {}, scripts: string[] = [B]) {
   const all: Record<string, string | null> = { [B]: BUNDLE, [`${B}.map`]: MAP, ...files };
@@ -23,19 +24,19 @@ describe('SourceLocator', () => {
 
   it('maps a generated position through the fetched map', async () => {
     const { locator: l } = locator();
-    expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, line: 12, column: 3 });
+    expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 12, column: 3 });
   });
 
   it('reads inline data: maps relative to the script url', async () => {
     const inline = BUNDLE.replace('index.js.map', `data:application/json;base64,${btoa(MAP)}`);
     const { locator: l, fetchText } = locator({ [B]: inline });
-    expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, line: 12, column: 3 });
+    expect(await l.locate(B, 1, 2)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 12, column: 3 });
     expect(fetchText).not.toHaveBeenCalled();
   });
 
   it('fetches a script that the resource list does not have', async () => {
     const { locator: l, fetchText } = locator({}, []);
-    expect(await l.locate(B, 0, 0)).toEqual({ file: { relative: 'src/components/user-card.ts' }, line: 1, column: 1 });
+    expect(await l.locate(B, 0, 0)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 1, column: 1 });
     expect(fetchText).toHaveBeenCalledWith(B);
   });
 
@@ -58,6 +59,18 @@ describe('SourceLocator', () => {
     expect(await locator({ [`${B}.map`]: null }).locator.locate(B, 0, 0)).toEqual({ error: 'Could not load the source map for index.js.' });
     expect(await locator({ [`${B}.map`]: '<html>' }).locator.locate(B, 0, 0)).toEqual({ error: 'Could not load the source map for index.js.' });
     expect(await locator().locator.locate(B, 5, 0)).toEqual({ error: NOT_FOUND });
+  });
+
+  it.each([
+    ['a Vite relative source', {}, '../src/components/user-card.ts', 'http://app.test/src/components/user-card.ts'],
+    ['a sourceRoot', { sourceRoot: '/project/' }, 'src/a.ts', 'http://app.test/project/src/a.ts'],
+    ['a webpack source, with the dot segments DevTools drops', {}, 'webpack://fixture/./src/components/message-log.js', 'webpack://fixture/src/components/message-log.js'],
+    ['a Vite /@fs/ source', {}, '/@fs/C:/dev/app/src/a.ts', 'http://app.test/@fs/C:/dev/app/src/a.ts'],
+    ['a Windows path', {}, 'C:\\dev\\app\\src\\a.ts', undefined],
+    ['a file: source', {}, 'file:///C:/dev/app/src/a.ts', undefined],
+  ])('gives the URL DevTools uses for %s, never a file: URL', async (_label, extra, source, url) => {
+    const map = JSON.stringify({ version: 3, sources: [source], mappings: 'AAAA', ...extra });
+    expect(((await locator({ [`${B}.map`]: map }).locator.locate(B, 0, 0)) as { url?: string }).url).toBe(url);
   });
 
   it('matches a component name against the sources of every map', async () => {

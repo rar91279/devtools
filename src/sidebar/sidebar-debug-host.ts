@@ -62,8 +62,9 @@ import {
   FrameSurface,
   InspectedFrame,
 } from '../shared/types';
-import { editorName, editorTemplate, editorUrl, projectFile, type EditorPrefs } from '../shared/editor-link';
-import { NOT_FOUND, SourceLocator, type Located, type ScriptSource } from './source-locator';
+import { editorName, editorTemplate, editorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
+import { siteLabel } from './format';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
@@ -89,6 +90,8 @@ export interface EditorOpenResult {
   ok: boolean;
   message: string;
 }
+
+export type SiteOpenResult = EditorOpenResult;
 
 export interface SearchResult {
   key: string;
@@ -245,12 +248,14 @@ function showConsoleDrawer(): void {
   document.dispatchEvent(event);
 }
 
-// Stack lines are 1-based, openResource takes 0-based positions
-function openSite(site: SourceSite): Promise<SourceNavResult> {
-  const open = chrome.devtools.panels?.openResource;
-  if (typeof open !== 'function') return Promise.resolve({ error: 'DevTools not available' });
-  return new Promise((resolve) => open(site.url, Math.max(0, site.line - 1), Math.max(0, site.column - 1), () => resolve(true)));
+// openResource takes 0-based positions; older Chrome calls back without a status
+function openResource(url: string, line: number, column: number): Promise<boolean> {
+  const open = chrome?.devtools?.panels?.openResource;
+  if (typeof open !== 'function') return Promise.resolve(false);
+  return new Promise((resolve) => open(url, Math.max(0, line), Math.max(0, column), (status?: { isError?: boolean }) => resolve(!status?.isError)));
 }
+
+const pathLabel = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
 
 export class SidebarDebugHost {
   consumer: DebugHostConsumer | null = null;
@@ -1236,8 +1241,17 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getMessagingSource', appIndex, group, name, index));
   }
 
-  openSourceSite(site: SourceSite): Promise<SourceNavResult> {
-    return openSite(site);
+  /** Original file first (DevTools shows a bound workspace file in its place), then the bundle position. */
+  async openSourceSite(site: SourceSite): Promise<SiteOpenResult> {
+    const located = await this.locator.locate(site.url, site.line - 1, site.column - 1);
+    if ('url' in located && located.url && (await openResource(located.url, located.line - 1, located.column - 1))) {
+      return { ok: true, message: `Opened ${pathLabel(located.file)}:${located.line} in Sources` };
+    }
+    if (!(await openResource(site.url, site.line - 1, site.column - 1))) {
+      return { ok: false, message: `Could not open ${siteLabel(site)} in Sources. Reload the page with DevTools open and try again.` };
+    }
+    const reason = 'error' in located && located.error.startsWith(NO_SOURCE_MAP) ? 'the script has no source map' : 'DevTools has not loaded the original file';
+    return { ok: true, message: `Opened ${siteLabel(site)} in Sources. This is compiled code: ${reason}.` };
   }
 
   async openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
@@ -1288,7 +1302,7 @@ export class SidebarDebugHost {
           return;
         }
         if (result && typeof result === 'object' && 'site' in result) {
-          resolve(openSite(result.site));
+          resolve(this.openSourceSite(result.site).then(({ ok, message }) => ok || { error: message }));
           return;
         }
         resolve(isHookCallError(result) ? result : result === true);
