@@ -58,10 +58,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   let nextInstanceId = 0;
   const controllerToInstanceId = new WeakMap();
   const instanceRegistry = new Map();
+  // Aurelia 2 clears controller.parent on unbind; Select parent needs it after the component is gone
+  const knownParents = new WeakMap();
 
   function getInstanceId(controller) {
     let id = controllerToInstanceId.get(controller);
     if (!id) {
+      for (let c = controller; c && c.parent && !knownParents.has(c); c = c.parent) knownParents.set(c, c.parent);
       id = `aui-${++nextInstanceId}`;
       controllerToInstanceId.set(controller, id);
       instanceRegistry.set(
@@ -201,7 +204,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
   const pageLog = createPageLog();
   const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog });
-  const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, getInstanceId, emit: stream.emit });
+  const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, parentOf: (c) => c.parent ?? knownParents.get(c) ?? null, getInstanceId, emit: stream.emit });
   const services = createServices({
     getAppRecords: () => getAppRecords(window, pre),
     walkControllers,

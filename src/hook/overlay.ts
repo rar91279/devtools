@@ -9,6 +9,8 @@ export interface OverlayDeps {
   getController: (id: string) => Controller | null;
   /** Also returns a deactivated controller while the page still holds it; defaults to getController */
   getStoredController?: (id: string) => Controller | null;
+  /** Also knows the parent of an unbound controller; defaults to controller.parent */
+  parentOf?: (controller: Controller) => Controller | null;
   getInstanceId: (controller: Controller) => string;
   emit: (kind: 'picked' | 'picker-cancelled' | 'picker-hover', payload: PickedPayload | PickerHoverPayload | Record<string, never>) => void;
 }
@@ -73,7 +75,7 @@ export function controllerRect(c: Controller): DOMRect | null {
   return range.getBoundingClientRect();
 }
 
-export function createOverlay({ getController, getStoredController = getController, getInstanceId, emit }: OverlayDeps) {
+export function createOverlay({ getController, getStoredController = getController, parentOf = (c) => c.parent ?? null, getInstanceId, emit }: OverlayDeps) {
   const v1Hosts = new WeakMap<Controller, Element>();
   let host: HTMLElement | null = null;
   let root: ShadowRoot | null = null;
@@ -339,7 +341,7 @@ export function createOverlay({ getController, getStoredController = getControll
     getConnectedAncestor(id: string): Node | null | { error: 'gone' } {
       const c = getStoredController(id);
       if (!c) return { error: 'gone' };
-      for (let parent = c.parent; parent; parent = parent.parent) {
+      for (let parent = parentOf(c); parent; parent = parentOf(parent)) {
         if (parent.vmKind !== 'customElement' && !parent.behavior?.elementName) continue;
         const node = hostOf(parent);
         if (isElement(node) && node.isConnected) return node;

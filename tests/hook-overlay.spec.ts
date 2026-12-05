@@ -205,6 +205,16 @@ describe('hook overlay', () => {
       expect((overlay.getConnectedAncestor(getInstanceId(panel)) as Element).localName).toBe('page-shell');
     });
 
+    it('walks the parents the hook remembered for an unbound controller', () => {
+      const shell = ce('page-shell');
+      const panel = ce('toggled-panel');
+      panel.host.remove();
+      const remembered = new Map([[panel, shell]]);
+      const withMemory = createOverlay({ getController, getInstanceId, emit, parentOf: (c) => c.parent ?? remembered.get(c) ?? null });
+      expect((withMemory.getConnectedAncestor(getInstanceId(panel)) as Element).localName).toBe('page-shell');
+      expect(overlay.getConnectedAncestor(getInstanceId(panel))).toBeNull();
+    });
+
     it('reports no ancestor when none is on the page, and gone for an unknown id', () => {
       const orphan = ce('orphan-card');
       orphan.host.remove();
