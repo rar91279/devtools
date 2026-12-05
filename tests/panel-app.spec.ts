@@ -62,6 +62,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     getErrors: mock().mockResolvedValue([]),
+    getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
     getPluginPanels: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
@@ -522,7 +523,7 @@ describe('PanelApp (rendered)', () => {
     const tree = appHost.querySelector('components-tab');
     vm.updateHighlight = true;
     await tasksSettled();
-    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Search components', 'Refresh components']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Search components', 'Show only components with pending activations', 'Refresh components']);
     vm.updateHighlight = false;
 
     vm.activeTab = 'store';

@@ -82,6 +82,7 @@ describe('ComponentsTab update counts', () => {
       onUpdateCounts: mock((fn: any) => ((push = fn), mock())),
       onPageNavigated: mock((fn: any) => ((navigated = fn), mock())),
       onErrors: mock((fn: any) => ((pushErrors = fn), mock())),
+      onActivations: mock(() => mock()),
     };
     tab = DI.createContainer()
       .register(Registration.instance(SidebarDebugHost, debugHost), Registration.instance(IAnnouncer, announcer))

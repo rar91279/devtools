@@ -31,6 +31,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     getErrors: mock().mockResolvedValue([]),
     getRecentUpdates: mock().mockResolvedValue([]),
+    getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
@@ -1744,6 +1745,45 @@ describe('InspectorView links to other tabs (rendered)', () => {
     const button = (label: string) => fixture.appHost.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
     return Object.assign(fixture, { announcer, host, button });
   }
+
+  describe('activation pending line', () => {
+    const pendingText = (root: Element) => root.querySelector('.activation-pending')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+    it('says how long the component waits and links the deepest pending child', async () => {
+      const selectComponent = mock((_id: string) => true);
+      const now = Date.now();
+      const getPendingActivation = mock().mockResolvedValue({ since: now - 2300, waitingFor: { componentId: 'aui-7', name: 'slow-panel' } });
+      const { appHost, button, host, tearDown } = await render({ selectComponent, overrides: { getPendingActivation } });
+      expect(host.getPendingActivation).toHaveBeenCalledWith('aui-4');
+      expect(pendingText(appHost)).toMatch(/^Activation pending for 2\.\d s\. Waiting for slow-panel\.$/);
+      button('Select slow-panel in Components')!.click();
+      expect(selectComponent.mock.calls).toEqual([['aui-7']]);
+      await tearDown();
+    });
+
+    it('opens the panel from the Elements pane', async () => {
+      const getPendingActivation = mock().mockResolvedValue({ since: null, waitingFor: { componentId: 'aui-7', name: 'slow-panel' } });
+      const { appHost, button, host, tearDown } = await render({ overrides: { getPendingActivation } });
+      expect(pendingText(appHost)).toBe('Activation pending. Waiting for slow-panel.');
+      button('Select slow-panel in Components')!.click();
+      await settle();
+      expect(host.openPanel).toHaveBeenCalledWith('aui-7');
+      await tearDown();
+    });
+
+    it('shows nothing when not pending and announces when the selected component settles', async () => {
+      const getPendingActivation = mock().mockResolvedValue({ since: Date.now() - 600 });
+      const { appHost, announcer, host, tearDown } = await render({ overrides: { getPendingActivation } });
+      const vm = CustomElement.for(appHost.querySelector('inspector-view')!).viewModel as any;
+      expect(pendingText(appHost)).toMatch(/^Activation pending for 0\.\d s\.$/);
+      host.getPendingActivation.mockResolvedValue(false);
+      vm.notifyActivations([], [{ componentId: 'aui-9', after: 100 }, { componentId: 'aui-4', after: 2300 }]);
+      await settle();
+      expect(announcer.message).toBe('user-card finished activating after 2.3 s');
+      expect(appHost.querySelector('.activation-pending')).toBeNull();
+      await tearDown();
+    });
+  });
 
   it('links known container owners and keeps unknown owners and the current container as text', async () => {
     const selectComponent = mock((_id: string) => true);

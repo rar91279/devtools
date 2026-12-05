@@ -24,7 +24,7 @@ export interface PendingActivations {
   start(controller: Controller): void;
   end(controller: Controller): void;
   annotate(controller: Controller, node: ComponentNode): void;
-  get(controller: Controller): PendingActivation | null;
+  get(controller: Controller): PendingActivation | false;
 }
 
 // Tracks custom element activations that return a promise, only while a DevTools surface streams
@@ -85,7 +85,7 @@ export function createPendingActivations(deps: PendingActivationsDeps): PendingA
     },
     get(controller) {
       const since = sinceOf(controller);
-      if (since === undefined) return null;
+      if (since === undefined) return false;
       const depth = new Map<Controller, number>([[controller, 0]]);
       let deepest: Controller = null;
       for (const { controller: c, parent } of deps.walkControllers([controller])) {

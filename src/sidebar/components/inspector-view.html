@@ -110,6 +110,16 @@
         </div>
       </div>
     </div>
+    <p if.bind="pendingActivation" class="activation-pending">
+      ${pendingText}
+      <template if.bind="pendingActivation.waitingFor">
+        Waiting for <button type="button"
+                            class="text-btn"
+                            aria-label="Select ${pendingActivation.waitingFor.name} in Components"
+                            title="Select ${pendingActivation.waitingFor.name} in Components"
+                            click.trigger="selectWaitingFor()">${pendingActivation.waitingFor.name}</button>.
+      </template>
+    </p>
     <div if.bind="navError" class="notice notice-error" role="alert">
       <p class="notice-title">${navError} <a href.bind="troubleshootingUrl" target="_blank" rel="noopener noreferrer">Why?</a></p>
     </div>

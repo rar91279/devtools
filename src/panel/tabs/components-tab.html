@@ -29,7 +29,14 @@
             <span aria-hidden="true">↓</span>
           </button>
         </template>
-        <span else class="tree-count" title="Number of components in the tree">${componentTreeCount}</span>
+        <button type="button"
+                class="layer-chip pending-only"
+                aria-pressed="${pendingOnly}"
+                aria-label="Show only components with pending activations"
+                aria-disabled.bind="pendingOnlyDisabled"
+                title.bind="pendingOnlyTitle"
+                click.trigger="togglePendingOnly()">Pending only</button>
+        <span if.bind="!filter" class="tree-count" title="Number of components in the tree">${componentTreeCount}</span>
         <refresh-button things="components" refresh.bind="() => loadComponentTree()"></refresh-button>
       </div>
       <div if.bind="error" class="notice notice-error" role="alert">
@@ -46,6 +53,7 @@
         ${noMatchText}
         <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
       </div>
+      <div if.bind="noPending" class="empty">No pending activations. Every component has finished activating.</div>
       <p if.bind="selectionHidden" class="tree-hidden-note" role="status">The selected component is hidden by a tree setting.</p>
       <tree-view show.bind="hasComponentTree"
                  id="component-tree"

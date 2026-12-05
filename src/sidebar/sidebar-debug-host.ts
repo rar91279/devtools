@@ -38,6 +38,7 @@ import {
   ProfileSnapshot,
   ProfilingStatus,
   RecentUpdate,
+  PendingActivation,
   TimelineConfig,
   TimelineSnapshot,
   RECORD_ON_START_KEY,
@@ -1420,6 +1421,11 @@ export class SidebarDebugHost {
 
   getRecentUpdates(componentId: string): Promise<RecentUpdate[] | HookCallError> {
     return this.evalHook<RecentUpdate[]>('getRecentUpdates', componentId).then(orUnavailable);
+  }
+
+  /** false when the component has no pending activation */
+  getPendingActivation(componentId: string): Promise<PendingActivation | false | HookCallError> {
+    return this.evalHook<PendingActivation | false>('getPendingActivation', componentId).then(orUnavailable);
   }
 
   startProfiling(): Promise<ProfilingStatus | HookCallError> {

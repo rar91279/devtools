@@ -53,6 +53,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(template()),
     getErrors: mock().mockResolvedValue([]),
+    getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),

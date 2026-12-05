@@ -83,6 +83,7 @@ describe('ComponentsTab', () => {
       refreshConsoleSlots: mock(),
       onUpdateCounts: mock(() => mock()),
       onErrors: mock(() => mock()),
+      onActivations: mock(() => mock()),
       onPageNavigated: mock(() => mock()),
       onTreeChanged: mock((fn: any) => {
         treeListener = fn;

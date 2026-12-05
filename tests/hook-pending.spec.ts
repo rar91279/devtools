@@ -87,7 +87,7 @@ describe('pending activations', () => {
     s.pending.setOn(true);
     s.pending.end(s.slow);
     expect(s.emit).not.toHaveBeenCalled();
-    expect(s.pending.get(s.slow)).toBeNull();
+    expect(s.pending.get(s.slow)).toBe(false);
   });
 
   it('annotates pendingSince after 500 ms and pending for an untracked activating element', () => {
@@ -121,6 +121,6 @@ describe('pending activations', () => {
     expect(s.pending.get(s.app)).toEqual({ since: 1000, waitingFor: { componentId: 'aui-3', name: 'slow-panel' } });
     expect(s.pending.get(s.slow)).toEqual({ since: 1000 });
     s.pending.end(s.slow);
-    expect(s.pending.get(s.slow)).toBeNull();
+    expect(s.pending.get(s.slow)).toBe(false);
   });
 });

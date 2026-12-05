@@ -5,7 +5,7 @@ import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
-import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
+import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
@@ -13,6 +13,7 @@ export const SEARCH_DEBOUNCE_MS = 150;
 export const LOOKING_DELAY_MS = 300;
 export const COUNTS_FLUSH_MS = 250;
 export const RECENT_MS = 600;
+export const PENDING_TICK_MS = 1000;
 const COUNT_MAX = 9999;
 
 export interface UpdateCounts {
@@ -22,6 +23,12 @@ export interface UpdateCounts {
 }
 
 type LastUpdates = NonNullable<UpdateCountsPayload['last']>;
+
+/** Start of each pending activation by component id; null when it began before tracking */
+export interface PendingStarts {
+  starts: Record<string, number | null>;
+  now: number;
+}
 
 export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null };
 
@@ -43,26 +50,57 @@ function countBadge(count: number, recent: boolean, last?: LastUpdates[string]):
   };
 }
 
+function pendingBadge(since: number | null, now: number): TreeBadge {
+  if (since === null) return { text: 'pending', word: 'activation pending', className: 'pending', title: 'Activation has not finished.' };
+  const s = (Math.max(0, now - since) / 1000).toFixed(1);
+  return {
+    text: `pending ${s} s`,
+    word: `activation pending for ${s} seconds`,
+    className: 'pending',
+    title: `Activation has not finished for ${s} s. A lifecycle hook (binding, attaching, loading …) is still waiting.`,
+  };
+}
+
 function errorBadge(count: number): TreeBadge {
   const word = count === 1 ? '1 error' : `${count} errors`;
   return { text: `!${count}`, word, count: true, className: 'count errors', title: `${word}. Select to see ${count === 1 ? 'it' : 'them'}` };
 }
 
-export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}): TreeBadge[] {
+export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (node.kind === 'template-controller') badges.push(BADGE_WORDS.tc);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
   if (node.name === 'repeat') badges.push({ text: `×${node.children.length}`, word: `${node.children.length} items` });
+  const since = pending?.starts[node.componentId];
+  if (since !== undefined) badges.push(pendingBadge(since, pending!.now));
+  if (node.branch) badges.push({ text: node.branch, word: `promise ${node.branch}`, title: 'Promise state as shown by promise.bind' });
   const count = updates?.counts[node.componentId];
   if (count) badges.push(countBadge(count, !!updates!.recent[node.componentId], updates!.last?.[node.componentId]));
   if (errors[node.componentId]) badges.push(errorBadge(errors[node.componentId]));
   return badges;
 }
 
-export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}): TreeItem[] {
-  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors), children: toTreeItems(node.children, updates, errors) }));
+export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null): TreeItem[] {
+  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors, pending), children: toTreeItems(node.children, updates, errors, pending) }));
+}
+
+/** Pending rows and their ancestors */
+function onlyPending(items: TreeItem[], starts: Record<string, number | null>): TreeItem[] {
+  return items.flatMap((item) => {
+    const children = onlyPending(item.children, starts);
+    return item.id in starts || children.length ? [{ ...item, children }] : [];
+  });
+}
+
+function pendingStartsOf(nodes: ComponentNode[], out: Record<string, number | null> = {}): Record<string, number | null> {
+  for (const node of nodes) {
+    if (node.pendingSince !== undefined) out[node.componentId] = node.pendingSince;
+    else if (node.pending) out[node.componentId] = null;
+    pendingStartsOf(node.children, out);
+  }
+  return out;
 }
 
 // Aurelia 2 and Aurelia 1 (router-view, compose) framework elements
@@ -107,6 +145,8 @@ export class ComponentsTab {
   matchId: string | null = null;
   treeView: TreeView | null = null;
   searchInput: HTMLInputElement | null = null;
+  pendingOnly = false;
+  pendingStarts: Record<string, number | null> = {};
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -127,6 +167,7 @@ export class ComponentsTab {
   private pendingCounts: Record<string, number> | null = null;
   private countsTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly recentTimers = new Set<ReturnType<typeof setTimeout>>();
+  private pendingTicker: ReturnType<typeof setInterval> | null = null;
   private hidden = false;
   private unsubscribers: Array<() => void> = [];
   private readonly onVisibility = (event: Event) => {
@@ -154,12 +195,13 @@ export class ComponentsTab {
         this.shell.onPageNavigated(() => {
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
-          this.rebuildItems();
+          this.setPendingStarts({});
           // The new page's hook may install after its app composed, so no tree-changed would replace the old page's tree
           this.navigationRetries = NAVIGATION_RETRIES;
           this.scheduleReload(NAVIGATION_RETRY_MS);
         }),
         this.shell.onErrors((entries) => this.onErrors(entries)),
+        this.shell.onActivations((pending, settled) => this.onActivations(pending, settled)),
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
@@ -178,6 +220,7 @@ export class ComponentsTab {
     this.cancelCountsFlush();
     this.recentTimers.forEach((timer) => clearTimeout(timer));
     this.recentTimers.clear();
+    this.stopPendingTicker();
     for (const timer of [this.treeTimer, this.searchTimer, this.lookingTimer]) if (timer) clearTimeout(timer);
     this.treeTimer = this.searchTimer = this.lookingTimer = null;
     if (this.shell?.componentsTab === this) this.shell.componentsTab = null;
@@ -218,7 +261,7 @@ export class ComponentsTab {
 
   private applySnapshot(snapshot: ComponentTreeSnapshot): void {
     this.snapshot = snapshot;
-    this.rebuildItems();
+    this.setPendingStarts(pendingStartsOf(snapshot.apps));
     this.parents = indexParents(snapshot.apps, null, new Map());
     for (const [id, parent] of this.parents) this.knownParents.set(id, parent);
 
@@ -235,7 +278,44 @@ export class ComponentsTab {
   }
 
   private rebuildItems(): void {
-    this.items = toTreeItems(this.snapshot?.apps ?? [], this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null, this.errorCounts);
+    const updates = this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null;
+    this.items = toTreeItems(this.snapshot?.apps ?? [], updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() });
+  }
+
+  private onActivations(pending: ActivationsPendingPayload['items'], settled: ActivationSettledPayload[]): void {
+    const starts = { ...this.pendingStarts };
+    for (const { componentId, since } of pending) starts[componentId] = since;
+    for (const { componentId } of settled) delete starts[componentId];
+    this.setPendingStarts(starts);
+  }
+
+  // One ticker while anything is pending, so the seconds in the badges count up
+  private setPendingStarts(starts: Record<string, number | null>): void {
+    this.pendingStarts = starts;
+    this.rebuildItems();
+    if (!Object.keys(starts).length) this.stopPendingTicker();
+    else this.pendingTicker ??= setInterval(() => this.rebuildItems(), PENDING_TICK_MS);
+  }
+
+  private stopPendingTicker(): void {
+    if (this.pendingTicker) clearInterval(this.pendingTicker);
+    this.pendingTicker = null;
+  }
+
+  get pendingOnlyDisabled(): 'true' | null {
+    return this.snapshot?.version === 1 ? 'true' : null;
+  }
+
+  get pendingOnlyTitle(): string {
+    return this.pendingOnlyDisabled ? 'Pending activations need Aurelia 2.' : 'Show only components with pending activations';
+  }
+
+  get noPending(): boolean {
+    return this.pendingOnly && this.hasComponentTree && !Object.keys(this.pendingStarts).length;
+  }
+
+  togglePendingOnly(): void {
+    if (!this.pendingOnlyDisabled) this.pendingOnly = !this.pendingOnly;
   }
 
   private onErrors(entries: ErrorEntry[]): void {
@@ -376,7 +456,8 @@ export class ComponentsTab {
   }
 
   get shownItems(): TreeItem[] {
-    return withoutRows(this.items, this.hiddenIds);
+    const items = withoutRows(this.items, this.hiddenIds);
+    return this.pendingOnly ? onlyPending(items, this.pendingStarts) : items;
   }
 
   get selectionHidden(): boolean {

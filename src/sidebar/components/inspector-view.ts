@@ -36,6 +36,8 @@ import {
   ReactivityNode,
   ReactivitySnapshot,
   RecentUpdate,
+  type ActivationSettledPayload,
+  type PendingActivation,
   isHookCallError,
 } from '../../shared/types';
 
@@ -82,7 +84,8 @@ const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
 const NO_TYPE_TITLE = 'This Aurelia version does not report the component class, so there is nothing to open.';
 
 const COPIED_FEEDBACK_MS = 1500;
-export const RECENT_UPDATES_THROTTLE_MS = 250;
+export const PENDING_TICK_MS = 1000;
+const RECENT_UPDATES_THROTTLE_MS = 250;
 export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
 
 const isEditable = (element: Element | null): boolean =>
@@ -317,6 +320,8 @@ export class InspectorView {
   reactivity: ReactivitySnapshot | null = null;
   errors: ErrorEntry[] = [];
   recentUpdates: RecentUpdate[] = [];
+  pendingActivation: PendingActivation | null = null;
+  pendingNow = Date.now();
   isReactivityLoading = false;
   reactivitySelectedId: string | null = null;
   reactivityView: ReactivityView = readPref(PREF_REACTIVITY_VIEW, parseReactivityView, 'list');
@@ -363,6 +368,7 @@ export class InspectorView {
   private logConfirmedTimer: ReturnType<typeof setTimeout> | null = null;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
   private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingTicker: ReturnType<typeof setInterval> | null = null;
 
   componentChanged(): void {
     if (this.componentKey !== this.filterOwnerKey) this.propertyFilter = '';
@@ -378,6 +384,7 @@ export class InspectorView {
     void this.loadReactivity();
     void this.loadErrors();
     void this.loadRecentUpdates();
+    void this.loadPendingActivation();
     void this.loadPlugins();
   }
 
@@ -388,6 +395,7 @@ export class InspectorView {
     void this.loadReactivity();
     void this.loadErrors();
     void this.loadRecentUpdates();
+    void this.loadPendingActivation();
     void this.loadPlugins();
   }
 
@@ -408,6 +416,7 @@ export class InspectorView {
     this.clearReactivityTimer();
     if (this.recentUpdatesTimer) clearTimeout(this.recentUpdatesTimer);
     this.recentUpdatesTimer = null;
+    this.setPendingActivation(null);
   }
 
   get componentKey(): string | null {
@@ -635,6 +644,47 @@ export class InspectorView {
       this.recentUpdatesTimer = null;
       void this.loadRecentUpdates();
     }, RECENT_UPDATES_THROTTLE_MS);
+  }
+
+  // Activation pending: pulled on selection and on activation events; a ticker counts the seconds while shown
+
+  private async loadPendingActivation(): Promise<void> {
+    const componentKey = this.componentKey;
+    if (!componentKey || this.aureliaVersion === 1) {
+      this.setPendingActivation(null);
+      return;
+    }
+    const result = await this.debugHost.getPendingActivation(componentKey);
+    if (componentKey === this.componentKey) this.setPendingActivation(result && !isHookCallError(result) ? result : null);
+  }
+
+  private setPendingActivation(pending: PendingActivation | null): void {
+    this.pendingActivation = pending;
+    this.pendingNow = Date.now();
+    if (pending?.since == null) {
+      if (this.pendingTicker) clearInterval(this.pendingTicker);
+      this.pendingTicker = null;
+    } else {
+      this.pendingTicker ??= setInterval(() => (this.pendingNow = Date.now()), PENDING_TICK_MS);
+    }
+  }
+
+  get pendingText(): string {
+    const since = this.pendingActivation?.since;
+    return since == null ? 'Activation pending.' : `Activation pending for ${(Math.max(0, this.pendingNow - since) / 1000).toFixed(1)} s.`;
+  }
+
+  notifyActivations(pendingIds: string[], settled: ActivationSettledPayload[]): void {
+    const key = this.componentKey;
+    if (!key) return;
+    const own = settled.find((entry) => entry.componentId === key);
+    if (own) this.announcer.announce(`${this.component?.name ?? 'Component'} finished activating after ${(own.after / 1000).toFixed(1)} s`);
+    if (pendingIds.includes(key) || this.pendingActivation) void this.loadPendingActivation();
+  }
+
+  async selectWaitingFor(): Promise<void> {
+    const child = this.pendingActivation?.waitingFor;
+    if (child) await this.selectById(child.componentId);
   }
 
   turnOnUpdateHighlight(): void {
@@ -923,8 +973,11 @@ export class InspectorView {
   }
 
   async selectOwner(owner: ContainerInfo): Promise<void> {
-    const id = owner.ownerId;
-    if (!id) return;
+    if (owner.ownerId) await this.selectById(owner.ownerId);
+  }
+
+  /** Panel: selects in Components; Elements pane: opens the panel at the component */
+  private async selectById(id: string): Promise<void> {
     if (this.selectComponent) {
       if (!this.selectComponent(id)) this.announcer.announce(NAV_ERRORS.reveal);
       return;

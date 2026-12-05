@@ -106,7 +106,7 @@ export interface AureliaHooks {
   clearUpdateCounts?(): true;
   getUpdateFlashes?(): UpdateFlash[];
   getRecentUpdates?(componentId: string): RecentUpdate[] | HookCallError;
-  getPendingActivation?(componentId: string): PendingActivation | null | HookCallError;
+  getPendingActivation?(componentId: string): PendingActivation | false | HookCallError;
   startProfiling?(): ProfilingStatus | HookCallError;
   stopProfiling?(): ProfileSnapshot | HookCallError;
   getProfilingStatus?(): ProfilingStatus;

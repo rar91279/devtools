@@ -11,6 +11,7 @@ export function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
     getAllComponents: mock().mockResolvedValue({ tree: [], flat: [] }),
     getErrors: mock().mockResolvedValue([]),
+    getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
     getPluginPanels: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),

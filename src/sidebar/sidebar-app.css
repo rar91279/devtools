@@ -641,6 +641,12 @@ component-search {
   color: var(--accent-text);
 }
 
+.node-kind.pending,
+.tree-node.selected .node-kind.pending {
+  color: var(--warn);
+  white-space: nowrap;
+}
+
 .node-kind.errors,
 .tree-node.selected .node-kind.errors {
   color: var(--danger);
@@ -656,6 +662,11 @@ component-search {
 
 .clear-counts-short {
   display: none;
+}
+
+.pending-only {
+  flex: none;
+  white-space: nowrap;
 }
 
 @container tree-pane (max-width: 319.98px) {
@@ -1693,6 +1704,13 @@ settings-page {
 .property-error {
   padding: 0 8px 2px 24px;
   color: var(--danger);
+  font-size: var(--size-ui);
+}
+
+.activation-pending {
+  margin: 0;
+  padding: 2px 8px;
+  color: var(--warn);
   font-size: var(--size-ui);
 }
 

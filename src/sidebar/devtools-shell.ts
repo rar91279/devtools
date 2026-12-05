@@ -24,7 +24,7 @@ import type { EditorPrefs } from '../shared/editor-link';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload } from '../shared/types';
+import { AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload } from '../shared/types';
 import { applyPushedValue } from './components/property-list';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -67,7 +67,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -99,6 +99,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean, last?: UpdateCountsPayload['last']) => void>();
   private readonly errorListeners = new Set<(entries: ErrorEntry[]) => void>();
   private readonly pluginListeners = new Set<() => void>();
+  private readonly activationListeners = new Set<(pending: ActivationsPendingPayload['items'], settled: ActivationSettledPayload[]) => void>();
 
   protected readonly debugHost = resolve(IDebugHost);
   protected readonly highlighter = resolve(IHighlightService);
@@ -472,6 +473,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.updateCountListeners.forEach((listener) => listener({}, true));
   }
 
+  onActivations(listener: (pending: ActivationsPendingPayload['items'], settled: ActivationSettledPayload[]) => void): () => void {
+    this.activationListeners.add(listener);
+    return () => this.activationListeners.delete(listener);
+  }
+
   onErrors(listener: (entries: ErrorEntry[]) => void): () => void {
     this.errorListeners.add(listener);
     return () => this.errorListeners.delete(listener);
@@ -531,6 +537,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.updateCountListeners.forEach((listener) => listener(counts, false, last));
         this.inspector?.notifyUpdateCounts(Object.keys(counts));
       }
+    }
+    const pending = events.filter((event) => event.kind === 'activations-pending').flatMap((event) => (event.payload as ActivationsPendingPayload).items);
+    const settled = events.filter((event) => event.kind === 'activation-settled').map((event) => event.payload as ActivationSettledPayload);
+    if (pending.length || settled.length) {
+      this.activationListeners.forEach((listener) => listener(pending, settled));
+      this.inspector?.notifyActivations(pending.map((item) => item.componentId), settled);
     }
     if (events.some((event) => event.kind === 'plugins-changed' || event.kind === 'app-started')) {
       this.inspector?.notifyPluginsChanged();

@@ -45,6 +45,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     getErrors: mock().mockResolvedValue([]),
+    getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
@@ -452,6 +453,18 @@ describe('SidebarApp', () => {
       stop();
       app.onHookEvents([action], 0);
       expect(listener.mock.calls).toEqual([[[action], 3]]);
+    });
+
+    it('hands pending and settled activations to activation listeners in one call per batch', () => {
+      const listener = mock();
+      const stop = app.onActivations(listener);
+      const pending = { kind: 'activations-pending', seq: 1, t: 0, payload: { items: [{ componentId: 'aui-3', since: 7 }] } };
+      const settled = { kind: 'activation-settled', seq: 2, t: 0, payload: { componentId: 'aui-4', after: 900 } };
+      app.onHookEvents([pending, settled] as any, 0);
+      app.onHookEvents([{ kind: 'timeline', seq: 3, t: 0, payload: {} }], 0);
+      stop();
+      app.onHookEvents([pending] as any, 0);
+      expect(listener.mock.calls).toEqual([[[{ componentId: 'aui-3', since: 7 }], [{ componentId: 'aui-4', after: 900 }]]]);
     });
 
     it('tells page listeners when the inspected page navigates', () => {
