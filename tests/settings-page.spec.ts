@@ -606,6 +606,18 @@ describe('settings-page editor group', () => {
     await tearDown();
   });
 
+  it('says how to open DevTools links in the editor, after the editor hint, whatever the settings', async () => {
+    const LINK_HANDLING = 'To open links from the Console and other DevTools panels in your editor, choose AureliaDevTools in DevTools Settings > Preferences > Extensions > Link handling.';
+    for (const editor of [{ root: '', preset: 'jetbrains', template: '' }, { root: 'C:/a', preset: 'custom', template: '' }]) {
+      const { appHost, tearDown } = await renderEditor(editor);
+      const hints = [...group(appHost).querySelectorAll('.setting-hint')];
+      const at = hints.findIndex((p) => p.textContent!.trim() === LINK_HANDLING);
+      expect(hints.filter((p) => p.textContent!.trim() === LINK_HANDLING)).toHaveLength(1);
+      expect(hints[at - 1]?.id).toBe('editor-hint');
+      await tearDown();
+    }
+  });
+
   describe('detected project root', () => {
     const DETECTED = 'C:\\dev\\my-app';
     async function renderDetected(root: string, detectedRoot: string | null, onChange = mock()) {
