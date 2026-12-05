@@ -1,8 +1,24 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect, type Plugin } from 'vite';
+import { fileURLToPath } from 'node:url';
 import aurelia from '@aurelia/vite-plugin';
 
+// Chrome's automatic workspace folders file; vite-plugin-devtools-json only covers the dev server, the e2e uses preview
+function devtoolsJson(): Plugin {
+  const body = JSON.stringify({ workspace: { root: fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, ''), uuid: '6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f' } });
+  const serve: Connect.NextHandleFunction = (request, response, next) => {
+    if (request.url !== '/.well-known/appspecific/com.chrome.devtools.json') return next();
+    response.setHeader('Content-Type', 'application/json');
+    response.end(body);
+  };
+  return {
+    name: 'devtools-json',
+    configureServer: (server) => void server.middlewares.use(serve),
+    configurePreviewServer: (server) => void server.middlewares.use(serve),
+  };
+}
+
 export default defineConfig({
-  plugins: [aurelia()],
+  plugins: [aurelia(), devtoolsJson()],
   build: {
     sourcemap: true,
   },

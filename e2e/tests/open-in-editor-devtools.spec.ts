@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
+import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
@@ -16,6 +17,9 @@ const ROUTE = (label: string) => `[...document.querySelectorAll('#panel-router [
 const CHANNEL = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(name + ',')}))`;
 const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
 const MESSAGING_EDITOR = `[...document.querySelectorAll('#panel-messaging .messaging-actions button')].find((b) => b.textContent.trim() === 'Open in editor')`;
+const FIXTURE_V2 = path.join(__dirname, '..', 'fixtures', 'aurelia-app');
+const FIXTURE_V1 = path.join(__dirname, '..', 'fixtures', 'aurelia1-app');
+const FROM_DEV_SERVER = '(project folder from your dev server)';
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
 
 let server: http.Server;
@@ -28,7 +32,7 @@ test.beforeAll(async () => {
     response.end('ok');
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  template = `http://127.0.0.1:${(server.address() as AddressInfo).port}/open?file={relativePath}&line={line}`;
+  template = `http://127.0.0.1:${(server.address() as AddressInfo).port}/open?file={relativePath}&path={path}&line={line}`;
 });
 
 test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
@@ -42,7 +46,14 @@ async function openPanel(context: BrowserContext, port: string, url: string, rea
   return panel;
 }
 
-const useCustomEditor = (panel: Cdp) => panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(template)} }), true)`);
+const useCustomEditor = (panel: Cdp, root = 'C:/dev/fixture') => panel.eval(`(${VM}.applySetting('editor', { root: ${js(root)}, preset: 'custom', template: ${js(template)} }), true)`);
+
+async function expectDetectedRoot(panel: Cdp, root: string) {
+  await expect.poll(() => panel.eval<string | null>(`${VM}.editor.detectedRoot`), { timeout: 10000 }).toBe(root);
+}
+
+const openedPath = () => opened[0]?.searchParams.get('path');
+const slashes = (folder: string) => folder.replace(/\\/g, '/');
 
 async function expectOpened(file: string) {
   await expect.poll(() => opened.map((url) => url.searchParams.get('file')), { timeout: 10000 }).toEqual([file]);
@@ -81,11 +92,13 @@ test.describe('Open in editor in real DevTools', () => {
     await context.close();
   });
 
-  test('without a project root the inspector action opens Settings at the project root', async () => {
+  test('without a saved or detected project root the inspector action opens Settings at the project root', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await expectDetectedRoot(panel, FIXTURE_V2);
+    await panel.eval(`(${VM}.editor.detectedRoot = null, true)`);
     await selectComponent(panel, 'user-card');
     expect(await panel.eval<string | null>(`${MENU_ITEM('Open in editor')}.getAttribute('aria-disabled')`)).toBeNull();
-    expect(await panel.eval<string>(`${MENU_ITEM('Open in editor')}.title`)).toBe('Set a project root in Settings to open files in your editor.');
+    expect(await panel.eval<string>(`${MENU_ITEM('Open in editor')}.title`)).toBe('Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.');
     await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
     await expect.poll(() => panel.eval<string | null>(`document.activeElement?.id ?? null`)).toBe('editor-root');
     expect(await panel.eval<boolean>(`!!document.querySelector('.settings-dialog')`)).toBe(true);
@@ -161,6 +174,46 @@ test.describe('Open in editor in real DevTools', () => {
     await useCustomEditor(panel);
     await openSubscriberInEditor(panel, 'counter:changed');
     await expectOpened('src/components/message-log.js');
+    panel.close();
+  });
+
+  test('without a saved root user-card opens through the folder the dev server publishes', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await expectDetectedRoot(panel, FIXTURE_V2);
+    await useCustomEditor(panel, '');
+    await selectComponent(panel, 'user-card');
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expectOpened('src/components/user-card.ts');
+    expect(openedPath()).toBe(`${slashes(FIXTURE_V2)}/src/components/user-card.ts`);
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(new RegExp(`^Opened src/components/user-card\\.ts:\\d+ in your editor ${FROM_DEV_SERVER.replace(/[()]/g, '\\$&')}$`));
+    expect(await panel.eval<string>(`localStorage.getItem('au-devtools.editor')`)).toContain('"root":""');
+    panel.close();
+  });
+
+  test('Settings show the detected folder and save it with Use this folder', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await expectDetectedRoot(panel, FIXTURE_V2);
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.getElementById('editor-root-hint')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe(`Detected from your dev server: ${FIXTURE_V2}. Use this folder`);
+    expect(await panel.eval<string>(`document.getElementById('editor-root').placeholder`)).toBe(FIXTURE_V2);
+    expect(await panel.eval<string>(`document.querySelector('.settings-dialog').textContent`)).toContain('To edit files on disk from Sources, connect this folder in Sources > Workspace.');
+    await panel.eval(`([...document.querySelectorAll('.settings-dialog button')].find((b) => b.textContent.trim() === 'Use this folder').click(), true)`);
+    await expect.poll(() => panel.eval<string>(LIVE)).toBe(`Project root set to ${FIXTURE_V2}`);
+    expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.editor')`)).root).toBe(FIXTURE_V2);
+    expect(await panel.eval<string | null>(`document.activeElement?.id ?? null`)).toBe('editor-root');
+    panel.close();
+  });
+
+  test('Aurelia 1: without a saved root a subscriber opens through the folder the dev server publishes', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4175/', (app) => expect(app.locator('counter').first()).toBeVisible());
+    const app = context.pages()[0];
+    await app.locator('a.nav-about').click();
+    await expect(app.locator('message-log')).toBeVisible();
+    await expectDetectedRoot(panel, FIXTURE_V1);
+    await useCustomEditor(panel, '');
+    await openSubscriberInEditor(panel, 'counter:changed');
+    await expectOpened('src/components/message-log.js');
+    expect(openedPath()).toBe(`${slashes(FIXTURE_V1)}/src/components/message-log.js`);
     panel.close();
   });
 });
