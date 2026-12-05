@@ -225,6 +225,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Custom attributes | Custom attributes on the element, with their bindables. |
+| Recent updates | Collapsed by default. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Recorded only while [Flash components on update](#flash-components-on-update) is on; when it is off the section says so and offers **Turn on**. Refreshed when the component's count changes. Aurelia 1: "Recent updates needs Aurelia 2. Property changes show in the Timeline." with **Show in Timeline**. |
 | Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors. |
 | Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. Each implemented hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Computed | Getters and setters, marked `get` and `set`. |
@@ -1024,6 +1025,11 @@ forced-colours mode it uses the system highlight colour.
   count. At most 50 outlines are drawn per frame; counts stay exact.
 - **Clear counts** in the Components tree toolbar resets every count. The count
   badge is not a button: clicking it selects the row.
+- The count badge's tooltip names the last update, for example
+  "Updated 3 times. Last: text ← value". The inspector's **Recent updates**
+  section lists the last 20 updates of the selected component (target and
+  expression, no values). Turning the setting off, Clear counts and removing
+  the component discard them.
 - Flashing keeps working while you are in another DevTools panel, stops when
   DevTools closes, and is applied again after a reload. Counts reset on
   navigation.
@@ -1249,7 +1255,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Console references | Supported: `$au0` to `$au4` and Log to console use the v1 view-model. |
 | Timeline | Event bus, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. Events and Lifecycle are disabled, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
-| Flash components on update | Not available for Aurelia 1. |
+| Flash components on update | Not available for Aurelia 1. The inspector's Recent updates section points to the Timeline instead. |
 | Profiler | Marked "needs Aurelia 2" in the tab bar; the tab says "The Profiler needs Aurelia 2" and offers **Open Timeline**. |
 | Plugins | The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |

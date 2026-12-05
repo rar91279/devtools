@@ -96,11 +96,11 @@ Each box SHALL be a 2px solid `#b6307f` outline with no fill on the host rect (o
 - **THEN** the box shows without fading, or in the system Highlight colour
 
 ### Requirement: Update count hook contract
-The hook SHALL expose `enableUpdateHighlight(on)`, `getUpdateCounts()`, `clearUpdateCounts()` and the read-only test seam `getUpdateFlashes()`, keyed by `aui-N` id. While enabled and streaming it SHALL push an `update-counts` event with the totals of the changed components at most once per animation frame. Counts of a component that leaves the tree SHALL be dropped.
+The hook SHALL expose `enableUpdateHighlight(on)`, `getUpdateCounts()`, `clearUpdateCounts()`, `getRecentUpdates(componentId)` and the read-only test seam `getUpdateFlashes()`, keyed by `aui-N` id. While enabled and streaming it SHALL push an `update-counts` event with the totals of the changed components at most once per animation frame. Counts of a component that leaves the tree SHALL be dropped.
 
 #### Scenario: Counts pushed and pulled [unit]
 - **WHEN** an owner updates three times in one frame with streaming on
-- **THEN** one `update-counts` event carries `{ counts: { [id]: 3 } }` and `getUpdateCounts()` returns the same total
+- **THEN** one `update-counts` event carries `{ counts: { [id]: 3 } }` (plus `last`, see Last update in update counts) and `getUpdateCounts()` returns the same total
 
 #### Scenario: Clear resets [unit]
 - **WHEN** `clearUpdateCounts()` is called after updates
@@ -111,7 +111,7 @@ The hook SHALL expose `enableUpdateHighlight(on)`, `getUpdateCounts()`, `clearUp
 - **THEN** it returns `{ enabled: false, status: 'unsupported' }` and no prototype is patched
 
 ### Requirement: Tree update count badge
-While the setting is on, each Components tree row with a count of at least 1 SHALL show an `×N` badge as its last badge (`×9999+` above 9999, exact number in the badge `title`). The badge SHALL be `aria-hidden` and not interactive, its count SHALL be in the row `aria-label` ("counter, updated 2 times"), and it SHALL use the `recent` modifier (`--accent-text`) for 600 ms after it changes. Search SHALL NOT match the badge. With the setting off no count badge SHALL show.
+While the setting is on, each Components tree row with a count of at least 1 SHALL show an `×N` badge as its last badge (`×9999+` above 9999, exact number in the badge `title`, see Count badge names the last update in `component-tree-ui`). The badge SHALL be `aria-hidden` and not interactive, its count SHALL be in the row `aria-label` ("counter, updated 2 times"), and it SHALL use the `recent` modifier (`--accent-text`) for 600 ms after it changes. Search SHALL NOT match the badge. With the setting off no count badge SHALL show.
 
 #### Scenario: Row shows the count [e2e]
 - **WHEN** the setting is on and the user clicks counter `+` twice
@@ -187,3 +187,28 @@ When `enableUpdateHighlight` is missing or returns `{ error }`, the Settings pag
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** the Settings page renders with `aureliaVersion === 1`
 - **THEN** the update checkbox has `aria-disabled="true"` and the hint "Not available for Aurelia 1."
+
+### Requirement: Recent updates per component
+While update highlighting is enabled, the hook SHALL keep for each counted component its last 20 updates (time and binding, no values). Turning the setting off, Clear counts and removing the component SHALL discard them. Nothing SHALL be kept while the setting is off.
+
+#### Scenario: Ring of 20 [unit]
+- **WHEN** a component's bindings update 25 times while enabled
+- **THEN** `getRecentUpdates` returns 20 entries, newest first
+
+#### Scenario: Nothing while off [unit]
+- **WHEN** bindings update while the highlighter is disabled
+- **THEN** `getRecentUpdates` returns an empty list
+
+### Requirement: Describe recent updates
+`getRecentUpdates(componentId)` SHALL return the entries newest first as `{ t, target, expression }`: `target` is "text" for a text node, `<name>.<property>` for a child component's bindable and `<tag>.<property>` for an element; `expression` is the unparsed binding expression cut to 120 characters. On Aurelia 1 it SHALL return `{ error: 'unsupported' }`.
+
+#### Scenario: Description [unit]
+- **WHEN** a content binding for `${value}` and a property binding `value.bind="user.name"` on an `input` update
+- **THEN** the entries read `{ target: 'text', expression: 'value' }` and `{ target: 'input.value', expression: 'user.name' }`
+
+### Requirement: Last update in update counts
+Each `update-counts` event SHALL carry, for the ids it reports, the newest update as `last[id] = { target, expression }`.
+
+#### Scenario: Last in the event [unit]
+- **WHEN** a frame reports a new count for a component whose newest update is `text ← value`
+- **THEN** the payload's `last` maps that id to `{ target: 'text', expression: 'value' }`
