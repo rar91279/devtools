@@ -1,0 +1,80 @@
+## ADDED Requirements
+
+### Requirement: One open-resource handler per DevTools window
+The devtools page SHALL register exactly one handler with `chrome.devtools.panels.setOpenResourceHandler` when it loads, when the API exists. The Aurelia panel and the Elements pane SHALL NOT call `setOpenResourceHandler`. The extension SHALL NOT pass the `urlScheme` argument and SHALL request no new permission for it.
+
+#### Scenario: Registered once at startup [unit]
+- **WHEN** `devtools.ts` loads with a `chrome.devtools.panels` mock
+- **THEN** `setOpenResourceHandler` is called once with a function and no second argument
+
+#### Scenario: Older Chrome without the API [unit]
+- **WHEN** `chrome.devtools.panels.setOpenResourceHandler` is undefined
+- **THEN** the devtools page loads without an error
+
+#### Scenario: Surfaces do not register [unit]
+- **WHEN** the panel and the Elements pane boot with the `chrome.*` mock
+- **THEN** `setOpenResourceHandler` is never called
+
+### Requirement: DevTools links open the project file in the editor
+When the user has chosen AureliaDevTools under DevTools Settings > Preferences > Extensions > "Link handling", a clicked DevTools source link SHALL open in the editor from Settings > Editor when it resolves to a file inside the effective project folder (saved root, else the detected dev-server root). Line and column SHALL be 1-based and default to 1 when missing.
+
+#### Scenario: Missing line and column [unit]
+- **WHEN** the handler gets a resource with `lineNumber` and `columnNumber` undefined
+- **THEN** line 1 and column 1 are used
+
+#### Scenario: Detected root without a saved root [unit]
+- **WHEN** no project root is saved and the local dev server publishes `workspace.root`
+- **THEN** the editor URL is built from that root, and `com.chrome.devtools.json` is fetched at most once per origin until the next navigation
+
+### Requirement: Link URLs resolve to project files
+A page script with a source map SHALL open at the mapped original position. A source-map original, another file of the inspected page's origin, or a `webpack://` URL SHALL open as the project path of its URL at the given line and column.
+
+#### Scenario: Console stack frame opens in the editor [e2e]
+- **WHEN** the JetBrains preset and the fixture root are set, AureliaDevTools is the link handler, and the "Open using AureliaDevTools" action of a Console link to the broken widget error is run
+- **THEN** a request to `http://localhost:63342/api/file/` for a path ending in `src/components/broken-widget.ts` with the error's line is made
+
+#### Scenario: Bundle position is mapped [unit]
+- **WHEN** the handler gets `assets/index-a1b2.js` line 1 column 500 and the locator maps it to `src/app.ts:12:3`
+- **THEN** the editor URL ends in `src/app.ts:12:3`
+
+#### Scenario: Original URL is used as the project path [unit]
+- **WHEN** the handler gets `http://localhost:4173/src/components/user-card.ts` line 12 and the locator finds no map for it
+- **THEN** the editor URL ends in `src/components/user-card.ts:12:1`
+
+#### Scenario: webpack original on Aurelia 1 [unit]
+- **WHEN** the handler gets `webpack:///./src/components/message-log.js` line 8 column 3
+- **THEN** the editor URL ends in `src/components/message-log.js:8:3`
+
+### Requirement: Links the editor cannot open go to Sources
+The handler SHALL reveal the link in Sources with `chrome.devtools.panels.openResource(url, line - 1, column - 1)` and read its callback status when Open in editor is not set up (no project folder or no valid URL template), when the URL is compiled code (`.js`, `.mjs`, `.cjs`) without a source map, when the URL belongs to another origin or another scheme, or when the file is outside the project folder. It SHALL NOT log to the page console or show any message for these cases.
+
+#### Scenario: No project folder [unit]
+- **WHEN** no root is saved and none is detected
+- **THEN** `openResource` is called with the clicked URL and 0-based line, and no editor URL is opened
+
+#### Scenario: Compiled code without a map [unit]
+- **WHEN** the handler gets `http://localhost:4173/vendor.js` and the locator reports no source map
+- **THEN** `openResource` is called for that URL
+
+#### Scenario: Other origin [unit]
+- **WHEN** the inspected page is `http://localhost:4173` and the handler gets `https://cdn.example.com/lib.css`
+- **THEN** `openResource` is called and no editor URL is opened
+
+#### Scenario: Outside the project folder [unit]
+- **WHEN** the resolved path leaves the project folder
+- **THEN** `openResource` is called
+
+#### Scenario: Fallback does not loop [unit]
+- **WHEN** the handler falls back to Sources
+- **THEN** it calls `openResource` once and is not called again by that call
+
+### Requirement: Editor URLs open without a page gesture
+The handler SHALL open `http(s)` editor URLs with a `no-cors` fetch and other schemes with `window.open` from the devtools page, or, if spike 1.1 shows that Chrome blocks that without a user gesture, through the background service worker with `chrome.tabs.update(inspectedTabId, { url })`. Both paths SHALL use the same `editorUrl` as Open in editor.
+
+#### Scenario: JetBrains preset [unit]
+- **WHEN** the preset is JetBrains IDEs
+- **THEN** one `fetch` with `mode: 'no-cors'` is made to the editor URL
+
+#### Scenario: VS Code preset [unit]
+- **WHEN** the preset is VS Code
+- **THEN** the `vscode://file/…` URL is handed to the chosen custom-scheme path once

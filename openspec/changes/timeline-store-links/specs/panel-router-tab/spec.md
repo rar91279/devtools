@@ -1,0 +1,16 @@
+## ADDED Requirements
+
+### Requirement: Show a navigation from another tab
+The Router tab SHALL expose `showNavigation({ id?, path? })`: with an `id` that a History item has, it SHALL switch to History and select and focus that item; else, with a `path` (query and hash removed) that a route matches, it SHALL switch to Routes and select that route; else it SHALL select the current route and announce "This navigation is no longer in the Router history. Showing the current route.".
+
+#### Scenario: By navigation id [unit]
+- **WHEN** History has an item with id 4 and `showNavigation({ id: 4, path: 'users' })` runs
+- **THEN** History is shown with item 4 selected
+
+#### Scenario: By path [unit]
+- **WHEN** no History item has id 9 and `showNavigation({ id: 9, path: 'users?page=2' })` runs
+- **THEN** Routes is shown with the `users` route selected
+
+#### Scenario: Neither [unit]
+- **WHEN** nothing matches
+- **THEN** the current route is selected and the sentence is announced
