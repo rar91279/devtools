@@ -33,6 +33,10 @@
 |Inspector
 |Open in Sources
 
+|kbd:[Alt+Shift+O]
+|Inspector
+|Open in editor (not while typing in a text field)
+
 |kbd:[Alt+S]
 |Inspector (panel)
 |Show container in Services
@@ -125,7 +129,7 @@
 Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown.
 The Router and Messaging tabs' kbd:[Ctrl+F], kbd:[Alt+O], kbd:[Alt+C] (and kbd:[Alt+L] in Messaging) work with focus anywhere in the panel, including the tab bar.
 The Messaging tab keeps its shortcuts from DevTools, so kbd:[Ctrl+F] focuses its filter instead of opening the DevTools Find bar.
-The inspector's kbd:[Alt+E], kbd:[Alt+O] and kbd:[Alt+S] do nothing while the Components tab is hidden.
+The inspector's kbd:[Alt+E], kbd:[Alt+O], kbd:[Alt+Shift+O] and kbd:[Alt+S] do nothing while the Components tab is hidden.
 
 == Why Alt+[ and Alt+]
 

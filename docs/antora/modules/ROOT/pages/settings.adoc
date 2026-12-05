@@ -124,7 +124,7 @@ Interactions after the app has started are recorded.
 == Open in editor
 
 *Open in editor* opens the original source file in your editor at the right line.
-It sits next to every Open in Sources: the inspector's `⋯` menu and Errors rows, the Router route detail, Messaging subscribers and the Timeline event detail.
+It sits next to every Open in Sources: the inspector header (kbd:[Alt+Shift+O]), its `⋯` menu, Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers and the Timeline event detail.
 Set it up once in the *Editor* group of the settings:
 
 [cols="1,1,3"]

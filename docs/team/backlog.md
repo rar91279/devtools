@@ -443,6 +443,8 @@ Requested by the user on 2026-12-04 for the round after round 6.
    through the existing source-map lookup and editor preset. Aurelia 1 and 2;
    a hook that is not implemented has no actions. Bindings stay out of scope
    (template expressions have no reliable source location).
+   Done 2026-12-05 as round 7 item 3 `lifecycle-hook-navigation`, with the header's
+   own Open in editor icon and Alt+Shift+O.
 
 2. **Settings as a separate page.** Today the gear button in the header opens
    `settings-popover`, a dropdown dialog over the current view (not a tab), in

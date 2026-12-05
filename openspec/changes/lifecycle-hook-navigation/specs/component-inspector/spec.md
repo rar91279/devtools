@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Lifecycle hook row actions
-Each implemented row of the Lifecycle hooks section SHALL have two buttons, `aria-label` "Open <hook> in Sources" (title "Open <name>.<hook>() in Sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason with `aria-disabled="true"`). Rows that are not implemented SHALL have no buttons. A failed Sources open SHALL show "Could not open <hook> in Sources. Reload the page with DevTools open and try again." with `role=alert` in the section.
+Each implemented row of the Lifecycle hooks section SHALL have two buttons, `aria-label` "Open <hook> in Sources" (title "Open <name>.<hook>() in Sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason; like every Open in editor, a click then opens Settings at the missing field instead of being disabled). Rows that are not implemented SHALL have no buttons. Both buttons SHALL work on Aurelia 1 and 2. A failed Sources open SHALL show "Could not open <hook> in Sources. Reload the page with DevTools open and try again." (or "Could not open <hook> in Sources: <hook error>") with `role=alert` in the section; a failed editor open SHALL show "Could not open <hook> in your editor: <message>" there.
 
 #### Scenario: Only implemented hooks [unit]
 - **WHEN** the snapshot has `binding` implemented and `attached` not implemented

@@ -53,14 +53,15 @@ For containerless components and template controllers it selects the first eleme
 * *Open in Sources* (kbd:[Alt+O]) opens the component class in the Sources panel (Aurelia 2 only).
 It is unavailable, with the reason in its tooltip, when the page's Aurelia version does not report the component class.
 When the project folder is connected in Sources > Workspace, DevTools shows the file on disk.
+* *Open in editor* (kbd:[Alt+Shift+O]) opens the component class in your editor, with the same availability as Open in Sources.
+See xref:settings.adoc#editor[Open in editor].
 * *Copy component as JSON* copies the inspected data to the clipboard.
 * *Show container* (kbd:[Alt+S]) opens the xref:services.adoc[Services tab] on the component's nearest DI container (Aurelia 2 custom elements, panel only).
 * *Log component to console* (kbd:[Alt+L]) logs the live view-model in the page console.
 See xref:console.adoc[].
 * *Scroll into view* (in the `⋯` menu) scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
 Aurelia 1 and 2.
-* *Open in editor* (in the `⋯` menu) opens the component class in your editor. See xref:settings.adoc#editor[Open in editor].
-* *More actions* (`⋯`) holds Reveal, Scroll into view, Open in Sources, Open in editor, Copy and Log to console as a menu.
+* *More actions* (`⋯`) holds Reveal, Scroll into view, Open in Sources, Open in editor, Copy and Log to console as a menu, with each item's shortcut on the right.
 In narrow layouts it replaces the separate buttons.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the header until you select another component.
@@ -100,6 +101,8 @@ Shown only when there are errors.
 
 |Lifecycle hooks
 |Which lifecycle hooks the view-model implements, and which are async.
+Each implemented hook has *Open in Sources* and *Open in editor*; a hook inherited from a base class opens in the base class.
+Aurelia 1 and 2.
 
 |Computed
 |Getters and setters, marked `get` and `set`.

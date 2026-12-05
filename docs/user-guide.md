@@ -175,6 +175,9 @@ The inspector header shows the component name and kind, plus these actions:
 - **Open in Sources** (Alt+O) opens the component class in the Sources panel
   (Aurelia 2 only). It is unavailable, with the reason in its tooltip, when the
   page's Aurelia version does not report the component class.
+- **Open in editor** (Alt+Shift+O) opens the component class in your
+  editor, with the same availability as Open in Sources. See
+  [Open in editor](#open-in-editor).
 - **Copy component as JSON** copies the inspected data to the clipboard.
 - **Show container** (Alt+S) opens the Services tab on the component's nearest
   DI container (Aurelia 2 custom elements, panel only).
@@ -183,11 +186,9 @@ The inspector header shows the component name and kind, plus these actions:
 - **Scroll into view** (in the `⋯` menu) scrolls the page so the component
   is visible: its host element, or the first element a containerless
   component or template controller renders. Aurelia 1 and 2.
-- **Open in editor** (in the `⋯` menu) opens the component class in your
-  editor. See [Open in editor](#open-in-editor).
 - **More actions** (`⋯`) holds Reveal, Scroll into view, Open in Sources,
-  Open in editor, Copy and Log to console as a menu. In narrow layouts it replaces the
-  separate buttons.
+  Open in editor, Copy and Log to console as a menu, with each item's shortcut
+  on the right. In narrow layouts it replaces the separate buttons.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the
 header until you select another component.
@@ -215,7 +216,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Custom attributes | Custom attributes on the element, with their bindables. |
 | Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors. |
-| Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. |
+| Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. Each implemented hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Computed | Getters and setters, marked `get` and `set`. |
 | Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). **Open in Services** jumps to the Services tab. |
@@ -1012,8 +1013,8 @@ Notes:
 ### Open in editor
 
 **Open in editor** opens the original source file in your editor at the right
-line. It sits next to every Open in Sources: the inspector's `⋯` menu and
-Errors rows, the Router route detail, Messaging subscribers and the Timeline
+line. It sits next to every Open in Sources: the inspector header (Alt+Shift+O),
+its `⋯` menu, Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers and the Timeline
 event detail. Set it up once in the **Editor** group of the settings:
 
 | Field | Default | Effect |
@@ -1071,6 +1072,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | Alt+U | Panel, pane | Toggle Flash components on update |
 | Alt+E | Inspector | Reveal in Elements |
 | Alt+O | Inspector | Open in Sources |
+| Alt+Shift+O | Inspector | Open in editor (not while typing in a text field) |
 | Alt+S | Inspector (panel) | Show container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, Reactivity, ...) | Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node) |
@@ -1099,7 +1101,7 @@ ones only while their tab is shown. The Router and Messaging tabs' Ctrl/Cmd+F,
 Alt+O, Alt+C (and Alt+L in Messaging) work with focus anywhere in the panel,
 including the tab bar. The Messaging tab keeps its shortcuts from DevTools,
 so Ctrl/Cmd+F focuses its filter instead of opening the DevTools Find bar. The
-inspector's Alt+E, Alt+O and Alt+S do nothing while the Components tab is
+inspector's Alt+E, Alt+O, Alt+Shift+O and Alt+S do nothing while the Components tab is
 hidden.
 
 ## Narrow layouts
