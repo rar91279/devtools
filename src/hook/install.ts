@@ -13,7 +13,7 @@ import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { bindingAst, bindingTarget, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
-import { RECORD_ON_START_KEY, type ContentToPageMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
+import { RECORD_ON_START_KEY, type ContentToPageMessage, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
 import { trapFirstController } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
@@ -237,6 +237,21 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     win: window,
     getController: getControllerByInstanceId,
     pageLog,
+    nearest: overlay.nearest,
+    findController: findControllerByKey,
+    getInstanceId,
+    findByViewModel: (viewModel) => {
+      for (const id of instanceRegistry.keys()) {
+        const controller = getControllerByInstanceId(id);
+        if (controller && controller.viewModel === viewModel) return controller;
+      }
+      return null;
+    },
+    // Sent at once, outside the stream: the Console is the visible surface, so streaming is usually off
+    postInspect: (componentId) => {
+      const batch: HookBatchMessage = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'inspect-request', seq: 0, t: Date.now(), payload: { componentId } }], dropped: 0 };
+      window.postMessage(batch, '*');
+    },
     resolveRoot: (target) => {
       switch (target?.kind) {
         case 'component':
@@ -420,6 +435,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     selectConsoleReference: (componentId: string) => consoleRefs.select(componentId),
     getConsoleReferences: () => consoleRefs.slots(),
     logToConsole: (target, path, label) => consoleRefs.log(target, path, label),
+    logExpression: (componentKey: string, expression: string) => consoleRefs.logExpression(componentKey, expression),
     getMessagingSnapshot: () => {
       messageLog.ensurePatched();
       return messaging.readMessagingSnapshot(appRecords(), messagingDeps);

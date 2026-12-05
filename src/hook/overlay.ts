@@ -237,21 +237,22 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
   }
 
   // Nearest component: own $au refs (element first), v1 el.au.controller, then parentNode / shadow host
-  function controllerAt(x: number, y: number): { controller: Controller; id: string } | null {
-    for (const start of document.elementsFromPoint(x, y)) {
-      if (start === host) continue;
-      for (let node: any = start; node && node !== document; node = node.parentNode ?? null) {
-        if (node instanceof ShadowRoot) node = node.host;
-        const refs = node.$au;
-        if (refs) {
-          const found = refs['au:resource:custom-element'] ?? Object.values(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
-          if (found) return { controller: found, id: getInstanceId(found) };
-        }
-        if (node.au?.controller) return { controller: node.au.controller, id: v1Id(node) };
+  function nearest(start: Node): { controller: Controller; id: string } | null {
+    for (let node: any = start; node && node !== document; node = node.parentNode ?? null) {
+      if (node instanceof ShadowRoot) node = node.host;
+      const refs = node.$au;
+      if (refs) {
+        const found = refs['au:resource:custom-element'] ?? Object.values(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
+        if (found) return { controller: found, id: getInstanceId(found) };
       }
-      return null;
+      if (node.au?.controller) return { controller: node.au.controller, id: v1Id(node) };
     }
     return null;
+  }
+
+  function controllerAt(x: number, y: number): { controller: Controller; id: string } | null {
+    const start = document.elementsFromPoint(x, y).find((element) => element !== host);
+    return start ? nearest(start) : null;
   }
 
   const onMove = (event: MouseEvent) => {
@@ -337,6 +338,7 @@ export function createOverlay({ getController, getInstanceId, emit }: OverlayDep
       return typeof c.definition?.Type === 'function' ? c.definition.Type : null;
     },
     v1Id,
+    nearest,
     /** Test seam: the closed shadow root is otherwise unreachable. */
     root: () => root,
   };

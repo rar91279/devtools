@@ -326,6 +326,11 @@ describe('logging a listener', () => {
       win: {},
       getController: () => null,
       pageLog,
+      nearest: () => null,
+      findByViewModel: () => null,
+      findController: () => null,
+      getInstanceId: () => "",
+      postInspect: () => {},
       resolveRoot: (target) => (target.kind === 'listener' ? messagingList(records, deps(), target.appIndex, target.group, target.name) : { error: 'not-found' }),
     });
     return { refs, pageLog, text };

@@ -10,17 +10,27 @@ describe('createConsoleRefs', () => {
   let registry: Map<string, any>;
   let pageLog: ReturnType<typeof mock>;
   let refs: ReturnType<typeof createConsoleRefs>;
+  let postInspect: ReturnType<typeof mock>;
+  let nearestById: Map<unknown, string>;
 
   const getController = (id: string) => registry.get(id) ?? null;
   const resolveRoot = (target: ConsoleLogTarget) => {
     const vm = 'componentId' in target ? getController(target.componentId)?.viewModel : undefined;
     return vm === undefined ? { error: 'detached' } : { root: vm };
   };
-  const create = () => createConsoleRefs({ win, getController, resolveRoot, pageLog });
+  const idOf = (controller: unknown) => [...registry].find(([, c]) => c === controller)?.[0] ?? 'aui-new';
+  const nearest = (node: unknown) => {
+    const id = nearestById.get(node);
+    return id ? { controller: registry.get(id), id } : null;
+  };
+  const findByViewModel = (vm: unknown) => [...registry.values()].find((c) => c.viewModel === vm) ?? null;
+  const create = () => createConsoleRefs({ win, getController, resolveRoot, pageLog, nearest, findByViewModel, getInstanceId: idOf, postInspect, findController: getController });
 
   beforeEach(() => {
     win = {};
     pageLog = mock();
+    postInspect = mock();
+    nearestById = new Map();
     registry = new Map();
     for (let i = 1; i <= 7; i++) {
       registry.set(`aui-${i}`, { definition: { name: `c${i}` }, viewModel: i === 1 ? new A() : i === 2 ? new B() : { n: i } });
@@ -155,9 +165,74 @@ describe('createConsoleRefs', () => {
     });
 
     it('returns an error instead of throwing when the root lookup throws', () => {
-      const throwing = createConsoleRefs({ win: {}, getController, resolveRoot: () => { throw new Error('nope'); }, pageLog });
+      const throwing = createConsoleRefs({ win: {}, getController, resolveRoot: () => { throw new Error('nope'); }, pageLog, nearest, findByViewModel, getInstanceId: idOf, postInspect, findController: getController });
 
       expect(throwing.log(component('aui-1'), [], 'l')).toEqual({ error: 'nope' });
+    });
+  });
+
+  describe('inspectAurelia', () => {
+    const element = () => ({ nodeType: 1 });
+
+    it('is a non-enumerable function on the window', () => {
+      expect(typeof win.inspectAurelia).toBe('function');
+      expect(Object.keys(win)).toEqual([]);
+    });
+
+    it('selects the nearest component of an element and posts one request', () => {
+      const button = element();
+      nearestById.set(button, 'aui-3');
+      registry.get('aui-3').definition.name = 'user-card';
+
+      expect(win.inspectAurelia(button)).toBe('Selecting user-card in the Aurelia panel.');
+      expect(postInspect.mock.calls).toEqual([['aui-3']]);
+    });
+
+    it('takes a view-model through $controller or the registry, and a controller', () => {
+      const v2 = { $controller: registry.get('aui-4') };
+      expect(win.inspectAurelia(v2)).toBe('Selecting c4 in the Aurelia panel.');
+      expect(win.inspectAurelia(registry.get('aui-1').viewModel)).toBe('Selecting c1 in the Aurelia panel.');
+      expect(win.inspectAurelia(registry.get('aui-5'))).toBe('Selecting c5 in the Aurelia panel.');
+      registry.set('aui-8', { behavior: { elementName: 'v1-card' }, viewModel: {} });
+      expect(win.inspectAurelia(registry.get('aui-8'))).toBe('Selecting v1-card in the Aurelia panel.');
+      expect(postInspect.mock.calls).toEqual([['aui-4'], ['aui-1'], ['aui-5'], ['aui-8']]);
+    });
+
+    it('explains an element outside every component and posts nothing', () => {
+      expect(win.inspectAurelia(element())).toBe('inspectAurelia: this element is not inside an Aurelia component.');
+      expect(postInspect).not.toHaveBeenCalled();
+    });
+
+    it('explains any other value and posts nothing', () => {
+      for (const value of [{}, undefined, null, 'x', 3]) {
+        expect(win.inspectAurelia(value)).toBe('inspectAurelia: pass an element, a component view-model or a controller.');
+      }
+      expect(postInspect).not.toHaveBeenCalled();
+    });
+
+    it('keeps a page-owned inspectAurelia and replaces its own on reinstall', () => {
+      const own = win.inspectAurelia;
+      create();
+      expect(win.inspectAurelia).not.toBe(own);
+      const mine = () => 'mine';
+      win = { inspectAurelia: mine };
+      create();
+      expect(win.inspectAurelia).toBe(mine);
+    });
+  });
+
+  describe('logExpression', () => {
+    it('logs the value with the expression as label', () => {
+      registry.get('aui-3').viewModel.value = 3;
+
+      expect(refs.logExpression('aui-3', 'this.value')).toEqual({ ok: true });
+      expect(pageLog.mock.calls).toEqual([['this.value', 3]]);
+    });
+
+    it('returns the error and logs nothing', () => {
+      expect(refs.logExpression('aui-3', 'this.nope.deeper')).toHaveProperty('error');
+      expect(refs.logExpression('aui-99', 'this')).toEqual({ error: 'Component not found: aui-99' });
+      expect(pageLog).not.toHaveBeenCalled();
     });
   });
 });

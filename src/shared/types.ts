@@ -130,6 +130,7 @@ export interface AureliaHooks {
   selectConsoleReference?(componentId: string): ConsoleSlots;
   getConsoleReferences?(): ConsoleSlots;
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
+  logExpression?(componentKey: string, expression: string): { ok: true } | HookCallError;
   setPropertyWatch?(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult;
   getReactivity?(componentId: string): ReactivitySnapshot | HookCallError;
   getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
@@ -414,7 +415,8 @@ export type HookEventKind =
   | 'error'
   | 'plugins-changed'
   | 'activations-pending'
-  | 'activation-settled';
+  | 'activation-settled'
+  | 'inspect-request';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 
@@ -462,7 +464,11 @@ export interface OpenPanelMessage {
   componentId?: string;
   /** A panel tab id to show, e.g. 'timeline' */
   tab?: string;
+  /** The frame the component lives in, null for the top frame; absent keeps the panel's frame */
+  frameUrl?: string | null;
 }
+
+export interface InspectRequestPayload { componentId: string }
 
 // iframe-apps
 export type FrameSurface = 'panel' | 'sidebar';
