@@ -41,6 +41,17 @@
         </label>
         <p if.bind="hasPerformanceTrackError" id="performance-track-help" class="setting-hint notice-error" role="alert">${performanceTrackError}</p>
         <p else id="performance-track-help" class="setting-hint">${performanceTrackHelp}</p>
+        <template if.bind="hasRecordOrigins">
+          <label class="setting">
+            <input type="checkbox"
+                   id.bind="recordOriginsFieldId"
+                   checked.bind="recordOrigins"
+                   aria-describedby="record-origins-help"
+                   change.trigger="emit('recordOrigins', recordOrigins)">
+            Record where actions and messages come from
+          </label>
+          <p id="record-origins-help" class="setting-hint">Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.</p>
+        </template>
       </fieldset>
       <fieldset if.bind="treeHide" class="setting-group">
         <legend>Components tree</legend>

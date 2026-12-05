@@ -3,10 +3,11 @@ import { EDITOR_PRESETS, isValidTemplate, type EditorPrefs } from '../../shared/
 import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import type { TreeHide } from '../preferences';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'bufferSize' | 'treeHide' | 'editor';
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'editor';
 export type SettingValue = boolean | number | TreeHide | EditorPrefs;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
+export const RECORD_ORIGINS_FIELD_ID = 'record-origins';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
 export const PERFORMANCE_TRACK_V1_NOTE = 'Aurelia 1: only navigation and messages are shown.';
@@ -38,6 +39,8 @@ export class SettingsPage {
   @bindable performanceTrack = false;
   @bindable performanceTrackSupported = true;
   @bindable performanceTrackError: string | null = null;
+  /** Record where actions and messages come from; shown only where bound (the panel, which has Store and Messaging) */
+  @bindable recordOrigins: boolean | null = null;
   @bindable aureliaVersion: number | null = null;
   @bindable extensionVersion = '';
   /** Components tree row filters; the group shows only where a tree is (the panel) */
@@ -53,6 +56,7 @@ export class SettingsPage {
   @bindable focusTarget: string | null = null;
 
   readonly bufferFieldId = BUFFER_FIELD_ID;
+  readonly recordOriginsFieldId = RECORD_ORIGINS_FIELD_ID;
 
   readonly presets = EDITOR_PRESETS;
   readonly templateFieldId = TEMPLATE_FIELD_ID;
@@ -130,6 +134,10 @@ export class SettingsPage {
 
   get pageVersionLabel(): string | null {
     return this.aureliaVersion ? `Aurelia ${this.aureliaVersion} on this page` : null;
+  }
+
+  get hasRecordOrigins(): boolean {
+    return this.recordOrigins !== null;
   }
 
   get hasBufferSize(): boolean {

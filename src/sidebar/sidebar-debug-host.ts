@@ -1407,6 +1407,10 @@ export class SidebarDebugHost {
     return this.evalHook<PerformanceTrackConfig>('configurePerformanceTrack', config).then(orUnavailable);
   }
 
+  setOriginCapture(on: boolean): Promise<true | HookCallError> {
+    return this.evalHook<true>('setOriginCapture', on).then(orUnavailable);
+  }
+
   enableUpdateHighlight(on: boolean): Promise<UpdateHighlightStatus | HookCallError> {
     return this.evalHook<UpdateHighlightStatus>('enableUpdateHighlight', on).then(orUnavailable);
   }

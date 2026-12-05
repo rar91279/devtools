@@ -6,6 +6,7 @@ import {
   PREF_FOLLOW_SELECTION,
   PREF_HOVER_HIGHLIGHT,
   PREF_PERFORMANCE_TRACK,
+  PREF_RECORD_ORIGINS,
   PREF_UPDATE_HIGHLIGHT,
   PREF_TREE_HIDE,
   PREF_EDITOR,
@@ -81,6 +82,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   performanceTrack = false;
   performanceTrackError: string | null = null;
   updateHighlight = false;
+  recordOrigins = false;
   updateHighlightError: string | null = null;
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   liveUpdatesNotice: string | null = null;
@@ -655,6 +657,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.resetUpdateCounts();
         void this.applyUpdateHighlight();
         break;
+      case 'recordOrigins':
+        this.recordOrigins = value === true;
+        writePref(PREF_RECORD_ORIGINS, String(this.recordOrigins));
+        void this.debugHost.setOriginCapture(this.recordOrigins);
+        this.announcer.announce(`Record where actions and messages come from ${this.recordOrigins ? 'on' : 'off'}`);
+        break;
       case 'treeHide':
         this.treeHide = value as TreeHide;
         writePref(PREF_TREE_HIDE, JSON.stringify(this.treeHide));
@@ -703,12 +711,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.hoverHighlight = readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true);
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
+    this.recordOrigins = readPref(PREF_RECORD_ORIGINS, parseBoolean, false);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
     this.editor.load();
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_TREE_HIDE, PREF_EDITOR].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_EDITOR].includes(key ?? '')) return;
     const updateHighlight = this.updateHighlight;
     this.restoreSettings();
     this.applyTheme();

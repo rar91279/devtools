@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { SettingsPage } from '@/sidebar/components/settings-page';
+import { RECORD_ORIGINS_FIELD_ID, SettingsPage } from '@/sidebar/components/settings-page';
 import { SidebarApp } from '@/sidebar/sidebar-app';
 import { PanelApp } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -761,5 +761,78 @@ describe('shell editor settings', () => {
     expect(panel.editor.detectedRoot).toBe('/srv/app');
     expect(JSON.parse(localStorage.getItem('au-devtools.editor') ?? '{"root":""}').root).toBe('');
     panel.detaching();
+  });
+});
+
+describe('settings-page record origins row', () => {
+  async function renderOrigins(bound: boolean, focus = '') {
+    const onChange = mock();
+    const App = class {
+      recordOrigins = false;
+      onChange = onChange;
+    };
+    const fixture = createFixture(
+      `<settings-page ${bound ? 'record-origins.bind="recordOrigins"' : ''} ${focus} on-change.bind="onChange"></settings-page>`,
+      App,
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    return Object.assign(fixture, { onChange });
+  }
+
+  const label = 'Record where actions and messages come from';
+  const checkbox = (root: Element) =>
+    [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes(label))?.querySelector('input') as HTMLInputElement | undefined;
+
+  it('is shown only where bound (the panel), unchecked, last in General, with its hint', async () => {
+    const { appHost, tearDown } = await renderOrigins(true);
+    const box = checkbox(appHost)!;
+    expect(box.checked).toBe(false);
+    const general = page(appHost)!.querySelector('fieldset')!;
+    expect([...general.querySelectorAll('label')].pop()!.textContent!.trim()).toBe(label);
+    expect(appHost.querySelector('#' + box.getAttribute('aria-describedby'))!.textContent!.trim()).toBe(
+      'Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.'
+    );
+    await tearDown();
+    const hidden = await renderOrigins(false);
+    expect(checkbox(hidden.appHost)).toBeUndefined();
+    await hidden.tearDown();
+  });
+
+  it('emits the flag on toggle', async () => {
+    const { appHost, onChange, tearDown } = await renderOrigins(true);
+    checkbox(appHost)!.click();
+    expect(onChange).toHaveBeenCalledWith('recordOrigins', true);
+    await tearDown();
+  });
+
+  it('opens focused on the checkbox for Open Settings', async () => {
+    const { appHost, tearDown } = await renderOrigins(true, `focus-target="${RECORD_ORIGINS_FIELD_ID}"`);
+    expect(document.activeElement?.id).toBe(checkbox(appHost)!.id);
+    expect(checkbox(appHost)!.id).toBe(RECORD_ORIGINS_FIELD_ID);
+    await tearDown();
+  });
+});
+
+describe('shell record origins', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('stores the pref, pushes it to the hook and announces it', () => {
+    const host = { ...stubHost(), setOriginCapture: mock().mockResolvedValue(true) };
+    const app = DI.createContainer().register(Registration.instance(SidebarDebugHost, host)).get(PanelApp) as any;
+    const matchMedia = spyOn(window, 'matchMedia').mockReturnValue({ matches: false, addEventListener: mock(), removeEventListener: mock() } as any);
+    app.attaching();
+    expect(app.recordOrigins).toBe(false);
+    app.applySetting('recordOrigins', true);
+    expect(app.recordOrigins).toBe(true);
+    expect(localStorage.getItem('au-devtools.recordOrigins')).toBe('true');
+    expect(host.setOriginCapture).toHaveBeenCalledWith(true);
+    expect(app.announcer.message).toBe('Record where actions and messages come from on');
+    app.detaching();
+    const again = DI.createContainer().register(Registration.instance(SidebarDebugHost, host)).get(PanelApp) as any;
+    again.attaching();
+    expect(again.recordOrigins).toBe(true);
+    again.detaching();
+    matchMedia.mockRestore();
   });
 });
