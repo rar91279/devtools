@@ -118,6 +118,20 @@
                   aria-disabled="${componentGone}"
                   title.bind="showInComponentsTitle"
                   click.trigger="showInComponents()">Show in Components</button>
+          <button if.bind="detailComponentId"
+                  type="button"
+                  class="text-btn"
+                  aria-label="Open ${detailComponentName} in Sources"
+                  aria-disabled="${componentGone}"
+                  title.bind="openInSourcesTitle"
+                  click.trigger="openInSources()">Open in Sources</button>
+          <button if.bind="detailComponentId"
+                  type="button"
+                  class="text-btn"
+                  aria-label="Open ${detailComponentName} in editor"
+                  aria-disabled="${componentGone}"
+                  title.bind="openInEditorTitle"
+                  click.trigger="openInEditor()">Open in editor</button>
         </div>
       </div>
     </template>

@@ -28,6 +28,8 @@ function makeHost(profile: ProfileSnapshot | { error: string } = PROFILE) {
     startProfiling: mock(async (): Promise<ProfilingStatus | { error: string }> => status()),
     stopProfiling: mock(async () => profile),
     getProfilingStatus: mock(async () => status({ frames: 12 })),
+    openInSources: mock(async (): Promise<boolean | { error: string }> => true),
+    openInEditor: mock(async () => ({ ok: true, message: 'Opened src/user-card.ts:1 in JetBrains IDEs' })),
     getComponentTreeV2: mock(async () => ({
       version: 2,
       generatedAt: 0,
@@ -43,18 +45,19 @@ function makeShell(overrides: Record<string, unknown> = {}) {
 async function render(options: { host?: ReturnType<typeof makeHost>; shell?: ReturnType<typeof makeShell> } = {}) {
   const host = options.host ?? makeHost();
   const shell = options.shell ?? makeShell();
+  const announcer = new Announcer();
   const fixture = createFixture(
     '<div class="tab-panel"><au-compose component.bind="tab" model.bind="shell"></au-compose></div>',
     class {
       tab = TabElement;
       shell = shell;
     },
-    [TabElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, new Announcer())]
+    [TabElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
   );
   await fixture.startPromise;
   await settle();
   const tab = shell.profilerTab as ProfilerTab;
-  return Object.assign(fixture, { host, shell, tab });
+  return Object.assign(fixture, { host, shell, tab, announcer });
 }
 
 async function settle() {
@@ -251,6 +254,26 @@ describe('profiler-tab results', () => {
     await f.tearDown();
   });
 
+  it('opens the selected component class in Sources and in the editor', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const host = makeHost();
+    host.openInSources.mockResolvedValueOnce({ error: 'boom' });
+    const f = await render({ host });
+    await recordAndStop(f);
+    bars(f.appHost)[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    const sources = f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-card in Sources"]')!;
+    expect(sources.textContent!.trim()).toBe('Open in Sources');
+    sources.click();
+    await settle();
+    expect(host.openInSources).toHaveBeenCalledWith('aui-2');
+    expect(f.announcer.message).toBe('Could not open user-card in Sources: boom');
+    f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-card in editor"]')!.click();
+    await settle();
+    expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'component', id: 'aui-2', componentName: 'user-card' });
+    await f.tearDown();
+  });
+
   it('disables Show in Components for a component no longer on the page', async () => {
     const f = await render();
     await recordAndStop(f);
@@ -261,6 +284,15 @@ describe('profiler-tab results', () => {
     expect(show.title).toBe(GONE_TITLE);
     show.click();
     expect(f.shell.selectComponent).not.toHaveBeenCalled();
+    for (const label of ['Open counter in Sources', 'Open counter in editor']) {
+      const open = f.appHost.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+      expect(open.getAttribute('aria-disabled')).toBe('true');
+      expect(open.title).toBe(GONE_TITLE);
+      open.click();
+    }
+    await settle();
+    expect(f.host.openInSources).not.toHaveBeenCalled();
+    expect(f.host.openInEditor).not.toHaveBeenCalled();
     await f.tearDown();
   });
 

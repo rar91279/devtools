@@ -1,6 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import { IEditorOpener } from '../../sidebar/editor-opener';
 import { ComponentNode, ProfileFrame, ProfileSnapshot, ProfileSpan, isHookCallError } from '../../shared/types';
 import { FlameBar, FlameSpan, RankedComponent, formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime } from '../../shared/profile';
 
@@ -77,6 +78,7 @@ export class ProfilerTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly editor = resolve(IEditorOpener);
   private retryAction: (() => Promise<void>) | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private startedAt = 0;
@@ -212,6 +214,20 @@ export class ProfilerTab {
     return this.componentGone ? GONE_TITLE : 'Select this component in the Components tab';
   }
 
+  get detailComponentName(): string {
+    const id = this.detailComponentId;
+    if (this.view === 'ranked') return this.rankedItems.find((r) => r.componentId === id)?.name ?? id ?? '';
+    return this.selectedBar?.span?.name ?? id ?? '';
+  }
+
+  get openInSourcesTitle(): string {
+    return this.componentGone ? GONE_TITLE : `Open the ${this.detailComponentName} class in Sources`;
+  }
+
+  get openInEditorTitle(): string {
+    return this.componentGone ? GONE_TITLE : (this.editor.unavailableReason ?? `Open the ${this.detailComponentName} class in your editor`);
+  }
+
   // Actions
 
   async toggleRecording(): Promise<void> {
@@ -280,6 +296,20 @@ export class ProfilerTab {
 
   selectRanked(componentId: string): void {
     this.selectedComponentId = componentId;
+  }
+
+  async openInSources(): Promise<void> {
+    const id = this.detailComponentId;
+    if (!id || this.componentGone) return;
+    const name = this.detailComponentName;
+    const result = await this.debugHost.openInSources(id);
+    if (result === true) return;
+    this.announcer.announce(isHookCallError(result) ? `Could not open ${name} in Sources: ${result.error}` : `Could not open ${name} in Sources. Reload the page with DevTools open and try again.`);
+  }
+
+  async openInEditor(): Promise<void> {
+    const id = this.detailComponentId;
+    if (id && !this.componentGone) await this.editor.open({ kind: 'component', id, componentName: this.detailComponentName });
   }
 
   showInComponents(): void {
