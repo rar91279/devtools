@@ -25,6 +25,7 @@ export interface GeneratedPosition {
 export type Located = { file: SourcePath; url?: string; line: number; column: number } | { error: string };
 
 export const NO_SOURCE_MAP = 'No source map for';
+export const MAP_NOT_LOADED = 'Could not load the source map for';
 
 // DevTools resolves sources like the URL parser (dot segments dropped); Windows paths parse as a one-letter scheme
 function originalUrl(source: string, sourceRoot: string, base: string): string | null {
@@ -123,7 +124,7 @@ export class SourceLocator {
     try {
       return { map: new SourceMap(JSON.parse(raw ?? '')), base: mapUrl };
     } catch (error) {
-      return { error: (error as Error).message === INDEX_MAP_ERROR ? INDEX_MAP_ERROR : `Could not load the source map for ${fileName(url)}.` };
+      return { error: (error as Error).message === INDEX_MAP_ERROR ? INDEX_MAP_ERROR : `${MAP_NOT_LOADED} ${fileName(url)}.` };
     }
   }
 }

@@ -697,6 +697,12 @@ describe('SidebarDebugHost', () => {
         expect(opened()).toEqual([[site.url, 2, 0]]);
       });
 
+      it('opens the bundle and says so when the named source map cannot be loaded', async () => {
+        fetchMock.mockImplementation(async () => new Response('not found', { status: 404 }));
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: true, message: 'Opened index.js:2 in Sources. This is compiled code: the source map could not be loaded.' });
+        expect(opened()).toEqual([[B, 1, 2]]);
+      });
+
       it('reports a failure when the bundle does not open either', async () => {
         statuses = [FAILED, FAILED];
         expect(await host.openSourceSite(SITE.site)).toEqual({ ok: false, message: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });

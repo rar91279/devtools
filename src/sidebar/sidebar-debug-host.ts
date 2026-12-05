@@ -63,7 +63,7 @@ import {
   InspectedFrame,
 } from '../shared/types';
 import { editorName, editorTemplate, editorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
-import { NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
+import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
 export interface DebugHostConsumer {
@@ -1257,7 +1257,10 @@ export class SidebarDebugHost {
     if (!(await openResource(site.url, site.line - 1, site.column - 1))) {
       return { ok: false, message: `Could not open ${siteLabel(site)} in Sources. Reload the page with DevTools open and try again.` };
     }
-    const reason = 'error' in located && located.error.startsWith(NO_SOURCE_MAP) ? 'the script has no source map' : 'DevTools has not loaded the original file';
+    const error = 'error' in located ? located.error : '';
+    const reason = error.startsWith(NO_SOURCE_MAP) ? 'the script has no source map'
+      : error.startsWith(MAP_NOT_LOADED) ? 'the source map could not be loaded'
+        : 'DevTools has not loaded the original file';
     return { ok: true, message: `Opened ${siteLabel(site)} in Sources. This is compiled code: ${reason}.` };
   }
 

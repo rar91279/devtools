@@ -1256,8 +1256,9 @@ bundles minify class names. Inspect a development build for readable names.
 file on disk from Sources > Workspace (when the folder is connected), the
 original file from the source map, then the compiled bundle line. The message
 after opening tells you which one you got. "the script has no source map"
-means the build ships no maps; "DevTools has not loaded the original file"
-means the map exists but DevTools did not load it. DevTools can only show your original
+means the build ships no maps; "the source map could not be loaded" means
+the script names a map that cannot be fetched or read; "DevTools has not loaded
+the original file" means the map exists but DevTools did not load it. DevTools can only show your original
 file when the app ships source maps. Turn them on in the app's build: Vite
 `build: { sourcemap: true }`, webpack `devtool: 'source-map'`. Keep the
 DevTools setting "JavaScript source maps" on (Settings > Preferences >

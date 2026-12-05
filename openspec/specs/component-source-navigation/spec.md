@@ -178,7 +178,7 @@ For a stack site (error, Timeline row, Messaging subscriber, page lookup returni
 - **THEN** Sources shows a `file:///…/aurelia-app/src/components/…` URL both times
 
 ### Requirement: Site open outcome is announced
-Every site open SHALL announce one of: "Opened <relative path>:<line> in Sources"; "Opened <bundle file>:<line> in Sources. This is compiled code: the script has no source map."; "Opened <bundle file>:<line> in Sources. This is compiled code: DevTools has not loaded the original file."; "Could not open <file>:<line> in Sources. Reload the page with DevTools open and try again.".
+Every site open SHALL announce one of: "Opened <relative path>:<line> in Sources"; "Opened <bundle file>:<line> in Sources. This is compiled code: the script has no source map."; "Opened <bundle file>:<line> in Sources. This is compiled code: the source map could not be loaded."; "Opened <bundle file>:<line> in Sources. This is compiled code: DevTools has not loaded the original file."; "Could not open <file>:<line> in Sources. Reload the page with DevTools open and try again.".
 
 #### Scenario: Failure reported [unit]
 - **WHEN** both `openResource` calls receive an error status
@@ -187,6 +187,10 @@ Every site open SHALL announce one of: "Opened <relative path>:<line> in Sources
 #### Scenario: No map [unit]
 - **WHEN** the bundle has no `sourceMappingURL`
 - **THEN** the bundle opens and the "the script has no source map" message is announced
+
+#### Scenario: Map cannot be loaded [unit]
+- **WHEN** the bundle names a source map that cannot be fetched or read
+- **THEN** the bundle opens and the "the source map could not be loaded" message is announced
 
 ### Requirement: Open disabled when the class is unknown
 When the component's definition reports `hasType: false`, the inspector's Open in Sources and Open in editor SHALL stay focusable with `aria-disabled="true"` and the title "This Aurelia version does not report the component class, so there is nothing to open.", and activating them SHALL do nothing.
