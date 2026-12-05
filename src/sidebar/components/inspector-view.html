@@ -564,7 +564,9 @@
                    value.bind="expressionInput"
                    keydown.trigger="onExpressionKeydown($event)">
             <button type="button" class="run-btn" disabled.bind="!canEvaluate" click.trigger="evaluateExpression()">Run</button>
+            <button type="button" class="text-btn log-expression-btn" disabled.bind="!canEvaluate" aria-label="Log the result of the expression to the Console" click.trigger="logExpression()">Log result to console</button>
           </div>
+          <p class="evaluate-hint">${evaluateHint}</p>
           <div if.bind="expressionError" class="expression-error" role="alert">${expressionError}</div>
           <div if.bind="expressionResult" class="expression-result">
             <span class="result-type">${expressionResultType}</span>

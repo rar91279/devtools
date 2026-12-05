@@ -1540,6 +1540,15 @@ export class SidebarDebugHost {
     return this.evalHook<ConsoleSlots>('getConsoleReferences').then(orUnavailable);
   }
 
+  logExpression(componentKey: string, expression: string): Promise<{ ok: true } | HookCallError> {
+    return this.evalHook<{ ok: true }>('logExpression', componentKey, expression)
+      .then(orUnavailable)
+      .then((result) => {
+        if (!isHookCallError(result)) showConsoleDrawer();
+        return result;
+      });
+  }
+
   logToConsole(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): Promise<ConsoleLogResult> {
     return this.evalHook<ConsoleLogResult>('logToConsole', target, path, label)
       .then(orUnavailable)

@@ -1423,6 +1423,16 @@ button.container-owner:hover {
   background: var(--accent-text);
 }
 
+.log-expression-btn {
+  height: 22px;
+}
+
+.evaluate-hint {
+  margin: 4px 0 0;
+  color: var(--text-faint);
+  font-size: var(--size-small);
+}
+
 .expression-error {
   margin-top: 6px;
   color: var(--danger);

@@ -98,6 +98,26 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('logExpression', () => {
+    it('calls the hook with JSON literals and opens the Console drawer after a log', async () => {
+      const keys: string[] = [];
+      const record = (event: Event) => keys.push((event as KeyboardEvent).key);
+      document.addEventListener('keydown', record);
+      let seen = '';
+      ChromeTest.setEvalImplementation((expression, callback) => {
+        seen = expression;
+        callback({ ok: true });
+      });
+      expect(await host.logExpression('aui-1', 'this["a"]')).toEqual({ ok: true });
+      ChromeTest.setEvalImplementation((_expression, callback) => callback({ error: 'boom' }));
+      expect(await host.logExpression('aui-1', 'x')).toEqual({ error: 'boom' });
+      document.removeEventListener('keydown', record);
+      expect(seen).toContain('logExpression');
+      expect(seen).toContain(JSON.stringify('this["a"]'));
+      expect(keys).toEqual(['`']);
+    });
+  });
+
   describe('getDetectionState', () => {
     const w = window as any;
     const pageKeys = ['__AURELIA_DEVTOOLS_GLOBAL_HOOK__', '__AURELIA_DEVTOOLS_DETECTION_STATE__', '__AURELIA_DEVTOOLS_VERSION__'];

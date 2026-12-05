@@ -28,6 +28,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
+    logExpression: mock().mockResolvedValue({ ok: true }),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     getErrors: mock().mockResolvedValue([]),
     getRecentUpdates: mock().mockResolvedValue([]),
@@ -305,6 +306,29 @@ describe('InspectorView', () => {
       view.onExpressionKeydown({ key: 'Enter', preventDefault: mock() } as any);
       view.onExpressionKeydown({ key: 'a', preventDefault: mock() } as any);
       expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs the result to the Console and announces it', async () => {
+      view.component = ci('c', 'key');
+      view.expressionInput = ' this.value ';
+      await view.logExpression();
+      expect(debugHost.logExpression).toHaveBeenCalledWith('key', 'this.value');
+      expect(view.announcer.message).toBe('Logged to the Console');
+      expect(view.expressionError).toBe('');
+    });
+
+    it('shows a log error as the Evaluate error', async () => {
+      view.component = ci('c', 'key');
+      view.expressionInput = 'this.nope.x';
+      debugHost.logExpression.mockResolvedValue({ error: 'nope is undefined' });
+      await view.logExpression();
+      expect(view.expressionError).toBe('nope is undefined');
+    });
+
+    it('names the Console slot in the hint, or Log result to console without one', () => {
+      expect(view.evaluateHint).toBe('For a full object viewer, use Log result to console.');
+      view.consoleSlot = 0;
+      expect(view.evaluateHint).toBe('For a full object viewer, use the Console: $au0 is this component.');
     });
 
     it('history selection and clearing', () => {

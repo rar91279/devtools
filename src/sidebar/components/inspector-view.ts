@@ -1195,6 +1195,22 @@ export class InspectorView {
     this.expressionResult = formatExpandedValue(result.value);
   }
 
+  async logExpression(): Promise<void> {
+    const expression = this.expressionInput.trim();
+    const componentKey = this.componentKey;
+    if (!expression || !componentKey) return;
+    this.expressionError = '';
+    const result = await this.debugHost.logExpression(componentKey, expression);
+    if (isHookCallError(result)) this.expressionError = result.error;
+    else this.announcer.announce('Logged to the Console');
+  }
+
+  get evaluateHint(): string {
+    return this.consoleSlot === null || this.consoleSlot === undefined
+      ? 'For a full object viewer, use Log result to console.'
+      : `For a full object viewer, use the Console: $au${this.consoleSlot} is this component.`;
+  }
+
   selectHistoryExpression(expression: string): void {
     this.expressionInput = expression;
   }
