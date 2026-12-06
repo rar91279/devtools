@@ -45,6 +45,7 @@ Actions:
 *Open in editor* next to it opens the component class in your editor (see xref:settings.adoc#editor[Open in editor]).
 It is unavailable for a lazy route that has not loaded and for redirect routes.
 The tab never loads a lazy route to read it.
+A `fallback` function in Config has its own *Open in Sources*.
 * *Select in Components* (kbd:[Alt+C]) selects the route's component in the xref:components.adoc[Components tab].
 It is disabled for routes that are not active.
 

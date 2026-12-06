@@ -33,11 +33,11 @@ Class keys show their real, possibly minified names; a row the hook flags `minif
 
 #### Scenario: Singleton row before first use
 - **WHEN** the fixture has not used `AuthService`
-- **THEN** the root list has an option whose name is "AuthService, singleton, app, not instantiated"
+- **THEN** the root list has an option whose name is "AuthService, singleton, app, not created yet"
 
 #### Scenario: Singleton row after first use
 - **WHEN** Playwright clicks the fixture button that uses `AuthService`
-- **THEN** within 3 seconds that option's name is "AuthService, singleton, app, instantiated"
+- **THEN** within 3 seconds that option's name is "AuthService, singleton, app, created"
 
 #### Scenario: No marker on transients
 - **WHEN** the `ApiClient` transient row is rendered
@@ -73,16 +73,16 @@ A search input named "Filter services" SHALL filter rows by case-insensitive sub
 Selecting a row SHALL show a read-only Registration section (key, key kind, lifetime, origin, container, and `aliasOf` or `count` where present). Instantiated singletons and instances SHALL also show a State section with the shared `<property-list>`, expandable and editable.
 
 #### Scenario: Instantiated service state
-- **WHEN** `AuthService` is instantiated and the user selects it
+- **WHEN** `AuthService` is created and the user selects it
 - **THEN** a region named "State" contains a `property-list` with its properties
 
 #### Scenario: Edit service state
 - **WHEN** the user edits a State value of `AuthService`
 - **THEN** the hook receives `setServiceProperty` with JSON-encoded arguments and the list is re-read
 
-#### Scenario: Not instantiated
+#### Scenario: Not created yet
 - **WHEN** the user selects `AuthService` before first use
-- **THEN** the detail shows "Not instantiated yet" and no button matches `/instantiate|resolve/i`
+- **THEN** the detail shows "Not created yet" and no button matches `/instantiate|resolve/i`
 
 #### Scenario: Transient detail
 - **WHEN** the user selects `ApiClient`
@@ -111,8 +111,8 @@ The tab SHALL pull containers and the selected container's registrations when sh
 - **THEN** no services hook method is called
 
 #### Scenario: Instantiation detected while visible
-- **WHEN** a selected not-instantiated singleton becomes instantiated in the page
-- **THEN** within one 2 s re-pull its marker flips and the live region says "<name> instantiated"
+- **WHEN** a selected singleton that is not created yet gets created in the page
+- **THEN** within one 2 s re-pull its marker flips and the live region says "<name> created"
 
 ### Requirement: Loading, error and unsupported states
 The tab SHALL show "Loading services…" after 300 ms on first load, and per-zone `role=alert` errors with a Retry that re-runs only that zone's call. Aurelia 1 apps SHALL be shown like Aurelia 2 apps.
@@ -133,7 +133,7 @@ The tab SHALL show "Loading services…" after 300 ms on first load, and per-zon
 The chips SHALL form one tab stop with Left/Right movement, the tree and list SHALL each be one tab stop with arrow, Home/End and type-ahead navigation, Enter on a row SHALL move focus into the detail, and Ctrl/Cmd+F SHALL focus the text filter. At a 380px pane width the tab SHALL have no horizontal scroll.
 
 #### Scenario: Keyboard path
-- **WHEN** the user tabs to the chips, toggles Framework twice with Space, types "auth" in the filter, tabs to the list and presses Enter on `AuthService` after it was instantiated
+- **WHEN** the user tabs to the chips, toggles Framework twice with Space, types "auth" in the filter, tabs to the list and presses Enter on `AuthService` after it was created
 - **THEN** focus lands in the detail and the State region is visible
 
 #### Scenario: Narrow pane
@@ -177,7 +177,7 @@ In the panel, the inspector SHALL reach the Services tab through the `⋯` menu 
 - **THEN** there is no "Available services" list and no footer "Show in Services" button
 
 ### Requirement: Registration table header
-The registration list SHALL have a header row "Service", "Lifetime", "Created", plus "Origin" only while two or more category chips are on (otherwise no origin column). An instantiated singleton SHALL show "yes" under Created; other rows show nothing there. Accessible names SHALL stay as today.
+The registration list SHALL have a header row "Service", "Lifetime", "Created", plus "Origin" only while two or more category chips are on (otherwise no origin column). A created singleton SHALL show "yes" under Created; other rows show nothing there. Accessible names SHALL stay as today.
 
 #### Scenario: App only [unit]
 - **WHEN** only the App chip is on
@@ -189,3 +189,14 @@ Container tree rows SHALL show their count as "<n> services". When the filters h
 #### Scenario: Filtered root [unit]
 - **WHEN** the root container has 185 registrations and 11 are shown
 - **THEN** the summary reads "11 services shown, 174 hidden by the filters"
+
+### Requirement: Created wording
+A singleton's state SHALL be named "created" or "not created yet" everywhere the Services tab names it: the option's accessible name ("<name>, singleton, <origin>, created" or "…, not created yet"), the marker title ("Created" or "Not created yet"), the detail text "Not created yet. It is created the first time something resolves it." and the announcement "<name> created". The words "instantiated" and "not instantiated" SHALL not appear in the tab.
+
+#### Scenario: Before first use [e2e]
+- **WHEN** the fixture has not used `AuthService`
+- **THEN** the root list has an option named "AuthService, singleton, app, not created yet"
+
+#### Scenario: After first use [e2e]
+- **WHEN** Playwright clicks the fixture's Log in button
+- **THEN** within 3 seconds that option is named "AuthService, singleton, app, created" and "AuthService created" is announced

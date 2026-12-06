@@ -633,6 +633,8 @@ Rules per item, as in round 10: TDD for product code; `bun test`, `bun run lint`
 
 ### 0. `round-10-leftovers` (M) - round 10 QA
 
+Status 2026-12-06: done (commits de0ceb4 to 3d31fbc, change archived as `2026-12-06-round-10-leftovers`).
+
 Design: Aurelia 1 hides what never works there: "Clear counts" and the Settings row "Track updates" are not rendered, and Alt+U announces "Track updates needs Aurelia 2". Source links look and read the same everywhere: detail areas (Services, Router, Profiler, Timeline, inspector Errors) use the text buttons "Open in Sources" and "Open in editor" in that order, with the same disabled titles; the inspector header and stack frames keep "Sources" and "Editor". Services says "created" / "not created yet" in names, titles, details and announcements ("AuthService created"). The Timeline Event section shows "Type: Message" (never `event-bus`) and "Subscribers: 2". Icon-only controls get words: "Regex" (the `.*` toggle), "Refresh", "Show 3 new". Timeline and Profiler keep Record/Stop and Clear as words below 480 px; the toolbar wraps. The row "More actions" button opens its menu with Enter, Space, Shift+F10 and the ContextMenu key, the first item gets focus, Escape returns focus to the button. The Profiler's Aurelia 1 notice reads "… shows its navigations, messages and errors." with "Show in Timeline". The round 10 status lines above.
 
 Acceptance: exact copy in the change; v1 fixture: no "Clear counts", no "Track updates" in Settings; Services option name "AuthService, singleton, app, not created yet"; Timeline at 400 px shows "Record" and "Clear". E2E: v1 Components toolbar and Settings; Services created flip; row menu by keyboard in real DevTools.

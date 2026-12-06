@@ -48,7 +48,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches.
 
 |Track updates
-|Not available.
+|Not available: Settings has no Track updates row and the Components toolbar no Clear counts; kbd:[Alt+U] says "Track updates needs Aurelia 2".
 The inspector has no Updates section; property changes show in the Timeline.
 
 |Activations
@@ -56,6 +56,7 @@ The inspector has no Updates section; property changes show in the Timeline.
 
 |Profiler
 |Not available: the tab is left out.
+If it shows anyway, it says "The Profiler needs Aurelia 2" with *Show in Timeline*.
 
 |Plugins
 |The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only.

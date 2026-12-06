@@ -99,7 +99,7 @@ Every tab toolbar uses the same order, leaving out what a tab does not have:
 the view or store picker, the main actions (Record, Pause, Dispatch…),
 **Clear** (always with the word, and disabled while there is nothing to
 clear), the filter or search, chips and view options, the count, and last
-**Refresh**. Refresh is the same circular-arrow button in every tab that reads
+**Refresh**. Refresh is the same circular-arrow button with the word "Refresh" in every tab that reads
 data from the page (Components, Services, Messaging subscribers, Router, Store
 and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
 says "Reload routes from the page". A toolbar that does not fit wraps onto a
@@ -381,6 +381,12 @@ formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
 If the value cannot be turned into JSON, the preview text is copied instead
 and the button says so. Up and Down move between rows.
 
+Keyboard: from a focused row, Tab reaches **Copy** and then **More actions**.
+Enter, Space or Down on More actions, or Shift+F10 or the context-menu key on
+the row, open the menu on its first item. Up, Down, Home and End move through
+the items, Escape closes the menu and goes back to More actions, and Tab
+closes it and moves on.
+
 ### Log changes and pause on change
 
 Top-level rows in Bindables, Properties and Custom attributes have two more
@@ -571,12 +577,15 @@ Each row's **Type** column uses the chip's name in the singular:
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 
 - **Filter** filters events by title, component, target and channel. It only
-  changes what is shown, not what is recorded. The `.*` button inside the
+  changes what is shown, not what is recorded. The `.*` **Regex** button inside the
   field (Use regular expression) reads the text as a case-insensitive regular
   expression; an invalid one gets a red border and hides nothing. The button
   is remembered per tab and is also in the Messaging and Services filters, but
   not in Find component or Find route, which step through matches.
 - Select a row to see its **Event**, **Payload** and **Component** sections.
+  The Event section starts with **Type** (the row's type word, such as
+  Message) and, on Message rows, **Subscribers** with how many subscribers
+  received it.
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
 - A Message row's Event section has a **Show subscribers** link that opens
@@ -598,8 +607,10 @@ Each row's **Type** column uses the chip's name in the singular:
   older rows were dropped, the top of the list says "Showing the last 500
   events. Older ones were dropped." with a **Change limit** button that opens
   that setting.
-- When you scroll up, the list stays put and an "N new" button jumps back to
-  the newest row.
+- When you scroll up, the list stays put and a "Show 3 new" button jumps
+  back to the newest row.
+- **Record**/**Stop** and **Clear** keep their words at every width; a narrow
+  toolbar wraps onto a second line. The same holds in the Profiler.
 
 Keyboard: Up, Down, Home, End, PageUp and PageDown move through rows, Enter
 moves focus to the detail and Escape comes back, Ctrl/Cmd+C copies the row as
@@ -735,7 +746,8 @@ state (Aurelia 1).
   the button on a hook row opens that hook. It is unavailable for a lazy
   route that has not loaded and for redirect routes. The tab never loads a
   lazy route to read it. **Open in editor** next to it opens the component
-  class in your editor (see [Open in editor](#open-in-editor)).
+  class in your editor (see [Open in editor](#open-in-editor)). A
+  `fallback` function in Config has its own **Open in Sources**.
 - **Select in Components** (Alt+C) selects the route's component in the
   Components tab. It is disabled for routes that are not active.
 - The Components inspector's **Show in Router** (in its Route section) opens
@@ -800,9 +812,11 @@ and 2).
   chips and the filter hide.
 - The list The tab
   re-reads the selected container every 2 seconds while it is visible.
-- Select an instantiated singleton or an instance to see its **State**. Values
-  can be edited like in the inspector. A singleton nobody used yet says it is
-  not instantiated yet: the tool never resolves or creates a service.
+- Select a created singleton or an instance to see its **State**. Values
+  can be edited like in the inspector. A singleton nobody used yet says "Not
+  created yet. It is created the first time something resolves it.": the tool
+  never resolves or creates a service. When the page creates it, the list
+  says so ("AuthService created").
 - The **Registration** and **State** sections collapse from their headers
   (click, Enter or Space). Both start expanded and stay as you left them when
   you select another service, until the panel is closed.
@@ -1160,8 +1174,8 @@ forced-colours mode it uses the system highlight colour.
   when its own template then changes.
 - Several writes in one frame give one flash; each write still adds to the
   count. At most 50 outlines are drawn per frame; counts stay exact.
-- **Clear counts** in the Components tree toolbar resets every count. It is
-  always there, disabled while tracking is off ("Turn on Track updates in
+- **Clear counts** in the Components tree toolbar resets every count. On
+  Aurelia 2 it is always there, disabled while tracking is off ("Turn on Track updates in
   Settings to count updates") or while nothing was counted. The count badge is
   not a button: clicking it selects the row.
 - The count badge's tooltip names the last update, for example
@@ -1172,8 +1186,9 @@ forced-colours mode it uses the system highlight colour.
 - Tracking keeps working while you are in another DevTools panel, stops when
   DevTools closes, and is applied again after a reload. Counts reset on
   navigation.
-- Aurelia 1: not available. The checkbox is disabled with "Not available for
-  Aurelia 1." and Alt+U only announces it.
+- Aurelia 1: not available. Settings has no Track updates row, the Components
+  toolbar has no Clear counts, and Alt+U only announces "Track updates needs
+  Aurelia 2".
 - If the extension cannot attach to the page's bindings, the setting shows
   "Could not attach to bindings: …" with **Retry**.
 
@@ -1419,9 +1434,9 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events and Lifecycle chips are not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
-| Track updates | Not available for Aurelia 1. The inspector has no Updates section; property changes show in the Timeline. |
+| Track updates | Not available: Settings has no Track updates row and the Components toolbar no Clear counts; Alt+U says "Track updates needs Aurelia 2". The inspector has no Updates section; property changes show in the Timeline. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
-| Profiler | Not available: the tab is left out. |
+| Profiler | Not available: the tab is left out. If it shows anyway, it says "The Profiler needs Aurelia 2" with **Show in Timeline**. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |

@@ -243,6 +243,10 @@ On objects, arrays, Maps and Sets it copies the value as formatted JSON (Maps as
 If the value cannot be turned into JSON, the preview text is copied instead and the button says so.
 kbd:[↑] and kbd:[↓] move between rows.
 
+From a focused row, kbd:[Tab] reaches *Copy* and then *More actions*.
+kbd:[Enter], kbd:[Space] or kbd:[↓] on More actions, or kbd:[Shift+F10] or the context-menu key on the row, open the menu on its first item.
+kbd:[↑], kbd:[↓], kbd:[Home] and kbd:[End] move through the items, kbd:[Esc] closes the menu and goes back to More actions, and kbd:[Tab] closes it and moves on.
+
 == Log changes and pause on change
 
 Top-level rows in Bindables, Properties and Custom attributes have two more items in their *More actions* menu:

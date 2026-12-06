@@ -42,7 +42,7 @@ The tab SHALL show one state text for each of: no recording yet, recording, an e
 
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** the page runs only Aurelia 1
-- **THEN** the tab shows heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors.", an "Open Timeline" button that switches to and focuses the Timeline tab, and no Record button
+- **THEN** the tab shows heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, messages and errors.", a "Show in Timeline" button that switches to and focuses the Timeline tab, and no Record button
 
 ### Requirement: Frame strip
 After a recording the tab SHALL show the frames as a `role=listbox` labelled "Frames", one bar per frame with height proportional to its duration, each option named "Frame <n>: <ms> ms, <k> components". The longest frame SHALL be selected after Stop. Arrow keys, Home and End SHALL change the selected frame.
@@ -102,8 +102,15 @@ The Profiler detail line SHALL offer "Open in Sources" (`aria-label` "Open <name
 - **THEN** both buttons have `aria-disabled="true"` and that title
 
 ### Requirement: Aurelia 1 Profiler notice
-The panel leaves the Profiler tab out on Aurelia 1 (see `devtools-panel` "Tabs the page can use"). When the tab is shown anyway (the hook answers `unsupported`, or the version is learned while it is open) the Profiler SHALL show heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors." and a button "Open Timeline" that switches to the Timeline tab, without the Record button.
+The panel leaves the Profiler tab out on Aurelia 1 (see `devtools-panel` "Tabs the page can use"). When the tab is shown anyway (the hook answers `unsupported`, or the version is learned while it is open) the Profiler SHALL show heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, messages and errors." and a button "Show in Timeline" that switches to the Timeline tab, without the Record button.
 
 #### Scenario: v1 notice [unit]
 - **WHEN** the Profiler tab renders for a shell reporting Aurelia 1
-- **THEN** the heading and the "Open Timeline" button are shown and there is no Record button
+- **THEN** the heading and the "Show in Timeline" button are shown and there is no Record button
+
+### Requirement: Profiler toolbar words at every width
+The Profiler toolbar SHALL show "Record" or "Stop" and "Clear" as visible words at every width and wrap below 480px instead of hiding them.
+
+#### Scenario: Narrow [unit]
+- **WHEN** the Profiler renders in a 360px container
+- **THEN** Record and Clear show their words and neither has an icon-only class

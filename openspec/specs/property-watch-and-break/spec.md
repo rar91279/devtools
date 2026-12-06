@@ -144,7 +144,7 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 - **THEN** the `value` row has the same two buttons and menu
 
 ### Requirement: Row menu eligibility and closing
-The watch items apply when `<property-list>`'s `watchable` bindable (default `false`) is set, the row is at depth 0, its `watchable` is `true` and the component is attached. The inspector SHALL set `watchable` on Bindables, Properties and custom-attribute bindables in both surfaces. The menu closes on Escape (focus returns to the row), when focus leaves it, and after an item runs; arrow keys move between items.
+The watch items apply when `<property-list>`'s `watchable` bindable (default `false`) is set, the row is at depth 0, its `watchable` is `true` and the component is attached. The inspector SHALL set `watchable` on Bindables, Properties and custom-attribute bindables in both surfaces. The menu closes on Escape (focus returns to "More actions"), on Tab, when focus leaves it, and after an item runs; arrow keys, Home and End move between items (see "Row actions menu by keyboard").
 
 #### Scenario: Escape closes the menu
 - **WHEN** the row menu of `value` is open and the user presses Escape
@@ -202,7 +202,7 @@ When the inspected component becomes stale (detached), the badges, the watch men
 - **THEN** the inspector shows the detached header, no row has a badge, and the live region reads "Stopped 2 watches on <name>: component was detached."
 
 ### Requirement: Row keyboard shortcuts
-On a focused eligible property row, `W` and `B` with no Ctrl, Alt, Meta or Shift SHALL toggle "Log changes to console" and "Pause when it changes", matched on `event.key` lower-cased. The keys SHALL do nothing while the row editor is open or on unavailable rows. The row carries `aria-keyshortcuts="W B"`, and the menu items show W and B as their shortcuts. The row buttons keep `tabindex="-1"`.
+On a focused eligible property row, `W` and `B` with no Ctrl, Alt, Meta or Shift SHALL toggle "Log changes to console" and "Pause when it changes", matched on `event.key` lower-cased. The keys SHALL do nothing while the row editor is open or on unavailable rows. The row carries `aria-keyshortcuts="W B"`, and the menu items show W and B as their shortcuts. Only the focused row's row buttons are tabbable.
 
 #### Scenario: Keyboard path
 - **WHEN** the user selects the Main Counter in the tree, moves focus into Bindables, arrows to `value` and presses `W`
@@ -231,3 +231,17 @@ While the inspected page is paused by Break, the UI SHALL keep its content and s
 - **WHEN** a refresh call is still pending and the periodic refresh fires again
 - **THEN** no second call of the same kind is issued
 
+### Requirement: Row actions menu by keyboard
+The row "More actions" menu SHALL be fully usable by keyboard: Tab from a focused row SHALL reach Copy and then "More actions"; Enter, Space or ArrowDown on "More actions", and Shift+F10 or the ContextMenu key on the focused row, SHALL open the menu with focus on its first item; ArrowUp, ArrowDown, Home and End SHALL move between items; Escape SHALL close the menu and return focus to "More actions"; Tab SHALL close it and move focus on.
+
+#### Scenario: Shift+F10 [unit]
+- **WHEN** the `value` row of Main Counter has focus and the user presses Shift+F10
+- **THEN** the menu is open and "Edit value" has focus
+
+#### Scenario: Escape returns focus [unit]
+- **WHEN** the menu is open and the user presses Escape
+- **THEN** the menu is closed and "More actions for value" has focus
+
+#### Scenario: Real DevTools [e2e]
+- **WHEN** the user tabs to "More actions for value" in the panel inspector and presses Enter then ArrowDown then Enter
+- **THEN** "Log to console" runs

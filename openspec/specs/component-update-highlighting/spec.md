@@ -156,7 +156,7 @@ The Components tab SHALL apply pushed counts at most every 250 ms, SHALL pull `g
 - **THEN** the counter flashes on the page
 
 ### Requirement: Update highlighting error states
-When `enableUpdateHighlight` is missing or returns `{ error }`, the Settings page SHALL keep the checkbox checked and show a `.notice-error` with `role=alert` "Could not attach to bindings: <message>" and a Retry button that calls enable again, and tree count badges and `Clear counts` SHALL be hidden. On Aurelia 1 the checkbox SHALL be `aria-disabled="true"` with the hint "Not available for Aurelia 1.". Status `pending` SHALL show no error.
+When `enableUpdateHighlight` is missing or returns `{ error }`, the Settings page SHALL keep the checkbox checked and show a `.notice-error` with `role=alert` "Could not attach to bindings: <message>" and a Retry button that calls enable again, and tree count badges and `Clear counts` SHALL be hidden. On Aurelia 1 the "Track updates" row SHALL not be rendered (see `devtools-settings` "Track updates only on Aurelia 2"). Status `pending` SHALL show no error.
 
 #### Scenario: Patch failure with Retry [unit]
 - **WHEN** the debug host returns `{ error: 'boom' }` for enable
@@ -164,7 +164,7 @@ When `enableUpdateHighlight` is missing or returns `{ error }`, the Settings pag
 
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** the Settings page renders with `aureliaVersion === 1`
-- **THEN** the update checkbox has `aria-disabled="true"` and the hint "Not available for Aurelia 1."
+- **THEN** there is no "Track updates" checkbox and no update error
 
 ### Requirement: Recent updates per component
 While update highlighting is enabled, the hook SHALL keep for each counted component its last 20 updates (time and binding, no values). Turning the setting off, Clear counts and removing the component SHALL discard them. Nothing SHALL be kept while the setting is off.
@@ -192,15 +192,23 @@ Each `update-counts` event SHALL carry, for the ids it reports, the newest updat
 - **THEN** the payload's `last` maps that id to `{ target: 'text', expression: 'value' }`
 
 ### Requirement: Clear counts in place
-The Components toolbar SHALL always show a "Clear counts" text button that calls `clearUpdateCounts()`, removes all count badges and announces "Update counts cleared". It SHALL be disabled while every count is 0, and while tracking is off with the title "Turn on Track updates in Settings to count updates". It SHALL never shorten to `×0`.
+On Aurelia 2 the Components toolbar SHALL always show a "Clear counts" text button that calls `clearUpdateCounts()`, removes all count badges and announces "Update counts cleared". It SHALL be disabled while every count is 0, and while tracking is off with the title "Turn on Track updates in Settings to count updates". It SHALL never shorten to `×0`. On Aurelia 1 the button SHALL not be rendered.
 
 #### Scenario: Tracking off [unit]
-- **WHEN** tracking is off
+- **WHEN** tracking is off on an Aurelia 2 page
 - **THEN** "Clear counts" is present and disabled with that title
 
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** the Components tab renders for a shell reporting Aurelia 1
+- **THEN** there is no "Clear counts" button
+
 ### Requirement: Alt+U toggles Track updates
-Alt+U (`event.code === 'KeyU'` with Alt, without Ctrl, Meta or Shift) anywhere in the visible panel or pane SHALL toggle the setting and announce "Track updates on" or "Track updates off"; on Aurelia 1 it SHALL change nothing and announce "Not available for Aurelia 1".
+Alt+U (`event.code === 'KeyU'` with Alt, without Ctrl, Meta or Shift) anywhere in the visible panel or pane SHALL toggle the setting and announce "Track updates on" or "Track updates off"; on Aurelia 1 it SHALL change nothing and announce "Track updates needs Aurelia 2".
 
 #### Scenario: Toggle [unit]
 - **WHEN** the shell receives keydown `KeyU` with Alt, then with Alt+Ctrl
 - **THEN** the setting flips once and "Track updates on" is announced
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** the shell reports Aurelia 1 and receives Alt+U
+- **THEN** the setting is unchanged and "Track updates needs Aurelia 2" is announced

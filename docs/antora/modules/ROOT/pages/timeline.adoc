@@ -56,10 +56,11 @@ On Aurelia 2, an in-app navigation that a redirect route moved ends with `naviga
 == Working with rows
 
 * *Filter* filters events by title, component, target and channel.
-The `.*` button inside the field (Use regular expression) reads the text as a case-insensitive regular expression; an invalid one gets a red border and hides nothing.
+The `.*` *Regex* button inside the field (Use regular expression) reads the text as a case-insensitive regular expression; an invalid one gets a red border and hides nothing.
 The button is remembered per tab and is also in the Messaging and Services filters, but not in Find component or Find route, which step through matches.
 It only changes what is shown, not what is recorded.
 * Select a row to see its *Event*, *Payload* and *Component* sections.
+The Event section starts with *Type* (the row's type word, such as Message) and, on Message rows, *Subscribers* with how many subscribers received it.
 The component link (or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].
 Hovering a row highlights its component.
 * A Message row's Event section has a *Show subscribers* link that opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.
@@ -71,7 +72,9 @@ When History no longer has it (or the row has no navigation id, as on Aurelia 1)
 * The xref:store.adoc[Store tab]'s *Show in Timeline* opens this tab at the row nearest to an action's time (within one second), turning on its layer and clearing the filter if they hide it.
 * Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in xref:settings.adoc[Settings]).
 Only after older rows were dropped, the top of the list says "Showing the last 500 events. Older ones were dropped." with a *Change limit* button that opens that setting.
-* When you scroll up, the list stays put and an "N new" button jumps back to the newest row.
+* When you scroll up, the list stays put and a "Show 3 new" button jumps back to the newest row.
+* *Record*/*Stop* and *Clear* keep their words at every width; a narrow toolbar wraps onto a second line.
+The same holds in the xref:profiler.adoc[Profiler].
 
 Keyboard: kbd:[↑], kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn] move through rows, kbd:[Enter] moves focus to the detail and kbd:[Esc] comes back, kbd:[Ctrl+C] (kbd:[Cmd+C]) copies the row as one tab-separated line, and kbd:[Esc] in the filter clears it.
 

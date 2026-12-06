@@ -70,7 +70,7 @@ A `value.bind` from a parent to a child is a binding in the parent's template, s
 * Several writes in one frame give one flash; each write still adds to the count.
 At most 50 outlines are drawn per frame; counts stay exact.
 * *Clear counts* in the Components tree toolbar resets every count.
-It is always there, disabled while tracking is off ("Turn on Track updates in Settings to count updates") or while nothing was counted.
+On Aurelia 2 it is always there, disabled while tracking is off ("Turn on Track updates in Settings to count updates") or while nothing was counted.
 The count badge is not a button: clicking it selects the row.
 * The count badge's tooltip names the last update, for example "Updated 3 times. Last: text ← value".
 The inspector's *Updates* section, shown while this setting is on, lists the last 20 updates of the selected component (target and expression, no values).
@@ -78,7 +78,7 @@ Turning the setting off, Clear counts and removing the component discard them.
 * Tracking keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
 Counts reset on navigation.
 * Aurelia 1: not available.
-The checkbox is disabled with "Not available for Aurelia 1." and kbd:[Alt+U] only announces it.
+Settings has no Track updates row, the Components toolbar has no Clear counts, and kbd:[Alt+U] only announces "Track updates needs Aurelia 2".
 * If the extension cannot attach to the page's bindings, the setting shows "Could not attach to bindings: …" with *Retry*.
 
 [#performance]
