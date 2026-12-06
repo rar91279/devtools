@@ -948,6 +948,15 @@ describe('timeline-tab warnings layer', () => {
     await tearDown();
   });
 
+  it('shows one row when a batch carries the same repeated row twice', async () => {
+    const { appHost, shell, tearDown } = await render();
+    const repeated = warningRow({ count: 2 });
+    shell.push(repeated, repeated);
+    await settle();
+    expect(options(appHost).map((o) => o.querySelector('.timeline-title')!.textContent)).toEqual(['Fixture warning: check (2×)']);
+    await tearDown();
+  });
+
   it('toggles Warnings with 5', async () => {
     const { appHost, shell, tearDown } = await render();
     shell.push(warningRow());

@@ -572,9 +572,9 @@ export class TimelineTab {
   // A repeated warning comes again with its id and a new seq: its row moves to the top with the new count
   private withoutRepeats(fresh: TimelineRow[]): TimelineRow[] {
     if (!fresh.some((row) => (row.count ?? 0) > 1)) return fresh;
-    const latest = new Map(fresh.map((row) => [row.id, row]));
+    const latest = new Map(fresh.map((row, index) => [row.id, index]));
     this.items = this.items.filter((item) => !latest.has(item.row.id));
-    return fresh.filter((row) => latest.get(row.id) === row);
+    return fresh.filter((row, index) => latest.get(row.id) === index);
   }
 
   private evict(): void {

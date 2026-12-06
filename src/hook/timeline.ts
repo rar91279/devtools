@@ -614,7 +614,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (at >= 0) rows.splice(at, 1);
         rows.push(known);
         trim();
-        deps.emit('timeline', known);
+        deps.emit('timeline', { ...known });
         return;
       }
       if (warnings.size >= MAX_WARNINGS) {
