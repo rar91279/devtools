@@ -322,6 +322,22 @@ describe('PropertyList rendering', () => {
     await tearDown();
   });
 
+  it('shows the binding mode of a bound bindable after its name', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [
+      prop({ name: 'value', value: 1, type: 'number', bindingMode: 'twoWay' }),
+      prop({ name: 'label', value: 'Hi', type: 'string' }),
+    ]);
+    await startPromise;
+
+    const rows = appHost.querySelectorAll('.property-row');
+    const mode = rows[0].querySelector('.binding-mode')!;
+    expect(mode.textContent).toBe('twoWay');
+    expect(mode.getAttribute('title')).toBe('twoWay: parent ⇄ component');
+    expect(rows[1].querySelector('.binding-mode')).toBeNull();
+
+    await tearDown();
+  });
+
   it('renders an object preview unquoted and keeps it out of the editor', async () => {
     const { appHost, startPromise, tearDown } = render(stubDebugHost(), [
       prop({ name: 'owner', value: '{name: "User 6"}', type: 'object', canExpand: true }),

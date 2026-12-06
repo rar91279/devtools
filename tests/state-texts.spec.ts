@@ -11,7 +11,7 @@ describe('round 10 state texts', () => {
     ['panel/tabs/store-tab.ts', 'Time travel is off: this store does not keep past states.', 'Time travel unavailable on this page'],
     ['panel/tabs/store-tab.html', 'This store does not keep the state of past actions.', 'State not kept'],
     ['panel/tabs/store-tab.html', 'retry-label="the store"', 'retry-label="store"'],
-    ['sidebar/components/inspector-view.html', 'This component has no getters that depend on observed values.', 'No reactive dependencies'],
+    ['sidebar/components/inspector-view.html', 'This component has no bound or observed properties.', 'No reactive dependencies'],
     ['panel/tabs/profiler-tab.html', '>Waiting</span>', '>Awaited</span>'],
     ['sidebar/sidebar-app.ts', 'Click the Aurelia tab at the top of DevTools', 'Switch to the Aurelia tab to'],
     ['sidebar/components/inspector-view.ts', 'Click the Aurelia tab at the top of DevTools', 'Switch to the Aurelia tab to'],

@@ -120,3 +120,17 @@ export const BINDING_TYPE_LABELS: Record<string, string> = {
   ref: 'ref',
   let: 'let',
 };
+
+const MODE_DIRECTIONS: Record<string, string> = {
+  oneTime: 'set once from the parent',
+  toView: 'parent → component',
+  fromView: 'component → parent',
+  twoWay: 'parent ⇄ component',
+};
+
+/** "twoWay: parent ⇄ component"; `element` names a DOM target instead of a component */
+export function modeTitle(mode: string | null | undefined, target: 'component' | 'element' = 'component'): string {
+  const direction = mode ? MODE_DIRECTIONS[mode] : undefined;
+  if (!direction) return '';
+  return `${mode}: ${target === 'element' ? direction.replace('component', 'element') : direction}`;
+}

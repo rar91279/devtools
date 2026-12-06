@@ -17,6 +17,7 @@
     <span else class="disclosure-spacer"></span>
 
     <span class="property-name" title="${row.property.name}">${row.property.name}</span>
+    <span if.bind="row.property.bindingMode" class="binding-mode" title.bind="modeTitle(row.property.bindingMode)">${row.property.bindingMode}</span>
     <span class="property-colon">:</span>
 
     <input if.bind="row.property.isEditing"

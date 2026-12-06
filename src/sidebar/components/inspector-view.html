@@ -322,7 +322,7 @@
         </section>
 
         <section if.bind="showReactivity" class="section extra reactivity">
-          <button type="button" class="section-header" data-section="reactivity" title="Dependencies as of the last evaluation" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
+          <button type="button" class="section-header" data-section="reactivity" title="As of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
             <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
             <span class="section-title">Reactivity</span>
             <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
@@ -330,25 +330,49 @@
           <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
           <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
             <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
-            <div if.bind="reactivityUnavailableMessage" class="empty small">${reactivityUnavailableMessage}</div>
-            <div if.bind="reactivityEmpty" class="empty small">This component has no getters that depend on observed values.</div>
-            <div if.bind="hasReactivityNodes" class="reactivity-switch" role="group" aria-label="Reactivity view">
-              <button type="button" class="text-btn" aria-pressed="${reactivityView === 'list'}" click.trigger="setReactivityView('list')">List</button>
-              <button type="button" class="text-btn" aria-pressed="${reactivityView === 'graph'}" click.trigger="setReactivityView('graph')">Graph</button>
-            </div>
-            <reactivity-graph-view if.bind="showReactivityGraph"
-                                   snapshot.bind="reactivity"
-                                   on-open.bind="openGraphVertex"
-                                   on-show-list.bind="showReactivityList"></reactivity-graph-view>
-            <tree-view show.bind="hasReactivityNodes"
-                       class="${showReactivityGraph ? 'behind-graph' : ''}"
-                       component.ref="reactivityTree"
-                       nodes.bind="reactivityNodes"
-                       label="Reactive dependencies"
-                       busy.bind="isReactivityLoading"
-                       selected-id.bind="reactivitySelectedId"
-                       on-select.bind="selectReactivity"
-                       on-open.bind="openReactivity"></tree-view>
+            <div if.bind="reactivityEmpty" class="empty small">This component has no bound or observed properties.</div>
+            <ul if.bind="flowRows.length" class="flow-list" aria-label="Data flow">
+              <li repeat.for="row of flowRows" class="flow-row" data-flow-property="${row.property}">
+                <button type="button" class="flow-head" aria-expanded="${!!flowExpanded[row.property]}" click.trigger="toggleFlow(row.property)">
+                  <span class="disclosure ${flowExpanded[row.property] ? 'open' : ''}" aria-hidden="true"></span>
+                  <code class="flow-name">${row.property}</code>
+                  <span class="flow-kind">${row.kind}</span>
+                  <span if.bind="row.mode" class="binding-mode" title.bind="row.modeTitle">${row.mode}</span>
+                  <span if.bind="!flowExpanded[row.property]" class="flow-summary">${row.summary}</span>
+                </button>
+                <dl if.bind="flowExpanded[row.property]" class="flow-groups">
+                  <div if.bind="row.showFrom" class="flow-group flow-from">
+                    <dt>Comes from</dt>
+                    <dd if.bind="!row.from.length" class="flow-none">not bound (default value or a plain attribute)</dd>
+                    <dd repeat.for="hop of row.from" class="flow-hop">
+                      <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
+                      <span else class="flow-target">${hop.text}</span>
+                      <code if.bind="hop.detail" class="flow-binding">${hop.detail}</code>
+                      <span class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
+                    </dd>
+                    <dd if.bind="row.more" class="flow-none">${row.more}</dd>
+                  </div>
+                  <div class="flow-group flow-reacts">
+                    <dt>Reacts here</dt>
+                    <dd if.bind="!row.reacts.length" class="flow-none">none</dd>
+                    <dd if.bind="row.reacts.length" class="flow-hop">
+                      <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label="Open ${listener.member} in Sources" title="Open ${listener.member} in Sources" click.trigger="openListener(listener)">${listener.label}</button>
+                    </dd>
+                  </div>
+                  <div class="flow-group flow-to">
+                    <dt>Goes to</dt>
+                    <dd if.bind="!row.to.length" class="flow-none">none</dd>
+                    <dd repeat.for="hop of row.to" class="flow-hop">
+                      <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
+                      <span else class="flow-target">${hop.text}</span>
+                      <span class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
+                      <span if.bind="hop.reacts" class="flow-reacts-note">${hop.reacts}</span>
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            </ul>
+            <div if.bind="flowV1Note" class="empty small flow-note">@watch and getter dependencies need Aurelia 2.</div>
           </div>
         </section>
 
@@ -443,12 +467,12 @@
                   <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
                   <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
                   <span class="binding-target">${binding.target}</span>
-                  <span class="binding-mode ${bindingModeClass(binding.mode)}" title="Binding mode: ${binding.mode || 'default'}">${bindingModeLabel(binding.mode, binding.type)}</span>
+                  <span class="binding-mode ${bindingModeClass(binding.mode)}" title.bind="bindingModeTitle(binding)">${bindingModeLabel(binding.mode, binding.type)}</span>
                   <span class="binding-expr">${binding.expression}</span>
                 </div>
                 <div if.bind="expandedBindingIds[binding.id]" class="detail">
                   <div class="detail-row"><span class="detail-label">Type</span><span class="detail-value">${binding.type}</span></div>
-                  <div class="detail-row"><span class="detail-label">Mode</span><span class="detail-value">${binding.mode || 'default'}</span></div>
+                  <div class="detail-row"><span class="detail-label">Mode</span><span class="detail-value">${bindingModeLabel(binding.mode, binding.type)}</span></div>
                   <div class="detail-row"><span class="detail-label">Value</span><span class="detail-value ${binding.valueType}">${formatBindingValue(binding.value)}</span></div>
                   <div class="detail-row"><span class="detail-label">Bound</span><span class="detail-value">${binding.isBound ? 'yes' : 'no'}</span></div>
                 </div>

@@ -24,7 +24,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+Shift+O', where: 'Inspector', action: 'Open in editor (not while typing in a text field)' },
   { keys: 'Alt+S', where: 'Inspector (panel)', action: "Show the component's container in Services" },
   { keys: 'Alt+L', where: 'Inspector, Services, Store', action: 'Log the focused value, or the component, to the console' },
-  { keys: 'Alt+Enter', where: 'Any tree (Components, Reactivity, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node)' },
+  { keys: 'Alt+Enter', where: 'Any tree (Components, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements)' },
   { keys: 'W / B', where: 'Focused property row', action: 'Log changes to console / Pause when it changes' },
   { keys: 'Ctrl+F / Cmd+F', where: 'Components, Timeline, Services, Router, Messaging, inspector', action: 'Focus the search or filter (inside the inspector: Filter properties)' },
   { keys: 'Ctrl+E / Cmd+E', where: 'Timeline', action: 'Start or stop recording' },

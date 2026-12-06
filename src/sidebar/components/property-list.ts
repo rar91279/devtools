@@ -2,7 +2,7 @@ import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'au
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
-import { flattenProperties, formatForClipboard, formatPath, formatValue, typeClass } from '../format';
+import { flattenProperties, formatForClipboard, formatPath, formatValue, modeTitle, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const COPIED_FEEDBACK_MS = 1500;
@@ -40,6 +40,7 @@ export interface CommitResult {
 }
 
 export class PropertyList implements ICustomElementViewModel {
+  readonly modeTitle = modeTitle;
   @bindable properties: Property[] = [];
   @bindable owner: IControllerInfo | null = null;
   @bindable editable = false;

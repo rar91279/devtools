@@ -1777,155 +1777,110 @@ settings-page {
   .watched-short { display: inline; }
 }
 
-/* Reactivity */
+/* Reactivity: data flow chains */
 
 .reactivity-body {
   container: reactivity / inline-size;
   overflow: hidden;
 }
 
-.reactivity-body.busy tree-view {
+.reactivity-body.busy .flow-list {
   opacity: 0.6;
 }
 
-.reactivity-body .node-kind {
+.flow-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--row);
+  padding: 0 10px 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow-head:hover {
+  background: var(--bg-hover);
+}
+
+.flow-head:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.flow-name {
+  color: var(--syntax-name);
+}
+
+.flow-kind {
+  color: var(--text-muted);
+}
+
+.flow-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-muted);
 }
 
-.reactivity-body .node-kind.muted {
-  color: var(--text-faint);
-  font-style: italic;
+.flow-groups {
+  margin: 0 0 4px;
+  padding-left: 22px;
 }
 
-.reactivity-body .node-kind.compact-count {
-  display: none;
+.flow-group {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  column-gap: 8px;
+}
+
+.flow-group dt {
+  grid-column: 1;
+  color: var(--text-muted);
+  line-height: var(--row);
+}
+
+.flow-group dd {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: var(--row);
+  margin: 0;
+}
+
+.flow-none,
+.flow-reacts-note {
+  color: var(--text-muted);
+}
+
+.flow-binding {
+  color: var(--syntax-string);
+  overflow-wrap: anywhere;
+}
+
+.flow-note {
+  padding-top: 4px;
 }
 
 @container reactivity (max-width: 319.98px) {
-  .reactivity-body .node-kind.full-count { display: none; }
-  .reactivity-body .node-kind.compact-count { display: inline; }
-}
-
-.reactivity-switch,
-reactivity-graph-view {
-  display: none;
-}
-
-@container reactivity (min-width: 480px) {
-  .reactivity-switch { display: flex; }
-  reactivity-graph-view { display: block; }
-  .reactivity-body tree-view.behind-graph { display: none; }
-}
-
-.reactivity-switch {
-  gap: 2px;
-  padding: 4px 6px;
-}
-
-.reactivity-switch .text-btn[aria-pressed="true"] {
-  background: var(--bg-active);
-}
-
-.graph-scroll {
-  overflow: auto;
-  padding: 2px 6px 6px;
-}
-
-.graph-capped {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-}
-
-.reactivity-graph {
-  display: block;
-  overflow: visible;
-}
-
-.graph-edge {
-  fill: none;
-  stroke: var(--divider);
-  stroke-width: 1.2;
-}
-
-.graph-edge.related {
-  stroke: var(--accent);
-  stroke-width: 1.6;
-}
-
-.graph-edge.dim {
-  opacity: 0.35;
-}
-
-.graph-vertex {
-  overflow: visible;
-  cursor: default;
-  outline: none;
-}
-
-.graph-box {
-  fill: var(--bg-inset);
-  stroke: var(--divider);
-}
-
-.graph-vertex.binding .graph-box,
-.graph-vertex.watch .graph-box {
-  rx: 8px;
-}
-
-.graph-vertex.foreign .graph-box {
-  stroke-dasharray: 3 2;
-}
-
-.graph-label,
-.graph-kind {
-  font: var(--size-code) var(--font-code);
-  fill: var(--text);
-}
-
-.graph-kind {
-  fill: var(--syntax-name);
-}
-
-.graph-vertex.dim .graph-label,
-.graph-vertex.dim .graph-kind {
-  fill: var(--text-faint);
-}
-
-.graph-vertex.dim .graph-box {
-  stroke: var(--divider-soft);
-}
-
-.graph-vertex.related .graph-box,
-.graph-vertex.active .graph-box {
-  stroke: var(--accent);
-}
-
-.graph-vertex[aria-current="true"] .graph-box {
-  fill: var(--bg-selected);
-}
-
-.graph-vertex:focus-visible .graph-box {
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-
-@media (forced-colors: active) {
-  .graph-edge,
-  .graph-box,
-  .graph-vertex.dim .graph-box { stroke: CanvasText; }
-  .graph-box { fill: Canvas; }
-  .graph-label,
-  .graph-kind,
-  .graph-vertex.dim .graph-label { fill: CanvasText; }
-  .graph-edge.related,
-  .graph-vertex.related .graph-box,
-  .graph-vertex.active .graph-box,
-  .graph-vertex:focus-visible .graph-box { stroke: Highlight; }
-  .graph-vertex[aria-current="true"] .graph-box { fill: Highlight; }
-  .graph-vertex[aria-current="true"] .graph-label,
-  .graph-vertex[aria-current="true"] .graph-kind { fill: HighlightText; }
+  .flow-group { grid-template-columns: minmax(0, 1fr); }
+  .flow-group dt,
+  .flow-group dd { grid-column: 1; }
+  .flow-group dd { padding-left: 8px; }
 }
 
 .search .filter-input {

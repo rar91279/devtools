@@ -251,14 +251,16 @@ describe('InspectorView', () => {
       expect(view.bindingTypeLabel('property')).toBe('prop');
       expect(view.bindingTypeLabel('listener')).toBe('event');
       expect(view.bindingTypeLabel('custom')).toBe('custom');
-      expect(view.bindingModeLabel('oneTime')).toBe('one-time');
-      expect(view.bindingModeLabel('toView')).toBe('←');
-      expect(view.bindingModeLabel('fromView')).toBe('→');
-      expect(view.bindingModeLabel('twoWay')).toBe('⇄');
-      expect(view.bindingModeLabel(undefined)).toBe('←');
-      expect(view.bindingModeLabel(undefined, 'listener')).toBe('→');
+      expect(['oneTime', 'toView', 'fromView', 'twoWay'].map((m) => view.bindingModeLabel(m))).toEqual(['oneTime', 'toView', 'fromView', 'twoWay']);
+      expect(view.bindingModeLabel(undefined)).toBe('toView');
+      expect(view.bindingModeLabel('toView', 'listener')).toBe('event');
+      const row = (mode: string | undefined, extra: object = {}) => ({ id: 'b', type: 'property', expression: 'x', target: 'value', value: 1, valueType: 'number', isBound: true, mode, ...extra });
+      expect(view.bindingModeTitle(row('twoWay', { toComponent: true }))).toBe('twoWay: parent ⇄ component');
+      expect(view.bindingModeTitle(row('fromView'))).toBe('fromView: element → parent');
+      expect(view.bindingModeTitle(row('oneTime'))).toBe('oneTime: set once from the parent');
+      expect(view.bindingModeTitle(row('toView', { type: 'listener' }))).toBe('event → handler');
       expect(view.bindingModeClass('twoWay')).toBe('mode-two-way');
-      expect(view.bindingModeClass('bogus')).toBe('mode-default');
+      expect(view.bindingModeClass('bogus')).toBe('mode-to-view');
     });
 
     it('formats values and classifies controllers', () => {

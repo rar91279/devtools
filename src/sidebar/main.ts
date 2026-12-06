@@ -10,7 +10,6 @@ import { ComponentSearch } from './components/component-search';
 import { SettingsPage } from './components/settings-page';
 import { HighlightSource } from './components/highlight-source';
 import { TreeView } from './components/tree-view';
-import { ReactivityGraphView } from './components/reactivity-graph-view';
 import { SidebarApp } from './sidebar-app';
 
-new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, ComponentSearch, SettingsPage, HighlightSource, TreeView, ReactivityGraphView).app(SidebarApp).start();
+new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, ComponentSearch, SettingsPage, HighlightSource, TreeView).app(SidebarApp).start();

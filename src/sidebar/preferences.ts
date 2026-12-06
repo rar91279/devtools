@@ -8,12 +8,7 @@ export const PREF_SECTIONS = 'au-devtools.sections';
 export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
 
 export const PREF_TREE_HIDE = 'au-devtools.tree.hide';
-export const PREF_REACTIVITY_VIEW = 'au-devtools.reactivity.view';
 export const PREF_EDITOR = 'au-devtools.editor';
-
-export type ReactivityView = 'list' | 'graph';
-
-export const parseReactivityView: PrefParser<ReactivityView> = (raw) => (raw === 'list' || raw === 'graph' ? raw : undefined);
 
 export interface TreeHide {
   templateControllers: boolean;

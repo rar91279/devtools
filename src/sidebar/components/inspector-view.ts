@@ -6,11 +6,9 @@ import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut } from './property-list';
 import type { EditorFileChoice, SidebarDebugHost } from '../sidebar-debug-host';
-import type { TreeBadge, TreeItem, TreeView } from './tree-view';
 import type { PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, serializeProperties, siteLabel } from '../format';
-import { ENTRY_WORDS, nodeId, plural, type GraphVertex } from '../reactivity-graph';
-import { parseReactivityView, PREF_REACTIVITY_VIEW, PREF_SECTIONS, readPref, writePref, type ReactivityView } from '../preferences';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, serializeProperties, siteLabel } from '../format';
+import { PREF_SECTIONS, readPref, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
   ConsoleLogTarget,
@@ -30,9 +28,9 @@ import {
   TemplateControllerInfo,
   TemplateSnapshot,
   Property,
-  ReactivityEntry,
-  ReactivityNode,
-  ReactivitySnapshot,
+  DataFlowHop,
+  DataFlowListener,
+  DataFlowSnapshot,
   RecentUpdate,
   type ActivationSettledPayload,
   type PendingActivation,
@@ -117,7 +115,7 @@ const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'dependencies
 const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string) => Promise<unknown>> = {
   lifecycle: (host, key) => host.getLifecycleHooks(key),
   computed: (host, key) => host.getComputedProperties(key),
-  reactivity: (host, key) => host.getReactivity(key),
+  reactivity: (host, key) => host.getDataFlow(key),
   dependencies: (host, key) => host.getEnhancedDISnapshot(key),
   route: (host, key) => host.getRouteInfo(key),
   slots: (host, key) => host.getSlotInfo(key),
@@ -140,20 +138,11 @@ const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
   v1: 'Not available for Aurelia 1.',
 };
 
-const BINDING_MODE_LABELS: Record<string, string> = {
-  oneTime: 'one-time',
-  toView: '←',
-  fromView: '→',
-  twoWay: '⇄',
-  default: '←',
-};
-
 const BINDING_MODE_CLASSES: Record<string, string> = {
   oneTime: 'mode-one-time',
   toView: 'mode-to-view',
   fromView: 'mode-from-view',
   twoWay: 'mode-two-way',
-  default: 'mode-default',
 };
 
 
@@ -212,61 +201,68 @@ function emptyErrors(): Record<LoadedSection, string | null> {
 }
 
 export const REACTIVITY_DEBOUNCE_MS = 150;
-const REACTIVITY_COLLAPSE_ABOVE = 8;
-const OPEN_SHORTCUT = 'Alt+Enter';
-const CLASS_HINT_TITLE = 'Class name in this build (may be minified)';
+const FLOW_COLLAPSE_ABOVE = 8;
 
-interface ReactivityItem extends TreeItem {
-  entry?: ReactivityEntry;
-  children: ReactivityItem[];
+export interface FlowHopView {
+  key: string;
+  componentId: string | null;
+  property: string;
+  text: string;
+  detail: string;
+  mode: string;
+  modeTitle: string;
+  reacts: string | null;
 }
 
-function nodeBadges(node: ReactivityNode): TreeBadge[] {
-  const reads = node.reads.length;
-  const used = node.usedBy.length;
-  const badges: TreeBadge[] = [];
-  if (node.isGetter) badges.push({ text: 'get', word: 'getter' });
-  if (node.foreign?.classHint) badges.push({ text: node.foreign.classHint, word: `class ${node.foreign.classHint}`, className: 'muted', title: CLASS_HINT_TITLE });
-  if (reads) badges.push({ text: `${reads} reads`, word: plural(reads, 'read'), className: 'full-count' });
-  if (used) badges.push({ text: `${used} used by`, word: `${used} used by`, className: 'full-count' });
-  if (reads || used) badges.push({ text: `${reads}·${used}`, word: '', className: 'compact-count', title: `${plural(reads, 'read')}, ${used} used by` });
-  return badges;
+export interface FlowRowView {
+  property: string;
+  bindable: boolean;
+  kind: 'bindable' | 'property';
+  mode: string | null;
+  modeTitle: string;
+  summary: string;
+  showFrom: boolean;
+  from: FlowHopView[];
+  more: string | null;
+  reacts: DataFlowListener[];
+  to: FlowHopView[];
 }
 
-const isOpenable = (entry: ReactivityEntry) => !!entry.bindingId || ((entry.kind === 'get' || entry.kind === 'this') && !!entry.key);
+const count = (n: number) => (n ? String(n) : 'none');
 
-function reactivityItems(snapshot: ReactivitySnapshot | null): ReactivityItem[] {
-  const nodes = snapshot?.nodes ?? [];
-  const collapsed = nodes.length > REACTIVITY_COLLAPSE_ABOVE;
-  return nodes.map((node) => {
-    const id = nodeId(node);
-    const group = (name: 'reads' | 'usedBy', label: string, entries: ReactivityEntry[]): ReactivityItem => ({
-      id: `${id}:${name}`,
-      label,
-      highlightId: null,
-      children: entries.map((entry, index) => ({
-        id: `${id}:${name}:${entry.bindingId ?? entry.key ?? index}`,
-        label: entry.label,
-        title: entry.label,
-        highlightId: null,
-        badges: [{ text: BINDING_TYPE_LABELS[entry.kind] ?? entry.kind, word: ENTRY_WORDS[entry.kind] ?? entry.kind }],
-        keyshortcuts: isOpenable(entry) ? OPEN_SHORTCUT : undefined,
-        entry,
-        children: [],
-      })),
-    });
-    const groups = [group('reads', 'Reads', node.reads), group('usedBy', 'Used by', node.usedBy)].filter((g) => g.children.length);
-    return { id, label: node.label, title: node.label, highlightId: null, badges: nodeBadges(node), collapsed, children: groups };
+function hopView(hop: DataFlowHop, index: number, downstream: boolean): FlowHopView {
+  const reacts = downstream && hop.componentId ? `reacts: ${hop.listeners.length ? hop.listeners.join(', ') : 'none'}` : null;
+  return {
+    key: `${index}:${hop.componentId ?? hop.componentName}:${hop.property}`,
+    componentId: hop.componentId,
+    property: hop.property,
+    text: `${hop.componentName} · ${hop.property || hop.expression}`,
+    detail: hop.binding ?? '',
+    mode: hop.mode,
+    modeTitle: modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element'),
+    reacts,
+  };
+}
+
+function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
+  return (snapshot?.chains ?? []).map((chain) => {
+    const from = chain.from.map((hop, i) => hopView(hop, i, false));
+    const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(chain.to.length)}`];
+    if (chain.bindable) parts.unshift(from.length ? `Comes from ${from[0].text}` : 'not bound');
+    return {
+      property: chain.property,
+      bindable: chain.bindable,
+      kind: chain.bindable ? 'bindable' : 'property',
+      mode: chain.mode,
+      modeTitle: modeTitle(chain.mode),
+      summary: parts.join('; '),
+      showFrom: chain.bindable || from.length > 0,
+      from,
+      more: chain.more ? `and ${chain.more} more` : null,
+      reacts: chain.reacts,
+      to: chain.to.map((hop, i) => hopView(hop, i, true)),
+    };
   });
-}
-
-function findItem(items: ReactivityItem[], id: string): ReactivityItem | undefined {
-  for (const item of items) {
-    if (item.id === id) return item;
-    const found = findItem(item.children, id);
-    if (found) return found;
-  }
-  return undefined;
 }
 
 export class InspectorView {
@@ -309,15 +305,13 @@ export class InspectorView {
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
   definition: DefinitionInfo | null = null;
-  reactivity: ReactivitySnapshot | null = null;
+  dataFlow: DataFlowSnapshot | null = null;
+  flowExpanded: Record<string, boolean> = {};
   errors: ErrorEntry[] = [];
   recentUpdates: RecentUpdate[] = [];
   pendingActivation: PendingActivation | null = null;
   pendingNow = Date.now();
   isReactivityLoading = false;
-  reactivitySelectedId: string | null = null;
-  reactivityView: ReactivityView = readPref(PREF_REACTIVITY_VIEW, parseReactivityView, 'list');
-  reactivityTree: TreeView | null = null;
   expandedBindingIds: Record<string, boolean> = {};
   expandedControllerIds: Record<string, boolean> = {};
 
@@ -355,6 +349,7 @@ export class InspectorView {
   };
   private readonly host = resolve(INode) as HTMLElement;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingFlowFocus: { componentId: string; property: string } | null = null;
   private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingTicker: ReturnType<typeof setInterval> | null = null;
 
@@ -365,8 +360,8 @@ export class InspectorView {
     this.hookError = null;
     this.isMoreOpen = false;
     this.clearReactivityTimer();
-    this.reactivity = null;
-    this.reactivitySelectedId = null;
+    this.dataFlow = null;
+    this.flowExpanded = {};
     this.sectionErrors.reactivity = null;
     this.loadEnhancedInfo();
     void this.loadReactivity();
@@ -496,7 +491,8 @@ export class InspectorView {
         this.templateSnapshot = data as TemplateSnapshot | null;
         break;
       case 'reactivity':
-        this.reactivity = data as ReactivitySnapshot | null;
+        this.dataFlow = data as DataFlowSnapshot | null;
+        this.syncFlowExpansion();
         break;
       case 'definition':
         this.definition = data as DefinitionInfo | null;
@@ -507,7 +503,7 @@ export class InspectorView {
   // Reactivity: loaded only while expanded, refreshed after property changes of the selected component
 
   private get canLoadReactivity(): boolean {
-    return !!this.componentKey && this.internalsOpen && this.expandedSections.reactivity && this.aureliaVersion !== 1 && !this.readonly;
+    return !!this.componentKey && this.internalsOpen && this.expandedSections.reactivity && !this.readonly;
   }
 
   private async loadReactivity(): Promise<void> {
@@ -691,97 +687,57 @@ export class InspectorView {
     return !!this.component;
   }
 
-  get reactivityNodes(): TreeItem[] {
-    return reactivityItems(this.reactivity);
+  get flowRows(): FlowRowView[] {
+    return flowRows(this.dataFlow);
   }
 
   get reactivityCount(): number | null {
-    if (this.aureliaVersion === 1) return null;
-    return this.reactivity?.nodes.length ?? null;
-  }
-
-  get reactivityUnavailableMessage(): string | null {
-    return this.aureliaVersion === 1 ? 'Not available for Aurelia 1.' : null;
+    return this.dataFlow?.chains.length ?? null;
   }
 
   get reactivityEmpty(): boolean {
-    return this.aureliaVersion !== 1 && this.reactivity?.nodes.length === 0;
+    return this.dataFlow?.chains.length === 0;
   }
 
-  get hasReactivityNodes(): boolean {
-    return this.aureliaVersion !== 1 && (this.reactivity?.nodes.length ?? 0) > 0;
+  get flowV1Note(): boolean {
+    return !!this.dataFlow?.v1Note;
   }
 
-  get showReactivityGraph(): boolean {
-    return this.hasReactivityNodes && this.reactivityView === 'graph';
+  toggleFlow(property: string): void {
+    this.flowExpanded[property] = !this.flowExpanded[property];
   }
 
-  setReactivityView(view: ReactivityView): void {
-    this.reactivityView = view;
-    writePref(PREF_REACTIVITY_VIEW, view);
-  }
-
-  readonly showReactivityList = (): void => {
-    this.setReactivityView('list');
-  };
-
-  readonly openGraphVertex = (vertex: GraphVertex): void => {
-    if (this.readonly) return;
-    if (vertex.bindingId) {
-      void this.showBinding(vertex.bindingId);
-      return;
-    }
-    const tree = this.reactivityTree;
-    if (!tree) return;
-    const id = vertex.id.slice(2);
-    this.reactivityView = 'list';
-    tree.setCollapsed(id, false);
-    tree.focusLater(id);
-  };
-
-  readonly selectReactivity = (id: string): void => {
-    this.reactivitySelectedId = id;
-  };
-
-  readonly openReactivity = (id: string): void => {
-    if (this.readonly) return;
-    const entry = findItem(reactivityItems(this.reactivity), id)?.entry;
-    if (!entry || !isOpenable(entry)) return;
-    if (entry.bindingId) {
-      void this.showBinding(entry.bindingId);
-      return;
-    }
-    const tree = this.reactivityTree;
-    if (!tree || !entry.key) return;
-    tree.setCollapsed(entry.key, false);
-    tree.focusLater(entry.key);
-  };
-
-  private hasTemplateBinding(id: string): boolean {
-    return this.templateBindings.some((binding) => binding.id === id);
-  }
-
-  private async showBinding(id: string): Promise<void> {
-    const componentKey = this.componentKey;
-    if (!componentKey) return;
-    if (!this.hasTemplateBinding(id)) {
-      const result = await LOADERS.template(this.debugHost, componentKey);
-      if (componentKey !== this.componentKey) return;
-      this.apply('template', result);
-    }
-    if (!this.hasTemplateBinding(id)) {
-      this.announcer.announce('Binding is no longer in the template');
-      return;
-    }
-    if (!this.expandedSections.internals) this.toggleSection('internals');
-    if (!this.expandedSections.template) this.toggleSection('template');
-    this.expandedBindingIds[id] = true;
+  // Rows start open when there are few; a row keeps its state across refreshes
+  private syncFlowExpansion(): void {
+    const chains = this.dataFlow?.chains ?? [];
+    const open = chains.length <= FLOW_COLLAPSE_ABOVE;
+    for (const chain of chains) if (!(chain.property in this.flowExpanded)) this.flowExpanded[chain.property] = open;
+    const pending = this.pendingFlowFocus;
+    if (!pending || pending.componentId !== this.componentKey) return;
+    this.pendingFlowFocus = null;
+    if (!chains.some((chain) => chain.property === pending.property)) return;
+    this.flowExpanded[pending.property] = true;
+    const name = this.component?.name ?? 'the component';
     queueTask(() => {
-      const row = this.host.querySelector<HTMLElement>(`[data-binding-id="${CSS.escape(id)}"]`);
-      row?.scrollIntoView?.({ block: 'nearest' });
-      row?.focus();
-      this.announcer.announce('Showing binding in Template');
+      const head = this.host.querySelector<HTMLElement>(`[data-flow-property="${CSS.escape(pending.property)}"] .flow-head`);
+      head?.scrollIntoView?.({ block: 'nearest' });
+      head?.focus();
+      this.announcer.announce(`Showing ${pending.property} of ${name}`);
     });
+  }
+
+  /** Selects the hop's component; in the panel its row for the property opens and takes focus */
+  async goToHop(hop: FlowHopView): Promise<void> {
+    if (!hop.componentId || this.readonly) return;
+    this.pendingFlowFocus = this.selectComponent && hop.property ? { componentId: hop.componentId, property: hop.property } : null;
+    await this.selectById(hop.componentId);
+  }
+
+  async openListener(listener: DataFlowListener): Promise<void> {
+    const id = this.componentKey;
+    if (!id || this.readonly) return;
+    const result = await this.debugHost.openMemberSource(id, listener.member);
+    if (result !== true) this.announcer.announce(`Could not open ${listener.member} in Sources${isHookCallError(result) ? `: ${result.error}` : '.'}`);
   }
 
   private applyDI(di: EnhancedDISnapshot | DISnapshot | null): void {
@@ -1080,12 +1036,17 @@ export class InspectorView {
   }
 
   bindingModeLabel(mode: string | undefined, type?: string): string {
-    if (type === 'listener') return '→';
-    return BINDING_MODE_LABELS[mode ?? 'default'] ?? BINDING_MODE_LABELS.default;
+    if (type === 'listener') return 'event';
+    return mode ?? 'toView';
+  }
+
+  bindingModeTitle(binding: TemplateBinding): string {
+    if (binding.type === 'listener') return 'event → handler';
+    return modeTitle(binding.mode ?? 'toView', binding.toComponent ? 'component' : 'element');
   }
 
   bindingModeClass(mode: string | undefined): string {
-    return BINDING_MODE_CLASSES[mode ?? 'default'] ?? BINDING_MODE_CLASSES.default;
+    return BINDING_MODE_CLASSES[mode ?? 'toView'] ?? BINDING_MODE_CLASSES.toView;
   }
 
   formatBindingValue(value: unknown): string {
