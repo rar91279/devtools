@@ -1,182 +1,193 @@
-import type { Activity, ProfileFrame, ProfileSnapshot, ProfileSnapshotV3, ProfileSpan, WaterfallSpan } from './types';
+import type { Activity, WaterfallKind, WaterfallSpan } from './types';
+
+export type RowType = 'navigation' | 'component' | 'hook' | 'router' | 'request' | 'template' | 'update';
+
+export const ROW_TYPES: ReadonlyArray<{ type: RowType; word: string }> = [
+  { type: 'navigation', word: 'Navigation' },
+  { type: 'component', word: 'Components' },
+  { type: 'hook', word: 'Hooks' },
+  { type: 'router', word: 'Router hooks' },
+  { type: 'request', word: 'Requests' },
+  { type: 'template', word: 'Templates' },
+  { type: 'update', word: 'Updates' },
+];
+
+const TYPE_OF: Record<WaterfallKind, RowType> = {
+  navigation: 'navigation',
+  activate: 'component',
+  deactivate: 'component',
+  hook: 'hook',
+  'router-hook': 'router',
+  request: 'request',
+  compile: 'template',
+  render: 'template',
+  update: 'update',
+};
+
+export const rowType = (kind: WaterfallKind): RowType => TYPE_OF[kind];
+
+export interface WaterfallRow {
+  span: WaterfallSpan;
+  level: number;
+  parent: number | null;
+  children: number;
+}
 
 export interface RankedComponent {
-  componentId: string;
-  name: string;
-  self: number;
-  awaited: number;
-  update: number;
-  updates: number;
-  total: number;
-}
-
-export interface FlameBar {
   key: string;
-  x: number;
-  width: number;
-  depth: number;
-  label: string;
-  /** The part of the bar at its end that the hook spent awaiting, 0 to 1. */
-  awaitedShare: number;
-  /** Absent on a merged "<n> small spans" bar. */
-  span?: FlameSpan;
-  count?: number;
+  componentId?: string;
+  name: string;
+  own: number;
+  update: number;
+  waiting: number;
+  requests: number;
 }
 
-/** A span, or a component's binding updates in the frame drawn as one bar from its first update. */
-export type FlameSpan = Omit<ProfileSpan, 'hook'> & { hook: ProfileSpan['hook'] | 'update'; updates?: number };
+/** One decimal under 10 ms, whole milliseconds above. */
+export const formatMs = (ms: number): string => (ms < 10 ? ms.toFixed(1) : String(Math.round(ms)));
 
-export const formatMs = (ms: number): string => ms.toFixed(1);
+export const isActivation = (span: WaterfallSpan): boolean => span.kind === 'activate' || span.kind === 'deactivate';
+export const isHookRow = (span: WaterfallSpan): boolean => span.kind === 'hook' || span.kind === 'router-hook';
+export const duration = (span: { start: number; end: number }): number => span.end - span.start;
 
-// Keeps the SVG under about 2,000 nodes; the narrowest spans beyond it join the per-row "small spans" bar
-const MAX_BARS = 1900;
+export function rowName(span: WaterfallSpan): string {
+  switch (span.kind) {
+    case 'navigation':
+      return `Navigation to ${span.label}`;
+    case 'activate':
+    case 'deactivate':
+      return `${span.name} ${span.kind}`;
+    case 'hook':
+    case 'router-hook':
+      return `${span.label}()`;
+    case 'compile':
+      return 'template compiled';
+    case 'render':
+      return 'rendered';
+    case 'update':
+      return `${span.name} updates (${span.count ?? 0})`;
+    default:
+      return span.label;
+  }
+}
 
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-const overlaps = (child: ProfileSpan, parent: ProfileSpan): boolean => child !== parent && child.start < parent.end && child.end > parent.start;
-
-function childrenIndex(spans: ProfileSpan[]): Map<string, ProfileSpan[]> {
-  const index = new Map<string, ProfileSpan[]>();
+export function childrenOf(spans: WaterfallSpan[]): Map<number, WaterfallSpan[]> {
+  const index = new Map<number, WaterfallSpan[]>();
   for (const span of spans) {
-    if (span.parentId === null) continue;
-    const list = index.get(span.parentId);
+    if (span.parent === null) continue;
+    const list = index.get(span.parent);
     if (list) list.push(span);
-    else index.set(span.parentId, [span]);
+    else index.set(span.parent, [span]);
   }
   return index;
 }
 
-function selfFrom(whole: ProfileSpan, index: Map<string, ProfileSpan[]>): number {
-  const span = { ...whole, end: whole.end - (whole.awaited ?? 0) };
-  const intervals = (index.get(span.componentId) ?? [])
-    .filter((child) => overlaps(child, span))
-    .map((child) => [Math.max(child.start, span.start), Math.min(child.end, span.end)])
-    .sort((a, b) => a[0] - b[0]);
+function unionLength(intervals: Array<[number, number]>): number {
   let covered = 0;
   let from = 0;
   let to = -Infinity;
-  for (const [start, end] of intervals) {
+  for (const [start, end] of intervals.sort((a, b) => a[0] - b[0])) {
+    if (end <= start) continue;
     if (start > to) {
       if (to > -Infinity) covered += to - from;
       from = start;
       to = end;
     } else to = Math.max(to, end);
   }
-  if (to > -Infinity) covered += to - from;
-  return Math.max(0, span.end - span.start - covered);
+  return to > -Infinity ? covered + to - from : covered;
 }
 
-/** A span's duration up to where it started awaiting, minus the union of its direct children's intervals. */
-export const selfTime = (span: ProfileSpan, spans: ProfileSpan[]): number => selfFrom(span, childrenIndex(spans));
+/** The working part of a span (before it started waiting) minus the union of the children that count as other work. */
+function workTime(span: WaterfallSpan, kids: WaterfallSpan[], counts: (kid: WaterfallSpan) => boolean): number {
+  const end = span.end - (span.waiting ?? 0);
+  const covered = unionLength(kids.filter(counts).map((kid) => [Math.max(kid.start, span.start), Math.min(kid.end, end)]));
+  return Math.max(0, end - span.start - covered);
+}
 
-export function rankFrame(frame: ProfileFrame): RankedComponent[] {
-  const index = childrenIndex(frame.spans);
-  const byId = new Map<string, RankedComponent>();
-  const entry = (componentId: string, name: string) => {
-    let item = byId.get(componentId);
-    if (!item) byId.set(componentId, (item = { componentId, name, self: 0, awaited: 0, update: 0, updates: 0, total: 0 }));
+const notRequest = (kid: WaterfallSpan) => kid.kind !== 'request';
+
+/** An activation's own time keeps its hooks, compile and render; any other row's own time leaves out every child but requests. */
+export const ownTime = (span: WaterfallSpan, children: Map<number, WaterfallSpan[]>): number =>
+  workTime(span, children.get(span.id) ?? [], isActivation(span) ? isActivation : notRequest);
+
+/** An activation's own time without its hooks, compile and render: the time Aurelia itself spent. */
+export const aureliaTime = (span: WaterfallSpan, children: Map<number, WaterfallSpan[]>): number => workTime(span, children.get(span.id) ?? [], notRequest);
+
+export function waterfallRows(spans: WaterfallSpan[], hidden: Partial<Record<RowType, boolean>>): WaterfallRow[] {
+  const byId = new Map(spans.map((span) => [span.id, span]));
+  const shown = (span: WaterfallSpan) => !hidden[rowType(span.kind)];
+  const shownParent = (span: WaterfallSpan): number | null => {
+    for (let p = byId.get(span.parent!); p; p = byId.get(p.parent!)) if (shown(p)) return p.id;
+    return null;
+  };
+  const kids = new Map<number | null, WaterfallSpan[]>();
+  const ordered = spans.filter(shown).sort((a, b) => a.start - b.start || a.id - b.id);
+  for (const span of ordered) {
+    const parent = shownParent(span);
+    const list = kids.get(parent);
+    if (list) list.push(span);
+    else kids.set(parent, [span]);
+  }
+  const rows: WaterfallRow[] = [];
+  const stack: Array<[WaterfallSpan, number, number | null]> = (kids.get(null) ?? []).map((span) => [span, 1, null] as [WaterfallSpan, number, number | null]).reverse();
+  while (stack.length) {
+    const [span, level, parent] = stack.pop()!;
+    const children = kids.get(span.id) ?? [];
+    rows.push({ span, level, parent, children: children.length });
+    for (let i = children.length - 1; i >= 0; i--) stack.push([children[i], level + 1, span.id]);
+  }
+  return rows;
+}
+
+export function rankActivity(spans: WaterfallSpan[]): RankedComponent[] {
+  const children = childrenOf(spans);
+  const byId = new Map(spans.map((span) => [span.id, span]));
+  const idByName = new Map<string, string>();
+  for (const span of spans) if (span.componentId && span.name && !idByName.has(span.name)) idByName.set(span.name, span.componentId);
+  const keyOf = (span: WaterfallSpan): string | null => {
+    if (span.kind === 'navigation' || span.kind === 'request') return null;
+    return span.componentId ?? (span.name ? (idByName.get(span.name) ?? `name:${span.name}`) : null);
+  };
+  const items = new Map<string, RankedComponent>();
+  const waits = new Map<string, Array<[number, number]>>();
+  const entry = (key: string, span: WaterfallSpan): RankedComponent => {
+    let item = items.get(key);
+    if (!item) items.set(key, (item = { key, name: span.name ?? key, own: 0, update: 0, waiting: 0, requests: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
     return item;
   };
-  for (const span of frame.spans) {
-    const item = entry(span.componentId, span.name);
-    item.self += selfFrom(span, index);
-    item.awaited += span.awaited ?? 0;
-  }
-  for (const update of frame.updates) {
-    const item = entry(update.componentId, update.name);
-    item.update += update.time;
-    item.updates += update.count;
-  }
-  for (const item of byId.values()) item.total = item.self + item.update;
-  return [...byId.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-}
-
-export const spanLabel = (span: FlameSpan): string => `${span.name} ${span.hook} ${formatMs(span.end - span.start)} ms`;
-
-export function layoutFlame(frame: ProfileFrame, width: number): FlameBar[] {
-  const updates: FlameSpan[] = frame.updates.map((u) => ({ componentId: u.componentId, name: u.name, hook: 'update', start: u.start, end: u.start + u.time, parentId: u.componentId, updates: u.count }));
-  const spans: FlameSpan[] = [...frame.spans, ...updates].sort((a, b) => a.start - b.start || b.end - a.end);
-  if (!spans.length) return [];
-  const t0 = spans[0].start;
-  const t1 = Math.max(...spans.map((s) => s.end));
-  const scale = width / (t1 - t0 || 1);
-  // Spans shorter than the clock resolution all read 0 ms; drawn across the frame so they stay visible
-  const widthOf = (span: FlameSpan) => (t1 > t0 ? (span.end - span.start) * scale : width);
-  const open = new Map<string, FlameSpan[]>();
-  const children = new Map<FlameSpan, FlameSpan[]>();
-  const roots: FlameSpan[] = [];
   for (const span of spans) {
-    const parent = span.parentId === null ? undefined : open.get(span.parentId)?.find((p) => p.start <= span.start && p.end >= span.start);
-    if (parent) children.get(parent)!.push(span);
-    else roots.push(span);
-    children.set(span, []);
-    if (span.hook === 'update') continue;
-    const same = open.get(span.componentId);
-    if (same) same.push(span);
-    else open.set(span.componentId, [span]);
+    if (span.kind === 'request') {
+      const owner = span.request?.by ? byId.get(span.request.by.spanId) : undefined;
+      const key = owner && keyOf(owner);
+      if (key) entry(key, owner).requests++;
+      continue;
+    }
+    const key = keyOf(span);
+    if (!key) continue;
+    const item = entry(key, span);
+    if (span.kind === 'update') item.update += duration(span);
+    else item.own += aureliaTime(span, children);
+    if (span.waiting) waits.set(key, [...(waits.get(key) ?? []), [span.end - span.waiting, span.end]]);
   }
-  const drawn = new Set(spans.filter((span) => widthOf(span) >= 1).sort((a, b) => widthOf(b) - widthOf(a)).slice(0, MAX_BARS));
-  const bars: FlameBar[] = [];
-  const small = new Map<number, { from: number; to: number; count: number }>();
-  const stack: Array<[FlameSpan, number]> = roots.map((span) => [span, 0] as [FlameSpan, number]).reverse();
-  while (stack.length) {
-    const [span, depth] = stack.pop()!;
-    const x = (span.start - t0) * scale;
-    const w = widthOf(span);
-    if (!drawn.has(span)) {
-      const merged = small.get(depth);
-      if (merged) {
-        merged.from = Math.min(merged.from, x);
-        merged.to = Math.max(merged.to, x + w);
-        merged.count++;
-      } else small.set(depth, { from: x, to: x + w, count: 1 });
-    } else bars.push({ key: `${span.componentId}-${span.hook}-${span.start}`, x, width: w, depth, label: spanLabel(span), awaitedShare: span.awaited ? span.awaited / (span.end - span.start || 1) : 0, span });
-    const kids = children.get(span)!;
-    for (let i = kids.length - 1; i >= 0; i--) stack.push([kids[i], depth + 1]);
-  }
-  for (const [depth, { from, to, count }] of [...small].sort((a, b) => a[0] - b[0])) {
-    bars.push({ key: `small-${depth}`, x: from, width: Math.max(1, to - from), depth, label: plural(count, 'small span'), awaitedShare: 0, count });
-  }
-  return bars;
+  for (const [key, intervals] of waits) items.get(key)!.waiting = unionLength(intervals);
+  return [...items.values()].sort((a, b) => b.own + b.update - (a.own + a.update) || a.name.localeCompare(b.name));
 }
 
-export function longestFrame(frames: ProfileFrame[]): number {
-  let best = 0;
-  frames.forEach((frame, i) => {
-    if (frame.end - frame.start > frames[best].end - frames[best].start) best = i;
+export function longestActivity(activities: Activity[]): number {
+  let best = -1;
+  activities.forEach((activity, i) => {
+    if (best < 0 || duration(activity) > duration(activities[best])) best = i;
   });
   return best;
 }
 
-export function frameSummary(frame: ProfileFrame): string {
-  const components = new Set([...frame.spans.map((s) => s.componentId), ...frame.updates.map((u) => u.componentId)]);
-  return `Frame ${frame.index + 1}: ${formatMs(frame.end - frame.start)} ms, ${plural(components.size, 'component')}`;
+/** Round tick values (1, 2 or 5 times a power of ten) about five per visible width. */
+export function rulerTicks(range: number, zoom: number): number[] {
+  if (range <= 0) return [0];
+  const raw = range / zoom / 5;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * power).find((m) => m >= raw)!;
+  const ticks: number[] = [];
+  for (let t = 0; t <= range + step * 1e-9; t += step) ticks.push(Math.round(t * 1e6) / 1e6);
+  return ticks;
 }
-
-const isActivation = (span: WaterfallSpan): boolean => span.kind === 'activate' || span.kind === 'deactivate';
-
-function activityFrame(activity: Activity): ProfileFrame {
-  const byId = new Map(activity.spans.map((span) => [span.id, span]));
-  const parentComponent = (span: WaterfallSpan): string | null => {
-    for (let p = byId.get(span.parent!); p; p = byId.get(p.parent!)) if (isActivation(p)) return p.componentId ?? null;
-    return null;
-  };
-  const spans: ProfileSpan[] = activity.spans.filter(isActivation).map((span) => {
-    const frameSpan: ProfileSpan = { componentId: span.componentId ?? '', name: span.name ?? '', hook: span.kind as ProfileSpan['hook'], start: span.start, end: span.end, parentId: parentComponent(span) };
-    if (span.waiting) frameSpan.awaited = span.waiting;
-    return frameSpan;
-  });
-  const updates = activity.spans
-    .filter((span) => span.kind === 'update')
-    .map((span) => ({ componentId: span.componentId ?? '', name: span.name ?? '', count: span.count ?? 0, time: span.end - span.start, start: span.start }));
-  return { index: activity.index, start: activity.start, end: activity.end, spans, updates };
-}
-
-/** Until the waterfall view: one frame per activity, hook spans folded into their activation, other kinds left out. */
-export const toFrameProfile = (snapshot: ProfileSnapshotV3): ProfileSnapshot => ({
-  version: 2,
-  startedAt: snapshot.startedAt,
-  stoppedAt: snapshot.stoppedAt,
-  truncated: !!snapshot.truncated,
-  frames: snapshot.activities.map(activityFrame),
-});

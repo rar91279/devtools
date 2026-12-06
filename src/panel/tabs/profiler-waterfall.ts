@@ -1,0 +1,196 @@
+import { bindable } from 'aurelia';
+import type { WaterfallSpan } from '../../shared/types';
+import { ROW_TYPES, RowType, WaterfallRow, duration, formatMs, rowName, rowType, rulerTicks, waterfallRows } from '../../shared/profile';
+
+export const ROW_CAP = 1000;
+export const ROW_STEP = 500;
+export const MAX_ZOOM = 64;
+
+export interface WaterfallItem extends WaterfallRow {
+  domId: string;
+  name: string;
+  label: string;
+  type: RowType;
+  indent: string;
+  expanded: boolean | null;
+  left: string;
+  width: string;
+  ownShare: string;
+  waitShare: string;
+}
+
+const pct = (n: number): string => `${n.toFixed(3)}%`;
+
+export class ProfilerWaterfall {
+  @bindable spans: WaterfallSpan[] = [];
+  @bindable start = 0;
+  @bindable end = 0;
+  @bindable selectedId: number | null = null;
+
+  hidden: Partial<Record<RowType, boolean>> = {};
+  collapsed: Record<number, boolean> = {};
+  zoom = 1;
+  limit = ROW_CAP;
+  focusId: number | null = null;
+
+  root: HTMLElement | null = null;
+  scroller: HTMLElement | null = null;
+
+  spansChanged(): void {
+    this.collapsed = {};
+    this.zoom = 1;
+    this.limit = ROW_CAP;
+    this.focusId = null;
+  }
+
+  get legend(): Array<{ type: RowType; word: string; pressed: boolean }> {
+    return ROW_TYPES.map(({ type, word }) => ({ type, word, pressed: !this.hidden[type] }));
+  }
+
+  get range(): number {
+    return Math.max(0, this.end - this.start);
+  }
+
+  get rows(): WaterfallRow[] {
+    return waterfallRows(this.spans, this.hidden);
+  }
+
+  /** Rows not inside a collapsed row. */
+  get openRows(): WaterfallRow[] {
+    const closed = new Set<number>();
+    return this.rows.filter((row) => {
+      if (row.parent !== null && closed.has(row.parent)) {
+        closed.add(row.span.id);
+        return false;
+      }
+      if (this.collapsed[row.span.id]) closed.add(row.span.id);
+      return true;
+    });
+  }
+
+  get items(): WaterfallItem[] {
+    const range = this.range || 1;
+    return this.openRows.slice(0, this.limit).map((row) => {
+      const span = row.span;
+      const ms = duration(span);
+      const waiting = Math.min(span.waiting ?? 0, ms);
+      const name = rowName(span);
+      return {
+        ...row,
+        domId: `wf-row-${span.id}`,
+        name,
+        label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}`,
+        type: rowType(span.kind),
+        indent: `${(row.level - 1) * 12 + 4}px`,
+        expanded: row.children ? !this.collapsed[span.id] : null,
+        left: pct(((span.start - this.start) / range) * 100),
+        width: pct((ms / range) * 100),
+        ownShare: pct(ms ? ((ms - waiting) / ms) * 100 : 100),
+        waitShare: pct(ms ? (waiting / ms) * 100 : 0),
+      };
+    });
+  }
+
+  get moreCount(): number {
+    return Math.min(ROW_STEP, this.openRows.length - this.limit);
+  }
+
+  get ticks(): Array<{ left: string; text: string }> {
+    const range = this.range;
+    return rulerTicks(range, this.zoom).map((t) => ({ left: pct(range ? (t / range) * 100 : 0), text: `${formatMs(t)} ms` }));
+  }
+
+  get tabStop(): number | null {
+    const items = this.items;
+    for (const id of [this.focusId, this.selectedId]) if (id !== null && items.some((item) => item.span.id === id)) return id;
+    return items[0]?.span.id ?? null;
+  }
+
+  toggleType(type: RowType): void {
+    this.hidden = { ...this.hidden, [type]: !this.hidden[type] };
+  }
+
+  toggleRow(id: number): void {
+    this.collapsed = { ...this.collapsed, [id]: !this.collapsed[id] };
+  }
+
+  select(id: number): void {
+    this.selectedId = this.focusId = id;
+  }
+
+  showMore(): void {
+    this.limit += ROW_STEP;
+  }
+
+  zoomIn(): void {
+    this.setZoom(Math.min(MAX_ZOOM, this.zoom * 2));
+  }
+
+  zoomOut(): void {
+    this.setZoom(Math.max(1, this.zoom / 2));
+  }
+
+  fit(): void {
+    this.setZoom(1);
+  }
+
+  onKey(event: KeyboardEvent): boolean {
+    if (event.ctrlKey || event.metaKey || event.altKey) return true;
+    if (event.key === '+' || event.key === '=') this.zoomIn();
+    else if (event.key === '-') this.zoomOut();
+    else if (event.key === '0') this.fit();
+    else return this.onTreeKey(event);
+    return false;
+  }
+
+  private onTreeKey(event: KeyboardEvent): boolean {
+    if (!(event.target as Element | null)?.closest?.('[role="treeitem"]')) return true;
+    const items = this.items;
+    const at = items.findIndex((item) => item.span.id === this.tabStop);
+    const item = items[at];
+    if (!item) return true;
+    let next = at;
+    switch (event.key) {
+      case 'ArrowDown':
+        next = Math.min(items.length - 1, at + 1);
+        break;
+      case 'ArrowUp':
+        next = Math.max(0, at - 1);
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = items.length - 1;
+        break;
+      case 'ArrowRight':
+        if (item.expanded === false) this.toggleRow(item.span.id);
+        else if (item.expanded) next = at + 1;
+        break;
+      case 'ArrowLeft':
+        if (item.expanded) this.toggleRow(item.span.id);
+        else if (item.parent !== null) next = Math.max(0, items.findIndex((i) => i.span.id === item.parent));
+        break;
+      case 'Enter':
+      case ' ':
+        this.select(item.span.id);
+        return false;
+      default:
+        return true;
+    }
+    this.focusRow(items[next].span.id);
+    return false;
+  }
+
+  private focusRow(id: number): void {
+    this.focusId = id;
+    queueMicrotask(() => this.root?.querySelector<HTMLElement>(`[id="wf-row-${id}"]`)?.focus());
+  }
+
+  private setZoom(zoom: number): void {
+    this.zoom = zoom;
+    const id = this.selectedId ?? this.tabStop;
+    // After the next render, so the bar sits at its new place
+    setTimeout(() => this.root?.querySelector(`[id="wf-row-${id}"] .wf-bar`)?.scrollIntoView?.({ block: 'nearest', inline: 'center' }));
+  }
+}

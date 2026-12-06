@@ -97,6 +97,18 @@ describe('design tokens', () => {
     }
   });
 
+  const WATERFALL = ['navigation', 'component', 'hook', 'router', 'request', 'template', 'update'];
+  for (const [name, tokens] of Object.entries(themes)) {
+    it(`${name}: every waterfall colour reaches 3:1 against --bg`, () => {
+      for (const type of WATERFALL) expect([type, contrast(parse(tokens[`--wf-${type}`]), parse(tokens['--bg'])) >= 3]).toEqual([type, true]);
+    });
+  }
+
+  it('gives every waterfall colour its own dark value', () => {
+    const dark = block(':root.dark');
+    for (const type of WATERFALL) expect([type, !!dark[`--wf-${type}`] && dark[`--wf-${type}`] !== light[`--wf-${type}`]]).toEqual([type, true]);
+  });
+
   it('provides the screen reader utility', () => {
     expect(css).toMatch(/\.sr-only\s*\{/);
   });

@@ -1,161 +1,118 @@
 import { describe, it, expect } from 'bun:test';
-import { formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime, toFrameProfile } from '@/shared/profile';
-import type { ProfileFrame, ProfileSnapshotV3, ProfileSpan, WaterfallSpan } from '@/shared/types';
+import { aureliaTime, childrenOf, formatMs, longestActivity, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
+import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
-const span = (componentId: string, start: number, end: number, parentId: string | null = null, extra: Partial<ProfileSpan> = {}): ProfileSpan => ({
-  componentId,
-  name: componentId,
-  hook: 'activate',
+let ids = 0;
+const s = (kind: WaterfallKind, start: number, end: number, parent: number | null = null, extra: Partial<WaterfallSpan> = {}): WaterfallSpan => ({
+  id: ++ids,
+  parent,
+  kind,
+  label: kind,
   start,
   end,
-  parentId,
   ...extra,
 });
-const frame = (spans: ProfileSpan[], updates: ProfileFrame['updates'] = [], index = 0): ProfileFrame => ({
-  index,
-  start: Math.min(...spans.map((s) => s.start), 0),
-  end: Math.max(...spans.map((s) => s.end), 0),
-  spans,
-  updates,
+
+describe('formatMs', () => {
+  it('keeps one decimal under 10 ms and none above', () => {
+    expect([formatMs(4.06), formatMs(0), formatMs(9.94), formatMs(212.4), formatMs(10)]).toEqual(['4.1', '0.0', '9.9', '212', '10']);
+  });
 });
 
-describe('selfTime', () => {
-  it('subtracts the union of direct children, clamped to the parent', () => {
-    const parent = span('app', 0, 10);
-    const spans = [parent, span('a', 1, 4, 'app'), span('b', 3, 6, 'app'), span('c', 8, 14, 'app'), span('d', 1, 2, 'a')];
-    expect(selfTime(parent, spans)).toBe(10 - 5 - 2);
+describe('waterfallRows', () => {
+  const nav = s('navigation', 0, 400, null, { label: '/users/1' });
+  const act = s('activate', 10, 390, nav.id, { componentId: 'aui-2', name: 'user-detail' });
+  const hook = s('hook', 12, 224, act.id, { label: 'loading', componentId: 'aui-2', name: 'user-detail', waiting: 208 });
+  const req = s('request', 13, 200, hook.id, { label: 'GET /users/1.json' });
+  const compile = s('compile', 11, 12, act.id, { label: 'user-detail template compiled', name: 'user-detail' });
+  const spans = [req, hook, nav, compile, act];
+
+  it('nests rows by parent in start order with levels and child counts', () => {
+    expect(waterfallRows(spans, {}).map((r) => [r.span.id, r.level, r.children])).toEqual([
+      [nav.id, 1, 1],
+      [act.id, 2, 2],
+      [compile.id, 3, 0],
+      [hook.id, 3, 1],
+      [req.id, 4, 0],
+    ]);
   });
 
-  it('leaves out the awaited time at the end of the span', () => {
-    const parent = span('app', 0, 10, null, { awaited: 6 });
-    expect(selfTime(parent, [parent, span('a', 1, 3, 'app'), span('b', 5, 8, 'app')])).toBe(4 - 2);
+  it('moves the children of a hidden type up to the nearest shown ancestor', () => {
+    expect(waterfallRows(spans, { hook: true, component: true }).map((r) => [r.span.id, r.level])).toEqual([
+      [nav.id, 1],
+      [compile.id, 2],
+      [req.id, 2],
+    ]);
+  });
+
+  it('names rows per kind', () => {
+    const update = s('update', 0, 1, null, { name: 'counter', count: 3, label: 'updates' });
+    expect([nav, act, hook, req, compile, update, s('render', 0, 1, null, { name: 'x' }), s('router-hook', 0, 1, null, { label: 'canLoad' })].map(rowName)).toEqual([
+      'Navigation to /users/1',
+      'user-detail activate',
+      'loading()',
+      'GET /users/1.json',
+      'template compiled',
+      'counter updates (3)',
+      'rendered',
+      'canLoad()',
+    ]);
+    expect(rowType('deactivate')).toBe('component');
+    expect(rowType('render')).toBe('template');
+  });
+});
+
+describe('own and Aurelia time', () => {
+  it('leaves out waiting, child activations, and for Aurelia time also hooks, compile and render', () => {
+    const act = s('activate', 0, 20, null, { waiting: 6 });
+    const hook = s('hook', 1, 3, act.id);
+    const child = s('activate', 4, 8, act.id);
+    const req = s('request', 2, 30, act.id);
+    const all = [act, hook, child, req];
+    const kids = childrenOf(all);
+    expect(ownTime(act, kids)).toBe(14 - 4);
+    expect(aureliaTime(act, kids)).toBe(14 - 4 - 2);
+  });
+
+  it('does not count a request a hook started as the hook working', () => {
+    const hook = s('hook', 0, 212, null, { waiting: 208 });
+    const req = s('request', 1, 200, hook.id);
+    expect(ownTime(hook, childrenOf([hook, req]))).toBe(4);
   });
 
   it('never goes below zero', () => {
-    const parent = span('app', 0, 2);
-    expect(selfTime(parent, [parent, span('a', 0, 5, 'app')])).toBe(0);
+    const act = s('activate', 0, 2, null, { waiting: 5 });
+    expect(ownTime(act, childrenOf([act]))).toBe(0);
   });
 });
 
-describe('rankFrame', () => {
-  it('orders by self time plus update time', () => {
-    const f = frame([span('app-root', 0, 5), span('user-card', 0.5, 4.5, 'app-root')], [{ componentId: 'user-card', name: 'user-card', count: 3, time: 2, start: 1 }]);
-    const ranked = rankFrame(f);
-    expect(ranked.map((r) => [r.name, r.total, r.updates])).toEqual([['user-card', 6, 3], ['app-root', 1, 0]]);
-  });
-
-  it('lists components that only updated', () => {
-    const f = frame([], [{ componentId: 'aui-2', name: 'counter', count: 2, time: 0.5, start: 0 }]);
-    expect(rankFrame(f)).toEqual([{ componentId: 'aui-2', name: 'counter', self: 0, awaited: 0, update: 0.5, updates: 2, total: 0.5 }]);
-  });
-
-  it('sums awaited time per component apart from the ranked total', () => {
-    const f = frame([span('app', 0, 10, null, { awaited: 8 }), span('card', 0, 1, 'app'), span('card', 2, 7, 'app', { awaited: 4 })]);
-    expect(rankFrame(f).map((r) => [r.name, r.total, r.awaited])).toEqual([['card', 2, 4], ['app', 1, 8]]);
-  });
-});
-
-describe('layoutFlame', () => {
-  it('puts children one row below their parent in depth-first order', () => {
-    const f = frame([span('app', 0, 10), span('b', 6, 9, 'app'), span('a', 1, 5, 'app'), span('a1', 2, 3, 'a')]);
-    const bars = layoutFlame(f, 1000);
-    expect(bars.map((b) => [b.span?.componentId, b.depth])).toEqual([['app', 0], ['a', 1], ['a1', 2], ['b', 1]]);
-    expect(bars[0]).toMatchObject({ x: 0, width: 1000, label: 'app activate 10.0 ms' });
-    expect(bars[1]).toMatchObject({ x: 100, width: 400 });
-  });
-
-  it('draws spans that took less than the clock resolution across the whole width', () => {
-    const f = frame([], [{ componentId: 'counter', name: 'counter', count: 1, time: 0, start: 5 }]);
-    expect(layoutFlame(f, 300)).toMatchObject([{ x: 0, width: 300, label: 'counter update 0.0 ms' }]);
-  });
-
-  it('draws update time as a bar under its own span, or as a root without one', () => {
-    const f = frame([span('app', 0, 10)], [{ componentId: 'app', name: 'app', count: 2, time: 3, start: 2 }, { componentId: 'counter', name: 'counter', count: 1, time: 1, start: 12 }]);
-    const bars = layoutFlame(f, 130);
-    expect(bars.map((b) => [b.label, b.depth])).toEqual([['app activate 10.0 ms', 0], ['app update 3.0 ms', 1], ['counter update 1.0 ms', 0]]);
-    expect(bars[1]).toMatchObject({ x: 20, width: 30 });
-  });
-
-  it('gives a bar its awaited share as a fraction of its width', () => {
-    const bars = layoutFlame(frame([span('app', 0, 10, null, { awaited: 4 }), span('a', 0, 5, 'app')]), 100);
-    expect(bars.map((b) => b.awaitedShare)).toEqual([0.4, 0]);
-  });
-
-  it('treats a span whose parent has no span in the frame as a root', () => {
-    const bars = layoutFlame(frame([span('a', 0, 1, 'gone')]), 100);
-    expect(bars[0].depth).toBe(0);
-  });
-
-  it('merges spans narrower than 1 px into one bar per row', () => {
-    const spans = [span('app', 0, 1000)];
-    for (let i = 0; i < 50; i++) spans.push(span(`s${i}`, i * 2, i * 2 + 0.5, 'app'));
-    const bars = layoutFlame(frame(spans), 100);
-    expect(bars).toHaveLength(2);
-    expect(bars[1]).toMatchObject({ depth: 1, count: 50, label: '50 small spans' });
-    expect(bars[1].width).toBeGreaterThanOrEqual(1);
-  });
-
-  it('lays out 20,000 spans within the time bound and the SVG node budget', () => {
-    const spans = [span('app', 0, 1000)];
-    for (let i = 0; i < 19999; i++) spans.push(span(`c${i % 40}`, (i % 1000) * 0.9, (i % 1000) * 0.9 + 0.05 + (i % 7), 'app', { name: `item-${i % 40}` }));
-    const t = performance.now();
-    const bars = layoutFlame(frame(spans), 1200);
-    const ranked = rankFrame(frame(spans));
-    expect(performance.now() - t).toBeLessThan(500);
-    expect(bars.length).toBeLessThanOrEqual(2000);
-    expect(ranked.length).toBe(41);
-  });
-});
-
-describe('frame helpers', () => {
-  it('selects the longest frame and summarises it', () => {
-    const frames = [2, 9, 4].map((ms, index) => ({ index, start: index * 100, end: index * 100 + ms, spans: [span('a', index * 100, index * 100 + 1)], updates: [] }));
-    expect(longestFrame(frames)).toBe(1);
-    expect(frameSummary(frames[1])).toBe('Frame 2: 9.0 ms, 1 component');
-    expect(formatMs(0.04)).toBe('0.0');
-  });
-});
-
-describe('toFrameProfile', () => {
-  const v3 = (spans: WaterfallSpan[], extra: Partial<ProfileSnapshotV3> = {}): ProfileSnapshotV3 => ({
-    version: 3,
-    timeOrigin: 1,
-    startedAt: 0,
-    stoppedAt: 50,
-    truncated: false,
-    activities: [{ index: 0, start: 0, end: 40, trigger: { kind: 'updates', text: 'Updates' }, spans }],
-    otherRequests: [],
-    ...extra,
-  });
-
-  it('maps an activity to a frame with its activations, waiting time and updates', () => {
-    const snap = v3([
-      { id: 1, parent: null, kind: 'navigation', label: '/users/1', start: 0, end: 40 },
-      { id: 2, parent: 1, kind: 'activate', label: 'activate', componentId: 'aui-1', name: 'app', start: 1, end: 30, waiting: 20 },
-      { id: 3, parent: 2, kind: 'hook', label: 'binding', componentId: 'aui-1', name: 'app', start: 2, end: 25, waiting: 20 },
-      { id: 4, parent: 3, kind: 'activate', label: 'activate', componentId: 'aui-2', name: 'child', start: 26, end: 28 },
-      { id: 5, parent: null, kind: 'compile', label: 'child template compiled', name: 'child', start: 26, end: 27 },
-      { id: 6, parent: null, kind: 'update', label: 'updates', componentId: 'aui-2', name: 'child', start: 29, end: 31, count: 3 },
+describe('rankActivity', () => {
+  it('sorts by own time plus update time and counts waiting and requests per component', () => {
+    const app = s('activate', 0, 10, null, { componentId: 'aui-1', name: 'app' });
+    const card = s('activate', 1, 6, app.id, { componentId: 'aui-2', name: 'user-card' });
+    const cardHook = s('hook', 1, 9, card.id, { componentId: 'aui-2', name: 'user-card', label: 'binding', waiting: 4 });
+    const compile = s('compile', 0, 1, app.id, { name: 'user-card', label: 'user-card template compiled' });
+    const req = s('request', 2, 9, cardHook.id, { request: { method: 'GET', url: 'x', via: 'fetch', endsAt: 'headers', by: { spanId: cardHook.id, how: 'in' } } });
+    const update = s('update', 9, 11, null, { componentId: 'aui-2', name: 'user-card', count: 2 });
+    const ranked = rankActivity([app, card, cardHook, compile, req, update]);
+    expect(ranked.map((r) => [r.name, r.own, r.update, r.waiting, r.requests])).toEqual([
+      ['user-card', 0 + 4 + 1, 2, 4, 1],
+      ['app', 10 - 5 - 1, 0, 0, 0],
     ]);
-    expect(toFrameProfile(snap)).toEqual({
-      version: 2,
-      startedAt: 0,
-      stoppedAt: 50,
-      truncated: false,
-      frames: [{
-        index: 0,
-        start: 0,
-        end: 40,
-        spans: [
-          { componentId: 'aui-1', name: 'app', hook: 'activate', start: 1, end: 30, parentId: null, awaited: 20 },
-          { componentId: 'aui-2', name: 'child', hook: 'activate', start: 26, end: 28, parentId: 'aui-1' },
-        ],
-        updates: [{ componentId: 'aui-2', name: 'child', count: 3, time: 2, start: 29 }],
-      }],
-    });
+    expect(ranked[0].componentId).toBe('aui-2');
+  });
+});
+
+describe('activity helpers', () => {
+  it('picks the longest activity', () => {
+    const act = (index: number, ms: number): Activity => ({ index, start: index * 1000, end: index * 1000 + ms, trigger: { kind: 'updates', text: 'Updates' }, spans: [] });
+    expect(longestActivity([act(0, 9), act(1, 412), act(2, 30)])).toBe(1);
+    expect(longestActivity([])).toBe(-1);
   });
 
-  it('says truncated for either cap', () => {
-    expect(toFrameProfile(v3([], { truncated: 'spans' })).truncated).toBe(true);
+  it('puts ruler ticks at round values that get finer when zoomed', () => {
+    expect(rulerTicks(400, 1)).toEqual([0, 100, 200, 300, 400]);
+    expect(rulerTicks(400, 2)).toEqual([0, 50, 100, 150, 200, 250, 300, 350, 400]);
+    expect(rulerTicks(0, 1)).toEqual([0]);
   });
 });

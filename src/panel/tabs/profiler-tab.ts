@@ -3,17 +3,15 @@ import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { ComponentNode, ProfileFrame, ProfileSnapshot, ProfileSpan, isHookCallError } from '../../shared/types';
-import { FlameBar, FlameSpan, RankedComponent, formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime, toFrameProfile } from '../../shared/profile';
+import { Activity, ComponentNode, ProfileSnapshotV3, WaterfallSpan, isHookCallError } from '../../shared/types';
+import { RankedComponent, aureliaTime, childrenOf, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
-const ROW_PX = 18;
-const FALLBACK_WIDTH = 1000;
-const MIN_FRAME_PCT = 4;
 
-export const EMPTY_TEXT = 'Press Record, use the app, then press Stop to see which components take time.';
-export const NOTHING_RECORDED = 'No component activity was recorded.';
+export const EMPTY_TEXT = 'Press Record, use the app, then press Stop to see where the time went.';
+export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recording.';
 export const GONE_TITLE = 'This component is no longer on the page.';
+export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 
 export interface ProfilerShell {
   aureliaVersion: number | null;
@@ -22,36 +20,37 @@ export interface ProfilerShell {
   showTab?(id: string): void;
 }
 
-export interface FrameItem {
-  frame: ProfileFrame;
+export interface ActivityItem {
+  index: number;
   domId: string;
+  text: string;
+  ms: string;
   label: string;
-  height: string;
-}
-
-export interface BarItem extends FlameBar {
-  xPct: string;
-  widthPct: string;
-  y: number;
-  textY: number;
-  title: string;
-  awaitedX: string;
-  awaitedWidth: string;
 }
 
 export interface RankedItem extends RankedComponent {
   domId: string;
-  width: string;
-  text: string;
-  awaitedWidth: string;
-  awaitedText: string;
+  ownText: string;
+  waitingText: string;
+  requestsText: string;
   ariaLabel: string;
 }
 
-type View = 'flame' | 'ranked';
+/** What the detail line can act on: a component, one of its hooks, or a request URL. */
+export interface Detail {
+  lines: string[];
+  componentId?: string;
+  name?: string;
+  hook?: string;
+  code?: boolean;
+  url?: string;
+}
 
-const pct = (n: number): string => `${n.toFixed(3)}%`;
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+type View = 'waterfall' | 'ranked';
+
+const plural = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
+const ms = (n: number): string => `${formatMs(n)} ms`;
+const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
   for (const node of nodes) {
@@ -64,19 +63,17 @@ export class ProfilerTab {
   shell: ProfilerShell | null = null;
 
   recording = false;
-  profile: ProfileSnapshot | null = null;
+  profile: ProfileSnapshotV3 | null = null;
   error: string | null = null;
   unsupportedByHook = false;
   liveText = '';
-  view: View = 'flame';
-  selectedFrame = 0;
-  selectedKey: string | null = null;
-  focusKey: string | null = null;
-  selectedComponentId: string | null = null;
+  view: View = 'waterfall';
+  selectedActivity = 0;
+  selectedSpanId: number | null = null;
+  selectedRankedKey: string | null = null;
   presentNames: Record<string, string> = {};
 
   root: HTMLElement | null = null;
-  flame: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -84,7 +81,6 @@ export class ProfilerTab {
   private retryAction: (() => Promise<void>) | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private startedAt = 0;
-  private width = FALLBACK_WIDTH;
 
   activate(shell: ProfilerShell): void {
     this.shell = shell;
@@ -117,125 +113,105 @@ export class ProfilerTab {
     return !!this.profile && !this.recording;
   }
 
-  get hasFrames(): boolean {
-    return !!this.profile?.frames.length;
+  get hasResults(): boolean {
+    return !!this.profile && (this.profile.activities.length > 0 || this.profile.otherRequests.length > 0);
   }
 
   get emptyText(): string | null {
     if (this.recording || this.error) return null;
     if (!this.profile) return EMPTY_TEXT;
-    return this.profile.frames.length ? null : NOTHING_RECORDED;
+    return this.hasResults ? null : NOTHING_RECORDED;
   }
 
   get truncatedText(): string | null {
-    if (!this.profile?.truncated) return null;
-    return this.profile.frames.length >= 500 ? 'Recording stopped at the limit of 500 frames.' : 'Recording stopped at the limit of 20,000 spans.';
+    const truncated = this.profile?.truncated;
+    if (!truncated) return null;
+    return truncated === 'activities' ? 'Recording stopped at the limit of 500 activities.' : 'Recording stopped at the limit of 20,000 spans.';
   }
 
-  get frameItems(): FrameItem[] {
-    const frames = this.profile?.frames ?? [];
-    const longest = Math.max(...frames.map((f) => f.end - f.start), 0) || 1;
-    return frames.map((frame) => ({
-      frame,
-      domId: `profiler-frame-${frame.index}`,
-      label: frameSummary(frame),
-      height: pct(Math.max(MIN_FRAME_PCT, ((frame.end - frame.start) / longest) * 100)),
+  get activityItems(): ActivityItem[] {
+    const profile = this.profile;
+    if (!profile) return [];
+    const items = profile.activities.map((activity, index) => ({
+      index,
+      domId: `profiler-activity-${index}`,
+      text: activity.trigger.text,
+      ms: ms(duration(activity)),
+      label: `${activity.trigger.text}, ${ms(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}`,
     }));
+    if (profile.otherRequests.length) {
+      const text = `Other requests (${profile.otherRequests.length})`;
+      items.push({ index: profile.activities.length, domId: 'profiler-activity-other', text, ms: '', label: text });
+    }
+    return items;
   }
 
-  get currentFrame(): ProfileFrame | null {
-    return this.profile?.frames[this.selectedFrame] ?? null;
+  get currentActivity(): Activity | null {
+    return this.profile?.activities[this.selectedActivity] ?? null;
   }
 
-  get bars(): BarItem[] {
-    const frame = this.currentFrame;
-    if (!frame) return [];
-    return layoutFlame(frame, this.width).map((bar) => ({
-      ...bar,
-      xPct: pct((bar.x / this.width) * 100),
-      widthPct: pct((bar.width / this.width) * 100),
-      y: bar.depth * ROW_PX,
-      textY: bar.depth * ROW_PX + 12,
-      title: [bar.label, bar.span?.awaited ? `, waiting ${formatMs(bar.span.awaited)} ms` : '', bar.span?.async ? ' (ended after its frame)' : ''].join(''),
-      awaitedX: pct((1 - bar.awaitedShare) * 100),
-      awaitedWidth: pct(bar.awaitedShare * 100),
-    }));
+  get currentSpans(): WaterfallSpan[] {
+    return this.currentActivity?.spans ?? (this.profile && this.selectedActivity === this.profile.activities.length ? this.profile.otherRequests : []);
   }
 
-  get flameHeight(): number {
-    return (Math.max(-1, ...this.bars.map((bar) => bar.depth)) + 1) * ROW_PX;
+  get axisStart(): number {
+    return this.currentActivity?.start ?? Math.min(...this.currentSpans.map((s) => s.start));
   }
 
-  get flameTabStop(): string | null {
-    const bars = this.bars;
-    const preferred = this.focusKey ?? this.selectedKey;
-    return bars.some((bar) => bar.key === preferred) ? preferred : (bars[0]?.key ?? null);
+  get axisEnd(): number {
+    return Math.max(this.currentActivity?.end ?? -Infinity, ...this.currentSpans.map((s) => s.end));
   }
 
   get rankedItems(): RankedItem[] {
-    const frame = this.currentFrame;
-    if (!frame) return [];
-    const ranked = rankFrame(frame);
-    const top = Math.max(0, ...ranked.map((item) => item.total + item.awaited)) || 1;
-    return ranked.map((item) => ({
+    return rankActivity(this.currentSpans).map((item) => ({
       ...item,
-      domId: `profiler-ranked-${item.componentId}`,
-      width: pct((item.total / top) * 100),
-      text: `${formatMs(item.total)} ms (${plural(item.updates, 'update')})`,
-      awaitedWidth: pct((item.awaited / top) * 100),
-      awaitedText: item.awaited ? `${formatMs(item.awaited)} ms` : '–',
-      ariaLabel: `${item.name}, ${formatMs(item.total)} ms (${plural(item.updates, 'update')}), waiting ${formatMs(item.awaited)} ms`,
+      domId: `profiler-ranked-${item.key}`,
+      ownText: item.own ? ms(item.own) : '–',
+      waitingText: item.waiting ? ms(item.waiting) : '–',
+      requestsText: item.requests ? String(item.requests) : '–',
+      ariaLabel: [item.name, ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request'))].join(', '),
     }));
   }
 
   get rankedTabStop(): string | null {
     const items = this.rankedItems;
-    return items.some((item) => item.componentId === this.selectedComponentId) ? this.selectedComponentId : (items[0]?.componentId ?? null);
+    return items.some((item) => item.key === this.selectedRankedKey) ? this.selectedRankedKey : (items[0]?.key ?? null);
   }
 
-  get selectedBar(): BarItem | null {
-    return this.bars.find((bar) => bar.key === this.selectedKey) ?? null;
-  }
-
-  get detailText(): string | null {
-    const frame = this.currentFrame;
-    if (!frame) return null;
+  get detail(): Detail | null {
+    const spans = this.currentSpans;
     if (this.view === 'ranked') {
-      const item = this.rankedItems.find((r) => r.componentId === this.selectedComponentId);
-      return item ? `${item.name} · self ${formatMs(item.self)} ms${item.awaited ? ` · waiting ${formatMs(item.awaited)} ms` : ''} · updates ${formatMs(item.update)} ms (${plural(item.updates, 'update')})` : null;
+      const item = this.rankedItems.find((r) => r.key === this.selectedRankedKey);
+      if (!item) return null;
+      const activation = spans.find((s) => isActivation(s) && s.componentId === item.componentId);
+      if (activation) return this.spanDetail(activation, spans);
+      return { lines: [[item.name, ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request'))].join(' · ')], componentId: item.componentId, name: item.name, code: true };
     }
-    const bar = this.selectedBar;
-    if (!bar) return null;
-    if (!bar.span) return bar.label;
-    return this.spanDetail(bar.span, frame);
-  }
-
-  get detailComponentId(): string | null {
-    if (this.view === 'ranked') return this.selectedComponentId;
-    return this.selectedBar?.span?.componentId ?? null;
+    const span = spans.find((s) => s.id === this.selectedSpanId);
+    return span ? this.spanDetail(span, spans) : null;
   }
 
   get componentGone(): boolean {
-    const id = this.detailComponentId;
+    const id = this.detail?.componentId;
     return !!id && !(id in this.presentNames);
+  }
+
+  get codeTarget(): string {
+    const detail = this.detail;
+    return detail?.hook ? `${detail.name}.${detail.hook}()` : (detail?.name ?? '');
   }
 
   get showInComponentsTitle(): string {
     return this.componentGone ? GONE_TITLE : 'Select this component in the Components tab';
   }
 
-  get detailComponentName(): string {
-    const id = this.detailComponentId;
-    if (this.view === 'ranked') return this.rankedItems.find((r) => r.componentId === id)?.name ?? id ?? '';
-    return this.selectedBar?.span?.name ?? id ?? '';
-  }
-
   get openInSourcesTitle(): string {
-    return this.componentGone ? GONE_TITLE : `Open the ${this.detailComponentName} class in Sources`;
+    return this.componentGone ? GONE_TITLE : this.detail?.hook ? `Open ${this.codeTarget} in Sources` : `Open the ${this.codeTarget} class in Sources`;
   }
 
   get openInEditorTitle(): string {
-    return this.componentGone ? GONE_TITLE : (this.editor.unavailableReason ?? `Open the ${this.detailComponentName} class in your editor`);
+    if (this.componentGone) return GONE_TITLE;
+    return this.editor.unavailableReason ?? (this.detail?.hook ? `Open ${this.codeTarget} in your editor` : `Open the ${this.codeTarget} class in your editor`);
   }
 
   // Actions
@@ -254,7 +230,7 @@ export class ProfilerTab {
       return;
     }
     this.profile = null;
-    this.selectedKey = this.focusKey = this.selectedComponentId = null;
+    this.selectedSpanId = this.selectedRankedKey = null;
     this.recording = true;
     this.startedAt = Date.now();
     this.liveText = this.recordingText(0);
@@ -268,11 +244,11 @@ export class ProfilerTab {
     this.liveText = '';
     const result = await this.debugHost.stopProfiling();
     if (isHookCallError(result)) {
-      if (result.error === 'not recording') this.show({ version: 2, startedAt: 0, stoppedAt: 0, truncated: false, frames: [] });
+      if (result.error === 'not recording') this.show({ version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 0, truncated: false, activities: [], otherRequests: [] });
       else this.fail(result.error, () => this.stop());
       return;
     }
-    this.show(toFrameProfile(result));
+    this.show(result);
     await this.refreshPresent();
   }
 
@@ -280,7 +256,7 @@ export class ProfilerTab {
     if (this.recording) return;
     this.profile = null;
     this.error = null;
-    this.selectedKey = this.focusKey = this.selectedComponentId = null;
+    this.selectedSpanId = this.selectedRankedKey = null;
   }
 
   async retry(): Promise<void> {
@@ -294,114 +270,138 @@ export class ProfilerTab {
     this.view = view;
   }
 
-  selectFrame(index: number): void {
-    if (!this.profile?.frames[index]) return;
-    this.selectedFrame = index;
-    this.selectedKey = this.focusKey = this.selectedComponentId = null;
+  selectActivity(index: number): void {
+    if (!this.activityItems.some((item) => item.index === index)) return;
+    this.selectedActivity = index;
+    this.selectedSpanId = waterfallRows(this.currentSpans, {})[0]?.span.id ?? null;
+    this.selectedRankedKey = null;
   }
 
-  selectBar(key: string): void {
-    this.selectedKey = this.focusKey = key;
-  }
-
-  selectRanked(componentId: string): void {
-    this.selectedComponentId = componentId;
+  selectRanked(key: string): void {
+    this.selectedRankedKey = key;
   }
 
   async openInSources(): Promise<void> {
-    const id = this.detailComponentId;
-    if (!id || this.componentGone) return;
-    const name = this.detailComponentName;
-    const result = await this.debugHost.openInSources(id);
+    const detail = this.detail;
+    if (!detail?.componentId || this.componentGone) return;
+    const target = this.codeTarget;
+    const result = await (detail.hook ? this.debugHost.openLifecycleHook(detail.componentId, detail.hook) : this.debugHost.openInSources(detail.componentId));
     if (result === true) return;
-    this.announcer.announce(isHookCallError(result) ? `Could not open ${name} in Sources: ${result.error}` : `Could not open ${name} in Sources. Reload the page with DevTools open and try again.`);
+    this.announcer.announce(isHookCallError(result) ? `Could not open ${target} in Sources: ${result.error}` : `Could not open ${target} in Sources. Reload the page with DevTools open and try again.`);
   }
 
   async openInEditor(): Promise<void> {
-    const id = this.detailComponentId;
-    if (id && !this.componentGone) await this.editor.open({ kind: 'component', id, componentName: this.detailComponentName });
+    const detail = this.detail;
+    if (!detail?.componentId || this.componentGone) return;
+    await this.editor.open(detail.hook ? { kind: 'lifecycle', id: detail.componentId, hook: detail.hook, componentName: detail.name } : { kind: 'component', id: detail.componentId, componentName: detail.name });
   }
 
   showInComponents(): void {
-    const id = this.detailComponentId;
+    const id = this.detail?.componentId;
     if (!id || this.componentGone) return;
     this.shell?.selectComponent(id);
   }
 
-  // Keyboard
-
-  onFrameKey(event: KeyboardEvent): boolean {
-    const count = this.profile?.frames.length ?? 0;
-    const next = this.step(event.key, this.selectedFrame, count, ['ArrowLeft', 'ArrowUp'], ['ArrowRight', 'ArrowDown']);
-    if (next === null) return true;
-    this.selectFrame(next);
-    this.focusById(`profiler-frame-${next}`);
-    return false;
+  async copyUrl(): Promise<void> {
+    const url = this.detail?.url;
+    if (!url) return;
+    const copied = await navigator.clipboard?.writeText(url).then(
+      () => true,
+      () => false
+    );
+    this.announcer.announce(copied ? 'URL copied' : 'Could not copy the URL');
   }
 
-  onFlameKey(event: KeyboardEvent): boolean {
-    const bars = this.bars;
-    const current = bars.findIndex((bar) => bar.key === this.flameTabStop);
-    if (event.key === 'Enter' || event.key === ' ') {
-      if (current >= 0) this.selectBar(bars[current].key);
-      return false;
-    }
-    const next = this.step(event.key, current, bars.length, ['ArrowUp'], ['ArrowDown']);
+  // Keyboard
+
+  onActivityKey(event: KeyboardEvent): boolean {
+    const items = this.activityItems;
+    const current = items.findIndex((item) => item.index === this.selectedActivity);
+    const next = this.step(event.key, current, items.length);
     if (next === null) return true;
-    this.focusKey = bars[next].key;
-    this.focusById(`profiler-bar-${next}`);
+    this.selectActivity(items[next].index);
+    this.focusById(items[next].domId);
     return false;
   }
 
   onRankedKey(event: KeyboardEvent): boolean {
     const items = this.rankedItems;
-    const current = items.findIndex((item) => item.componentId === this.rankedTabStop);
-    const next = this.step(event.key, current, items.length, ['ArrowUp'], ['ArrowDown']);
+    const current = items.findIndex((item) => item.key === this.rankedTabStop);
+    const next = this.step(event.key, current, items.length);
     if (next === null) return true;
-    this.selectRanked(items[next].componentId);
+    this.selectRanked(items[next].key);
     this.focusById(items[next].domId);
     return false;
   }
 
   // Internals
 
-  private step(key: string, current: number, count: number, back: string[], forward: string[]): number | null {
+  private step(key: string, current: number, count: number): number | null {
     if (!count) return null;
-    if (back.includes(key)) return Math.max(0, current - 1);
-    if (forward.includes(key)) return Math.min(count - 1, current + 1);
+    if (key === 'ArrowUp') return Math.max(0, current - 1);
+    if (key === 'ArrowDown') return Math.min(count - 1, current + 1);
     if (key === 'Home') return 0;
     if (key === 'End') return count - 1;
     return null;
   }
 
   private focusById(id: string): void {
-    queueMicrotask(() => (this.root?.querySelector(`[id="${id}"]`) as HTMLElement | SVGElement | null)?.focus());
+    queueMicrotask(() => this.root?.querySelector<HTMLElement>(`[id="${id}"]`)?.focus());
   }
 
-  private spanDetail(span: FlameSpan, frame: ProfileFrame): string {
-    if (span.hook === 'update') return `${span.name} · update · ${plural(span.updates ?? 0, 'binding update')} · ${formatMs(span.end - span.start)} ms`;
-    const parts = [span.name, span.hook, `wall time ${formatMs(span.end - span.start)} ms`];
-    if (span.awaited) parts.push(`waiting ${formatMs(span.awaited)} ms`);
-    parts.push(`self ${formatMs(selfTime(span as ProfileSpan, frame.spans))} ms`);
-    const parent = span.parentId ? this.nameOf(span.parentId) : null;
-    if (parent) parts.push(`parent ${parent}`);
-    return parts.join(' · ');
-  }
-
-  private nameOf(componentId: string): string | null {
-    if (componentId in this.presentNames) return this.presentNames[componentId];
-    for (const frame of this.profile?.frames ?? []) {
-      const found = frame.spans.find((s) => s.componentId === componentId) ?? frame.updates.find((u) => u.componentId === componentId);
-      if (found) return found.name;
+  private spanDetail(span: WaterfallSpan, spans: WaterfallSpan[]): Detail {
+    const time = ms(duration(span));
+    const byId = new Map(spans.map((s) => [s.id, s]));
+    const component = { componentId: span.componentId, name: span.name };
+    switch (span.kind) {
+      case 'activate':
+      case 'deactivate': {
+        const children = childrenOf(spans);
+        let parent = byId.get(span.parent!);
+        while (parent && !isActivation(parent)) parent = byId.get(parent.parent!);
+        const line = [span.name, span.kind, time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
+        return { lines: [line.join(' · ')], ...component, code: true };
+      }
+      case 'hook':
+      case 'router-hook': {
+        const started = spans.filter((s) => s.request?.by?.spanId === span.id).length;
+        const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
+        return { lines: [line.join(' · ')], ...component, hook: span.label, code: true };
+      }
+      case 'request':
+        return this.requestDetail(span, byId);
+      case 'navigation':
+        return { lines: [`${rowName(span)} · ${time} · ${!span.error ? 'ended' : span.error === 'cancelled' ? 'cancelled' : `failed: ${span.error}`}`] };
+      case 'update':
+        return { lines: [`${span.name} · ${plural(span.count ?? 0, 'binding update')} · ${time}`], ...component };
+      case 'compile':
+        return { lines: [`${span.label} · ${time} · first use only`] };
+      default:
+        return { lines: [`${span.label} · ${time}`] };
     }
-    return componentId;
   }
 
-  private show(profile: ProfileSnapshot): void {
-    this.width = this.flame?.clientWidth || this.root?.clientWidth || FALLBACK_WIDTH;
+  private requestDetail(span: WaterfallSpan, byId: Map<number, WaterfallSpan>): Detail {
+    const request = span.request!;
+    const owner = request.by ? byId.get(request.by.spanId) : undefined;
+    const ownerText = owner && (isHookRow(owner) ? `${owner.name} ${owner.label}()` : isActivation(owner) ? `${owner.name} ${owner.kind}` : rowName(owner));
+    const by = !ownerText ? 'not started by a component hook' : request.by!.how === 'in' ? `started in ${ownerText}` : `probably started by ${ownerText} (it was waiting at the time)`;
+    const first = [span.label, ...(request.failed ? ['failed'] : request.status ? [String(request.status)] : []), ms(duration(span)), by, ...(request.endsAt === 'headers' ? ['time until the response headers arrived'] : [])];
+    const lines = [first.join(' · '), request.url];
+    const timing = request.timing;
+    if (timing === 'hidden') lines.push(HIDDEN_TIMING);
+    else if (timing) {
+      const line = [...part(timing.connect, (n) => `connect ${ms(n)}`), ...part(timing.waitingForServer, (n) => `waiting for server ${ms(n)}`), ...part(timing.download, (n) => `download ${ms(n)}`)];
+      if (line.length) lines.push(line.join(' · '));
+    }
+    return { lines, url: request.url };
+  }
+
+  private show(profile: ProfileSnapshotV3): void {
     this.profile = profile;
-    this.selectedFrame = longestFrame(profile.frames);
-    this.announcer.announce(profile.frames.length ? `Recording stopped, ${plural(profile.frames.length, 'frame')}` : NOTHING_RECORDED);
+    this.selectActivity(Math.max(0, longestActivity(profile.activities)));
+    const count = profile.activities.length;
+    this.announcer.announce(this.hasResults ? `Recording stopped, ${plural(count, 'activity', 'activities')}` : NOTHING_RECORDED);
   }
 
   private async refreshPresent(): Promise<void> {
@@ -416,8 +416,8 @@ export class ProfilerTab {
     this.retryAction = retry;
   }
 
-  private recordingText(frames: number): string {
-    return `Recording… ${Math.floor((Date.now() - this.startedAt) / 1000)} s, ${plural(frames, 'frame')}`;
+  private recordingText(activities: number): string {
+    return `Recording… ${Math.floor((Date.now() - this.startedAt) / 1000)} s, ${plural(activities, 'activity', 'activities')}`;
   }
 
   private get visible(): boolean {

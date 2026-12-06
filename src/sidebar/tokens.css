@@ -36,6 +36,15 @@
   --layer-lifecycle: var(--syntax-attr);
   --layer-nav: var(--syntax-number);
 
+  /* Profiler waterfall rows: DevTools Performance colours, Aurelia magenta for Aurelia's own work */
+  --wf-navigation: #00796b;
+  --wf-component: #b6307f;
+  --wf-hook: #c2497f;
+  --wf-router: #0b7f8f;
+  --wf-request: #1a73e8;
+  --wf-template: #8430ce;
+  --wf-update: #946c00;
+
   --font-ui: system-ui, sans-serif;
   --font-code: Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --size-ui: 12px;
@@ -85,6 +94,14 @@
   --syntax-null: #9aa0a6;
   --syntax-tag: #5db0d7;
   --syntax-attr: #9bbbdc;
+
+  --wf-navigation: #4db6ac;
+  --wf-component: #e77bb6;
+  --wf-hook: #f4a7cf;
+  --wf-router: #78d9ec;
+  --wf-request: #8ab4f8;
+  --wf-template: #c58af9;
+  --wf-update: #fdd663;
 
   --filter-bg: #3c3c3c;
   --filter-focus: #a8c7fa;

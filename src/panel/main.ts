@@ -15,6 +15,7 @@ import { RefreshButton } from '../sidebar/components/refresh-button';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab } from './tabs/profiler-tab';
+import { ProfilerWaterfall } from './tabs/profiler-waterfall';
 import { RouterTab } from './tabs/router-tab';
 import { ServicesTab } from './tabs/services-tab';
 import { StoreTab } from './tabs/store-tab';
@@ -23,6 +24,6 @@ import { PluginsTab } from './tabs/plugins-tab';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, ReactivityGraphView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, ComponentsTab, TimelineTab, ProfilerTab, RouterTab, ServicesTab, StoreTab, MessagingTab, PluginsTab)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, ReactivityGraphView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, RouterTab, ServicesTab, StoreTab, MessagingTab, PluginsTab)
   .app(PanelApp)
   .start();
