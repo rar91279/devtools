@@ -23,7 +23,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await app.goto('http://localhost:4173/forms?plugins');
     await expect(app.locator('.forms-page')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
+    await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
     await panel.eval(`([...document.querySelectorAll('.panel-bar [role=tab]')].at(-1).click(), true)`);
     await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs']);
     panel.close();

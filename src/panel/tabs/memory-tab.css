@@ -1,0 +1,59 @@
+memory-tab {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.memory-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.memory-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.memory-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.memory-table th,
+.memory-table td {
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.memory-table thead th {
+  color: var(--text-muted);
+  background: var(--bg-toolbar);
+}
+
+.memory-table .memory-num {
+  text-align: right;
+}
+
+.memory-table td.memory-num {
+  white-space: normal;
+  max-width: 24em;
+}
+
+@container (max-width: 479px) {
+  .memory-older {
+    display: none;
+  }
+
+  .memory-table th,
+  .memory-table td {
+    white-space: normal;
+  }
+}

@@ -14,6 +14,7 @@ import { InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage,
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab } from './tabs/profiler-tab';
+import { MemoryTab } from './tabs/memory-tab';
 import { RouterTab, type NavigationTarget } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
 import { StoreTab } from './tabs/store-tab';
@@ -32,6 +33,7 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
   { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations and errors over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
   { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab },
+  { id: 'memory', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot (Alt+[ / Alt+] to switch tabs)', component: MemoryTab },
   { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
   { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
   { id: 'store', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel (Alt+[ / Alt+] to switch tabs)', component: StoreTab },

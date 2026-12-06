@@ -411,7 +411,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await openV1(context);
     const panel = await openPanel(port);
     const tabs = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
-    await expect.poll(() => panel.eval<string[]>(tabs)).toEqual(['Components', 'Timeline', 'Router', 'Services', 'Store', 'Messaging']);
+    await expect.poll(() => panel.eval<string[]>(tabs)).toEqual(['Components', 'Timeline', 'Memory', 'Router', 'Services', 'Store', 'Messaging']);
     panel.close();
   });
 

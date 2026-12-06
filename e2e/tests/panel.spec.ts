@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 
 // panel.html alone has no page, so no plugin panel and no Plugins tab
-const TABS = ['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging'];
+const TABS = ['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging'];
 
 const component = {
   name: 'user-card',

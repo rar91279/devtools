@@ -1,0 +1,40 @@
+<template>
+  <div class="memory-tab">
+    <div class="pane-toolbar toolbar-wrap memory-toolbar">
+      <button type="button" class="text-btn" disabled.bind="taking" click.trigger="takeSnapshot()">Take snapshot</button>
+      <button if.bind="canCollectGarbage" type="button" class="text-btn" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
+      <button type="button" class="text-btn" aria-label="Clear snapshots" title="Clear snapshots" disabled.bind="!snapshots.length" click.trigger="clear()">
+        <span class="clear-icon" aria-hidden="true">⊘</span>
+        <span class="btn-text">Clear</span>
+      </button>
+    </div>
+
+    <div if.bind="error" class="notice notice-error" role="alert">
+      <p class="notice-title">${error}</p>
+      <p><button type="button" class="text-btn" click.trigger="takeSnapshot()">Retry</button></p>
+    </div>
+    <p if.bind="showEmpty" class="empty memory-empty">${emptyText}</p>
+
+    <div if.bind="snapshots.length" class="memory-results">
+      <table class="memory-table">
+        <caption class="sr-only">Memory counts</caption>
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            <th repeat.for="column of columns" scope="col" class="memory-num ${column.older ? 'memory-older' : ''}">Snapshot ${column.n}</th>
+            <th scope="col" class="memory-num">Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr repeat.for="row of rows">
+            <th scope="row">${row.label}</th>
+            <td repeat.for="cell of row.cells" class="memory-num ${cell.older ? 'memory-older' : ''}">${cell.text}</td>
+            <td class="memory-num memory-change">${row.change}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p if.bind="showV1Line" class="empty small memory-note memory-v1">${v1Text}</p>
+      <p if.bind="showNotIsolated" class="empty small memory-note memory-not-isolated">${notIsolatedText}</p>
+    </div>
+  </div>
+</template>
