@@ -397,17 +397,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Profiler is marked as needing Aurelia 2, offers no Record button and leads to the Timeline', async () => {
+  test('has no Profiler tab and no Plugins tab without plugin panels', async () => {
     await openV1(context);
     const panel = await openPanel(port);
-    await expect.poll(() => panel.eval<string>(`document.getElementById('tab-profiler')?.textContent.trim() ?? ''`)).toBe('Profiler needs Aurelia 2');
-    expect(await panel.eval<string>(`document.getElementById('tab-profiler').title`)).toBe('Profiler: needs Aurelia 2. This page runs Aurelia 1.');
-    await showTab(panel, 'Profiler');
-    await expect.poll(() => visiblePanelText(panel, 'panel-profiler')).toContain('The Profiler needs Aurelia 2');
-    expect(await panel.eval<number>(`document.querySelectorAll('#panel-profiler button[aria-keyshortcuts="Control+E"]').length`)).toBe(0);
-    await panel.eval(`([...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Open Timeline').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('[role=tab][aria-selected=true]')?.id ?? ''`)).toBe('tab-timeline');
-    await expect.poll(() => panel.eval<string>('document.activeElement?.id ?? ""')).toBe('tab-timeline');
+    const tabs = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(tabs)).toEqual(['Components', 'Timeline', 'Router', 'Services', 'Store', 'Messaging']);
     panel.close();
   });
 
@@ -415,9 +409,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     const lastTab = `[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`;
-    expect(await panel.eval<string>(lastTab)).toBe('Plugins');
-    await showTab(panel, 'Plugins');
-    await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('No plugin panels on this page');
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
     await app.evaluate(() => {
       const cart = { items: 1 };
       window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
@@ -428,12 +420,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
         },
       }));
     });
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Plugins');
+    await showTab(panel, 'Plugins');
     await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('V1 Cart');
     expect(await propertyValue(panel, '#panel-plugins', 'Items')).toBe('1');
     await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await app.evaluate(() => window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-unregister', { detail: { id: 'v1-cart' } })));
-    await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('No plugin panels on this page');
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar [role=tab][aria-selected=true]')?.id ?? ''`)).toBe('tab-components');
     panel.close();
   });
 

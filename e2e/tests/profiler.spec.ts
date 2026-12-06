@@ -3,7 +3,7 @@ import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
 // The cost while not recording, frames, caps and the DevTools-closed stop are unit tests: tests/hook-profiler.spec.ts.
-// Aurelia 1 ("The Profiler needs Aurelia 2") runs in real DevTools: tests/aurelia1-devtools.spec.ts.
+// Aurelia 1 has no Profiler tab: tests/aurelia1-devtools.spec.ts.
 
 const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
 

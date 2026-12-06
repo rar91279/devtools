@@ -95,7 +95,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
   }, { methods: BRIDGED, version: options.version ?? 2 });
   await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
   if (options.tab) {
-    // Below 400px the tab bar collapses into a menu, so the tab is selected through the view model
+    // A tab that does not fit sits in the More tabs menu, so the tab is selected through the view model
     await panel.evaluate((tab) => ((window as any).__vm.activeTab = tab), options.tab);
   }
   return { app, panel };

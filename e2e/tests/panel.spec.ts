@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 
-const TABS = ['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging', 'Plugins'];
+// panel.html alone has no page, so no plugin panel and no Plugins tab
+const TABS = ['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging'];
 
 const component = {
   name: 'user-card',
@@ -64,7 +65,7 @@ test.describe('Aurelia panel', () => {
     await page.close();
   });
 
-  test('renders the five tabs and moves the selection with the arrow keys', async ({ context, extensionId }) => {
+  test('renders the tabs and moves the selection with the arrow keys', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await detect(page);
@@ -138,19 +139,31 @@ test.describe('Aurelia panel', () => {
     await page.close();
   });
 
-  test('collapses the tabs into a menu below 400px', async ({ context, extensionId }) => {
-    const page = await context.newPage();
-    await openPanel(page, extensionId, 360);
-    await detect(page);
+  for (const width of [360, 554, 1200]) {
+    test(`at ${width}px every tab is in the bar or in the More tabs menu, none clipped`, async ({ context, extensionId }) => {
+      const page = await context.newPage();
+      await openPanel(page, extensionId, width);
+      await detect(page);
 
-    await expect(page.getByRole('tablist')).toBeHidden();
-    const menuButton = page.locator('button[aria-haspopup="menu"]', { hasText: 'Components' });
-    await expect(menuButton).toBeVisible();
-    await menuButton.click();
-    await page.getByRole('menuitemradio', { name: 'Router' }).click();
-    await expect(page.locator('#panel-router')).toBeVisible();
-    await page.close();
-  });
+      const tablist = page.getByRole('tablist', { name: 'Aurelia panel' });
+      const shown = await tablist.getByRole('tab').allTextContents();
+      const more = page.getByRole('button', { name: 'More tabs' });
+      const hidden = (await more.count()) ? await more.click().then(() => page.getByRole('menuitemradio').allTextContents()) : [];
+      expect([...shown, ...hidden]).toEqual(TABS);
+      if (width === 1200) expect(hidden).toEqual([]);
+      if (width === 360) expect(hidden.length).toBeGreaterThan(0);
+      const clipped = await tablist.evaluate((list) => list.scrollWidth > list.clientWidth);
+      expect(clipped).toBe(false);
+      if (!hidden.length) return page.close();
+
+      await expect(more).toHaveAttribute('title', 'More tabs');
+      const last = hidden.at(-1)!;
+      await page.getByRole('menuitemradio', { name: last }).click();
+      await expect(tablist.getByRole('tab', { name: last })).toHaveAttribute('aria-selected', 'true');
+      await expect(page.locator(`#panel-${last.toLowerCase()}`)).toBeVisible();
+      await page.close();
+    });
+  }
 
   test('labels the panel actions toolbar', async ({ context, extensionId }) => {
     const page = await context.newPage();
@@ -158,9 +171,7 @@ test.describe('Aurelia panel', () => {
     await detect(page);
 
     const toolbar = page.getByRole('toolbar', { name: 'Panel actions' });
-    await expect(toolbar.getByRole('button', { name: 'Pick a component on the page' })).toBeEnabled();
-    await expect(toolbar.getByRole('button', { name: 'Highlight on hover' })).toHaveAttribute('aria-keyshortcuts', 'Alt+H');
-    await expect(toolbar.getByRole('button', { name: 'Settings' })).toBeEnabled();
+    expect(await toolbar.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))).toEqual(['Pick a component on the page', 'Settings']);
     await page.close();
   });
 
@@ -254,7 +265,7 @@ test.describe('Aurelia panel settings', () => {
     await openPanel(page, extensionId);
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('checkbox', { name: 'Highlight on hover' }).uncheck();
-    await expect(page.getByRole('button', { name: 'Highlight on hover' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('status')).toHaveText('Highlight on hover off');
     expect(errors).toEqual([]);
     await page.close();
   });
@@ -298,19 +309,19 @@ test.describe('Aurelia panel shell acceptance', () => {
 
     const tab = (name: string) => page.getByRole('tab', { name });
     await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
-    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(7);
+    await expect(page.locator('tab-bar').first().locator('[role="tab"][tabindex="-1"]')).toHaveCount(6);
     await expect(tab('Components')).toHaveAttribute('tabindex', '0');
 
     await tab('Components').focus();
     await page.keyboard.press('End');
-    await expect(tab('Plugins')).toBeFocused();
-    await expect(tab('Plugins')).toHaveAttribute('aria-selected', 'true');
-    await expect(tab('Plugins')).toHaveAttribute('tabindex', '0');
+    await expect(tab('Messaging')).toBeFocused();
+    await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Messaging')).toHaveAttribute('tabindex', '0');
     await page.keyboard.press('ArrowRight');
     await expect(tab('Components')).toBeFocused();
     await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowLeft');
-    await expect(tab('Plugins')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Messaging')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(tab('Components')).toBeFocused();
     await expect(tab('Components')).toHaveAttribute('aria-selected', 'true');
@@ -597,17 +608,37 @@ test.describe('Aurelia panel settings page', () => {
     await page.close();
   });
 
-  test('? opens Settings at the keyboard shortcuts and Escape closes it', async ({ context, extensionId }) => {
+  test('? opens the Keyboard shortcuts view and Escape closes it', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await detect(page);
     await page.getByRole('button', { name: 'Settings' }).focus();
     await page.keyboard.press('Shift+?');
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await expect(settings.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeFocused();
-    await expect(settings.getByRole('table', { name: 'Inspector' }).getByRole('row', { name: /^Alt\+Shift\+O / })).toContainText('Open in editor');
+    const view = page.getByRole('region', { name: 'Keyboard shortcuts' });
+    await expect(view.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeFocused();
+    await expect(view.getByRole('table', { name: 'Inspector' }).getByRole('row', { name: /^Alt\+Shift\+O / })).toContainText('Open in editor');
+    await expect(view.getByRole('button', { name: 'Back to Components' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(settings).toHaveCount(0);
+    await expect(view).toHaveCount(0);
+    await page.close();
+  });
+
+  test('Settings links to the Keyboard shortcuts view and Back returns to Settings', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await detect(page);
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const settings = page.getByRole('region', { name: 'Settings' });
+    expect(await settings.locator('legend').allTextContents()).toEqual(['General', 'Components tree', 'Editor']);
+    await expect(settings.getByRole('spinbutton', { name: /^Keep the last .*Timeline events$/ })).toBeVisible();
+    expect(await settings.getByRole('table').count()).toBe(0);
+    const outline = await settings.getByRole('heading', { name: 'Settings' }).evaluate((h) => getComputedStyle(h).outlineStyle);
+    expect(outline).toBe('none');
+    await settings.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+    const view = page.getByRole('region', { name: 'Keyboard shortcuts' });
+    await expect(view.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeFocused();
+    await view.getByRole('button', { name: 'Back to Settings' }).click();
+    await expect(settings.getByRole('button', { name: 'Keyboard shortcuts' })).toBeFocused();
     await page.close();
   });
 
@@ -620,8 +651,6 @@ test.describe('Aurelia panel settings page', () => {
 
     await page.getByRole('checkbox', { name: 'Highlight on hover' }).uncheck();
     expect(await page.evaluate(() => localStorage.getItem('au-devtools.hoverHighlight'))).toBe('false');
-    const toolbar = page.getByRole('toolbar', { name: 'Panel actions' });
-    await expect(toolbar.getByRole('button', { name: 'Highlight on hover' })).toHaveAttribute('aria-pressed', 'false');
     await page.close();
   });
 
@@ -680,21 +709,42 @@ test.describe('Panel and sidebar together', () => {
     await sidebar.close();
   });
 
-  test('turning follow selection off in the sidebar unchecks it in the panel settings', async ({ context, extensionId }) => {
+  test('turning follow selection off in the sidebar shows the strip and unchecks it in the panel settings', async ({ context, extensionId }) => {
     const sidebar = await context.newPage();
     await openSidebar(sidebar, extensionId);
-    const toggle = sidebar
-      .getByRole('toolbar', { name: 'Aurelia inspector' })
-      .getByRole('button', { name: 'Follow Elements selection' });
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    const toolbar = sidebar.getByRole('toolbar', { name: 'Aurelia inspector' });
+    expect(await toolbar.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))).toEqual(['Pick a component on the page', 'Settings']);
+    await expect(sidebar.getByText('Not following the Elements selection.')).toHaveCount(0);
+    await toolbar.getByRole('button', { name: 'Settings' }).click();
+    await sidebar.getByRole('checkbox', { name: 'Follow Elements selection' }).uncheck();
+    await sidebar.keyboard.press('Escape');
+    await expect(sidebar.getByText('Not following the Elements selection.')).toBeVisible();
 
     const panel = await context.newPage();
     await openPanel(panel, extensionId);
     await panel.getByRole('button', { name: 'Settings' }).click();
     await expect(panel.getByRole('checkbox', { name: 'Follow Elements selection' })).not.toBeChecked();
     await panel.close();
+
+    await sidebar.getByRole('button', { name: 'Follow again' }).click();
+    await expect(sidebar.getByText('Not following the Elements selection.')).toHaveCount(0);
+    await expect(sidebar.getByRole('status')).toHaveText('Following the Elements selection');
+    await sidebar.close();
+  });
+
+  test('Settings in a 200px pane does not scroll sideways and keeps the gear visible', async ({ context, extensionId }) => {
+    const sidebar = await context.newPage();
+    await openSidebar(sidebar, extensionId, 200);
+    await sidebar.getByRole('button', { name: 'Settings' }).click();
+    const page = sidebar.locator('settings-page');
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
+    const sizes = await sidebar.evaluate(() => {
+      const host = document.querySelector('settings-page')!;
+      return [host.scrollWidth, host.clientWidth, document.documentElement.scrollWidth, document.documentElement.clientWidth];
+    });
+    expect(sizes[0]).toBeLessThanOrEqual(sizes[1]);
+    expect(sizes[2]).toBeLessThanOrEqual(sizes[3]);
+    await expect(sidebar.getByRole('button', { name: 'Settings' })).toBeInViewport();
     await sidebar.close();
   });
 
@@ -779,7 +829,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Alt+BracketLeft');
     await page.keyboard.press('Alt+BracketLeft');
-    await expect(page.getByRole('tab', { name: 'Plugins' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Messaging' })).toHaveAttribute('aria-selected', 'true');
     await page.close();
   });
 });
