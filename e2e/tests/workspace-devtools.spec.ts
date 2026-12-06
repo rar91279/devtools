@@ -79,7 +79,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     ({ context, port } = await launchWithDevTools());
     const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
     await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
-    const record = `[...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Record')`;
+    const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
     await panel.eval(`(${record}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');

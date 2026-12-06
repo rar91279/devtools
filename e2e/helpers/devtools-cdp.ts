@@ -100,6 +100,15 @@ export async function devtoolsPage(port: string): Promise<Cdp> {
   return browser.session(sessionId);
 }
 
+/** Expression that opens a property row's More actions menu and activates the named item */
+export const chooseRowAction = (rowExpression: string, item: string) => `(async () => {
+  ${rowExpression}.querySelector('button[aria-label^="More actions for "]').click();
+  const find = () => [...document.querySelectorAll('[role=menu] [role^=menuitem]')].find((i) => i.textContent.trim() === ${JSON.stringify(item)});
+  for (let i = 0; i < 40 && !find(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+  find().click();
+  return true;
+})()`;
+
 export const SELECTED_PANEL = `(async () => {
   const UI = await import('./ui/legacy/legacy.js');
   return UI.InspectorView.InspectorView.instance().tabbedPane.selectedTabId;

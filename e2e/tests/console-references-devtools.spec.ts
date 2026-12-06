@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { connect, frontend, launchWithDevTools, realKey, SELECTED_PANEL, showPanel, targets } from '../helpers/devtools-cdp';
+import { chooseRowAction, connect, frontend, launchWithDevTools, realKey, SELECTED_PANEL, showPanel, targets } from '../helpers/devtools-cdp';
 
 // Drives the real chrome.devtools path (see store-devtools.spec.ts): the hook is injected by devtools.ts,
 // calls go through inspectedWindow.eval, and the page console is read from the inspected page itself.
@@ -64,8 +64,9 @@ test.describe('Console references in real DevTools', () => {
     expect(await app.evaluate(() => (window as any).$au2)).toBeUndefined();
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .console-ref')?.textContent.trim()`)).toBe('== $au0 in the Console');
 
-    const logValue = () => panel.eval(`(document.querySelector('#panel-components .log-action[aria-label="Log value to console"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components .log-action[aria-label="Log value to console"]')`)).toBe(true);
+    const VALUE_ROW = `[...document.querySelectorAll('#panel-components .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === 'value')`;
+    const logValue = () => panel.eval(chooseRowAction(VALUE_ROW, 'Log to console'));
+    await expect.poll(() => panel.eval<boolean>(`!!${VALUE_ROW}`)).toBe(true);
     await logValue();
     await expect.poll(() => logs.length).toBe(1);
     expect(logs[0].text()).toContain('[Aurelia DevTools]%c <counter>.value');
@@ -176,7 +177,7 @@ test.describe('Console references in real DevTools', () => {
     const row = (scope: string, name: string) =>
       `[...document.querySelectorAll(${js(`${scope} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
     const waitRow = (scope: string, name: string) => expect.poll(() => panel.eval<boolean>(`!!${row(scope, name)}`), { timeout: 10000 }).toBe(true);
-    const logRow = (scope: string, name: string) => panel.eval(`(${row(scope, name)}.querySelector('.log-action').click(), true)`);
+    const logRow = (scope: string, name: string) => panel.eval(chooseRowAction(row(scope, name), 'Log to console'));
     const live = () => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`);
     const lastArg = () => logs.at(-1)!.args().at(-1)!;
     const select = async (name: string) => {
@@ -188,12 +189,11 @@ test.describe('Console references in real DevTools', () => {
 
     await select('counter');
     await waitRow(C, 'value');
-    expect(await panel.eval(`(() => { const b = ${row(C, 'value')}.querySelector('.log-action'); return [b.getAttribute('aria-label'), b.getAttribute('aria-keyshortcuts'), b.getAttribute('tabindex')]; })()`))
-      .toEqual(['Log value to console', 'Alt+L', '-1']);
+    expect(await panel.eval(`(() => { const b = ${row(C, 'value')}.querySelector('button[aria-label^="More actions for "]'); return [b.getAttribute('aria-label'), b.getAttribute('aria-haspopup'), b.getAttribute('tabindex')]; })()`))
+      .toEqual(['More actions for value', 'menu', '-1']);
     await logRow(C, 'value');
     await expect.poll(() => logs.length).toBe(1);
     await expect.poll(live).toBe('Logged value to console');
-    expect(await panel.eval<boolean>(`${row(C, 'value')}.querySelector('.log-action').classList.contains('confirmed')`)).toBe(true);
 
     await panel.eval(`(${row(C, 'value')}.focus(), true)`);
     await realKey(panel, 'KeyL', 'l', 3);

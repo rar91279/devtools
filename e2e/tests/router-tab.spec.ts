@@ -375,6 +375,14 @@ test.describe('Router tab', () => {
     await expect(navigate).toHaveValue(/about$/);
     await expect(app).toHaveURL(/\/users\/1$/);
     expect(await panel.evaluate(() => (window as any).__opened)).toBe(0);
+
+    await route(panel, 'users/:id').click();
+    await route(panel, 'users/:id').press('Shift+Enter');
+    await expect(navigate).toHaveValue(/about$/);
+    await routerTab(panel).getByRole('button', { name: 'Use in Navigate' }).click();
+    await expect(navigate).toHaveValue('/users/1');
+    await expect(navigate).toBeFocused();
+    await expect(app).toHaveURL(/\/users\/1$/);
     await app.close();
     await panel.close();
   });

@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { connect, frontend, launchWithDevTools, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { chooseRowAction, connect, frontend, launchWithDevTools, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -156,13 +156,17 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.locator('counter button.increment').first().click();
     await expect.poll(() => propertyValue(panel, I, 'value'), { timeout: 1500 }).toBe('1');
 
-    await panel.eval(`(${propertyRow(I, 'value')}.querySelector('.property-value').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), true)`);
+    await panel.eval(`(${propertyRow(I, 'value')}.querySelector('.property-value').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${I} .property-editor')`)).toBe(true);
     await panel.eval(`(() => { const input = document.querySelector('${I} .property-editor'); input.value = '7'; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
     await expect(app.locator('counter .counter-value').first()).toHaveText('7');
     await expect.poll(() => propertyValue(panel, I, 'value'), { timeout: 1500 }).toBe('7');
 
-    expect(await panel.eval<string | null>(`${propertyRow(I, 'value')}.querySelector('.watch-toggle').getAttribute('aria-disabled')`)).not.toBe('true');
+    const more = `${propertyRow(I, 'value')}.querySelector('button[aria-label="More actions for value"]')`;
+    await panel.eval(`(${more}.click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} [role=menu] [role^=menuitem]')].map((i) => i.textContent.trim())`))
+      .toEqual(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
+    await panel.eval(`(${more}.click(), true)`);
     await expand(panel, I, 'Dependencies');
     await expect.poll(() => sectionText(panel, I, 'Dependencies')).toContain('EventAggregator');
     await expand(panel, I, 'Reactivity');
@@ -222,7 +226,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await selectRow(panel, 'counter');
     await app.locator('counter button.increment').first().click();
     await expect.poll(() => propertyValue(panel, PANEL_INSPECTOR, 'value'), { timeout: 1500 }).toBe('1');
-    await panel.eval(`(${propertyRow(PANEL_INSPECTOR, 'value')}.querySelector('.log-action').click(), true)`);
+    await panel.eval(chooseRowAction(propertyRow(PANEL_INSPECTOR, 'value'), 'Log to console'));
     await expect.poll(() => logs.length).toBe(1);
     expect(logs[0].text()).toContain('[Aurelia DevTools]%c <counter>.value');
     expect(await logs[0].args().at(-1)!.jsonValue()).toBe(1);
@@ -383,6 +387,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Matches users/:id · id = 2');
     await expect(app).toHaveURL(/\/users\/1$/);
     expect(await app.evaluate(() => history.length)).toBe(historyLength);
+
+    await panel.eval(`(${route('about')}.click(), true)`);
+    const useInNavigate = `[...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Use in Navigate')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${useInNavigate}`)).toBe(true);
+    await panel.eval(`(${useInNavigate}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-router .navigate-input').value`)).toBe('/about');
+    await expect(app).toHaveURL(/\/users\/1$/);
     panel.close();
   });
 

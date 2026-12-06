@@ -157,47 +157,74 @@ async function openSidebar(context: BrowserContext, extensionId: string, width: 
 
 const propertyRow = (page: Page, name: string) => page.locator('inspector-view .property-row', { has: page.locator('.property-name', { hasText: new RegExp(`^${name}$`) }) }).first();
 const opacity = (locator: ReturnType<Page['locator']>) => locator.evaluate((el) => getComputedStyle(el).opacity);
+const moreActions = (page: Page, name: string) => propertyRow(page, name).getByRole('button', { name: `More actions for ${name}` });
+const menuItem = (page: Page, name: string) => page.getByRole('menu').getByRole(/^Log changes|^Pause/.test(name) ? 'menuitemcheckbox' : 'menuitem', { name });
+const choose = async (page: Page, row: string, item: string) => {
+  await moreActions(page, row).click();
+  await menuItem(page, item).click();
+};
+const badge = (page: Page, name: string) => propertyRow(page, name).locator('.watch-badge');
 
-test.describe('Watch toggles in the inspector (panel bridge)', () => {
-  test('the value row toggles Watch in the panel; inactive toggles show on hover and focus only', async ({ context, extensionId }) => {
-    const { app, panel, ids } = await openPanel(context, extensionId);
+test.describe('Row actions in the inspector (panel bridge)', () => {
+  test('a single click on label edits it, and a row shows only Copy and More actions, on hover and focus', async ({ context, extensionId }) => {
+    const { panel, ids } = await openPanel(context, extensionId);
     await panel.locator(`#tree-${ids.counter[0]}`).click();
-    const value = propertyRow(panel, 'value');
-    const watch = value.getByRole('button', { name: 'Watch value' });
-    await expect(watch).toHaveAttribute('aria-pressed', 'false');
-    await expect(watch).toHaveAttribute('title', 'Log changes of value to the page console (W)');
-    await expect(value.getByRole('button', { name: 'Break when value changes' })).toHaveCount(1);
+    const label = propertyRow(panel, 'label');
+    await expect(label.locator('.property-value')).toHaveAttribute('title', 'Click to edit');
+    await label.locator('.property-value').click();
+    await expect(label.locator('.property-editor')).toHaveValue('Main Counter');
+    await panel.keyboard.press('Escape');
+    await expect(label.locator('.property-editor')).toHaveCount(0);
 
+    const value = propertyRow(panel, 'value');
+    await expect(value.locator('button.row-action')).toHaveCount(2);
+    const more = moreActions(panel, 'value');
+    await expect(more).toHaveAttribute('aria-haspopup', 'menu');
     await panel.mouse.move(1, 1);
-    expect(await opacity(watch)).toBe('0');
+    expect(await opacity(more)).toBe('0');
     await value.hover();
-    expect(await opacity(watch)).toBe('1');
+    expect(await opacity(more)).toBe('1');
     await panel.mouse.move(1, 1);
     await value.focus();
     await panel.keyboard.press('ArrowDown');
     await panel.keyboard.press('ArrowUp');
-    expect(await opacity(watch)).toBe('1');
+    expect(await opacity(more)).toBe('1');
 
-    await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await more.click();
+    await expect(panel.getByRole('menu').locator('[role^=menuitem]')).toHaveText(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
+    await panel.keyboard.press('Escape');
+    await expect(panel.getByRole('menu')).toHaveCount(0);
+  });
+
+  test('Log changes to console from the menu shows the badge, the header count and logs on +', async ({ context, extensionId }) => {
+    const { app, panel, ids } = await openPanel(context, extensionId);
+    const lines: string[] = [];
+    app.on('console', (message) => {
+      if (message.text().includes('counter.value:')) lines.push(message.text());
+    });
+    await panel.locator(`#tree-${ids.counter[0]}`).click();
+    await choose(panel, 'value', 'Log changes to console');
+    await expect(badge(panel, 'value')).toHaveText('logs changes');
     await panel.mouse.move(1, 1);
-    await value.blur();
-    expect(await opacity(watch)).toBe('1');
     await expect(panel.locator('.section-header', { hasText: 'Bindables' }).locator('.watched-count')).toHaveAttribute('title', '1 watched');
     await expect(panel.locator('[role=status][aria-live=polite]')).toHaveText('Watching counter.value. Changes are logged in the page console.');
-    expect(await app.evaluate((id) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(id).$au['au:resource:custom-element'].viewModel.$observers.value.subs.count, ids.counter[0])).toBeGreaterThan(1);
+    await moreActions(panel, 'value').click();
+    await expect(menuItem(panel, 'Log changes to console')).toHaveAttribute('aria-checked', 'true');
+    await panel.keyboard.press('Escape');
 
-    const note = propertyRow(panel, 'note').getByRole('button', { name: 'Watch note' });
-    await expect(note).toHaveAttribute('aria-disabled', 'true');
-    await expect(note).toHaveAttribute('title', /^note is not observed yet/);
+    await clickInPage(app, 'counter .increment');
+    await expect.poll(() => lines.length).toBe(1);
+
+    await moreActions(panel, 'note').click();
+    await expect(menuItem(panel, 'Log changes to console')).toHaveCount(0);
+    await expect(menuItem(panel, 'Log to console')).toHaveCount(1);
   });
 
   test('watch state survives reselection, the header reads "1 watched" and the count disappears when off', async ({ context, extensionId }) => {
     const { panel, ids } = await openPanel(context, extensionId);
     await panel.locator(`#tree-${ids.counter[0]}`).click();
-    const watch = propertyRow(panel, 'value').getByRole('button', { name: 'Watch value' });
-    await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await choose(panel, 'value', 'Log changes to console');
+    await expect(badge(panel, 'value')).toHaveText('logs changes');
     const count = panel.locator('.section-header', { hasText: 'Bindables' }).locator('.watched-count');
     await expect(count.locator('.watched-long')).toHaveText('1 watched');
 
@@ -205,15 +232,15 @@ test.describe('Watch toggles in the inspector (panel bridge)', () => {
     await expect(panel.locator('inspector-view .component-name')).toHaveText('toggled-panel');
     await panel.locator(`#tree-${ids.counter[0]}`).click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('counter');
-    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await expect(badge(panel, 'value')).toHaveText('logs changes');
     await expect(count).toHaveCount(1);
 
-    await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    await choose(panel, 'value', 'Log changes to console');
+    await expect(badge(panel, 'value')).toHaveCount(0);
     await expect(panel.locator('.watched-count')).toHaveCount(0);
   });
 
-  test('clicking or keying an unavailable toggle makes no hook call', async ({ context, extensionId }) => {
+  test('keying W and B on an unobserved row makes no hook call', async ({ context, extensionId }) => {
     const { app, panel, ids } = await openPanel(context, extensionId);
     await app.evaluate(() => {
       const w = window as any;
@@ -224,41 +251,33 @@ test.describe('Watch toggles in the inspector (panel bridge)', () => {
     });
     await panel.locator(`#tree-${ids.counter[0]}`).click();
     const row = propertyRow(panel, 'note');
-    const watch = row.getByRole('button', { name: 'Watch note' });
-    await expect(watch).toHaveAttribute('aria-disabled', 'true');
-    await watch.click({ force: true });
     await row.focus();
     await panel.keyboard.press('w');
     await panel.keyboard.press('b');
     await panel.waitForTimeout(300);
-    await expect(watch).toHaveAttribute('aria-pressed', 'false');
-    await expect(row.getByRole('button', { name: 'Break when note changes' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(badge(panel, 'note')).toHaveCount(0);
     expect(await app.evaluate(() => (window as any).__watchCalls)).toBe(0);
   });
 
-  test('detaching a watched component shows unavailable toggles and announces the stop', async ({ context, extensionId }) => {
+  test('detaching a watched component drops the badge and announces the stop', async ({ context, extensionId }) => {
     const { app, panel, ids } = await openPanel(context, extensionId);
     await panel.locator(`#tree-${ids['toggled-panel'][0]}`).click();
-    const watch = propertyRow(panel, 'title').getByRole('button', { name: 'Watch title' });
-    await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await choose(panel, 'title', 'Log changes to console');
+    await expect(badge(panel, 'title')).toHaveText('logs changes');
 
     await clickInPage(app, '.toggle-panel-btn');
     await expect(panel.getByText('Component was detached', { exact: true })).toBeVisible();
-    await expect(watch).toHaveAttribute('aria-pressed', 'false');
-    await expect(watch).toHaveAttribute('aria-disabled', 'true');
-    await expect(watch).toHaveAttribute('title', 'Component was detached');
+    await expect(badge(panel, 'title')).toHaveCount(0);
     await expect(panel.locator('.watched-count')).toHaveCount(0);
     await expect(panel.locator('[role=status][aria-live=polite]')).toHaveText('Stopped 1 watches on toggled-panel: component was detached.');
   });
 
-  test('the Elements sidebar renders the same toggles and fits a 230px pane', async ({ context, extensionId }) => {
+  test('the Elements sidebar renders the same menu and badge and fits a 230px pane', async ({ context, extensionId }) => {
     const { sidebar } = await openSidebar(context, extensionId, 230);
-    const value = propertyRow(sidebar, 'value');
-    const watch = value.getByRole('button', { name: 'Watch value' });
-    await expect(value.getByRole('button', { name: 'Break when value changes' })).toHaveCount(1);
-    await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await choose(sidebar, 'value', 'Pause when it changes');
+    await expect(badge(sidebar, 'value')).toHaveText('pauses on change');
+    await choose(sidebar, 'value', 'Log changes to console');
+    await expect(badge(sidebar, 'value')).toHaveText('logs changes, pauses on change');
 
     const count = sidebar.locator('.section-header', { hasText: 'Bindables' }).locator('.watched-count');
     await expect(count).toHaveAttribute('title', '1 watched');

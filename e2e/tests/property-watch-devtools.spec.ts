@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { connect, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path on the production fixture build: the page console and the debugger pause are read
-// from the inspected page target over CDP, the toggles are driven in the real Aurelia panel.
+// from the inspected page target over CDP, the row menu and keys are driven in the real Aurelia panel.
 
 const PROD_URL = 'http://localhost:4174/';
 const PREFIX_STYLE = 'color:#c8017f;font-weight:600';
@@ -13,7 +13,9 @@ const js = JSON.stringify;
 const ROW_ID = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
 const row = (name: string) =>
   `[...document.querySelectorAll(${js(`${C} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
-const toggle = (name: string, label: string) => `${row(name)}?.querySelector(${js(`button[aria-label="${label}"]`)})`;
+const moreButton = (name: string) => `${row(name)}?.querySelector(${js(`button[aria-label="More actions for ${name}"]`)})`;
+const menuItem = (label: string) => `[...document.querySelectorAll(${js(`${C} [role=menu] [role^=menuitem]`)})].find((i) => i.textContent.trim() === ${js(label)})`;
+const BADGE: Record<string, string> = { 'Log changes to console': 'logs changes', 'Pause when it changes': 'pauses on change' };
 
 async function pageTarget(port: string): Promise<Cdp> {
   let target: { webSocketDebuggerUrl: string } | undefined;
@@ -42,10 +44,16 @@ async function openCounter(context: BrowserContext, port: string) {
   await expect.poll(() => panel.eval<string>(ROW_ID('counter')), { timeout: 10000 }).toBeTruthy();
   const counterId = await panel.eval<string>(ROW_ID('counter'));
   await panel.eval(`(document.getElementById('tree-${counterId}').querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<boolean>(`!!${toggle('value', 'Watch value')}`), { timeout: 10000 }).toBe(true);
-  const pressed = (label: string) => panel.eval<string>(`${toggle('value', label)}.getAttribute('aria-pressed')`);
+  await expect.poll(() => panel.eval<boolean>(`!!${moreButton('value')}`), { timeout: 10000 }).toBe(true);
+  const badge = () => panel.eval<string>(`${row('value')}.querySelector('.watch-badge')?.textContent.trim() ?? ''`);
+  const pressed = async (label: string) => String((await badge()).includes(BADGE[label]));
+  const choose = async (label: string) => {
+    await panel.eval(`(${moreButton('value')}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${menuItem(label)}`)).toBe(true);
+    await panel.eval(`(${menuItem(label)}.click(), true)`);
+  };
   const shown = () => panel.eval<string>(`${row('value')}.querySelector('.property-value')?.textContent.trim()`);
-  return { app, page, lines, panel, pressed, shown };
+  return { app, page, lines, panel, pressed, shown, choose };
 }
 
 test.describe('Watch and Break in real DevTools (production build)', () => {
@@ -65,7 +73,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
 
     await panel.eval(`(${row('value')}.focus(), true)`);
     await realKey(panel, 'KeyW', 'w', 0);
-    await expect.poll(() => pressed('Watch value')).toBe('true');
+    await expect.poll(() => pressed('Log changes to console')).toBe('true');
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
     devtools.close();
@@ -76,7 +84,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
 
     await panel.eval(`(${row('value')}.focus(), true)`);
     await realKey(panel, 'KeyW', 'w', 0);
-    await expect.poll(() => pressed('Watch value')).toBe('false');
+    await expect.poll(() => pressed('Log changes to console')).toBe('false');
     await app.locator('counter').first().locator('.increment').click();
     await app.waitForTimeout(500);
     expect(lines).toHaveLength(1);
@@ -88,25 +96,25 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await realKey(panel, 'KeyB', 'b', 2);
     await realKey(panel, 'KeyW', 'w', 1);
     await new Promise((resolve) => setTimeout(resolve, 500));
-    expect(await pressed('Break when value changes')).toBe('false');
-    expect(await pressed('Watch value')).toBe('false');
+    expect(await pressed('Pause when it changes')).toBe('false');
+    expect(await pressed('Log changes to console')).toBe('false');
 
     await panel.eval(`(${row('value')}.focus(), true)`);
     await realKey(panel, 'KeyB', 'b', 0);
-    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+    await expect.poll(() => pressed('Pause when it changes')).toBe('true');
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
     devtools.close();
   });
 
   test('with Watch and Break both on, one line is logged before the pause', async () => {
-    const { page, lines, panel, pressed } = await openCounter(context, port);
+    const { page, lines, pressed, choose } = await openCounter(context, port);
     await page.send('Debugger.enable');
     const paused = new Promise((resolve) => page.on('Debugger.paused', resolve));
-    await panel.eval(`(${toggle('value', 'Watch value')}.click(), true)`);
-    await expect.poll(() => pressed('Watch value')).toBe('true');
-    await panel.eval(`(${toggle('value', 'Break when value changes')}.click(), true)`);
-    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+    await choose('Log changes to console');
+    await expect.poll(() => pressed('Log changes to console')).toBe('true');
+    await choose('Pause when it changes');
+    await expect.poll(() => pressed('Pause when it changes')).toBe('true');
 
     // not awaited: the evaluation only answers once the page resumes
     void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
@@ -116,12 +124,12 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
   });
 
   test('Break pauses the page on the write, and the panel catches up after resume', async () => {
-    const { page, lines, panel, pressed, shown } = await openCounter(context, port);
+    const { page, lines, panel, pressed, shown, choose } = await openCounter(context, port);
     await page.send('Debugger.enable');
     const paused = new Promise((resolve) => page.on('Debugger.paused', resolve));
 
-    await panel.eval(`(${toggle('value', 'Break when value changes')}.click(), true)`);
-    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+    await choose('Pause when it changes');
+    await expect.poll(() => pressed('Pause when it changes')).toBe('true');
 
     // not awaited: the evaluation only answers once the page resumes
     void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
@@ -140,7 +148,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
   });
 
   test('an inspector edit with Break on logs the change and never pauses', async () => {
-    const { page, lines, panel, pressed, shown } = await openCounter(context, port);
+    const { page, lines, panel, pressed, shown, choose } = await openCounter(context, port);
     await page.send('Debugger.enable');
     let pauses = 0;
     page.on('Debugger.paused', () => {
@@ -148,8 +156,8 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
       void page.send('Debugger.resume');
     });
 
-    await panel.eval(`(${toggle('value', 'Break when value changes')}.click(), true)`);
-    await expect.poll(() => pressed('Break when value changes')).toBe('true');
+    await choose('Pause when it changes');
+    await expect.poll(() => pressed('Pause when it changes')).toBe('true');
 
     await panel.eval(`(() => {
       const r = ${row('value')};

@@ -185,6 +185,27 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
+  test('the Editor button of a Timeline stack frame opens broken-widget.ts', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('counter').first()).toBeVisible());
+    const app = context.pages()[0];
+    await useCustomEditor(panel);
+    await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+    const record = `document.querySelector('#panel-timeline button[aria-label="Start recording"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
+    await panel.eval(`(${record}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await app.locator('.break-widget input').click();
+    const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => o.textContent.includes('AUR0000: fixture failure'))`;
+    await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${row}.click(), true)`);
+    const editor = `[...document.querySelectorAll('#panel-timeline ol.stack-trace li')].find((li) => li.querySelector('.stack-fn').textContent.includes('binding'))?.querySelector('button.stack-editor')`;
+    await expect.poll(() => panel.eval<string>(`${editor}?.textContent.trim()`)).toBe('Editor');
+    expect(await panel.eval<string>(`${editor}.getAttribute('aria-label')`)).toMatch(/^Open \S+ line \d+ in editor$/);
+    await panel.eval(`(${editor}.click(), true)`);
+    await expectOpened('src/components/broken-widget.ts');
+    panel.close();
+  });
+
   test('the Router detail opens the user-detail route component', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/users/1', (app) => expect(app.locator('p.user-detail')).toHaveText('User 1'));
     await useCustomEditor(panel);
