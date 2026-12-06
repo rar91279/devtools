@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { lifecycleHookSource } from '@/hook/lifecycle';
+import { createPatches } from '@/hook/vm-hooks';
 
 const v2 = (viewModel: object) => ({ definition: { key: 'au:ce:x' }, viewModel });
 
@@ -32,6 +33,23 @@ describe('lifecycleHookSource', () => {
     for (const name of ['constructor', 'toString', 'secret', 'bind']) {
       expect(typeof lifecycleHookSource(v2(new Widget()), name)).toBe('object');
     }
+  });
+
+  it('returns the original through a profiler wrapper', () => {
+    class Base { binding() {} }
+    class Child extends Base {}
+    const original = Base.prototype.binding;
+    const patches = createPatches();
+    patches.wrapHooks(new Child(), (orig, self, args) => orig.apply(self, args));
+    expect(Base.prototype.binding).not.toBe(original);
+    expect(lifecycleHookSource(v2(new Child()), 'binding')).toBe(original);
+    patches.restore();
+  });
+
+  it('accepts the router hook names on Aurelia 2', () => {
+    class UserDetail { loading() {} canLoad() {} }
+    expect(lifecycleHookSource(v2(new UserDetail()), 'loading')).toBe(UserDetail.prototype.loading);
+    expect(lifecycleHookSource(v2(new UserDetail()), 'canLoad')).toBe(UserDetail.prototype.canLoad);
   });
 
   it('reports a missing component', () => {

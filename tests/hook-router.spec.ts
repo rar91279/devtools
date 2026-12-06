@@ -1,6 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { componentRoute, findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, testRoute, type SnapshotDeps } from '@/hook/router';
 import { getAppRecords } from '@/hook/apps';
+import { createPatches } from '@/hook/vm-hooks';
 import type { RouteNodeInfo, RouterSnapshot } from '@/shared/types';
 
 function iface(friendlyName: string) {
@@ -426,6 +427,15 @@ describe('getRouteSource', () => {
   it('returns the component hook at an index', () => {
     const f = routerFixture();
     expect(source(f, '//users/:id', 0)).toBe(f.UserDetail.prototype.canLoad);
+  });
+
+  it('returns the original component hook while the profiler wraps it', () => {
+    const f = routerFixture();
+    const original = f.UserDetail.prototype.canLoad;
+    const patches = createPatches();
+    patches.wrapHooks(new f.UserDetail(), (orig, self, args) => orig.apply(self, args));
+    expect(source(f, '//users/:id', 0)).toBe(original);
+    patches.restore();
   });
 
   it('returns the lifecycle instance method at a lifecycle index', () => {

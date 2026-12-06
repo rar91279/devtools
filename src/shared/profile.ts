@@ -1,4 +1,4 @@
-import type { ProfileFrame, ProfileSpan } from './types';
+import type { Activity, ProfileFrame, ProfileSnapshot, ProfileSnapshotV3, ProfileSpan, WaterfallSpan } from './types';
 
 export interface RankedComponent {
   componentId: string;
@@ -151,3 +151,31 @@ export function frameSummary(frame: ProfileFrame): string {
   const components = new Set([...frame.spans.map((s) => s.componentId), ...frame.updates.map((u) => u.componentId)]);
   return `Frame ${frame.index + 1}: ${formatMs(frame.end - frame.start)} ms, ${plural(components.size, 'component')}`;
 }
+
+const isActivation = (span: WaterfallSpan): boolean => span.kind === 'activate' || span.kind === 'deactivate';
+
+function activityFrame(activity: Activity): ProfileFrame {
+  const byId = new Map(activity.spans.map((span) => [span.id, span]));
+  const parentComponent = (span: WaterfallSpan): string | null => {
+    for (let p = byId.get(span.parent!); p; p = byId.get(p.parent!)) if (isActivation(p)) return p.componentId ?? null;
+    return null;
+  };
+  const spans: ProfileSpan[] = activity.spans.filter(isActivation).map((span) => {
+    const frameSpan: ProfileSpan = { componentId: span.componentId ?? '', name: span.name ?? '', hook: span.kind as ProfileSpan['hook'], start: span.start, end: span.end, parentId: parentComponent(span) };
+    if (span.waiting) frameSpan.awaited = span.waiting;
+    return frameSpan;
+  });
+  const updates = activity.spans
+    .filter((span) => span.kind === 'update')
+    .map((span) => ({ componentId: span.componentId ?? '', name: span.name ?? '', count: span.count ?? 0, time: span.end - span.start, start: span.start }));
+  return { index: activity.index, start: activity.start, end: activity.end, spans, updates };
+}
+
+/** Until the waterfall view: one frame per activity, hook spans folded into their activation, other kinds left out. */
+export const toFrameProfile = (snapshot: ProfileSnapshotV3): ProfileSnapshot => ({
+  version: 2,
+  startedAt: snapshot.startedAt,
+  stoppedAt: snapshot.stoppedAt,
+  truncated: !!snapshot.truncated,
+  frames: snapshot.activities.map(activityFrame),
+});

@@ -428,7 +428,7 @@ export class ProfilerTab {
     if (!this.recording || !this.visible) return;
     const status = await this.debugHost.getProfilingStatus();
     if (!this.recording || isHookCallError(status)) return;
-    if (status.recording) this.liveText = this.recordingText(status.frames);
+    if (status.recording) this.liveText = this.recordingText(status.activities);
     else await this.stop();
   }
 

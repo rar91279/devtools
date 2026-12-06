@@ -25,8 +25,8 @@ export interface TimelineDeps {
   pageLoad?: () => PageLoad | undefined;
   /** Throws and rejections of activate/deactivate; when set, the lifecycle wrapper is installed even while nothing records. */
   onError?: (error: unknown, controller: Controller) => void;
-  /** While on, the lifecycle wrapper reports custom element spans to it. */
-  profiler?: Pick<Profiler, 'on' | 'begin' | 'span' | 'now'>;
+  /** While on, the lifecycle wrapper reports custom element spans, the event tap triggers and the publish tap navigations to it. */
+  profiler?: Pick<Profiler, 'on' | 'enter' | 'leave' | 'fail' | 'event' | 'navigation'>;
   /** While on, activations that return a promise are tracked until they settle. */
   pending?: Pick<PendingActivations, 'on' | 'start' | 'end'>;
 }
@@ -258,6 +258,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     if (isString && channel.startsWith(ROUTER_PREFIX)) {
       const kind = channel.slice(ROUTER_PREFIX.length);
       const msg: any = message ?? {};
+      if (profiler?.on) profiler.navigation(kind, msg.id, routerLabel(instructionsText(msg.instructions), false), msg.error);
       if (track.on) spanNavigation(kind, msg);
       if (!rec.nav) return;
       pageLoadPushed = true;
@@ -297,7 +298,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const proto = deps.protoOf(b, 'ListenerBinding') ?? (isEventBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
         if (!proto) continue;
         wrapOnce(proto, 'handleEvent', (orig) => function (this: any, event: any) {
-          if (!gate.events) return orig.apply(this, arguments as any);
+          if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
+          if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
           // Pushed before the handler runs, so rows it causes (a publish) come after it
           const row = rec.events ? recordEvent(this, event) : undefined;
           const tracking = track.on;
@@ -320,7 +322,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const proto = ea && (deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'publish'));
     if (!proto) return false;
     wrapOnce(proto, 'publish', (orig) => function (this: any, channel: any, message: unknown) {
-      if (!gate.busOrNav) return orig.apply(this, arguments as any);
+      if (!gate.busOrNav && !profiler?.on) return orig.apply(this, arguments as any);
       try {
         publishTap?.(this, channel, message);
       } catch {}
@@ -349,25 +351,23 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const waiting = title === 'activate' && !!pending?.on;
       const t = recording ? deps.now() : 0;
       const start = tracking ? track.now() : 0;
-      const p0 = profiling ? profiler!.begin() : 0;
+      const span = profiling ? profiler!.enter(title, title, this) : null;
       let result: any;
       try {
         result = orig.apply(this, arguments as any);
       } catch (error) {
         deps.onError?.(error, this);
-        if (profiling) profiler!.span(this, title, p0);
+        profiler?.fail(span, error);
         throw error;
       }
-      let returned: number | undefined;
+      profiler?.leave(span, result);
       const end = () => {
         if (waiting) pending!.end(this);
-        if (profiling) profiler!.span(this, title, p0, returned);
         if (recording) push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
         if (tracking) spanLifecycle(this, title, start);
       };
       // The handlers go on the original promise, which is returned unchanged, so its caller still sees the rejection
       if (result && typeof result.then === 'function') {
-        if (profiling) returned = profiler!.now();
         if (waiting) pending!.start(this);
         result.then(end, (error: unknown) => {
           deps.onError?.(error, this);
@@ -434,8 +434,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const ensurePatches = (flags: Gate, version: 1 | 2 | null) => {
     if (version === 2) {
       // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
-      if (flags.events) patchEvents();
-      if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
+      if (flags.events || profiler?.on) patchEvents();
+      if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
       if ((flags.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = patchHistory();
@@ -531,7 +531,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     onController(controller) {
       try {
         if ((gate.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycleOf(controller);
-        if (gate.busOrNav && !patched.bus) patched.bus = patchBusOf({ container: controller.container, version: 2 });
+        if ((gate.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBusOf({ container: controller.container, version: 2 });
       } catch {}
     },
     tapPublish(listener) {

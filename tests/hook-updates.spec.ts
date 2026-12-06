@@ -3,7 +3,7 @@ import { createUpdateHighlighter } from '@/hook/updates';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
 import { createProfiler } from '@/hook/profiler';
-import type { ProfileSnapshot } from '@/shared/types';
+import type { ProfileSnapshotV3 } from '@/shared/types';
 
 // Fresh mangled-shaped classes per test: patches stay on prototypes for good
 function classes() {
@@ -436,7 +436,6 @@ describe('update timing for the profiler', () => {
     const s = setup();
     const profiler = createProfiler({
       now: s.c.now,
-      raf: () => 0,
       setTimeout: () => 0,
       isV1: () => false,
       getInstanceId: s.getInstanceId,
@@ -452,9 +451,9 @@ describe('update timing for the profiler', () => {
     s.counterBinding.updateTarget(1);
     s.viewBinding.updateTarget(2);
     s.counterBinding.updateTarget(3);
-    const updates = (s.profiler.stop() as ProfileSnapshot).frames[0].updates;
-    expect(updates.map((u) => [u.name, u.count])).toEqual([['counter', 2], ['app', 1]]);
-    expect(updates.every((u) => u.time >= 0)).toBe(true);
+    const updates = (s.profiler.stop() as ProfileSnapshotV3).activities[0].spans;
+    expect(updates.map((u) => [u.kind, u.name, u.count])).toEqual([['update', 'counter', 2], ['update', 'app', 1]]);
+    expect(updates.every((u) => u.end >= u.start)).toBe(true);
     expect(s.counterBinding.writes).toEqual([1, 3]);
   });
 

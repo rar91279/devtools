@@ -1123,8 +1123,9 @@ describe('SidebarDebugHost', () => {
     });
 
     it.each(['startProfiling', 'stopProfiling', 'getProfilingStatus'])('%s calls the hook and reports a missing hook', async (method) => {
-      ChromeTest.setEvalToReturn([{ result: { recording: true, frames: 0, spans: 0, truncated: false } }]);
-      expect(await host[method]()).toEqual({ recording: true, frames: 0, spans: 0, truncated: false });
+      const status = { recording: true, activities: 0, spans: 0, truncated: false };
+      ChromeTest.setEvalToReturn([{ result: method === 'stopProfiling' ? { version: 3, timeOrigin: 1, startedAt: 0, stoppedAt: 5, truncated: false, activities: [], otherRequests: [] } : status }]);
+      expect(await host[method]()).toEqual(method === 'stopProfiling' ? { version: 2, startedAt: 0, stoppedAt: 5, truncated: false, frames: [] } : status);
       expect(lastCode()).toContain(`hook.${method}()`);
       ChromeTest.setEvalToReturn([{ result: null }]);
       expect(await host[method]()).toEqual({ error: 'DevTools hook not available' });

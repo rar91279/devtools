@@ -135,8 +135,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
   const profiler = createProfiler({
     now: () => performance.now(),
-    raf: (fn) => window.requestAnimationFrame(fn),
+    timeOrigin: performance.timeOrigin,
     setTimeout: timers.setTimeout,
+    roots: v2Roots,
     isV1: isV1Page,
     getInstanceId,
     componentOf: (binding) => updates.ownerComponent(binding),

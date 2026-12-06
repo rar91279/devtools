@@ -21,13 +21,13 @@ const PROFILE = snapshot([
   frame(2, 30, 4, [span('aui-3', 'counter', 30, 31)]),
 ]);
 
-const status = (extra: Partial<ProfilingStatus> = {}): ProfilingStatus => ({ recording: true, frames: 0, spans: 0, truncated: false, ...extra });
+const status = (extra: Partial<ProfilingStatus> = {}): ProfilingStatus => ({ recording: true, activities: 0, spans: 0, truncated: false, ...extra });
 
 function makeHost(profile: ProfileSnapshot | { error: string } = PROFILE) {
   return {
     startProfiling: mock(async (): Promise<ProfilingStatus | { error: string }> => status()),
     stopProfiling: mock(async () => profile),
-    getProfilingStatus: mock(async () => status({ frames: 12 })),
+    getProfilingStatus: mock(async () => status({ activities: 12 })),
     openInSources: mock(async (): Promise<boolean | { error: string }> => true),
     openInEditor: mock(async () => ({ ok: true, message: 'Opened src/user-card.ts:1 in JetBrains IDEs' })),
     getComponentTreeV2: mock(async () => ({
@@ -140,7 +140,7 @@ describe('profiler-tab states', () => {
   it('fetches the profile when the status reports an automatic stop and says why', async () => {
     jest.useFakeTimers();
     const host = makeHost(snapshot(Array.from({ length: 500 }, (_, i) => frame(i, i * 20, 1, [span('aui-3', 'counter', i * 20, i * 20 + 1)])), true));
-    host.getProfilingStatus.mockImplementation(async () => status({ recording: false, frames: 500, truncated: true }));
+    host.getProfilingStatus.mockImplementation(async () => status({ recording: false, activities: 500, truncated: 'activities' }));
     const f = await render({ host });
     recordBtn(f.appHost).click();
     await settle();

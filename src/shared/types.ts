@@ -109,7 +109,7 @@ export interface AureliaHooks {
   setOriginCapture?(on: boolean): true;
   getPendingActivation?(componentId: string): PendingActivation | false | HookCallError;
   startProfiling?(): ProfilingStatus | HookCallError;
-  stopProfiling?(): ProfileSnapshot | HookCallError;
+  stopProfiling?(): ProfileSnapshotV3 | HookCallError;
   getProfilingStatus?(): ProfilingStatus;
   getErrors?(componentId?: string): ErrorEntry[];
   getErrorCounts?(): Record<string, number>;
@@ -718,4 +718,12 @@ export interface ProfileSpan { componentId: string; name: string; hook: 'activat
 export interface ProfileUpdate { componentId: string; name: string; count: number; time: number; start: number }
 export interface ProfileFrame { index: number; start: number; end: number; spans: ProfileSpan[]; updates: ProfileUpdate[] }
 export interface ProfileSnapshot { version: 2; startedAt: number; stoppedAt: number; truncated: boolean; frames: ProfileFrame[] }
-export interface ProfilingStatus { recording: boolean; frames: number; spans: number; truncated: boolean }
+
+export type WaterfallKind = 'navigation' | 'activate' | 'deactivate' | 'hook' | 'router-hook' | 'compile' | 'render' | 'request' | 'update';
+export interface RequestInfo { method: string; url: string; status?: number; failed?: true; by?: { spanId: number; how: 'in' | 'probably' }; via: 'fetch' | 'xhr' | 'http-client'; timing?: RequestTiming | 'hidden'; endsAt: 'response-end' | 'headers' }
+export interface RequestTiming { connect: number; waitingForServer: number; download: number }
+// waiting: ms between the call returning a promise and the promise settling, the tail of start..end
+export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string }
+export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true }
+export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[] }
+export interface ProfilingStatus { recording: boolean; activities: number; spans: number; truncated: false | 'activities' | 'spans' }

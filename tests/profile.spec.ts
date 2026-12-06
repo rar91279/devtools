@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
-import { formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime } from '@/shared/profile';
-import type { ProfileFrame, ProfileSpan } from '@/shared/types';
+import { formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime, toFrameProfile } from '@/shared/profile';
+import type { ProfileFrame, ProfileSnapshotV3, ProfileSpan, WaterfallSpan } from '@/shared/types';
 
 const span = (componentId: string, start: number, end: number, parentId: string | null = null, extra: Partial<ProfileSpan> = {}): ProfileSpan => ({
   componentId,
@@ -108,5 +108,49 @@ describe('frame helpers', () => {
     expect(longestFrame(frames)).toBe(1);
     expect(frameSummary(frames[1])).toBe('Frame 2: 9.0 ms, 1 component');
     expect(formatMs(0.04)).toBe('0.0');
+  });
+});
+
+describe('toFrameProfile', () => {
+  const v3 = (spans: WaterfallSpan[], extra: Partial<ProfileSnapshotV3> = {}): ProfileSnapshotV3 => ({
+    version: 3,
+    timeOrigin: 1,
+    startedAt: 0,
+    stoppedAt: 50,
+    truncated: false,
+    activities: [{ index: 0, start: 0, end: 40, trigger: { kind: 'updates', text: 'Updates' }, spans }],
+    otherRequests: [],
+    ...extra,
+  });
+
+  it('maps an activity to a frame with its activations, waiting time and updates', () => {
+    const snap = v3([
+      { id: 1, parent: null, kind: 'navigation', label: '/users/1', start: 0, end: 40 },
+      { id: 2, parent: 1, kind: 'activate', label: 'activate', componentId: 'aui-1', name: 'app', start: 1, end: 30, waiting: 20 },
+      { id: 3, parent: 2, kind: 'hook', label: 'binding', componentId: 'aui-1', name: 'app', start: 2, end: 25, waiting: 20 },
+      { id: 4, parent: 3, kind: 'activate', label: 'activate', componentId: 'aui-2', name: 'child', start: 26, end: 28 },
+      { id: 5, parent: null, kind: 'compile', label: 'child template compiled', name: 'child', start: 26, end: 27 },
+      { id: 6, parent: null, kind: 'update', label: 'updates', componentId: 'aui-2', name: 'child', start: 29, end: 31, count: 3 },
+    ]);
+    expect(toFrameProfile(snap)).toEqual({
+      version: 2,
+      startedAt: 0,
+      stoppedAt: 50,
+      truncated: false,
+      frames: [{
+        index: 0,
+        start: 0,
+        end: 40,
+        spans: [
+          { componentId: 'aui-1', name: 'app', hook: 'activate', start: 1, end: 30, parentId: null, awaited: 20 },
+          { componentId: 'aui-2', name: 'child', hook: 'activate', start: 26, end: 28, parentId: 'aui-1' },
+        ],
+        updates: [{ componentId: 'aui-2', name: 'child', count: 3, time: 2, start: 29 }],
+      }],
+    });
+  });
+
+  it('says truncated for either cap', () => {
+    expect(toFrameProfile(v3([], { truncated: 'spans' })).truncated).toBe(true);
   });
 });

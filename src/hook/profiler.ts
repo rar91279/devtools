@@ -1,142 +1,326 @@
-import type { HookCallError, ProfileFrame, ProfileSnapshot, ProfileSpan, ProfileUpdate, ProfilingStatus } from '../shared/types';
+import type { Activity, HookCallError, ProfileSnapshotV3, ProfilingStatus, WaterfallKind, WaterfallSpan } from '../shared/types';
+import { registeredInstance } from './di';
+import { methodOwner } from './patch';
+import { eventLabel } from './performance-track';
+import { createPatches, ROUTER_HOOKS, type Around } from './vm-hooks';
 
 type Controller = any;
 
 export interface ProfilerDeps {
   now: () => number;
-  raf: (fn: () => void) => unknown;
+  timeOrigin?: number;
   setTimeout: (fn: () => void, ms: number) => unknown;
   isV1: () => boolean;
   getInstanceId: (controller: Controller) => string;
   /** The custom element that owns a binding, resolved at stop time. */
   componentOf: (binding: object) => Controller | null;
+  /** Aurelia 2 root controllers; their containers give the template compiler and renderer to wrap while recording. */
+  roots?: () => Controller[];
   /** Called when recording starts or ends, so the wrappers get patched and the update gate follows. */
   onChange?: (on: boolean) => void;
 }
 
 export type Profiler = ReturnType<typeof createProfiler>;
 
-export const MAX_FRAMES = 500;
+export const MAX_ACTIVITIES = 500;
 export const MAX_SPANS = 20000;
-const FRAME_TIMEOUT_MS = 100;
+export const QUIET_MS = 100;
+export const MAX_ACTIVITY_MS = 30000;
 
-interface OpenFrame {
+type Trigger = Activity['trigger'];
+type Truncated = ProfilingStatus['truncated'];
+
+interface OpenActivity {
   start: number;
+  last: number;
   end: number | null;
-  spans: ProfileSpan[];
+  trigger: Trigger;
+  spans: Span[];
   updates: Map<object, { count: number; time: number; start: number }>;
+  waiting: number;
+  cut?: true;
 }
 
+export interface Span extends WaterfallSpan {
+  act: OpenActivity;
+  controller?: Controller;
+  returned?: number;
+  done?: true;
+}
+
+const UPDATES: Trigger = { kind: 'updates', text: 'Updates' };
 const nameOf = (controller: Controller): string => String(controller?.definition?.name ?? '');
+const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const isLifecycle = (kind: WaterfallKind): boolean => kind === 'activate' || kind === 'deactivate';
 
 export function createProfiler(deps: ProfilerDeps) {
-  let frames: OpenFrame[] = [];
-  let current: OpenFrame | null = null;
+  const patches = createPatches();
+  let activities: OpenActivity[] = [];
+  let current: OpenActivity | null = null;
   let spans = 0;
-  let truncated = false;
+  let ids = 0;
+  let truncated: Truncated = false;
   let startedAt = 0;
   let stoppedAt = 0;
   let hasProfile = false;
+  let stack: number[] = [];
+  let lifecycleSpans = new WeakMap<Controller, Span>();
+  let navigations = new Map<unknown, Span>();
 
-  const parentIdOf = (controller: Controller): string | null => {
-    let parent = controller.parent;
-    while (parent && parent.vmKind !== 'customElement') parent = parent.parent;
-    return parent ? deps.getInstanceId(parent) : null;
-  };
-
-  const halt = (reason: 'cap' | 'stop'): void => {
+  const halt = (reason: Truncated): void => {
     profiler.on = false;
     current = null;
     stoppedAt = deps.now();
-    if (reason === 'cap') truncated = true;
+    if (reason) truncated = reason;
+    patches.restore();
     deps.onChange?.(false);
   };
 
-  const open = (t: number): void => {
-    if (frames.length >= MAX_FRAMES) return halt('cap');
-    const frame: OpenFrame = { start: t, end: null, spans: [], updates: new Map() };
-    const close = () => {
-      if (current !== frame) return;
-      frame.end = deps.now();
-      current = null;
-    };
-    frames.push(frame);
-    current = frame;
-    deps.raf(close);
-    deps.setTimeout(close, FRAME_TIMEOUT_MS);
+  const close = (act: OpenActivity, end: number): void => {
+    act.end = end;
+    if (current === act) current = null;
+    if (!act.spans.length && !act.updates.size) activities.splice(activities.indexOf(act), 1);
   };
 
-  const frameAt = (t: number): OpenFrame | undefined => {
-    for (let i = frames.length - 1; i >= 0; i--) if (frames[i].start <= t) return frames[i];
-    return frames[0];
+  const check = (act: OpenActivity): void => {
+    if (current !== act || !profiler.on) return;
+    const t = deps.now();
+    if (t - act.start >= MAX_ACTIVITY_MS) {
+      act.cut = true;
+      return close(act, t);
+    }
+    const idle = t - act.last;
+    if (act.waiting > 0 || idle < QUIET_MS) deps.setTimeout(() => check(act), act.waiting > 0 ? QUIET_MS : QUIET_MS - idle);
+    else close(act, act.last);
   };
 
-  const status = (): ProfilingStatus => ({ recording: profiler.on, frames: frames.length, spans, truncated });
+  const activityAt = (t: number, trigger: () => Trigger): OpenActivity | null => {
+    if (current) {
+      current.last = Math.max(current.last, t);
+      return current;
+    }
+    if (activities.length >= MAX_ACTIVITIES) {
+      halt('activities');
+      return null;
+    }
+    const act: OpenActivity = { start: t, last: t, end: null, trigger: trigger(), spans: [], updates: new Map(), waiting: 0 };
+    activities.push((current = act));
+    deps.setTimeout(() => check(act), QUIET_MS);
+    return act;
+  };
+
+  const triggerOf = (kind: WaterfallKind, label: string, name: string) => (): Trigger =>
+    kind === 'navigation' ? { kind: 'navigation', text: `Navigation to ${label}` } : kind === 'activate' ? { kind: 'activation', text: `${name} activate` } : UPDATES;
+
+  const parentOf = (kind: WaterfallKind, controller: Controller): number | null => {
+    if (stack.length) return stack[stack.length - 1];
+    if (kind === 'router-hook' && navigations.size) return [...navigations.values()].pop()!.id;
+    for (let c = isLifecycle(kind) ? controller?.parent : controller; c; c = c.parent) {
+      const open = lifecycleSpans.get(c);
+      if (open) return open.id;
+    }
+    return null;
+  };
+
+  const finish = (span: Span): void => {
+    if (span.done) return;
+    span.done = true;
+    const t = deps.now();
+    span.end = t;
+    if (span.returned !== undefined) span.waiting = t - span.returned;
+    span.act.waiting--;
+    if (current === span.act) span.act.last = Math.max(span.act.last, t);
+    if (span.controller && lifecycleSpans.get(span.controller) === span) lifecycleSpans.delete(span.controller);
+  };
+
+  const pop = (span: Span): void => {
+    const at = stack.lastIndexOf(span.id);
+    if (at >= 0) stack.length = at;
+  };
+
+  const hookAround: Around = (orig, self, args, key) => profiler.run(ROUTER_HOOKS.includes(key) ? 'router-hook' : 'hook', key, self?.$controller, orig, self, args);
+
+  const wrapTemplates = (root: Controller): void => {
+    const container = root?.container;
+    const compiler = registeredInstance(container, 'ITemplateCompiler');
+    const compilerProto = compiler && methodOwner(compiler, 'compile');
+    if (compilerProto) {
+      patches.wrap(compilerProto, 'compile', (orig, self, args) => {
+        const name = String(args[0]?.name ?? '');
+        return profiler.run('compile', `${name} template compiled`, undefined, orig, self, args, name);
+      });
+    }
+    const rendering = registeredInstance(container, 'IRendering');
+    const renderingProto = rendering && methodOwner(rendering, 'render');
+    if (renderingProto) {
+      patches.wrap(renderingProto, 'render', (orig, self, args) =>
+        args[0]?.vmKind === 'customElement' ? profiler.run('render', `${nameOf(args[0])} rendered`, args[0], orig, self, args) : orig.apply(self, args),
+      );
+    }
+    // Controller.$el creates every custom element, routed ones before the router calls canLoad and loading
+    const type = root?.constructor;
+    if (type && Object.prototype.hasOwnProperty.call(type, '$el')) {
+      patches.wrap(type, '$el', (orig, self, args) => {
+        const controller = orig.apply(self, args);
+        if (profiler.on) patches.wrapHooks(controller?.viewModel, hookAround);
+        return controller;
+      });
+    }
+  };
+
+  const status = (): ProfilingStatus => ({ recording: profiler.on, activities: activities.length, spans, truncated });
 
   const reset = (): void => {
-    frames = [];
+    activities = [];
     current = null;
     spans = 0;
+    ids = 0;
     truncated = false;
     hasProfile = false;
+    stack = [];
+    lifecycleSpans = new WeakMap();
+    navigations = new Map();
   };
 
-  const snapshotFrame = (frame: OpenFrame, index: number): ProfileFrame => {
-    const updates = new Map<string, ProfileUpdate>();
-    for (const [binding, stat] of frame.updates) {
+  const snapshotSpan = ({ act: _act, controller: _controller, returned, done, ...span }: Span): WaterfallSpan => {
+    if (done) return span;
+    const open = { ...span, end: stoppedAt };
+    if (returned !== undefined) open.waiting = stoppedAt - returned;
+    return open;
+  };
+
+  const updateSpans = (act: OpenActivity): WaterfallSpan[] => {
+    const byComponent = new Map<string, WaterfallSpan>();
+    for (const [binding, stat] of act.updates) {
       const component = deps.componentOf(binding);
       if (!component) continue;
       const componentId = deps.getInstanceId(component);
-      const entry = updates.get(componentId) ?? { componentId, name: nameOf(component), count: 0, time: 0, start: stat.start };
-      entry.count += stat.count;
-      entry.time += stat.time;
-      entry.start = Math.min(entry.start, stat.start);
-      updates.set(componentId, entry);
+      const span = byComponent.get(componentId);
+      if (span) {
+        span.count! += stat.count;
+        span.end += stat.time;
+        if (stat.start < span.start) {
+          span.end -= span.start - stat.start;
+          span.start = stat.start;
+        }
+      } else byComponent.set(componentId, { id: 0, parent: null, kind: 'update', label: 'updates', componentId, name: nameOf(component), start: stat.start, end: stat.start + stat.time, count: stat.count });
     }
-    return {
-      index,
-      start: frame.start,
-      end: frame.end ?? stoppedAt,
-      spans: [...frame.spans].sort((a, b) => a.start - b.start || b.end - a.end),
-      updates: [...updates.values()],
-    };
+    return [...byComponent.values()];
+  };
+
+  const snapshotActivity = (act: OpenActivity, index: number): Activity => {
+    const all = [...act.spans.map(snapshotSpan), ...updateSpans(act)].sort((a, b) => a.start - b.start);
+    for (const span of all) if (span.kind === 'update') span.id = ++ids;
+    const activity: Activity = { index, start: act.start, end: act.end ?? act.last, trigger: act.trigger, spans: all };
+    if (act.cut) activity.cut = true;
+    return activity;
   };
 
   const profiler = {
     on: false,
 
-    /** Opens a frame when idle and returns the start time; the lifecycle and update wrappers call it only while on. */
+    /** Opens an activity when idle and returns the start time; the update wrapper calls it only while on. */
     begin(): number {
       const t = deps.now();
-      if (!current) open(t);
+      activityAt(t, () => UPDATES);
       return t;
     },
 
-    now: deps.now,
-
-    /** returned: when the hook returned a promise; the time from then until the span ends is recorded as awaited. */
-    span(controller: Controller, hook: 'activate' | 'deactivate', start: number, returned?: number): void {
-      if (!profiler.on) return;
-      const frame = frameAt(start);
-      if (!frame) return;
-      const end = deps.now();
-      const span: ProfileSpan = { componentId: deps.getInstanceId(controller), name: nameOf(controller), hook, start, end, parentId: parentIdOf(controller) };
-      if (frame.end !== null && end > frame.end) span.async = true;
-      if (returned !== undefined && end > returned) span.awaited = end - returned;
-      frame.spans.push(span);
-      if (++spans >= MAX_SPANS) halt('cap');
-    },
-
     update(binding: object, start: number): void {
-      if (!profiler.on) return;
-      const frame = frameAt(start);
-      if (!frame) return;
-      const stat = frame.updates.get(binding);
+      if (!profiler.on || !current) return;
       const time = deps.now() - start;
+      const stat = current.updates.get(binding);
       if (stat) {
         stat.count++;
         stat.time += time;
-      } else frame.updates.set(binding, { count: 1, time, start });
+      } else current.updates.set(binding, { count: 1, time, start });
+      current.last = Math.max(current.last, start + time);
+    },
+
+    /** A DOM event handler is about to run: an activity it opens is named after it. */
+    event(type: string, handler: string): void {
+      if (!profiler.on) return;
+      activityAt(deps.now(), () => ({ kind: 'event', text: eventLabel(type, handler) }));
+    },
+
+    navigation(kind: string, id: unknown, path: string, error?: unknown): void {
+      if (kind === 'navigation-start') {
+        const span = profiler.on ? profiler.enter('navigation', path, undefined, '', false) : null;
+        if (span) navigations.set(id, span);
+        return;
+      }
+      const span = navigations.get(id);
+      if (!span) return;
+      navigations.delete(id);
+      if (kind === 'navigation-cancel') span.error = 'cancelled';
+      else if (kind === 'navigation-error') span.error = errorText(error);
+      finish(span);
+    },
+
+    /** Starts a span; a synchronous call pushes it on the owner stack until leave. */
+    enter(kind: WaterfallKind, label: string, controller?: Controller, name = nameOf(controller), owns = true): Span | null {
+      if (!profiler.on) return null;
+      const t = deps.now();
+      const act = activityAt(t, triggerOf(kind, label, name));
+      if (!act) return null;
+      const span: Span = { id: ++ids, parent: parentOf(kind, controller), kind, label, start: t, end: t, act };
+      if (controller) {
+        span.componentId = deps.getInstanceId(controller);
+        if (isLifecycle(kind)) {
+          span.controller = controller;
+          lifecycleSpans.set(controller, span);
+        }
+      }
+      if (name) span.name = name;
+      act.spans.push(span);
+      act.waiting++;
+      if (owns) stack.push(span.id);
+      if (kind === 'activate') patches.wrapHooks(controller?.viewModel, hookAround);
+      if (++spans >= MAX_SPANS) halt('spans');
+      return span;
+    },
+
+    /** Ends a span at the return, or for a promise at its settle; returns the result unchanged. */
+    leave<T>(span: Span | null, result: T): T {
+      if (!span) return result;
+      pop(span);
+      if (result && typeof (result as any).then === 'function') {
+        span.returned = deps.now();
+        (result as any).then(
+          () => finish(span),
+          (reason: unknown) => {
+            span.error = errorText(reason);
+            finish(span);
+          },
+        );
+      } else finish(span);
+      return result;
+    },
+
+    /** Ends a span whose call threw. */
+    fail(span: Span | null, error: unknown): void {
+      if (!span) return;
+      pop(span);
+      span.error = errorText(error);
+      finish(span);
+    },
+
+    run(kind: WaterfallKind, label: string, controller: Controller, orig: (...args: any[]) => any, self: any, args: any[], name?: string): any {
+      const span = profiler.on ? profiler.enter(kind, label, controller, name ?? nameOf(controller)) : null;
+      if (!span) return orig.apply(self, args);
+      let result: any;
+      try {
+        result = orig.apply(self, args);
+      } catch (error) {
+        profiler.fail(span, error);
+        throw error;
+      }
+      return profiler.leave(span, result);
+    },
+
+    /** The span of the wrapped call running right now, if any. */
+    owner(): { spanId: number } | undefined {
+      return stack.length ? { spanId: stack[stack.length - 1] } : undefined;
     },
 
     start(): ProfilingStatus | HookCallError {
@@ -146,21 +330,31 @@ export function createProfiler(deps: ProfilerDeps) {
         startedAt = deps.now();
         hasProfile = true;
         profiler.on = true;
+        for (const root of deps.roots?.() ?? []) wrapTemplates(root);
         deps.onChange?.(true);
         return status();
       } catch (error) {
         profiler.on = false;
-        return { error: error instanceof Error ? error.message : String(error) };
+        patches.restore();
+        return { error: errorText(error) };
       }
     },
 
-    stop(): ProfileSnapshot | HookCallError {
+    stop(): ProfileSnapshotV3 | HookCallError {
       if (!hasProfile) return { error: 'not recording' };
       try {
-        if (profiler.on) halt('stop');
-        return { version: 2, startedAt, stoppedAt, truncated, frames: frames.map(snapshotFrame) };
+        if (profiler.on) halt(false);
+        return {
+          version: 3,
+          timeOrigin: deps.timeOrigin ?? 0,
+          startedAt,
+          stoppedAt,
+          truncated,
+          activities: activities.filter((act) => act.spans.length || act.updates.size).map(snapshotActivity),
+          otherRequests: [],
+        };
       } catch (error) {
-        return { error: error instanceof Error ? error.message : String(error) };
+        return { error: errorText(error) };
       } finally {
         reset();
       }
@@ -169,7 +363,7 @@ export function createProfiler(deps: ProfilerDeps) {
     status,
 
     drop(): void {
-      if (profiler.on) halt('stop');
+      if (profiler.on) halt(false);
       reset();
     },
   };

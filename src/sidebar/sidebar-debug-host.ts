@@ -36,6 +36,7 @@ import {
   PerformanceTrackConfig,
   UpdateHighlightStatus,
   ProfileSnapshot,
+  ProfileSnapshotV3,
   ProfilingStatus,
   RecentUpdate,
   PendingActivation,
@@ -67,6 +68,7 @@ import {
 import { editorName, editorTemplate, editorUrl, fetchText, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
+import { toFrameProfile } from '../shared/profile';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
@@ -1463,7 +1465,9 @@ export class SidebarDebugHost {
   }
 
   stopProfiling(): Promise<ProfileSnapshot | HookCallError> {
-    return this.evalHook<ProfileSnapshot>('stopProfiling').then(orUnavailable);
+    return this.evalHook<ProfileSnapshotV3>('stopProfiling')
+      .then(orUnavailable)
+      .then((result) => (isHookCallError(result) ? result : toFrameProfile(result)));
   }
 
   getProfilingStatus(): Promise<ProfilingStatus | HookCallError> {

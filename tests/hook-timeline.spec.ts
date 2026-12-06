@@ -3,7 +3,7 @@ import { createTimeline, TimelineDeps } from '@/hook/timeline';
 import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
 import { createProfiler } from '@/hook/profiler';
-import type { PageLoad, ProfileSnapshot, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
+import type { PageLoad, ProfileSnapshotV3, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
 
 const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
 
@@ -999,7 +999,6 @@ describe('timeline recorder: profiler spans', () => {
     const now = mock(() => clock);
     const profiler = createProfiler({
       now,
-      raf: () => 0,
       setTimeout: () => 0,
       isV1: () => false,
       getInstanceId: (c: any) => (c.definition.name === 'app' ? 'aui-1' : 'aui-2'),
@@ -1009,7 +1008,7 @@ describe('timeline recorder: profiler spans', () => {
     return { ...s, profiler, now, advance: (ms: number) => (clock += ms) };
   }
 
-  it('reports spans with the parent id when only the profiler is on', async () => {
+  it('reports spans with the parent span when only the profiler is on', async () => {
     const s = withProfiler();
     s.profiler.start();
     s.timeline.onTreeChanged();
@@ -1021,11 +1020,11 @@ describe('timeline recorder: profiler spans', () => {
     settle();
     await promise;
     await Promise.resolve();
-    const [frame] = (s.profiler.stop() as ProfileSnapshot).frames;
-    const byName = Object.fromEntries(frame.spans.map((span) => [span.name, span]));
-    expect(byName.counter).toMatchObject({ hook: 'activate', parentId: 'aui-1' });
-    expect(byName.app).toMatchObject({ parentId: null, end: 5, awaited: 5 });
-    expect(byName.counter.awaited).toBeUndefined();
+    const [activity] = (s.profiler.stop() as ProfileSnapshotV3).activities;
+    const byName = Object.fromEntries(activity.spans.map((span) => [span.name, span]));
+    expect(byName.counter).toMatchObject({ kind: 'activate', parent: byName.app.id, componentId: 'aui-2' });
+    expect(byName.app).toMatchObject({ parent: null, end: 5, waiting: 5 });
+    expect(byName.counter.waiting).toBeUndefined();
     expect(byName.counter.start).toBeGreaterThanOrEqual(byName.app.start);
     expect(byName.counter.end).toBeLessThanOrEqual(byName.app.end);
     expect(s.rows()).toHaveLength(0);
@@ -1039,7 +1038,7 @@ describe('timeline recorder: profiler spans', () => {
     s.counter.result = promise;
     await expect(s.counter.activate() as Promise<unknown>).rejects.toThrow('fail');
     await Promise.resolve();
-    expect((s.profiler.stop() as ProfileSnapshot).frames[0].spans[0]).toMatchObject({ name: 'counter', hook: 'activate' });
+    expect((s.profiler.stop() as ProfileSnapshotV3).activities[0].spans[0]).toMatchObject({ name: 'counter', kind: 'activate', error: 'fail' });
   });
 
   it('never reads the profiler clock for 1,000 calls while everything is off', () => {
@@ -1050,7 +1049,23 @@ describe('timeline recorder: profiler spans', () => {
     s.now.mockClear();
     for (let i = 0; i < 1000; i++) s.counter.activate();
     expect(s.now).not.toHaveBeenCalled();
-    expect(s.profiler.status()).toMatchObject({ frames: 0, spans: 0 });
+    expect(s.profiler.status()).toMatchObject({ activities: 0, spans: 0 });
+  });
+
+  it('names an activity after the click that opened it and records the navigation the router publishes', () => {
+    const s = withProfiler();
+    s.profiler.start();
+    s.timeline.onTreeChanged();
+    s.binding.handler = () => {
+      s.ea.publish('au:router:navigation-start', { id: 3, instructions: { toPath: () => 'users/1' } });
+      s.counter.activate();
+      s.ea.publish('au:router:navigation-end', { id: 3, instructions: { toPath: () => 'users/1' } });
+    };
+    s.binding.handleEvent(click(s.button));
+    const [activity] = (s.profiler.stop() as ProfileSnapshotV3).activities;
+    expect(activity.trigger).toEqual({ kind: 'event', text: 'click → increment($event)' });
+    expect(activity.spans.map((span) => [span.kind, span.label])).toEqual([['navigation', '/users/1'], ['activate', 'activate']]);
+    expect(s.rows()).toHaveLength(0);
   });
 });
 

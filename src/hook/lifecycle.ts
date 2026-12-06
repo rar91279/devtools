@@ -1,4 +1,5 @@
 import type { HookCallError } from '../shared/types';
+import { originalOf, ROUTER_HOOKS } from './vm-hooks';
 
 type Controller = any;
 
@@ -7,14 +8,14 @@ export const V1_LIFECYCLE_HOOKS = ['created', 'bind', 'attached', 'detached', 'u
 
 export const isV1Controller = (controller: Controller): boolean => !controller?.definition?.key && !!controller?.behavior;
 
-/** The hook function itself (own instance property, then the prototype chain), so inherited hooks open in the base class. */
+/** The hook function itself (own instance property, then the prototype chain), so inherited hooks open in the base class; never a profiler wrapper. */
 export function lifecycleHookSource(controller: Controller, hook: string): Function | HookCallError {
   if (!controller) return { error: 'Component not found' };
-  if (!(isV1Controller(controller) ? V1_LIFECYCLE_HOOKS : V2_LIFECYCLE_HOOKS).includes(hook)) return { error: `Unknown lifecycle hook ${hook}` };
+  if (!(isV1Controller(controller) ? V1_LIFECYCLE_HOOKS : [...V2_LIFECYCLE_HOOKS, ...ROUTER_HOOKS]).includes(hook)) return { error: `Unknown lifecycle hook ${hook}` };
   const viewModel = controller.viewModel;
   for (let owner = viewModel; owner && owner !== Object.prototype; owner = Object.getPrototypeOf(owner)) {
     const fn = Object.getOwnPropertyDescriptor(owner, hook)?.value;
-    if (typeof fn === 'function') return fn;
+    if (typeof fn === 'function') return originalOf(fn);
   }
   return { error: 'Hook not implemented' };
 }

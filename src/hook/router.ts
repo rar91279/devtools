@@ -3,6 +3,7 @@ import type { AppRecord } from './apps';
 import { getByName } from './di';
 import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
 import { eventAggregatorOf, v1Instance } from './v1';
+import { originalOf } from './vm-hooks';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -281,7 +282,7 @@ export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId
     if (target === 'fallback') return typeof source.fallback === 'function' ? source.fallback : { error: 'Fallback is not a function' };
     if (target == null) return source.Type ?? { error: 'Component class not found' };
     const slot = typeof target === 'number' ? source.slots?.[target] : undefined;
-    const fn = slot?.holder?.[slot.info.name];
+    const fn = originalOf(slot?.holder?.[slot.info.name]);
     return typeof fn === 'function' ? fn : { error: `Hook ${String(target)} not found` };
   } catch (error) {
     return { error: errorOf(error) };
