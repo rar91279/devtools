@@ -9,6 +9,7 @@ import { V1_NAVIGATION_PREFIX, v1NavigationEvent, v1RoutedComponents } from './r
 import { componentName, eventAggregatorOf, handlerType } from './v1';
 import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
+import { siteFromStack } from './message-log';
 
 type Controller = any;
 
@@ -42,6 +43,8 @@ export interface Timeline {
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
   recordError(entry: ErrorEntry): void;
+  /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
+  recordWarning(text: string, stack: () => string): void;
   /** The element an events row was recorded on, while it is still on the page. */
   target(rowId: string): Element | HookCallError;
   /** An Aurelia 2 controller seen before its app is listed, so recording from startup can patch before the first activate. */
@@ -50,8 +53,10 @@ export interface Timeline {
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
-const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
-const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors'];
+const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings'];
+const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors', 'warnings'];
+const MAX_WARNINGS = 200;
+const WARNING_TITLE_MAX = 200;
 const MIN_BUFFER = 50;
 const MAX_BUFFER = 5000;
 const TARGET_MAX = 60;
@@ -109,7 +114,7 @@ const pathOf = (href: string): string => {
   }
 };
 
-type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; tap?: boolean };
+type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; warnings: boolean; tap?: boolean };
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
@@ -122,7 +127,7 @@ const gateFor = (rec: Flags, tracking: boolean): Gate => ({
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...ALL_LAYERS], bufferSize: 500 };
   const track = deps.track ?? createPerformanceTrack({ perf: performance });
-  const rec: Flags = { events: false, bus: false, nav: false, errors: false };
+  const rec: Flags = { events: false, bus: false, nav: false, errors: false, warnings: false };
   // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
   const gate: Gate = gateFor(rec, false);
   const patched = { bus: false, lifecycle: false, nav: false };
@@ -138,6 +143,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let v1Navigating = false;
   let v1Navigation = 0;
   let historyRows: Array<Omit<TimelineRow, 'id' | 'seq'>> = [];
+  let warnings = new Map<string, TimelineRow>();
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
   const versionOf = (): 1 | 2 | null => {
@@ -523,7 +529,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const flagsFor = (cfg: TimelineConfig): Flags => {
     const has = (layer: TimelineLayer) => cfg.recording && cfg.layers.includes(layer);
-    return { events: has('events'), bus: has('event-bus'), nav: has('navigation'), errors: has('errors') };
+    return { events: has('events'), bus: has('event-bus'), nav: has('navigation'), errors: has('errors'), warnings: has('warnings') };
   };
 
   return {
@@ -559,6 +565,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     clear() {
       rows = [];
       targets.clear();
+      warnings = new Map();
       dropped = 0;
       return true;
     },
@@ -595,6 +602,32 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.stack) row.stack = entry.stack;
       if (entry.site) row.site = entry.site;
       push(row);
+    },
+    recordWarning(text, stackOf) {
+      if (!rec.warnings) return;
+      const known = warnings.get(text);
+      if (known) {
+        known.count = (known.count ?? 1) + 1;
+        known.t = deps.now();
+        known.seq = ++seq;
+        const at = rows.indexOf(known);
+        if (at >= 0) rows.splice(at, 1);
+        rows.push(known);
+        trim();
+        deps.emit('timeline', known);
+        return;
+      }
+      if (warnings.size >= MAX_WARNINGS) {
+        dropped++;
+        return;
+      }
+      const stack = stackOf();
+      const title = text.split('\n')[0].replace(/^\[DEV:aurelia\] /, '').slice(0, WARNING_TITLE_MAX);
+      const row: Omit<TimelineRow, 'id' | 'seq'> = { layer: 'warnings', t: deps.now(), title, count: 1, detail: { message: text } };
+      if (stack) row.stack = stack;
+      const site = siteFromStack(stack);
+      if (site) row.site = site;
+      warnings.set(text, push(row));
     },
     onController(controller) {
       try {

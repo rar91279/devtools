@@ -36,7 +36,9 @@ import { createLeakCheck } from './leaks';
 import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
-import { createOriginCapture } from './origins';
+import { callerStack, createOriginCapture } from './origins';
+import { warningText, wrapConsoleWarn } from './warnings';
+import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
 
@@ -186,6 +188,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: String(controller?.definition?.name ?? '') }),
   });
   timeline.onTreeChanged();
+  const restoreWarn = wrapConsoleWarn(console, (args) => {
+    if (hasDevtoolsOptedOut(window)) return restoreWarn();
+    timeline.recordWarning(warningText(args, previewValue), callerStack);
+  });
   const updates = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
     getRoots: v2Roots,

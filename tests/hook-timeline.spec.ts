@@ -106,7 +106,7 @@ const click = (target?: any) => ({ type: 'click', isTrusted: true, button: 0, cl
 describe('timeline recorder: config and buffer', () => {
   it('returns the default config when called with no argument', () => {
     const { timeline } = setup();
-    expect(timeline.configure()).toEqual({ recording: false, layers: ALL, bufferSize: 500 });
+    expect(timeline.configure()).toEqual({ recording: false, layers: [...ALL, 'warnings'], bufferSize: 500 });
   });
 
   it('clamps bufferSize to 50-5000', () => {

@@ -29,6 +29,9 @@ function deepStack(): string | undefined {
   return stack;
 }
 
+/** The page's frames leading to the current call, without the hook's own. */
+export const callerStack = (): string => trimStack(deepStack(), parseStack(new Error().stack)[0]?.site?.url);
+
 export function createOriginCapture(deps: { stack?: () => string | undefined }) {
   const stack = deps.stack ?? deepStack;
   const ownUrl = parseStack(new Error().stack)[0]?.site?.url;

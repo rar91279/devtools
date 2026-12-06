@@ -583,7 +583,7 @@ export interface PickerHoverPayload { componentId: string | null }
 export type SourceNavResult = boolean | HookCallError;
 
 // app-timeline-tab
-export type TimelineLayer = 'events' | 'event-bus' | 'navigation' | 'errors';
+export type TimelineLayer = 'events' | 'event-bus' | 'navigation' | 'errors' | 'warnings';
 export interface TimelineRow {
   id: string; layer: TimelineLayer; t: number; duration?: number;
   title: string;
@@ -592,6 +592,8 @@ export interface TimelineRow {
   seq: number;
   detail?: Record<string, string | number | boolean | null>;
   stack?: string; site?: SourceSite;
+  /** Warnings: how often the same text was printed. */
+  count?: number;
 }
 
 // errors
