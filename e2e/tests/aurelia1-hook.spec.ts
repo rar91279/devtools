@@ -148,6 +148,8 @@ test.describe('Aurelia 1 hook', () => {
     await page.locator('a.nav-about').click();
     await expect(page).toHaveURL(/\/about$/);
     await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('Navigated to /about');
+    // History changes stay suppressed until the task after the navigation completes
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
     await page.evaluate(() => history.pushState({}, '', '/about?tab=2'));
     await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('pushState');
     expect((await rows()).filter((r) => r.title === 'pushState')).toHaveLength(1);

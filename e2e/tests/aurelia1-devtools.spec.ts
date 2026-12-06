@@ -314,6 +314,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.waitForTimeout(100);
     expect((await titles()).filter((t) => t.startsWith('Navigating to'))).toEqual(['Navigating to /about', 'Navigating to /users/1']);
     expect((await rows()).filter(([t]) => t.startsWith('Navigated to'))).toEqual([['Navigated to /about', 'about-page'], ['Navigated to /users/1', 'user-detail']]);
+    // user-detail is unbound by Back, so its link is followed while it is still shown
+    const index = (await titles()).indexOf('Navigated to /users/1');
+    await panel.eval(`(document.querySelectorAll('#panel-timeline [role=option]')[${index}].click(), true)`);
+    await panel.eval(`([...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === '<user-detail>').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${ROW('user-detail')}?.getAttribute('aria-selected') ?? ''`)).toBe('true');
+    await showTab(panel, 'Timeline');
     await app.goBack();
     await expect(app.locator('p.about-page')).toBeVisible();
     await expect.poll(async () => (await titles()).filter((t) => t === 'Navigated to /about').length, { timeout: 5000 }).toBe(2);
@@ -321,12 +327,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect((await titles()).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$/.test(t))).toEqual([]);
     expect(await titles()).toContain('counter:changed');
     expect((await titles()).filter((t) => t.startsWith('page load'))).toHaveLength(1);
-
-    const index = (await titles()).indexOf('Navigated to /users/1');
-    await panel.eval(`(document.querySelectorAll('#panel-timeline [role=option]')[${index}].click(), true)`);
-    await panel.eval(`([...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === '<user-detail>').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`${ROW('user-detail')}?.getAttribute('aria-selected') ?? ''`)).toBe('true');
-    await showTab(panel, 'Timeline');
 
     await showTab(panel, 'Store');
     const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
