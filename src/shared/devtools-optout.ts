@@ -7,7 +7,7 @@ const DISABLE_GLOBAL_KEYS = [
 
 const DISABLE_ATTRIBUTE_VALUES = ['disable', 'disabled', 'off'];
 
-export function hasDevtoolsOptedOut(win: Window | any = typeof window !== 'undefined' ? window : undefined): boolean {
+export function hasDevtoolsOptedOut(win: Window | any): boolean {
   try {
     const w = win as any;
     if (!w) {
@@ -40,7 +40,7 @@ export function hasDevtoolsOptedOut(win: Window | any = typeof window !== 'undef
   }
 }
 
-export function applyDevtoolsOptOutState(win: Window | any = typeof window !== 'undefined' ? window : undefined): boolean {
+export function applyDevtoolsOptOutState(win: Window | any): boolean {
   const disabled = hasDevtoolsOptedOut(win);
   if (disabled && win) {
     try {

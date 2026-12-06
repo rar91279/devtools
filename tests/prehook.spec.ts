@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach, spyOn, mock, type Mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, spyOn, mock, jest, type Mock } from 'bun:test';
 import { existsSync, statSync } from 'fs';
 import { resolve } from 'path';
 import { importFresh } from './helpers';
 
 const w = window as any;
 const OPT_OUT_GLOBALS = ['__AURELIA_DEVTOOLS_DISABLED__', '__AURELIA_DEVTOOLS_DISABLE__', 'AURELIA_DEVTOOLS_DISABLE'];
-const DETECTION_GLOBALS = ['__AURELIA_DEVTOOLS_DETECTED_VERSION__', '__AURELIA_DEVTOOLS_VERSION__', '__AURELIA_DEVTOOLS_DETECTION_STATE__'];
+const DETECTION_GLOBALS = ['__AURELIA_DEVTOOLS_DETECTED_VERSION__', '__AURELIA_DEVTOOLS_DETECTION_STATE__'];
 
 let postSpy: Mock<any>;
 
@@ -94,7 +94,6 @@ describe('prehook install', () => {
     await loadPrehook();
     startApp();
     expect(w.__AURELIA_DEVTOOLS_DETECTED_VERSION__).toBe(2);
-    expect(w.__AURELIA_DEVTOOLS_VERSION__).toBe(2);
     expect(w.__AURELIA_DEVTOOLS_DETECTION_STATE__).toBe('detected');
   });
 });
@@ -420,9 +419,79 @@ describe('prehook subscription recording', () => {
   });
 });
 
+describe('prehook stands down on pages without Aurelia', () => {
+  const trapped = () => Object.getOwnPropertyDescriptor(Object.prototype, 'eventLookup');
+  const loadAndWait = () => {
+    window.dispatchEvent(new Event('load'));
+    jest.advanceTimersByTime(3000);
+  };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('removes the trap and the redux shim 3 s after load', async () => {
+    await loadPrehook();
+    window.dispatchEvent(new Event('load'));
+    jest.advanceTimersByTime(2999);
+    expect(trapped()).toBeDefined();
+    jest.advanceTimersByTime(1);
+    expect(trapped()).toBeUndefined();
+    expect('__REDUX_DEVTOOLS_EXTENSION__' in window).toBe(false);
+    expect(hook().__au_devtools_prehook__).toBe(1);
+  });
+
+  it('keeps a real redux extension and its earlier connection', async () => {
+    await loadPrehook();
+    const connection = w.__REDUX_DEVTOOLS_EXTENSION__.connect({ name: 'early' });
+    const realConnection = { send: mock() };
+    const real: any = { connect: mock(() => realConnection) };
+    w.__REDUX_DEVTOOLS_EXTENSION__ = real;
+    const late = w.__REDUX_DEVTOOLS_EXTENSION__.connect({ name: 'late' });
+    loadAndWait();
+    expect(w.__REDUX_DEVTOOLS_EXTENSION__ === real).toBe(true);
+    late.send({ type: 'a' }, 1);
+    expect(realConnection.send).toHaveBeenCalledWith({ type: 'a' }, 1);
+    expect(connection.send({ type: 'b' })).toBeUndefined();
+  });
+
+  it('keeps everything on an Aurelia page', async () => {
+    await loadPrehook();
+    startApp();
+    loadAndWait();
+    expect(trapped()).toBeDefined();
+    expect(w.__REDUX_DEVTOOLS_EXTENSION__ === hook().redux.shim).toBe(true);
+  });
+
+  it('keeps everything once an event aggregator was created', async () => {
+    await loadPrehook();
+    new (EventAggregator as any)();
+    loadAndWait();
+    expect(trapped()).toBeDefined();
+    expect(w.__REDUX_DEVTOOLS_EXTENSION__ === hook().redux.shim).toBe(true);
+  });
+
+  it('still detects an app that starts after standing down', async () => {
+    await loadPrehook();
+    loadAndWait();
+    startApp();
+    expect(posted().at(-1)).toEqual({ source: 'aurelia-devtools-prehook', type: 'detected', version: 2 });
+    expect(hook().apps).toHaveLength(1);
+  });
+
+  it('does nothing after an opt-out teardown', async () => {
+    await loadPrehook();
+    w.__AURELIA_DEVTOOLS_DISABLED__ = true;
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    const real = { late: true };
+    w.__REDUX_DEVTOOLS_EXTENSION__ = real;
+    loadAndWait();
+    expect(w.__REDUX_DEVTOOLS_EXTENSION__ === real).toBe(true);
+  });
+});
+
 describe('prehook build size', () => {
   const built = resolve(import.meta.dir, '../dist/build/prehook.js');
-  it.skipIf(!existsSync(built))('dist/build/prehook.js is at most 4096 bytes', () => {
-    expect(statSync(built).size).toBeLessThanOrEqual(4096);
+  it.skipIf(!existsSync(built))('dist/build/prehook.js is at most 3940 bytes', () => {
+    expect(statSync(built).size).toBeLessThanOrEqual(3940);
   });
 });

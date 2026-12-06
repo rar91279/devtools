@@ -1,12 +1,12 @@
 // MAIN-world document_start pre-hook. It runs on every page and frame, so it
 // stays tiny, never throws and never logs. Its only patch is EventAggregator's
-// subscribe pair, so startup subscribeOnce callbacks can be opened later.
+// subscribe pair, so startup subscribeOnce callbacks can be opened later; it
+// stands down 3 s after load when the page shows no Aurelia.
 import { recordSubscriptions, trapEventAggregators } from '../hook/subscribe-recorder';
 import { applyDevtoolsOptOutState } from '../shared/devtools-optout';
 import type { PreHook, PreHookApp, ReduxConnectionRecord } from '../shared/types';
 
-const MAX_EVENTS = 200;
-const MAX_CONNECTIONS = 200;
+const MAX = 200;
 const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
 
 (() => {
@@ -28,7 +28,7 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       version: null,
       emit(kind, payload) {
         hook.buffer.push({ kind, seq: ++seq, t: Date.now(), payload });
-        if (hook.buffer.length > MAX_EVENTS) {
+        if (hook.buffer.length > MAX) {
           hook.buffer.shift();
           hook.dropped++;
         }
@@ -37,7 +37,8 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       subscriptions: new WeakMap(),
     };
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hook;
-    const untrap = trapEventAggregators((proto) => recordSubscriptions(proto, hook.subscriptions, () => new Error().stack));
+    let keep = 0;
+    const untrap = trapEventAggregators((proto) => (keep = 1, recordSubscriptions(proto, hook.subscriptions, () => new Error().stack)));
 
     const originalRedux = Object.getOwnPropertyDescriptor(w, REDUX_KEY);
     let real: any = w[REDUX_KEY];
@@ -48,7 +49,7 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       const record: ReduxConnectionRecord = { name: options?.name, listeners: [] };
       if (realConnection) record.real = realConnection;
       connections.push(record);
-      if (connections.length > MAX_CONNECTIONS) connections.shift();
+      if (connections.length > MAX) connections.shift();
       return {
         init(state: unknown, ...rest: unknown[]) {
           record.initialState = state;
@@ -79,14 +80,13 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
     hook.redux.shim = shim;
     Object.defineProperty(w, REDUX_KEY, {
       configurable: true,
-      enumerable: originalRedux?.enumerable ?? false,
+      enumerable: !!originalRedux?.enumerable,
       get: () => shim,
       set: (value) => { real = value; },
     });
 
     const detected = (version: 1 | 2) => {
       w.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = version;
-      w.__AURELIA_DEVTOOLS_VERSION__ = version;
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
       // Routers finish the first navigation, redirects included, before the app reports it started
       hook.pageLoad ??= { requestedUrl, finalUrl: location.href, t: Date.now() };
@@ -112,13 +112,18 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       DOMContentLoaded() {},
     };
 
-    const teardown = () => {
+    const quiet = () => {
       untrap();
-      for (const type in handlers) document.removeEventListener(type, listener, true);
       if (originalRedux) Object.defineProperty(w, REDUX_KEY, originalRedux);
       else delete w[REDUX_KEY];
       // Keep a real extension assigned through the shim's setter after install
       if (real !== initialReal) try { w[REDUX_KEY] = real; } catch {}
+    };
+
+    const teardown = () => {
+      keep = 1;
+      quiet();
+      for (const type in handlers) document.removeEventListener(type, listener, true);
       delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       post('disabled');
     };
@@ -131,6 +136,10 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
     }
 
     for (const type in handlers) document.addEventListener(type, listener, true);
+    // Pages without Aurelia get the prototype and the Redux global back; the listeners stay for late apps
+    w.addEventListener('load', () => setTimeout(() => {
+      if (!hook.version && !keep) quiet();
+    }, 3000));
     post('ready');
   } catch {}
 })();

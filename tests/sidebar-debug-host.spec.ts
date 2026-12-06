@@ -120,7 +120,7 @@ describe('SidebarDebugHost', () => {
 
   describe('getDetectionState', () => {
     const w = window as any;
-    const pageKeys = ['__AURELIA_DEVTOOLS_GLOBAL_HOOK__', '__AURELIA_DEVTOOLS_DETECTION_STATE__', '__AURELIA_DEVTOOLS_VERSION__'];
+    const pageKeys = ['__AURELIA_DEVTOOLS_GLOBAL_HOOK__', '__AURELIA_DEVTOOLS_DETECTION_STATE__', '__AURELIA_DEVTOOLS_VERSION__', '__AURELIA_DEVTOOLS_DETECTED_VERSION__'];
 
     afterEach(() => {
       for (const key of pageKeys) delete w[key];
@@ -136,6 +136,13 @@ describe('SidebarDebugHost', () => {
       w.__AURELIA_DEVTOOLS_VERSION__ = 2;
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, version: 2, buffer: [{}, {}, {}], dropped: 4 };
       expect(await evaluateInPage()).toEqual({ state: 'detected', version: 2, hasPreHook: true });
+    });
+
+    it('falls back to the detected version the pre-hook wrote', async () => {
+      w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+      w.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = 1;
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: true };
+      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 1, hasPreHook: false });
     });
 
     it('reports no pre-hook when the global lacks the marker', async () => {

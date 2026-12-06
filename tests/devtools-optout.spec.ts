@@ -155,10 +155,6 @@ describe('devtools-optout', () => {
       it('returns false when no opt-out methods are used', () => {
         expect(hasDevtoolsOptedOut(window)).toBe(false);
       });
-
-      it('uses default window when no argument provided', () => {
-        expect(hasDevtoolsOptedOut()).toBe(false);
-      });
     });
   });
 
@@ -197,11 +193,6 @@ describe('devtools-optout', () => {
 
       const result = applyDevtoolsOptOutState(frozenWin);
       expect(result).toBe(true);
-    });
-
-    it('uses default window when no argument provided', () => {
-      const result = applyDevtoolsOptOutState();
-      expect(result).toBe(false);
     });
   });
 });
