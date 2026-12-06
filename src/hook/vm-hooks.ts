@@ -1,6 +1,8 @@
 export const VM_HOOKS = ['binding', 'bound', 'attaching', 'attached', 'detaching', 'unbinding'];
 export const ROUTER_HOOKS = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
 const ALL_HOOKS = [...VM_HOOKS, ...ROUTER_HOOKS];
+export const V1_ROUTER_HOOKS = ['canActivate', 'activate', 'canDeactivate', 'deactivate'];
+export const V1_HOOKS = ['bind', 'attached', 'detached', 'unbind', ...V1_ROUTER_HOOKS];
 
 export type Around = (orig: (...args: any[]) => any, self: any, args: any[], key: string) => any;
 
@@ -43,11 +45,11 @@ export function createPatches() {
   return {
     wrap,
     /** Hooks on the view model's prototype chain, once per class; instance fields (arrow functions) are left alone. */
-    wrapHooks(viewModel: any, around: Around): void {
+    wrapHooks(viewModel: any, around: Around, hooks = ALL_HOOKS): void {
       const type = viewModel?.constructor;
       if (!type || seenTypes.has(type)) return;
       seenTypes.add(type);
-      for (const hook of ALL_HOOKS) {
+      for (const hook of hooks) {
         const proto = ownerOf(viewModel, hook);
         if (proto) wrap(proto, hook, around);
       }

@@ -504,7 +504,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if ((flags.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = patchHistory();
-      if (flags.busOrNav && !patched.bus) patched.bus = patchBus();
+      if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
     }
   };
 

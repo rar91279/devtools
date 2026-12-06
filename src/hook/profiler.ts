@@ -3,7 +3,8 @@ import { registeredInstance } from './di';
 import { methodOwner } from './patch';
 import { eventLabel } from './performance-track';
 import { createRequests, type RequestPage } from './requests';
-import { createPatches, ROUTER_HOOKS, type Around } from './vm-hooks';
+import { v1Instance, componentName } from './v1';
+import { createPatches, ROUTER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 
 type Controller = any;
 
@@ -17,6 +18,8 @@ export interface ProfilerDeps {
   componentOf: (binding: object) => Controller | null;
   /** Aurelia 2 root controllers; their containers give the template compiler and renderer to wrap while recording. */
   roots?: () => Controller[];
+  /** Aurelia 1 root controllers (`aurelia.root`); they lead to aurelia-templating's Controller and CompositionEngine prototypes. */
+  v1Roots?: () => Controller[];
   /** Called when recording starts or ends, so the wrappers get patched and the update gate follows. */
   onChange?: (on: boolean) => void;
   /** The page whose fetch, XMLHttpRequest and Resource Timing are recorded as request spans. */
@@ -55,7 +58,9 @@ export interface Span extends WaterfallSpan {
 }
 
 const UPDATES: Trigger = { kind: 'updates', text: 'Updates' };
-const nameOf = (controller: Controller): string => String(controller?.definition?.name ?? '');
+const ACTIVITY: Trigger = { kind: 'updates', text: 'Activity' };
+const nameOf = (controller: Controller): string => componentName(controller);
+const V1_CONTROLLER = ['bind', 'attached', 'detached', 'unbind'];
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const isLifecycle = (kind: WaterfallKind): boolean => kind === 'activate' || kind === 'deactivate';
 const CAN_OWN: WaterfallKind[] = ['hook', 'router-hook', 'activate', 'deactivate'];
@@ -76,6 +81,8 @@ export function createProfiler(deps: ProfilerDeps) {
   let open = new Map<number, Span>();
   let waitingSpans = new Set<Span>();
   let otherRequests: Span[] = [];
+  // aurelia-templating's view models have no $controller; bind records it for the hook spans
+  const v1Controllers = new WeakMap<object, Controller>();
   const requests = deps.page
     ? createRequests<Span>(patches, deps.page, { now: deps.now, open: (label, request) => profiler.request(label, request), close: (span) => finish(span) })
     : null;
@@ -124,7 +131,7 @@ export function createProfiler(deps: ProfilerDeps) {
   };
 
   const triggerOf = (kind: WaterfallKind, label: string, name: string) => (): Trigger =>
-    kind === 'navigation' ? { kind: 'navigation', text: `Navigation to ${label}` } : kind === 'activate' ? { kind: 'activation', text: `${name} activate` } : UPDATES;
+    kind === 'navigation' ? { kind: 'navigation', text: `Navigation to ${label}` } : kind === 'activate' ? { kind: 'activation', text: `${name} activate` } : deps.isV1() ? ACTIVITY : UPDATES;
 
   const parentOf = (kind: WaterfallKind, controller: Controller): number | null => {
     if (stack.length) return stack[stack.length - 1];
@@ -164,7 +171,68 @@ export function createProfiler(deps: ProfilerDeps) {
     return leaves.length === 1 ? leaves[0] : undefined;
   };
 
-  const hookAround: Around = (orig, self, args, key) => profiler.run(ROUTER_HOOKS.includes(key) ? 'router-hook' : 'hook', key, self?.$controller, orig, self, args);
+  const hookAround: Around = (orig, self, args, key) =>
+    profiler.run(ROUTER_HOOKS.includes(key) || V1_ROUTER_HOOKS.includes(key) ? 'router-hook' : 'hook', key, self?.$controller ?? v1Controllers.get(self), orig, self, args);
+
+  /** bind opens a v1 activation and attached ends it; detached opens a deactivation and unbind ends it. */
+  const v1Start = (kind: 'activate' | 'deactivate'): Around => (orig, self, args) => {
+    const idle = kind === 'activate' ? self.isBound : !self.isAttached;
+    if (!self?.behavior?.elementName || idle) return orig.apply(self, args);
+    v1Controllers.set(self.viewModel, self);
+    patches.wrapHooks(self.viewModel, hookAround, V1_HOOKS);
+    const span = profiler.enter(kind, kind, self);
+    if (!span) return orig.apply(self, args);
+    let result: any;
+    try {
+      result = orig.apply(self, args);
+    } catch (error) {
+      profiler.fail(span, error);
+      throw error;
+    }
+    pop(span);
+    return result;
+  };
+
+  const v1End = (kind: 'activate' | 'deactivate'): Around => (orig, self, args) => {
+    let span = lifecycleSpans.get(self);
+    if (span && span.kind !== kind) {
+      // bound but never attached: the activation ends where its unbind starts
+      finish(span);
+      span = undefined;
+    }
+    if (!span) return kind === 'deactivate' && self?.isBound && self.behavior?.elementName ? profiler.run(kind, kind, self, orig, self, args) : orig.apply(self, args);
+    stack.push(span.id);
+    let result: any;
+    try {
+      result = orig.apply(self, args);
+    } catch (error) {
+      profiler.fail(span, error);
+      throw error;
+    }
+    return profiler.leave(span, result);
+  };
+
+  const wrapV1 = (root: Controller): void => {
+    const proto = methodOwner(root, 'bind');
+    if (!proto || !root.viewModel || !V1_CONTROLLER.every((key) => typeof proto[key] === 'function')) return;
+    patches.wrap(proto, 'bind', v1Start('activate'));
+    patches.wrap(proto, 'attached', v1End('activate'));
+    patches.wrap(proto, 'detached', v1Start('deactivate'));
+    patches.wrap(proto, 'unbind', v1End('deactivate'));
+    // The router creates a routed view model through the engine and calls canActivate and activate before its controller binds
+    const engine = v1Instance(root.container, (value) => typeof value.ensureViewModel === 'function' && typeof value.createController === 'function');
+    const engineProto = engine && methodOwner(engine, 'ensureViewModel');
+    if (!engineProto) return;
+    patches.wrap(engineProto, 'ensureViewModel', (orig, self, args) => {
+      const result = orig.apply(self, args);
+      const wrapViewModel = (context: any) => {
+        if (profiler.on) patches.wrapHooks(context?.viewModel, hookAround, V1_HOOKS);
+      };
+      if (result && typeof result.then === 'function') result.then(wrapViewModel, () => undefined);
+      else wrapViewModel(args[0]);
+      return result;
+    });
+  };
 
   const wrapTemplates = (root: Controller): void => {
     const container = root?.container;
@@ -297,7 +365,7 @@ export function createProfiler(deps: ProfilerDeps) {
       const act = activityAt(t, trigger);
       if (!act) return null;
       // A compile or render can open the activity of an app start; the activation or navigation after it names it better
-      if (act.trigger === UPDATES) act.trigger = trigger();
+      if (act.trigger === UPDATES || act.trigger === ACTIVITY) act.trigger = trigger();
       const span: Span = { id: ++ids, parent: parentOf(kind, controller), kind, label, start: t, end: t, act };
       if (controller) {
         span.componentId = deps.getInstanceId(controller);
@@ -311,7 +379,7 @@ export function createProfiler(deps: ProfilerDeps) {
       act.waiting++;
       open.set(span.id, span);
       if (owns) stack.push(span.id);
-      if (kind === 'activate') patches.wrapHooks(controller?.viewModel, hookAround);
+      if (kind === 'activate' && controller?.definition) patches.wrapHooks(controller.viewModel, hookAround);
       if (++spans >= MAX_SPANS) halt('spans');
       return span;
     },
@@ -381,13 +449,13 @@ export function createProfiler(deps: ProfilerDeps) {
 
     start(): ProfilingStatus | HookCallError {
       try {
-        if (deps.isV1()) return { error: 'unsupported' };
         reset();
         startedAt = deps.now();
         hasProfile = true;
         profiler.on = true;
         requests?.install();
         for (const root of deps.roots?.() ?? []) wrapTemplates(root);
+        for (const root of deps.v1Roots?.() ?? []) wrapV1(root);
         deps.onChange?.(true);
         return status();
       } catch (error) {

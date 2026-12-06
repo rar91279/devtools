@@ -1,6 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { createProfiler, MAX_ACTIVITIES, MAX_SPANS } from '@/hook/profiler';
 import type { ProfileSnapshotV3, ProfilingStatus, WaterfallSpan } from '@/shared/types';
+import type { RequestPage } from '@/hook/requests';
 
 const resolver = (instance: unknown) => ({ $isResolver: true, _state: instance });
 const containerWith = (entries: Record<string, unknown>) => ({
@@ -109,10 +110,10 @@ describe('profiler hook contract v3', () => {
     expect(s.profiler.status()).toEqual({ recording: false, activities: 0, spans: 0, truncated: false });
   });
 
-  it('is unsupported on Aurelia 1', () => {
+  it('records on Aurelia 1', () => {
     const s = setup({ v1: true });
-    expect(s.profiler.start()).toEqual({ error: 'unsupported' });
-    expect(s.profiler.on).toBe(false);
+    expect(s.profiler.start()).toEqual({ recording: true, activities: 0, spans: 0, truncated: false });
+    expect(s.profiler.on).toBe(true);
   });
 
   it('reports not recording on stop without a recording', () => {
@@ -422,5 +423,208 @@ describe('profiler caps', () => {
     s.profiler.start();
     for (let i = 0; i < MAX_SPANS + 5; i++) s.activate(s.counter, () => 0);
     expect(s.profiler.status()).toMatchObject({ recording: false, spans: MAX_SPANS, truncated: 'spans' });
+  });
+});
+
+function setupV1() {
+  let t = 100;
+  let timers: Array<{ at: number; fn: () => void }> = [];
+  const fetches: Array<ReturnType<typeof deferred>> = [];
+  // the shape of aurelia-templating's Controller: bind runs the children's bind, attached their attached
+  class V1Controller {
+    view = {};
+    isBound = false;
+    isAttached = false;
+    container: unknown = null;
+    constructor(public behavior: Record<string, unknown>, public viewModel: any, public children: V1Controller[] = []) {}
+    bind(_scope: unknown) {
+      this.isBound = true;
+      t += 1;
+      this.viewModel.bind?.();
+      for (const child of this.children) child.bind(_scope);
+    }
+    attached() {
+      this.isAttached = true;
+      this.viewModel.attached?.();
+      for (const child of this.children) child.attached();
+    }
+    detached() {
+      this.isAttached = false;
+      for (const child of this.children) child.detached();
+      this.viewModel.detached?.();
+    }
+    unbind() {
+      this.isBound = false;
+      for (const child of this.children) child.unbind();
+      this.viewModel.unbind?.();
+    }
+  }
+  class CompositionEngine {
+    ensureViewModel(context: { viewModel: unknown }) {
+      return Promise.resolve(context);
+    }
+    createController() {}
+  }
+  const engine = new CompositionEngine();
+  class App {}
+  const app = new V1Controller({ elementName: 'app' }, new App());
+  app.container = { parent: null, _resolvers: new Map([[CompositionEngine, { strategy: 0, state: engine }]]) };
+  const ids = new Map<unknown, string>([[app, 'aui-1']]);
+  let nextId = 2;
+  const page: RequestPage = {
+    fetch: () => {
+      const done = deferred();
+      fetches.push(done);
+      return done.promise;
+    },
+    location: { href: 'http://app.test/' },
+  };
+  const profiler = createProfiler({
+    now: () => t,
+    timeOrigin: 5000,
+    setTimeout: (fn, ms) => timers.push({ at: t + ms, fn }),
+    isV1: () => true,
+    getInstanceId: (c) => ids.get(c) ?? (ids.set(c, `aui-${nextId++}`), ids.get(c)!),
+    componentOf: () => null,
+    v1Roots: () => [app],
+    page,
+  });
+  const advance = (ms: number) => {
+    const until = t + ms;
+    for (;;) {
+      const due = timers.filter((x) => x.at <= until).sort((a, b) => a.at - b.at)[0];
+      if (!due) break;
+      timers = timers.filter((x) => x !== due);
+      t = Math.max(t, due.at);
+      due.fn();
+    }
+    t = until;
+  };
+  return { profiler, app, engine, page, fetches, advance, V1Controller, CompositionEngine, tick: (ms: number) => (t += ms), stop: () => profiler.stop() as ProfileSnapshotV3 };
+}
+
+describe('profiler on Aurelia 1', () => {
+  it('records bind to attached as one activate span with the bind and attached hooks inside', () => {
+    const s = setupV1();
+    class Card {
+      bind() {}
+      attached() {}
+    }
+    const card = new s.V1Controller({ elementName: 'user-card' }, new Card());
+    s.profiler.start();
+    card.bind({});
+    card.attached();
+    const snap = s.stop();
+    expect(snap.activities).toHaveLength(1);
+    expect(snap.activities[0].trigger).toEqual({ kind: 'activation', text: 'user-card activate' });
+    const [activate, bind, attached] = snap.activities[0].spans;
+    expect(activate).toMatchObject({ kind: 'activate', label: 'activate', name: 'user-card', componentId: 'aui-2', parent: null, start: 100, end: 101 });
+    expect(bind).toMatchObject({ kind: 'hook', label: 'bind', parent: activate.id, componentId: 'aui-2' });
+    expect(attached).toMatchObject({ kind: 'hook', label: 'attached', parent: activate.id });
+  });
+
+  it('nests a child activation in its parent and records detached to unbind as deactivate', () => {
+    const s = setupV1();
+    const child = new s.V1Controller({ elementName: 'counter' }, {});
+    const parent = new s.V1Controller({ elementName: 'panel' }, {}, [child, new s.V1Controller({ attributeName: 'tooltip' }, {})]);
+    s.profiler.start();
+    parent.bind({});
+    parent.attached();
+    s.advance(500);
+    parent.detached();
+    parent.unbind();
+    const snap = s.stop();
+    const [outer, inner] = snap.activities[0].spans;
+    expect(snap.activities[0].spans).toHaveLength(2);
+    expect(inner).toMatchObject({ kind: 'activate', name: 'counter', parent: outer.id });
+    expect(snap.activities[1].spans.map((span) => `${span.kind} ${span.name}`)).toEqual(['deactivate panel', 'deactivate counter']);
+  });
+
+  it('closes an activation that is unbound without being attached', () => {
+    const s = setupV1();
+    const card = new s.V1Controller({ elementName: 'user-card' }, {});
+    s.profiler.start();
+    card.bind({});
+    card.unbind();
+    const spans = s.stop().activities[0].spans;
+    expect(spans[0]).toMatchObject({ kind: 'activate', end: 101 });
+    expect(spans[1]).toMatchObject({ kind: 'deactivate' });
+  });
+
+  it('wraps the router hooks of a view model the composition engine creates, before the router calls them', async () => {
+    const s = setupV1();
+    class UserDetail {
+      activate() {
+        return new Promise((resolve) => setTimeout(resolve, 30));
+      }
+    }
+    s.profiler.start();
+    s.profiler.navigation('navigation-start', 1, '/users/1');
+    const vm = new UserDetail();
+    await s.engine.ensureViewModel({ viewModel: vm });
+    const done = vm.activate();
+    s.tick(30);
+    await done;
+    s.profiler.navigation('navigation-end', 1, '/users/1');
+    const snap = s.stop();
+    expect(snap.activities[0].trigger.text).toBe('Navigation to /users/1');
+    const [navigation, hook] = snap.activities[0].spans;
+    expect(hook).toMatchObject({ kind: 'router-hook', label: 'activate', parent: navigation.id, waiting: 30 });
+  });
+
+  it('attributes a fetch started in a v1 activate to that hook', () => {
+    const s = setupV1();
+    class UserDetail {
+      activate() {
+        return s.page.fetch!('/api/users/1');
+      }
+    }
+    s.profiler.start();
+    const vm = new UserDetail();
+    void s.engine.ensureViewModel({ viewModel: vm });
+    return Promise.resolve().then(() => {
+      s.profiler.navigation('navigation-start', 1, '/users/1');
+      void vm.activate();
+      const spans = s.stop().activities[0].spans;
+      const hook = spans.find((span) => span.kind === 'router-hook')!;
+      expect(spans.find((span) => span.kind === 'request')).toMatchObject({ label: 'GET /api/users/1', parent: hook.id, request: { by: { spanId: hook.id, how: 'in' } } });
+    });
+  });
+
+  it('names an activity without a navigation or activation Activity', () => {
+    const s = setupV1();
+    class Card {
+      detached() {
+        void s.page.fetch!('/api/log');
+      }
+    }
+    const card = new s.V1Controller({ elementName: 'user-card' }, new Card());
+    card.isAttached = true;
+    s.profiler.start();
+    card.detached();
+    expect(s.stop().activities[0].trigger).toEqual({ kind: 'updates', text: 'Activity' });
+  });
+
+  it('restores the controller and view-model prototypes on stop and keeps a later wrapper', async () => {
+    const s = setupV1();
+    class Card {
+      bind() {}
+      activate() {}
+    }
+    const original = { bind: s.V1Controller.prototype.bind, ensure: s.CompositionEngine.prototype.ensureViewModel, vmBind: Card.prototype.bind };
+    s.profiler.start();
+    expect(s.V1Controller.prototype.bind).not.toBe(original.bind);
+    new s.V1Controller({ elementName: 'user-card' }, new Card()).bind({});
+    await s.engine.ensureViewModel({ viewModel: new Card() });
+    const ours = Card.prototype.activate;
+    const theirs = function (this: any) {
+      return ours.apply(this);
+    };
+    Card.prototype.activate = theirs;
+    s.stop();
+    expect(s.V1Controller.prototype.bind).toBe(original.bind);
+    expect(s.CompositionEngine.prototype.ensureViewModel).toBe(original.ensure);
+    expect(Card.prototype.bind).toBe(original.vmBind);
+    expect(Card.prototype.activate).toBe(theirs);
   });
 });

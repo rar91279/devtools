@@ -142,6 +142,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     timeOrigin: performance.timeOrigin,
     setTimeout: timers.setTimeout,
     roots: v2Roots,
+    v1Roots: () =>
+      getAppRecords(window, pre)
+        .filter((record) => record.version === 1)
+        .map((record) => record.aurelia?.root)
+        .filter(Boolean),
     page: window,
     isV1: isV1Page,
     getInstanceId,
