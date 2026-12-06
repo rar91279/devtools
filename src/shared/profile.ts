@@ -100,6 +100,8 @@ export function layoutFlame(frame: ProfileFrame, width: number): FlameBar[] {
   const t0 = spans[0].start;
   const t1 = Math.max(...spans.map((s) => s.end));
   const scale = width / (t1 - t0 || 1);
+  // Spans shorter than the clock resolution all read 0 ms; drawn across the frame so they stay visible
+  const widthOf = (span: FlameSpan) => (t1 > t0 ? (span.end - span.start) * scale : width);
   const open = new Map<string, FlameSpan[]>();
   const children = new Map<FlameSpan, FlameSpan[]>();
   const roots: FlameSpan[] = [];
@@ -113,7 +115,6 @@ export function layoutFlame(frame: ProfileFrame, width: number): FlameBar[] {
     if (same) same.push(span);
     else open.set(span.componentId, [span]);
   }
-  const widthOf = (span: FlameSpan) => (span.end - span.start) * scale;
   const drawn = new Set(spans.filter((span) => widthOf(span) >= 1).sort((a, b) => widthOf(b) - widthOf(a)).slice(0, MAX_BARS));
   const bars: FlameBar[] = [];
   const small = new Map<number, { from: number; to: number; count: number }>();

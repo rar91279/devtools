@@ -64,6 +64,11 @@ describe('layoutFlame', () => {
     expect(bars[1]).toMatchObject({ x: 100, width: 400 });
   });
 
+  it('draws spans that took less than the clock resolution across the whole width', () => {
+    const f = frame([], [{ componentId: 'counter', name: 'counter', count: 1, time: 0, start: 5 }]);
+    expect(layoutFlame(f, 300)).toMatchObject([{ x: 0, width: 300, label: 'counter update 0.0 ms' }]);
+  });
+
   it('draws update time as a bar under its own span, or as a root without one', () => {
     const f = frame([span('app', 0, 10)], [{ componentId: 'app', name: 'app', count: 2, time: 3, start: 2 }, { componentId: 'counter', name: 'counter', count: 1, time: 1, start: 12 }]);
     const bars = layoutFlame(f, 130);

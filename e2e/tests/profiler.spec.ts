@@ -62,7 +62,7 @@ test.describe('Profiler tab', () => {
     await expect(bar.locator('.flame-awaited')).toHaveCount(1);
     await expect(bar.locator('title')).toHaveText(/, waiting (\d{2,}|[6-9])\.\d ms/);
     await bar.click();
-    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · wall time [\d.]+ ms · waiting [\d.]+ ms · self [\d.]+ ms · parent app$/);
+    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · wall time [\d.]+ ms · waiting [\d.]+ ms · self [\d.]+ ms$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
     await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Time\s*Waiting/);
