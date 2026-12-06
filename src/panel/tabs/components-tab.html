@@ -89,6 +89,7 @@
                       console-slot.bind="shell.selectedConsoleSlot"
                       readonly.bind="isStale"
                       update-highlight.bind="shell.updateHighlight"
+                      turn-on-updates.bind="() => shell.toggleUpdateHighlight()"
                       select-parent.bind="selectParent"
                       component.ref="shell.inspector"></inspector-view>
     </div>

@@ -521,9 +521,12 @@ describe('InspectorView (rendered)', () => {
         component = ci('counter', 'aui-2');
         updateHighlight = opts.on ?? true;
         version = opts.version ?? 2;
+        turnOn = mock(() => {
+          this.updateHighlight = true;
+        });
       };
       const fixture = createFixture(
-        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight"></inspector-view>',
+        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" turn-on-updates.bind="turnOn"></inspector-view>',
         App,
         [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
       );
@@ -565,14 +568,21 @@ describe('InspectorView (rendered)', () => {
       await tearDown();
     });
 
-    it('is not rendered while tracking is off, and appears once it is turned on', async () => {
+    it('says Track updates is off and turns it on in place', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
-      const { app, header, tearDown } = await renderUpdates(host, { on: false });
-      expect(header()).toBeNull();
-      expect(host.getRecentUpdates).not.toHaveBeenCalled();
-      app.updateHighlight = true;
+      const { app, header, body, appHost, tearDown } = await renderUpdates(host, { on: false });
+      expect(header()!.getAttribute('aria-expanded')).toBe('false');
+      header()!.click();
       await settle();
-      expect(header()!.textContent!.trim()).toBe('Updates');
+      expect(host.getRecentUpdates).not.toHaveBeenCalled();
+      expect(body()).toBe('Track updates is off. Turn on');
+      const button = appHost.querySelector<HTMLButtonElement>('.recent-updates button')!;
+      expect(button.getAttribute('aria-label')).toBe('Turn on Track updates');
+      button.click();
+      await settle();
+      expect(app.turnOn).toHaveBeenCalledTimes(1);
+      expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
+      expect(appHost.querySelectorAll('.recent-update').length).toBe(2);
       await tearDown();
     });
 

@@ -282,6 +282,8 @@ export class InspectorView {
   /** Panel only: shows the component's route in the Router tab */
   @bindable showInRouter: ((componentId: string) => void) | null = null;
   @bindable updateHighlight = false;
+  /** Turns Track updates on, like Alt+U */
+  @bindable turnOnUpdates: (() => void) | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   expandedPlugins: Record<string, boolean> = restorePluginSections();
@@ -599,10 +601,10 @@ export class InspectorView {
     this.announcer.announce('Errors cleared');
   }
 
-  // Updates: shown while update tracking is on (Aurelia 2), pulled only while expanded, refreshed when the selected component's update count changes
+  // Updates: shown on Aurelia 2, offering Turn on while tracking is off; pulled only while expanded, refreshed when the selected component's update count changes
 
   get showUpdates(): boolean {
-    return this.aureliaVersion !== 1 && this.updateHighlight;
+    return this.aureliaVersion !== 1;
   }
 
   get recentUpdateRows(): Array<RecentUpdate & { time: string }> {
@@ -611,7 +613,7 @@ export class InspectorView {
 
   private async loadRecentUpdates(): Promise<void> {
     const componentKey = this.componentKey;
-    if (!componentKey || !this.expandedSections.updates || !this.showUpdates) {
+    if (!componentKey || !this.expandedSections.updates || !this.showUpdates || !this.updateHighlight) {
       this.recentUpdates = [];
       return;
     }
