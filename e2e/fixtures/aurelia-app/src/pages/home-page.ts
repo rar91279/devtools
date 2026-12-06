@@ -14,6 +14,8 @@ export class ProbeLocaleValueConverter {
 export class HomePage {
   heading = 'Home';
   msg = 'signalled';
+  readonly leak = new URLSearchParams(location.search).has('leak');
+  showLeaky = true;
 
   tick() {
     return `tick ${++ticks}`;
