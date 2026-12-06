@@ -1,4 +1,5 @@
 import { test, expect } from '../helpers/extension-fixture';
+import { extensionFileStatus } from '../helpers/extension-utils';
 
 test.describe('Background Script', () => {
   test('service worker is running', async ({ context, extensionId }) => {
@@ -23,15 +24,8 @@ test.describe('Background Script', () => {
   });
 
   test('extension icon files exist', async ({ context, extensionId }) => {
-    const iconPage = await context.newPage();
-
-    const response = await iconPage.goto(`chrome-extension://${extensionId}/images/16.png`);
-    expect(response?.status()).toBe(200);
-
-    const greyResponse = await iconPage.goto(`chrome-extension://${extensionId}/images/16-GREY.png`);
-    expect(greyResponse?.status()).toBe(200);
-
-    await iconPage.close();
+    expect(await extensionFileStatus(context, extensionId, 'images/16.png')).toBe(200);
+    expect(await extensionFileStatus(context, extensionId, 'images/16-GREY.png')).toBe(200);
   });
 
   test('content scripts are defined in manifest', async ({ context, extensionId }) => {

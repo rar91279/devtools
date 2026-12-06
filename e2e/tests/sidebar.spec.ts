@@ -1,4 +1,5 @@
 import { test, expect } from '../helpers/extension-fixture';
+import { extensionFileStatus } from '../helpers/extension-utils';
 
 test.describe('Sidebar Panel', () => {
   test('sidebar HTML loads correctly', async ({ context, extensionId }) => {
@@ -14,21 +15,11 @@ test.describe('Sidebar Panel', () => {
   });
 
   test('sidebar CSS is loaded', async ({ context, extensionId }) => {
-    const page = await context.newPage();
-
-    const cssResponse = await page.goto(`chrome-extension://${extensionId}/build/sidebar.css`);
-    expect(cssResponse?.status()).toBe(200);
-
-    await page.close();
+    expect(await extensionFileStatus(context, extensionId, 'build/sidebar.css')).toBe(200);
   });
 
   test('sidebar JS is loaded', async ({ context, extensionId }) => {
-    const page = await context.newPage();
-
-    const jsResponse = await page.goto(`chrome-extension://${extensionId}/build/sidebar.js`);
-    expect(jsResponse?.status()).toBe(200);
-
-    await page.close();
+    expect(await extensionFileStatus(context, extensionId, 'build/sidebar.js')).toBe(200);
   });
 
   test('sidebar shows detection state initially', async ({ context, extensionId }) => {

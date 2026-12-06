@@ -52,3 +52,12 @@ export async function getTabPopup(context: BrowserContext, url: string): Promise
     return tab?.id == null ? null : chrome.action.getPopup({ tabId: tab.id });
   }, url);
 }
+
+/** Status of an extension file fetched from an extension page; the fixture's context.route leaves page.goto without a response for chrome-extension URLs. */
+export async function extensionFileStatus(context: BrowserContext, extensionId: string, file: string): Promise<number> {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/manifest.json`);
+  const status = await page.evaluate((f) => fetch(f).then((r) => r.status), `/${file}`);
+  await page.close();
+  return status;
+}
