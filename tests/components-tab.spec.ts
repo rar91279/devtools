@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
+import { tasksSettled } from '@aurelia/runtime';
 import { ComponentsTab, badgesOf, hiddenRowIds, toTreeItems, withoutRows } from '@/panel/tabs/components-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -153,6 +154,67 @@ describe('ComponentsTab', () => {
     expect(tab.selectionHidden).toBe(false);
     shell.selectedComponentKey = 'repeat';
     expect(tab.selectionHidden).toBe(true);
+  });
+
+  describe('in-place tree switches', () => {
+    const all = { templateControllers: true, attributes: true, framework: true };
+    const none = { templateControllers: false, attributes: false, framework: false };
+    let tree: any;
+
+    beforeEach(async () => {
+      shell.treeHide = none;
+      shell.applySetting = mock((key: string, value: unknown) => {
+        if (key === 'treeHide') shell.treeHide = value;
+      });
+      tree = { expandAll: mock(), collapseAll: mock(), isShown: mock(() => true), rootOf: mock(() => 'app'), reveal: mock(), focusRow: mock(), focusLater: mock() };
+      tab.treeView = tree;
+      tab.attaching();
+      await flush();
+    });
+
+    it('Components only is checked only when all three Hide settings are on and sets all three', () => {
+      expect(tab.componentsOnly).toBe(false);
+      shell.treeHide = { ...none, attributes: true };
+      expect(tab.componentsOnly).toBe(false);
+      tab.setComponentsOnly(true);
+      expect(shell.applySetting.mock.calls).toEqual([['treeHide', all]]);
+      expect(tab.componentsOnly).toBe(true);
+      tab.setComponentsOnly(false);
+      expect(shell.applySetting.mock.calls[1]).toEqual(['treeHide', none]);
+    });
+
+    it('Expand all and Collapse all change only the rows and announce it', () => {
+      const calls = () => Object.values(debugHost).reduce((n: number, fn: any) => n + fn.mock.calls.length, 0);
+      const before = calls();
+      tab.expandAll();
+      expect(tree.expandAll).toHaveBeenCalledTimes(1);
+      expect(announcer.message).toBe('All rows expanded');
+      tab.collapseAll();
+      expect(tree.collapseAll).toHaveBeenCalledTimes(1);
+      expect(announcer.message).toBe('All rows collapsed');
+      expect(calls()).toBe(before);
+    });
+
+    it('Collapse all moves a selection inside a collapsed row to its app root', () => {
+      tab.selectTreeNode('u1');
+      tree.isShown = mock((id: string) => id !== 'u1');
+      tab.collapseAll();
+      expect(tree.rootOf).toHaveBeenCalledWith('u1');
+      expect(tab.selectedId).toBe('app');
+      expect(debugHost.selectComponentByKey.mock.calls.at(-1)).toEqual(['app']);
+    });
+
+    it('Show it turns off only the setting that hides the selection and focuses its row', async () => {
+      shell.treeHide = all;
+      shell.selectedComponentKey = 'repeat';
+      expect(tab.selectionHidden).toBe(true);
+      tab.showSelection();
+      expect(shell.applySetting.mock.calls).toEqual([['treeHide', { ...all, templateControllers: false }]]);
+      expect(tab.selectionHidden).toBe(false);
+      await tasksSettled();
+      expect(tree.reveal.mock.calls).toEqual([['repeat']]);
+      expect(tree.focusRow.mock.calls).toEqual([['repeat']]);
+    });
   });
 
   it('maps the shell console slots to row hints and descriptions', () => {

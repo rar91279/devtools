@@ -324,6 +324,24 @@ describe('tree-view', () => {
     await tearDown();
   });
 
+  it('collapses every row below the roots and expands every row again', async () => {
+    const { appHost, app, tearDown } = await render();
+    const tree = app.tree as TreeView;
+    tree.collapseAll();
+    await tasksSettled();
+    expect(row(appHost, 'app').getAttribute('aria-expanded')).toBe('true');
+    expect(rows(appHost).map((r) => r.id)).toEqual(['tree-app', 'tree-c1', 'tree-c2', 'tree-if', 'tree-repeat', 'tree-note', 'tree-card']);
+    expect(['if', 'repeat', 'card'].map((id) => row(appHost, id).getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false']);
+    expect(tree.isShown('u1')).toBe(false);
+    expect(tree.isShown('repeat')).toBe(true);
+    expect(tree.rootOf('u1')).toBe('app');
+    tree.expandAll();
+    await tasksSettled();
+    expect(rows(appHost).filter((r) => r.hasAttribute('aria-expanded')).map((r) => r.getAttribute('aria-expanded'))).toEqual(['true', 'true', 'true', 'true']);
+    expect(tree.isShown('u1')).toBe(true);
+    await tearDown();
+  });
+
   it('reveal expands the ancestors of a row', async () => {
     const { appHost, app, tearDown } = await render();
     row(appHost, 'app').focus();

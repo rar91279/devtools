@@ -108,15 +108,28 @@ function pendingStartsOf(nodes: ComponentNode[], out: Record<string, number | nu
 // Aurelia 2 and Aurelia 1 (router-view, compose) framework elements
 const FRAMEWORK_ELEMENTS = new Set(['au-viewport', 'au-compose', 'au-slot', 'router-view', 'compose']);
 
+/** The Hide setting that would hide this row, or null when none does */
+function hideFlagOf(node: ComponentNode): keyof TreeHide | null {
+  if (node.kind === 'template-controller') return 'templateControllers';
+  if (node.kind === 'custom-attribute') return 'attributes';
+  return node.kind === 'custom-element' && FRAMEWORK_ELEMENTS.has(node.name) ? 'framework' : null;
+}
+
 export function hiddenRowIds(nodes: ComponentNode[], hide: TreeHide, out = new Set<string>()): Set<string> {
   for (const node of nodes) {
-    const hidden = (hide.templateControllers && node.kind === 'template-controller')
-      || (hide.attributes && node.kind === 'custom-attribute')
-      || (hide.framework && node.kind === 'custom-element' && FRAMEWORK_ELEMENTS.has(node.name));
-    if (hidden) out.add(node.componentId);
+    const flag = hideFlagOf(node);
+    if (flag && hide[flag]) out.add(node.componentId);
     hiddenRowIds(node.children, hide, out);
   }
   return out;
+}
+
+function findNode(nodes: ComponentNode[], id: string): ComponentNode | null {
+  for (const node of nodes) {
+    const found = node.componentId === id ? node : findNode(node.children, id);
+    if (found) return found;
+  }
+  return null;
 }
 
 /** Children of a hidden row move up to its nearest shown ancestor */
@@ -518,6 +531,43 @@ export class ComponentsTab {
   get selectionHidden(): boolean {
     const id = this.selectedKey;
     return !!id && this.hiddenIds.has(id);
+  }
+
+  get componentsOnly(): boolean {
+    const hide = this.shell?.treeHide ?? SHOW_ALL_ROWS;
+    return hide.templateControllers && hide.attributes && hide.framework;
+  }
+
+  setComponentsOnly(on: boolean): void {
+    this.shell?.applySetting('treeHide', { templateControllers: on, attributes: on, framework: on });
+  }
+
+  expandAll(): void {
+    this.treeView?.expandAll();
+    this.announcer.announce('All rows expanded');
+  }
+
+  collapseAll(): void {
+    const tree = this.treeView;
+    if (!tree) return;
+    tree.collapseAll();
+    const id = this.selectedKey;
+    const root = id && !tree.isShown(id) ? tree.rootOf(id) : null;
+    if (root) this.selectTreeNode(root);
+    this.announcer.announce('All rows collapsed');
+  }
+
+  /** Turns off only the Hide setting that hides the selected row, then focuses it */
+  showSelection(): void {
+    const id = this.selectedKey;
+    const node = id ? findNode(this.snapshot?.apps ?? [], id) : null;
+    const flag = node ? hideFlagOf(node) : null;
+    if (!id || !flag || !this.shell) return;
+    this.shell.applySetting('treeHide', { ...this.shell.treeHide, [flag]: false });
+    queueTask(() => {
+      this.treeView?.reveal(id);
+      this.treeView?.focusRow(id);
+    });
   }
 
   get hasComponentTree(): boolean {

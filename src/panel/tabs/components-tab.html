@@ -1,7 +1,7 @@
 <template>
   <split-pane storage-key="components" label="Resize component tree" keydown.trigger="onKeydown($event)">
     <div au-slot="start" class="tree-pane">
-      <div class="pane-toolbar">
+      <div class="pane-toolbar toolbar-wrap components-toolbar">
         <button if.bind="clearCountsShown"
                 type="button"
                 class="tool-btn clear-counts"
@@ -25,6 +25,12 @@
             <span aria-hidden="true">↓</span>
           </button>
         </template>
+        <label class="toolbar-check" title="Hide template controllers, custom attributes and framework elements">
+          <input type="checkbox" aria-label="Components only" checked.to-view="componentsOnly" change.trigger="setComponentsOnly($event.target.checked)">
+          Components only
+        </label>
+        <button type="button" class="tool-btn" title="Expand every row of the tree" click.trigger="expandAll()">Expand all</button>
+        <button type="button" class="tool-btn" title="Collapse every row below the app roots" click.trigger="collapseAll()">Collapse all</button>
         <button if.bind="activatingToggleShown"
                 type="button"
                 class="layer-chip pending-only"
@@ -49,7 +55,7 @@
         ${noMatchText}
         <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
       </div>
-      <p if.bind="selectionHidden" class="tree-hidden-note" role="status">The selected component is hidden by a tree setting.</p>
+      <p if.bind="selectionHidden" class="tree-hidden-note" role="status">The selected component is hidden by a tree setting. <button type="button" class="text-btn" aria-label="Show the selected component in the tree" click.trigger="showSelection()">Show it</button></p>
       <tree-view show.bind="hasComponentTree"
                  id="component-tree"
                  class="${error ? 'stale-tree' : ''}"

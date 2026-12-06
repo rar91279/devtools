@@ -376,6 +376,28 @@ export class TreeView {
     this.refresh();
   }
 
+  expandAll(): void {
+    for (const id of this.index.keys()) this.collapsed[id] = false;
+    this.refresh();
+  }
+
+  /** Collapses every row below the roots; the roots stay expanded */
+  collapseAll(): void {
+    for (const [id, { parentId }] of this.index) this.collapsed[id] = parentId !== null;
+    this.refresh();
+  }
+
+  /** The row is rendered, so none of its ancestors is collapsed */
+  isShown(id: string): boolean {
+    return this.rows.some((row) => row.id === id);
+  }
+
+  rootOf(id: string): string | null {
+    let place = this.index.get(id);
+    while (place?.parentId) place = this.index.get(place.parentId);
+    return place?.item.id ?? null;
+  }
+
   activate(id: string): void {
     this.focusedId = id;
     this.onSelect?.(id);

@@ -540,10 +540,10 @@ describe('PanelApp (rendered)', () => {
     expect(panels()).toHaveLength(9);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
-    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Refresh components']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Components only', 'Expand all', 'Collapse all', 'Refresh components']);
     vm.status.version = 1;
     await tasksSettled();
-    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Refresh components']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Components only', 'Expand all', 'Collapse all', 'Refresh components']);
     vm.status.version = 2;
     await tasksSettled();
 

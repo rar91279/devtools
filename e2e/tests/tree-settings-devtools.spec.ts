@@ -44,13 +44,41 @@ test.describe('Components tree settings in real DevTools', () => {
         await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).some(([n]) => n === 'repeat' || n === 'if')).toBe(false);
         const after = await panel.eval<[string, number][]>(ROWS);
         expect(levelOf(after, 'user-card')).toBe(levelOf(before, 'user-card')! - 1);
-        expect(await panel.eval<string>(`document.querySelector('.tree-hidden-note')?.textContent.trim()`)).toBe('The selected component is hidden by a tree setting.');
+        expect(await panel.eval<string>(`document.querySelector('.tree-hidden-note')?.textContent.trim()`)).toBe('The selected component is hidden by a tree setting. Show it');
         await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('repeat');
+        await panel.eval(`(document.querySelector('.tree-hidden-note button[aria-label="Show the selected component in the tree"]').click(), true)`);
+        await expect.poll(() => panel.eval<string>(`document.activeElement?.querySelector('.node-name')?.textContent.trim()`)).toBe('repeat');
+        expect(await panel.eval<boolean>(`!!document.querySelector('.tree-hidden-note')`)).toBe(false);
+        expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.tree.hide')`))).toMatchObject({ templateControllers: false });
       }
 
       await toggle(panel, 'Hide framework elements');
       await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).some(([n]) => n === framework)).toBe(false);
       expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.tree.hide')`)).toContain('"framework":true');
+      panel.close();
+    });
+
+    test(`Components only, Expand all and Collapse all work in place on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<[string, number][]>(ROWS), { timeout: 15000 }).toContainEqual([framework, expect.any(Number)]);
+      const hiddenNames = version === 2 ? ['if', 'repeat', framework] : [framework];
+      const check = `[...document.querySelectorAll('.components-toolbar label.toolbar-check')].find((l) => l.textContent.trim() === 'Components only').querySelector('input')`;
+      await panel.eval(`(${check}.click(), true)`);
+      await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).filter(([n]) => hiddenNames.includes(n))).toEqual([]);
+      expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.tree.hide')`))).toEqual({ templateControllers: true, attributes: true, framework: true });
+      expect(await panel.eval<boolean>(`${check}.checked`)).toBe(true);
+
+      const button = (text: string) => `[...document.querySelectorAll('.components-toolbar button')].find((b) => b.textContent.trim() === ${js(text)})`;
+      const expanded = `[...document.querySelectorAll('#component-tree [role=treeitem][aria-expanded]')].map((r) => [Number(r.getAttribute('aria-level')), r.getAttribute('aria-expanded')])`;
+      await panel.eval(`(${button('Collapse all')}.click(), true)`);
+      await expect.poll(() => panel.eval<[number, string][]>(expanded)).toEqual(expect.arrayContaining([[1, 'true']]));
+      expect((await panel.eval<[number, string][]>(expanded)).filter(([level, state]) => level > 1 && state === 'true')).toEqual([]);
+      await panel.eval(`(${button('Expand all')}.click(), true)`);
+      await expect.poll(async () => (await panel.eval<[number, string][]>(expanded)).every(([, state]) => state === 'true')).toBe(true);
+      await expect.poll(() => panel.eval<[string, number][]>(ROWS)).toContainEqual(['user-card', expect.any(Number)]);
       panel.close();
     });
   }
