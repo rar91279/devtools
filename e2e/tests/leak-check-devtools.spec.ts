@@ -1,0 +1,89 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// queryObjects runs the full garbage collection, and it exists only in real DevTools
+
+const js = JSON.stringify;
+const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
+const press = (panel: Cdp, name: string) =>
+  panel.eval<boolean>(`(() => { const b = [...document.querySelectorAll('#panel-memory button')].find((b) => b.textContent.trim() === ${js(name)} && !b.disabled); if (!b) return false; b.click(); return true; })()`);
+const text = (panel: Cdp, selector: string) => panel.eval<string | null>(`document.querySelector(${js(`#panel-memory ${selector}`)})?.textContent.trim() ?? null`);
+const texts = (panel: Cdp, selector: string) => panel.eval<string[]>(`[...document.querySelectorAll(${js(`#panel-memory ${selector}`)})].map((n) => n.textContent.trim())`);
+
+test.describe('Leak check in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  async function openMemory(url: string): Promise<{ app: Page; panel: Cdp }> {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Memory')`), { timeout: 15000 }).toBe(true);
+    await showTab(panel, 'Memory');
+    return { app, panel };
+  }
+
+  async function runCheck(panel: Cdp, roundTrip: () => Promise<void>) {
+    await expect.poll(() => press(panel, 'Check for leaks')).toBe(true);
+    await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 1 of 3');
+    expect(await press(panel, 'Start')).toBe(true);
+    await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 2 of 3');
+    await roundTrip();
+    expect(await press(panel, 'Next')).toBe(true);
+    await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 3 of 3');
+    expect(await text(panel, '.leak-no-gc')).toBeNull();
+    await roundTrip();
+    expect(await press(panel, 'Check')).toBe(true);
+    await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).not.toBeNull();
+  }
+
+  test('finds the leaky panel with its resize listener after garbage collection', async ({ baseURL }) => {
+    const { app, panel } = await openMemory(`${baseURL}/?leak`);
+    await expect(app.locator('.leaky-panel')).toBeVisible();
+    const toggleTwice = async () => {
+      await app.click('.toggle-leaky');
+      await expect(app.locator('.leaky-panel')).toHaveCount(0);
+      await app.click('.toggle-leaky');
+      await expect(app.locator('.leaky-panel')).toBeVisible();
+    };
+    const devtools = await frontend(port);
+    await runCheck(panel, toggleTwice);
+    expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
+    expect(await text(panel, '.leak-row-line')).toMatch(/^leaky-panel ×1 · removed \d+ s ago · still in memory after garbage collection$/);
+    expect(await texts(panel, '.leak-reasons li')).toEqual([
+      'Still listening on window for "resize" (added in attached())',
+      'Message subscription to "leaky:ping" was not disposed (added in binding())',
+    ]);
+    expect(await texts(panel, '.leak-growth')).toContainEqual(expect.stringMatching(/^Message subscribers: \d+ → \d+ on the second round trip\.$/));
+    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
+
+    expect(await press(panel, 'Open in Sources')).toBe(true);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toMatch(/sources$/i);
+    expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString().includes('[native code]'))).toBe(true);
+    devtools.close();
+    panel.close();
+  });
+
+  test('reports no leak for the cached toggled panel', async ({ baseURL }) => {
+    const { app, panel } = await openMemory(`${baseURL}/`);
+    await expect(app.locator('toggled-panel')).toBeVisible();
+    await runCheck(panel, async () => {
+      await app.click('.toggle-panel-btn');
+      await expect(app.locator('toggled-panel')).toHaveCount(0);
+      await app.click('.toggle-panel-btn');
+      await expect(app.locator('toggled-panel')).toBeVisible();
+    });
+    expect(await text(panel, '.leak-result-heading')).toBe('No leaks found. Everything the second round trip removed was freed.');
+    expect(await press(panel, 'Close')).toBe(true);
+    await expect.poll(() => text(panel, '.memory-empty')).not.toBeNull();
+    panel.close();
+  });
+});
