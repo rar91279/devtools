@@ -90,12 +90,12 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
-  test('4b: Test shows the matching route without navigating', async ({ context, extensionId }) => {
+  test('4b: Check match shows the matching route without navigating', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/about', tab: 'router' });
     const historyLength = await app.evaluate(() => history.length);
     const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
     await input.fill('/users/2?tab=info');
-    await routerTab(panel).getByRole('button', { name: 'Test path without navigating' }).click();
+    await routerTab(panel).getByRole('button', { name: 'Check which route matches without navigating' }).click();
     const result = routerTab(panel).locator('#router-navigate-result');
     await expect(result).toHaveText('Matches users/:id · id = 2 · query tab = info');
     await expect(route(panel, 'users/:id')).toHaveAttribute('aria-selected', 'true');
@@ -282,20 +282,12 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
-  test('13: Show full paths stays checked after the panel is opened again', async ({ context, extensionId }) => {
-    const first = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
-    const toggle = (panel: Page) => routerTab(panel).getByRole('checkbox', { name: 'Show full paths' });
-    await expect(toggle(first.panel)).not.toBeChecked();
-    await toggle(first.panel).click();
-    await expect(toggle(first.panel)).toBeChecked();
-    await first.app.close();
-    await first.panel.close();
-
-    const second = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
-    await expect(toggle(second.panel)).toBeChecked();
-    await expect(route(second.panel, 'users/:id')).toHaveCount(1);
+  test('13: nested routes always show their full path and there is no Show full paths checkbox', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await expect(routerTab(panel).getByRole('checkbox', { name: 'Show full paths' })).toHaveCount(0);
+    await expect(route(panel, 'users/:id')).toHaveCount(1);
     // The fixture's routes are one level deep, so a nested child is added to the snapshot to see the joined path
-    await second.panel.evaluate(async () => {
+    await panel.evaluate(async () => {
       const host = (window as any).__vm.debugHost;
       const real = host.getRouterSnapshot.bind(host);
       host.getRouterSnapshot = async () => {
@@ -307,12 +299,11 @@ test.describe('Router tab', () => {
       const tab = (document.querySelector('router-tab') as any).$au['au:resource:custom-element'].viewModel;
       await tab.refresh();
     });
-    await expect(route(second.panel, 'users/:id/posts')).toHaveCount(1);
-    await toggle(second.panel).click();
-    await expect(toggle(second.panel)).not.toBeChecked();
-    await expect(route(second.panel, 'posts')).toHaveCount(1);
-    await second.app.close();
-    await second.panel.close();
+    await expect(route(panel, 'users/:id/posts')).toHaveCount(1);
+    await expect(routerTab(panel).getByRole('region', { name: 'Route' })).toContainText('user-detail');
+    await expect(routerTab(panel).getByRole('region', { name: 'Route' })).not.toContainText(/aui-\d/);
+    await app.close();
+    await panel.close();
   });
 
   // @aurelia/router rc.2 resolves a lazy factory while configuring, so the fixture's reports route already knows its component
@@ -415,18 +406,17 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
-  test('18b: at 300px the search toolbar fits and the full paths checkbox has its own row', async ({ context, extensionId }) => {
+  test('18b: at 300px the search toolbar and Navigate with Check match fit', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', width: 300, tab: 'router' });
     await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
     await routerTab(panel).getByRole('searchbox', { name: 'Find route' }).fill('user');
     await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toBeVisible();
-    for (const toolbar of ['.router-search', '.router-options']) {
+    for (const toolbar of ['.router-search', '.navigate-bar']) {
       const sizes = await routerTab(panel).locator(toolbar).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     }
     await expect(routerTab(panel).locator('#route-search-count .count-rest')).toBeHidden();
-    await routerTab(panel).getByRole('checkbox', { name: 'Show full paths' }).check();
-    await expect(routerTab(panel).getByRole('checkbox', { name: 'Show full paths' })).toBeChecked();
+    await expect(routerTab(panel).getByRole('button', { name: 'Check which route matches without navigating' })).toBeVisible();
     await app.close();
     await panel.close();
   });

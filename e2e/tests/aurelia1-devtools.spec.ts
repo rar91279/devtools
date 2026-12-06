@@ -108,8 +108,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'highlight', 'plain-note']));
     const labels = await panel.eval<string[]>(`[...document.querySelectorAll('[role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     expect(labels.filter((l) => /shadow|template controller/.test(l))).toEqual([]);
-    expect(labels.filter((l) => /containerless/.test(l))).toEqual([expect.stringContaining('plain-note')]);
-    expect(await panel.eval<string[]>(`[...${ROW('plain-note')}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`)).toEqual(['containerless']);
+    expect(labels.filter((l) => /no host element/.test(l))).toEqual([expect.stringContaining('plain-note')]);
+    expect(await panel.eval<string[]>(`[...${ROW('plain-note')}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`)).toEqual(['no host element']);
     expect(await panel.eval<string>(`${ROW('highlight')}.getAttribute('aria-label')`)).toContain('attribute');
 
     await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = 'counter'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
@@ -134,12 +134,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('the Components tree shows the app root and Pending only is disabled', async () => {
+  test('the Components tree shows the app root, a counted tree and no Still activating toggle', async () => {
     await openV1(context);
     const panel = await openPanel(port);
     expect(await panel.eval<string>(`document.querySelector('[role=treeitem][aria-level="1"] .node-name')?.textContent.trim()`)).toBe('app');
-    const toggle = `document.querySelector('#panel-components .pending-only')`;
-    expect(await panel.eval<string[]>(`[${toggle}.getAttribute('aria-disabled'), ${toggle}.title]`)).toEqual(['true', 'Pending activations need Aurelia 2.']);
+    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .pending-only')`)).toBe(false);
+    expect(await panel.eval<string>(`document.querySelector('#panel-components .tree-count').textContent.trim()`)).toMatch(/^\d+ components$/);
     panel.close();
   });
 
@@ -341,7 +341,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-store .notice-error')`)).toBe(false);
 
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
-    const flash = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Flash components on update'))`;
+    const flash = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Track updates'))`;
     await expect.poll(() => panel.eval<string>(`${flash}?.querySelector('input').getAttribute('aria-disabled')`)).toBe('true');
     expect(await panel.eval<string>(`document.getElementById('update-highlight-help').textContent.trim()`)).toBe('Not available for Aurelia 1.');
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 1 on this page']);
@@ -379,7 +379,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const historyLength = await app.evaluate(() => history.length);
     await showTab(panel, 'Routes');
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/2'; input.dispatchEvent(new Event('input')); return true; })()`);
-    await panel.eval(`(document.querySelector('#panel-router button[aria-label="Test path without navigating"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check which route matches without navigating"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Matches users/:id · id = 2');
     await expect(app).toHaveURL(/\/users\/1$/);
     expect(await app.evaluate(() => history.length)).toBe(historyLength);

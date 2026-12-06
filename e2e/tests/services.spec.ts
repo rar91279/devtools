@@ -188,7 +188,7 @@ test.describe('Services tab', () => {
     await showComponentInServices(panel);
     await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
     await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-selected', 'true');
-    await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-label', 'service-scope, 1 services');
+    await expect(containerItem(panel, 'service-scope')).toHaveAttribute('aria-label', 'service-scope, 1 service');
     await app.close();
     await panel.close();
   });
@@ -267,16 +267,19 @@ test.describe('Services tab acceptance details', () => {
     const resourceOption = list(panel).locator('[role="option"][aria-label^="au:resource:custom-element:counter,"]');
     await expect(option(panel, names.AuthService)).toHaveCount(1);
     await expect(resourceOption).toHaveCount(0);
+    const columns = servicesTab(panel).locator('.services-columns > span');
+    await expect(columns).toHaveText(['Service', 'Lifetime', 'Created']);
+    await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-label', /^Root container, \d+ services?$/);
     const resources = chips(panel).getByRole('button', { name: 'Resources' });
     await resources.click();
     await expect(resources).toHaveAttribute('aria-pressed', 'true');
+    await expect(columns).toHaveText(['Service', 'Lifetime', 'Origin', 'Created']);
     await expect(resourceOption).toHaveAttribute('aria-label', /, resource(, |$)/);
     await expect(option(panel, names.AuthService)).toHaveCount(1);
     await resources.click();
 
     await expect(option(panel, names.AuthService)).toHaveCount(1);
-    await expect(header(panel)).toHaveText(/\d+ of \d+$/);
-    await expect(header(panel)).toHaveText(/1 of \d+$/);
+    await expect(header(panel)).toHaveText(/\d+ services? shown, \d+ hidden by the filters$/);
     await filter(panel).fill('zzz-no-such-service');
     await expect(servicesTab(panel)).toContainText('No services match "zzz-no-such-service".');
     await filter(panel).press('Escape');

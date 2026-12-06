@@ -74,7 +74,7 @@ test.describe('Navigation recovery in real DevTools', () => {
     const link = button('sidebar-app state-notice .notice-checks', 'Choose the frame in the Aurelia panel');
     await expect.poll(() => sidebar.eval<boolean>(`!!${link}`), { timeout: 15000 }).toBe(true);
     await sidebar.eval(`(${link}.click(), true)`);
-    await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app > .sr-only[role=status]')?.textContent.trim()`)).toMatch(/Choose a frame|Switch to the Aurelia tab to choose a frame/);
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app > .sr-only[role=status]')?.textContent.trim()`)).toMatch(/Choose a frame|Click the Aurelia tab at the top of DevTools to choose a frame/);
 
     // Headless DevTools ignores panel.show(), so the test shows the panel; the request waits for its first show
     const panel = await showPanel(port, 'Aurelia', '/panel.html');

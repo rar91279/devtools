@@ -134,8 +134,8 @@ test.describe('Sidebar Panel', () => {
 
     await page.getByRole('combobox', { name: 'Find component' }).fill('n');
     await expect(page.getByRole('option')).toHaveCount(2);
-    await expect(page.getByRole('option').first().locator('.node-kind')).toHaveText('containerless');
-    await expect(page.getByRole('option').nth(1).locator('.node-kind')).toHaveText('shadow');
+    await expect(page.getByRole('option').first().locator('.node-kind')).toHaveText('no host element');
+    await expect(page.getByRole('option').nth(1).locator('.node-kind')).toHaveText('shadow DOM');
     const overflow = await page.evaluate(() => [document.documentElement, document.querySelector('.search-dropdown')!]
       .map((el) => el.scrollWidth - el.clientWidth));
     expect(overflow).toEqual([0, 0]);
@@ -591,7 +591,7 @@ test.describe('Sidebar quick inspector', () => {
     await expect(link).toBeVisible();
     await link.focus();
     expect(await link.evaluate((el) => el === document.activeElement)).toBe(true);
-    await expect(page.getByRole('button', { name: 'More actions' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'More actions', exact: true })).toBeVisible();
 
     await page.close();
   });
@@ -602,7 +602,7 @@ test.describe('Sidebar quick inspector', () => {
 
     await page.getByRole('link', { name: 'Open in Aurelia panel' }).click();
     await expect(page.getByRole('link', { name: 'Switch to the Aurelia tab' })).toBeVisible();
-    await expect(page.locator('[role="status"]')).toHaveText('Switch to the Aurelia tab to see the component');
+    await expect(page.locator('[role="status"]')).toHaveText('Click the Aurelia tab at the top of DevTools to see the component');
 
     await page.close();
   });

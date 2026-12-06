@@ -122,7 +122,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expect(reactivity(panel).locator('[role="treeitem"][aria-level="1"] .node-name', { hasText: /^counter\.count$/ })).toBeVisible();
 
     await selectAndExpand(panel, 'static-badge');
-    await expect(reactivity(panel).locator('.empty.small')).toHaveText('No reactive dependencies');
+    await expect(reactivity(panel).locator('.empty.small')).toHaveText('This component has no getters that depend on observed values.');
     await expect(reactivity(panel).locator('.section-count')).toHaveText('0');
     await app.close();
     await panel.close();
@@ -251,7 +251,7 @@ test.describe('Reactivity section placement, loading and open (panel, production
     expect(await calls()).toBe(1);
 
     await panel.locator('#panel-components [role="treeitem"][aria-label^="static-badge"]').first().click();
-    await expect(reactivity(panel).locator('.empty.small')).toHaveText('No reactive dependencies');
+    await expect(reactivity(panel).locator('.empty.small')).toHaveText('This component has no getters that depend on observed values.');
     expect(await calls()).toBe(2);
     await app.close();
     await panel.close();

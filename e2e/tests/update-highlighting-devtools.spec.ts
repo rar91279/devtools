@@ -50,7 +50,7 @@ test.describe('Update highlighting in real DevTools', () => {
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
     await realKey(panel, 'KeyU', 'u');
     await expect.poll(() => panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('true');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('[role=status]')?.textContent.trim() ?? ''`)).toBe('Update highlighting on');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('[role=status]')?.textContent.trim() ?? ''`)).toBe('Track updates on');
 
     await expect.poll(async () => {
       await clickIncrement(app);
@@ -121,7 +121,7 @@ test.describe('Update highlighting in real DevTools', () => {
 
     const again = await pressAltU(port);
     await expect.poll(() => again.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('false');
-    await expect.poll(() => again.eval<string>(`document.querySelector('[role=status]')?.textContent.trim() ?? ''`)).toBe('Update highlighting off');
+    await expect.poll(() => again.eval<string>(`document.querySelector('[role=status]')?.textContent.trim() ?? ''`)).toBe('Track updates off');
     again.close();
     await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual([]);
   });

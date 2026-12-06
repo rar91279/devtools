@@ -4,7 +4,7 @@ import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils'
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
 const PROD_URL = 'http://localhost:4174/';
-const SETTING = 'Flash components on update';
+const SETTING = 'Track updates';
 const PLUS = 'counter button.increment';
 
 interface Flash { componentId: string; name: string; count: number; rect: { x: number; y: number; width: number; height: number } }
@@ -97,7 +97,7 @@ test.describe('Update highlighting', () => {
     const checkbox = await settingsCheckbox(page);
     await expect(checkbox).not.toBeChecked();
     await expect(checkbox).toHaveAttribute('aria-keyshortcuts', 'Alt+U');
-    await expect(checkbox).toHaveAccessibleDescription(/binding in its template/);
+    await expect(checkbox).toHaveAccessibleDescription(/re-renders/);
     const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
     await expect(boxes.nth(1)).toHaveAccessibleName('Highlight on hover');
     await expect(boxes.nth(2)).toHaveAccessibleName(SETTING);
@@ -108,6 +108,9 @@ test.describe('Update highlighting', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await panel.waitForSelector('[role=tree][aria-label=Components] [role=treeitem]');
     const before = await counterHostState(app);
+    const clearWhileOff = panel.getByRole('button', { name: 'Clear counts' });
+    await expect(clearWhileOff).toHaveAttribute('aria-disabled', 'true');
+    await expect(clearWhileOff).toHaveAttribute('title', 'Turn on Track updates in Settings to count updates');
     const checkbox = await settingsCheckbox(panel);
     await checkbox.check();
     await panel.keyboard.press('Escape');

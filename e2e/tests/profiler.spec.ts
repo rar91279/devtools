@@ -35,7 +35,7 @@ test.describe('Profiler tab', () => {
     await expect(counterBar.first()).toBeVisible();
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
-    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option').first()).toHaveAttribute('aria-label', /^counter, [\d.]+ ms \(\d+ updates?\), awaited [\d.]+ ms$/);
+    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option').first()).toHaveAttribute('aria-label', /^counter, [\d.]+ ms \(\d+ updates?\), waiting [\d.]+ ms$/);
 
     await tab.getByRole('button', { name: 'Flame graph' }).click();
     await counterBar.first().click();
@@ -60,14 +60,14 @@ test.describe('Profiler tab', () => {
 
     const bar = tab.getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^toggled-panel activate [\d.]+ ms$/ });
     await expect(bar.locator('.flame-awaited')).toHaveCount(1);
-    await expect(bar.locator('title')).toHaveText(/, awaited (\d{2,}|[6-9])\.\d ms/);
+    await expect(bar.locator('title')).toHaveText(/, waiting (\d{2,}|[6-9])\.\d ms/);
     await bar.click();
-    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · wall time [\d.]+ ms · awaited [\d.]+ ms · self [\d.]+ ms · parent app$/);
+    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · wall time [\d.]+ ms · waiting [\d.]+ ms · self [\d.]+ ms · parent app$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
-    await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Time\s*Awaited/);
+    await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Time\s*Waiting/);
     const row = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^toggled-panel,/ });
-    await expect(row).toHaveAttribute('aria-label', /, awaited (\d{2,}|[6-9])\.\d ms$/);
+    await expect(row).toHaveAttribute('aria-label', /, waiting (\d{2,}|[6-9])\.\d ms$/);
     await expect(row.locator('.ranked-awaited')).toHaveText(/^[\d.]+ ms$/);
     await app.close();
     await panel.close();

@@ -87,7 +87,7 @@ test.describe('Messaging tab in real DevTools', () => {
     const busRow = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((el) => /Messages, counter:changed/.test(el.getAttribute('aria-label')))`;
     await expect.poll(() => panel.eval<boolean>(`!!${busRow}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${busRow}.click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-show-listeners')`)).toBe(true);
+    await expect.poll(() => panel.eval<boolean>(`[...document.querySelectorAll('#panel-timeline .timeline-show-listeners')].some((b) => b.textContent.trim() === 'Show subscribers')`)).toBe(true);
     await panel.eval(`(document.querySelector('#panel-timeline .timeline-show-listeners').click(), true)`);
 
     await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-messaging').getAttribute('aria-selected')`)).toBe('true');

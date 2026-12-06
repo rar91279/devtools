@@ -65,10 +65,12 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     expect(await level(panel, ids['toggled-panel'][0])).toBe(appLevel + 2);
     for (const id of ids['user-card']) expect(await level(panel, id)).toBe(appLevel + 2);
     expect(await level(panel, ids['shadow-child'][0])).toBe(appLevel + 2);
-    await expect(panel.locator(`#tree-${ids['plain-note'][0]}`)).toHaveAttribute('aria-label', /containerless/);
-    await expect(panel.locator(`#tree-${ids['shadow-child'][0]}`)).toHaveAttribute('aria-label', /shadow/);
+    await expect(panel.locator(`#tree-${ids['plain-note'][0]}`)).toHaveAttribute('aria-label', /no host element/);
+    await expect(panel.locator(`#tree-${ids['shadow-child'][0]}`)).toHaveAttribute('aria-label', /shadow DOM/);
     expect(Object.values(ids).flat().every((id) => /^aui-\d+$/.test(id))).toBe(true);
-    await expect(panel.locator(`#tree-${ids.if[0]} .node-kind`).first()).toHaveText('template');
+    await expect(panel.locator(`#tree-${ids.if[0]} .node-kind`)).toHaveCount(0);
+    await expect(panel.locator(`#tree-${ids.repeat[0]} .node-kind`).first()).toHaveText(/^\d+ items$/);
+    await expect(panel.locator('#panel-components .tree-count')).toHaveText(/^\d+ components$/);
   });
 
   test('the inspector header shows Elements, Sources and Editor as words and the menu holds the rest', async ({ context, extensionId }) => {
@@ -142,7 +144,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
 
   test('Find component: typing card and pressing Enter twice goes to the second match', async ({ context, extensionId }) => {
     const { panel } = await openBridgedPanel(context, extensionId);
-    const searchBox = panel.getByRole('searchbox', { name: 'Search components' });
+    const searchBox = panel.getByRole('searchbox', { name: 'Find component' });
     await searchBox.fill('card');
     await expect(panel.locator('.tree-count')).toHaveText(/^0 of [2-9]$/);
     await searchBox.press('Enter');
@@ -185,21 +187,23 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(filter).toHaveValue('');
   });
 
-  test('a slow binding() shows a pending badge, Pending only keeps its ancestors, and the promise row shows its branch', async ({ context, extensionId }) => {
+  test('a slow binding() shows an activating badge, Still activating keeps its ancestors and goes when it settles, and the promise row shows its branch', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const promiseRow = panel.locator('[role=treeitem][aria-label^="promise"]');
     await expect(promiseRow).toHaveAttribute('aria-label', /promise pending/);
     await expect(promiseRow.locator('.node-kind', { hasText: /^pending$/ })).toHaveAttribute('title', 'Promise state as shown by promise.bind');
 
+    const toggle = panel.getByRole('button', { name: 'Show only components that are still activating' });
+    await expect(toggle).toHaveCount(0);
     await app.click('.show-slow-btn');
     const slowRow = panel.locator('[role=treeitem][aria-label^="slow-panel"]');
     const badge = slowRow.locator('.node-kind.pending');
-    await expect(badge).toHaveText(/^pending \d+\.\d s$/, { timeout: 3000 });
-    await expect(badge).toHaveAttribute('title', /^Activation has not finished for \d+\.\d s\. A lifecycle hook/);
+    await expect(badge).toHaveText(/^activating \d+\.\d s$/, { timeout: 3000 });
+    await expect(badge).toHaveAttribute('title', /^Still activating after \d+\.\d s\. A lifecycle hook/);
     await slowRow.click();
-    await expect(panel.locator('inspector-view .activation-pending')).toHaveText(/Activation pending for \d+\.\d s\./);
+    await expect(panel.locator('inspector-view .activation-pending')).toHaveText(/Still activating \(\d+\.\d s\)\./);
 
-    const toggle = panel.getByRole('button', { name: 'Show only components with pending activations' });
+    await expect(toggle).toHaveText(/^Still activating \(\d+\)$/);
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     const shown = panel.locator('[role=tree][aria-label=Components] [role=treeitem]');
@@ -207,9 +211,9 @@ test.describe('Panel Components tab on the real fixture hook', () => {
 
     await app.click('.finish-loading-btn');
     await expect(badge).toHaveCount(0);
-    await expect(panel.getByText('No pending activations. Every component has finished activating.')).toBeVisible();
+    await expect(toggle).toHaveCount(0);
+    await expect.poll(() => shown.count()).toBeGreaterThan(4);
     await expect(panel.locator('inspector-view .activation-pending')).toHaveCount(0);
-    await toggle.click();
 
     await app.click('.resolve-load-btn');
     await expect(promiseRow).toHaveAttribute('aria-label', /promise resolved/);

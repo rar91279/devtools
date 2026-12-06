@@ -67,12 +67,11 @@ test.describe('Panel Components tab', () => {
     await expect(row(page, 'aui-1')).toHaveAttribute('aria-level', '1');
     for (const id of ['aui-4', 'aui-5', 'aui-6', 'aui-8']) await expect(row(page, id)).toHaveAttribute('aria-level', '2');
     for (const id of ['aui-7', 'aui-u1', 'aui-9']) await expect(row(page, id)).toHaveAttribute('aria-level', '3');
-    await expect(row(page, 'aui-5')).toHaveAttribute('aria-label', /containerless/);
-    await expect(row(page, 'aui-9')).toHaveAttribute('aria-label', /shadow/);
-    await expect(row(page, 'aui-6')).toHaveAttribute('aria-label', /template controller/);
-    await expect(row(page, 'aui-6').locator('.node-kind').first()).toHaveText('template');
-    await expect(row(page, 'aui-6').locator('.node-kind').first()).toHaveAttribute('title', /^Template controller: /);
-    await expect(row(page, 'aui-9').locator('.node-kind').first()).toHaveText('shadow');
+    await expect(row(page, 'aui-5')).toHaveAttribute('aria-label', /no host element/);
+    await expect(row(page, 'aui-9')).toHaveAttribute('aria-label', /shadow DOM/);
+    await expect(row(page, 'aui-6')).not.toHaveAttribute('aria-label', /template/);
+    await expect(row(page, 'aui-6').locator('.node-kind')).toHaveCount(0);
+    await expect(row(page, 'aui-9').locator('.node-kind').first()).toHaveText('shadow DOM');
     expect(await row(page, 'aui-5').getAttribute('aria-expanded')).toBeNull();
     await page.close();
   });
@@ -131,7 +130,7 @@ test.describe('Panel Components tab', () => {
 
     await row(page, 'aui-2').focus();
     await page.keyboard.press('Control+f');
-    await expect(page.getByRole('searchbox', { name: 'Search components' })).toBeFocused();
+    await expect(page.getByRole('searchbox', { name: 'Find component' })).toBeFocused();
     await page.keyboard.type('user');
     await expect(row(page, 'aui-u1').locator('mark')).toHaveText('user');
     await expect(row(page, 'aui-4')).toBeVisible();
@@ -193,7 +192,7 @@ test.describe('Panel Components tab', () => {
 
 const tabStops = (page: Page) => page.locator('[role=treeitem][tabindex="0"]');
 const selectCalls = (page: Page) => page.evaluate(() => (window as any).__selectCalls as string[]);
-const search = (page: Page) => page.getByRole('searchbox', { name: 'Search components' });
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Find component' });
 
 test.describe('Panel Components tab, remaining criteria', () => {
   test('Right expands then enters, * expands siblings and type-ahead cycles', async ({ context, extensionId }) => {
@@ -290,6 +289,8 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await search(page).fill('containerless');
     await expect(row(page, 'aui-5')).toBeVisible();
     await expect(row(page, 'aui-2')).toBeHidden();
+    await search(page).fill('no host');
+    await expect(row(page, 'aui-5')).toBeVisible();
 
     await search(page).fill('user');
     await expect(page.locator('.tree-count')).toHaveText('0 of 2');

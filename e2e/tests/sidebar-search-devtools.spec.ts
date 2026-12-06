@@ -57,10 +57,10 @@ test.describe('Elements-pane search in real DevTools', () => {
     const sidebar = await openSidebar(port);
 
     await sidebar.eval(search('shadow-ch'));
-    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el shadow-child shadow']);
+    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el shadow-child shadow DOM']);
 
     await sidebar.eval(search('plain'));
-    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el plain-note containerless']);
+    await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(['el plain-note no host element']);
     await sidebar.eval(`document.querySelector('component-search input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
     await expect.poll(() => sidebar.eval<string>(`document.querySelector('inspector-view .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('plain-note');
     sidebar.close();
