@@ -88,7 +88,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 
   extensionTest('profiler', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'profiler', '/?slow');
-    const record = tab(panel, 'profiler').getByRole('button', { name: 'Record' });
+    const record = tab(panel, 'profiler').locator('button.record-btn');
     await clickInPage(app, '.toggle-panel-btn');
     await record.click();
     await clickInPage(app, '.toggle-panel-btn');

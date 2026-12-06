@@ -6,29 +6,31 @@ The Store tab shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` 
 .Action log with the state after `addItem`
 image::store.png[Store tab: action log with increment, addItem, increment and @init, newest on top; the Changes of #2 addItem (+ items[0]) and the state after it on the right]
 
-* Pick a store when the app has more than one.
+* With more than one store, a *Store* select picks the store.
+With one store there is nothing to pick and no store name is shown.
 * The action log lists every action dispatched since DevTools attached, with its index and time.
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.
 * The right pane shows the state after the selected action, read-only, and the action's payload.
-The row marked `*` is the page's current state.
+The row marked *current* is the page's current state.
+With only `@init` the log says "Only the initial state so far. Actions the app dispatches appear here."
 * *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
 Each row shows how many state paths its action changed ("3 changes").
 The list stops after 200 paths ("and 34 more").
 * *Jump to state* (button, kbd:[Enter] or double-click on a row) sets the page to that row's state.
+To go back to the initial state, select the `@init` row and use Jump to state.
+Rows after the current one stay, so you can jump forward again.
 * *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row nearest to the selected action's time, usually the click that dispatched it.
 The Timeline must have been recording: with no row within one second it says "The Timeline has no events from this moment. Record in the Timeline, then dispatch again."
-The button is disabled on `@init`, which has no moment to show.
+`@init` has no moment, so it has no such button.
 * *Dispatched from* (after Action payload) lists the code that dispatched the selected action, with the first app frame on top.
 Click a frame to open it in Sources, kbd:[Shift]+click to open it in your editor.
 It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off the section says so and offers *Open Settings*.
 Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
-* *Reset* (kbd:[Shift+R]) restores the initial state.
-Rows after the current one stay, so you can jump forward again.
-* *Clear action log* (kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.
+* *Clear* (Clear action log, kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.
+It is disabled while the log holds only the initial state.
 * *Refresh store state* (the last toolbar button) re-reads the store and says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
 The picker, the actions, the filter and Refresh share one toolbar row; below 480px the filter takes a line of its own.
 * *Filter actions* shows only the rows whose label matches (`.*` for a regular expression, as in the Timeline).
-*Hide matching* hides those rows instead.
 The filter changes what is shown, not what is recorded; the first row always stays.
 * *Dispatch…* opens an editor for an action: on `@aurelia/state` the action as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action and its arguments as a JSON array (`["Buy milk"]`).
 kbd:[Ctrl+Enter] or kbd:[Cmd+Enter] dispatches, kbd:[Esc] cancels.
@@ -45,7 +47,7 @@ Import needs time travel, so it is off when time travel is.
 The log then starts with an `@attached` row holding the state at that moment.
 To record them, reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Time travel needs the extension's early page hook.
-On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump and Reset are disabled and the tab says "Time travel unavailable on this page".
+On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump to state is disabled and the tab says "Time travel unavailable on this page".
 Reload the page to enable it.
 * The log keeps as many actions as the Timeline buffer size.
 * A Redux DevTools extension on the same page keeps working.

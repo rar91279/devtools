@@ -96,8 +96,9 @@ from the end, into the **»** button (**More tabs**); the open tab always stays
 in the bar.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have:
-the view or store picker, the main actions (Record, Pause, Dispatch…, Reset),
-Clear, the filter or search, chips and view options, the count, and last
+the view or store picker, the main actions (Record, Pause, Dispatch…),
+**Clear** (always with the word, and disabled while there is nothing to
+clear), the filter or search, chips and view options, the count, and last
 **Refresh**. Refresh is the same circular-arrow button in every tab that reads
 data from the page (Components, Services, Messaging subscribers, Router, Store
 and Plugins); its name says what it reloads ("Refresh routes") and its tooltip
@@ -533,8 +534,8 @@ element selected in Elements, in whichever frame that element is.
 The Timeline tab records app-wide events. Nothing is recorded until you press
 **Record**, and recording has almost no cost while it is off.
 
-- **Record** (Ctrl/Cmd+E) starts and stops recording. While recording, the
-  Timeline tab label shows a red dot. Recording keeps running in the page when
+- **Record** (Ctrl/Cmd+E) starts recording; while it records the button reads
+  **Stop** and the Timeline tab label shows a red dot. Recording keeps running in the page when
   you switch tabs or close the panel; when you come back, the missed rows are
   loaded. When the page reloads or you type a URL, recording continues on the
   new page and the earlier rows stay.
@@ -543,17 +544,23 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   activations, its first navigation and its startup messages are recorded,
   and the Store log starts when the app starts.
 - **Clear** (Ctrl+L / Cmd+L) empties the list. Recording state does not change.
-- **Layers** choose what is captured and shown. Each chip shows its row
-  count. Keys 1 to 5 toggle them while the list has focus. The choice is
-  remembered.
+- **Layers** choose what is captured and shown. A chip that is on is filled
+  and starts with a check mark (✓ Messages); a chip that is off is outlined.
+  Each chip shows its row count. Keys 1 to 5 toggle them while the list has
+  focus. The choice is remembered. On Aurelia 1 only Messages, Navigation and
+  Errors are shown, because Aurelia 1 records nothing else.
+- With no rows, the list says "Press Record, use the app, then press Stop.
+  Events, messages, lifecycle hooks and navigations show up here."
 
-| Layer | Tag | What creates a row |
+Each row's **Type** column uses the chip's name in the singular:
+
+| Chip | Type | What creates a row |
 | --- | --- | --- |
-| Events | EVT | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. |
-| Event bus | BUS | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here. |
-| Lifecycle | LIFE | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
-| Navigation | NAV | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`. |
-| Errors | ERR | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
+| Events | Event | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. |
+| Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here. |
+| Lifecycle | Lifecycle | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
+| Navigation | Navigation | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`. |
+| Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded. The `.*` button inside the
@@ -564,7 +571,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
-- An Event bus row's Event section has a **Show listeners** link that opens
+- A Message row's Event section has a **Show listeners** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
 - A DOM event row's Event section has **Reveal in Elements**, which selects
   the element the event was recorded on (for example `button.increment`) in
@@ -579,8 +586,10 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   action's time (within one second), turning on its layer and clearing the
   filter if they hide it.
 - Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
-  [Settings](#settings) as "Keep the last [500] Timeline events"). When older
-  rows are dropped, a banner says how many, with a **Change buffer size** button.
+  [Settings](#settings) as "Keep the last [500] Timeline events"). Only after
+  older rows were dropped, the top of the list says "Showing the last 500
+  events. Older ones were dropped." with a **Change limit** button that opens
+  that setting.
 - When you scroll up, the list stays put and an "N new" button jumps back to
   the newest row.
 
@@ -632,10 +641,10 @@ the Timeline only.
 ## Profiler tab
 
 The Profiler tab shows which components take time. Press **Record**
-(Ctrl/Cmd+E while the tab is shown), use the app, then press **Record** again
-to stop. Nothing is measured until you press Record. Aurelia 2 only: an
-Aurelia 1 page has no Profiler tab; its Timeline shows navigations, event bus
-messages and errors.
+(Ctrl/Cmd+E while the tab is shown), use the app, then press **Stop** (the
+same button while it records). Nothing is measured until you press Record. Aurelia 2 only: an
+Aurelia 1 page has no Profiler tab; its Timeline shows navigations, messages
+and errors.
 
 - While recording, the toolbar shows "Recording… 3 s, 12 frames".
   Recording stops by itself at 500 frames or 20,000 spans and then says
@@ -645,7 +654,8 @@ messages and errors.
   frame. The frame strip has one bar per frame, as tall as the frame took;
   after Stop the longest frame is selected. Arrow keys, Home and End change
   the frame.
-- **Flame graph** shows the selected frame: one bar per custom element
+- **Flame graph** and **Ranked** appear in the toolbar once there is a
+  profile. **Flame graph** shows the selected frame: one bar per custom element
   `activate` or `deactivate` (hatched), its children one row below, as wide as
   the call took. When a hook returned a promise, the part of the bar spent
   waiting for it is a dashed segment at the bar's end. A component's binding updates are one "update" bar, under
@@ -661,7 +671,8 @@ messages and errors.
   which selects the component in the Components tab, and **Open in Sources** and
   **Open in editor** for the component's class. For a component that is
   no longer on the page the buttons are disabled.
-- **Clear** (Ctrl+L / Cmd+L) drops the shown profile.
+- **Clear** (Ctrl+L / Cmd+L) drops the shown profile. It is disabled while
+  there is no profile and while recording.
 
 Wall time is the whole call, including the wait when an `activate` awaits
 data (in `loading` or `binding`); that wait is also shown on its own as
@@ -807,24 +818,26 @@ shows as a resolved singleton. A row named after what it holds, such as
 The Store tab shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store`
 store (Aurelia 1).
 
-- Pick a store when the app has more than one.
+- With more than one store, a **Store** select picks the store. With one store
+  there is nothing to pick and no store name is shown.
 - The action log lists every action dispatched since DevTools attached, with
   its index and time. The newest action is on top and the initial state
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
-  action, read-only, and the action's payload. The row marked `*` is the
-  page's current state.
+  action, read-only, and the action's payload. The row marked **current** is the
+  page's current state. With only `@init` the log says "Only the initial state
+  so far. Actions the app dispatches appear here."
 - **Changes** above the state lists what the selected action changed:
   `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
   Each row shows how many state paths its action changed ("3 changes").
 - **Jump to state** (button, Enter or double-click on a row) sets the page to
-  that row's state. **Reset** (Shift+R) restores the initial state. Rows after
-  the current one stay, so you can jump forward again.
+  that row's state. To go back to the initial state, select the `@init` row and
+  use Jump to state. Rows after the current one stay, so you can jump forward
+  again.
 - **Show in Timeline** opens the Timeline tab at the row nearest to the
   selected action's time, usually the click that dispatched it. The Timeline
   must have been recording: with no row within one second it says "The
   Timeline has no events from this moment. Record in the Timeline, then
-  dispatch again." The button is disabled on `@init`, which has no moment to
-  show.
+  dispatch again." `@init` has no moment, so it has no such button.
 - **Dispatched from** (after Action payload) lists the code that dispatched
   the selected action, with the first app frame on top. Click a frame to open
   it in Sources, Shift+click to open it in your editor. It needs
@@ -832,14 +845,14 @@ store (Aurelia 1).
   in Settings; while that is off the section says so and offers **Open
   Settings**. Actions from the tab's own **Dispatch…** read "Dispatched from
   the Store tab."
-- **Clear action log** (Ctrl/Cmd+L) only clears the tab.
+- **Clear** (Clear action log, Ctrl/Cmd+L) only clears the tab. It is
+  disabled while the log holds only the initial state.
 - **Refresh store state** (the last toolbar button) re-reads the store and
   says how many actions the log has, on `@aurelia/state` and `aurelia-store`.
   The picker, the actions, the filter and Refresh share one toolbar row; below
   480px the filter takes a line of its own.
 - **Filter actions** shows only the rows whose label matches (`.*` for a
-  regular expression, as in the Timeline). **Hide matching** hides those rows
-  instead. The filter changes what is shown, not what is recorded; the first
+  regular expression, as in the Timeline). The filter changes what is shown, not what is recorded; the first
   row always stays.
 - **Dispatch…** opens an editor for an action: on `@aurelia/state` the action
   as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action
@@ -859,7 +872,7 @@ Notes:
   them, reload the page or use **Reload and record** in the Timeline.
 - Time travel needs the extension's early page hook. On a page where it did
   not run (for example a tab opened before the extension was installed), the
-  log still works but Jump and Reset are disabled and the tab says "Time travel
+  log still works but Jump to state is disabled and the tab says "Time travel
   unavailable on this page". Reload the page to enable it.
 - The log keeps as many actions as the Timeline buffer size.
 - A Redux DevTools extension on the same page keeps working.
@@ -884,12 +897,13 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `0⚠` means nobody was listening.
 - Recording starts when the panel opens, so messages published while another
   tab is shown are there when you switch. The log keeps the last 500
-  messages. **Pause** stops recording in the page, **Clear** (Ctrl/Cmd+L) empties the log,
-  and a full page load starts a new log.
+  messages. **Pause** stops recording in the page and then reads **Resume**; **Clear**
+  (Ctrl/Cmd+L) empties the log; a full page load starts a new log.
 - The Filter field matches channel names and payload previews (`.*` for a
-  regular expression, as in the Timeline; Subscribers shares it). The Framework
-  chip hides `au:` (router) and `i18n:` messages; it is shared with
-  Subscribers and remembered.
+  regular expression, as in the Timeline; Subscribers shares it). Aurelia's own
+  `au:` (router) and `i18n:` messages are hidden until you check **Include
+  Aurelia's own messages**; the checkbox is shared with Subscribers and
+  remembered.
 - Selecting a message shows its payload (objects in the same property list as
   the Components tab) and **Delivered to**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
@@ -909,7 +923,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - The tree on the left has four groups: **Channels** (string channels of
   `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, labelled
   `<name> (class)`), **Framework channels** (`au:` and `i18n:` channels,
-  collapsed at first) and **Signals** (`& signal` bindings and value converters
+  shown only with **Include Aurelia's own messages** and collapsed at first) and **Signals** (`& signal` bindings and value converters
   with `signals`). Each name shows its subscriber or listener count, and how
   often it was published since the panel opened ("14 published"; the tooltip
   has the last time). A channel published while nobody listens is listed too,
@@ -1335,7 +1349,6 @@ do not show it.
 | Shift+Enter | Router tree | Copy the route path into Navigate |
 | Shift+Enter | Navigate field | Test the path without navigating |
 | Enter | Store log | Jump to state |
-| Shift+R | Store | Reset |
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
 The Keyboard shortcuts view lists the same table: press ? or open Settings with
@@ -1390,7 +1403,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Watch and Break | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Log result to console and `inspectAurelia` use the v1 view-model. |
-| Timeline | Event bus, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. Events and Lifecycle are disabled, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
+| Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events and Lifecycle chips are not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. The inspector's Recent updates section points to the Timeline instead. |
 | Pending activations | Not available: **Pending only** is disabled with "Pending activations need Aurelia 2." and no pending badges appear. |
@@ -1399,7 +1412,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
 | Router | Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
-| Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state / Reset. See [Store tab](#store-tab). |
+| Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state. See [Store tab](#store-tab). |
 
 The Router tab also shows "Not supported in this version" for
 `@aurelia/router-direct` apps.
@@ -1481,7 +1494,7 @@ refresh every 500 ms while the inspector is visible.
 of this build could not be read. The component still works in the other
 sections.
 
-**Store Jump and Reset are disabled.** The early page hook did not run on this
+**Store Jump to state is disabled.** The early page hook did not run on this
 page. Reload the page with the extension active.
 
 **Timeline is empty.** Press Record and use the page. Check that the layers

@@ -6,50 +6,56 @@ The Timeline tab of the Aurelia panel. It shows the app-wide event timeline reco
 
 ## Requirements
 
-### Requirement: Timeline controls
-The Timeline tab SHALL have:
-- a Record toggle (`button[aria-pressed]`, named "Start recording" or "Stop recording")
-- a "Reload and record" button (title "Reload the page and record from the start (Ctrl+Shift+E)")
-- a Clear button named "Clear timeline"
-- a filter input labelled "Filter events" with placeholder "Filter events"
-- a `shown/buffer` count
-- a `toolbar` named "Layers" with five `aria-pressed` buttons: Events, Event bus, Lifecycle, Navigation and Errors. Each chip SHALL show the number of rows of its layer in the UI buffer when it is above 0 (for example `Events 42`).
+### Requirement: Timeline toolbar
+The Timeline toolbar SHALL have a Record toggle (`aria-pressed`, named "Start recording" or "Stop recording", visible text "Record" or "Stop"), "Reload and record", a "Clear" button named "Clear timeline", the "Filter events" field and a `toolbar` "Layers" with `aria-pressed` chips Events, Messages, Lifecycle, Navigation and Errors. A chip SHALL show "✓" before its label while on and an outline while off, and its row count when above 0. There SHALL be no `shown/buffer` count.
 
-#### Scenario: Controls present
-- **WHEN** `panel.html` is opened with a debug host on a v2 page and the Timeline tab is selected
-- **THEN** all controls are found by role and name, Record has `aria-pressed="false"`, all five chips have `aria-pressed="true"`, and the count reads `0/500`
+#### Scenario: Record label follows the state [unit]
+- **WHEN** the user activates Record
+- **THEN** the button reads "Stop", has `aria-pressed="true"`, and reads "Record" again after a second activation
 
-#### Scenario: Record starts recording
-- **WHEN** Record is activated
-- **THEN** the host receives `configureTimeline({ recording: true, layers: [all four], bufferSize: 500 })`, Record has `aria-pressed="true"` and is named "Stop recording", the Timeline tab label shows the recording dot, and the live region announces "Recording started"
+#### Scenario: Chip on and off [unit]
+- **WHEN** the Messages chip is turned off
+- **THEN** it has `aria-pressed="false"`, no "✓", and `configureTimeline` is called without `event-bus`
 
-#### Scenario: Reload and record
-- **WHEN** Reload and record is activated, or Ctrl/Cmd+Shift+E is pressed in the tab
-- **THEN** the host receives `reloadAndRecord({ layers, bufferSize })` with the active layers, the list is emptied, Record is pressed, the tab label shows the recording dot and "Reloading the page and recording" is announced; Ctrl/Cmd+E without Shift still only toggles recording
+### Requirement: Row type words
+Each row SHALL show its type in a "Type" column as Event, Message, Lifecycle, Navigation or Error, matching the chip names. A DOM event row whose handler threw SHALL read "<event>: handler threw".
 
-#### Scenario: Reload and record fails
-- **WHEN** the host cannot read the hook source
-- **THEN** the error "Could not reload the page" shows with Retry and Record stays unpressed
+#### Scenario: Message row [unit]
+- **WHEN** an event-bus row is listed
+- **THEN** its type reads "Message"
 
-#### Scenario: Ctrl+Shift+E is not taken by DevTools (CDP e2e)
-- **WHEN** Ctrl+Shift+E is pressed in the Aurelia panel in real DevTools
-- **THEN** the page reloads recording and DevTools stays on the Aurelia panel
+### Requirement: Timeline empty text
+With no rows, the Timeline SHALL say "Press Record, use the app, then press Stop. Events, messages, lifecycle hooks and navigations show up here.", and on Aurelia 1 "Press Record, use the app, then press Stop. Messages, navigations and errors show up here.".
 
-#### Scenario: Record and Clear are independent
-- **GIVEN** recording is on, rows are shown and the dropped banner shows 10 dropped events
-- **WHEN** Clear is activated
-- **THEN** `clearTimeline()` is called, the list and selection are emptied, the dropped counter is 0 and the banner is gone, Record stays pressed, and "Timeline cleared" is announced
+#### Scenario: v2 empty [unit]
+- **WHEN** the Timeline opens without rows on Aurelia 2
+- **THEN** the first sentence is shown
 
-#### Scenario: Chip counts
-- **GIVEN** 42 events rows and no bus rows are in the UI buffer
-- **THEN** the Events chip reads `Events 42` and the Event bus chip reads `Event bus`
+### Requirement: Aurelia 1 chips
+On Aurelia 1 the Events and Lifecycle chips SHALL not be rendered and no version note SHALL be shown.
+
+#### Scenario: v1 chips [e2e]
+- **WHEN** the Timeline opens on the v1 fixture
+- **THEN** the Layers toolbar has the chips Messages, Navigation and Errors only
+
+### Requirement: Dropped events notice
+The settings SHALL keep the buffer size (default 500, 50-5000, step 50) and the UI SHALL keep at most that many rows, dropping the oldest. Only while rows have been dropped, the top of the list SHALL show "Showing the last <B> events. Older ones were dropped." with a "Change limit" button that opens Settings with focus on the buffer field. A dropped selected row SHALL show "This event was dropped from the buffer.".
+
+#### Scenario: Notice after drops [unit]
+- **GIVEN** the buffer size is 50
+- **WHEN** 60 rows are pushed
+- **THEN** 50 rows are shown and the notice reads "Showing the last 50 events. Older ones were dropped."
+
+#### Scenario: No drops [unit]
+- **WHEN** fewer rows than the buffer size were pushed
+- **THEN** no notice is shown
 
 ### Requirement: Layer chips filter capture and view
 Toggling a layer chip SHALL send `configureTimeline` with the new `layers` and hide existing rows of that layer. Chip state SHALL persist in settings storage, with all layers on by default.
 
 #### Scenario: Turn a layer off
 - **GIVEN** rows of layers events and event-bus are shown
-- **WHEN** the Event bus chip is toggled off
+- **WHEN** the Messages chip is toggled off
 - **THEN** `configureTimeline` is called without `event-bus`, the event-bus rows are hidden, and the chip has `aria-pressed="false"`
 
 #### Scenario: All layers off
@@ -69,11 +75,11 @@ The filter SHALL hide the rows whose title, component name, target and channel d
 - **THEN** the list shows `No events match "<text>" in the selected layers.` with a "Clear filter" button
 
 ### Requirement: Event list
-The list SHALL be a `listbox` named "Timeline events" with one `option` per visible row, oldest first. Each option's accessible name SHALL be `"<HH:MM:SS.mmm>, <Layer>, <title>, <component or ->"`. Each row SHALL show a text layer tag (EVT, BUS, LIFE or NAV). Lifecycle rows SHALL also show their duration, and a duration of 16 ms or more (one frame) SHALL get the warn style.
+The list SHALL be a `listbox` named "Timeline events" with one `option` per visible row, oldest first. Each option's accessible name SHALL be `"<HH:MM:SS.mmm>, <chip name>, <title>, <component or ->"`. Each row SHALL show its type word (see "Row type words"). Lifecycle rows SHALL also show their duration, and a duration of 16 ms or more (one frame) SHALL get the warn style.
 
 #### Scenario: Pushed row appears
 - **WHEN** the host delivers a `timeline` HookEvent with `{ layer: 'events', title: 'click', componentName: 'counter' }`
-- **THEN** an option named like `"12:01:03.120, Events, click, counter"` with tag text `EVT` is appended
+- **THEN** an option named like `"12:01:03.120, Events, click, counter"` with the type text `Event` is appended
 
 #### Scenario: Slow lifecycle
 - **WHEN** lifecycle rows with `duration` 20, 16, 15.9 and 0.4 are shown
@@ -108,30 +114,6 @@ The component link (and Alt+Enter on a row) SHALL call the shell's `selectCompon
 - **WHEN** a row with `componentId: 'aui-3'` is hovered, a frame runs, the row is left and another frame runs
 - **THEN** the host receives `highlight({ componentId: 'aui-3' })`, then `highlight({ componentId: null })`, and a row without `componentId` requests nothing
 
-### Requirement: Buffer setting and dropped banner
-The settings SHALL have, in General, a "Keep the last [500] Timeline events" field (default 500, 50–5000, step 50). Changing it SHALL send `configureTimeline` with the new size. The UI SHALL keep at most `bufferSize` rows, dropping the oldest first.
-
-#### Scenario: UI cap and banner
-- **GIVEN** `bufferSize` is 50
-- **WHEN** 60 rows are pushed
-- **THEN** 50 options are shown, the first is the 11th row, the count reads `50/50`, the banner reads "10 older events dropped (buffer 50).", and "10 events dropped" is announced
-
-### Requirement: Dropped banner
-While rows have been dropped, the top of the list SHALL show "N older events dropped (buffer B)." with a "Change buffer size" button that opens the settings and focuses the buffer field. When the selected row is dropped, the detail SHALL show "This event was dropped from the buffer." until another row is selected.
-
-#### Scenario: Change buffer size
-- **WHEN** the banner's "Change buffer size" button is activated
-- **THEN** the settings are open and the "Keep the last [500] Timeline events" field has focus
-
-#### Scenario: Selected row dropped
-- **GIVEN** the oldest row is selected and `bufferSize` is 50 with 50 rows shown
-- **WHEN** one more row is pushed
-- **THEN** the detail shows "This event was dropped from the buffer."
-
-#### Scenario: Hook-side drops on catch-up
-- **WHEN** `getTimeline` returns `dropped: 7`
-- **THEN** the banner includes those 7 dropped events
-
 ### Requirement: Catch-up, loading and error states
 When the tab is shown, the UI SHALL call `getTimeline(lastSeq)` and append the result. While that call is pending, the existing rows SHALL be dimmed and a progress bar shown. A `{ error }` result SHALL show an inline `role=alert` notice with Retry. On a failed `configureTimeline`, the Record toggle SHALL show the hook's real state.
 
@@ -147,7 +129,7 @@ When the tab is shown, the UI SHALL call `getTimeline(lastSeq)` and append the r
 When the tab is first shown, the UI SHALL send `configureTimeline({ layers, bufferSize })` from the persisted settings, without `recording` and before `getTimeline`, so the hook (and the store log that reads its `bufferSize`) uses the persisted size before Record is pressed. Each time the tab is shown, the UI SHALL adopt `config.recording` and `config.layers` from the `getTimeline` snapshot.
 
 #### Scenario: Persisted settings pushed on first show
-- **GIVEN** settings hold `bufferSize` 1000 and the Event bus layer off
+- **GIVEN** settings hold `bufferSize` 1000 and the Messages layer off
 - **WHEN** the Timeline tab is first shown
 - **THEN** the host receives `configureTimeline({ layers: [events, lifecycle, navigation], bufferSize: 1000 })` with no `recording` key, before `getTimeline`
 
@@ -157,18 +139,11 @@ When the tab is first shown, the UI SHALL send `configureTimeline({ layers, buff
 - **THEN** `getTimeline` returns `config.recording: true`, Record has `aria-pressed="true"` and is named "Stop recording", and only the Events and Navigation chips are pressed
 
 ### Requirement: Empty states
-The list SHALL show "Press Record (Ctrl+E) to capture events, event bus messages, lifecycle and navigation." when it is empty and not recording, and "Recording. Interact with the page." when it is empty and recording. The detail SHALL show "Select an event to see its details." when no row is selected.
+The list SHALL show the text of "Timeline empty text" when it is empty and not recording, and "Recording. Interact with the page." when it is empty and recording. The detail SHALL show "Select an event to see its details." when no row is selected.
 
 #### Scenario: First open
 - **WHEN** the Timeline tab is first shown with no rows
 - **THEN** the not-recording empty text is shown and Clear is disabled
-
-### Requirement: Aurelia 1 partial support
-On a v1 page, the Events and Lifecycle chips SHALL be `aria-disabled="true"`, stay focusable and have the title "Not supported in Aurelia 1". The text "Aurelia 1: only Event bus, Navigation and Errors are recorded." SHALL be shown.
-
-#### Scenario: v1 chips
-- **WHEN** the Timeline tab opens with a debug host reporting version 1
-- **THEN** the Events and Lifecycle chips are `aria-disabled="true"` with that title, and the Event bus, Navigation and Errors chips are enabled
 
 ### Requirement: Keyboard
 While focus is inside the Timeline tab, these keys SHALL work:
@@ -230,11 +205,11 @@ The inspector, in both the Elements sidebar and the panel's Components tab, SHAL
 - **THEN** no section header named "Timeline" exists
 
 ### Requirement: Show listeners from a BUS row
-The Event section of a selected Event bus row SHALL show a "Show listeners" link next to the subscriber count. Activating it SHALL switch to the Messaging tab, set its filter to the exact channel (or the message class label), select that name and focus the names tree. A channel missing from the snapshot SHALL leave the filter set and show the no-match line.
+The Event section of a selected Message row SHALL show a "Show listeners" link next to the subscriber count. Activating it SHALL switch to the Messaging tab, set its filter to the exact channel (or the message class label), select that name and focus the names tree. A channel missing from the snapshot SHALL leave the filter set and show the no-match line.
 
 #### Scenario: Link opens Messaging (real DevTools over CDP)
 - **GIVEN** DevTools is open on the fixture, recording, and the counter's `+` published `counter:changed`
-- **WHEN** the user selects that BUS row and activates "Show listeners"
+- **WHEN** the user selects that Message row and activates "Show listeners"
 - **THEN** the Messaging tab is selected, its filter reads `counter:changed`, and the `counter:changed` row is selected and focused
 
 #### Scenario: Link on a non-bus row (unit)

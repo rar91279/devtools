@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Store tab of the Aurelia DevTools panel shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` store (Aurelia 1): a store picker, the action log, the state after any action as an expandable tree, and time-travel controls (Jump to state, Reset).
+The Store tab of the Aurelia DevTools panel shows `@aurelia/state` stores (Aurelia 2) and the `aurelia-store` store (Aurelia 1): a store select when there are several stores, the action log, the state after any action as an expandable tree, and time travel with Jump to state.
 
 ## Requirements
 
@@ -17,16 +17,48 @@ The Store tab SHALL exist only in the Aurelia panel, never in the Elements sideb
 - **WHEN** the panel is narrower than 720px
 - **THEN** the action log and the state pane are stacked vertically with a `separator` between them, and the page has no horizontal scroll
 
-### Requirement: Store picker
-The tab SHALL select `default` when present, else the first store. With more than one store it SHALL show a native select labelled "Store"; with one store it SHALL show the text "Store: <name>". Switching the store SHALL replace the log and state with that store's.
+### Requirement: Store toolbar without Reset
+The Store toolbar SHALL not offer a Reset action, and Shift+R SHALL do nothing. Going back to the initial state SHALL be done by selecting `@init` and using Jump to state.
 
-#### Scenario: Single store
+#### Scenario: No reset [unit]
+- **WHEN** the Store toolbar renders and the user presses Shift+R in the tab
+- **THEN** there is no "Reset" button and no `storeReset` call
+
+### Requirement: Filter shows matching actions
+A "Filter actions" field with the `.*` toggle (remembered as `au-devtools.filter-regex.store`) SHALL show only the rows whose label matches. It SHALL change what is shown, not what is recorded. Row 0 SHALL always stay, an invalid pattern SHALL hide nothing, and keyboard navigation SHALL move over the shown rows only. There SHALL be no "Hide matching" toggle.
+
+#### Scenario: Show only increments [unit]
+- **WHEN** the log has `increment`, `addItem` and `increment` and the filter is `incr`
+- **THEN** the log shows both `increment` rows and row 0, and no "Hide matching" button exists
+
+### Requirement: Store select only with several stores
+With two or more stores the tab SHALL show a select labelled "Store"; with one store it SHALL show no store name. The tab SHALL select `default` when present, else the first store.
+
+#### Scenario: Single store [unit]
 - **WHEN** the snapshot lists only `default`
-- **THEN** the tab shows "Store: default" and no select control
+- **THEN** no "Store" select and no "Store: default" text is shown
 
-#### Scenario: Switching stores
+#### Scenario: Switching stores [unit]
 - **WHEN** the snapshot lists `default` and `cart` and the user selects `cart`
 - **THEN** the host is asked for the `cart` snapshot and the log is labelled "Actions for store cart"
+
+### Requirement: Current row in words
+The row whose state the page holds SHALL have `aria-current="true"` and a visible "current" label, and its accessible name SHALL contain "current state". Rows after it SHALL be muted, named "after current state", and stay in the log. Show in Timeline SHALL not be rendered for `@init`.
+
+#### Scenario: After a jump back [unit]
+- **WHEN** the page is at row 1 of 3
+- **THEN** row 1 shows "current", rows 2 and 3 are muted and named "after current state"
+
+### Requirement: Store empty text
+With only `@init`, the log SHALL show `@init` and "Only the initial state so far. Actions the app dispatches appear here.". Without a store the tab SHALL show "No store found" with one line naming `@aurelia/state` on Aurelia 2 and `aurelia-store` on Aurelia 1.
+
+#### Scenario: Only init [unit]
+- **WHEN** the snapshot has only `@init`
+- **THEN** the log shows `@init` and "Only the initial state so far. Actions the app dispatches appear here."
+
+#### Scenario: Aurelia v1 without aurelia-store [unit]
+- **WHEN** the detected version is 1 and the snapshot has `status: 'none'`
+- **THEN** the tab shows "No store found" with help that names `aurelia-store`
 
 ### Requirement: Action log rows
 The log SHALL show one row per recorded action, newest first, so row 0 is at the bottom: index, action label and local time (`HH:MM:SS.s`). Row 0 SHALL be `@init`, or `@attached` when `timeTravel` is `false`. The label SHALL be `action.type` when it is a string, else `action.name`, else the action itself when it is a string, else the formatted value.
@@ -88,17 +120,6 @@ Each row whose record has a nonzero `changes` count SHALL show a muted "N change
 - **WHEN** the selected record's `prev` is no longer in the log
 - **THEN** the Changes section says "Changes unavailable: the previous state was not kept."
 
-### Requirement: Current-state marker
-The row whose state the page holds SHALL be marked with `aria-current="true"` and a visible `*`, and its accessible name SHALL contain "current state". Rows after it SHALL be shown in the muted text color and their names SHALL contain "after current state". These rows SHALL stay in the log.
-
-#### Scenario: After a jump back
-- **WHEN** the page is at row 1 of 3
-- **THEN** row 1 has `aria-current="true"`, rows 2 and 3 are muted and named "after current state", and all rows are still present
-
-#### Scenario: New action on a branch
-- **WHEN** the page is at row 1 of 3 and a new action arrives
-- **THEN** a divider row "Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path." is shown before the new row, and the new row is current
-
 ### Requirement: Jump to state
 "Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be offered as a button in the state pane header when the selected row is not current, and by Enter or double-click on a row. No confirmation SHALL be asked. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".
 
@@ -118,26 +139,15 @@ The row whose state the page holds SHALL be marked with `aria-current="true"` an
 - **WHEN** the production fixture dispatched two actions and the tab jumps to row 1
 - **THEN** the fixture DOM shows the state after the first action
 
-### Requirement: Reset
-"Reset" SHALL call `storeReset(store)` without confirmation, make `@init` current and keep the log. Shift+R inside the tab SHALL do the same. The live region SHALL announce "Store reset to initial state".
-
-#### Scenario: Reset from the toolbar
-- **WHEN** the user activates "Reset"
-- **THEN** the host receives `storeReset('default')`, row 0 becomes current and all rows remain
-
-#### Scenario: Reset on the fixture
-- **WHEN** the production fixture dispatched two actions and the tab resets
-- **THEN** the fixture DOM shows the initial state
-
 ### Requirement: Clear log
-"Clear action log" SHALL remove the rows from the tab only and never call the page. Afterwards the log SHALL hold one row `@cleared` with the current state, and focus SHALL move to the log. Ctrl/Cmd+L inside the tab SHALL do the same (button title "Clear action log (Ctrl+L)"); Ctrl/Cmd+K SHALL NOT clear the log.
+"Clear action log" (visible text "Clear", disabled while only row 0 is there) SHALL remove the rows from the tab only and never call the page. Afterwards the log SHALL hold one row `@cleared` with the current state, and focus SHALL move to the log. Ctrl/Cmd+L inside the tab SHALL do the same (button title "Clear action log (Ctrl+L)"); Ctrl/Cmd+K SHALL NOT clear the log.
 
 #### Scenario: Clear keeps the page
 - **WHEN** the user activates "Clear action log"
 - **THEN** no host method is called, the log has one row `@cleared`, and the page state is unchanged
 
 ### Requirement: Dispatch an action
-A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an action", title "Dispatch an action to the selected store") SHALL open an inline editor below the toolbar, styled like the Messaging "Publish…" editor. For `@aurelia/state` it SHALL have a textarea "Action (JSON)" prefilled `{ "type": "" }`; for `aurelia-store` a select "Action" with the registered action names (`actionNames` of the snapshot) and a textarea "Arguments (JSON array)" prefilled `[]`. "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>"; the action appears in the log like any other. Tab shortcuts (Shift+R, Ctrl/Cmd+L) SHALL NOT fire while typing in the editor.
+A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an action", title "Dispatch an action to the selected store") SHALL open an inline editor below the toolbar, styled like the Messaging "Publish…" editor. For `@aurelia/state` it SHALL have a textarea "Action (JSON)" prefilled `{ "type": "" }`; for `aurelia-store` a select "Action" with the registered action names (`actionNames` of the snapshot) and a textarea "Arguments (JSON array)" prefilled `[]`. "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>"; the action appears in the log like any other. Tab shortcuts (Ctrl/Cmd+L) SHALL NOT fire while typing in the editor.
 
 #### Scenario: Dispatch on Aurelia 2
 - **WHEN** the user dispatches `{ "type": "increment" }` on the fixture
@@ -162,45 +172,15 @@ The state pane toolbar SHALL offer "Export" (title "Download the shown state as 
 - **WHEN** the user imports `{ "count": 5, "items": [] }`
 - **THEN** the page shows 5 and the log's newest row is the current `@import`
 
-### Requirement: Filter actions
-A filter field above the log (placeholder and label "Filter actions") with the shared filter look and `.*` toggle (remembered as `au-devtools.filter-regex.store`) SHALL show only the rows whose label matches; a "Hide matching" toggle (`aria-pressed`, title "Hide matching actions instead of showing only them") SHALL hide the matching rows instead. It SHALL change what is shown, not what is recorded. Row 0 SHALL always stay, an invalid pattern SHALL hide nothing, gap and branch notes SHALL be hidden while filtering, and keyboard navigation SHALL move over the shown rows only.
-
-#### Scenario: Show only increments
-- **WHEN** the log has `increment`, `addItem` and `increment` and the filter is `incr`
-- **THEN** the log shows both `increment` rows and row 0
-
-#### Scenario: Hide matching
-- **WHEN** "Hide matching" is pressed with the filter `incr`
-- **THEN** the log shows `addItem` and row 0
-
 ### Requirement: Time travel disabled
-When the snapshot reports `timeTravel: false`, Jump to state and Reset SHALL be disabled with a visible note "Time travel unavailable on this page"; the log and state tree SHALL still work.
+When the snapshot reports `timeTravel: false`, Jump to state SHALL be disabled with a visible note "Time travel unavailable on this page"; the log and state tree SHALL still work.
 
 #### Scenario: No time travel
 - **WHEN** the snapshot has `timeTravel: false`
-- **THEN** "Reset" is disabled, no row can be jumped to, and the note is shown
-
-### Requirement: Empty states
-The tab SHALL show "No store found" with one line of help when the snapshot has `status: 'none'`; the help names `@aurelia/state` on Aurelia 2 and `aurelia-store` on Aurelia 1. It SHALL show "No actions yet. Dispatch an action in the page." below `@init` when the store has no actions.
-
-#### Scenario: No store
-- **WHEN** the snapshot has `status: 'none'` and the app is Aurelia 2
-- **THEN** the tab shows "No store found" and no split pane
-
-#### Scenario: Aurelia v1 with aurelia-store
-- **WHEN** the detected version is 1 and the app registers `aurelia-store`
-- **THEN** the tab shows the `default` store, its state and its action log like on Aurelia 2, and Jump to state changes the page
-
-#### Scenario: Aurelia v1 without aurelia-store
-- **WHEN** the detected version is 1 and the snapshot has `status: 'none'`
-- **THEN** the tab shows "No store found" with help that names `aurelia-store`
-
-#### Scenario: No actions yet
-- **WHEN** the snapshot has only `@init`
-- **THEN** the log shows `@init` and "No actions yet. Dispatch an action in the page."
+- **THEN** no row can be jumped to, and the note is shown
 
 ### Requirement: Loading state
-On first load the tab SHALL show "Loading store..." only if the snapshot takes longer than 300 ms. During refresh, store switch, jump or reset it SHALL keep the old content dimmed with a progress bar, mark the tab panel `aria-busy="true"` and disable Jump to state and Reset until the call returns. When a snapshot load completes (first load, refresh or store switch), the shell live region SHALL announce "N actions", where N is the number of log rows after row 0.
+On first load the tab SHALL show "Loading store..." only if the snapshot takes longer than 300 ms. During refresh, store switch or jump it SHALL keep the old content dimmed with a progress bar, mark the tab panel `aria-busy="true"` and disable Jump to state until the call returns. When a snapshot load completes (first load, refresh or store switch), the shell live region SHALL announce "N actions", where N is the number of log rows after row 0.
 
 #### Scenario: Slow first load
 - **WHEN** the snapshot takes 500 ms
@@ -212,7 +192,7 @@ On first load the tab SHALL show "Loading store..." only if the snapshot takes l
 
 #### Scenario: Jump in flight
 - **WHEN** a jump has been requested and has not returned
-- **THEN** "Jump to state" and "Reset" are disabled and the tab panel has `aria-busy="true"`
+- **THEN** "Jump to state" is disabled and the tab panel has `aria-busy="true"`
 
 ### Requirement: Error state
 A `{ error }` result SHALL show an inline notice with `role="alert"`, the message and a Retry button: in the left pane for snapshot errors, in the right pane for jump or reset errors. The existing content SHALL stay visible. A call that does not return within 2 s SHALL be treated as an error.
@@ -233,8 +213,8 @@ The action log SHALL be a single tab stop with roving tabindex. Down SHALL move 
 - **THEN** row 1 and then row 0 become selected, and exactly one `option` has `tabindex="0"`
 
 #### Scenario: Shortcut scope
-- **WHEN** focus is outside the Store tab and the user presses Shift+R
-- **THEN** no reset is requested
+- **WHEN** focus is outside the Store tab and the user presses Ctrl+L
+- **THEN** the action log is not cleared
 
 ### Requirement: No work while hidden
 While the panel is hidden the tab SHALL run no timers and SHALL NOT request snapshots. When shown again it SHALL request one snapshot of the shown store.
@@ -251,7 +231,7 @@ Actions on an earlier branch SHALL be labelled "Earlier branch: you jumped back 
 - **THEN** the older later actions carry that label
 
 ### Requirement: Show an action in the Timeline
-The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <action> in Timeline") that opens the Timeline tab at the moment of that action (`showMoment(t)`). For the `@init` row the button SHALL be disabled with the title "This is the initial state, so there is no moment to show.". Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
+The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <action> in Timeline") that opens the Timeline tab at the moment of that action (`showMoment(t)`). For the `@init` row the button SHALL not be rendered. Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
 
 #### Scenario: Action shown in the Timeline [e2e]
 - **WHEN** the Timeline is recording, the user clicks the fixture's increment button, then selects the new action in the Store and activates "Show in Timeline"
@@ -259,7 +239,7 @@ The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <
 
 #### Scenario: Initial state [unit]
 - **WHEN** the `@init` row is selected
-- **THEN** "Show in Timeline" is disabled with that title
+- **THEN** there is no "Show in Timeline" button
 
 ### Requirement: Refresh store state
 The Store toolbar SHALL end with the shared Refresh button ("Refresh store state", "Reload store state from the page"). It SHALL pull the store snapshot once and announce "<n> actions", on Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state).

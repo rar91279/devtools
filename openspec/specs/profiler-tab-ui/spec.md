@@ -6,16 +6,16 @@ The Profiler tab of the Aurelia panel records component activity and shows, per 
 
 ## Requirements
 
-### Requirement: Profiler toolbar
-The Profiler tab SHALL show a toolbar with a Record toggle button (`aria-pressed`, text "Record", title "Record component activity (Ctrl+E)" or "Stop recording (Ctrl+E)", `aria-keyshortcuts="Control+E"`), a "Clear" button (title "Clear the profile") and a view switch of two `aria-pressed` buttons "Flame graph" and "Ranked". Ctrl+E SHALL toggle recording only while the Profiler tab is active; Ctrl+E on the Timeline tab keeps its own meaning.
+### Requirement: Profiler toolbar with words
+The Profiler toolbar SHALL have a Record toggle (`aria-pressed`, visible text "Record" or "Stop", `aria-keyshortcuts="Control+E"`) and a "Clear" button (title "Clear the profile"), disabled while there is no profile or while recording. "Flame graph" and "Ranked" SHALL be rendered only while a profile is shown. Ctrl+E SHALL toggle recording only while the Profiler tab is active.
 
-#### Scenario: Record and stop
+#### Scenario: First visit [unit]
+- **WHEN** the Profiler tab opens without a profile
+- **THEN** Clear is disabled and there is no "Flame graph" or "Ranked" button
+
+#### Scenario: Recording [e2e]
 - **WHEN** the user presses Record, clicks the fixture's increment button twice and presses Stop
-- **THEN** the frame strip shows at least one frame and the Flame graph shows a bar "counter update <ms> ms"
-
-#### Scenario: Shortcut scoped to the tab [unit]
-- **WHEN** Ctrl+E is pressed while the Timeline tab is active
-- **THEN** the profiler does not start
+- **THEN** the button read "Stop" while recording, and the Flame graph shows a bar "counter update <ms> ms"
 
 ### Requirement: Profiler states and copy
 The tab SHALL show one state text for each of: no recording yet, recording, an empty recording, an automatic stop, Aurelia 1 and a hook error, as given in the scenarios.
@@ -89,13 +89,6 @@ The Profiler SHALL show the time a hook awaited apart from its work. A span bar 
 #### Scenario: Awaiting hook in the app
 - **WHEN** the v2 fixture runs with `?slow`, the user records while showing the toggled panel (its `attaching` waits 60 ms) and selects its bar
 - **THEN** the bar has an awaited segment and the detail line names the awaited time
-
-### Requirement: Clear
-"Clear" SHALL drop the shown profile and return the tab to its first empty text; while recording it SHALL be disabled.
-
-#### Scenario: Clear [unit]
-- **WHEN** a profile is shown and the user presses Clear
-- **THEN** the frame strip is gone and the first empty text is shown
 
 ### Requirement: Open the profiled component's code
 The Profiler detail line SHALL offer "Open in Sources" (`aria-label` "Open <name> in Sources") and "Open in editor" (`aria-label` "Open <name> in editor") for the selected bar's or ranked row's component class, after "Select in Components". A failed Sources open SHALL be announced ("Could not open <name> in Sources: <error>" or "… Reload the page with DevTools open and try again."). Both SHALL be focusable with `aria-disabled="true"` and the title "This component is no longer on the page." when the component is gone; Open in editor SHALL also follow the editor's unavailable reason.

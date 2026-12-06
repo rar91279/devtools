@@ -47,7 +47,7 @@ The Dependencies section says "Not available for this build."::
 The DI data of this build could not be read.
 The component still works in the other sections.
 
-Store Jump and Reset are disabled::
+Store Jump to state is disabled::
 The early page hook did not run on this page.
 Reload the page with the extension active.
 

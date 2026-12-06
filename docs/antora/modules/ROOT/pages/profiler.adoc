@@ -3,16 +3,18 @@
 
 The Profiler tab shows which components take time.
 Nothing is measured until you press *Record*.
-Aurelia 2 only: an Aurelia 1 page has no Profiler tab; its xref:timeline.adoc[Timeline] shows navigations, event bus messages and errors.
+Aurelia 2 only: an Aurelia 1 page has no Profiler tab; its xref:timeline.adoc[Timeline] shows navigations, messages and errors.
 
 .Profiler after a click on + and Add User, with the new user-card selected
 image::profiler.png[Profiler tab with the frame strip, a flame graph of the Add User frame and the detail line of the new user-card with Select in Components]
 
-* *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; press it again to stop.
+* *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 12 frames".
 * Recording stops by itself at 500 frames or 20,000 spans and then says "Recording stopped at the limit of 500 frames."
 Closing DevTools stops it and drops the data.
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) drops the shown profile.
+It is disabled while there is no profile and while recording.
+* *Flame graph* and *Ranked* appear in the toolbar once there is a profile.
 
 == Frames
 

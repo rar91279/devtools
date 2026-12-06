@@ -18,11 +18,11 @@ The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subs
 - **THEN** the names tree has the groups Channels, Message types, Framework channels and Signals, and the detail shows "Select a channel or signal to see who is listening."
 
 #### Scenario: Timeline link (CDP e2e)
-- **WHEN** Show listeners is used on a Timeline Event bus row
+- **WHEN** Show listeners is used on a Timeline Message row
 - **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
 
 ### Requirement: Message log
-The Messages view SHALL list the messages published on the event aggregator, newest on top, one row per publish with the time, the channel or `Name (class)`, a one-line payload preview, and the number of subscribers it was delivered to. A publish with no subscribers SHALL show `0⚠` with the title "Published with no subscribers". A message class name of 2 characters or fewer SHALL have the title "Class names are minified in production builds". The toolbar SHALL show, in this order, Pause, Clear, a Filter field (matching channel and preview), the Framework chip (shared with Subscribers; hides `au:` and `i18n:` messages) and the count "N messages". With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+The Messages view SHALL list the messages published on the event aggregator, newest on top, one row per publish with the time, the channel or `Name (class)`, a one-line payload preview, and the number of subscribers it was delivered to. A publish with no subscribers SHALL show `0⚠` with the title "Published with no subscribers". A message class name of 2 characters or fewer SHALL have the title "Class names are minified in production builds". The toolbar SHALL show, in this order, Pause, Clear, a Filter field (matching channel and preview), the "Include Aurelia's own messages" checkbox (shared with Subscribers) and the count "N messages". With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
 
 #### Scenario: Newest first (unit)
 - **GIVEN** the hook logged `user:saved` (2 subscribers) and then `counter:changed` (0 subscribers)
@@ -104,12 +104,19 @@ When a name's count is higher than in the previous snapshot of the same app in t
 - **WHEN** the next snapshot has the same or a lower count
 - **THEN** no growth badge is shown
 
-### Requirement: Framework channels chip
-A "Show framework channels" chip (`aria-pressed`, pressed by default, remembered across sessions) SHALL show or remove the Framework channels group.
+### Requirement: Aurelia's own messages checkbox
+Both Messaging views SHALL share one checkbox "Include Aurelia's own messages", unchecked by default and remembered, that shows or hides `au:` and `i18n:` messages and the framework channels group.
 
-#### Scenario: Chip off hides router channels (panel e2e)
-- **WHEN** the user unpresses the chip
-- **THEN** no `au:router:*` row is in the tree, and pressing it again brings the group back
+#### Scenario: Default hides framework messages [unit]
+- **WHEN** the Subscribers view opens with default settings
+- **THEN** no `au:router:*` row is in the tree, and checking the box brings the group back
+
+### Requirement: Pause and Resume in words
+The Messages view SHALL have a text toggle "Pause" / "Resume" (`aria-pressed`) and a "Clear" button named "Clear the message log".
+
+#### Scenario: Pause [unit]
+- **WHEN** the user activates "Pause"
+- **THEN** the button reads "Resume", has `aria-pressed="true"` and "Message recording paused" is announced
 
 ### Requirement: Name filter
 A filter box SHALL narrow the tree to names containing the text, case-insensitive, including names in the framework group; Escape SHALL clear it, a second Escape SHALL move focus to the tree, and no match SHALL show "No channels or signals match "<text>"." With the `.*` toggle on (see ui-theme "Filter regular expression toggle", shared with the Messages filter) names SHALL be matched by regular expression; an invalid pattern SHALL hide nothing and show no no-match line.
@@ -267,11 +274,11 @@ On an Aurelia 1 page the tab SHALL work as on Aurelia 2. It SHALL show "Not supp
 - **THEN** a `counter:changed` row appears, delivered to the named subscriber `onCounterChanged`
 
 ### Requirement: Narrow layout
-Below 720px the panes SHALL stack; below 400px tab width (container query) the chip SHALL read "Fw" with the full label kept in its accessible name, the detail summary and the message time SHALL be hidden, and the action buttons SHALL wrap. There SHALL be no horizontal scroll and no "More actions" menu.
+Below 720px the panes SHALL stack; below 400px tab width (container query) the toolbars SHALL wrap, the detail summary and the message time SHALL be hidden, and the action buttons SHALL wrap. There SHALL be no horizontal scroll and no "More actions" menu.
 
 #### Scenario: 380px panel (panel e2e)
 - **WHEN** the panel is 380px wide and `refresh` is selected in Subscribers
-- **THEN** Dispatch and Select in Components are visible, there is no "More actions" button, the page has no horizontal scrollbar, and the chip's accessible name is "Show framework channels"
+- **THEN** Dispatch and Select in Components are visible, there is no "More actions" button, the page has no horizontal scrollbar, and the "Include Aurelia's own messages" checkbox is visible
 
 ### Requirement: Accessible actions
 Every action button SHALL have an `aria-label` naming its target (for example "Dispatch signal refresh") and `aria-keyshortcuts` where a shortcut exists; listener rows with a primary action SHALL carry `aria-keyshortcuts="Alt+Enter"`.

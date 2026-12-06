@@ -125,20 +125,20 @@ When live updates are unavailable, the notice SHALL read "Changes are checked ev
 - **WHEN** event-driven watching is unavailable
 - **THEN** that text is shown
 
-### Requirement: One toolbar order
-Every panel tab toolbar SHALL order its controls as: scope selector, primary actions, Clear, filter field with regex toggle (or tree search with its count and match buttons), category chips and view options, spacer, count, Refresh, leaving out what a tab does not have.
+### Requirement: Toolbar order and words
+Every panel tab toolbar SHALL order its controls as: scope selector, primary actions, Clear, filter field with regex toggle (or tree search), category chips and view options, spacer, count, Refresh. Every Clear SHALL show the word "Clear", and Clear SHALL be disabled, not hidden, while there is nothing to clear. Chip labels SHALL be whole words at every width.
+
+#### Scenario: Store order [unit]
+- **WHEN** the Store toolbar renders with two stores
+- **THEN** its controls in DOM order are the store select, Dispatch…, Clear, "Filter actions", "Use regular expression", Refresh
+
+#### Scenario: Messages order [unit]
+- **WHEN** the Messaging Messages toolbar renders
+- **THEN** its controls in DOM order are Pause, Clear, "Filter messages", "Use regular expression", "Include Aurelia's own messages"
 
 #### Scenario: Timeline order [unit]
 - **WHEN** the Timeline toolbar renders
 - **THEN** its controls in DOM order are Record, Reload and record, Clear, "Filter events", "Use regular expression", the layer chips
-
-#### Scenario: Store order [unit]
-- **WHEN** the Store toolbar renders with two stores
-- **THEN** its controls in DOM order are the store picker, Dispatch…, Reset, Clear, "Filter actions", "Use regular expression", Hide matching, Refresh
-
-#### Scenario: Messages order [unit]
-- **WHEN** the Messaging Messages toolbar renders
-- **THEN** its controls in DOM order are Pause, Clear, "Filter messages", "Use regular expression", Framework
 
 ### Requirement: One Refresh button
 Tabs that reload data from the page SHALL use the shared `<refresh-button>`: an icon button with the same icon, `aria-label` "Refresh <things>" and title "Reload <things> from the page", where <things> is "components" (Components), "services" (Services), "channels and signals" (Messaging), "routes" (Router), "store state" (Store) and "plugin data" (Plugins). It SHALL be the last control of its toolbar.

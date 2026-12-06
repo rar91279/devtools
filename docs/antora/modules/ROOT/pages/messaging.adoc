@@ -15,9 +15,9 @@ Each row shows the time, the channel (or `Name (class)` for a message class), a 
 `0⚠` means nobody was listening.
 * Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
 The log keeps the last 500 messages.
-*Pause* stops recording in the page, *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log, and a full page load starts a new log.
+*Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log.
 * The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
-The *Framework* chip hides `au:` (router) and `i18n:` messages; it is shared with Subscribers and remembered.
+Aurelia's own `au:` (router) and `i18n:` messages are hidden until you check *Include Aurelia's own messages*; the checkbox is shared with Subscribers and remembered.
 * Selecting a message shows its payload (objects in the same property list as the Components tab) and *Delivered to*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON.
 * *Published from* (after Payload) lists the code that published the message: a frame opens Sources, kbd:[Shift]+click your editor.
@@ -28,12 +28,12 @@ It needs xref:settings.adoc#origins[Record where actions and messages come from]
 == Subscribers
 
 .Subscribers of `counter:changed`
-image::messaging-subscribers.png[Subscribers view: Channels, Message types, Framework channels and Signals groups with counts and publish counts; the selected counter:changed channel lists onCounterChanged]
+image::messaging-subscribers.png[Subscribers view: Channels, Message types and Signals groups with counts and publish counts; the selected counter:changed channel lists onCounterChanged]
 
 * The tree on the left has four groups:
 ** *Channels*: string channels of `ea.subscribe`
 ** *Message types*: `ea.subscribe(SomeClass, ...)`, labelled `<name> (class)`
-** *Framework channels*: `au:` and `i18n:` channels, collapsed at first
+** *Framework channels*: `au:` and `i18n:` channels, shown only with *Include Aurelia's own messages* and collapsed at first
 ** *Signals*: `& signal` bindings and value converters with `signals`
 * Each name shows its subscriber or listener count, and how often it was published since the panel opened ("14 published"; the tooltip has the last time).
 A channel published while nobody listens is listed too, with a ⚠.
@@ -75,4 +75,4 @@ Aurelia's own `au:` channels show the note "This channel belongs to Aurelia. Pub
 In the listener list, the arrow keys, kbd:[Home] and kbd:[End] move between rows.
 * The view reads a new snapshot when it is shown, on Refresh, after the page navigates and after router navigations while it is visible.
 After a page reload it waits until the reloaded app answers (up to 10 seconds) and keeps the old list until then.
-* An Event bus row in the xref:timeline.adoc[Timeline tab] has a *Show listeners* link that opens Subscribers filtered to that channel and selects it.
+* A Message row in the xref:timeline.adoc[Timeline tab] has a *Show listeners* link that opens Subscribers filtered to that channel and selects it.

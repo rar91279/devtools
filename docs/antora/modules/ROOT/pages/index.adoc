@@ -55,7 +55,7 @@ The panel header holds the tab list, the detected version (for example `Aurelia 
 The tab list holds only the tabs the page can use: Components, Timeline, Profiler (not on Aurelia 1), Router, Services, Store, Messaging, and Plugins once a plugin has registered a panel.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
-Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…, Reset), Clear, the filter or search, chips and view options, the count, and last *Refresh*.
+Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), the filter or search, chips and view options, the count, and last *Refresh*.
 Refresh is the same circular-arrow button in every tab that reads data from the page (Components, Services, Messaging subscribers, Router, Store and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Reload routes from the page".
 A toolbar that does not fit wraps onto a second line instead of scrolling.
 
