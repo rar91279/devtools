@@ -47,6 +47,17 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   };
 }
 
+const menuItemNamed = (root: Element, name: string) =>
+  [...root.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')].find((item) => item.textContent!.trim() === name) ?? null;
+
+async function logRowViaMenu(root: Element, name: string): Promise<void> {
+  const flush = async () => { for (let i = 0; i < 3; i++) { await Promise.resolve(); await tasksSettled(); } };
+  root.querySelector<HTMLButtonElement>(`.property-row button[aria-label="More actions for ${name}"]`)!.click();
+  await flush();
+  menuItemNamed(root, 'Log to console')!.click();
+  await flush();
+}
+
 function ci(name: string, key?: string): IControllerInfo {
   return { name, key: key ?? name, aliases: [], bindables: [], properties: [] };
 }
@@ -1497,17 +1508,16 @@ describe('InspectorView console references (rendered)', () => {
   it('makes Bindables, Properties, Repeat context and custom attributes loggable, but not Controller', async () => {
     const host = logHost();
     const { appHost, tearDown } = await render(host);
-    const rowLabels = [...appHost.querySelectorAll('.log-action')].map((b) => b.getAttribute('aria-label'));
-    expect(rowLabels).toEqual(expect.arrayContaining(['Log label to console', 'Log count to console', 'Log $index to console', 'Log text to console']));
-    expect(rowLabels).not.toContain('Log isActive to console');
+    const rowLabels = [...appHost.querySelectorAll('.property-row button[aria-label^="More actions for "]')].map((b) => b.getAttribute('aria-label'));
+    expect(rowLabels).toEqual(expect.arrayContaining(['More actions for label', 'More actions for count', 'More actions for $index', 'More actions for text']));
+    expect(rowLabels).not.toContain('More actions for isActive');
 
-    const click = async (label: string) => {
-      appHost.querySelector<HTMLButtonElement>(`.log-action[aria-label="${label}"]`)!.click();
-      await settle();
+    const click = async (name: string) => {
+      await logRowViaMenu(appHost, name);
       return host.logToConsole.mock.calls.at(-1);
     };
-    expect(await click('Log $index to console')).toEqual([{ kind: 'context', componentId: 'aui-4' }, ['$index'], '<counter>.$index']);
-    expect(await click('Log text to console')).toEqual([{ kind: 'component', componentId: 'aui-9' }, ['text'], '<tooltip>.text']);
+    expect(await click('$index')).toEqual([{ kind: 'context', componentId: 'aui-4' }, ['$index'], '<counter>.$index']);
+    expect(await click('text')).toEqual([{ kind: 'component', componentId: 'aui-9' }, ['text'], '<tooltip>.text']);
     await tearDown();
   });
 
@@ -1617,8 +1627,7 @@ describe('InspectorView console references (rendered)', () => {
   it('shows the detached notice when a row reports it', async () => {
     const host = logHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
     const { appHost, tearDown } = await render(host);
-    appHost.querySelector<HTMLButtonElement>('.log-action[aria-label="Log count to console"]')!.click();
-    await settle();
+    await logRowViaMenu(appHost, 'count');
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
     await tearDown();
   });
@@ -1666,10 +1675,17 @@ describe('InspectorView watch and break (rendered)', () => {
   const sectionHeader = (root: Element, title: string) =>
     [...root.querySelectorAll('.section-header')].find((h) => h.querySelector('.section-title')?.textContent === title)!;
 
-  it('shows toggles on Bindables, Properties and attribute bindables but not on Context', async () => {
+  it('offers Log changes to console on Bindables, Properties and attribute bindables but not on Context', async () => {
     const { appHost, tearDown } = await render();
-    const names = [...appHost.querySelectorAll('button[aria-label^="Watch "]')].map((b) => b.getAttribute('aria-label'));
-    expect(names).toEqual(['Watch value', 'Watch label', 'Watch note', 'Watch text']);
+    const names: string[] = [];
+    for (const button of [...appHost.querySelectorAll<HTMLButtonElement>('.property-row button[aria-label^="More actions for "]')]) {
+      button.click();
+      await settle();
+      if (menuItemNamed(appHost, 'Log changes to console')) names.push(button.getAttribute('aria-label')!.replace('More actions for ', ''));
+      button.click();
+      await settle();
+    }
+    expect(names).toEqual(['value', 'label', 'note', 'text']);
     await tearDown();
   });
 
@@ -1687,22 +1703,22 @@ describe('InspectorView watch and break (rendered)', () => {
 
   it('updates the count after a toggle', async () => {
     const { appHost, tearDown } = await render();
-    (appHost.querySelector('button[aria-label="Watch label"]') as HTMLButtonElement).click();
+    (appHost.querySelector('button[aria-label="More actions for label"]') as HTMLButtonElement).click();
+    await settle();
+    menuItemNamed(appHost, 'Log changes to console')!.click();
     await settle();
     await settle();
     expect(sectionHeader(appHost, 'Bindables').querySelector('.watched-count')!.getAttribute('title')).toBe('2 watched');
     await tearDown();
   });
 
-  it('shows toggles unavailable, hides counts and announces once when the component detaches', async () => {
+  it('drops badges and counts and announces once when the component detaches', async () => {
     const { appHost, app, announcer, tearDown } = await render();
+    expect(appHost.querySelectorAll('.watch-badge').length).toBeGreaterThan(0);
     app.readonly = true;
     await settle();
 
-    const toggle = appHost.querySelector('button[aria-label="Watch value"]')!;
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-    expect(toggle.getAttribute('aria-disabled')).toBe('true');
-    expect(toggle.getAttribute('title')).toBe('Component was detached');
+    expect(appHost.querySelector('.watch-badge')).toBeNull();
     expect(appHost.querySelector('.watched-count')).toBeNull();
     expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
 

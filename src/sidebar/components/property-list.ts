@@ -26,6 +26,7 @@ export interface PropertyListRow {
   path: ConsolePathSegment[];
   editable: boolean;
   showWatch: boolean;
+  canWatch: boolean;
 }
 
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
@@ -55,11 +56,10 @@ export class PropertyList implements ICustomElementViewModel {
 
   copiedProperty: Property | null = null;
   copiedTitle = 'Copied';
-  loggedProperty: Property | null = null;
+  menuProperty: Property | null = null;
   focusIndex = 0;
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
-  private loggedTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private readonly announcer = resolve(IAnnouncer);
   private readonly host = resolve(INode) as HTMLElement;
@@ -77,17 +77,14 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   get rows(): PropertyListRow[] {
-    return flattenProperties(this.properties).map((row) => ({
-      ...row,
-      editable: this.canEdit(row.property),
-      showWatch: this.watchable && row.depth === 0 && row.property.watchable !== undefined,
-    }));
+    return flattenProperties(this.properties).map((row) => {
+      const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
+      return { ...row, editable: this.canEdit(row.property), showWatch, canWatch: showWatch && row.property.watchable === true && !this.detached };
+    });
   }
 
   detaching(): void {
     window.removeEventListener('keydown', this.onWindowKeydown);
-    if (this.loggedTimer) clearTimeout(this.loggedTimer);
-    this.loggedTimer = null;
     if (this.copiedTimer) {
       clearTimeout(this.copiedTimer);
       this.copiedTimer = null;
@@ -125,12 +122,76 @@ export class PropertyList implements ICustomElementViewModel {
     property.isEditing = true;
   }
 
+  onValueClick(row: PropertyListRow): void {
+    if (row.editable) this.beginEdit(row.property);
+    else this.toggleExpand(row.property);
+  }
+
   cancelEdit(property: Property, event?: Event): void {
     property.isEditing = false;
     applyHeldValue(property);
-    if (!event) return;
+    if (event) this.focusRowOf(property);
+  }
+
+  private focusRowOf(property: Property): void {
     const index = this.rows.findIndex((row) => row.property === property);
     queueTask(() => this.host?.querySelectorAll<HTMLElement>('.property-row')[index]?.focus());
+  }
+
+  toggleMenu(property: Property, event: Event): void {
+    event.stopPropagation();
+    if (this.menuProperty === property) {
+      this.menuProperty = null;
+      return;
+    }
+    this.menuProperty = property;
+    queueTask(() => this.host?.querySelector<HTMLElement>('.row-menu [role^="menuitem"]')?.focus());
+  }
+
+  private closeMenu(): Property | null {
+    const property = this.menuProperty;
+    this.menuProperty = null;
+    return property;
+  }
+
+  onMenuKeydown(event: KeyboardEvent): boolean {
+    const menu = event.currentTarget as HTMLElement;
+    if (event.key === 'Escape') {
+      const property = this.closeMenu();
+      if (property) this.focusRowOf(property);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const items = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length]?.focus();
+    } else {
+      return true;
+    }
+    event.preventDefault();
+    return false;
+  }
+
+  onMenuFocusout(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    const menu = event.currentTarget as HTMLElement;
+    if (next && (menu.contains(next) || menu.previousElementSibling === next)) return;
+    this.menuProperty = null;
+  }
+
+  editFromMenu(property: Property): void {
+    this.closeMenu();
+    this.beginEdit(property);
+  }
+
+  logFromMenu(row: PropertyListRow): Promise<void> {
+    this.closeMenu();
+    this.focusRowOf(row.property);
+    return this.logRow(row);
+  }
+
+  watchFromMenu(property: Property, kind: WatchKind): Promise<void> {
+    this.closeMenu();
+    this.focusRowOf(property);
+    return this.toggleWatch(property, kind);
   }
 
   onRowFocus(index: number): void {
@@ -207,36 +268,16 @@ export class PropertyList implements ICustomElementViewModel {
     return !detached && watch?.[kind] === true;
   }
 
-  watchUnavailable(watchable: boolean | undefined, detached: boolean): boolean {
-    return detached || watchable !== true;
-  }
-
-  watchTitle(kind: WatchKind, name: string, watch: PropertyWatchState | null | undefined, watchable: boolean | undefined, reason: string | undefined, detached: boolean): string {
-    if (detached) return DETACHED_REASON;
-    if (watchable !== true) return reason ?? '';
-    const on = watch?.[kind] === true;
-    if (kind === 'log') return on ? `Stop logging changes of ${name} (W)` : `Log changes of ${name} to the page console (W)`;
-    return on
-      ? `Stop pausing when ${name} changes (B). Does nothing while breakpoints are deactivated in Sources.`
-      : `Pause the debugger when ${name} changes (B)`;
-  }
-
-  watchDescription(watch: PropertyWatchState | null | undefined, detached: boolean): string {
-    const parts = detached ? [] : [watch?.log && 'watched', watch?.break && 'breaks on change'].filter(Boolean);
-    return parts.length ? parts.join(', ') : 'not watched';
-  }
-
-  focusRow(event: MouseEvent): void {
-    event.preventDefault();
-    (event.currentTarget as HTMLElement).closest<HTMLElement>('.property-row')?.focus();
+  watchBadge(watch: PropertyWatchState | null | undefined, detached: boolean): string {
+    if (detached) return '';
+    return [watch?.log && 'logs changes', watch?.break && 'pauses on change'].filter(Boolean).join(', ');
   }
 
   canWatch(property: Property): boolean {
     return property.watchable === true && !this.detached && !property.watchPending && !!this.owner?.instanceId;
   }
 
-  toggleWatch(property: Property, kind: WatchKind, event?: Event): Promise<void> {
-    event?.stopPropagation();
+  toggleWatch(property: Property, kind: WatchKind): Promise<void> {
     if (!this.canWatch(property)) return Promise.resolve();
     const current = property.watch ?? WATCH_OFF;
     return this.requestWatch(property, { ...current, [kind]: !current[kind] });
@@ -289,8 +330,7 @@ export class PropertyList implements ICustomElementViewModel {
     });
   }
 
-  async logRow(row: PropertyListRow, event?: Event): Promise<void> {
-    event?.stopPropagation();
+  async logRow(row: PropertyListRow): Promise<void> {
     const instanceId = this.owner?.instanceId;
     const target: ConsoleLogTarget | null = this.logTarget ?? (instanceId ? { kind: 'component', componentId: instanceId } : null);
     if (!target) return;
@@ -307,12 +347,6 @@ export class PropertyList implements ICustomElementViewModel {
       return;
     }
     this.announcer.announce(`Logged ${name} to console`);
-    this.loggedProperty = row.property;
-    if (this.loggedTimer) clearTimeout(this.loggedTimer);
-    this.loggedTimer = setTimeout(() => {
-      this.loggedProperty = null;
-      this.loggedTimer = null;
-    }, COPIED_FEEDBACK_MS);
   }
 
   async copyValue(property: Property, event?: Event): Promise<void> {

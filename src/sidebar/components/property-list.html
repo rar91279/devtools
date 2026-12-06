@@ -4,7 +4,7 @@
        tabindex="${$index === focusIndex ? 0 : -1}"
        style="padding-left: ${row.depth * 12}px"
        aria-keyshortcuts.bind="row.showWatch ? 'W B' : null"
-       aria-describedby.bind="row.showWatch ? descriptionPrefix + '-' + $index : null"
+       aria-describedby.bind="watchBadge(row.property.watch, detached) ? descriptionPrefix + '-' + $index : null"
        focus.trigger="onRowFocus($index)"
        keydown.trigger="onRowKeydown($event, row)">
     <button if.bind="row.property.canExpand"
@@ -30,41 +30,11 @@
            blur.trigger="commitEdit(row.property, $event.target.value, row.depth)">
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
-          title="${displayValue(row.property.value, row.property.type)}"
+          title="${row.editable ? 'Click to edit' : displayValue(row.property.value, row.property.type)}"
+          click.trigger="onValueClick(row)"
           dblclick.trigger="beginEdit(row.property)">${displayValue(row.property.value, row.property.type)}</span>
 
-    <template if.bind="row.showWatch">
-      <span id="${descriptionPrefix}-${$index}" class="sr-only">${watchDescription(row.property.watch, detached)}</span>
-      <button type="button"
-              tabindex="-1"
-              class="row-action watch-toggle ${watchOn(row.property.watch, 'log', detached) ? 'watch-on' : ''}"
-              title="${watchTitle('log', row.property.name, row.property.watch, row.property.watchable, row.property.watchReason, detached)}"
-              aria-label="Watch ${row.property.name}"
-              aria-pressed="${watchOn(row.property.watch, 'log', detached)}"
-              aria-busy="${row.property.watchPending ? 'true' : 'false'}"
-              aria-disabled="${watchUnavailable(row.property.watchable, detached)}"
-              mousedown.trigger="focusRow($event)"
-              click.trigger="toggleWatch(row.property, 'log', $event)">
-        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-          <path d="M1 6s1.8-3.5 5-3.5S11 6 11 6 9.2 9.5 6 9.5 1 6 1 6z" fill="${watchOn(row.property.watch, 'log', detached) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
-          <circle cx="6" cy="6" r="1.5" fill="currentColor"/>
-        </svg>
-      </button>
-      <button type="button"
-              tabindex="-1"
-              class="row-action watch-toggle ${watchOn(row.property.watch, 'break', detached) ? 'watch-on' : ''}"
-              title="${watchTitle('break', row.property.name, row.property.watch, row.property.watchable, row.property.watchReason, detached)}"
-              aria-label="Break when ${row.property.name} changes"
-              aria-pressed="${watchOn(row.property.watch, 'break', detached)}"
-              aria-busy="${row.property.watchPending ? 'true' : 'false'}"
-              aria-disabled="${watchUnavailable(row.property.watchable, detached)}"
-              mousedown.trigger="focusRow($event)"
-              click.trigger="toggleWatch(row.property, 'break', $event)">
-        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-          <path d="M1.5 3h6.5l2.5 3-2.5 3H1.5z" fill="${watchOn(row.property.watch, 'break', detached) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
-        </svg>
-      </button>
-    </template>
+    <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>
     <button if.bind="copyable"
             type="button"
             tabindex="-1"
@@ -80,21 +50,32 @@
         <path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </button>
-    <button if.bind="loggable"
+    <button if.bind="row.editable || loggable || row.canWatch"
             type="button"
             tabindex="-1"
-            class="row-action log-action ${loggedProperty === row.property ? 'confirmed' : ''}"
-            title="Log ${row.property.name} to the console (Alt+L)"
-            aria-label="Log ${row.property.name} to console"
-            aria-keyshortcuts="Alt+L"
-            click.trigger="logRow(row, $event)">
-      <svg if.bind="loggedProperty !== row.property" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-        <path d="M2 3l3 3-3 3M6.5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <svg else viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-        <path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            class="row-action row-more"
+            title="More actions"
+            aria-label="More actions for ${row.property.name}"
+            aria-haspopup="menu"
+            aria-expanded="${menuProperty === row.property}"
+            click.trigger="toggleMenu(row.property, $event)">
+      <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+        <circle cx="2.5" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="9.5" cy="6" r="1" fill="currentColor"/>
       </svg>
     </button>
+    <div if.bind="menuProperty === row.property"
+         class="more-menu row-menu"
+         role="menu"
+         aria-label="Actions for ${row.property.name}"
+         keydown.trigger="onMenuKeydown($event)"
+         focusout.trigger="onMenuFocusout($event)">
+      <button if.bind="row.editable" type="button" role="menuitem" class="more-item" tabindex="-1" aria-keyshortcuts="Enter" click.trigger="editFromMenu(row.property)">Edit value</button>
+      <button if.bind="loggable" type="button" role="menuitem" class="more-item" tabindex="-1" aria-keyshortcuts="Alt+L" click.trigger="logFromMenu(row)">Log to console</button>
+      <template if.bind="row.canWatch">
+        <button type="button" role="menuitemcheckbox" class="more-item" tabindex="-1" aria-keyshortcuts="W" aria-checked="${watchOn(row.property.watch, 'log', detached)}" click.trigger="watchFromMenu(row.property, 'log')">Log changes to console</button>
+        <button type="button" role="menuitemcheckbox" class="more-item" tabindex="-1" aria-keyshortcuts="B" aria-checked="${watchOn(row.property.watch, 'break', detached)}" click.trigger="watchFromMenu(row.property, 'break')">Pause when it changes</button>
+      </template>
+    </div>
   </div>
   <div if.bind="row.property.editError" class="property-error" role="alert">${row.property.editError}</div>
   <div if.bind="row.property.watchError" class="property-error" role="alert">

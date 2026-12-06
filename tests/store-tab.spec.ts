@@ -780,17 +780,20 @@ describe('StoreTab rendered', () => {
   it('logs current and past state rows by store and record index, never payload rows', async () => {
     const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
     const { root, stop } = await render(host);
-    const logCount = () => root.querySelector<HTMLButtonElement>('.log-action[aria-label="Log count to console"]')!;
-    logCount().click();
-    await settle();
+    const logCount = async () => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions for count"]')!.click();
+      await settle();
+      [...root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) => item.textContent!.trim() === 'Log to console')!.click();
+      await settle();
+    };
+    await logCount();
     expect(host.logToConsole.mock.calls.at(-1)).toEqual([{ kind: 'store', name: 'default' }, ['count'], 'Store default › count']);
 
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
-    logCount().click();
-    await settle();
+    await logCount();
     expect(host.logToConsole.mock.calls.at(-1)).toEqual([{ kind: 'store', name: 'default', index: 1 }, ['count'], 'Store default › count']);
-    expect(root.querySelectorAll('.log-action[aria-label="Log value to console"], .log-action[aria-label="Log type to console"]')).toHaveLength(0);
+    expect(root.querySelectorAll('button[aria-label="More actions for value"], button[aria-label="More actions for type"]')).toHaveLength(0);
     await stop(true);
   });
 

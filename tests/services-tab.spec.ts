@@ -571,11 +571,12 @@ describe('ServicesTab rendering', () => {
     await settle();
     await settle();
     const state = root.querySelector('[role="region"][aria-label="State"]')!;
-    const button = state.querySelector<HTMLButtonElement>('.log-action[aria-label="Log loggedIn to console"]')!;
-    button.click();
+    state.querySelector<HTMLButtonElement>('button[aria-label="More actions for loggedIn"]')!.click();
+    await settle();
+    [...state.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) => item.textContent!.trim() === 'Log to console')!.click();
     await settle();
     expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'service', containerId: 'root:0', name: 'IAppConfig' }, ['loggedIn'], 'Services › IAppConfig.loggedIn']]);
-    expect(root.querySelectorAll('.log-action').length).toBe(state.querySelectorAll('.log-action').length);
+    expect(root.querySelectorAll('button[aria-label^="More actions for "]').length).toBe(state.querySelectorAll('button[aria-label^="More actions for "]').length);
     await tearDown();
   });
 

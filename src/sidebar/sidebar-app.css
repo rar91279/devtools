@@ -948,6 +948,10 @@ inspector-view {
   cursor: text;
 }
 
+.property-value.editable:hover {
+  border-color: var(--divider);
+}
+
 .property-editor {
   flex: 1 1 auto;
   min-width: 40px;
@@ -1782,26 +1786,23 @@ settings-page {
 /* property-watch-and-break */
 
 .property-row:focus-visible .row-action,
-.row-action.watch-on {
+.property-row:focus-within .row-action,
+.row-action[aria-expanded="true"] {
   opacity: 1;
 }
 
-.row-action.watch-on,
-.row-action.watch-on:hover {
-  color: var(--accent);
+.property-row {
+  position: relative;
 }
 
-.row-action.watch-toggle[aria-disabled="true"] {
-  cursor: default;
-}
-
-.property-row:hover .row-action.watch-toggle[aria-disabled="true"],
-.property-row:focus-visible .row-action.watch-toggle[aria-disabled="true"] {
-  opacity: 0.4;
-}
-
-.property-row .row-action.watch-toggle[aria-busy="true"] {
-  opacity: 0.6;
+.watch-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--size-ui);
 }
 
 .watched-count {
@@ -1819,17 +1820,6 @@ settings-page {
 @container (max-width: 239.98px) {
   .watched-long { display: none; }
   .watched-short { display: inline; }
-}
-
-@media (forced-colors: active) {
-  .row-action.watch-toggle {
-    color: GrayText;
-  }
-
-  .row-action.watch-on,
-  .row-action.watch-on:hover {
-    color: ButtonText;
-  }
 }
 
 /* Reactivity */
