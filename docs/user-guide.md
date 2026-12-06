@@ -799,6 +799,48 @@ component rows show `–` and the line "Component counts and the leak check
 need Aurelia 2." Below 480 px the table shows only the last two snapshots and
 Change.
 
+### Check for leaks
+
+**Check for leaks** (Aurelia 2 only) finds components that the app removed
+but that stay in memory. It replaces the table with three steps:
+
+1. Go to the page you want to start from, for example Home, and press
+   **Start**.
+2. Open the view you want to check and come back. This first round trip fills
+   Aurelia's caches, so it does not count. Press **Next**.
+3. Do the same round trip once more and press **Check**.
+
+**Cancel** at any step ends the check. Check runs a full garbage collection
+(the Console may show an empty list) and lists each component the second
+round trip removed that is still in memory, for example "leaky-panel ×1 ·
+removed 12 s ago · still in memory after garbage collection", with the
+reasons it found:
+
+- Still listening on window for "resize" (added in attached())
+- Message subscription to "user:changed" was not disposed (added in binding())
+- Interval still running (started in attached())
+- Still listening to signal "refresh" (added in bound())
+- 3 bindings are still bound
+
+A reason names the lifecycle hook that added the listener, subscription or
+interval; something added in a constructor or an arrow-function hook gives no
+reason. "No reason found" means something else holds the component; Chrome's
+**Memory** panel can show what. Each row has **Open in Sources** and **Log to
+console** (logging keeps the component in memory until you clear the
+Console).
+
+Under the rows, the counts that grew on the second round trip are listed, for
+example "Message subscribers: 9 → 10 on the second round trip." **Kept for
+reuse by Aurelia** lists removed components that Aurelia still holds on
+purpose, such as cached `if` views; they are not leaks. Objects you logged to
+the Console or selected in Elements stay in memory until you clear the
+Console or select another element, so they can show up as leaks.
+
+Where the extension cannot collect garbage, step 3 asks you to press
+**Collect garbage** in Chrome's Memory panel first, and rows read "still in
+memory 12 s after removal". **Start again** runs a new check; **Close** brings
+the table back.
+
 ## Router tab
 
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`

@@ -140,6 +140,42 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'memory-dark');
   });
 
+  extensionTest('memory leak check', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'memory', '/?leak');
+    // The bridged panel has no queryObjects; a CDP evaluate with the Command Line API runs the same garbage collection as real DevTools
+    const cdp = await context.newCDPSession(app);
+    const call = (method: string, gc: string) =>
+      `(() => { ${gc} return window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.${method}({ window: getEventListeners(window), document: getEventListeners(document) }); })()`;
+    await panel.exposeFunction('__leakCall', async (method: string) => {
+      const expression = method === 'next' ? call('nextLeakCheck', '') : call('finishLeakCheck.bind(null, true)', 'queryObjects(function AureliaDevtoolsGc() {});');
+      return (await cdp.send('Runtime.evaluate', { expression, includeCommandLineAPI: true, returnByValue: true })).result.value;
+    });
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.debugHost.startLeakCheck = () => w.__hookCall('startLeakCheck', []);
+      w.__vm.debugHost.nextLeakCheck = () => w.__leakCall('next');
+      w.__vm.debugHost.finishLeakCheck = () => w.__leakCall('finish');
+    });
+    const memory = tab(panel, 'memory');
+    const toggleTwice = async () => {
+      await clickInPage(app, '.toggle-leaky');
+      await expect(app.locator('.leaky-panel')).toHaveCount(0);
+      await clickInPage(app, '.toggle-leaky');
+      await expect(app.locator('.leaky-panel')).toBeVisible();
+    };
+    await memory.getByRole('button', { name: 'Check for leaks' }).click();
+    await memory.getByRole('button', { name: 'Start' }).click();
+    await expect(memory.locator('.leak-step-heading')).toHaveText('Step 2 of 3');
+    await toggleTwice();
+    await memory.getByRole('button', { name: 'Next' }).click();
+    await expect(memory.locator('.leak-step-heading')).toHaveText('Step 3 of 3');
+    await toggleTwice();
+    await memory.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(memory.locator('.leak-result-heading')).toHaveText('1 removed component is still in memory');
+    await panel.waitForTimeout(300);
+    await shot(panel, 'memory-leak-check');
+  });
+
   extensionTest('plugins', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'plugins' });
     await expect(app.locator('.forms-page')).toBeVisible();

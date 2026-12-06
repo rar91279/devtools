@@ -786,6 +786,13 @@ Run on `feat/aurelia-panel` with Chrome for Testing (Playwright), headless real 
 - The first activity of a reload is named "app activate": the router starts its first navigation after the root activation, and the activity is opened by the root compile or render. An activity still named "Updates" takes the name of its first activation or navigation.
 - Show in Profiler matches a Timeline time to an activity with 1 ms of slack, because the Timeline stamps a row just after the profiler saw the same call. Both tabs use the Timeline clock (`timeOrigin + performance.now()`).
 
+### 17.11 Implementation notes (R11-6, 2026-12-06)
+
+- `src/hook/leaks.ts` is armed only between Start and Check, Cancel or DevTools closing. Through `createPatches` it wraps `Controller.prototype.deactivate` and `dispose`, `Controller.$el`, the view-model hooks (with its own owner stack, separate from the profiler's), the method owners of window and document `addEventListener`/`removeEventListener`, `setInterval`/`clearInterval`, the event aggregator's `subscribe` and the signaler's `addSignalListener`/`removeSignalListener`; the end of the check puts back every wrapper that is still ours.
+- Leaked or kept is decided by reachability, not by disposal: `if` with `cache: false` drops the old view without disposing it. A live, inactive record is leaked when it is disposed or no controller of the app reaches it (children and template-controller views, active or not), else kept for reuse.
+- The Check eval string runs `queryObjects` and `finishLeakCheck` in one eval; the hook dereferences its weak references only after the collection. After the check the hook keeps, per leaked name, the class and weak references to the view models for Open in Sources and Log to console.
+- No permission or dependency was added.
+
 ### 17.10 Implementation notes (R11-5, 2026-12-06)
 
 - Every listener the hook adds goes through `listen()` (`src/hook/listen.ts`), which remembers it in a `WeakSet`; a unit test fails when a file in `src/hook` calls `addEventListener` directly. The pre-hook's listener is left out as the first capture listener on `document` of each of its four event types. On the v2 fixture in real DevTools the page has 1 window or document listener of its own.

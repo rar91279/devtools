@@ -57,3 +57,12 @@ Aurelia 2 only; Aurelia 1 is round 12.
 - `EventTarget.prototype.addEventListener` is hot: installed only while a check is armed, one identity check per call.
 - DevTools references keep components alive: the footer says so; `$0` and Console references are not cleared by us.
 - A component freed late (pending promise) may show as still in memory; the copy says "after garbage collection", and a second Check after a few seconds is possible with "Start again".
+
+## Implementation notes
+
+- **Kept or leaked by reachability, not by disposal.** In Aurelia 2 rc.2 `if` with `cache: false` drops the old view when it shows the next one and never calls `dispose()` on it, so the leaky fixture's panel is deactivated, not disposed. A live record is therefore leaked when it is disposed or when no controller of the app reaches it any more (walking `children` and the views of template controllers, active or not), and kept for reuse when it is still reached that way. The cached `if` view and a route round trip on the fixture report no leak.
+- **One eval for Check.** The Check eval string runs `queryObjects` and then `finishLeakCheck(gc, listeners)` in the same eval; the hook dereferences the records only after the collection. The real-DevTools e2e confirms the freed components are gone.
+- **Wrapper targets.** Listener wrappers go on the method owners of `window.addEventListener` and `document.addEventListener` (one `EventTarget.prototype` in Chrome). `once` and `signal` listeners are not tracked, since they go away without `removeEventListener`. The hooks are wrapped through `Controller.$el` for new components and on every controller the app reaches at Start.
+- **After the check.** The hook keeps, per leaked name, the component class and weak references to the view models, so "Open in Sources" and "Log to console" work on the results; Start and Cancel drop them. Disposed controllers clear their view model, so the view model reference is taken at deactivation.
+- **Guide controls.** Step 1 also has Cancel, the results have "Close" to bring the table back, and Take snapshot, Clear and Check for leaks are disabled while the guide is shown. A hook error shows "Could not check: <error>" with Start again.
+- **Hook-level e2e.** `e2e/tests/leak-check-hook.spec.ts` runs the hook calls with a CDP `HeapProfiler.collectGarbage` and covers the route round trip.

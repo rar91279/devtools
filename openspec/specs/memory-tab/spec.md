@@ -7,7 +7,7 @@ The Memory tab of the Aurelia panel takes snapshots of the hook's memory counts,
 ## Requirements
 
 ### Requirement: Memory toolbar
-The Memory tab toolbar SHALL have "Take snapshot", "Collect garbage" and "Clear" (disabled without snapshots). "Collect garbage" SHALL have the title "Runs a full garbage collection. It may print an empty list in the Console.", run `queryObjects` from the eval string, announce "Garbage collected", and not be rendered where the DevTools Command Line API is missing.
+The Memory tab toolbar SHALL have "Take snapshot", "Collect garbage", "Clear" (disabled without snapshots) and, on Aurelia 2, "Check for leaks" (see the leak-check spec). "Collect garbage" SHALL have the title "Runs a full garbage collection. It may print an empty list in the Console.", run `queryObjects` from the eval string, announce "Garbage collected", and not be rendered where the DevTools Command Line API is missing.
 
 #### Scenario: Collect garbage [e2e]
 - **WHEN** the user presses "Collect garbage" in real DevTools

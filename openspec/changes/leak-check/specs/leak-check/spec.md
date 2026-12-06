@@ -22,18 +22,22 @@ While a check is armed, window and document `addEventListener`, `setInterval`, e
 - **THEN** the record names that component and `attached`
 
 ### Requirement: Classification after garbage collection
-`finishLeakCheck(gc)` SHALL consider only controllers deactivated during the second round trip and not active again: a freed one SHALL not be reported, a disposed one still in memory SHALL be reported as leaked, and a deactivated one that was not disposed SHALL be reported as kept for reuse. The report SHALL carry `gc: 'full'` when the panel ran garbage collection, else `gc: 'none'`.
+`finishLeakCheck(gc)` SHALL consider only controllers deactivated during the second round trip and not active again. A freed one SHALL not be reported. One still in memory SHALL be reported as leaked when it is disposed or no controller of the app reaches it any more (children and the views of template controllers, active or not), else as kept for reuse.
 
 #### Scenario: Disposed and alive [unit]
 - **WHEN** a disposed controller's `WeakRef` still dereferences at Check
 - **THEN** it is listed under `leaked`
 
 #### Scenario: Cached if view [unit]
-- **WHEN** a controller was deactivated but not disposed
+- **WHEN** a controller was deactivated but not disposed and its `if` still holds its view
 - **THEN** it is listed under `kept`
 
+#### Scenario: Dropped view still in memory [unit]
+- **WHEN** a controller was deactivated, not disposed, no controller of the app reaches it and its `WeakRef` still dereferences
+- **THEN** it is listed under `leaked`
+
 ### Requirement: Garbage collection from the panel
-The panel's Check SHALL run `queryObjects(function AureliaDevtoolsGc() {})` in the inspected page when the Command Line API has it, then call `finishLeakCheck(true)`; otherwise it SHALL call `finishLeakCheck(false)`.
+The panel's Check SHALL run `queryObjects(function AureliaDevtoolsGc() {})` in the inspected page when the Command Line API has it, then call `finishLeakCheck(true)`; otherwise it SHALL call `finishLeakCheck(false)`. The report SHALL carry `gc: 'full'` after a garbage collection, else `gc: 'none'`.
 
 #### Scenario: Without the Command Line API [unit]
 - **WHEN** the eval reports that `queryObjects` is missing
@@ -54,7 +58,7 @@ The panel SHALL word the reasons as `Still listening on <window|document> for "<
 - **THEN** it reads `Still listening on window for "resize"`
 
 ### Requirement: Check guide
-"Check for leaks" in the Memory toolbar SHALL replace the table with a three-step guide: step 1 "Go to the page you want to start from, for example Home. Then press Start." with "Start"; step 2 "Now open the view you want to check and come back to where you started. This first round trip fills Aurelia's caches, so it does not count. Press Next when you are back." with "Next" and "Cancel"; step 3 "Do the same round trip once more, then press Check." with "Check" and "Cancel".
+"Check for leaks" at the right end of the Memory toolbar SHALL replace the table with a three-step guide and disable Take snapshot, Clear and Check for leaks while the guide is shown. Step 1 SHALL offer "Start" and "Cancel", step 2 "Next" and "Cancel", step 3 "Check" and "Cancel". Focus SHALL move to each step heading and "Step <n> of 3" SHALL be announced.
 
 #### Scenario: Steps [unit]
 - **WHEN** the user presses "Check for leaks", "Start" and "Next"
@@ -63,6 +67,13 @@ The panel SHALL word the reasons as `Still listening on <window|document> for "<
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** the Memory tab renders for a shell reporting Aurelia 1
 - **THEN** there is no "Check for leaks" button
+
+### Requirement: Check guide words
+Step 1 SHALL read "Go to the page you want to start from, for example Home. Then press Start."; step 2 "Now open the view you want to check and come back to where you started. This first round trip fills Aurelia's caches, so it does not count. Press Next when you are back."; step 3 "Do the same round trip once more, then press Check."
+
+#### Scenario: Step 2 [unit]
+- **WHEN** the user presses "Check for leaks" and "Start"
+- **THEN** step 2 reads the text above
 
 ### Requirement: Check results
 While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name "<name> ×<count> · removed <s> s ago · still in memory after garbage collection" with its reasons, "Open in Sources" and "Log to console" (title "Logging keeps the component in memory until you clear the Console.").
@@ -75,8 +86,15 @@ While checking the guide SHALL say "Collecting garbage and counting…". With no
 - **WHEN** the same steps run without `?leak` toggling `toggled-panel`
 - **THEN** the guide says "No leaks found. Everything the second round trip removed was freed."
 
-### Requirement: Growth, kept and footer
-Under the rows the results SHALL list each count that grew between Next and Check as "<measure>: <before> → <after> on the second round trip.", then a collapsed disclosure "Kept for reuse by Aurelia (<n>)" with "These are expected: cached if views and reused route components.", and always "Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element." A "Start again" button SHALL return to step 1.
+### Requirement: Growth lines
+Under the rows the results SHALL list each count that grew between Next and Check as "<measure>: <before> → <after> on the second round trip."
+
+#### Scenario: One more subscriber [unit]
+- **WHEN** Message subscribers went from 9 at Next to 10 at Check
+- **THEN** the results show "Message subscribers: 9 → 10 on the second round trip."
+
+### Requirement: Kept, footer and next steps
+The results SHALL then show a collapsed disclosure "Kept for reuse by Aurelia (<n>)" with "These are expected: cached if views and reused route components.", and always "Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element." "Start again" SHALL return to step 1 and "Close" SHALL bring the table back.
 
 #### Scenario: Kept collapsed [unit]
 - **WHEN** a report has two kept components
