@@ -252,7 +252,7 @@ test.describe('Timeline tab', () => {
     await expect(app).toHaveURL(/\/about$/);
     await app.locator('a.nav-home').click();
     await expect(app).toHaveURL(/\/$/);
-    await expect.poll(async () => (await rows(app)).filter((r) => r.title === 'navigation-end').length).toBe(2);
+    await expect.poll(async () => (await rows(app)).filter((r) => r.title.startsWith('Navigated to')).length).toBe(2);
     await app.close();
   });
 

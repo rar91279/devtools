@@ -134,7 +134,7 @@ test.describe('Main-world pre-hook', () => {
     });
     await expect
       .poll(() => page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows.map((r: any) => `${r.layer}:${r.title}`)), { timeout: 1000 })
-      .toContain('navigation:navigation-end');
+      .toContain('navigation:Navigated to /about');
 
     const di = await page.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;

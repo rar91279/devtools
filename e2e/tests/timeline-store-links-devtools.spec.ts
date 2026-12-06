@@ -70,7 +70,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await record(panel, app);
     await app.locator('a.nav-about').click();
     await expect(app.locator('.about-page')).toBeVisible();
-    await selectRow(panel, '^navigation-end');
+    await selectRow(panel, '^Navigated to');
     const id = await panel.eval<number>(`${VM}.timelineTab.selected.row.detail.id`);
     expect(typeof id).toBe('number');
     await panel.eval(`(${DETAIL_BUTTON('Show in Router')}.click(), true)`);

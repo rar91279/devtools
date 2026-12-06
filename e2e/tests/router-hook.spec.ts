@@ -207,8 +207,8 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
     await expect(page).toHaveURL(/\/about$/);
     await expect.poll(async () => (await pushed(page, 'navigation')).length).toBe(3);
     const titles = (await hookCall(page, 'getTimeline')).rows.filter((r: any) => r.layer === 'navigation').map((r: any) => r.title);
-    expect(titles.filter((t: string) => t === 'navigation-start')).toHaveLength(1);
-    expect(titles.filter((t: string) => t === 'navigation-end')).toHaveLength(1);
+    expect(titles.filter((t: string) => t === 'Navigating to /about')).toHaveLength(1);
+    expect(titles.filter((t: string) => t === 'Navigated to /about')).toHaveLength(1);
     await page.close();
   });
 });
