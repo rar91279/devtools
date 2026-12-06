@@ -646,7 +646,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         break;
       case 'updateHighlight':
         if (this.aureliaVersion === 1) {
-          this.announcer.announce('Not available for Aurelia 1');
+          this.announcer.announce('Track updates needs Aurelia 2');
           break;
         }
         this.updateHighlight = value === true;

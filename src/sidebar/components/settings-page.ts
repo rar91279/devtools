@@ -12,7 +12,6 @@ export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance reco
 export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
 export const PERFORMANCE_TRACK_V1_NOTE = 'Aurelia 1: only navigation and messages are shown.';
 export const UPDATE_HIGHLIGHT_HELP = 'Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)';
-export const UPDATE_HIGHLIGHT_V1 = 'Not available for Aurelia 1.';
 
 export const TEMPLATE_FIELD_ID = 'editor-template';
 export const ROOT_FIELD_ID = 'editor-root';
@@ -139,27 +138,11 @@ export class SettingsPage {
     return false;
   }
 
-  get updateHighlightUnavailable(): boolean {
-    return this.aureliaVersion === 1;
+  get updateHighlightAvailable(): boolean {
+    return this.aureliaVersion !== 1;
   }
 
-  get updateHighlightHelp(): string {
-    return this.updateHighlightUnavailable ? UPDATE_HIGHLIGHT_V1 : UPDATE_HIGHLIGHT_HELP;
-  }
-
-  get updateHighlightAriaDisabled(): 'true' | null {
-    return this.updateHighlightUnavailable ? 'true' : null;
-  }
-
-  get hasUpdateHighlightError(): boolean {
-    return !!this.updateHighlightError && !this.updateHighlightUnavailable;
-  }
-
-  guardUpdateHighlight(event: Event): boolean {
-    if (!this.updateHighlightUnavailable) return true;
-    event.preventDefault();
-    return false;
-  }
+  readonly updateHighlightHelp = UPDATE_HIGHLIGHT_HELP;
 
   retryUpdateHighlight(): void {
     this.onUpdateHighlightRetry?.();

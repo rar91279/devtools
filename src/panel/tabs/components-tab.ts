@@ -396,6 +396,10 @@ export class ComponentsTab {
     return !!this.shell?.updateHighlight && !this.shell.updateHighlightError;
   }
 
+  get clearCountsShown(): boolean {
+    return this.shell?.aureliaVersion !== 1;
+  }
+
   get clearCountsDisabled(): 'true' | null {
     return this.tracking && Object.values(this.updateCounts).some((n) => n > 0) ? null : 'true';
   }

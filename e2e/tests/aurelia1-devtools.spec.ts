@@ -340,17 +340,16 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await storeLabels()).toEqual(['addTodo', 'addTodo', '@init']);
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-store .notice-error')`)).toBe(false);
 
+    expect(await panel.eval<boolean>(`!!document.querySelector('components-tab .clear-counts')`)).toBe(false);
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
-    const flash = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Track updates'))`;
-    await expect.poll(() => panel.eval<string>(`${flash}?.querySelector('input').getAttribute('aria-disabled')`)).toBe('true');
-    expect(await panel.eval<string>(`document.getElementById('update-highlight-help').textContent.trim()`)).toBe('Not available for Aurelia 1.');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#settings-page .settings-about')`)).toBe(true);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('#settings-page label')].map((l) => l.textContent.trim())`)).not.toContain('Track updates');
+    expect(await panel.eval<boolean>(`!!document.getElementById('update-highlight-help')`)).toBe(false);
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 1 on this page']);
-    await panel.eval(`(${flash}.querySelector('input').click(), true)`);
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
     await realKey(panel, 'KeyU', 'u');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Not available for Aurelia 1');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Track updates needs Aurelia 2');
     expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).not.toBe('true');
-    expect(await panel.eval<boolean>(`${flash}.querySelector('input').checked`)).toBe(false);
     expect(errors).toEqual([]);
     panel.close();
   });

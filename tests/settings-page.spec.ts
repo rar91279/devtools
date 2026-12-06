@@ -486,16 +486,16 @@ describe('settings-page update highlight row', () => {
     await tearDown();
   });
 
-  it('is aria-disabled with the reason on Aurelia 1 and ignores activation', async () => {
-    const { appHost, onChange, tearDown } = await renderUpdate({ version: 1 });
-    const input = checkbox(appHost);
-    expect(input.getAttribute('aria-disabled')).toBe('true');
-    expect(description(appHost)).toBe('Not available for Aurelia 1.');
-    input.click();
+  it('is not rendered on Aurelia 1 and appears when Aurelia 2 is detected', async () => {
+    const fixture = await renderUpdate({ version: 1, error: 'boom' });
+    const labels = () => [...page(fixture.appHost)!.querySelectorAll('label')].map((l) => l.textContent!.trim());
+    expect(labels()).not.toContain('Track updates');
+    expect(page(fixture.appHost)!.querySelector('#update-highlight-help')).toBeNull();
+    expect(page(fixture.appHost)!.textContent).not.toContain('boom');
+    fixture.component.version = 2;
     await tasksSettled();
-    expect(input.checked).toBe(false);
-    expect(onChange).not.toHaveBeenCalled();
-    await tearDown();
+    expect(labels()).toContain('Track updates');
+    await fixture.tearDown();
   });
 
   it('keeps the box checked and shows the error with Retry', async () => {

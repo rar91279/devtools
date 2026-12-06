@@ -532,6 +532,11 @@ describe('PanelApp (rendered)', () => {
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
     expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Refresh components']);
+    vm.status.version = 1;
+    await tasksSettled();
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Refresh components']);
+    vm.status.version = 2;
+    await tasksSettled();
 
     vm.activeTab = 'store';
     await tasksSettled();
@@ -882,7 +887,7 @@ describe('PanelApp update highlighting setting', () => {
     expect(app.updateHighlight).toBe(false);
     expect(localStorage.getItem('au-devtools.updateHighlight')).toBeNull();
     expect(debugHost.enableUpdateHighlight).not.toHaveBeenCalled();
-    expect(app.announcer.announce).toHaveBeenLastCalledWith('Not available for Aurelia 1');
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates needs Aurelia 2');
   });
 
   it('keeps the pref on and shows an error with Retry when attaching fails', async () => {
