@@ -234,5 +234,16 @@ describe('createConsoleRefs', () => {
       expect(refs.logExpression('aui-99', 'this')).toEqual({ error: 'Component not found: aui-99' });
       expect(pageLog).not.toHaveBeenCalled();
     });
+
+    it('returns csp when the page blocks new Function', () => {
+      const original = globalThis.Function;
+      globalThis.Function = function () { throw new EvalError('Refused to evaluate a string as JavaScript'); } as any;
+      try {
+        expect(refs.logExpression('aui-3', 'this.value')).toEqual({ error: 'csp' });
+      } finally {
+        globalThis.Function = original;
+      }
+      expect(pageLog).not.toHaveBeenCalled();
+    });
   });
 });

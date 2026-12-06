@@ -24,6 +24,8 @@ const MISSING = Symbol('missing');
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+export const isCspBlock = (error: unknown): boolean => error instanceof EvalError || (error as Error | null)?.name === 'EvalError';
+
 function step(value: any, key: ConsolePathSegment): unknown {
   if (value === null || value === undefined) return MISSING;
   if (value instanceof Map) return value.has(key) ? value.get(key) : MISSING;
@@ -95,7 +97,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
         pageLog(expression, new Function('return (' + expression + ')').call(viewModel));
         return { ok: true };
       } catch (error) {
-        return { error: errorOf(error) };
+        return { error: isCspBlock(error) ? 'csp' : errorOf(error) };
       }
     },
     log(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult {

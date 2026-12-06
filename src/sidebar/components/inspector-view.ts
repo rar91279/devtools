@@ -81,6 +81,7 @@ const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
 const GONE_NOTICE = 'This component is no longer on the page.';
 const NO_PARENT_NOTICE = 'Its parent is no longer on the page either. Select a component on the page.';
 const MAX_CHOICES = 5;
+const evaluateErrorText = (error: string): string => (error === 'csp' ? "This page's Content Security Policy blocks Evaluate." : error);
 
 export const PENDING_TICK_MS = 1000;
 const RECENT_UPDATES_THROTTLE_MS = 250;
@@ -1097,7 +1098,7 @@ export class InspectorView {
 
     const result = await this.debugHost.evaluateExpression(componentKey, expression);
     if (!result.success) {
-      this.expressionError = result.error || 'Evaluation failed';
+      this.expressionError = evaluateErrorText(result.error || 'Evaluation failed');
       return;
     }
 
@@ -1111,7 +1112,7 @@ export class InspectorView {
     if (!expression || !componentKey) return;
     this.expressionError = '';
     const result = await this.debugHost.logExpression(componentKey, expression);
-    if (isHookCallError(result)) this.expressionError = result.error;
+    if (isHookCallError(result)) this.expressionError = evaluateErrorText(result.error);
     else this.announcer.announce('Logged to the Console');
   }
 

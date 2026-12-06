@@ -333,6 +333,18 @@ describe('InspectorView', () => {
       expect(view.expressionError).toBe('nope is undefined');
     });
 
+    it('names the page CSP when Evaluate or Log to console is blocked', async () => {
+      view.component = ci('c', 'key');
+      view.expressionInput = 'this.count';
+      debugHost.evaluateExpression.mockResolvedValue({ success: false, error: 'csp' });
+      await view.evaluateExpression();
+      expect(view.expressionError).toBe("This page's Content Security Policy blocks Evaluate.");
+      debugHost.logExpression.mockResolvedValue({ error: 'csp' });
+      view.expressionError = '';
+      await view.logExpression();
+      expect(view.expressionError).toBe("This page's Content Security Policy blocks Evaluate.");
+    });
+
 
     it('history selection and clearing', () => {
       view.selectHistoryExpression('this.count');
@@ -629,6 +641,19 @@ describe('InspectorView (rendered)', () => {
     await settle();
     expect(host.logExpression).toHaveBeenCalledWith('key', 'this.value');
     expect(vm.announcer.message).toBe('Logged to the Console');
+    await tearDown();
+  });
+
+  it('shows the CSP sentence in an alert', async () => {
+    const host = stubDebugHost({ evaluateExpression: mock().mockResolvedValue({ success: false, error: 'csp' }) });
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ expression: true }));
+    const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+    vm.toggleSection('expression');
+    await settle();
+    vm.expressionInput = 'this.users.length';
+    await vm.evaluateExpression();
+    await settle();
+    expect(appHost.querySelector('.evaluate [role="alert"]')?.textContent?.trim()).toBe("This page's Content Security Policy blocks Evaluate.");
     await tearDown();
   });
 

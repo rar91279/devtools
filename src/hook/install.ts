@@ -26,7 +26,7 @@ import * as router from './router';
 import { createServices } from './services';
 import { createStoreInspector, timelineBufferSize } from './store';
 import { createPageLog } from './page-console';
-import { createConsoleRefs } from './console-refs';
+import { createConsoleRefs, isCspBlock } from './console-refs';
 import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
@@ -761,7 +761,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       } catch (e) {
         return {
           success: false,
-          error: errorMessage(e),
+          error: isCspBlock(e) ? 'csp' : errorMessage(e),
         };
       }
     },

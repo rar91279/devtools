@@ -132,6 +132,21 @@ describe('hook instance registry', () => {
     expect(result).toEqual({ success: true, value: 'two', type: 'string' });
   });
 
+  it('returns csp when the page blocks new Function and keeps other errors', () => {
+    const a = makeV2Component('my-item', { label: 'one' });
+    const id = hooks.getCustomElementInfo(a.el, false).customElementInfo.instanceId;
+    const original = globalThis.Function;
+    globalThis.Function = function () { throw new EvalError('Refused to evaluate a string as JavaScript'); } as any;
+    try {
+      expect(hooks.evaluateInComponentContext(id, 'this.label')).toEqual({ success: false, error: 'csp' });
+    } finally {
+      globalThis.Function = original;
+    }
+    const syntax = hooks.evaluateInComponentContext(id, 'this.(');
+    expect(syntax.success).toBe(false);
+    expect(syntax.error).not.toBe('csp');
+  });
+
   it('finds the exact host element from component info', () => {
     makeV2Component('my-item', { label: 'one' });
     const b = makeV2Component('my-item', { label: 'two' });
