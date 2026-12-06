@@ -5,7 +5,7 @@ import { createPerformanceTrack } from '@/hook/performance-track';
 import { createProfiler } from '@/hook/profiler';
 import type { PageLoad, ProfileSnapshotV3, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
 
-const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 
 // Fresh classes per test: the recorder patches prototypes for good
 function classes() {
@@ -190,7 +190,7 @@ describe('timeline recorder: config and buffer', () => {
 
 describe('timeline recorder: prototype discovery', () => {
   it('finds the three prototypes through instances and the DI container', () => {
-    const { record, ListenerBinding, EventAggregator, Controller } = setup();
+    const { record, ListenerBinding, EventAggregator, Controller } = setup({ onError: mock() });
     const before = [ListenerBinding.prototype.handleEvent, EventAggregator.prototype.publish, Controller.prototype.activate];
     record();
     expect(ListenerBinding.prototype.handleEvent).not.toBe(before[0]);
@@ -448,46 +448,31 @@ describe('timeline recorder: event bus and navigation rows', () => {
   });
 });
 
-describe('timeline recorder: lifecycle rows', () => {
-  it('records a sync activate with a duration', () => {
+describe('timeline recorder: no lifecycle layer', () => {
+  it('ignores a stored lifecycle layer id', () => {
     const s = setup();
-    s.record(['lifecycle']);
+    expect(s.timeline.configure({ recording: true, layers: ['events', 'lifecycle' as TimelineLayer, 'errors'], bufferSize: 500 })).toEqual({ recording: true, layers: ['events', 'errors'], bufferSize: 500 });
+  });
+
+  it('records no row for activate and deactivate', async () => {
+    const s = setup({ onError: mock() });
+    s.record();
     s.counter.activate();
-    expect(s.rows()[0]).toMatchObject({ layer: 'lifecycle', title: 'activate', componentName: 'counter', componentId: 'aui-2' });
-    expect(s.rows()[0].duration).toBeGreaterThanOrEqual(0);
-  });
-
-  it('times a promise until it settles and returns the same promise', async () => {
-    const s = setup();
-    s.record(['lifecycle']);
-    let settle!: () => void;
-    const promise = new Promise<void>((res) => (settle = res));
-    s.counter.result = promise;
-    expect(s.counter.activate()).toBe(promise);
-    expect(s.rows()).toHaveLength(0);
-    s.tick(20);
-    settle();
-    await promise;
+    s.counter.result = Promise.resolve();
+    await s.counter.deactivate();
     await Promise.resolve();
-    expect(s.rows()[0].duration).toBeGreaterThanOrEqual(20);
+    expect(s.rows()).toEqual([]);
   });
 
-  it('records a rejected promise and keeps it rejecting', async () => {
-    const s = setup();
-    s.record(['lifecycle']);
-    const promise = Promise.reject(new Error('fail'));
-    s.counter.result = promise;
-    await expect(s.counter.deactivate() as Promise<unknown>).rejects.toThrow('fail');
+  it('keeps the activate wrapper for pending activations', async () => {
+    const pending = { on: true, start: mock(), end: mock() };
+    const s = setup({ pending });
+    s.timeline.onTreeChanged();
+    s.counter.result = Promise.resolve();
+    await s.counter.activate();
     await Promise.resolve();
-    expect(s.rows()[0]).toMatchObject({ title: 'deactivate' });
-  });
-
-  it('ignores synthetic and custom-attribute controllers', () => {
-    const s = setup();
-    s.record(['lifecycle']);
-    new s.Controller('synthetic', '').activate();
-    new s.Controller('customAttribute', 'focus').activate();
-    expect(s.rows()).toHaveLength(0);
+    expect(pending.start).toHaveBeenCalledTimes(1);
+    expect(pending.end).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -513,7 +498,7 @@ describe('timeline recorder: minified class names', () => {
     s.binding.handleEvent(click(s.button));
     s.ea.publish('counter:changed', 1);
     s.counter.activate();
-    expect(s.rows().map((r) => r.layer)).toEqual(['events', 'event-bus', 'lifecycle']);
+    expect(s.rows().map((r) => r.layer)).toEqual(['events', 'event-bus']);
   });
 });
 
@@ -971,14 +956,18 @@ describe('timeline recorder: errors layer', () => {
 });
 
 describe('timeline recorder: record from startup', () => {
-  it('patches lifecycle and the event bus from the first controller, before the app is listed', () => {
-    const s = setup({ noApps: true });
+  it('patches lifecycle and the event bus from the first controller, before the app is listed', async () => {
+    const onError = mock();
+    const s = setup({ noApps: true, onError });
     s.record();
     (s.root as any).container = { IEventAggregator: s.ea };
     s.timeline.onController(s.root);
+    s.root.result = Promise.reject(new Error('fail'));
     s.root.activate();
     s.ea.publish('au:router:navigation-start', { id: 1, instructions: 'home', trigger: 'api' });
-    expect(s.rows().map((r) => [r.layer, r.title])).toEqual([['lifecycle', 'activate'], ['navigation', 'navigation-start']]);
+    expect(s.rows().map((r) => [r.layer, r.title])).toEqual([['navigation', 'navigation-start']]);
+    await Promise.resolve();
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it('does not add the page load row after the first navigation was recorded', () => {

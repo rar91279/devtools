@@ -7,12 +7,12 @@ import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
-import { HookCallError, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
+import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
+import { activityAt } from '../../shared/profile';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
 
 export const FILTER_DEBOUNCE_MS = 150;
-const SLOW_MS = 16;
 const PAGE_ROWS = 10;
 const ROW_PX = 20;
 const MOMENT_MS = 1000;
@@ -21,7 +21,6 @@ const NO_MOMENT = 'The Timeline has no events from this moment. Record in the Ti
 const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
   { layer: 'events', label: 'Events', tag: 'Event', hint: 'DOM events handled by event bindings' },
   { layer: 'event-bus', label: 'Messages', tag: 'Message', hint: 'event aggregator messages' },
-  { layer: 'lifecycle', label: 'Lifecycle', tag: 'Lifecycle', hint: 'component lifecycle hooks' },
   { layer: 'navigation', label: 'Navigation', tag: 'Navigation', hint: 'router navigations' },
   { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
 ];
@@ -48,8 +47,6 @@ export function routePath(raw: string): string {
   return path.split(/[?#]/)[0].replace(/^\/+/, '');
 }
 
-export const formatDuration = (ms: number): string => (ms < 1 ? '<1 ms' : `${ms.toFixed(1)} ms`);
-
 export interface TimelineShell {
   timelineBufferSize: number;
   aureliaVersion: number | null;
@@ -61,6 +58,8 @@ export interface TimelineShell {
   setTimelineRecording(recording: boolean): void;
   showMessagingChannel?(name: string): void;
   showNavigation?(target: NavigationTarget): void;
+  profilerTab?: { profile: ProfileSnapshotV3 | null } | null;
+  showProfilerAt?(t: number, navigation: boolean): void;
 }
 
 export interface TimelineItem {
@@ -73,8 +72,6 @@ export interface TimelineItem {
   component: string;
   componentText: string;
   title: string;
-  durationText: string;
-  slow: boolean;
   isError: boolean;
   label: string;
   search: string;
@@ -102,8 +99,6 @@ function toItem(row: TimelineRow): TimelineItem {
     component,
     componentText: component || '-',
     title: isError && row.layer === 'events' ? `${row.title}: handler threw` : row.title,
-    durationText: row.duration === undefined ? '' : formatDuration(row.duration),
-    slow: (row.duration ?? 0) >= SLOW_MS,
     isError,
     label: `${time}, ${info.label}, ${row.title}, ${component || '-'}`,
     search: [row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
@@ -114,7 +109,7 @@ export class TimelineTab {
   shell: TimelineShell | null = null;
 
   items: TimelineItem[] = [];
-  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, lifecycle: true, navigation: true, errors: true };
+  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, navigation: true, errors: true };
   recording = false;
   bufferSize = 500;
   dropped = 0;
@@ -232,7 +227,7 @@ export class TimelineTab {
   get emptyText(): string | null {
     if (this.items.length || this.allLayersOff) return null;
     if (this.recording) return 'Recording. Interact with the page.';
-    return `Press Record, use the app, then press Stop. ${this.isV1 ? 'Messages, navigations and errors' : 'Events, messages, lifecycle hooks and navigations'} show up here.`;
+    return `Press Record, use the app, then press Stop. ${this.isV1 ? 'Messages, navigations and errors' : 'Events, messages and navigations'} show up here.`;
   }
 
   get droppedText(): string {
@@ -271,7 +266,6 @@ export class TimelineTab {
       ...(subscribers === undefined ? {} : { Subscribers: subscribers }),
       name: row.title,
       time: item.time,
-      ...(row.duration === undefined ? {} : { duration: item.durationText }),
       ...detail,
     });
   }
@@ -317,6 +311,17 @@ export class TimelineTab {
     const { id, instructions, to } = row.detail ?? {};
     const raw = instructions ?? to;
     return { ...(typeof id === 'number' ? { id } : {}), ...(raw == null ? {} : { path: routePath(String(raw)) }) };
+  }
+
+  /** The row's title while its time lies inside an activity the Profiler shows. */
+  get profilerTitle(): string | null {
+    const row = this.selected?.row;
+    return row && activityAt(this.shell?.profilerTab?.profile ?? null, row.t) >= 0 ? row.title : null;
+  }
+
+  showInProfiler(): void {
+    const row = this.selected?.row;
+    if (row) this.shell?.showProfilerAt?.(row.t, row.layer === 'navigation');
   }
 
   showInRouter(): void {
@@ -667,7 +672,7 @@ export class TimelineTab {
       queueMicrotask(() => this.detail?.querySelector<HTMLElement>('button, [tabindex]')?.focus());
     } else if (mod && event.key.toLowerCase() === 'c' && current) {
       void navigator.clipboard?.writeText([current.time, current.layerLabel, current.row.title, current.component].join('\t'));
-    } else if (!mod && !event.altKey && ['1', '2', '3', '4', '5'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
+    } else if (!mod && !event.altKey && ['1', '2', '3', '4'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
     else return true;
     event.preventDefault();
     return false;

@@ -10,7 +10,7 @@ import {
   writePref,
 } from '../sidebar/preferences';
 import type { SettingKey, SettingValue } from '../sidebar/components/settings-page';
-import { InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, isHookCallError } from '../shared/types';
+import { InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab } from './tabs/profiler-tab';
@@ -30,7 +30,7 @@ export interface PanelTab {
 
 export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
-  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
+  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations and errors over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
   { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab },
   { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
   { id: 'services', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state (Alt+[ / Alt+] to switch tabs)', component: ServicesTab },
@@ -56,6 +56,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   pendingContainer: PendingContainer | null = null;
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void } | null = null;
+  profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
   frames: InspectedFrame[] = [];
   /** url of the inspected iframe, null for the top frame */
   selectedFrame: string | null = null;
@@ -297,6 +298,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly showTimelineAt = (t: number): void => {
     this.activeTab = 'timeline';
     this.timelineTab?.showMoment(t);
+  };
+
+  /** Cross-tab entry point from the Timeline: shows the Profiler at the activity and row of a moment. */
+  readonly showProfilerAt = (t: number, navigation: boolean): void => {
+    this.activeTab = 'profiler';
+    this.profilerTab?.showMoment(t, navigation);
   };
 
   override applySetting(key: SettingKey, value: SettingValue): void {

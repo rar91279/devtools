@@ -48,7 +48,7 @@ export interface Timeline {
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
-const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
+const ALL_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors'];
 const MIN_BUFFER = 50;
 const MAX_BUFFER = 5000;
@@ -100,20 +100,20 @@ const pathOf = (href: string): string => {
   }
 };
 
-type Flags = { events: boolean; bus: boolean; lifecycle: boolean; nav: boolean; errors: boolean; tap?: boolean };
+type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; tap?: boolean };
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
   events: rec.events || tracking,
   busOrNav: rec.bus || rec.nav || !!rec.tap || tracking,
-  lifecycle: rec.lifecycle || tracking,
+  lifecycle: tracking,
   nav: rec.nav || tracking,
 });
 
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...ALL_LAYERS], bufferSize: 500 };
   const track = deps.track ?? createPerformanceTrack({ perf: performance });
-  const rec: Flags = { events: false, bus: false, lifecycle: false, nav: false, errors: false };
+  const rec: Flags = { events: false, bus: false, nav: false, errors: false };
   // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
   const gate: Gate = gateFor(rec, false);
   const patched = { bus: false, lifecycle: false, nav: false };
@@ -345,11 +345,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const lifecycleWrapper = (title: 'activate' | 'deactivate') => (orig: (...args: any[]) => any) =>
     function (this: any) {
       if (!(gate.lifecycle || deps.onError || profiler?.on || pending?.on) || this.vmKind !== 'customElement') return orig.apply(this, arguments as any);
-      const recording = rec.lifecycle;
       const tracking = track.on;
       const profiling = !!profiler?.on;
       const waiting = title === 'activate' && !!pending?.on;
-      const t = recording ? deps.now() : 0;
       const start = tracking ? track.now() : 0;
       const span = profiling ? profiler!.enter(title, title, this) : null;
       let result: any;
@@ -363,7 +361,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       profiler?.leave(span, result);
       const end = () => {
         if (waiting) pending!.end(this);
-        if (recording) push({ layer: 'lifecycle', t, duration: deps.now() - t, title, ...componentOf(this) });
         if (tracking) spanLifecycle(this, title, start);
       };
       // The handlers go on the original promise, which is returned unchanged, so its caller still sees the rejection
@@ -456,7 +453,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const flagsFor = (cfg: TimelineConfig): Flags => {
     const has = (layer: TimelineLayer) => cfg.recording && cfg.layers.includes(layer);
-    return { events: has('events'), bus: has('event-bus'), lifecycle: has('lifecycle'), nav: has('navigation'), errors: has('errors') };
+    return { events: has('events'), bus: has('event-bus'), nav: has('navigation'), errors: has('errors') };
   };
 
   return {

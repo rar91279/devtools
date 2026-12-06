@@ -417,6 +417,11 @@ export function createProfiler(deps: ProfilerDeps) {
 
     status,
 
+    /** The first controller of an app that starts while profiling from a reload; its container gives the wrappers. */
+    adopt(root: Controller): void {
+      if (profiler.on) wrapTemplates(root);
+    },
+
     drop(): void {
       if (profiler.on) halt(false);
       reset();

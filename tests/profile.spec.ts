@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { aureliaTime, childrenOf, formatMs, longestActivity, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
+import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
 import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 let ids = 0;
@@ -114,5 +114,28 @@ describe('activity helpers', () => {
     expect(rulerTicks(400, 1)).toEqual([0, 100, 200, 300, 400]);
     expect(rulerTicks(400, 2)).toEqual([0, 50, 100, 150, 200, 250, 300, 350, 400]);
     expect(rulerTicks(0, 1)).toEqual([0]);
+  });
+});
+
+describe('activityAt and spanAt', () => {
+  const act = (start: number, end: number): Activity => ({ index: 0, start, end, trigger: { kind: 'updates', text: 'Updates' }, spans: [] });
+  const profile = { timeOrigin: 1_000_000, activities: [act(1000, 1412), act(2000, 2100)] };
+
+  it('finds the activity holding a Timeline time, with a millisecond of slack for the end row', () => {
+    expect([1_001_000, 1_001_200, 1_001_412.5, 1_002_050, 1_005_000].map((t) => activityAt(profile, t))).toEqual([0, 0, 0, 1, -1]);
+    expect(activityAt(null, 1_001_000)).toBe(-1);
+  });
+
+  it('picks the deepest row holding a time, or the nearest navigation for a navigation row', () => {
+    const nav = s('navigation', 0, 300);
+    const activation = s('activate', 10, 290, nav.id);
+    const hook = s('hook', 20, 100, activation.id);
+    const later = s('navigation', 350, 400);
+    const spans = [nav, activation, hook, later];
+    expect(spanAt(spans, 50)?.id).toBe(hook.id);
+    expect(spanAt(spans, 200)?.id).toBe(activation.id);
+    expect(spanAt(spans, 50, true)?.id).toBe(nav.id);
+    expect(spanAt(spans, 410, true)?.id).toBe(later.id);
+    expect(spanAt(spans, 500)).toBeUndefined();
   });
 });

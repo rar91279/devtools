@@ -191,3 +191,22 @@ export function rulerTicks(range: number, zoom: number): number[] {
   for (let t = 0; t <= range + step * 1e-9; t += step) ticks.push(Math.round(t * 1e6) / 1e6);
   return ticks;
 }
+
+// A Timeline row is stamped just after the profiler saw the same call, so a row ending an activity can lie a hair past its end
+const SLACK_MS = 1;
+
+/** The activity of a profile that holds a Timeline time (epoch ms), or -1. */
+export function activityAt(profile: { timeOrigin: number; activities: Activity[] } | null, t: number): number {
+  if (!profile) return -1;
+  const at = t - profile.timeOrigin;
+  return profile.activities.findIndex((activity) => activity.start - SLACK_MS <= at && at <= activity.end + SLACK_MS);
+}
+
+/** The deepest row holding a time, or for a navigation the navigation row nearest to it. */
+export function spanAt(spans: WaterfallSpan[], at: number, navigation = false): WaterfallSpan | undefined {
+  const gap = (span: WaterfallSpan) => Math.max(span.start - at, at - span.end, 0);
+  if (navigation) return spans.filter((span) => span.kind === 'navigation').sort((a, b) => gap(a) - gap(b))[0];
+  const byId = new Map(spans.map((span) => [span.id, span]));
+  const depth = (span: WaterfallSpan): number => (span.parent === null || !byId.has(span.parent) ? 0 : 1 + depth(byId.get(span.parent)!));
+  return spans.filter((span) => gap(span) === 0).sort((a, b) => depth(b) - depth(a))[0];
+}

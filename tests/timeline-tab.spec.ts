@@ -5,7 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { TimelineTab, FILTER_DEBOUNCE_MS, formatDuration } from '@/panel/tabs/timeline-tab';
+import { TimelineTab, FILTER_DEBOUNCE_MS } from '@/panel/tabs/timeline-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
@@ -14,7 +14,7 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
-import type { TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
+import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 
@@ -23,7 +23,7 @@ const PropertyListElement = await defineElement('property-list', PropertyList, '
 const SplitPaneElement = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
 const StackTraceElement = await defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html');
 
-const ALL: TimelineLayer[] = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 const T0 = new Date(2026, 0, 1, 12, 1, 3, 120).getTime();
 let nextSeq = 0;
 
@@ -118,18 +118,12 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('formatDuration', () => {
-  it('formats with one decimal and <1 ms', () => {
-    expect([20, 16, 15.9, 0.4].map(formatDuration)).toEqual(['20.0 ms', '16.0 ms', '15.9 ms', '<1 ms']);
-  });
-});
-
 describe('timeline-tab controls', () => {
   it('orders the toolbar as primary actions, Clear, filter, layer chips', async () => {
     const { appHost, tearDown } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
       'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression',
-      '✓ Events', '✓ Messages', '✓ Lifecycle', '✓ Navigation', '✓ Errors',
+      '✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
@@ -145,11 +139,11 @@ describe('timeline-tab controls', () => {
     expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
     expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
-      ['✓ Events', 'true'], ['✓ Messages', 'true'], ['✓ Lifecycle', 'true'], ['✓ Navigation', 'true'], ['✓ Errors', 'true'],
+      ['✓ Events', 'true'], ['✓ Messages', 'true'], ['✓ Navigation', 'true'], ['✓ Errors', 'true'],
     ]);
     expect(q(appHost, '.timeline-count')).toBeNull();
     expect(recordBtn(appHost).textContent!.trim()).toBe('Record');
-    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages, lifecycle hooks and navigations show up here.');
+    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
     expect(appHost.textContent).toContain('Select an event to see its details.');
     expect(q(appHost, '[role="listbox"]')!.getAttribute('aria-label')).toBe('Timeline events');
     await tearDown();
@@ -206,11 +200,11 @@ describe('timeline-tab controls', () => {
     await settle();
     chips(appHost)[1].click();
     await settle();
-    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'lifecycle', 'navigation', 'errors'] });
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'navigation', 'errors'] });
     expect(options(appHost)).toHaveLength(1);
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
-    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'lifecycle', 'navigation', 'errors']);
+    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'navigation', 'errors']);
     await tearDown();
   });
 
@@ -262,7 +256,7 @@ describe('timeline-tab reload and record', () => {
 
   it('reloads with the active layers and buffer size, clears the list and shows recording', async () => {
     const host = withReload(true);
-    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ layers: ['lifecycle', 'navigation'] }) });
+    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ layers: ['errors', 'navigation'] }) });
     const { appHost, shell, tab, announcer, tearDown } = await render({ host: host as any });
     shell.push(row());
     await settle();
@@ -271,7 +265,7 @@ describe('timeline-tab reload and record', () => {
     const announce = spyOn(announcer, 'announce');
     button.click();
     await settle();
-    expect(host.reloadAndRecord).toHaveBeenCalledWith({ layers: ['lifecycle', 'navigation'], bufferSize: 500 });
+    expect(host.reloadAndRecord).toHaveBeenCalledWith({ layers: ['navigation', 'errors'], bufferSize: 500 });
     expect(tab.items).toEqual([]);
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(shell.setTimelineRecording).toHaveBeenLastCalledWith(true);
@@ -404,16 +398,6 @@ describe('timeline-tab list', () => {
     expect(title.classList.contains('error')).toBe(true);
     await tearDown();
   });
-
-  it('marks lifecycle durations of 16 ms or more as slow', async () => {
-    const { appHost, shell, tearDown } = await render();
-    shell.push(...[20, 16, 15.9, 0.4].map((duration) => row({ layer: 'lifecycle', title: 'activate', duration })));
-    await settle();
-    const durations = [...appHost.querySelectorAll('.timeline-duration')] as HTMLElement[];
-    expect(durations.map((d) => d.textContent!.trim())).toEqual(['20.0 ms', '16.0 ms', '15.9 ms', '<1 ms']);
-    expect(durations.map((d) => d.classList.contains('slow'))).toEqual([true, true, false, false]);
-    await tearDown();
-  });
 });
 
 describe('timeline-tab buffer and catch-up', () => {
@@ -474,7 +458,7 @@ describe('timeline-tab buffer and catch-up', () => {
     host.configureTimeline.mockImplementation(async (cfg) => (order.push('configure'), config(cfg)));
     host.getTimeline.mockImplementation(async () => (order.push('get'), { rows: [], dropped: 0, config: config() }));
     const { tearDown } = await render({ host, shell: makeShell({ timelineBufferSize: 1000 }) });
-    expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'lifecycle', 'navigation'], bufferSize: 1000 });
+    expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'navigation'], bufferSize: 1000 });
     expect(order.slice(0, 2)).toEqual(['configure', 'get']);
     await tearDown();
   });
@@ -504,7 +488,7 @@ describe('timeline-tab buffer and catch-up', () => {
     const { appHost, tearDown } = await render({ host });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
-    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'true', 'false']);
+    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true', 'false']);
     await tearDown();
   });
 
@@ -547,7 +531,7 @@ describe('timeline-tab detail', () => {
 
   it('hides Payload when there is none', async () => {
     const { appHost, shell, tearDown } = await render();
-    shell.push(row({ layer: 'lifecycle', title: 'activate', duration: 2 }));
+    shell.push(row({ layer: 'navigation', title: 'navigation-start' }));
     await settle();
     options(appHost)[0].click();
     await settle();
@@ -674,7 +658,7 @@ describe('timeline-tab keyboard', () => {
     await tearDown();
   });
 
-  it('keys 1-5 toggle layers on the list', async () => {
+  it('keys 1-4 toggle layers on the list', async () => {
     const { appHost, tearDown } = await withRows(1);
     key(options(appHost)[0], '2');
     await settle();
@@ -845,13 +829,13 @@ describe('timeline-tab errors layer', () => {
     await tearDown();
   });
 
-  it('toggles Errors with 5', async () => {
+  it('toggles Errors with 4', async () => {
     const { appHost, shell, tearDown } = await render();
     shell.push(errorRow());
     await settle();
-    key(options(appHost)[0], '5');
+    key(options(appHost)[0], '4');
     await settle();
-    expect(chips(appHost)[4].getAttribute('aria-pressed')).toBe('false');
+    expect(chips(appHost)[3].getAttribute('aria-pressed')).toBe('false');
     await tearDown();
   });
 });
@@ -862,7 +846,7 @@ describe('timeline-tab links', () => {
   it('reveals the target of an events row in Elements, and only there', async () => {
     const host = Object.assign(makeHost(), { revealTimelineTarget: mock(async (_id: string): Promise<unknown> => true) });
     const { appHost, shell, announcer, tearDown } = await render({ host });
-    shell.push(row({ detail: { target: 'button#save' } }), row({ layer: 'lifecycle', title: 'activate' }));
+    shell.push(row({ detail: { target: 'button#save' } }), row({ layer: 'event-bus', title: 'saved' }));
     await settle();
     options(appHost)[1].click();
     await settle();
@@ -916,16 +900,16 @@ describe('timeline-tab links', () => {
 
   it('showMoment clears a filter and turns on a layer that hide the row', async () => {
     const { appHost, shell, tab, tearDown } = await render();
-    shell.push(row({ t: 1000, title: 'click' }), row({ t: 5000, layer: 'lifecycle', title: 'activate' }));
+    shell.push(row({ t: 1000, title: 'click' }), row({ t: 5000, layer: 'navigation', title: 'navigation-start' }));
     await settle();
     tab.filterText = 'click';
     tab.filter = 'click';
-    tab.toggleLayer('lifecycle');
+    tab.toggleLayer('navigation');
     await settle();
     tab.showMoment(5100);
     await settle();
     expect(tab.filterText).toBe('');
-    expect(tab.layerOn.lifecycle).toBe(true);
+    expect(tab.layerOn.navigation).toBe(true);
     expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-tl-2');
     tab.toggleLayer('events');
     tab.showMoment(900);
@@ -944,6 +928,45 @@ describe('timeline-tab links', () => {
     await settle();
     expect(tab.selectedId).toBe('tl-1');
     expect(announcer.message).toBe('The Timeline has no events from this moment. Record in the Timeline, then dispatch again.');
+    await tearDown();
+  });
+});
+
+describe('timeline-tab Show in Profiler', () => {
+  const profile = (): ProfileSnapshotV3 => ({
+    version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 2000, truncated: false, otherRequests: [],
+    activities: [{ index: 0, start: 1000, end: 1412, trigger: { kind: 'navigation', text: 'Navigation to /users/1' }, spans: [{ id: 1, parent: null, kind: 'navigation', label: '/users/1', start: 1000, end: 1300 }] }],
+  });
+  const button = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Event detail"] button')].find((b) => b.textContent!.trim() === 'Show in Profiler') ?? null;
+
+  it('offers Show in Profiler on a row inside a shown activity and hands over its time', async () => {
+    const showProfilerAt = mock((_t: number, _navigation: boolean) => undefined);
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ showProfilerAt, profilerTab: { profile: profile() } }) });
+    shell.push(row({ t: 1000, layer: 'navigation', title: 'navigation-start' }), row({ t: 5000 }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const show = button(appHost)!;
+    expect(show.getAttribute('aria-label')).toBe('Show navigation-start in Profiler');
+    show.click();
+    expect(showProfilerAt.mock.calls).toEqual([[1000, true]]);
+    options(appHost)[1].click();
+    await settle();
+    expect(button(appHost)).toBeNull();
+    await tearDown();
+  });
+
+  it('shows the button once the Profiler gets a profile', async () => {
+    const shell = makeShell({ profilerTab: { profile: null } as { profile: ProfileSnapshotV3 | null } });
+    const { appHost, tearDown } = await render({ shell });
+    shell.push(row({ t: 1100 }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(button(appHost)).toBeNull();
+    (shell as unknown as { profilerTab: { profile: ProfileSnapshotV3 | null } }).profilerTab.profile = profile();
+    await settle();
+    expect(button(appHost)?.getAttribute('aria-label')).toBe('Show click in Profiler');
     await tearDown();
   });
 });

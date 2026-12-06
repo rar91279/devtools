@@ -4,7 +4,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, ComponentNode, ProfileSnapshotV3, WaterfallSpan, isHookCallError } from '../../shared/types';
-import { RankedComponent, aureliaTime, childrenOf, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
+import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
 
@@ -18,6 +18,7 @@ export interface ProfilerShell {
   profilerTab?: unknown;
   selectComponent(componentId: string): void;
   showTab?(id: string): void;
+  showTimelineAt?(t: number): void;
 }
 
 export interface ActivityItem {
@@ -162,6 +163,14 @@ export class ProfilerTab {
     return Math.max(this.currentActivity?.end ?? -Infinity, ...this.currentSpans.map((s) => s.end));
   }
 
+  /** The selected navigation row, else the selected activity, as a Timeline moment. */
+  get timelineTarget(): { t: number; name: string } | null {
+    const activity = this.currentActivity;
+    if (!activity || !this.profile) return null;
+    const span = this.view === 'waterfall' ? activity.spans.find((s) => s.id === this.selectedSpanId && s.kind === 'navigation') : undefined;
+    return span ? { t: this.profile.timeOrigin + span.start, name: rowName(span) } : { t: this.profile.timeOrigin + activity.start, name: activity.trigger.text };
+  }
+
   get rankedItems(): RankedItem[] {
     return rankActivity(this.currentSpans).map((item) => ({
       ...item,
@@ -250,6 +259,34 @@ export class ProfilerTab {
     }
     this.show(result);
     await this.refreshPresent();
+  }
+
+  async reloadAndProfile(): Promise<void> {
+    if (this.recording) await this.stop();
+    if (!(await this.debugHost.reloadAndRecord({ profile: true }))) return this.fail('Could not reload the page', () => this.reloadAndProfile());
+    this.error = null;
+    this.profile = null;
+    this.selectedSpanId = this.selectedRankedKey = null;
+    this.recording = true;
+    this.startedAt = Date.now();
+    this.liveText = this.recordingText(0);
+    this.announcer.announce('Reloading the page and recording');
+    this.pollTimer = setInterval(() => void this.poll(), STATUS_POLL_MS);
+  }
+
+  showInTimeline(): void {
+    const target = this.timelineTarget;
+    if (target) this.shell?.showTimelineAt?.(target.t);
+  }
+
+  /** Cross-tab entry point from the Timeline: selects the activity and the deepest row at a Timeline time. */
+  showMoment(t: number, navigation: boolean): void {
+    const index = activityAt(this.profile, t);
+    if (index < 0) return;
+    this.view = 'waterfall';
+    this.selectActivity(index);
+    const span = spanAt(this.currentSpans, t - this.profile!.timeOrigin, navigation);
+    if (span) this.selectedSpanId = span.id;
   }
 
   clear(): void {

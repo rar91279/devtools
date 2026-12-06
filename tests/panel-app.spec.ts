@@ -115,7 +115,7 @@ describe('PanelApp', () => {
 
   it('gives every tab a tooltip that says what it shows', () => {
     expect(PANEL_TABS.every((tab) => tab.title?.startsWith(`${tab.label}: `))).toBe(true);
-    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.title).toBe('Timeline: DOM events, event bus messages, lifecycle hooks and navigations over time (Alt+[ / Alt+] to switch tabs)');
+    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.title).toBe('Timeline: DOM events, event bus messages, navigations and errors over time (Alt+[ / Alt+] to switch tabs)');
   });
 
   it('names the tab switching shortcut in every tab tooltip, which hides the tab list hint', () => {
@@ -288,6 +288,14 @@ describe('PanelApp', () => {
     app.showTimelineAt(1234.5);
     expect(app.activeTab).toBe('timeline');
     expect(tab.showMoment.mock.calls).toEqual([[1234.5]]);
+  });
+
+  it('shows a Timeline moment in the Profiler tab', () => {
+    const tab = { profile: null, showMoment: mock() };
+    app.profilerTab = tab;
+    app.showProfilerAt(1234.5, true);
+    expect(app.activeTab).toBe('profiler');
+    expect(tab.showMoment.mock.calls).toEqual([[1234.5, true]]);
   });
 
   it('ignores open-panel messages for another tab or without a component', () => {

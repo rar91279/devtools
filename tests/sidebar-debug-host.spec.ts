@@ -183,12 +183,12 @@ describe('SidebarDebugHost', () => {
       const realFetch = globalThis.fetch;
       (globalThis as any).fetch = fetchMock;
       try {
-        await expect(host.reloadAndRecord({ layers: ['lifecycle'], bufferSize: 500 })).resolves.toBe(true);
+        await expect(host.reloadAndRecord({ profile: true })).resolves.toBe(true);
       } finally {
         (globalThis as any).fetch = realFetch;
       }
       const script: string = reload.mock.calls[0][0].injectedScript;
-      expect(script).toBe('if (window === window.top) {\nwindow.__AURELIA_DEVTOOLS_RECORD_ON_START__ = {"layers":["lifecycle"],"bufferSize":500};\nPRE();;\nHOOK();;\n}');
+      expect(script).toBe('if (window === window.top) {\nwindow.__AURELIA_DEVTOOLS_RECORD_ON_START__ = {"profile":true};\nPRE();;\nHOOK();;\n}');
     });
 
     it('does not reload when the hook source cannot be read', async () => {

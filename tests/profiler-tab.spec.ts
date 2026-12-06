@@ -128,14 +128,14 @@ afterEach(() => {
 describe('profiler-tab states', () => {
   it('orders the toolbar as Record, Clear, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', '⊘ Clear', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', '⊘ Clear', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.tearDown();
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', '⊘ Clear']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', '⊘ Clear']);
     expect(button(f.appHost, 'Clear').disabled).toBe(true);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
@@ -403,7 +403,7 @@ describe('profiler-tab detail', () => {
     let f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 3, null, { componentId: 'aui-4', name: 'counter', count: 1 })])]));
     await click(rows(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['counter · 1 binding update · 1.0 ms']);
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components']);
+    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show click → increment() in Timeline']);
     await f.tearDown();
     f = await shown(snapshot([nav('cancelled')]));
     expect(detail(f.appHost)).toEqual(['Navigation to /x · 5.0 ms · cancelled']);
@@ -434,7 +434,7 @@ describe('profiler-tab detail', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const f = await shown();
     await click(row(f.appHost, 'GET /users/1.json'));
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Copy URL']);
+    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Copy URL', 'Show Navigation to /users/1 in Timeline']);
     button(f.appHost, 'Copy URL').click();
     await settle();
     expect(writeText).toHaveBeenCalledWith('http://localhost:4173/users/1.json');
@@ -446,7 +446,7 @@ describe('profiler-tab detail', () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown();
     await click(row(f.appHost, 'loading()'));
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
+    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor', 'Show Navigation to /users/1 in Timeline']);
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in Sources"]')!.click();
     await settle();
     expect(f.host.openLifecycleHook).toHaveBeenCalledWith('aui-2', 'loading');
@@ -490,6 +490,70 @@ describe('profiler-tab ranked', () => {
     await settle();
     expect(ranked(f.appHost)[1].getAttribute('aria-selected')).toBe('true');
     expect(detail(f.appHost)).toEqual(['user-card · activate · 4.0 ms · own 4.0 ms · Aurelia 4.0 ms · parent user-detail']);
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab reload and profile', () => {
+  it('reloads with the profile flag and shows the recording state until Stop', async () => {
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
+    const f = await render({ host });
+    const reload = button(f.appHost, 'Reload and profile');
+    expect(reload.getAttribute('title')).toBe('Reload the page and record from the start');
+    await click(reload);
+    expect(host.reloadAndRecord.mock.calls).toEqual([[{ profile: true }]]);
+    expect(host.startProfiling).not.toHaveBeenCalled();
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
+    expect(recordBtn(f.appHost).getAttribute('aria-pressed')).toBe('true');
+    expect(f.announcer.message).toBe('Reloading the page and recording');
+    await click(recordBtn(f.appHost));
+    expect(host.stopProfiling).toHaveBeenCalledTimes(1);
+    expect(activities(f.appHost)).toHaveLength(4);
+    await f.tearDown();
+  });
+
+  it('says so with Retry when the page cannot be reloaded', async () => {
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => false) });
+    const f = await render({ host });
+    await click(button(f.appHost, 'Reload and profile'));
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
+    expect(text(f.appHost)).toContain('Could not reload the page');
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab links to the Timeline', () => {
+  const timed = { ...PROFILE, timeOrigin: 1000 };
+
+  it('shows the selected navigation row or the activity in the Timeline', async () => {
+    const showTimelineAt = mock((_t: number) => undefined);
+    const f = await render({ host: makeHost(timed), shell: makeShell({ showTimelineAt }) });
+    await recordAndStop(f);
+    const show = () => f.appHost.querySelector<HTMLButtonElement>('.profiler-detail [aria-label$=" in Timeline"]');
+    expect(show()!.getAttribute('aria-label')).toBe('Show Navigation to /users/1 in Timeline');
+    await click(show()!);
+    await click(row(f.appHost, 'loading()'));
+    expect(show()!.getAttribute('aria-label')).toBe('Show Navigation to /users/1 in Timeline');
+    await click(activities(f.appHost)[2]);
+    expect(show()!.getAttribute('aria-label')).toBe('Show user-card activate in Timeline');
+    await click(show()!);
+    expect(showTimelineAt.mock.calls).toEqual([[1100], [1600]]);
+    await f.tearDown();
+  });
+
+  it('showMoment selects the activity and the deepest row at a Timeline time', async () => {
+    const f = await render({ host: makeHost(timed) });
+    await recordAndStop(f);
+    f.tab.setView('ranked');
+    f.tab.showMoment(1005, false);
+    await settle();
+    expect([f.tab.view, f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual(['waterfall', 0, 30]);
+    f.tab.showMoment(1120, false);
+    expect([f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual([1, 5]);
+    f.tab.showMoment(1100.4, true);
+    expect([f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual([1, 1]);
+    f.tab.showMoment(9000, false);
+    expect([f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual([1, 1]);
     await f.tearDown();
   });
 });

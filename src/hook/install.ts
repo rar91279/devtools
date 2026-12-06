@@ -315,9 +315,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const armed: RecordOnStart | undefined = (window as any)[RECORD_ON_START_KEY];
   if (armed) {
     delete (window as any)[RECORD_ON_START_KEY];
-    timeline.configure({ recording: true, layers: armed.layers, bufferSize: armed.bufferSize });
-    messageLog.configure({ recording: true });
-    const untrap = trapFirstController(window, (controller) => timeline.onController(controller));
+    if (armed.layers) {
+      timeline.configure({ recording: true, layers: armed.layers, bufferSize: armed.bufferSize });
+      messageLog.configure({ recording: true });
+    }
+    if (armed.profile) profiler.start();
+    const untrap = trapFirstController(window, (controller) => {
+      timeline.onController(controller);
+      profiler.adopt(controller);
+    });
     for (const type of ['au-started', 'aurelia-composed']) {
       document.addEventListener(type, () => {
         untrap();

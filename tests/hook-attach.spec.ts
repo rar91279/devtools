@@ -317,15 +317,19 @@ describe('record from startup', () => {
     w.__AURELIA_DEVTOOLS_RECORD_ON_START__ = { layers: ['lifecycle', 'errors'], bufferSize: 800 };
     await importFresh('@/hook/index.ts');
     const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-    expect(hook.getTimeline().config).toEqual({ recording: true, layers: ['lifecycle', 'errors'], bufferSize: 800 });
+    expect(hook.getTimeline().config).toEqual({ recording: true, layers: ['errors'], bufferSize: 800 });
     expect(hook.getMessageLog().recording).toBe(true);
+    expect(hook.getProfilingStatus().recording).toBe(false);
     expect(w.__AURELIA_DEVTOOLS_RECORD_ON_START__).toBeUndefined();
   });
 
-  it('records the first activate of an app that starts after install', async () => {
+  it('profiles the first activate of an app that starts after install, without starting the timeline', async () => {
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
-    w.__AURELIA_DEVTOOLS_RECORD_ON_START__ = { layers: ['lifecycle'], bufferSize: 500 };
+    w.__AURELIA_DEVTOOLS_RECORD_ON_START__ = { profile: true };
     await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    expect(hook.getProfilingStatus().recording).toBe(true);
+    expect(hook.getTimeline().config.recording).toBe(false);
     class Controller {
       vmKind = 'customElement';
       definition = { name: 'my-app' };
@@ -338,7 +342,9 @@ describe('record from startup', () => {
     ref['au:resource:custom-element'] = root;
     host.$aurelia = {};
     root.activate();
-    expect(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows).toEqual([expect.objectContaining({ layer: 'lifecycle', title: 'activate', componentName: 'my-app' })]);
+    expect(Object.getOwnPropertyDescriptor(Node.prototype, '$au')).toBeUndefined();
+    const profile = hook.stopProfiling();
+    expect(profile.activities.map((a: any) => [a.trigger.text, a.spans.map((s: any) => [s.kind, s.name])])).toEqual([['my-app activate', [['activate', 'my-app']]]]);
   });
 
   it('does not record when not armed', async () => {

@@ -82,7 +82,6 @@
               <span class="timeline-time" title.bind="item.time"><span class="timeline-time-full">${item.time}</span><span class="timeline-time-short">${item.shortTime}</span></span>
               <span class="timeline-tag">${item.tag}</span>
               <span class="timeline-title ${item.isError ? 'error' : ''}">${item.title}</span>
-              <span if.bind="item.durationText" class="timeline-duration ${item.slow ? 'slow' : ''}">${item.durationText}</span>
               <span class="timeline-component" title.bind="item.component">${item.componentText}</span>
             </div>
           </div>
@@ -110,9 +109,10 @@
             <div if.bind="expanded.event" class="section-body">
               <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
               <button if.bind="isBusRow" type="button" class="link-btn timeline-show-listeners" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
-              <p if.bind="targetName || navigationTarget" class="timeline-error-links">
+              <p if.bind="targetName || navigationTarget || profilerTitle" class="timeline-error-links">
                 <button if.bind="targetName" type="button" class="text-btn" aria-label="Reveal ${targetName} in Elements" title="Reveal in Elements" click.trigger="revealTarget()">Reveal in Elements</button>
                 <button if.bind="navigationTarget" type="button" class="text-btn" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
+                <button if.bind="profilerTitle" type="button" class="text-btn" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
               </p>
               <p if.bind="site || docsUrl" class="timeline-error-links">
                 <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in Sources" title="Open ${siteName} in Sources" click.trigger="openSite()">Open in Sources</button>

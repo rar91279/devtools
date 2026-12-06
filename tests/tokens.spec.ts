@@ -70,8 +70,8 @@ describe('design tokens', () => {
     });
   }
 
-  it('aliases the four timeline layer colours to existing tokens', () => {
-    for (const layer of ['events', 'bus', 'lifecycle', 'nav']) expect(light[`--layer-${layer}`]).toMatch(/^var\(--/);
+  it('aliases the three timeline layer colours to existing tokens', () => {
+    for (const layer of ['events', 'bus', 'nav']) expect(light[`--layer-${layer}`]).toMatch(/^var\(--/);
   });
 
   it('uses the fixed faint text values', () => {
