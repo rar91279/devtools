@@ -314,7 +314,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.waitForTimeout(100);
     expect((await titles()).filter((t) => t.startsWith('Navigating to'))).toEqual(['Navigating to /about', 'Navigating to /users/1']);
     expect((await rows()).filter(([t]) => t.startsWith('Navigated to'))).toEqual([['Navigated to /about', 'about-page'], ['Navigated to /users/1', 'user-detail']]);
-    // user-detail is unbound by Back, so its link is followed while it is still shown
+    // user-detail is unbound by Back, so its link is followed while it is still shown, once the Components tree has it
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('user-detail')}`)).toBe(true);
     const index = (await titles()).indexOf('Navigated to /users/1');
     await panel.eval(`(document.querySelectorAll('#panel-timeline [role=option]')[${index}].click(), true)`);
     await panel.eval(`([...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === '<user-detail>').click(), true)`);
