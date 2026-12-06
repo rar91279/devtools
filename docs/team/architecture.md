@@ -1073,3 +1073,28 @@ export interface ProfileComparisonRow { component: string; step: string; before:
 | `@edit` on a store whose reducer expects actions only (v1 middleware) | edits go through `JUMP_TO_STATE`, which both stores already accept for Jump; unit and e2e on v1 and v2 |
 | `next` Aurelia breaks the fixture build itself | compat run reports it as a result, not a failure of the default suite |
 | Matching activities by trigger text picks the wrong pair | the header names both activities; the user can pick another activity |
+
+## 22. Round 16 decisions (2026-12-07)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the four changes of roadmap "Next: round 16" (item 5 `round-15-leftovers` is decided after round 15 QA); each change's `design.md` holds the detail. Source: the should-fix findings S1-S8 of `code-review-rounds-13-14.md` (user decision "plan the should-fix findings for round 16"). **No new manifest permission, no new extension dependency, no `chrome.debugger`, no new hook method.** No visible text is added; one dead message is removed.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R16-1 | `prehook-headroom` | Pre-hook budget is 3840 bytes built (100 bytes under the 3940 rule); the size test asserts 3840, and a change that needs the headroom raises the test only with a user decision. One version source: the hook's `version`, then `__AURELIA_DEVTOOLS_DETECTED_VERSION__`; `__AURELIA_DEVTOOLS_VERSION__` is neither written nor read anywhere. `quiet()` runs at most once. | S1, S8, nit 10. Every pre-hook fix so far had to find bytes first; three globals for one value drift apart. |
+| R16-2 | `aurelia1-lookups-and-download` | `v1Roots(records)` in `src/hook/v1.ts` is the only filter for "Aurelia 1 records with a root controller"; `V1_CONTROLLER_HOOKS` in `vm-hooks.ts` is the only list of v1 controller hook names. `downloadJson(name, text)` in `src/panel/download.ts` is the only Blob download in the panel. | S3, S5. Same lookups in four places; the second download copy carried a dead error branch. |
+| R16-3 | `deterministic-timers` | Every hook module takes `setTimeout` from its deps (the Timeline joins profiler, tree, updates, stream). Unit tests drive hook timers with a fake clock; e2e waits on a condition (`expect.poll`, `toHaveText`), never a fixed `waitForTimeout`, unless a comment says why no condition exists. | S4, S6; one flake in round 14 QA. |
+| R16-4 | `save-page-and-ide-refusal` | The saved profile's `page` is the page where recording started, read in `start()` and `reloadAndProfile()`. The JetBrains "could not find" split stays as it is until the user's manual IDE check is recorded; the change then follows outcome A or B of its `design.md`. | S7, S2. |
+
+### 22.1 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Pre-hook | ≤ 3840 bytes built (was ≤ 3940) |
+| Test suite | round 16 full e2e run not slower than round 15's; the four e2e files of `deterministic-timers` pass `--repeat-each=5` |
+
+### 22.2 Drift checklist additions (§10)
+
+- [ ] `grep __AURELIA_DEVTOOLS_VERSION__ src` is empty.
+- [ ] `grep V1_CONTROLLER src/hook` finds only `vm-hooks.ts`; no `record.version === 1 && record.aurelia?.root` outside `v1.ts`.
+- [ ] `grep -n setTimeout src/hook/timeline.ts` finds only `deps.setTimeout`.
+- [ ] No new `waitForTimeout` in `e2e/` without a comment that says why.
