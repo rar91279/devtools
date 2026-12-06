@@ -269,6 +269,10 @@ export class ProfilerTab {
     return this.loaded ? LOADED_TITLE : 'Show this moment in the Timeline';
   }
 
+  get canOpenScript(): boolean {
+    return !!this.detail?.script?.url;
+  }
+
   get scriptTitle(): string {
     return this.loaded ? LOADED_TITLE : `Open ${this.detail?.script?.name} in Sources`;
   }
@@ -450,7 +454,7 @@ export class ProfilerTab {
 
   async openScript(): Promise<void> {
     const script = this.detail?.script;
-    if (!script || this.loaded) return;
+    if (!script?.url || this.loaded) return;
     this.announcer.announce((await this.debugHost.openScriptAt(script.url, script.charPosition)).message);
   }
 
@@ -546,7 +550,7 @@ export class ProfilerTab {
     const lines = [
       componentName ? `${type} on ${target} in ${componentName}` : `${type} on ${target}`,
       `${wholeMs(interaction.duration)}: input delay ${wholeMs(interaction.inputDelay)}, processing ${wholeMs(interaction.processing)}, presentation ${wholeMs(interaction.presentation)}`,
-      ...(script ? [`Longest script: ${script.name} in ${fileOf(script.url)} (${wholeMs(script.duration)})`] : []),
+      ...(script ? [`Longest script: ${script.name}${script.url ? ` in ${fileOf(script.url)}` : ''} (${wholeMs(script.duration)})`] : []),
       ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
     ];
     return { lines, componentId, name: componentName, script, ...(activity >= 0 ? { activity } : {}) };

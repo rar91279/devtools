@@ -225,32 +225,33 @@ profiler-tab {
   --wf-color: var(--wf-component);
 }
 
-.si-key {
+.si .si-key {
+  --wf-color: var(--wf-component);
   margin-left: 0;
   color: var(--text);
 }
 
-.si-bar {
+.si .si-bar {
   left: 0;
   right: 0;
 }
 
-.si-processing {
+.si .si-processing {
   background: var(--wf-color);
 }
 
-.si-delay {
+.si .si-delay {
   box-sizing: border-box;
   border: 1px solid var(--wf-color);
   background: repeating-linear-gradient(45deg, var(--wf-color) 0 2px, transparent 2px 5px);
 }
 
-.si-presentation {
+.si .si-presentation {
   background: var(--wf-color);
   opacity: 0.4;
 }
 
 @media (forced-colors: active) {
-  .si-processing, .si-presentation { background: CanvasText; }
-  .si-delay { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
+  .si .si-processing, .si .si-presentation { background: CanvasText; }
+  .si .si-delay { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
 }

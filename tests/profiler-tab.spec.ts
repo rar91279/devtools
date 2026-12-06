@@ -847,6 +847,14 @@ describe('profiler-tab slow interactions', () => {
     await f.tearDown();
   });
 
+  it('names a script without a URL and offers no Open in Sources for it', async () => {
+    const f = await shown({ ...WITH, interactions: [{ ...SLOW, script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 } }] });
+    await click(last(f.appHost));
+    expect(detail(f.appHost)[2]).toBe('Longest script: BUTTON.onclick (301 ms)');
+    expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
+    await f.tearDown();
+  });
+
   it('keeps Show activity but disables live actions for a loaded profile', async () => {
     const f = await render();
     await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '', page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, profile: WITH })], 'p.json'));

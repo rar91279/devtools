@@ -152,7 +152,7 @@
                 <button if.bind="canShowActivity" type="button" class="text-btn" title="Select the activity this interaction started" click.trigger="showActivity()">Show activity</button>
                 <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
-                <span if.bind="detail.script" class="open-actions">
+                <span if.bind="canOpenScript" class="open-actions">
                   <button type="button" class="text-btn" aria-disabled="${!!loaded}" title.bind="scriptTitle" click.trigger="openScript()">Open in Sources</button>
                 </span>
                 <span if.bind="detail.code && detail.componentId" class="open-actions">

@@ -76,6 +76,13 @@ describe('slow interactions', () => {
     expect(result.map((i) => i.type)).toEqual(['click']);
   });
 
+  it('describes the interaction by the entry whose handlers ran longest', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('event').emit([event({ name: 'pointerdown', startTime: 96, processingStart: 98, processingEnd: 99, duration: 320 }), event({ duration: 304 })]);
+    expect(interactions.stop()!.map((i) => [i.type, i.duration, i.processing])).toEqual([['click', 304, 300]]);
+  });
+
   it('takes the longest script of the frame that covers the processing', () => {
     const interactions = setup();
     interactions.start();
@@ -94,7 +101,7 @@ describe('slow interactions', () => {
     expect(interactions.stop()![0].script).toEqual({ name: 'slowClick', url: 'http://x/app.js', charPosition: 120, duration: 298 });
   });
 
-  it('names the script by its invoker without a function name and leaves out scripts without a url', () => {
+  it('names the script by its invoker without a function name and keeps scripts without a url', () => {
     const interactions = setup();
     interactions.start();
     FakeObserver.of('event').emit([event(), event({ interactionId: 8, startTime: 1000, processingStart: 1004, processingEnd: 1300 })]);
@@ -104,7 +111,7 @@ describe('slow interactions', () => {
     ]);
     const [first, second] = interactions.stop()!;
     expect(first.script?.name).toBe('BUTTON.onclick');
-    expect(second.script).toBeUndefined();
+    expect(second.script).toEqual({ name: 'f', url: '', charPosition: -1, duration: 290 });
   });
 
   it('disconnects both observers on stop', () => {

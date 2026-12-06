@@ -32,9 +32,15 @@ function describeTarget(target: Element | null | undefined): string {
 function longestScript(frames: Frame[], at: number): InteractionScript | undefined {
   const frame = frames.find((f) => f.start <= at && at <= f.end);
   const script = frame?.scripts.reduce((a, b) => (b.duration > a.duration ? b : a), frame.scripts[0]);
-  if (!script?.sourceURL) return undefined;
-  return { name: script.sourceFunctionName || script.invoker || '(anonymous)', url: script.sourceURL, charPosition: script.sourceCharPosition, duration: script.duration };
+  if (!script) return undefined;
+  return { name: script.sourceFunctionName || script.invoker || '(anonymous)', url: script.sourceURL ?? '', charPosition: script.sourceCharPosition, duration: script.duration };
 }
+
+// The entry whose handlers ran longest describes the interaction best: a pointerdown that only waited for the click handler can last longer
+const handledLonger = (a: any, b: any): boolean => {
+  const processing = a.processingEnd - a.processingStart - (b.processingEnd - b.processingStart);
+  return processing > 0 || (processing === 0 && a.duration >= b.duration);
+};
 
 /** Event Timing and Long Animation Frames while recording; nothing is observed outside a recording. */
 export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
@@ -47,7 +53,7 @@ export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
     for (const entry of entries) {
       if (!(entry.interactionId > 0) || entry.duration < SLOW_MS) continue;
       const known = byId.get(entry.interactionId);
-      if (known && known.entry.duration > entry.duration) continue;
+      if (known && !handledLonger(entry, known.entry)) continue;
       const target = entry.target as Element | null;
       const owner = target ? ownerOf(target) : null;
       byId.set(entry.interactionId, {
