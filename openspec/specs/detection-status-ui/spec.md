@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines what the DevTools sidebar tells the user about detection and about data the pre-hook provides: the detection notices, the DI section's empty and error states, and the early-events note. The goal is that users never see a misleading empty state.
+Defines what the DevTools sidebar tells the user about detection and about data the pre-hook provides: the detection notices, and the DI section's empty and error states. The goal is that users never see a misleading empty state.
 
 ## Requirements
 
@@ -80,24 +80,28 @@ When reading DI data returns an error, the DI section SHALL show "Could not read
 - **WHEN** the first DI read returns `{ error }`, and the user activates Retry and the second read succeeds
 - **THEN** the error is replaced by the DI data, and focus is on the DI section header
 
-### Requirement: Early events note
-When the pre-hook buffered early events, the sidebar SHALL show a muted note with the count, and with the dropped count when it is above 0. The note SHALL NOT appear when the count is 0, and it SHALL NOT use error styling.
-
-#### Scenario: No early events
-- **WHEN** `earlyEvents` is `{ count: 0, dropped: 0 }`
-- **THEN** no early-events note is rendered
-
-#### Scenario: Events without drops
-- **WHEN** `earlyEvents` is `{ count: 12, dropped: 0 }`
-- **THEN** the note reads "12 events happened before DevTools opened." (one event: "1 event happened before DevTools opened.")
-
-#### Scenario: Events with drops
-- **WHEN** `earlyEvents` is `{ count: 200, dropped: 37 }`
-- **THEN** the note reads "200 events happened before DevTools opened; 37 older ones were not kept."
-
 ### Requirement: Notices fit a 200px sidebar
-At a sidebar width of 200px, the detection notices, the reload button and the early-events note SHALL wrap without horizontal scrolling or truncated button labels.
+At a sidebar width of 200px, the detection notices and the reload button SHALL wrap without horizontal scrolling or truncated button labels.
 
 #### Scenario: Narrow sidebar
 - **WHEN** `sidebar.html` is rendered 200px wide in variant B
 - **THEN** `document.documentElement.scrollWidth <= clientWidth`, and the "Reload page" button text is fully visible
+
+### Requirement: Detecting notice after every navigation
+Each time the detection state goes back to `checking` (for example after the inspected tab navigates), the surfaces SHALL restart the 300 ms delay and then show "Looking for Aurelia…" while the state is still `checking`.
+
+#### Scenario: Second navigation [unit]
+- **GIVEN** the state was `detected`
+- **WHEN** a detection snapshot with state `checking` arrives and 300 ms pass
+- **THEN** the notice "Looking for Aurelia…" is shown, and it was not shown at 299 ms
+
+### Requirement: Not found after navigation
+After every navigation of the inspected tab, the devtools page SHALL run its detection check once the page is `complete` plus 1 s (polling `readyState` every 250 ms for at most 10 s) and SHALL set the state to `not-found` when no Aurelia app is found. A newer navigation SHALL cancel a pending check. An app that starts later SHALL still be detected.
+
+#### Scenario: Navigate to a page without Aurelia [e2e]
+- **WHEN** the inspected tab of the v2 fixture navigates to a static page without Aurelia
+- **THEN** the Elements pane, and the Aurelia panel once it is shown, show "No Aurelia app on this page yet" within 5 s and never stay blank
+
+#### Scenario: Navigate back [e2e]
+- **WHEN** the tab then navigates back to the v2 fixture
+- **THEN** the panel shows the Components tab with the fixture tree

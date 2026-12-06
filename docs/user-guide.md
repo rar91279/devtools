@@ -108,7 +108,10 @@ tabs.
 ## Detection notices
 
 Until an app is found, both surfaces show one notice instead of the tabs. The
-settings gear stays available.
+settings gear stays available; the picker appears only once an app is found.
+After the tab navigates, detection runs again: a page without Aurelia shows
+"No Aurelia app on this page yet" about a second after it has loaded, and
+going back to an Aurelia page shows the app again.
 
 | Notice | Meaning |
 | --- | --- |
@@ -1037,7 +1040,7 @@ custom rendering and plugins cannot add Timeline layers.
 The Aurelia pane in the Elements panel is a quick inspector, built to fit
 narrow widths (down to 200px). Its toolbar has:
 
-- the **picker** (Alt+P)
+- the **picker** (Alt+P), shown once an app is found
 - **Find component**, a search box with a drop-down list of components. Up and
   Down move through results, Enter selects. Hovering a result highlights it.
   On Aurelia 2 it searches the same tree as the panel, so containerless
@@ -1048,9 +1051,16 @@ narrow widths (down to 200px). Its toolbar has:
 
 Below is the same [inspector](#inspector) as in the panel, without Show
 in Services. When the selected element is inside an iframe, the pane inspects
-the app of that iframe, same-origin or cross-origin. If the page buffered events before DevTools opened, a muted note
-says how many ("12 events happened before DevTools opened.") with a **Show in Timeline** link, which opens the Aurelia
-panel on its Timeline tab.
+the app of that iframe, same-origin or cross-origin.
+
+The pane always says what it shows for the selected element:
+
+- a component host (for example `<user-card>`): that component;
+- an element inside a component: the component around it, with the line
+  "Showing user-card, the component that contains div.user-avatar.";
+- an element outside any component (for example `<body>`): no component, and
+  the notice "<body> is not inside an Aurelia component. Select an element
+  inside the app, or pick one on the page."
 
 When the pane finds no app and the page has iframes, its notice says "App in
 an iframe?" with the link **Choose the frame in the Aurelia panel**. The link
@@ -1427,7 +1437,8 @@ DevTools. The panel may be behind the `>>` overflow in the DevTools tab strip.
 loaded before the extension was active. Reload the page.
 
 **"No Aurelia app on this page yet".** No app has started
-yet. If the app starts later it is picked up. Check that the page really runs
+yet. If the app starts later it is picked up. The notice also appears after
+the tab navigates to a page without Aurelia. Check that the page really runs
 Aurelia and has not [opted out](#opting-out). If the app runs in an iframe,
 choose that frame in the Aurelia panel's **Frame** select (the Elements pane
 links to it). A production build may

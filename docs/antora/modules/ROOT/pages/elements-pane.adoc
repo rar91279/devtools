@@ -8,7 +8,7 @@ image::elements-pane.png[Chrome DevTools Elements panel with a user-card element
 
 Its toolbar has:
 
-* the *picker* (kbd:[Alt+P])
+* the *picker* (kbd:[Alt+P]), shown once an app is found
 * *Find component*, a search box with a drop-down list of components.
 kbd:[↑] and kbd:[↓] move through results, kbd:[Enter] selects.
 Hovering a result highlights it.
@@ -19,7 +19,12 @@ On Aurelia 2 it searches the same tree as the panel, so containerless components
 Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show in Services and Show in Router.
 A container owner link in its Dependency injection section opens the Aurelia panel with that component selected.
 When the selected element is inside an iframe, the pane inspects the app of that iframe, same-origin or cross-origin.
-If the page buffered events before DevTools opened, a muted note says how many ("12 events happened before DevTools opened.") with a *Show in Timeline* link, which opens the Aurelia panel on its xref:timeline.adoc[Timeline] tab.
+
+The pane always says what it shows for the selected element:
+
+* a component host (for example `<user-card>`): that component;
+* an element inside a component: the component around it, with the line "Showing user-card, the component that contains div.user-avatar.";
+* an element outside any component (for example `<body>`): no component, and the notice "<body> is not inside an Aurelia component. Select an element inside the app, or pick one on the page."
 
 When the pane finds no app and the page has iframes, its notice says "App in an iframe?" with the link *Choose the frame in the Aurelia panel*.
 The link opens the Aurelia panel with its Frame select focused; if the panel shows no Frame select, it says "This page has no other frames with an Aurelia app."

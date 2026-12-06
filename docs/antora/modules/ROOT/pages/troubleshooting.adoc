@@ -14,6 +14,7 @@ Reload the page.
 "No Aurelia app on this page yet"::
 No app has started yet.
 If the app starts later it is picked up.
+The notice also appears after the tab navigates to a page without Aurelia.
 Check that the page really runs Aurelia and has not xref:settings.adoc#opting-out[opted out].
 If the app runs in an iframe, choose that frame in the Aurelia panel's *Frame* select (the Elements pane links to it).
 A production build may remove what DevTools needs to find the app.

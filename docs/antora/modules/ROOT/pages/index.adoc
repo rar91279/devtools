@@ -65,7 +65,8 @@ See xref:shortcuts.adoc[] for all keys.
 == Detection notices
 
 Until an app is found, both surfaces show one notice instead of the tabs.
-The settings gear stays available.
+The settings gear stays available; the picker appears only once an app is found.
+After the tab navigates, detection runs again: a page without Aurelia shows "No Aurelia app on this page yet" about a second after it has loaded, and going back to an Aurelia page shows the app again.
 
 [cols="1,2"]
 |===

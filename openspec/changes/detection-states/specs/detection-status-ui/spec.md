@@ -13,7 +13,7 @@ After every navigation of the inspected tab, the devtools page SHALL run its det
 
 #### Scenario: Navigate to a page without Aurelia [e2e]
 - **WHEN** the inspected tab of the v2 fixture navigates to a static page without Aurelia
-- **THEN** the panel and the Elements pane show "No Aurelia app on this page yet" within 3 s and never stay blank
+- **THEN** the Elements pane, and the Aurelia panel once it is shown, show "No Aurelia app on this page yet" within 5 s and never stay blank
 
 #### Scenario: Navigate back [e2e]
 - **WHEN** the tab then navigates back to the v2 fixture

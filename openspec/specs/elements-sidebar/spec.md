@@ -55,17 +55,6 @@ The sidebar SHALL keep its toolbar follow-selection toggle, reading and writing 
 - **WHEN** the user turns follow selection off in the sidebar toolbar
 - **THEN** the panel's Settings page shows "Follow Elements selection" unchecked
 
-### Requirement: Early events link to the Timeline
-When the pane shows the early events note, it SHALL be followed by a link "Show in Timeline" that opens the Aurelia panel on the Timeline tab (`au-devtools:open-panel` with `tab: 'timeline'`). Before sending, the pane SHALL save `timeline` as the panel's tab, so a panel that has not loaded yet starts on it. When the panel cannot be shown, the open-panel link reads "Switch to the Aurelia tab" and "Switch to the Aurelia tab to see the Timeline" is announced. Aurelia 1 and 2.
-
-#### Scenario: Panel starts on the Timeline [e2e]
-- **WHEN** the user activates "Show in Timeline" in the real Elements pane and the Aurelia panel is shown
-- **THEN** the panel's Timeline tab is selected
-
-#### Scenario: Opens the Timeline [unit]
-- **WHEN** the user activates "Show in Timeline"
-- **THEN** `openPanel` is called with `tab: 'timeline'` and the panel switches to the Timeline tab on that message
-
 ### Requirement: Frame link in the not-found notice
 When the page has iframes, the Elements pane's not-found notice SHALL show "App in an iframe?" with a link "Choose the frame in the Aurelia panel" that opens the Aurelia panel with its Frame select focused and announces "Choose a frame". When the panel shows no Frame select it SHALL announce "This page has no other frames with an Aurelia app.".
 
@@ -76,3 +65,17 @@ When the page has iframes, the Elements pane's not-found notice SHALL show "App 
 #### Scenario: Message sent [unit]
 - **WHEN** the link is activated
 - **THEN** the debug host sends `OpenPanelMessage` with `focus: 'frame'`
+
+### Requirement: Selection outside any component
+When following the Elements selection and the selected element is not a component host and has no component ancestor, the pane SHALL clear the inspector and show "&lt;<label>&gt; is not inside an Aurelia component." with "Select an element inside the app, or pick one on the page.", where `<label>` is the tag followed by `#id` or the first class.
+
+#### Scenario: Body selected [e2e]
+- **WHEN** the user selects `<body>` in the real Elements panel after inspecting `user-card`
+- **THEN** the pane shows "<body> is not inside an Aurelia component." and no `user-card` header
+
+### Requirement: Containing component note
+When the selected element is inside a component but is not its host, the pane SHALL show that component with the line "Showing <name>, the component that contains <label>.". A host element SHALL show no line.
+
+#### Scenario: Element inside user-card [unit]
+- **WHEN** the selection is a `div.card` inside `user-card`
+- **THEN** the inspector shows `user-card` and the line "Showing user-card, the component that contains div.card."

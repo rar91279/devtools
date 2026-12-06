@@ -125,13 +125,6 @@ When live updates are unavailable, the notice SHALL read "Changes are checked ev
 - **WHEN** event-driven watching is unavailable
 - **THEN** that text is shown
 
-### Requirement: Plain early events note
-The pane's early events note SHALL read "1 event happened before DevTools opened." / "<n> events happened before DevTools opened." and, with drops, "<n> events happened before DevTools opened; <d> older ones were not kept.".
-
-#### Scenario: Drops [unit]
-- **WHEN** `earlyEvents` is `{ count: 200, dropped: 37 }`
-- **THEN** the note reads "200 events happened before DevTools opened; 37 older ones were not kept."
-
 ### Requirement: One toolbar order
 Every panel tab toolbar SHALL order its controls as: scope selector, primary actions, Clear, filter field with regex toggle (or tree search with its count and match buttons), category chips and view options, spacer, count, Refresh, leaving out what a tab does not have.
 
