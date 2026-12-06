@@ -15,7 +15,7 @@ When the inspected page loads a new document, the Components tab SHALL select th
 #### Scenario: Reload in Chrome [e2e]
 - **GIVEN** the panel shows the fixture with the second `user-card` selected
 - **WHEN** the page is reloaded
-- **THEN** within 5 s the selected tree row is the second `user-card` with a new id
+- **THEN** within 5 s the selected tree row is the second `user-card` and the live region says "Selected user-card again after the page reloaded." (the new document may reuse the same ids)
 
 ### Requirement: Closest ancestor when the component is gone
 When no tree within the 5 seconds has the path, the Components tab SHALL select the deepest component on the path that is still there and show above the inspector "<name> is not on the reloaded page. Selected its parent <parent>." or, for a further ancestor, "<name> is not on the reloaded page. Selected its closest ancestor <ancestor>.". The line SHALL go away on the next selection.
