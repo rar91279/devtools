@@ -182,7 +182,8 @@ p {
   max-width: 44ch;
 }
 
-.tree-hidden-note {
+.tree-hidden-note,
+.inspector-note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--divider-soft);

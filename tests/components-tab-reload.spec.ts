@@ -1,0 +1,130 @@
+import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import './setup';
+import { DI, Registration } from 'aurelia';
+import { ComponentsTab } from '@/panel/tabs/components-tab';
+import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import type { ComponentNode } from '@/shared/types';
+
+const node = (componentId: string, name: string, children: ComponentNode[] = []): ComponentNode =>
+  ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
+const snapshot = (apps: ComponentNode[]) => ({ version: 2 as const, apps, generatedAt: 0 });
+const cards = (p: string) => snapshot([node(`${p}1`, 'app', [node(`${p}2`, 'repeat', [node(`${p}3`, 'user-card'), node(`${p}4`, 'user-card')])])]);
+const flush = async () => {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+};
+
+describe('ComponentsTab keeps the selection on reload', () => {
+  let tab: ComponentsTab;
+  let debugHost: any;
+  let announcer: Announcer;
+  let navigated: () => void;
+
+  const start = async (first: ReturnType<typeof snapshot>) => {
+    debugHost.getComponentTreeV2.mockResolvedValue(first);
+    tab.activate({
+      selectedComponentKey: null,
+      refreshConsoleSlots: mock(),
+      onTreeChanged: mock(() => mock()),
+      onUpdateCounts: mock(() => mock()),
+      onPageNavigated: mock((fn: any) => ((navigated = fn), mock())),
+      onErrors: mock(() => mock()),
+      onActivations: mock(() => mock()),
+    } as any);
+    tab.attaching();
+    await flush();
+  };
+  const reload = async (next: ReturnType<typeof snapshot>) => {
+    debugHost.getComponentTreeV2.mockResolvedValue(next);
+    navigated();
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await flush();
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    debugHost = {
+      getComponentTreeV2: mock(),
+      selectComponentByKey: mock(),
+      unwatchComponent: mock().mockResolvedValue(true),
+      getUpdateCounts: mock().mockResolvedValue({}),
+      getErrorCounts: mock().mockResolvedValue({}),
+    };
+    announcer = new Announcer();
+    announcer.announce = mock();
+    tab = DI.createContainer()
+      .register(Registration.instance(SidebarDebugHost, debugHost), Registration.instance(IAnnouncer, announcer))
+      .get(ComponentsTab);
+  });
+
+  afterEach(() => {
+    tab.detaching();
+    announcer.dispose();
+    jest.useRealTimers();
+  });
+
+  it('selects the second user-card again in a tree with new ids', async () => {
+    await start(cards('a'));
+    tab.selectTreeNode('a4');
+    await reload(cards('b'));
+    expect(tab.selectedKey).toBe('b4');
+    expect(debugHost.selectComponentByKey).toHaveBeenLastCalledWith('b4');
+    expect(announcer.announce).toHaveBeenCalledWith('Selected user-card again after the page reloaded.');
+    expect(tab.restoreNote).toBeNull();
+  });
+
+  it('waits for a later tree that has the path', async () => {
+    await start(cards('a'));
+    tab.selectTreeNode('a4');
+    await reload(snapshot([node('b1', 'app')]));
+    expect(tab.selectedKey).toBe('a4');
+    debugHost.getComponentTreeV2.mockResolvedValue(cards('c'));
+    await tab.loadComponentTree();
+    expect(tab.selectedKey).toBe('c4');
+  });
+
+  it('keeps a selection the user made first', async () => {
+    await start(cards('a'));
+    tab.selectTreeNode('a4');
+    await reload(snapshot([node('b1', 'app')]));
+    tab.selectTreeNode('b1');
+    debugHost.getComponentTreeV2.mockResolvedValue(cards('c'));
+    await tab.loadComponentTree();
+    jest.advanceTimersByTime(5000);
+    expect(tab.selectedKey).toBe('b1');
+    expect(tab.restoreNote).toBeNull();
+  });
+
+  it('selects the closest ancestor after 5 s and says which component is gone', async () => {
+    await start(snapshot([node('a1', 'app', [node('a2', 'viewport', [node('a3', 'user-detail')])])]));
+    tab.selectTreeNode('a3');
+    await reload(snapshot([node('b1', 'app', [node('b5', 'nav-bar')])]));
+    expect(tab.selectedKey).toBe('a3');
+    jest.advanceTimersByTime(5000);
+    expect(tab.selectedKey).toBe('b1');
+    expect(tab.restoreNote).toBe('user-detail is not on the reloaded page. Selected its closest ancestor app.');
+    tab.selectTreeNode('b5');
+    expect(tab.restoreNote).toBeNull();
+  });
+
+  it('names the parent when the ancestor is the direct parent', async () => {
+    await start(snapshot([node('a1', 'app', [node('a2', 'counter')])]));
+    tab.selectTreeNode('a2');
+    await reload(snapshot([node('b1', 'app')]));
+    jest.advanceTimersByTime(5000);
+    expect(tab.selectedKey).toBe('b1');
+    expect(tab.restoreNote).toBe('counter is not on the reloaded page. Selected its parent app.');
+  });
+
+  it('selects nothing and says nothing when no tree arrives', async () => {
+    await start(cards('a'));
+    tab.selectTreeNode('a4');
+    debugHost.getComponentTreeV2.mockResolvedValue({ error: 'hook not ready' });
+    navigated();
+    jest.advanceTimersByTime(5000);
+    await flush();
+    expect(tab.selectedKey).toBe('a4');
+    expect(tab.restoreNote).toBeNull();
+  });
+});

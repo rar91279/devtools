@@ -76,6 +76,7 @@
         <p class="notice-title">Component was detached</p>
         <p><button type="button" class="text-btn" click.trigger="selectParent()">Select parent</button></p>
       </div>
+      <p if.bind="restoreNote" class="inspector-note" role="status">${restoreNote}</p>
       <inspector-view component.bind="shell.selectedElement"
                       show-container.bind="shell.showContainer"
                       show-registration.bind="shell.showRegistration"

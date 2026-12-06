@@ -7,6 +7,7 @@ import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
+import { matchPath, selectionPath, type PathStep } from './selection-path';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -14,6 +15,7 @@ export const LOOKING_DELAY_MS = 300;
 export const COUNTS_FLUSH_MS = 250;
 export const RECENT_MS = 600;
 export const PENDING_TICK_MS = 1000;
+export const RESTORE_MS = 5000;
 const COUNT_MAX = 9999;
 const GONE_NOTICE = 'This component is no longer on the page.';
 
@@ -147,6 +149,7 @@ export class ComponentsTab {
   searchInput: HTMLInputElement | null = null;
   pendingOnly = false;
   pendingStarts: Record<string, number | null> = {};
+  restoreNote: string | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -159,6 +162,9 @@ export class ComponentsTab {
   private lookingTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSelection: string | null = null;
   private retryId: string | null = null;
+  private selectedPath: PathStep[] | null = null;
+  private restore: { path: PathStep[]; found: { id: string; depth: number } | null } | null = null;
+  private restoreTimer: ReturnType<typeof setTimeout> | null = null;
   private lastCount: number | null = null;
   private staleId: string | null = null;
   private updateCounts: Record<string, number> = {};
@@ -197,6 +203,7 @@ export class ComponentsTab {
           this.onUpdateCounts({}, true);
           this.errorCounts = {};
           this.setPendingStarts({});
+          this.startRestore();
           // The new page's hook may install after its app composed, so no tree-changed would replace the old page's tree
           this.navigationRetries = NAVIGATION_RETRIES;
           this.scheduleReload(NAVIGATION_RETRY_MS);
@@ -222,6 +229,7 @@ export class ComponentsTab {
     this.recentTimers.forEach((timer) => clearTimeout(timer));
     this.recentTimers.clear();
     this.stopPendingTicker();
+    this.endRestore();
     for (const timer of [this.treeTimer, this.searchTimer, this.lookingTimer]) if (timer) clearTimeout(timer);
     this.treeTimer = this.searchTimer = this.lookingTimer = null;
     if (this.shell?.componentsTab === this) this.shell.componentsTab = null;
@@ -271,6 +279,8 @@ export class ComponentsTab {
     if (this.lastCount !== null && count !== this.lastCount) this.announcer.announceThrottled(`Tree updated, ${count} components.`);
     this.lastCount = count;
 
+    if (this.restore) this.continueRestore(snapshot.apps);
+    else if (this.selectedKey) this.selectedPath = selectionPath(snapshot.apps, this.selectedKey) ?? this.selectedPath;
     this.trackStale();
     const id = this.pendingSelection;
     if (!id) return;
@@ -281,6 +291,36 @@ export class ComponentsTab {
       this.pendingSelection = this.retryId = null;
       this.announcer.announce(GONE_NOTICE);
     }
+  }
+
+  private startRestore(): void {
+    this.endRestore();
+    if (!this.selectedPath) return;
+    this.restore = { path: this.selectedPath, found: null };
+    this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
+  }
+
+  private continueRestore(apps: ComponentNode[]): void {
+    const restore = this.restore!;
+    restore.found = matchPath(apps, restore.path);
+    if (restore.found?.depth === restore.path.length) this.finishRestore();
+  }
+
+  private finishRestore(): void {
+    const { path, found } = this.restore!;
+    this.endRestore();
+    if (!found) return;
+    this.treeView?.reveal(found.id);
+    this.selectTreeNode(found.id);
+    const name = path[path.length - 1].name;
+    if (found.depth === path.length) this.announcer.announce(`Selected ${name} again after the page reloaded.`);
+    else this.restoreNote = `${name} is not on the reloaded page. Selected its ${found.depth === path.length - 1 ? 'parent' : 'closest ancestor'} ${path[found.depth - 1].name}.`;
+  }
+
+  private endRestore(): void {
+    if (this.restoreTimer) clearTimeout(this.restoreTimer);
+    this.restoreTimer = null;
+    this.restore = null;
   }
 
   private rebuildItems(): void {
@@ -533,7 +573,10 @@ export class ComponentsTab {
   readonly onOpen = (id: string) => this.openTreeNode(id);
 
   selectTreeNode(id: string): void {
+    this.endRestore();
+    this.restoreNote = null;
     this.selectedId = id;
+    this.selectedPath = selectionPath(this.snapshot?.apps ?? [], id);
     this.debugHost.selectComponentByKey(id);
   }
 
