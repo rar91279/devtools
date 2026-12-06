@@ -38,3 +38,29 @@ With the JetBrains preset chosen, Settings SHALL show under the editor fields "T
 #### Scenario: Hint [unit]
 - **WHEN** the editor preset is JetBrains IDEs
 - **THEN** the hint text is shown and it is not shown for VS Code
+
+## MODIFIED Requirements
+
+### Requirement: Opening and feedback
+An `http(s)` editor URL SHALL be requested with `fetch` (see "Editor answer is checked") and any other scheme opened with `window.open`; when the file is not opened, the absolute path SHALL be copied to the clipboard and the message SHALL say why, ending with "The path is copied." (left out when copying fails). Every outcome SHALL be announced with the texts in the scenarios.
+
+#### Scenario: Opened [unit]
+- **WHEN** the URL for `src/components/user-card.ts` line 12 is opened with the VS Code preset
+- **THEN** "Opened src/components/user-card.ts:12 in VS Code" is announced
+
+#### Scenario: Clipboard fallback [unit]
+- **WHEN** the VS Code URL cannot be opened
+- **THEN** `<absolute path>:12:1` is copied and "Your editor did not answer. The path is copied." is announced
+
+#### Scenario: Code not found [unit]
+- **WHEN** no script contains the function text and the name fallback finds nothing
+- **THEN** "Could not find this code in the page's scripts." is shown
+
+#### Scenario: Index map [unit]
+- **WHEN** the map has `sections`
+- **THEN** "Unsupported source map (index map)" is shown
+
+#### Scenario: Missing map [unit]
+- **WHEN** the script holding the function has no `sourceMappingURL`
+- **THEN** "No source map for <script file>. Ship source maps to open the original file." is shown and nothing is opened
+

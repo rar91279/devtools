@@ -20,7 +20,8 @@ Aurelia 1: unchanged behaviour, the same messages (editor opening does not depen
 None.
 
 ### Modified Capabilities
-- `component-source-navigation`: ADDED "Editor answer is checked", "JetBrains refusal names the setting", "No IDE answer", "JetBrains hint in Settings".
+- `component-source-navigation`: ADDED "Editor answer is checked", "JetBrains refusal names the setting", "No IDE answer", "JetBrains hint in Settings"; MODIFIED "Opening and feedback" (no `no-cors`, failures say why and copy the path).
+- `devtools-settings`: MODIFIED "Editor hints per preset" (the new JetBrains hint).
 
 ## Impact
 

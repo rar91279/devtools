@@ -1418,9 +1418,13 @@ event detail. Set it up once in the **Editor** group of the settings:
 | URL template | empty | Custom URL only. Placeholders `{path}` (absolute path), `{relativePath}` (relative to the project root), `{line}` and `{column}`. The template needs `{path}` or `{relativePath}`. |
 
 - **JetBrains IDEs** sends `http://localhost:63342/api/file/{path}:{line}:{column}`
-  to the IDE's built-in server. In the IDE, turn on Settings > Build,
-  Execution, Deployment > Debugger > "Allow unsigned requests", and keep the
-  project open.
+  to the IDE's built-in server, without a referrer, and reads the answer. The
+  message names the IDE: "Opened src/components/user-card.ts:12 in WebStorm".
+  If the IDE refuses the request, open its Settings, search for "Allow
+  unsigned requests" and turn it on (the page has moved between IDE
+  versions). Keep the project open in the IDE. Each running JetBrains IDE
+  uses its own port, from 63342 up to 63352; to open files in a second IDE,
+  pick Custom URL and change the port.
 - **VS Code** opens `vscode://file/{path}:{line}:{column}`. Chrome may ask
   once whether to open Visual Studio Code.
 - **Zed** opens `zed://file/{path}:{line}:{column}`. Chrome may ask once
@@ -1443,8 +1447,14 @@ event detail. Set it up once in the **Editor** group of the settings:
   are never asked.
 - Files outside the project root are never opened ("The file <path> is
   outside the project folder <root>. Check the project root in Settings.").
-- When the editor cannot be reached, the path is copied instead: "Copied
-  src/components/user-card.ts:12. Open it in your editor."
+- When the file does not open, the path is copied and the message says why:
+  - "WebStorm did not open the file. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the IDE refused the request)
+  - "No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied." When another JetBrains IDE answers on a port from 63342 to
+    63352, the message adds, for example, "RustRover answers on port 63343."
+  - "Your editor answered 500 and did not open the file. The path is copied."
+    (another http editor)
+  - "Your editor did not answer. The path is copied." (VS Code, Zed or a
+    custom scheme that Chrome could not hand over)
 - Other messages: "Open in editor needs your project folder. Set it in
   Settings, or let your dev server publish it in com.chrome.devtools.json.",
   "No source map for <file>. Turn on source maps in your build to open the
@@ -1690,9 +1700,10 @@ Workspace Folders (localhost only, Chrome 135 or later) or add the folder in
 Sources > Workspace. Minified production
 builds without maps cannot be traced back to the original class.
 
-**Open in editor says "Opened" but the editor shows nothing.** For JetBrains
-IDEs, turn on Settings > Build, Execution, Deployment > Debugger > "Allow
-unsigned requests" and open the project in the IDE. Check that the project
+**Open in editor says "Opened" but the editor shows nothing.** Open the
+project in the editor. For JetBrains IDEs, "did not open the file" means the
+IDE refused the request: search its Settings for "Allow unsigned requests"
+and turn it on. Check that the project
 root in the settings is the folder your source paths start from (the one with
 `src`). Without a saved root the folder from your dev server is used; the
 Editor group in the settings shows which one.
