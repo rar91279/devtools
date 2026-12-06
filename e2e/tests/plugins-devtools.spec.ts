@@ -1,10 +1,30 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// The v2 fixture with ?plugins in the real DevTools panel: the Plugins tab lists the plugins after detection, without any plugin event.
+// The v2 fixture's Plugins card in the real DevTools panel: turned on from the home page, every plugin shows real content, and turning off hides the tab.
 
+const js = JSON.stringify;
+const HOME = 'http://localhost:4173/';
+const TURN_ON = 'Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)';
 const TABS = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
 const OPTIONS = `[...document.querySelectorAll('#panel-plugins [role=option] .timeline-title')].map((o) => o.textContent.trim())`;
+const rowValue = (panel: Cdp, scope: string, name: string) =>
+  panel.eval<string | undefined>(`[...document.querySelectorAll(${js(`${scope} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`);
+const clickButton = (panel: Cdp, scope: string, label: string) =>
+  panel.eval(`([...document.querySelectorAll(${js(`${scope} button`)})].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
+const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('.panel-bar [role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
+const choose = (panel: Cdp, label: string) =>
+  panel.eval(`([...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}).click(), true)`);
+
+async function turnOn(context: BrowserContext): Promise<Page> {
+  const app = context.pages()[0] ?? (await context.newPage());
+  await app.goto(HOME);
+  await expect(app.locator('.plugins-off')).toHaveText(`Plugins are off. ${TURN_ON}`);
+  await app.getByRole('link', { name: TURN_ON }).click();
+  await expect(app).toHaveURL(new RegExp(`^${HOME}\\?plugins=?$`));
+  await expect(app.locator('.plugins-on')).toHaveText('Plugins are on: i18n, validation, dialog, Cart. Open Forms to see validation. Turn off plugins');
+  return app;
+}
 
 test.describe('Plugins tab in real DevTools', () => {
   let context: BrowserContext;
@@ -18,14 +38,70 @@ test.describe('Plugins tab in real DevTools', () => {
     await context.close();
   });
 
-  test('lists the page plugin and the built-ins after detection', async () => {
+  test('is absent while the home page says plugins are off', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto('http://localhost:4173/forms?plugins');
+    await app.goto(HOME);
+    await expect(app.locator('.plugins-off')).toContainText('Plugins are off.');
+    await expect(app.locator('.plugins-on')).toBeHidden();
+    await expect(app.locator('.nav-forms')).toHaveCount(0);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toContain('Messaging');
+    expect(await panel.eval<string[]>(TABS)).not.toContain('Plugins');
+    panel.close();
+  });
+
+  test('shows Cart, i18n and Dialogs content after turning plugins on from the home page', async () => {
+    const app = await turnOn(context);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs']);
+
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('2');
+    await clickButton(panel, '#panel-plugins', 'Add item');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('3');
+
+    await choose(panel, 'i18n');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Current locale')).toBe('"en"');
+    expect(await rowValue(panel, '#panel-plugins', 'Available locales')).toBe('"en, de"');
+    await panel.eval(`(() => { const s = document.querySelector('#panel-plugins select[aria-label="Change locale"]'); s.selectedIndex = [...s.options].findIndex((o) => o.textContent.trim() === 'de'); s.dispatchEvent(new Event('change')); return true; })()`);
+    await clickButton(panel, '#panel-plugins', 'Change locale');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Current locale')).toBe('"de"');
+
+    await app.locator('.nav-forms').click();
+    await expect(app.locator('.forms-title')).toHaveText('Formulare');
+    await choose(panel, 'Dialogs');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`)).toBe('No open dialogs');
+    await app.locator('.open-dialog').click();
+    await expect(app.locator('.fixture-dialog')).toBeVisible();
+    await panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`)).toBe('"fixture-dialog"');
+    panel.close();
+  });
+
+  test('shows the Validation section for the forms page and hides the tab after turning plugins off', async () => {
+    const app = await turnOn(context);
+    await app.locator('.plugins-forms').click();
+    await expect(app).toHaveURL(/\/forms\?plugins=?$/);
     await expect(app.locator('.forms-page')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
-    await panel.eval(`([...document.querySelectorAll('.panel-bar [role=tab]')].at(-1).click(), true)`);
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'i18n', 'Dialogs']);
+    const row = `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name')?.textContent.trim() === 'forms-page')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 15000 }).toBe(true);
+    await panel.eval(`(${row}.querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('forms-page');
+    const header = `document.querySelector('#panel-components [data-section="plugin:au:validation"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
+    await panel.eval(`(${header}.getAttribute('aria-expanded') === 'false' && ${header}.click(), true)`);
+    const section = '#panel-components section.plugin-section';
+    await expect.poll(() => rowValue(panel, section, 'Errors')).toBe('0');
+    await clickButton(panel, section, 'Validate now');
+    await expect.poll(() => rowValue(panel, section, 'Errors')).toBe('1');
+
+    await app.getByRole('link', { name: 'Turn off plugins' }).click();
+    await expect(app).toHaveURL(HOME);
+    await expect(app.locator('.plugins-off')).toBeVisible();
+    await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toContain('Messaging');
+    await expect.poll(() => panel.eval<string[]>(TABS)).not.toContain('Plugins');
     panel.close();
   });
 });

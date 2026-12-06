@@ -415,21 +415,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Plugins tab lists a plugin registered through the page API', async () => {
+  test('Plugins tab lists the V1 Cart plugin turned on from the home page', async () => {
     const app = await openV1(context);
+    await expect(app.locator('.plugins-off')).toHaveText('Plugins are off. Turn on the page-API plugin (V1 Cart)');
     const panel = await openPanel(port);
     const lastTab = `[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`;
     await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
-    await app.evaluate(() => {
-      const cart = { items: 1 };
-      window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
-        detail: {
-          id: 'v1-cart', label: 'V1 Cart', api: 2,
-          panel: () => ({ sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items }] }], actions: [{ id: 'add', label: 'Add item' }] }),
-          onAction: () => cart.items++,
-        },
-      }));
-    });
+    await app.getByRole('link', { name: 'Turn on the page-API plugin (V1 Cart)' }).click();
+    await expect(app.locator('.plugins-on')).toHaveText('Plugins are on: V1 Cart. Turn off plugins');
     await expect.poll(() => panel.eval<string>(lastTab)).toBe('Plugins');
     await showTab(panel, 'Plugins');
     await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('V1 Cart');
