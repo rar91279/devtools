@@ -25,7 +25,7 @@ The hook SHALL expose `startLeakCheck()`, `nextLeakCheck()`, `finishLeakCheck(gc
 
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** `startLeakCheck()` runs on a page with only an Aurelia 1 app
-- **THEN** it returns `{ step: 1 }`
+- **THEN** it returns `{ step: 'first-trip' }`
 
 ### Requirement: Check guide
 "Check for leaks" at the right end of the Memory toolbar SHALL replace the table with a three-step guide and disable Take snapshot, Clear and Check for leaks while the guide is shown. Step 1 SHALL offer "Start" and "Cancel", step 2 "Next" and "Cancel", step 3 "Check" and "Cancel". Focus SHALL move to each step heading and "Step <n> of 3" SHALL be announced.

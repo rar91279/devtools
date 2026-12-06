@@ -2,7 +2,7 @@
 :description: Count components, views, bindings, subscribers, DOM nodes and listeners, snapshot by snapshot, see what changed, and check for leaks.
 
 The Memory tab counts what the app keeps in memory, so you can see what grows while you use it.
-It sits after the xref:profiler.adoc[Profiler] (after the Timeline on Aurelia 1).
+It sits after the xref:profiler.adoc[Profiler].
 
 .Two snapshots before and after Add User
 image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear and Check for leaks; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, and the note that page memory is only reported on cross-origin isolated pages]
@@ -65,7 +65,7 @@ image::memory-dark.png[The same Memory tab in the dark DevTools theme]
 
 == Check for leaks
 
-*Check for leaks* (Aurelia 2 only) finds components the app removed that stay in memory.
+*Check for leaks* (Aurelia 1 and 2) finds components the app removed that stay in memory.
 It replaces the table with three steps:
 
 . Go to the page you want to start from, for example Home, and press *Start*.
@@ -99,5 +99,6 @@ Where the extension cannot collect garbage, step 3 asks you to press *Collect ga
 
 == Aurelia 1 and narrow layouts
 
-* On Aurelia 1 the tab counts DOM nodes, listeners and page memory; the component rows show `–` and the line "Component counts and the leak check need Aurelia 2." is shown.
+* On Aurelia 1 the tab shows the same rows and *Check for leaks*. Signal subscribers count 0 until a `& signal` binding has created the `BindingSignaler`.
+* On Aurelia 1 the leak check counts a component as removed once it is unbound. Reasons name the hooks `bind`, `attached`, `detached` and `unbind` ("added in bind()"); something added in a router hook such as `activate` gives no reason. Components of a view that a bound `if` or `else` caches are kept for reuse.
 * Below 480px the table shows only the last two snapshots and *Change*, and the toolbar wraps.

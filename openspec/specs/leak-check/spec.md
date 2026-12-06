@@ -7,11 +7,11 @@ The leak check of the Memory tab guides two round trips through the app, tracks 
 ## Requirements
 
 ### Requirement: Leak check contract
-The hook SHALL expose `startLeakCheck()`, `nextLeakCheck()`, `finishLeakCheck(gc)`, `cancelLeakCheck()` and `getLeakCheckStatus()`, returning `{ step }` or a `LeakReport` and `{ error }` instead of throwing. On Aurelia 1 `startLeakCheck` SHALL return `{ error: 'unsupported' }`.
+The hook SHALL expose `startLeakCheck()`, `nextLeakCheck()`, `finishLeakCheck(gc)`, `cancelLeakCheck()` and `getLeakCheckStatus()` on Aurelia 1 and Aurelia 2 pages, returning `{ step }` or a `LeakReport` and `{ error }` instead of throwing.
 
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** `startLeakCheck()` runs on a page with only an Aurelia 1 app
-- **THEN** it returns `{ error: 'unsupported' }`
+- **THEN** it returns `{ step: 'first-trip' }`
 
 ### Requirement: Weak tracking while armed
 While a check is armed the hook SHALL record each custom element `deactivate` and `dispose` with `WeakRef`s to the controller and its host, the name, the time and whether it was disposed, and SHALL keep no strong reference to either.
@@ -72,7 +72,7 @@ The panel SHALL word the reasons as `Still listening on <window|document> for "<
 
 #### Scenario: Aurelia 1 [unit]
 - **WHEN** the Memory tab renders for a shell reporting Aurelia 1
-- **THEN** there is no "Check for leaks" button
+- **THEN** the "Check for leaks" button is shown
 
 ### Requirement: Check guide words
 Step 1 SHALL read "Go to the page you want to start from, for example Home. Then press Start."; step 2 "Now open the view you want to check and come back to where you started. This first round trip fills Aurelia's caches, so it does not count. Press Next when you are back."; step 3 "Do the same round trip once more, then press Check."
@@ -119,3 +119,21 @@ Cancel, a finished check and the DevTools-closed message SHALL restore every lea
 #### Scenario: Cancel [unit]
 - **WHEN** the user presses Cancel at step 3
 - **THEN** `EventTarget.prototype.addEventListener` and `window.setInterval` are the originals and the counts table is shown again
+
+### Requirement: Aurelia 1 weak tracking
+While a check is armed on Aurelia 1 the hook SHALL record each custom element controller's `unbind` with `WeakRef`s to the controller and its host, the name and the time, SHALL keep no strong reference, and SHALL restore `Controller.prototype.unbind` when the check ends.
+
+#### Scenario: Leaky panel [unit]
+- **WHEN** an unbound v1 component with a window `resize` listener added in `attached` is still alive after garbage collection
+- **THEN** the report lists it with "Still listening on window for "resize" (added in attached())"
+
+#### Scenario: Leaky panel in DevTools [e2e]
+- **WHEN** the user runs the check on the v1 fixture with `?leak` and toggles the leaky panel off and on in steps 2 and 3
+- **THEN** the results list `leaky-panel ×1` with the `resize` listener and the `leaky:ping` subscription reasons
+
+### Requirement: Aurelia 1 kept for reuse
+On Aurelia 1 a removed component still in memory SHALL count as kept for reuse when its view is held by a bound `if`/`else` that caches its view or by the router's current view ports.
+
+#### Scenario: Cached if [unit]
+- **WHEN** a removed v1 component's view is the cached view of a bound `if`
+- **THEN** it is counted under "Kept for reuse by Aurelia" and not listed as a leak

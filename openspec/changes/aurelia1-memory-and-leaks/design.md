@@ -29,3 +29,10 @@ Unchanged from round 11 (step texts, results, reasons, "Kept for reuse by Aureli
 ## Risks
 
 v1 `If` caching and router view reuse differ by plugin version; a missed case shows a kept component as a leak, which the "No reason found" line and the user guide's v1 note cover. Fixture versions are pinned.
+
+## As built
+
+- D1: a view counts as a template view when it is a bound ViewSlot view without its own `controller` (routed and composed views have one and count as their component). A v1 record without a root controller still gives `null` rows.
+- D2: the check wraps all four `Controller.prototype` methods (`bind`, `attached`, `detached`, `unbind`) for the owner stack, not only `unbind`, because v1 calls the view model's hooks from them. Router hooks (`activate`) run before the controller exists and are not on the owner stack.
+- D3: the router case needs no own code. A component the router reuses (`no-change`, `invoke-lifecycle`) is never unbound, so it is never removed; the current view ports are reached by the live walk through `router-view`'s ViewSlot. Only a bound `if`/`else` holding its hidden `view` adds anything.
+- 4.2: the v1 Memory e2e uses Add User for "+1"; opening User 1 replaces `home-page` with `user-detail`, which is no change.

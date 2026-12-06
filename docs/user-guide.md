@@ -773,8 +773,7 @@ which then does nothing.
 ## Memory tab
 
 The Memory tab counts what the app keeps in memory, so you can see what
-grows while you use it. It sits after the Profiler (after the Timeline on
-Aurelia 1).
+grows while you use it. It sits after the Profiler.
 
 Press **Take snapshot**, use the app, then press **Take snapshot** again.
 Each snapshot adds a column (at most 10; the oldest goes first), and the
@@ -809,14 +808,14 @@ pages the tab says so under the table; use Chrome's **Memory** panel for heap
 size. The tab never shows `performance.memory`, which is rounded and updated
 too rarely to compare.
 
-On Aurelia 1 the tab counts DOM nodes, listeners and page memory; the
-component rows show `–` and the line "Component counts and the leak check
-need Aurelia 2." Below 480 px the table shows only the last two snapshots and
-Change.
+On Aurelia 1 the tab shows the same rows: it walks the bound controllers
+from the app root, and reads `aurelia-event-aggregator` and the
+`BindingSignaler` (counted as 0 until a `& signal` binding has created it).
+Below 480 px the table shows only the last two snapshots and Change.
 
 ### Check for leaks
 
-**Check for leaks** (Aurelia 2 only) finds components that the app removed
+**Check for leaks** (Aurelia 1 and 2) finds components that the app removed
 but that stay in memory. It replaces the table with three steps:
 
 1. Go to the page you want to start from, for example Home, and press
@@ -850,6 +849,12 @@ reuse by Aurelia** lists removed components that Aurelia still holds on
 purpose, such as cached `if` views; they are not leaks. Objects you logged to
 the Console or selected in Elements stay in memory until you clear the
 Console or select another element, so they can show up as leaks.
+
+On Aurelia 1 a component counts as removed once it is unbound, and reasons
+name the hooks `bind`, `attached`, `detached` and `unbind` ("added in
+bind()"). Kept for reuse are the components of a view that a bound `if` or
+`else` caches (`cache` on, the default). A listener or subscription added
+in a router hook such as `activate` gives no reason.
 
 Where the extension cannot collect garbage, step 3 asks you to press
 **Collect garbage** in Chrome's Memory panel first, and rows read "still in
@@ -1618,7 +1623,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Track updates | Not available: Settings has no Track updates row and the Components toolbar no Clear counts; Alt+U says "Track updates needs Aurelia 2". The inspector has no Updates section; property changes show in the Timeline. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
-| Memory | DOM nodes, listeners and page memory; the component rows show `–`. |
+| Memory | All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks. |
 | Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests. No Templates or Updates rows; activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |

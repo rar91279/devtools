@@ -55,7 +55,7 @@ The inspector has no Updates section; property changes show in the Timeline.
 |Not available: no activating badges and no *Still activating* button.
 
 |Memory
-|DOM nodes, listeners and page memory; the component rows show `–`.
+|All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks.
 
 |Profiler
 |Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests.

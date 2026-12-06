@@ -589,6 +589,7 @@ Left out of round 11 on 2026-12-06 (sources: `profiler-rethink.md` §7 and §9, 
 2. **Aurelia 1 requests** [rethink §7]. The round 11 request wrappers are framework-agnostic; they need v1 owners (item 1) to say who started a request, and `aurelia-fetch-client`'s `HttpClient.prototype.fetch`. M, after 1.
    Done 2026-12-06 with round 13 item 4 through the global `fetch`/XHR wrappers; `aurelia-fetch-client` capturing `fetch` early was not checked (the v1 fixture uses plain `fetch`).
 3. **Aurelia 1 component counts and leak check** [rethink §7]. Views, bindings and `EventAggregator` subscriptions from v1 controllers; `WeakRef` tracking on v1 `detached`/`unbind`. M-L.
+   Done 2026-12-06 as round 13 item 5 `aurelia1-memory-and-leaks`.
 4. **Request, hook and router-hook spans in the Performance track** [rethink §9]. Chrome's Performance panel gets the waterfall's types as extra tracks. M.
 5. **Export, import and compare profiles** [rethink §9, backlog 34 leftovers]. Save a `ProfileSnapshotV3` as JSON, load it, and show two activities side by side. M.
 6. **Fetch body time** [rethink §9]. Wrap `Response.prototype.json/text` while recording so a request row ends when the data was read, not when the headers arrived. S-M.
@@ -632,3 +633,4 @@ Left out of round 13 on 2026-12-06 (sources: round 12 QA report, the candidate l
 15. **Aurelia 1 click activities** [R13-4 left out]. On Aurelia 1 a click is not recorded as the activity's trigger ("click → increment()"): the v1 `Listener` binding is not wrapped, so such activities are named after their first span or "Activity". S.
 16. **Aurelia 1 startup in Reload and profile** [R13-4 left out]. The v1 controller is wrapped only on `aurelia-composed`, so the app's first activation is not in the profile. Needs a v1 first-controller trap in the hook (not the prehook). S-M.
 17. **Aurelia 1 router hooks before the controller** [R13-4 left out]. The first `canActivate`/`activate` of a routed view model runs before its controller exists, so the row has no component name and no Select in Components. Map view model to the coming controller via the router's `viewPortInstruction`. S.
+18. **Aurelia 1 leak reasons from router hooks** [R13-5 left out]. A listener or subscription a routed v1 view model adds in `activate` (or `canActivate`) gives no leak reason, because the owner stack follows the controller methods only. Reuse the profiler's `ensureViewModel` wrap to put router hooks on the stack. S.
