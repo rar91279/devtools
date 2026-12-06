@@ -101,7 +101,6 @@ A plain attribute value (`label="Main Counter"`) creates no binding, so it reads
 Subscribe sites, and the callback inside a `subscribeOnce`, are known only for subscriptions made after DevTools attached, which is after the app started; reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
 * Profiler waiting time runs from a hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
-Two profiles cannot be compared side by side yet.
 * The panel inspects one frame at a time.
 Of two iframes with the same URL, only the first can be inspected.
 `about:blank` and `srcdoc` iframes are not listed.

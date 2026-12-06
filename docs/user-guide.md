@@ -822,7 +822,27 @@ time and its details also show "Aurelia" time, its own time without
 them. Waiting time runs from the hook returning its promise to the promise
 settling, so other work the page did meanwhile counts as waiting. The
 Profiler does not record anything before you press Record or Reload and
-profile. Two profiles cannot be compared side by side yet.
+profile.
+
+**Compare two profiles.** With a profile shown, **Compare…** (after Load)
+opens a file saved with Save, with the same checks and messages as Load. The
+file is "Before" and the shown profile is "After". The tab then says
+"Comparing with <file name> (saved 2026-12-06 14:12 from
+http://localhost:4173/users/1)." with a **Close comparison** button, and the
+waterfall of the selected activity is replaced by a **Differences** table.
+**Compared with** picks the activity of the file to compare with: by default
+the first one with the same trigger text ("Navigation to /users/1"), else the
+one at the same position, else "No matching activity". The table has one row
+per component and step (a hook, a request, an activation) with the summed
+time on each side: **Component**, **Step**, **Before**, **After** and
+**Change**, largest change first. A step on one side only shows "–" on the
+other. Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster). After
+200 rows the table says "and 12 more". The last row, **Slow interactions**,
+shows how many slow interactions started inside each activity and the
+longest one. Selecting another activity compares it with its own match.
+Close comparison, Load, Record, Reload and profile and Clear end the
+comparison. Two runs of the same click differ by a few ms of noise, so look
+at the top rows first.
 
 **What is measured.** While recording, the Profiler times every custom
 element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`,
@@ -1786,7 +1806,7 @@ The Router tab also shows "Not supported in this version" for
   DevTools attached, which is after the app started; reload the page or use
   **Reload and record** in the Timeline.
 - Profiler waiting time runs from a hook returning its promise to the promise
-  settling, so other work the page did meanwhile counts as waiting. Two profiles cannot be compared side by side yet.
+  settling, so other work the page did meanwhile counts as waiting.
 
 - The panel inspects one frame at a time. Of two iframes with the same URL,
   only the first can be inspected. `about:blank` and `srcdoc` iframes are

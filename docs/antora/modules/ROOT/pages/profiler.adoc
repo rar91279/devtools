@@ -22,6 +22,7 @@ The panel then says "Saved <file name>".
 *Record* also closes it, and Load is disabled while recording.
 In a loaded profile *Select in Components*, *Open in Sources*, *Open in editor* and *Show in Timeline* are disabled ("Not available for a loaded profile"); *Copy URL* works.
 A wrong file keeps the shown profile and says "This file is not an Aurelia DevTools profile.", "This profile was saved by a newer version of the extension." or "This file is larger than 20 MB."
+* *Compare…* (shown with a profile) compares the shown profile with a saved one; see <<compare>>.
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) drops the shown profile.
 It is disabled while there is no profile and while recording.
 * *Waterfall* and *Ranked* appear in the toolbar once there is a profile.
@@ -99,6 +100,26 @@ Selecting one shows the details of its activation under the list.
 .Profiler in the dark theme
 image::profiler-dark.png[The same profile in the dark theme]
 
+[#compare]
+== Compare two profiles
+
+*Compare…* opens a file saved with Save, with the same checks and messages as Load.
+The file is "Before" and the shown profile is "After".
+The tab says "Comparing with <file name> (saved 2026-12-06 14:12 from http://localhost:4173/users/1)." with a *Close comparison* button, and a *Differences* table replaces the waterfall of the selected activity.
+
+image::profiler-compare.png[Profiler comparing Navigation to /users/1 with the same activity of a saved file: the Comparing with line, the Compared with select and the Differences table with Component, Step, Before, After and Change]
+
+* *Compared with* picks the activity of the file: by default the first one with the same trigger text, else the one at the same position, else "No matching activity".
+Selecting another activity compares it with its own match.
+* The table has one row per component and step (a hook, a request, an activation) with the summed time on each side, largest change first.
+A step on one side only shows "–" on the other.
+Changes read "+12.3 ms" (slower, in red) or "−4.0 ms" (faster); after 200 rows the table says "and 12 more".
+* The last row, *Slow interactions*, shows how many slow interactions started inside each activity and the longest one.
+* *Close comparison*, Load, Record, Reload and profile and Clear end the comparison.
+Nothing is sent to the page.
+
+Two runs of the same click differ by a few ms of noise, so look at the top rows first.
+
 == What is measured
 
 While recording, the Profiler times every custom element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`, `attaching`, `attached`, `detaching`, `unbinding`), its router hooks (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles, renders, navigations and binding updates.
@@ -143,5 +164,4 @@ An app that resolved its `HttpClient` during a recording keeps the wrapper, whic
 == Limits
 
 * Waiting time runs from the hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
-* Two profiles cannot be compared side by side yet.
 * Recording starts when you press Record, not at page load; use *Reload and profile* to record the app start.

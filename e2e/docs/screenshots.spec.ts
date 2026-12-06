@@ -129,6 +129,34 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler-interactions');
   });
 
+  extensionTest('profiler compare', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'profiler');
+    const profiler = tab(panel, 'profiler');
+    const record = profiler.locator('button.record-btn');
+    const recordUser1 = async () => {
+      await record.click();
+      await expect(record).toHaveAttribute('aria-pressed', 'true');
+      await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+      await expect(app.locator('p.user-name')).not.toBeEmpty();
+      await app.waitForTimeout(300);
+      await record.click();
+      await expect(profiler.getByRole('option', { name: /^Navigation to \/users\/1/ })).toBeVisible();
+    };
+    await recordUser1();
+    const [download] = await Promise.all([panel.waitForEvent('download'), profiler.getByRole('button', { name: 'Save' }).click()]);
+    const name = download.suggestedFilename();
+    const buffer = fs.readFileSync(await download.path());
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('about'));
+    await app.waitForTimeout(300);
+    await recordUser1();
+    await profiler.getByRole('option', { name: /^Navigation to \/users\/1/ }).click();
+    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), profiler.getByRole('button', { name: 'Compare…' }).click()]);
+    await chooser.setFiles({ name, mimeType: 'application/json', buffer });
+    await expect(profiler.getByRole('table', { name: 'Differences' })).toBeVisible();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'profiler-compare');
+  });
+
   extensionTest('memory, light and dark', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'memory');
     // The bridged panel has no Command Line API; a CDP evaluate with it gives the counts real DevTools shows
