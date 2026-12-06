@@ -1,6 +1,8 @@
 import { Container } from 'aurelia-dependency-injection';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { PLATFORM } from 'aurelia-pal';
+import * as LogManager from 'aurelia-logging';
+import { ConsoleAppender } from 'aurelia-logging-console';
 import { Store } from 'aurelia-store';
 import { AuthService } from './services';
 import { addTodo, toggleFilter } from './store';
@@ -75,6 +77,13 @@ export class App {
 
   toggleFilter() {
     void this.store.dispatch('toggleFilter');
+  }
+
+  warnTwice() {
+    const logger = LogManager.getLogger('fixture');
+    if (!LogManager.getAppenders().some((appender) => appender instanceof ConsoleAppender)) LogManager.addAppender(new ConsoleAppender());
+    logger.setLevel(LogManager.logLevel.warn);
+    for (let i = 0; i < 2; i++) logger.warn('Fixture warning');
   }
 
   throwError() {

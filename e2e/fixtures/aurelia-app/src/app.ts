@@ -74,6 +74,10 @@ export class App {
     this.loggedIn = auth.loggedIn;
   }
 
+  warnTwice() {
+    for (let i = 0; i < 2; i++) console.warn('[DEV:aurelia] Fixture warning: ' + 'check');
+  }
+
   throwError() {
     throw new Error('Fixture click failure');
   }

@@ -59,6 +59,7 @@
     <span class="login-state">${loggedIn ? 'Logged in' : 'Logged out'}</span>
     <label class="break-widget"><input type="checkbox" checked.bind="showBroken"> Break widget</label>
     <button class="throw-btn" click.trigger="throwError()">Throw</button>
+    <button class="warn-btn" click.trigger="warnTwice()">Warn twice</button>
     <broken-widget if.bind="showBroken"></broken-widget>
   </section>
 

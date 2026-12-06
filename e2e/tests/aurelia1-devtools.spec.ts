@@ -288,7 +288,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Timeline shows only the Messages, Navigation and Errors chips; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
+  test('Timeline shows only the Messages, Navigation, Errors and Warnings chips; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -296,7 +296,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Timeline');
     const chips = await panel.eval<string[]>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`);
-    expect(chips).toEqual(['Messages', 'Navigation', 'Errors']);
+    expect(chips).toEqual(['Messages', 'Navigation', 'Errors', 'Warnings']);
     const timelineText = await visiblePanelText(panel, 'panel-timeline');
     expect(timelineText).not.toContain('Aurelia 1:');
     expect(timelineText).toContain('Press Record, use the app, then press Stop. Messages, navigations and errors show up here.');
@@ -371,6 +371,18 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Track updates needs Aurelia 2');
     expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).not.toBe('true');
     expect(errors).toEqual([]);
+    panel.close();
+  });
+
+  test('Timeline lists the aurelia-logging warning of Warn twice as one row', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Timeline');
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+    await app.locator('button.warn-btn').click();
+    const warningTitles = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline .timeline-row.layer-warnings .timeline-title')].map((t) => t.textContent.trim())`);
+    await expect.poll(warningTitles).toEqual(['WARN [fixture] Fixture warning (2×)']);
     panel.close();
   });
 

@@ -4,7 +4,7 @@ import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils'
 
 // The flag-only cost of the patches when not recording (AC3) is a unit test: tests/hook-timeline.spec.ts, "flag-only cost".
 
-const ALL = ['events', 'event-bus', 'navigation', 'errors'];
+const ALL = ['events', 'event-bus', 'navigation', 'errors', 'warnings'];
 
 async function openApp(context: BrowserContext) {
   const app = await context.newPage();
@@ -67,15 +67,15 @@ const timelinePanel = (panel: Page) => panel.locator('#panel-timeline');
 const rows = (app: Page): Promise<any[]> => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows);
 
 test.describe('Timeline tab', () => {
-  test('AC1: record, clear, filter and the four layer toggles are reachable by role', async ({ context, extensionId }) => {
+  test('AC1: record, clear, filter and the five layer toggles are reachable by role', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
     await expect(tab.getByRole('button', { name: 'Start recording' })).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
     await expect(tab.getByRole('searchbox', { name: 'Filter events' })).toBeVisible();
     const layers = tab.getByRole('toolbar', { name: 'Layers' });
-    await expect(layers.getByRole('button')).toHaveText(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors']);
-    for (const name of ['Events', 'Messages', 'Navigation', 'Errors']) {
+    await expect(layers.getByRole('button')).toHaveText(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
+    for (const name of ['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']) {
       await expect(layers.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
     }
     await expect(tab.locator('.timeline-count')).toHaveCount(0);
@@ -86,6 +86,24 @@ test.describe('Timeline tab', () => {
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await record.click();
     await expect(record).toHaveText('Record');
+    await app.close();
+    await panel.close();
+  });
+
+  test('Warn twice gives one Warnings row ending in (2×), with its count, app frame and stack', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await expect(tab.locator('button.record-btn')).toHaveText('Stop');
+    await app.evaluate(() => (document.querySelector('button.warn-btn') as HTMLButtonElement).click());
+    const warnings = tab.locator('.timeline-row.layer-warnings');
+    await expect(warnings).toHaveCount(1);
+    await expect(warnings.locator('.timeline-title')).toHaveText('Fixture warning: check (2×)');
+    await expect(warnings.locator('.timeline-tag')).toHaveText('Warning');
+    await warnings.click();
+    await expect(tab.locator('.timeline-printed')).toHaveText('Printed 2 times');
+    await expect(tab.getByRole('button', { name: /^Open \S+:\d+ in Sources$/ })).toBeVisible();
+    await expect(tab.locator('ol.stack-trace')).toContainText('warnTwice');
     await app.close();
     await panel.close();
   });
