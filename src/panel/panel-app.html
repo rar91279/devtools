@@ -17,7 +17,8 @@
       <option repeat.for="frame of frames" model.bind="frame.url" disabled.bind="!frame.inspectable" title.bind="frame.title">${frame.label}</option>
     </select>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">
-      <button type="button"
+      <button if.bind="isDetected"
+              type="button"
               class="tool-btn ${isElementPickerActive ? 'active' : ''}"
               aria-label="Pick a component on the page"
               aria-keyshortcuts="Alt+P"

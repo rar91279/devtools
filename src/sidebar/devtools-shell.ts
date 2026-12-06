@@ -293,6 +293,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.cancelPicker();
       return;
     }
+    if (!this.isDetected) return;
     this.pickerError = null;
     this.isElementPickerActive = true;
     this.announcer.announce('Picker on. Click a component, Escape to cancel');

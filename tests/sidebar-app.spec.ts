@@ -531,6 +531,7 @@ describe('SidebarApp', () => {
 it('openPanel sends the selected instance id and keeps the link text when shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(true);      app.selectedElement = { ...ci('c', 'k'), instanceId: 'aui-7' };      const event = { preventDefault: mock() } as any;      await app.openPanel(event);      expect(event.preventDefault).toHaveBeenCalled();      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');      expect(app.openPanelLabel).toBe('Open in Aurelia panel');    });    it('openPanel falls back and announces when the panel was not shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(false);      const announce = spyOn(app.announcer, 'announce');      await app.openPanel();      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined);      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');      expect(announce).toHaveBeenCalledWith('Switch to the Aurelia tab to see the component');    });
 
     it('togglePicker starts and stops the page picker', async () => {
+      app.detectionState = 'detected';
       await app.togglePicker();
       expect(app.isElementPickerActive).toBe(true);
       expect(debugHost.startPicker).toHaveBeenCalled();

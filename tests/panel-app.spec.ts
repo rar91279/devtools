@@ -367,8 +367,18 @@ describe('PanelApp', () => {
 
     beforeEach(() => {
       app.attaching();
+      app.detectionState = 'detected';
       announce = mock();
       app.announcer.announce = announce;
+    });
+
+    it('Alt+P does nothing and announces nothing while no app is detected', async () => {
+      app.detectionState = 'not-found';
+      key('KeyP', { altKey: true });
+      await flushAsync();
+      expect(debugHost.startPicker).not.toHaveBeenCalled();
+      expect(app.isElementPickerActive).toBe(false);
+      expect(announce).not.toHaveBeenCalled();
     });
 
     it('[pick] toggles the picker and announces it', async () => {
@@ -1102,6 +1112,7 @@ describe('PanelApp Frame select (rendered)', () => {
     await startPromise;
     for (let i = 0; i < 4; i++) await Promise.resolve();
     await tasksSettled();
+    expect(appHost.querySelectorAll('button[aria-keyshortcuts="Alt+P"]')).toHaveLength(0);
     const select = appHost.querySelector<HTMLSelectElement>('.panel-bar select.frame-select')!;
     expect([select.getAttribute('aria-label'), select.title]).toEqual(['Frame', "Choose which frame's Aurelia app to inspect"]);
     expect([...select.options].map((option) => [option.textContent!.trim(), option.title, option.disabled])).toEqual([
