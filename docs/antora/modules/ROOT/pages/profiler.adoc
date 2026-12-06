@@ -68,6 +68,7 @@ image::profiler-narrow.png[Profiler at 360 px wide with the Activities list abov
 == Selected row
 
 *Selected row*, directly under the waterfall, shows the selected row's details and its actions, so they are visible without scrolling.
+Actions that stay in the Aurelia panel (Select in Components, Show in Timeline, Copy URL) come first; Open in Sources and Open in editor sit together at the right end.
 Without a selection it reads "Select a row to see its details."
 For example:
 

@@ -737,7 +737,8 @@ Updates rows, and an activity no navigation or activation started is named
   details and actions, for example `user-detail · loading()
   · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`. Hook and
   component rows have **Select in Components**, **Open in Sources** and
-  **Open in editor** (a hook row opens the hook function). A request row says
+  **Open in editor** (a hook row opens the hook function); the two Open
+  buttons sit together at the right end. A request row says
   who started it, shows the full URL with **Copy URL** and its connect,
   waiting-for-server and download times. For a component that is no longer
   on the page the buttons are disabled. Below 480 px its lines wrap instead

@@ -560,7 +560,7 @@ describe('profiler-tab detail', () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown();
     await click(row(f.appHost, 'loading()'));
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor', 'Show Navigation to /users/1 in Timeline']);
+    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show Navigation to /users/1 in Timeline', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in Sources"]')!.click();
     await settle();
     expect(f.host.openLifecycleHook).toHaveBeenCalledWith('aui-2', 'loading');

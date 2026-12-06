@@ -79,7 +79,7 @@ The "Row types" toolbar SHALL show a type only when the selected activity has at
 - **THEN** the axis shows the whole activity and the selected row is in view
 
 ### Requirement: Selected row details under the waterfall
-Directly under the waterfall a region "Selected row" SHALL show the selected row's detail lines and its actions in the order "Select in Components", "Open in Sources", "Open in editor", "Show in Timeline", "Copy URL" (each only where it applies). It SHALL stay visible without scrolling the tab, and without a selection read "Select a row to see its details."
+Directly under the waterfall a region "Selected row" SHALL show the selected row's detail lines and its actions in the order "Select in Components", "Show in Timeline", "Copy URL", then "Open in Sources" and "Open in editor" as a group at the right end (each only where it applies). It SHALL stay visible without scrolling the tab, and without a selection read "Select a row to see its details."
 
 #### Scenario: Visible at once [e2e]
 - **WHEN** the user records a click on `+`, stops, and the panel is 800 × 600 px

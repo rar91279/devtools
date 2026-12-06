@@ -125,22 +125,22 @@
                         aria-disabled="${liveDisabled}"
                         title.bind="showInComponentsTitle"
                         click.trigger="showInComponents()">Select in Components</button>
-                <button if.bind="detail.code && detail.componentId"
-                        type="button"
-                        class="text-btn"
-                        aria-label="Open ${codeTarget} in Sources"
-                        aria-disabled="${liveDisabled}"
-                        title.bind="openInSourcesTitle"
-                        click.trigger="openInSources()">Open in Sources</button>
-                <button if.bind="detail.code && detail.componentId"
-                        type="button"
-                        class="text-btn"
-                        aria-label="Open ${codeTarget} in editor"
-                        aria-disabled="${liveDisabled}"
-                        title.bind="openInEditorTitle"
-                        click.trigger="openInEditor()">Open in editor</button>
                 <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
+                <span if.bind="detail.code && detail.componentId" class="profiler-open-actions">
+                  <button type="button"
+                          class="text-btn"
+                          aria-label="Open ${codeTarget} in Sources"
+                          aria-disabled="${liveDisabled}"
+                          title.bind="openInSourcesTitle"
+                          click.trigger="openInSources()">Open in Sources</button>
+                  <button type="button"
+                          class="text-btn"
+                          aria-label="Open ${codeTarget} in editor"
+                          aria-disabled="${liveDisabled}"
+                          title.bind="openInEditorTitle"
+                          click.trigger="openInEditor()">Open in editor</button>
+                </span>
               </span>
             </template>
           </section>
