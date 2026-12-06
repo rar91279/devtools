@@ -150,6 +150,27 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
+  test('wraps the Selected row lines of a request at 360 px instead of cutting them', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+    await expect(app.locator('p.user-name')).not.toBeEmpty();
+    await app.waitForTimeout(200);
+    await record.click();
+    await waterfall(panel).getByRole('treeitem', { name: /^GET \/users\/1\.json, / }).click();
+    const region = tab.getByRole('region', { name: 'Selected row' });
+    await expect(region.locator('.profiler-detail-text').nth(1)).toHaveText('http://localhost:4173/users/1.json');
+    expect(await region.evaluate((el) => ({
+      cut: [el, ...el.querySelectorAll('*')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').length,
+      fits: el.scrollWidth <= el.clientWidth,
+    }))).toEqual({ cut: 0, fits: true });
+    await app.close();
+    await panel.close();
+  });
+
   test('shows the selected row at once under the waterfall and zooms with Ctrl+wheel at 800 × 600', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
     await panel.setViewportSize({ width: 800, height: 600 });
