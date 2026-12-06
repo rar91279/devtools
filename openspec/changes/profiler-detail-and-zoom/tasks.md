@@ -6,7 +6,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 - [x] 1.1 `profiler-waterfall` unit: legend toolbar and zoom group before the tree in DOM order; Ranked view has no bar.
 - [x] 1.2 `profiler-tab` unit: "Selected row" region after the waterfall with actions in order; empty text; status line has no detail text. The region also serves the Ranked view (the selected component's activation), under the list.
-- [x] 1.3 CSS: waterfall scroll area takes the remaining height; narrow layout wraps the bar.
+- [x] 1.3 CSS: waterfall scroll area takes the remaining height; narrow layout wraps the bar. Changed in use: the waterfall takes only the height of its rows (scrolling when taller), so with few rows the region sits right under the last row instead of at the bottom edge; it stays in view either way.
 
 ## 2. Wheel zoom
 
