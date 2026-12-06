@@ -30,6 +30,8 @@ const TIME_TRAVEL_OFF = 'Time travel is off: this store does not keep past state
 const ROW_HEIGHT = 20;
 const BRANCH_TEXT = 'Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path.';
 const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kept.';
+const TOO_LARGE = 'Too large to compare (over 1 MB).';
+const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
 export interface StoreShell {
@@ -103,6 +105,7 @@ export class StoreTab {
   selectedIndex = 0;
   stateProperties: Property[] = [];
   stateNotKept = false;
+  paused = false;
   payloadOpen = false;
   originOpen = true;
   changesOpen = true;
@@ -346,6 +349,10 @@ export class StoreTab {
     return !!this.selected && this.selectedIndex !== this.currentIndex;
   }
 
+  get stateNotKeptText(): string {
+    return this.selected?.stateDropped ? STATE_DROPPED : 'This store does not keep the state of past actions.';
+  }
+
   get jumpDisabled(): boolean {
     return this.busy || !this.timeTravel || this.stateNotKept;
   }
@@ -414,6 +421,7 @@ export class StoreTab {
     this.fetched.clear();
     this.error = null;
     this.commandError = null;
+    this.paused = false;
     this.retriesLeft = NAVIGATION_RETRIES;
     void this.refresh(false);
   }
@@ -473,6 +481,10 @@ export class StoreTab {
     this.changeRows = [];
     this.changesNote = '';
     if (record?.prev === undefined) return;
+    if (record.tooLarge) {
+      this.changesNote = TOO_LARGE;
+      return;
+    }
     const from = this.records.find((r) => r.index === record.prev);
     if (from && !hasState(from) && from.stateOmitted) {
       void this.fetchState(from);
@@ -493,6 +505,7 @@ export class StoreTab {
     if (!pending) {
       pending = this.debugHost.getStoreState(record.store, record.index).then((state: unknown) => {
         if (!isHookCallError(state)) record.state = state;
+        else if (state.error === 'not-kept') record.stateDropped = true;
         delete record.stateOmitted;
         if (this.selectedIndex === record.index || this.selected?.prev === record.index) this.select(this.selectedIndex);
       });
@@ -532,6 +545,20 @@ export class StoreTab {
 
   get dispatchLabel(): string {
     return this.isV1Store ? 'Arguments (JSON array)' : 'Action (JSON)';
+  }
+
+  togglePause(): void {
+    this.paused = !this.paused;
+    void this.debugHost.configureStoreLog({ recording: !this.paused });
+    this.announcer.announce(this.paused ? 'Action recording paused' : 'Action recording resumed');
+  }
+
+  get pauseText(): string {
+    return this.paused ? 'Resume' : 'Pause';
+  }
+
+  get pauseTitle(): string {
+    return this.paused ? 'Resume recording actions' : 'Pause recording actions';
   }
 
   openDispatch(): void {

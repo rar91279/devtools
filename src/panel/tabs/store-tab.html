@@ -25,6 +25,11 @@
                   title="Dispatch an action to the selected store"
                   click.trigger="openDispatch()">Dispatch…</button>
           <button type="button"
+                  class="text-btn store-pause"
+                  aria-pressed="${paused}"
+                  title.bind="pauseTitle"
+                  click.trigger="togglePause()">${pauseText}</button>
+          <button type="button"
                   class="text-btn"
                   aria-label="Clear action log"
                   aria-keyshortcuts="Control+L"
@@ -172,7 +177,7 @@
             <p if.bind="changesNote" class="empty small store-changes-note">${changesNote}</p>
           </div>
         </section>
-        <p if.bind="stateNotKept" class="empty small">This store does not keep the state of past actions.</p>
+        <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
         <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
           <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">

@@ -9,7 +9,7 @@ describe('round 10 state texts', () => {
     ['panel/tabs/store-tab.html', 'Loading store…', 'Loading store...'],
     ['panel/tabs/store-tab.html', 'Time travel is off: this store does not keep past states.', 'Time travel unavailable on this page'],
     ['panel/tabs/store-tab.ts', 'Time travel is off: this store does not keep past states.', 'Time travel unavailable on this page'],
-    ['panel/tabs/store-tab.html', 'This store does not keep the state of past actions.', 'State not kept'],
+    ['panel/tabs/store-tab.ts', 'This store does not keep the state of past actions.', "'State not kept'"],
     ['panel/tabs/store-tab.html', 'retry-label="the store"', 'retry-label="store"'],
     ['sidebar/components/inspector-view.html', 'This component has no bound or observed properties.', 'No reactive dependencies'],
     ['panel/tabs/profiler-tab.html', '>Waiting</span>', '>Awaited</span>'],

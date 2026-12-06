@@ -48,6 +48,7 @@ function makeHost() {
     storeReset: mock(async (_name: string): Promise<unknown> => ({ ok: true })),
     storeDispatch: mock(async (_name: string, _json: string, _action?: string): Promise<unknown> => ({ ok: true })),
     storeImport: mock(async (_name: string, _json: string): Promise<unknown> => ({ ok: true })),
+    configureStoreLog: mock(async (_config: { recording: boolean }): Promise<unknown> => ({ ok: true })),
   };
 }
 
@@ -317,6 +318,36 @@ describe('StoreTab view model', () => {
       expect(tab.changesNote).toBe('Changes unavailable: the previous state was not kept.');
     });
 
+    it('says a state dropped for the size budget was not kept and disables Jump', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { stateDropped: true, prev: 0 }), rec(2, 'x', {}, { prev: 1 })] }));
+      await start();
+      tab.select(1);
+      expect(tab.stateNotKept).toBe(true);
+      expect(tab.stateNotKeptText).toBe('State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.');
+      expect(tab.jumpDisabled).toBe(true);
+      expect(tab.jumpTitle).toBe('The state after this action was not kept');
+      expect(host.getStoreState).not.toHaveBeenCalled();
+    });
+
+    it('says an omitted state that the page dropped since was not kept for the budget', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { stateOmitted: true }), rec(2, 'x', {})] }));
+      host.getStoreState.mockResolvedValue({ error: 'not-kept' });
+      await start();
+      tab.select(1);
+      await flush();
+      expect(tab.stateNotKeptText).toBe('State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.');
+    });
+
+    it('says a state over 1 MB was too large to compare and shows no change count', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'big', { a: 2 }, { prev: 0, tooLarge: true })], currentIndex: 1 }));
+      await start();
+      tab.select(1);
+      expect(options().map((row) => row.changes)).toEqual(['', '']);
+      expect(tab.showChanges).toBe(true);
+      expect(tab.changeRows).toEqual([]);
+      expect(tab.changesNote).toBe('Too large to compare (over 1 MB).');
+    });
+
     it('titles the pane by the selected row', async () => {
       await start();
       expect(tab.paneTitle).toBe('Current state');
@@ -414,6 +445,31 @@ describe('StoreTab view model', () => {
       shell.hasPreHook = true;
       expect(tab.needsReload).toBe(false);
       expect(tab.showTimeTravelNote).toBe(true);
+    });
+  });
+
+  describe('pause', () => {
+    it('pauses and resumes recording in the page and announces it', async () => {
+      await start();
+      expect(tab.pauseText).toBe('Pause');
+      expect(tab.pauseTitle).toBe('Pause recording actions');
+      tab.togglePause();
+      expect(host.configureStoreLog.mock.calls).toEqual([[{ recording: false }]]);
+      expect(tab.paused).toBe(true);
+      expect(tab.pauseText).toBe('Resume');
+      expect(tab.pauseTitle).toBe('Resume recording actions');
+      expect(announcer.message).toBe('Action recording paused');
+      expect(options()).toHaveLength(3);
+      tab.togglePause();
+      expect(host.configureStoreLog.mock.calls.at(-1)).toEqual([{ recording: true }]);
+      expect(announcer.message).toBe('Action recording resumed');
+    });
+
+    it('shows Pause again after a page load', async () => {
+      await start();
+      tab.togglePause();
+      shell.navigate();
+      expect(tab.paused).toBe(false);
     });
   });
 
@@ -741,13 +797,29 @@ describe('StoreTab rendered', () => {
     const { root, stop } = await render(host);
     expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.store-pane > .toolbar-wrap')).toEqual([
-      'select', 'Dispatch an action', 'Clear action log', 'Filter actions', 'Use regular expression', 'Refresh store state',
+      'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Filter actions', 'Use regular expression', 'Refresh store state',
     ]);
     const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;
     expect(clear.querySelector('.btn-text')!.textContent).toBe('Clear');
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
     expect(clear.getAttribute('aria-keyshortcuts')).toBe('Control+L');
     expect(clear.disabled).toBe(false);
+    const pause = root.querySelector<HTMLButtonElement>('.store-pause')!;
+    expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Pause', 'Pause recording actions', 'false']);
+    pause.click();
+    await settle();
+    expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Resume', 'Resume recording actions', 'true']);
+    await stop(true);
+  });
+
+  it('shows the budget text for a dropped state and the too-large note', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true }), rec(2, 'big', { a: 2 }, { prev: 1, tooLarge: true })], currentIndex: 2 }));
+    const { root, stop } = await render(host);
+    expect(root.querySelector('.store-changes-note')!.textContent).toBe('Too large to compare (over 1 MB).');
+    root.querySelectorAll<HTMLElement>('[role="option"]')[1].click();
+    await settle();
+    expect(root.querySelector('.store-state-not-kept')!.textContent).toBe('State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.');
     await stop(true);
   });
 
