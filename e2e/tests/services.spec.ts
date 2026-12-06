@@ -144,7 +144,7 @@ test.describe('Services tab', () => {
     expect(tabs.slice(3, 6)).toEqual(['Router', 'Services', 'Store']);
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
     await expect(list(panel)).toHaveAttribute('aria-label', 'Registrations in Root container');
-    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, not instantiated`);
+    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, not created yet`);
     await expect(option(panel, names.ApiClient)).toHaveAttribute('aria-label', `${ariaName(names.ApiClient)}, transient, app`);
     await expect(option(panel, 'IAppConfig')).toHaveCount(1);
     await expect(option(panel, 'IGreeter')).toHaveAttribute('aria-label', 'IGreeter, array (2), app');
@@ -159,14 +159,14 @@ test.describe('Services tab', () => {
     await panel.close();
   });
 
-  test('a singleton flips to instantiated after first use and shows its state', async ({ context, extensionId }) => {
+  test('a singleton flips to created after first use and shows its state', async ({ context, extensionId }) => {
     const { app, panel, names } = await openServices(context, extensionId);
     await option(panel, names.AuthService).click();
-    await expect(servicesTab(panel)).toContainText('Not instantiated yet');
+    await expect(servicesTab(panel)).toContainText('Not created yet');
     expect(await servicesTab(panel).getByRole('button', { name: /instantiate|resolve/i }).count()).toBe(0);
 
     await clickInPage(app, '.login-btn');
-    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, instantiated`, { timeout: 3000 });
+    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, created`, { timeout: 3000 });
     const state = servicesTab(panel).getByRole('region', { name: 'State', exact: true });
     await expect(state.locator('property-list')).toBeVisible();
     await expect(state).toContainText('loggedIn');
@@ -196,7 +196,7 @@ test.describe('Services tab', () => {
   test('keyboard path from the chips to the state of a used service', async ({ context, extensionId }) => {
     const { app, panel, names } = await openServices(context, extensionId);
     await clickInPage(app, '.login-btn');
-    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', /, instantiated$/, { timeout: 3000 });
+    await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', /, created$/, { timeout: 3000 });
     await chips(panel).getByRole('button', { name: 'App' }).focus();
     await panel.keyboard.press('ArrowRight');
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toBeFocused();
@@ -306,7 +306,7 @@ test.describe('Services tab acceptance details', () => {
     const { app, panel, names } = await openServices(context, extensionId);
     await option(panel, names.AuthService).click();
     await clickInPage(app, '.login-btn');
-    await expect(liveRegion(panel)).toHaveText(`${names.AuthService} instantiated`, { timeout: 3000 });
+    await expect(liveRegion(panel)).toHaveText(`${names.AuthService} created`, { timeout: 3000 });
 
     const state = servicesTab(panel).getByRole('region', { name: 'State', exact: true });
     const loggedIn = state.locator('.property-row', { has: panel.locator('.property-name', { hasText: /^loggedIn$/ }) });

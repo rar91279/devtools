@@ -114,7 +114,7 @@
         </div>
 
         <div au-slot="end" class="router-detail">
-          <div class="pane-toolbar router-detail-toolbar">
+          <div class="pane-toolbar toolbar-wrap router-detail-toolbar">
             <span class="router-path">${selectedLabel}</span>
             <span if.bind="isStale" class="router-stale-note">Route is no longer active</span>
             <span class="router-spacer"></span>
@@ -132,14 +132,12 @@
             <button if.bind="selected" type="button" class="text-btn use-in-navigate" title="Put this route's path into Navigate to path" click.trigger="prefill()">Use in Navigate</button>
             <button if.bind="selected"
                     type="button"
-                    class="icon-btn open-source"
+                    class="text-btn open-source"
                     aria-label.bind="openSourceLabel"
                     aria-keyshortcuts="Alt+O"
                     aria-disabled.bind="openSourceDisabled"
                     title.bind="openSourceTitle"
-                    click.trigger="openSource()">
-              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-            </button>
+                    click.trigger="openSource()">Open in Sources</button>
             <button if.bind="selected"
                     type="button"
                     class="text-btn open-editor"
@@ -173,7 +171,7 @@
                   <span class="property-name">fallback</span>
                   <span class="property-colon">:</span>
                   <span class="property-value">${fallbackText}</span>
-                  <button type="button" class="row-action route-open" aria-label="Open fallback in Sources" title="Open the fallback function in Sources" click.trigger="openSource('fallback')"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                  <button type="button" class="text-btn route-open" aria-label="Open fallback in Sources" title="Open the fallback function in Sources" click.trigger="openSource('fallback')">Open in Sources</button>
                 </div>
               </div>
             </section>

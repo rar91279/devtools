@@ -913,6 +913,22 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
+  it('shows Open in Sources then Open in editor as text buttons, and a text button on a fallback function', async () => {
+    const snap = detailSnapshot();
+    snap.tree!.children[0].config = { ...DEFAULT_CONFIG, fallback: 'ƒ pickFallback()' };
+    const { host, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => snap) }));
+    item('users/:id').click();
+    await settle();
+    const toolbar = [...root.querySelectorAll('.router-detail-toolbar button.text-btn')].map((b) => b.textContent!.trim());
+    expect(toolbar.filter((t) => t.startsWith('Open in'))).toEqual(['Open in Sources', 'Open in editor']);
+    const fallback = root.querySelector('button[aria-label="Open fallback in Sources"]') as HTMLButtonElement;
+    expect([fallback.className, fallback.textContent!.trim()]).toEqual(['text-btn route-open', 'Open in Sources']);
+    fallback.click();
+    await settle();
+    expect(host.openRouteSource.mock.calls).toEqual([['//users/:id', 'fallback']]);
+    await stop(true);
+  });
+
   it('opens the route component and each hook in Sources by id and index', async () => {
     const { host, button, stop } = await renderDetail();
     const open = button('Open user-detail in Sources');

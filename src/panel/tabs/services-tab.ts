@@ -92,7 +92,7 @@ export function parseFilters(raw: string): ServiceFilters | undefined {
 const byGroupThenName = (a: ServiceRegistration, b: ServiceRegistration): number =>
   ORIGINS.indexOf(a.origin) - ORIGINS.indexOf(b.origin) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
-const stateWord = (r: ServiceRegistration): string | null => (r.lifetime === 'singleton' ? (r.instantiated ? 'instantiated' : 'not instantiated') : null);
+const stateWord = (r: ServiceRegistration): string | null => (r.lifetime === 'singleton' ? (r.instantiated ? 'created' : 'not created yet') : null);
 
 export function lifetimeLabel(r: ServiceRegistration): string {
   if (r.lifetime === 'alias' && r.aliasOf) return `alias → ${r.aliasOf}`;
@@ -275,7 +275,7 @@ export class ServicesTab {
           lifetime,
           ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state].filter(Boolean).join(', '),
           marker: state && registration.instantiated ? 'yes' : '',
-          markerTitle: state ?? '',
+          markerTitle: state ? state[0].toUpperCase() + state.slice(1) : '',
           originBadge: ORIGIN_WORDS[registration.origin].badge,
           originTitle: ORIGIN_WORDS[registration.origin].title,
           matchBefore: hit ? name.slice(0, hit.at) : name,
@@ -376,7 +376,7 @@ export class ServicesTab {
   get stateNote(): string | null {
     const r = this.selected;
     if (!r || this.showStateSection) return null;
-    if (r.lifetime === 'singleton') return 'Not instantiated yet. It is created the first time something resolves it.';
+    if (r.lifetime === 'singleton') return 'Not created yet. It is created the first time something resolves it.';
     return STATE_NOTES[r.lifetime] ?? null;
   }
 
@@ -444,7 +444,7 @@ export class ServicesTab {
     const before = new Map(this.registrations.map((r) => [r.name, r]));
     this.registrations = result;
     const flipped = result.filter((r) => r.lifetime === 'singleton' && r.instantiated && before.get(r.name)?.instantiated === false);
-    for (const r of flipped) this.announcer.announce(`${r.name} instantiated`);
+    for (const r of flipped) this.announcer.announce(`${r.name} created`);
     if (this.selectedName && !this.selected) this.selectedName = null;
     if (this.showStateSection) await this.loadState();
     else this.stateProperties = null;

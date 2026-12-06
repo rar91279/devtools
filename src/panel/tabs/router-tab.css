@@ -222,8 +222,7 @@ router-tab {
   color: var(--text-muted);
 }
 
-.route-hook .row-action:focus-visible,
-.router-detail .property-row:hover .route-open {
+.route-hook .row-action:focus-visible {
   opacity: 1;
 }
 

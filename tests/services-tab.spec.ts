@@ -145,9 +145,10 @@ describe('ServicesTab view model', () => {
     tab.toggleFilter('resource');
     expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig', 'IContainer', 'IEventAggregator', 'au:resource:custom-element:counter']);
     const label = (name: string) => tab.visibleRegistrations.find((r) => r.name === name)!;
-    expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not instantiated', marker: '' });
+    expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not created yet', marker: '', markerTitle: 'Not created yet' });
     expect(label('ApiClient')).toMatchObject({ ariaLabel: 'ApiClient, transient, app', marker: '' });
-    expect(label('IEventAggregator')).toMatchObject({ marker: 'yes', originBadge: 'fw' });
+    expect(label('IEventAggregator')).toMatchObject({ ariaLabel: 'IEventAggregator, singleton, framework, created', marker: 'yes', markerTitle: 'Created', originBadge: 'fw' });
+    expect(label('ApiClient').markerTitle).toBe('');
   });
 
   it('shows the Origin column only while two or more categories are on, and no hidden count without hidden rows', async () => {
@@ -221,7 +222,7 @@ describe('ServicesTab view model', () => {
     await start();
     tab.selectService('AuthService');
     expect(tab.showStateSection).toBe(false);
-    expect(tab.stateNote).toBe('Not instantiated yet. It is created the first time something resolves it.');
+    expect(tab.stateNote).toBe('Not created yet. It is created the first time something resolves it.');
     expect(host.getServiceState).not.toHaveBeenCalled();
     tab.selectService('ApiClient');
     expect(tab.stateNote).toBe('A new instance is created on every resolve.');
@@ -256,7 +257,7 @@ describe('ServicesTab view model', () => {
     jest.advanceTimersByTime(POLL_MS);
     await flush();
     expect(tab.selected?.instantiated).toBe(true);
-    expect(announcer.message).toBe('AuthService instantiated');
+    expect(announcer.message).toBe('AuthService created');
     expect(tab.showStateSection).toBe(true);
     expect(host.getServiceState).toHaveBeenCalled();
   });
@@ -454,7 +455,7 @@ describe('ServicesTab rendering', () => {
     expect(root.querySelector('[role="treeitem"][aria-label="service-scope, 1 service"]')).not.toBeNull();
     expect(root.querySelector('[role="listbox"]')!.getAttribute('aria-label')).toBe('Registrations in Root container');
     const options = [...root.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('aria-label'));
-    expect(options).toEqual(['ApiClient, transient, app', 'AuthService, singleton, app, not instantiated', 'IAppConfig, instance, app']);
+    expect(options).toEqual(['ApiClient, transient, app', 'AuthService, singleton, app, not created yet', 'IAppConfig, instance, app']);
     expect([...root.querySelectorAll('.services-columns > span')].map((s) => s.textContent!.trim())).toEqual(['Service', 'Lifetime', 'Created']);
     expect(root.querySelector('.services-row .services-origin')).toBeNull();
     const toolbar = root.querySelector('[role="toolbar"]')!;
@@ -522,7 +523,7 @@ describe('ServicesTab rendering', () => {
     const { root, tearDown } = await render(host);
     const option = (name: string) => root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name}"]`)!;
     expect(option('aa').querySelector('.services-name')!.textContent).toBe('aa (minified)');
-    expect(option('aa').getAttribute('aria-label')).toBe('aa, minified, singleton, app, not instantiated');
+    expect(option('aa').getAttribute('aria-label')).toBe('aa, minified, singleton, app, not created yet');
     expect(option('aa').title).toBe('aa (minified: the bundler shortened this class name)');
     const lifetime = option('ISettings').querySelector<HTMLElement>('.services-lifetime')!;
     expect([lifetime.textContent, lifetime.title]).toEqual(['alias → IAppConfig', 'alias → IAppConfig']);
@@ -591,11 +592,11 @@ describe('ServicesTab rendering', () => {
     await tearDown();
   });
 
-  it('shows "Not instantiated yet" without any instantiate or resolve button', async () => {
+  it('shows "Not created yet" without any instantiate or resolve button', async () => {
     const { root, tearDown } = await render();
     (root.querySelector('[role="option"][aria-label^="AuthService"]') as HTMLElement).click();
     await settle();
-    expect(root.textContent).toContain('Not instantiated yet');
+    expect(root.textContent).toContain('Not created yet');
     expect(root.querySelector('[role="region"][aria-label="State"]')).toBeNull();
     expect([...root.querySelectorAll('button')].some((b) => /instantiate|resolve/i.test(b.textContent ?? '') || /instantiate|resolve/i.test(b.getAttribute('aria-label') ?? ''))).toBe(false);
     await tearDown();
@@ -651,6 +652,9 @@ describe('ServicesTab class source', () => {
     const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in Sources"]')!;
     const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
     expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources', 'Open the AuthService class in your editor']);
+    const textButtons = [...root.querySelectorAll('.services-detail button.text-btn')].map((b) => b.textContent!.trim());
+    expect(textButtons.filter((t) => t.startsWith('Open in'))).toEqual(['Open in Sources', 'Open in editor']);
+    expect([sources.className, editor.className]).toEqual(['text-btn', 'text-btn']);
     sources.click();
     await settle();
     expect(host.openServiceSource.mock.calls).toEqual([['root:0', 'AuthService']]);

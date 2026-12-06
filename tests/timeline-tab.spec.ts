@@ -760,6 +760,9 @@ describe('timeline-tab errors layer', () => {
     await settle();
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('BrokenWidget.binding');
     expect(q(appHost, 'a.timeline-docs')).toBeNull();
+    const sourceButtons = [byLabel(appHost, 'Open broken-widget.ts:5 in Sources'), byLabel(appHost, 'Open broken-widget.ts:5 in editor')];
+    expect(sourceButtons.map((b) => [b.className, b.textContent!.trim()])).toEqual([['text-btn', 'Open in Sources'], ['text-btn', 'Open in editor']]);
+    expect(sourceButtons[0].compareDocumentPosition(sourceButtons[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     byLabel(appHost, 'Open broken-widget.ts:5 in Sources').click();
     expect(host.openSourceSite).toHaveBeenCalledWith({ url: 'http://localhost/src/broken-widget.ts', line: 5, column: 11 });
     await settle();

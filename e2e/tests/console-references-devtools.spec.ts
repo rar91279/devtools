@@ -233,7 +233,7 @@ test.describe('Console references in real DevTools', () => {
     const auth = await app.evaluate(() => (window as any).__fixtureServiceNames.AuthService as string);
     await showTab('Services');
     const option = `document.querySelector(${js(`#panel-services [role=option][aria-label^="${auth},"]`)})`;
-    await expect.poll(() => panel.eval<string>(`${option}?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/, instantiated$/);
+    await expect.poll(() => panel.eval<string>(`${option}?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/, created$/);
     await panel.eval(`(${option}.click(), true)`);
     await waitRow('#panel-services', 'user');
     await logRow('#panel-services', 'user');
