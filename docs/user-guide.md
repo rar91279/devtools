@@ -720,7 +720,8 @@ tab; its Timeline shows navigations, messages and errors.
   **Open in editor** (a hook row opens the hook function). A request row says
   who started it, shows the full URL with **Copy URL** and its connect,
   waiting-for-server and download times. For a component that is no longer
-  on the page the buttons are disabled.
+  on the page the buttons are disabled. Below 480 px its lines wrap instead
+  of being cut.
 - **Show in Timeline** in the detail opens the Timeline at the row nearest to
   the selected navigation row, or else to the start of the selected
   activity. The Timeline must have been recording at that time.
