@@ -548,10 +548,22 @@ describe('timeline recorder: Aurelia 1 navigation rows', () => {
     expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /users/1']);
   });
 
+  it('records no popstate row when the router handled Back before the hook saw the popstate', async () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    s.navigate('about');
+    s.win.location.href = 'http://x/about';
+    const onPopstate = s.win.addEventListener.mock.calls.find(([type]: [string]) => type === 'popstate')[1];
+    onPopstate();
+    await macrotask();
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /about', 'Navigated to /about']);
+  });
+
   it('still records a pushState made outside a router navigation', async () => {
     const s = setupV1Router();
     s.record(['navigation']);
     s.navigate('users/1');
+    await macrotask();
     s.win.history.pushState({}, '', '/next');
     await macrotask();
     expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /users/1', 'Navigated to /users/1', 'pushState']);

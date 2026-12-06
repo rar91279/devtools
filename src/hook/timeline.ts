@@ -136,6 +136,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let pageLoadPushed = false;
   let publishTap: PublishTap | null = null;
   let v1Navigating = false;
+  let v1Navigation = 0;
   let historyRows: Array<Omit<TimelineRow, 'id' | 'seq'>> = [];
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
@@ -278,8 +279,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   function recordV1Navigation(v1Kind: string, args: any): void {
     if (v1Kind === 'processing') {
       v1Navigating = true;
+      v1Navigation++;
       historyRows = [];
-    } else if (v1Kind === 'complete') v1Navigating = false;
+    } else if (v1Kind === 'complete') {
+      // Until the next task: Back's popstate can reach the hook after the router finished handling it
+      const navigation = v1Navigation;
+      setTimeout(() => {
+        if (navigation === v1Navigation) v1Navigating = false;
+      }, 0);
+    }
     const event = v1NavigationEvent(v1Kind, args);
     if (!event) return;
     const kind = event.channel.slice(ROUTER_PREFIX.length);
