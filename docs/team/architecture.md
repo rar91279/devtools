@@ -272,6 +272,7 @@ Page-bound direction (DevTools lifetime): `devtools.ts` holds `chrome.runtime.co
 | Live property update latency | ≤ 500 ms (roadmap) | e2e |
 | Push batches | ≤ 10 msgs/s, ≤ 50 events each, ≤ 256 KB each; ring buffer 500 (setting) in hook, 200 in pre-hook | Unit test on `stream.ts` |
 | UI | Above 300 visible rows `<tree-view>` renders a window (viewport + 40 rows, ≤ 120 at 1080p); snapshot-to-paint ≤ 100 ms for 1,000 components (CI bound 300 ms) | Unit (`tests/tree-view.spec.ts`) and e2e `tree-virtualisation-devtools.spec.ts` on `?many=1000` |
+| Store states | ≤ 8 MiB of kept state JSON per store (oldest after row 0 dropped); no diff when a state's JSON is over 1 MiB; nothing copied while paused | Unit (`tests/hook-store.spec.ts`) |
 | Hidden UI | No timers running while the panel/pane is hidden | Unit test on panel-app with a fake host |
 
 ## 7. Aurelia v1 compatibility

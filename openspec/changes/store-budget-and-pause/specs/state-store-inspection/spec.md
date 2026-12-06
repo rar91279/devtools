@@ -18,7 +18,7 @@ Each store's log SHALL keep at most the Timeline buffer size (the `configureTime
 ## ADDED Requirements
 
 ### Requirement: State size budget
-Each store SHALL keep at most 8 MiB of state JSON (sum of the JSON string lengths). Past it, the oldest records after row 0 SHALL lose their state and get `stateDropped: true`, keeping their action and index; row 0 and the newest record SHALL keep their state. When the new or the previous state JSON is longer than 1 MiB, the record SHALL get `tooLarge: true` and no `changes`, and no diff SHALL be computed.
+Each store SHALL keep at most 8 MiB of state JSON (sum of the JSON string lengths). Past it, the oldest records after row 0 SHALL lose their state and get `stateDropped: true`, keeping their action and index; row 0, the newest record and the current record (after a jump) SHALL keep their state. When the new or the previous state JSON is longer than 1 MiB, the record SHALL get `tooLarge: true` and no `changes`, and no diff SHALL be computed.
 
 #### Scenario: Budget [unit]
 - **WHEN** 20 actions are dispatched on a store whose state JSON is 1 MiB + 1 character long

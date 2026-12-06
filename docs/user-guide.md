@@ -1084,6 +1084,9 @@ store (Aurelia 1).
   as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action
   and its arguments as a JSON array (`["Buy milk"]`). Ctrl/Cmd+Enter
   dispatches, Escape cancels. The action appears in the log like any other.
+- **Pause** (after Dispatch…) stops recording actions in the page: while
+  paused the page copies and compares nothing, and no rows appear. The button
+  then reads **Resume**. A page load records again.
 - **Export** downloads the shown state as `<store>-state.json`. **Import…**
   opens the shown state as JSON; edit it and **Apply** (Ctrl/Cmd+Enter) to set
   it as the page's state. The log gets an `@import` row.
@@ -1101,6 +1104,12 @@ Notes:
   log still works but Jump to state is disabled and the tab says "Time travel
   unavailable on this page". Reload the page to enable it.
 - The log keeps as many actions as the Timeline buffer size.
+- Each store keeps at most 8 MB of states. Past that, the oldest states (never
+  the initial one) are dropped; their rows stay, the state pane says "State not
+  kept: the Store tab keeps at most 8 MB of states and drops the oldest first."
+  and Jump to state is disabled.
+- States over 1 MB are not compared: the row shows no change count and Changes
+  says "Too large to compare (over 1 MB)."
 - A Redux DevTools extension on the same page keeps working.
 - An app without `@aurelia/state` (or `aurelia-store` on Aurelia 1) shows "No
   store found".

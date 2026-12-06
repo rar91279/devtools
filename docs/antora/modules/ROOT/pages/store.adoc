@@ -34,6 +34,9 @@ The picker, the actions, the filter and Refresh share one toolbar row; below 480
 The filter changes what is shown, not what is recorded; the first row always stays.
 * *Dispatch…* opens an editor for an action: on `@aurelia/state` the action as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action and its arguments as a JSON array (`["Buy milk"]`).
 kbd:[Ctrl+Enter] or kbd:[Cmd+Enter] dispatches, kbd:[Esc] cancels.
+* *Pause* (after Dispatch…) stops recording actions in the page: while paused the page copies and compares nothing, and no rows appear.
+The button then reads *Resume*.
+A page load records again.
 The action appears in the log like any other.
 * *Export* downloads the shown state as `<store>-state.json`.
 * *Import…* opens the shown state as JSON; edit it and *Apply* (kbd:[Ctrl+Enter] or kbd:[Cmd+Enter]) to set it as the page's state.
@@ -50,6 +53,9 @@ To record them, reload the page or use *Reload and record* in the xref:timeline.
 On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump to state is disabled and the tab says "Time travel is off: this store does not keep past states."
 Reload the page to enable it.
 * The log keeps as many actions as the Timeline buffer size.
+* Each store keeps at most 8 MB of states.
+Past that, the oldest states (never the initial one) are dropped; their rows stay, the state pane says "State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first." and Jump to state is disabled.
+* States over 1 MB are not compared: the row shows no change count and Changes says "Too large to compare (over 1 MB)."
 * A Redux DevTools extension on the same page keeps working.
 * An app without `@aurelia/state` (or `aurelia-store` on Aurelia 1) shows "No store found".
 
