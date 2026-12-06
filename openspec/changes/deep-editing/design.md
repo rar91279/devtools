@@ -27,3 +27,10 @@ All return `{ ok: true }` or `{ error }`, never throw. The dotted path is the Lo
 ## Risks
 
 `delete` on an object key that Aurelia 2 observes leaves the observer in place; bindings to that key show `undefined` only after their next read. Documented in the user guide.
+
+## Implementation notes
+
+- The Custom attributes list is not editable today, so nested editing covers Bindables and Properties; Custom attributes stay read-only.
+- A list that writes through `setValue` (Services State) keeps nested rows read-only and offers no Add or Delete, because `setServiceProperty` has no path.
+- After Add or Delete the parent row's expanded value is read again (`getExpandedValue`), so the new or removed row shows once the page confirms.
+- Enter in a nested editor used to commit as a top-level name; it now commits with the row path.

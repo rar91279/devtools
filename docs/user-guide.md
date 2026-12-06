@@ -395,6 +395,23 @@ dimmed. If the write fails, the old value comes back with "Couldn't set value:
 &lt;message&gt;". Updates from the page do not overwrite the text while you
 edit.
 
+Values inside objects and arrays can be edited the same way, for example
+`users` > `0` > `name`. The inspector writes along the row's path from the
+component, so the page sees the change: an array item is replaced with
+`splice`, which Aurelia's array observers notice. In **More actions**, an
+array row has **Add item**, an object row has **Add property**, and every
+nested row has **Delete**. Add item opens a field "New item value" under the
+last entry; Add property opens "New property name" and "New property value".
+The value is read as a number, `true`, `false`, `null` or JSON (an object,
+an array or a quoted string), anything else as text. Enter adds, Escape
+cancels. Delete removes an array item with `splice` or deletes the key, with
+no confirmation, like Chrome's own editors. Maps, Sets, getters, frozen
+objects and Store state stay read-only ("This value cannot be changed here").
+If the value has gone in the meantime, the row says "Couldn't set value: The
+value at users[5].name is no longer there". On Aurelia 2, a binding to a
+deleted key shows `undefined` only when it is read again. Nested values in
+the Services tab's State stay read-only; its top-level values can be edited.
+
 Rows with nested values have a disclosure arrow. A collapsed object or array
 shows a one-line preview of its first entries, like the Console does, for
 example `Array(3) [{…}, {…}, {…}]` or `User {name: "User 6", role: "user"}`.
@@ -404,7 +421,7 @@ expanded array, Map or Set use the same preview, for example
 The preview never runs getters and is cut off with `…` after about 80
 characters. On hover, and always on the focused row, each row shows two
 buttons: **Copy** and **More actions** (⋯). The menu holds **Edit value**,
-**Log to console**, **Log changes to console** and **Pause when it changes**,
+**Add item**, **Add property**, **Delete**, **Log to console**, **Log changes to console** and **Pause when it changes**,
 each only where it applies. Copy copies the value. On objects, arrays, Maps and Sets it copies the value as
 formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
 If the value cannot be turned into JSON, the preview text is copied instead

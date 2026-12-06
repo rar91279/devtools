@@ -18,6 +18,7 @@ On Aurelia 2 it searches the same tree as the panel, so containerless components
 While *Follow Elements selection* is off in Settings, a line under the toolbar says "Not following the Elements selection." with *Follow again*, which turns it back on.
 
 Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show in Services and Show in Router.
+Values, including values inside objects and arrays, are edited, added and deleted as described in xref:components.adoc#_live_values_and_editing[Live values and editing].
 A container owner link in its Dependency injection section opens the Aurelia panel with that component selected.
 When the selected element is inside an iframe, the pane inspects the app of that iframe, same-origin or cross-origin.
 

@@ -8,7 +8,7 @@ Dependencies: none.
 ## What Changes
 
 - New hook calls `setPropertyPath`, `addPropertyEntry`, `deletePropertyEntry` that walk from the component's view-model along a path. Array items change through `splice`/`push`, so Aurelia's array observers fire; object keys by assignment.
-- Nested rows in Bindables, Properties and Custom attributes are edited through `setPropertyPath`, with the same pending and error behaviour as top-level rows.
+- Nested rows in Bindables and Properties are edited through `setPropertyPath`, with the same pending and error behaviour as top-level rows.
 - More actions gets "Add item" (arrays), "Add property" (objects) and "Delete" (nested rows).
 - The legacy `updateValues` path is removed.
 - Maps, Sets, getters and Store state stay read-only (Store leaves: round 15).
