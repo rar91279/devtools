@@ -68,7 +68,7 @@ The label SHALL sit above the box, left-aligned, move inside the box when there 
 - **THEN** no box is drawn, the label is pinned to the bottom edge with a down arrow, and the page does not scroll
 
 ### Requirement: Fixed overlay palette
-The overlay SHALL use a fixed palette independent of the page theme: box `1px solid #b6307f` with fill `rgba(182, 48, 127, 0.15)`, label name `#f09ac9` and size `#e8eaed` on `#202124`. Under `forced-colors: active` the border SHALL use `Highlight` and the label `Canvas` / `CanvasText`.
+The overlay SHALL use a fixed palette independent of the page theme: box `1px solid #b6307f`, drawn 4 px outside the component so the outline does not cover its edge, with fill `rgba(182, 48, 127, 0.15)`, label name `#f09ac9` and size `#e8eaed` on `#202124`. Under `forced-colors: active` the border SHALL use `Highlight` and the label `Canvas` / `CanvasText`.
 
 #### Scenario: Forced colors
 - **WHEN** a unit test reads the overlay's shadow CSS

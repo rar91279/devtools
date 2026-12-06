@@ -181,8 +181,8 @@ describe('hook overlay', () => {
       (p as any).scrollIntoView = firstScroll;
       expect(overlay.scrollIntoView(getInstanceId(c))).toBe(true);
       expect(overlay.scrollIntoView(getInstanceId(plain))).toBe(true);
-      expect(hostScroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
-      expect(firstScroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+      expect(hostScroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      expect(firstScroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     });
 
     it('cannot scroll to a component with no rendered element or an unknown id', () => {

@@ -25,6 +25,7 @@ interface Target {
 }
 
 const LABEL_HEIGHT = 20;
+const BOX_PADDING = 4;
 const ARROWS = { top: '↑', bottom: '↓', left: '←', right: '→' } as const;
 
 // Fixed palette: the page cannot read extension tokens (tokens.css --accent is the same magenta)
@@ -34,7 +35,7 @@ export const LABEL_TEXT = '#e8eaed';
 export const LABEL_NAME = '#f09ac9';
 
 const CSS = `
-.box { position: absolute; inset: 0; box-sizing: border-box; border: 1px solid ${ACCENT}; background: rgba(182, 48, 127, 0.15); }
+.box { position: absolute; inset: -${BOX_PADDING}px; box-sizing: border-box; border: 1px solid ${ACCENT}; background: rgba(182, 48, 127, 0.15); }
 .box[hidden], .label[hidden] { display: none; }
 .label { position: fixed; box-sizing: border-box; max-width: 100vw; padding: 2px 6px; border-radius: 2px; background: ${LABEL_BG}; color: ${LABEL_TEXT};
   font: 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -195,8 +196,9 @@ export function createOverlay({ getController, getStoredController = getControll
     const width = label.getBoundingClientRect().width;
     const clampX = (x: number) => Math.max(0, Math.min(x, vw - width));
     const clampY = (y: number) => Math.max(0, Math.min(y, vh - LABEL_HEIGHT));
-    let left = clampX(rect.left);
-    let top = rect.top - LABEL_HEIGHT >= 0 ? rect.top - LABEL_HEIGHT : rect.top;
+    let left = clampX(rect.left - BOX_PADDING);
+    const above = rect.top - BOX_PADDING - LABEL_HEIGHT;
+    let top = above >= 0 ? above : rect.top;
     if (zero) left = top = 0;
     else if (pin === 'top') top = 0;
     else if (pin === 'bottom') top = vh - LABEL_HEIGHT;
@@ -361,7 +363,8 @@ export function createOverlay({ getController, getStoredController = getControll
       if (!c) return { error: 'gone' };
       const node = hostOf(c);
       if (!isElement(node)) return false;
-      node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const instant = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      node.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
       return true;
     },
     /** v1 controllers have no parent, so they never find one */
