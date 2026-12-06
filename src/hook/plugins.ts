@@ -1,3 +1,4 @@
+import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
 
 export const MAX_SECTIONS = 20;
@@ -123,7 +124,7 @@ export function createPlugins(deps: PluginDeps) {
   }
 
   const on = (name: string, handler: (detail: any) => void) =>
-    deps.target.addEventListener(name, (event) => handler((event as CustomEvent).detail), true);
+    listen(deps.target, name, (event) => handler((event as CustomEvent).detail), true);
 
   on('aurelia-devtools-plugin-register', (detail) => {
     if (!isObject(detail) || detail.api !== 2 || !text(detail.id) || !text(detail.label)) return;

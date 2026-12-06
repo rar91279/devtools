@@ -63,6 +63,7 @@ import {
   FrameSelectMessage,
   FrameSurface,
   InspectedFrame,
+  MemoryCounts,
 } from '../shared/types';
 import { editorName, editorTemplate, editorUrl, fetchText, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
@@ -176,6 +177,12 @@ const inspectSource = (lookup: 'getConnectedAncestor' | 'getRouteSource' | 'getM
 const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
+
+// getEventListeners and queryObjects are Command Line API functions, available to inspectedWindow.eval only
+const MEMORY_COUNTS = (measure: boolean) =>
+  `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.getMemoryCounts !== 'function') return null; if (${measure} && typeof h.measurePageMemory === 'function') h.measurePageMemory(); const l = typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined; return h.getMemoryCounts(l); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+
+export const COLLECT_GARBAGE = "typeof queryObjects === 'function' ? (queryObjects(function AureliaDevtoolsGc() {}), true) : false";
 
 // The runtime Resource carries `type`; @types/chrome leaves it out
 type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
@@ -1470,6 +1477,20 @@ export class SidebarDebugHost {
     return this.evalHook<ProfilingStatus>('getProfilingStatus').then(orUnavailable);
   }
 
+  /** Exact counts; the eval passes getEventListeners() results when DevTools has the Command Line API, and with measure starts a page memory measurement */
+  getMemoryCounts(measure: boolean): Promise<MemoryCounts | HookCallError> {
+    return this.evalCode<MemoryCounts>(MEMORY_COUNTS(measure)).then(orUnavailable);
+  }
+
+  /** queryObjects() forces a full garbage collection; false where the Command Line API is missing */
+  collectGarbage(): Promise<boolean> {
+    return this.evalCode<boolean>(COLLECT_GARBAGE).then((result) => result === true);
+  }
+
+  hasCommandLineApi(): Promise<boolean> {
+    return this.evalCode<boolean>("typeof queryObjects === 'function' && typeof getEventListeners === 'function'").then((result) => result === true);
+  }
+
   getPlugins(): Promise<PluginInfo[] | HookCallError> {
     return this.evalHook<PluginInfo[]>('getPlugins').then(orUnavailable);
   }
@@ -1625,13 +1646,7 @@ export class SidebarDebugHost {
   }
 
   private evalHook<T>(method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
-    return new Promise(resolve => {
-      if (!chrome?.devtools) {
-        resolve(null);
-        return;
-      }
-
-      const expr = `
+    return this.evalCode<T>(`
         (function() {
           try {
             const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
@@ -1639,7 +1654,15 @@ export class SidebarDebugHost {
             return hook.${method}(${args.map((arg) => JSON.stringify(arg)).join(', ')});
           } catch (e) { return { error: String(e) }; }
         })();
-      `;
+      `);
+  }
+
+  private evalCode<T>(expr: string): Promise<T | HookCallError | null> {
+    return new Promise(resolve => {
+      if (!chrome?.devtools) {
+        resolve(null);
+        return;
+      }
 
       this.evalIn<T | HookCallError | null>(expr, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {

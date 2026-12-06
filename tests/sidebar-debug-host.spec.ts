@@ -1130,6 +1130,53 @@ describe('SidebarDebugHost', () => {
       expect(await host[method]()).toEqual({ error: 'DevTools hook not available' });
     });
 
+    describe('memory', () => {
+      const g = globalThis as any;
+      afterEach(() => {
+        delete g.getEventListeners;
+        delete g.queryObjects;
+        delete g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      });
+
+      it('getMemoryCounts passes getEventListeners(window) and (document) when the Command Line API is there', async () => {
+        ChromeTest.setEvalToReturn([{ result: { domNodes: 3 } }]);
+        expect(await host.getMemoryCounts(true)).toEqual({ domNodes: 3 });
+        const calls: unknown[] = [];
+        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { measurePageMemory: () => calls.push('measure'), getMemoryCounts: (l: unknown) => (calls.push(l), 'counts') };
+        expect(eval(lastCode())).toBe('counts');
+        expect(calls).toEqual(['measure', undefined]);
+        g.getEventListeners = (target: unknown) => (target === window ? 'win' : target === document ? 'doc' : '?');
+        await host.getMemoryCounts(false);
+        calls.length = 0;
+        eval(lastCode());
+        expect(calls).toEqual([{ window: 'win', document: 'doc' }]);
+      });
+
+      it('getMemoryCounts reports a missing hook', async () => {
+        ChromeTest.setEvalToReturn([{ result: null }]);
+        expect(await host.getMemoryCounts(true)).toEqual({ error: 'DevTools hook not available' });
+      });
+
+      it('collectGarbage runs queryObjects and is false without the Command Line API', async () => {
+        ChromeTest.setEvalToReturn([{ result: true }]);
+        expect(await host.collectGarbage()).toBe(true);
+        expect(eval(lastCode())).toBe(false);
+        const queried: unknown[] = [];
+        g.queryObjects = (fn: Function) => queried.push(fn.name);
+        expect(eval(lastCode())).toBe(true);
+        expect(queried).toEqual(['AureliaDevtoolsGc']);
+      });
+
+      it('hasCommandLineApi checks queryObjects and getEventListeners', async () => {
+        ChromeTest.setEvalToReturn([{ result: false }]);
+        expect(await host.hasCommandLineApi()).toBe(false);
+        expect(eval(lastCode())).toBe(false);
+        g.queryObjects = () => {};
+        g.getEventListeners = () => ({});
+        expect(eval(lastCode())).toBe(true);
+      });
+    });
+
     it('configurePerformanceTrack reports a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
       expect(await host.configurePerformanceTrack({ enabled: true })).toEqual({ error: 'DevTools hook not available' });

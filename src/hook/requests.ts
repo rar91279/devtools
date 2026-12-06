@@ -1,3 +1,4 @@
+import { listen } from './listen';
 import type { RequestInfo } from '../shared/types';
 import { findResolver } from './di';
 import type { createPatches } from './vm-hooks';
@@ -169,7 +170,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
         patches.wrap(xhr, 'send', (orig, self, args) => {
           const call = xhrs.get(self);
           const item = call ? begin(call.method, call.url, 'xhr') : null;
-          if (item) self.addEventListener('loadend', () => settle(item, { status: self.status, failed: !self.status }), { once: true });
+          if (item) listen(self, 'loadend', () => settle(item, { status: self.status, failed: !self.status }), { once: true });
           try {
             return orig.apply(self, args);
           } catch (error) {

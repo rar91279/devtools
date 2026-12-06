@@ -1,3 +1,4 @@
+import { listen } from './listen';
 import type { ErrorEntry, ErrorSource } from '../shared/types';
 import { siteFromStack } from './message-log';
 
@@ -59,8 +60,8 @@ export function createErrorLog(deps: ErrorLogDeps) {
   return {
     record,
     listen(win: Pick<Window, 'addEventListener'>): void {
-      win.addEventListener('error', (event: any) => void record(event.error ?? event.message, 'error'), { passive: true });
-      win.addEventListener('unhandledrejection', (event: any) => void record(event.reason, 'promise'), { passive: true });
+      listen(win, 'error', (event: any) => void record(event.error ?? event.message, 'error'), { passive: true });
+      listen(win, 'unhandledrejection', (event: any) => void record(event.reason, 'promise'), { passive: true });
     },
     list: (componentId?: string): ErrorEntry[] => (componentId ? entries.filter((e) => e.componentId === componentId) : [...entries]),
     counts(): Record<string, number> {

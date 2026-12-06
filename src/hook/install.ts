@@ -1,6 +1,7 @@
 // Page-side devtools hook. This entire module is injected into the inspected
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
+import { listen } from './listen';
 import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance, findResolver, registeredInstance } from './di';
 import { createPlugins } from './plugins';
 import { i18nPlugin } from './plugins/i18n';
@@ -29,6 +30,7 @@ import { createPropertyWatch } from './property-watch';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
 import { createProfiler } from './profiler';
+import { createMemory } from './memory';
 import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
@@ -289,11 +291,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit, (error) => void errors.record(error, 'navigation'));
   tapRouters();
-  document.addEventListener('au-started', tapRouters, true);
-  document.addEventListener('aurelia-composed', tapRouters, true);
+  listen(document, 'au-started', tapRouters, true);
+  listen(document, 'aurelia-composed', tapRouters, true);
   // Without the pre-hook, subscribe sites and subscribeOnce callbacks are only known for subscriptions made after this patch
   messageLog.ensurePatched();
-  document.addEventListener('au-started', () => messageLog.ensurePatched(), true);
+  listen(document, 'au-started', () => messageLog.ensurePatched(), true);
   let pageLoadSent = false;
   const sendPageLoad = () => {
     const load = pre?.pageLoad;
@@ -302,16 +304,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     stream.emit('navigation', router.pageLoadNavigation(load), load.t);
   };
   for (const type of ['au-started', 'aurelia-composed']) {
-    document.addEventListener(type, sendPageLoad, true);
-    document.addEventListener(type, treeObserver.refresh, true);
+    listen(document, type, sendPageLoad, true);
+    listen(document, type, treeObserver.refresh, true);
   }
   const applyPerformanceTrack = () => {
     timeline.onTreeChanged();
     if (track.on) stores.attachAll();
   };
-  document.addEventListener('au-started', applyPerformanceTrack, true);
-  document.addEventListener('aurelia-composed', applyPerformanceTrack, true);
-  document.addEventListener('au-started', () => updates.onTreeChanged(), true);
+  listen(document, 'au-started', applyPerformanceTrack, true);
+  listen(document, 'aurelia-composed', applyPerformanceTrack, true);
+  listen(document, 'au-started', () => updates.onTreeChanged(), true);
   const armed: RecordOnStart | undefined = (window as any)[RECORD_ON_START_KEY];
   if (armed) {
     delete (window as any)[RECORD_ON_START_KEY];
@@ -325,13 +327,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       profiler.adopt(controller);
     });
     for (const type of ['au-started', 'aurelia-composed']) {
-      document.addEventListener(type, () => {
+      listen(document, type, () => {
         untrap();
         stores.attachAll();
       }, true);
     }
   }
-  window.addEventListener('message', (event: MessageEvent) => {
+  listen(window, 'message', (event: MessageEvent) => {
     const data = event.data as Partial<ContentToPageMessage> | null;
     if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;
     stream.setStreaming(false);
@@ -367,6 +369,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         containers.some((container) => findResolver(container, 'IValidator')) ? validationPlugin() : null,
       ].filter((plugin) => plugin !== null);
     },
+  });
+
+  const memory = createMemory({
+    records: () => getAppRecords(window, pre),
+    win: window,
+    preHookTypes: pre?.__au_devtools_prehook__ ? ['au-started', 'au-stopped', 'aurelia-composed', 'DOMContentLoaded'] : undefined,
   });
 
   const routerDeps: router.SnapshotDeps = {
@@ -428,6 +436,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     startProfiling: profiler.start,
     stopProfiling: profiler.stop,
     getProfilingStatus: profiler.status,
+    getMemoryCounts: memory.getMemoryCounts,
+    measurePageMemory: memory.measurePageMemory,
     getErrors: errors.list,
     getErrorCounts: errors.counts,
     clearErrors: errors.clear,

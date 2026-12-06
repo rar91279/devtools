@@ -1,3 +1,4 @@
+import { listen as addListener } from './listen';
 import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
 import { isV1Containerless, viewsOf } from './tree';
 import { componentName } from './v1';
@@ -223,8 +224,8 @@ export function createOverlay({ getController, getStoredController = getControll
     if (on === listening) return;
     listening = on;
     if (on) {
-      window.addEventListener('scroll', reposition, { capture: true, passive: true });
-      window.addEventListener('resize', reposition);
+      addListener(window, 'scroll', reposition, { capture: true, passive: true });
+      addListener(window, 'resize', reposition);
     } else {
       window.removeEventListener('scroll', reposition, { capture: true });
       window.removeEventListener('resize', reposition);
@@ -300,11 +301,11 @@ export function createOverlay({ getController, getStoredController = getControll
     label.hidden = !current;
     catcher = document.createElement('div');
     catcher.className = 'catcher';
-    catcher.addEventListener('mousemove', onMove);
-    catcher.addEventListener('click', onClick);
-    catcher.addEventListener('wheel', onWheel, { passive: false });
+    addListener(catcher, 'mousemove', onMove);
+    addListener(catcher, 'click', onClick);
+    addListener(catcher, 'wheel', onWheel, { passive: false });
     root!.appendChild(catcher);
-    window.addEventListener('keydown', onKeydown, true);
+    addListener(window, 'keydown', onKeydown, true);
     return true;
   }
 

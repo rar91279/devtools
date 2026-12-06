@@ -1,3 +1,4 @@
+import { listen } from './listen';
 import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
@@ -424,7 +425,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         return result;
       });
     }
-    win.addEventListener('popstate', () => record('popstate'), true);
+    listen(win, 'popstate', () => record('popstate'), true);
     return true;
   };
 

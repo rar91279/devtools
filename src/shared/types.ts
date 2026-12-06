@@ -721,3 +721,22 @@ export interface WaterfallSpan { id: number; parent: number | null; kind: Waterf
 export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true }
 export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[] }
 export interface ProfilingStatus { recording: boolean; activities: number; spans: number; truncated: false | 'activities' | 'spans' }
+
+// memory-counts
+
+export type PageMemory = { state: 'not-isolated' } | { state: 'measuring' } | { state: 'measured'; bytes: number } | { state: 'failed'; error: string };
+/** One `getEventListeners()` result entry; the eval string passes them for window and document. */
+export interface PageListener { listener: unknown; useCapture: boolean; type?: string }
+export type PageListeners = Record<string, PageListener[]>;
+/** Exact counts of one Memory snapshot; null where the page cannot be counted (Aurelia 1 components, listeners without the Command Line API). */
+export interface MemoryCounts {
+  takenAt: number;
+  components: number | null;
+  views: number | null;
+  bindings: number | null;
+  messageSubscribers: number | null;
+  signalSubscribers: number | null;
+  domNodes: number;
+  listeners: number | null;
+  pageMemory: PageMemory;
+}
