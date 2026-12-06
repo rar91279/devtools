@@ -1,10 +1,25 @@
 <template>
   <div class="wf" ref="root">
+    <div class="wf-controls">
+      <div class="wf-legend" role="toolbar" aria-label="Row types">
+        <button repeat.for="entry of legend"
+                type="button"
+                class="layer-chip wf-chip wf-${entry.type}"
+                aria-pressed="${entry.pressed}"
+                click.trigger="toggleType(entry.type)"><span class="wf-swatch" aria-hidden="true"></span><span if.bind="entry.pressed" class="chip-check" aria-hidden="true">✓ </span><span class="btn-text">${entry.word}</span></button>
+        <span class="wf-key"><span class="wf-swatch wf-swatch-wait" aria-hidden="true"></span>Waiting</span>
+      </div>
+      <div class="wf-zoom" role="group" aria-label="Zoom">
+        <button type="button" class="text-btn" title="Zoom in (+, or ${wheelKey}+wheel)" aria-keyshortcuts="+" disabled.bind="zoom >= 64" click.trigger="zoomIn()">Zoom in</button>
+        <button type="button" class="text-btn" title="Zoom out (-, or ${wheelKey}+wheel)" aria-keyshortcuts="-" disabled.bind="zoom <= 1" click.trigger="zoomOut()">Zoom out</button>
+        <button type="button" class="text-btn" title="Show the whole activity (0)" aria-keyshortcuts="0" disabled.bind="zoom <= 1" click.trigger="fit()">Fit</button>
+      </div>
+    </div>
     <div class="wf-scroll" ref="scroller" keydown.trigger="onKey($event)">
-      <div class="wf-grid" css="--wf-zoom: ${zoom}">
+      <div class="wf-grid" ref="grid" css="--wf-zoom: ${zoom}">
         <div class="wf-ruler" aria-hidden="true">
           <span class="wf-name"></span>
-          <span class="wf-track"><span repeat.for="tick of ticks" class="wf-tick" css="left: ${tick.left}">${tick.text}</span></span>
+          <span class="wf-track" ref="ruler"><span repeat.for="tick of ticks" class="wf-tick" css="left: ${tick.left}">${tick.text}</span></span>
         </div>
         <div class="wf-tree" role="tree" aria-label="Waterfall">
           <div repeat.for="item of items"
@@ -24,19 +39,6 @@
         </div>
         <button if.bind="moreCount > 0" type="button" class="text-btn wf-more" click.trigger="showMore()">Show ${moreCount} more</button>
       </div>
-    </div>
-    <div class="wf-legend" role="toolbar" aria-label="Row types">
-      <button repeat.for="entry of legend"
-              type="button"
-              class="layer-chip wf-chip wf-${entry.type}"
-              aria-pressed="${entry.pressed}"
-              click.trigger="toggleType(entry.type)"><span class="wf-swatch" aria-hidden="true"></span><span if.bind="entry.pressed" class="chip-check" aria-hidden="true">✓ </span><span class="btn-text">${entry.word}</span></button>
-      <span class="wf-key"><span class="wf-swatch wf-swatch-wait" aria-hidden="true"></span>Waiting</span>
-    </div>
-    <div class="wf-zoom">
-      <button type="button" class="text-btn" title="Zoom in (+)" aria-keyshortcuts="+" disabled.bind="zoom >= 64" click.trigger="zoomIn()">Zoom in</button>
-      <button type="button" class="text-btn" title="Zoom out (-)" aria-keyshortcuts="-" disabled.bind="zoom <= 1" click.trigger="zoomOut()">Zoom out</button>
-      <button type="button" class="text-btn" title="Show the whole activity (0)" aria-keyshortcuts="0" disabled.bind="zoom <= 1" click.trigger="fit()">Fit</button>
     </div>
   </div>
 </template>

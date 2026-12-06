@@ -94,37 +94,41 @@
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        <div if.bind="detail" class="profiler-detail">
-          <div class="profiler-detail-lines">
-            <span repeat.for="line of detail.lines" class="profiler-detail-text" title.bind="line">${line}</span>
+            <section class="profiler-detail" role="region" aria-label="Selected row">
+              <h3 class="profiler-detail-title">Selected row</h3>
+              <p if.bind="!detail" class="profiler-detail-empty">Select a row to see its details.</p>
+              <template else>
+                <div class="profiler-detail-lines">
+                  <span repeat.for="line of detail.lines" class="profiler-detail-text" title.bind="line">${line}</span>
+                </div>
+                <span class="profiler-detail-actions">
+                  <button if.bind="detail.componentId"
+                          type="button"
+                          class="text-btn"
+                          aria-disabled="${componentGone}"
+                          title.bind="showInComponentsTitle"
+                          click.trigger="showInComponents()">Select in Components</button>
+                  <button if.bind="detail.code && detail.componentId"
+                          type="button"
+                          class="text-btn"
+                          aria-label="Open ${codeTarget} in Sources"
+                          aria-disabled="${componentGone}"
+                          title.bind="openInSourcesTitle"
+                          click.trigger="openInSources()">Open in Sources</button>
+                  <button if.bind="detail.code && detail.componentId"
+                          type="button"
+                          class="text-btn"
+                          aria-label="Open ${codeTarget} in editor"
+                          aria-disabled="${componentGone}"
+                          title.bind="openInEditorTitle"
+                          click.trigger="openInEditor()">Open in editor</button>
+                  <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" title="Show this moment in the Timeline" click.trigger="showInTimeline()">Show in Timeline</button>
+                  <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
+                </span>
+              </template>
+            </section>
           </div>
-          <span class="profiler-detail-actions">
-            <button if.bind="detail.componentId"
-                    type="button"
-                    class="text-btn"
-                    aria-disabled="${componentGone}"
-                    title.bind="showInComponentsTitle"
-                    click.trigger="showInComponents()">Select in Components</button>
-            <button if.bind="detail.code && detail.componentId"
-                    type="button"
-                    class="text-btn"
-                    aria-label="Open ${codeTarget} in Sources"
-                    aria-disabled="${componentGone}"
-                    title.bind="openInSourcesTitle"
-                    click.trigger="openInSources()">Open in Sources</button>
-            <button if.bind="detail.code && detail.componentId"
-                    type="button"
-                    class="text-btn"
-                    aria-label="Open ${codeTarget} in editor"
-                    aria-disabled="${componentGone}"
-                    title.bind="openInEditorTitle"
-                    click.trigger="openInEditor()">Open in editor</button>
-            <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
-            <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" title="Show this moment in the Timeline" click.trigger="showInTimeline()">Show in Timeline</button>
-          </span>
         </div>
       </div>
     </template>

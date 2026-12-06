@@ -20,6 +20,8 @@ export interface WaterfallItem extends WaterfallRow {
 }
 
 const pct = (n: number): string => `${n.toFixed(3)}%`;
+const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
+const LINE_PX = 40;
 
 export class ProfilerWaterfall {
   @bindable spans: WaterfallSpan[] = [];
@@ -35,6 +37,25 @@ export class ProfilerWaterfall {
 
   root: HTMLElement | null = null;
   scroller: HTMLElement | null = null;
+  grid: HTMLElement | null = null;
+  ruler: HTMLElement | null = null;
+
+  readonly wheelKey = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
+
+  private wheelZoom: number | null = null;
+  private wheelX = 0;
+  private frame = 0;
+
+  attached(): void {
+    this.scroller?.addEventListener('wheel', this.onWheel, { passive: false });
+  }
+
+  detaching(): void {
+    this.scroller?.removeEventListener('wheel', this.onWheel);
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.wheelZoom = null;
+  }
 
   spansChanged(): void {
     this.collapsed = {};
@@ -180,6 +201,30 @@ export class ProfilerWaterfall {
     }
     this.focusRow(items[next].span.id);
     return false;
+  }
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    const deltaY = event.deltaY * (event.deltaMode === 1 ? LINE_PX : 1);
+    this.wheelZoom = clamp((this.wheelZoom ?? this.zoom) * 1.25 ** (-deltaY / 100), 1, MAX_ZOOM);
+    this.wheelX = event.clientX;
+    this.frame ||= requestAnimationFrame(() => this.applyWheelZoom());
+  };
+
+  /** Keeps the time under the pointer in place: the track grows by the zoom ratio and only scrolling moves it. */
+  private applyWheelZoom(): void {
+    this.frame = 0;
+    const zoom = this.wheelZoom;
+    this.wheelZoom = null;
+    if (zoom === null || zoom === this.zoom) return;
+    const rect = this.ruler?.getBoundingClientRect();
+    const at = rect?.width ? clamp((this.wheelX - rect.left) / rect.width, 0, 1) : 0;
+    const ratio = zoom / this.zoom;
+    this.zoom = zoom;
+    // Set now so the grid has its new width before scrolling
+    this.grid?.style.setProperty('--wf-zoom', String(zoom));
+    if (this.scroller && rect) this.scroller.scrollLeft += at * rect.width * (ratio - 1);
   }
 
   private focusRow(id: number): void {

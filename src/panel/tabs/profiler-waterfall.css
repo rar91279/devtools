@@ -127,18 +127,24 @@ profiler-waterfall {
   margin: 4px;
 }
 
+.wf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--divider-soft);
+}
+
 .wf-legend, .wf-zoom {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  padding: 3px 6px;
-  border-top: 1px solid var(--divider-soft);
 }
 
 .wf-zoom {
-  border-top: 0;
-  padding-top: 0;
+  margin-left: auto;
 }
 
 .wf-chip {

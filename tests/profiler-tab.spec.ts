@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -369,6 +369,93 @@ describe('profiler-tab waterfall', () => {
     await f.tearDown();
   });
 
+  it('puts the Row types bar and the zoom buttons above the tree, and none in Ranked', async () => {
+    const f = await shown();
+    const order = [...f.appHost.querySelectorAll('[role="toolbar"][aria-label="Row types"], [role="group"][aria-label="Zoom"], [role="tree"][aria-label="Waterfall"]')].map((el) => el.getAttribute('aria-label'));
+    expect(order).toEqual(['Row types', 'Zoom', 'Waterfall']);
+    expect(controlNames(f.appHost, '[role="group"][aria-label="Zoom"]')).toEqual(['Zoom in', 'Zoom out', 'Fit']);
+    button(f.appHost, 'Ranked').click();
+    await settle();
+    expect(f.appHost.querySelectorAll('[aria-label="Row types"], [aria-label="Zoom"]')).toHaveLength(0);
+    await f.tearDown();
+  });
+
+  it('names the wheel in the zoom titles, with Cmd on macOS', async () => {
+    let f = await shown();
+    expect([button(f.appHost, 'Zoom in').title, button(f.appHost, 'Zoom out').title, button(f.appHost, 'Fit').title]).toEqual(['Zoom in (+, or Ctrl+wheel)', 'Zoom out (-, or Ctrl+wheel)', 'Show the whole activity (0)']);
+    await f.tearDown();
+    const platform = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(navigator), 'platform');
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });
+    try {
+      f = await shown();
+      expect(button(f.appHost, 'Zoom in').title).toBe('Zoom in (+, or Cmd+wheel)');
+      await f.tearDown();
+    } finally {
+      delete (navigator as { platform?: string }).platform;
+      if (platform && !Object.getOwnPropertyDescriptor(navigator, 'platform')) Object.defineProperty(Object.getPrototypeOf(navigator), 'platform', platform);
+    }
+  });
+
+  describe('wheel zoom', () => {
+    const wheel = (target: Element, init: WheelEventInit) => {
+      const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
+      // happy-dom's WheelEvent drops the MouseEvent fields
+      for (const name of ['ctrlKey', 'metaKey', 'clientX'] as const) Object.defineProperty(event, name, { value: init[name] ?? (name === 'clientX' ? 0 : false) });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+    async function wheelSetup() {
+      const f = await shown();
+      const scroller = f.appHost.querySelector('.wf-scroll') as HTMLElement;
+      const track = f.appHost.querySelector('.wf-ruler .wf-track') as HTMLElement;
+      track.getBoundingClientRect = () => ({ left: 100, width: 412, right: 512, top: 0, bottom: 20, height: 20, x: 100, y: 0, toJSON() {} }) as DOMRect;
+      scroller.scrollLeft = 0;
+      const waterfall = (f.appHost.querySelector('profiler-waterfall') as HTMLElement & { $au: { 'au:resource:custom-element': { viewModel: ProfilerWaterfall } } }).$au['au:resource:custom-element'].viewModel;
+      return { f, scroller, waterfall };
+    }
+
+    it('zooms around the time under the pointer with Ctrl+wheel and keeps the page from scrolling', async () => {
+      const { f, scroller, waterfall } = await wheelSetup();
+      const event = wheel(scroller, { ctrlKey: true, deltaY: -100, clientX: 400 });
+      expect(event.defaultPrevented).toBe(true);
+      await frame();
+      await settle();
+      expect(waterfall.zoom).toBeCloseTo(1.25, 5);
+      const trackLeft = 100 - scroller.scrollLeft;
+      expect(Math.abs(trackLeft + (300 / 412) * 412 * 1.25 - 400)).toBeLessThan(1);
+      await f.tearDown();
+    });
+
+    it('zooms with Meta+wheel, counts lines as 40 px, stays within 1 to 64 and redraws once per frame', async () => {
+      const { f, scroller, waterfall } = await wheelSetup();
+      const raf = spyOn(globalThis, 'requestAnimationFrame');
+      wheel(scroller, { metaKey: true, deltaY: -5, deltaMode: 1, clientX: 100 });
+      wheel(scroller, { metaKey: true, deltaY: -5, deltaMode: 1, clientX: 100 });
+      expect(raf).toHaveBeenCalledTimes(1);
+      raf.mockRestore();
+      await frame();
+      await settle();
+      expect(waterfall.zoom).toBeCloseTo(1.25 ** 4, 5);
+      wheel(scroller, { ctrlKey: true, deltaY: -10000, clientX: 100 });
+      await frame();
+      expect(waterfall.zoom).toBe(64);
+      wheel(scroller, { ctrlKey: true, deltaY: 10000, clientX: 100 });
+      await frame();
+      expect(waterfall.zoom).toBe(1);
+      await f.tearDown();
+    });
+
+    it('leaves a plain wheel to scrolling', async () => {
+      const { f, scroller, waterfall } = await wheelSetup();
+      const event = wheel(scroller, { deltaY: -100, clientX: 400 });
+      await frame();
+      expect(event.defaultPrevented).toBe(false);
+      expect(waterfall.zoom).toBe(1);
+      await f.tearDown();
+    });
+  });
+
   it('draws 1,000 rows of a large activity, then 500 more', async () => {
     const many = Array.from({ length: 1500 }, (_, i) => span(i + 1, 'update', i, i + 1, null, { componentId: `aui-${i}`, name: `c${i}`, count: 1 }));
     const f = await shown(snapshot([activity(0, 0, 1500, 'Updates', many)]));
@@ -429,12 +516,25 @@ describe('profiler-tab detail', () => {
     await f.tearDown();
   });
 
+  it('shows the selected row in a region under the waterfall, and a hint without a selection', async () => {
+    const f = await shown();
+    const region = f.appHost.querySelector('[role="region"][aria-label="Selected row"]')!;
+    expect(region.querySelector('h2, h3, .section-title')!.textContent!.trim()).toBe('Selected row');
+    const tree = f.appHost.querySelector('[role="tree"][aria-label="Waterfall"]')!;
+    expect(tree.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(f.appHost.querySelector('.profiler-toolbar')!.textContent).not.toContain('Navigation to /users/1 ·');
+    f.tab.selectedSpanId = null;
+    await settle();
+    expect(text(region)).toContain('Select a row to see its details.');
+    await f.tearDown();
+  });
+
   it('copies the full URL and announces it', async () => {
     const writeText = mock(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const f = await shown();
     await click(row(f.appHost, 'GET /users/1.json'));
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Copy URL', 'Show Navigation to /users/1 in Timeline']);
+    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Show Navigation to /users/1 in Timeline', 'Copy URL']);
     button(f.appHost, 'Copy URL').click();
     await settle();
     expect(writeText).toHaveBeenCalledWith('http://localhost:4173/users/1.json');
