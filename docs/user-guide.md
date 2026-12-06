@@ -1887,6 +1887,19 @@ sections.
 **Store Jump to state is disabled.** The early page hook did not run on this
 page. Reload the page with the extension active.
 
+**The app starts a few seconds after the page loads.** The extension still
+finds it and shows its components. If the page showed no Aurelia app for 3
+seconds after loading, the early page hook stops waiting, so the Store says
+"Time travel is off: this store does not keep past states." Everything else
+works.
+
+**Evaluate says "This page's Content Security Policy blocks Evaluate."** The
+page's Content Security Policy stopped Evaluate and Log to console from
+running the expression. On most pages with a strict policy (no
+`'unsafe-eval'`) Evaluate still works, because DevTools runs it with eval
+allowed. The rest of the extension does not need eval. Use the Console with
+`$au0` instead.
+
 **Timeline is empty.** Press Record and use the page. Check that the layers
 you need are on and that the filter is empty.
 

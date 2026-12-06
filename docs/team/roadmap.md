@@ -979,6 +979,8 @@ Design: a separate Playwright config `e2e/compat/playwright.config.ts` installs 
 
 Acceptance: the four e2e groups above pass; unit: an `EvalError` from `new Function` maps to `{ error: 'csp' }` for Evaluate and Log to console. Results of `latest` and `next` noted in this file's status line.
 
+Status 2026-12-07 (built, commits 07c4bd7 to fbae8ed, before QA): strict CSP, tree stress and late start pass in the default suite (each `--repeat-each=3`). Finding: on a page whose CSP blocks eval for page scripts, Evaluate and Log to console still work, because `chrome.devtools.inspectedWindow.eval` runs with eval allowed; the CSP sentence stays as a fallback and the e2e checks the result `2` instead. Compat run (`AURELIA_TAG=<dist-tag or version> bun x playwright test --config=e2e/compat/playwright.config.ts`, network needed, port 4177): npm has no `next` tag for `aurelia` (tags 2026-12-07: latest and rc 2.0.0-rc.2, dev 2.1.0-dev.202509101123, beta 2.0.0-beta.27), so the run stops and lists them. `latest` = 2.0.0-rc.2: 6 of 6 pass. `dev` = 2.1.0-dev.202509101123: 5 of 6 pass; the Store check fails, the Store tab says "No store found" although the fixture registers `StateDefaultConfiguration` (backlog "round-16 candidates" 10). The fixture itself needed one change for `dev`: `withStore` is gone there, so the cart store is built only with `?cart`.
+
 ### Why these
 
 - Item 1 is required: M1 lets a DevTools recording break an Aurelia 1 app's navigation error handling (user decision "plan fix M1 for round 15"), and the two QA defects are visible to users.
