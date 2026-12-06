@@ -1,5 +1,5 @@
 = Profiler
-:description: Record which components take time to activate, deactivate and update, frame by frame.
+:description: Record which components take time to activate, deactivate and update, burst by burst.
 
 The Profiler tab shows which components take time.
 Nothing is measured until you press *Record*.
@@ -18,7 +18,9 @@ It is disabled while there is no profile and while recording.
 
 == Frames
 
-A frame is everything that happened before the browser drew the next frame.
+A frame is one burst of app work.
+It starts with the first thing recorded (a click handler, a navigation, an activation or a binding update) and ends when nothing has waited and nothing new happened for 100 ms.
+Work that waits for data, such as a `binding()` that awaits a fetch, stays in the same frame as the work after it; a frame open for 30 s is cut.
 The frame strip has one bar per frame, as tall as the frame took.
 After Stop the longest frame is selected.
 kbd:[←], kbd:[→], kbd:[Home] and kbd:[End] change the frame.
@@ -42,7 +44,14 @@ Self time is a bar's time up to where it started waiting, minus its children's; 
 
 Selecting a bar shows a line such as `user-card · activate · wall time 5.0 ms · waiting 1.5 ms · self 3.0 ms · parent app`, *Select in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in Sources* and *Open in editor* for the component's class.
 For a component that is no longer on the page the buttons are disabled.
-For a component that is no longer on the page the button is disabled.
+
+== What is measured
+
+While recording, the Profiler times every custom element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`, `attaching`, `attached`, `detaching`, `unbinding`), its router hooks (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles, renders, navigations and binding updates.
+The flame graph shows the activations and updates for now; the hooks, compiles, renders and navigations are recorded for the Waterfall view of a later release.
+
+To time the hooks, the Profiler wraps them on your component classes while it records and puts the originals back at Stop, so `binding.toString()` shows the wrapper during a recording; *Open in Sources* still opens your code.
+A hook written as an instance field (`binding = async () => …`) is not wrapped: its time is part of the activation's own time.
 
 == Limits
 

@@ -669,8 +669,11 @@ and errors.
   Recording stops by itself at 500 frames or 20,000 spans and then says
   "Recording stopped at the limit of 500 frames." Closing DevTools stops it
   and drops the data.
-- A **frame** is everything that happened before the browser drew the next
-  frame. The frame strip has one bar per frame, as tall as the frame took;
+- A **frame** is one burst of app work: it starts with the first thing
+  recorded (a click handler, a navigation, an activation or a binding update)
+  and ends when nothing has waited and nothing new happened for 100 ms. Work
+  that waits for data, such as a `binding()` that awaits a fetch, stays in the
+  same frame as the work after it; a frame open for 30 s is cut. The frame strip has one bar per frame, as tall as the frame took;
   after Stop the longest frame is selected. Arrow keys, Home and End change
   the frame.
 - **Flame graph** and **Ranked** appear in the toolbar once there is a
@@ -699,6 +702,19 @@ waiting time. Waiting time is measured from the hook returning its promise to
 the promise settling, so other work the page did meanwhile counts as waiting.
 The Profiler does not record anything before
 you press Record, and its profiles cannot be saved or compared.
+
+**What is measured.** While recording, the Profiler times every custom
+element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`,
+`attaching`, `attached`, `detaching`, `unbinding`), its router hooks
+(`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles,
+renders, navigations and binding updates. The flame graph shows the
+activations and updates for now; the hooks, compiles, renders and navigations
+are recorded for the Waterfall view of a later release. To time the hooks, the
+Profiler wraps them on your component classes while it records and puts the
+originals back at Stop, so `binding.toString()` shows the wrapper during a
+recording; **Open in Sources** still opens your code. A hook written as an
+instance field (`binding = async () => …`) is not wrapped: its time is part of
+the activation's own time.
 
 ## Router tab
 

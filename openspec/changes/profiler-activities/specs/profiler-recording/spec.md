@@ -52,7 +52,7 @@ While profiling, calls of a custom element view model's `binding`, `bound`, `att
 - **THEN** a `router-hook` span `loading` has that navigation span as its parent
 
 ### Requirement: Wrappers only while recording
-View-model hook wrappers SHALL be installed lazily from the `activate` wrapper while recording, at most once per prototype and hook, never on `Object.prototype`. At Stop and on the DevTools-closed message each SHALL be restored when the prototype still holds it, and left as a pass-through otherwise.
+View-model hook wrappers SHALL be installed only while recording, when a custom element is created (`Controller.$el`, before the router calls `canLoad`) or activated, at most once per prototype and hook, never on `Object.prototype`. At Stop and on the DevTools-closed message each SHALL be restored when the prototype still holds it, and left as a pass-through otherwise.
 
 #### Scenario: Restore [unit]
 - **WHEN** recording stops after `Base.prototype.binding` was wrapped
