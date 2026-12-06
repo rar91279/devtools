@@ -17,7 +17,7 @@ test.describe('Pending activations in real DevTools', () => {
     await context.close();
   });
 
-  test('a slow binding() gets a pending badge that goes away when it finishes', async () => {
+  test('a slow binding() gets an activating badge that goes away when it finishes', async () => {
     const app: Page = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');
     await expect(app.locator('counter').first()).toBeVisible();
@@ -25,7 +25,7 @@ test.describe('Pending activations in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('[role=treeitem]')`), { timeout: 10000 }).toBe(true);
 
     await app.click('.show-slow-btn');
-    await expect.poll(() => panel.eval<string>(SLOW_BADGE), { timeout: 5000 }).toMatch(/^pending \d+\.\d s$/);
+    await expect.poll(() => panel.eval<string>(SLOW_BADGE), { timeout: 5000 }).toMatch(/^activating \d+\.\d s$/);
     await app.click('.finish-loading-btn');
     await expect.poll(() => panel.eval<string>(SLOW_BADGE)).toBe('');
     await expect(app.locator('.slow-panel')).toHaveText('Slow panel loaded');

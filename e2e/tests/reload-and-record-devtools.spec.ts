@@ -39,10 +39,10 @@ test.describe('Reload and record in real DevTools', () => {
   test('Aurelia 2: records the root activate and the first navigation without pressing Record', async ({ baseURL }) => {
     const panel = await openTimeline(`${baseURL}/users/2`);
     await reloadButton(panel);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/LIFE activate .*app$/m);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Lifecycle activate .*app$/m);
     const rows = await options(panel);
-    expect(rows.join('\n')).toMatch(/NAV navigation-start/);
-    expect(rows.join('\n')).toMatch(/NAV navigation-end/);
+    expect(rows.join('\n')).toMatch(/Navigation navigation-start/);
+    expect(rows.join('\n')).toMatch(/Navigation navigation-end/);
     expect(rows.filter((row) => row.includes('page load'))).toHaveLength(0);
     expect(rows.findIndex((row) => /activate .*app$/.test(row))).toBeLessThan(rows.findIndex((row) => /navigation-end/.test(row)));
     expect(await recordPressed(panel)).toBe('true');
@@ -59,7 +59,7 @@ test.describe('Reload and record in real DevTools', () => {
     const panel = await openTimeline(`${baseURL}/`);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn').focus(), true)`);
     await press(panel, 2 | 8, 'KeyE', 'E', 69);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/LIFE activate .*app$/m);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Lifecycle activate .*app$/m);
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
     devtools.close();
@@ -69,7 +69,7 @@ test.describe('Reload and record in real DevTools', () => {
   test('Aurelia 1: records the initial route without pressing Record', async () => {
     const panel = await openTimeline(V1_URL);
     await reloadButton(panel);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/NAV page load \//);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation page load \//);
     expect(await recordPressed(panel)).toBe('true');
     panel.close();
   });
