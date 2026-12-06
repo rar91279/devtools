@@ -43,7 +43,10 @@ Each row's *Type* column uses the chip's name in the singular.
 |Navigation
 |Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1.
 On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it.
-On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`.
+On Aurelia 2 each in-app navigation gives two rows, "Navigating to /users/1" and "Navigated to /users/1", or "Navigation to /x cancelled" or "Navigation to /x failed: <error>" instead of the second.
+The "Navigated to" row names the routed component in the Component column (a link that selects it in Components), and its Event section lists Path, Trigger ("link or code", or "back or forward"), Components (the routed components from the root, such as `app > user-detail`) and, when set, Redirected from and Error.
+A navigation that a redirect route moved ends with "Navigated to /users/1 (redirected from /old-users)".
+A router link click changes only the address, not the page: the list, Messaging and Store keep their rows, and each row shows once.
 
 |Errors
 |Error

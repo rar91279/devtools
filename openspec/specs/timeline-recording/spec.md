@@ -91,14 +91,14 @@ While the `event-bus` layer is recorded, each `EventAggregator.publish` call SHA
 
 #### Scenario: Router channel is not duplicated
 - **WHEN** `publish('au:router:navigation-end', msg)` is called while both `event-bus` and `navigation` are recorded
-- **THEN** exactly one row is added, with `layer: 'navigation'` and `title: 'navigation-end'`
+- **THEN** exactly one row is added, with `layer: 'navigation'` and `title: 'Navigated to /home'` for instructions `home`
 
 ### Requirement: Navigation layer rows
-While the `navigation` layer is recorded, v2 SHALL add a row for each `au:router:*` publish. The `title` SHALL be the channel without its `au:router:` prefix, and the `detail` SHALL hold `instructions`, `trigger`, `id` and `error`. v1 SHALL add a row for each `history.pushState`, `history.replaceState` and `popstate` that changes `location.href`.
+While the `navigation` layer is recorded, v2 SHALL add a row for each `au:router:*` publish. The `title` SHALL name the rooted path as in "Requirement: Navigation rows name the target", and the `detail` SHALL hold `path`, `instructions`, `trigger`, `id` and `error`. v1 SHALL add a row for each `history.pushState`, `history.replaceState` and `popstate` that changes `location.href`.
 
 #### Scenario: v2 navigation error
 - **WHEN** `au:router:navigation-error` is published with an error
-- **THEN** the row has `title: 'navigation-error'` and `detail.error` holds the error message
+- **THEN** the row has `title: 'Navigation to <path> failed: <error>'` and `detail.error` holds the error message
 
 #### Scenario: v1 history change
 - **GIVEN** a v1 page with the `navigation` layer recorded
@@ -114,19 +114,19 @@ When the `navigation` layer first records in a hook, and as soon as the pre-hook
 - **THEN** the Timeline shows a row titled `page load /old-users → /users/1`
 
 ### Requirement: In-app redirect on the navigation-end row
-On Aurelia 2, when an `au:router:navigation-end` message's `finalInstructions` path differs from its `instructions` path (a redirect route moved the navigation), the row title SHALL be `navigation-end /<final> (redirected from /<requested>)`, `detail.instructions` the final path and `detail.redirectedFrom` the requested path. Other navigation-end rows keep the title `navigation-end`. Aurelia 1 Timeline rows are not marked.
+On Aurelia 2, when an `au:router:navigation-end` message's `finalInstructions` path differs from its `instructions` path (a redirect route moved the navigation), the row title SHALL be `Navigated to /<final> (redirected from /<requested>)`, `detail.instructions` the final path and `detail.redirectedFrom` the requested path. Other navigation-end rows are titled `Navigated to /<path>`. Aurelia 1 Timeline rows are not marked.
 
 #### Scenario: Redirect while recording (CDP e2e)
 - **GIVEN** the Timeline records the Navigation layer
 - **WHEN** the app navigates in-app to About and then to `/old-users`
-- **THEN** the navigation-end rows are titled `navigation-end` and `navigation-end /users/1 (redirected from /old-users)`
+- **THEN** the navigation-end rows are titled `Navigated to /about` and `Navigated to /users/1 (redirected from /old-users)`
 
 ### Requirement: Single source of Navigation rows
 On v2, the `EventAggregator.publish` patch SHALL be the only source of Navigation rows. The recorder SHALL emit only `timeline` hook events and SHALL NOT emit `navigation` hook events, which belong to the router tap.
 
 #### Scenario: One row and no navigation event
 - **WHEN** `publish('au:router:navigation-start', msg)` is called while the `navigation` layer is recorded
-- **THEN** exactly one `navigation` row titled `navigation-start` is added, and the injected `emit` receives only kind `timeline`
+- **THEN** exactly one `navigation` row titled `Navigating to <path>` is added, and the injected `emit` receives only kind `timeline`
 
 ### Requirement: Aurelia 1 supports Event bus, Navigation and Errors
 On a v1 page, `configureTimeline` SHALL record only the `event-bus`, `navigation` and `errors` layers, and SHALL drop the other layers from the effective `layers` it returns. Event bus rows come from the same `publish` patch, applied to the `aurelia-event-aggregator` instance found by shape in the v1 container; the v1 router's `router:navigation:*` publishes are Event bus rows.
@@ -225,4 +225,18 @@ The debug host's `reloadAndRecord(config)` SHALL call `inspectedWindow.reload({ 
 
 #### Scenario: Reload and record (CDP e2e)
 - **WHEN** Reload and record is used on the v2 fixture at `/users/2`
-- **THEN** without pressing Record the Timeline shows the first `navigation-start` and `navigation-end` rows, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row
+- **THEN** without pressing Record the Timeline shows the first "Navigating to /users/2" and "Navigated to /users/2" rows, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row
+
+### Requirement: Navigation rows name the target
+The hook SHALL title router navigation rows with the rooted path as in "Navigating to /users/1" and SHALL set `componentId` and `componentName` of the deepest routed component on the "Navigated to" row, with `detail.components` listing all routed component names from the root. Aurelia 1 keeps its `pushState`, `replaceState` and `popstate` rows for now.
+
+#### Scenario: Navigation end [unit]
+- **WHEN** the router publishes `au:router:navigation-end` for `users/1` with `user-detail` routed under `app`
+- **THEN** the row title is "Navigated to /users/1", `componentName` is `user-detail` and `detail.components` is "app > user-detail"
+
+### Requirement: Timeline snapshot carries the document
+`getTimeline` SHALL return `timeOrigin`, the page's `performance.timeOrigin`.
+
+#### Scenario: Snapshot [unit]
+- **WHEN** `getTimeline(0)` is called
+- **THEN** the result has `timeOrigin` equal to `performance.timeOrigin`

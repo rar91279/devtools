@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Navigation rows name the target
-The hook SHALL title router navigation rows with the rooted path as in "Navigating to /users/1" and SHALL set `componentId` and `componentName` of the deepest routed component on the "Navigated to" row, with `detail.components` listing all routed component names from the root.
+The hook SHALL title router navigation rows with the rooted path as in "Navigating to /users/1" and SHALL set `componentId` and `componentName` of the deepest routed component on the "Navigated to" row, with `detail.components` listing all routed component names from the root. Aurelia 1 keeps its `pushState`, `replaceState` and `popstate` rows for now.
 
 #### Scenario: Navigation end [unit]
 - **WHEN** the router publishes `au:router:navigation-end` for `users/1` with `user-detail` routed under `app`

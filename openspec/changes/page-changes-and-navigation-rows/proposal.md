@@ -12,7 +12,7 @@ Dependencies: none.
 - Navigation rows read "Navigating to <path>", "Navigated to <path>", "Navigation to <path> failed: <error>", "Navigation to <path> cancelled", "Navigated to <path> (redirected from <from>)"; the "Navigated" row carries the routed component.
 - The Event section of a navigation row lists Path, Trigger and Components.
 
-Aurelia 1: the page-change check is framework-independent; v1 navigation rows get the same words (v1 router events carry the instruction's fragment and the routed view model, `architecture.md` R12-1).
+Aurelia 1: the page-change check is framework-independent; v1 navigation rows get the same words (v1 router events carry the instruction's fragment and the routed view model, `architecture.md` R12-1). Shipped: the page-change check only; the v1 row words moved to backlog round-13 item 7.
 
 ## Capabilities
 

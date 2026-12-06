@@ -119,7 +119,7 @@ The router hook SHALL push `navigation` events whether or not Timeline recording
 
 #### Scenario: One Timeline row per router event
 - **WHEN** Timeline recording is on with the Navigation layer enabled and the page navigates to `/about`
-- **THEN** `getTimeline()` contains exactly one `navigation`-layer row titled `navigation-start` and exactly one titled `navigation-end` for that navigation
+- **THEN** `getTimeline()` contains exactly one `navigation`-layer row titled "Navigating to /about" and exactly one titled "Navigated to /about" for that navigation
 
 ### Requirement: Programmatic navigation
 The hook SHALL expose `routerLoad(path)`, which starts `router.load(path)` for a non-empty string path. It SHALL return `true` when the navigation was started, `false` when there is no supported router, and `{ error }` for invalid input. A rejected navigation SHALL NOT surface as an unhandled promise rejection in the page.
