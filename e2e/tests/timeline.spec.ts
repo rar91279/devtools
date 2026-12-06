@@ -4,7 +4,7 @@ import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils'
 
 // The flag-only cost of the patches when not recording (AC3) is a unit test: tests/hook-timeline.spec.ts, "flag-only cost".
 
-const ALL = ['events', 'event-bus', 'lifecycle', 'navigation', 'errors'];
+const ALL = ['events', 'event-bus', 'navigation', 'errors'];
 
 async function openApp(context: BrowserContext) {
   const app = await context.newPage();
@@ -74,7 +74,8 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
     await expect(tab.getByRole('searchbox', { name: 'Filter events' })).toBeVisible();
     const layers = tab.getByRole('toolbar', { name: 'Layers' });
-    for (const name of ['Events', 'Messages', 'Lifecycle', 'Navigation', 'Errors']) {
+    await expect(layers.getByRole('button')).toHaveText(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors']);
+    for (const name of ['Events', 'Messages', 'Navigation', 'Errors']) {
       await expect(layers.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
     }
     await expect(tab.locator('.timeline-count')).toHaveCount(0);
@@ -255,13 +256,13 @@ test.describe('Timeline tab', () => {
     await app.close();
   });
 
-  test('lifecycle: adding a user records an activate row with a duration', async ({ context }) => {
+  test('a stored lifecycle layer is ignored and adding a user records no activate row', async ({ context }) => {
     const app = await openApp(context);
-    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['lifecycle'] }));
+    const config = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['lifecycle', 'event-bus'] }));
+    expect(config.layers).toEqual(['event-bus']);
     await app.getByRole('button', { name: 'Add User' }).click();
-    await expect
-      .poll(async () => (await rows(app)).find((r) => r.title === 'activate' && r.componentName === 'user-card')?.duration)
-      .toEqual(expect.any(Number));
+    await expect(app.locator('user-card')).not.toHaveCount(0);
+    expect((await rows(app)).filter((r) => r.title === 'activate')).toEqual([]);
     await app.close();
   });
 

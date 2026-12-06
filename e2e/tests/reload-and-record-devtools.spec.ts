@@ -36,15 +36,14 @@ test.describe('Reload and record in real DevTools', () => {
     return panel;
   }
 
-  test('Aurelia 2: records the root activate and the first navigation without pressing Record', async ({ baseURL }) => {
+  test('Aurelia 2: records the first navigation without pressing Record', async ({ baseURL }) => {
     const panel = await openTimeline(`${baseURL}/users/2`);
     await reloadButton(panel);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Lifecycle activate .*app$/m);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation navigation-end/);
     const rows = await options(panel);
     expect(rows.join('\n')).toMatch(/Navigation navigation-start/);
-    expect(rows.join('\n')).toMatch(/Navigation navigation-end/);
     expect(rows.filter((row) => row.includes('page load'))).toHaveLength(0);
-    expect(rows.findIndex((row) => /activate .*app$/.test(row))).toBeLessThan(rows.findIndex((row) => /navigation-end/.test(row)));
+    expect(rows.filter((row) => /Lifecycle/.test(row))).toHaveLength(0);
     expect(await recordPressed(panel)).toBe('true');
     expect(await context.pages()[0].evaluate(() => Object.getOwnPropertyDescriptor(Node.prototype, '$au'))).toBeUndefined();
 
@@ -59,10 +58,33 @@ test.describe('Reload and record in real DevTools', () => {
     const panel = await openTimeline(`${baseURL}/`);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn').focus(), true)`);
     await press(panel, 2 | 8, 'KeyE', 'E', 69);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Lifecycle activate .*app$/m);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation navigation-end/);
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
     devtools.close();
+    panel.close();
+  });
+
+  test('Aurelia 2: Reload and profile records the app start in the first activity', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await showTab(panel, 'Profiler');
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    const record = `document.querySelector('#panel-profiler .record-btn')`;
+    await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Stop');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
+    await app.waitForTimeout(300);
+    await panel.eval(`(${record}.click(), true)`);
+    const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
+    await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBeTruthy();
+    await panel.eval(`(${first}.click(), true)`);
+    const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
+    await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app activate, /m);
+    expect((await rows()).join('\n')).toMatch(/^Navigation to \/, /m);
+    expect(await panel.eval<string>(`${first}.getAttribute('aria-label')`)).toMatch(/^app activate, /);
+    expect(await app.evaluate(() => Object.getOwnPropertyDescriptor(Node.prototype, '$au'))).toBeUndefined();
     panel.close();
   });
 

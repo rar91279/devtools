@@ -9,6 +9,35 @@ const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
 const waterfall = (panel: Page) => profilerTab(panel).getByRole('tree', { name: 'Waterfall' });
 
 test.describe('Profiler tab', () => {
+  test('links a recorded click both ways between the Profiler and the Timeline', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'timeline' });
+    const timeline = panel.locator('#panel-timeline');
+    const timelineRecord = timeline.locator('button.record-btn');
+    await timelineRecord.click();
+    await expect(timelineRecord).toHaveAttribute('aria-pressed', 'true');
+    await panel.locator('#tab-profiler').click();
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await clickInPage(app, 'counter button.increment');
+    await app.waitForTimeout(200);
+    await record.click();
+
+    const activity = tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]');
+    await expect(activity).toHaveAttribute('aria-label', /^click → increment\(\), /);
+    await tab.getByRole('button', { name: 'Show click → increment() in Timeline' }).click();
+    await expect(panel.locator('#tab-timeline')).toHaveAttribute('aria-selected', 'true');
+    await expect(timeline.getByRole('listbox', { name: 'Timeline events' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /, Events, click, counter$/);
+
+    await timeline.getByRole('button', { name: 'Show click in Profiler' }).click();
+    await expect(panel.locator('#tab-profiler')).toHaveAttribute('aria-selected', 'true');
+    await expect(activity).toHaveAttribute('aria-label', /^click → increment\(\), /);
+    await expect(waterfall(panel).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^counter updates \(1\), /);
+    await app.close();
+    await panel.close();
+  });
+
   test('records a click, draws the counter updates, ranks the counter and shows it in Components', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
     const tab = profilerTab(panel);
