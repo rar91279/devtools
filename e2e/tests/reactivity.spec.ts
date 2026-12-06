@@ -179,6 +179,21 @@ test.describe('Reactivity section (panel, production build)', () => {
     await panel.close();
   });
 
+  test('spaces groups 8px apart and indents them 12px from the row name', async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await select(panel, 'counter');
+    await expandReactivity(panel);
+    const head = flowRow(panel, 'value').locator('.flow-head');
+    if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    const from = await group(panel, 'value', 'Comes from').boundingBox();
+    const reacts = await group(panel, 'value', 'Reacts here').boundingBox();
+    const name = await head.locator('.flow-name').boundingBox();
+    expect(Math.round(reacts!.y - (from!.y + from!.height))).toBe(8);
+    expect(Math.round(from!.x - name!.x)).toBe(12);
+    await app.close();
+    await panel.close();
+  });
+
   test('the Template section names modes the Aurelia way', async ({ context, extensionId }) => {
     const { app, panel } = await openPanelOn(context, extensionId);
     await select(panel, 'counter');
