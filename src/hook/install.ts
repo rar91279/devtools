@@ -12,7 +12,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { bindingAst, bindingTarget, buildReactivity, classifyBinding, templateBindingIds } from './reactivity';
+import { bindingAst, bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, parentBinding, templateBindingIds, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
 import { trapFirstController } from './startup';
@@ -85,6 +85,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
   // A v1 app root has no `au` on its host; its controller is `host.aurelia.root`
   const v1Refs = (element) => element.au ?? (element.aurelia?.root?.behavior ? { controller: element.aurelia.root } : undefined);
+  const dataFlowDeps: DataFlowDeps = { unparse: (ast) => unparseExpression(ast), idOf: getInstanceId, refs: v1Refs };
 
   function getStoredController(instanceId) {
     const ref = instanceId ? instanceRegistry.get(instanceId) : null;
@@ -867,7 +868,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             result.bindings.push({
               expression: expr,
               targetProperty: binding.targetProperty || binding.targetEvent || 'value',
-              mode: binding.mode || (binding.updateSource ? 'two-way' : 'to-view'),
+              mode: modeName(binding.mode, detectControllerVersion(controller) === 1 ? 1 : 2) ?? 'toView',
             });
           }
         }
@@ -1012,16 +1013,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getSlotInfo: (componentKey) => slotInfo(findControllerByKey(componentKey)),
     getSlotNode: (componentKey: string, slotIndex: number) => slotNode(findControllerByKey(componentKey), Number(slotIndex)),
 
-    getReactivity: (componentId: string) => {
+    getDataFlow: (componentId: string) => {
       try {
         const controller = getControllerByInstanceId(componentId);
         if (!controller) return { error: `Unknown component ${componentId}` };
-        if (detectControllerVersion(controller) === 1) return { error: 'unsupported' };
-        return buildReactivity(controller, { unparse: (ast) => unparseExpression(ast) });
+        return buildDataFlow(controller, dataFlowDeps);
       } catch (error) {
         return { error: errorMessage(error) };
       }
     },
+    getMemberSource: (componentId: string, member: string) => memberSource(getControllerByInstanceId(componentId), String(member)),
 
     getTemplateSnapshot: (componentKey) => {
       const controller = findControllerByKey(componentKey);
@@ -1822,17 +1823,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         const expr = unparseExpression(ast);
         const type = classifyBinding(binding, ast);
 
-        let mode = 'default';
-        if (binding.mode !== undefined) {
-          const modeMap = { 0: 'default', 1: 'oneTime', 2: 'toView', 3: 'fromView', 4: 'twoWay' };
-          mode = modeMap[binding.mode] || 'default';
-        } else if (binding.updateSource && binding.updateTarget) {
-          mode = 'twoWay';
-        } else if (binding.updateTarget) {
-          mode = 'toView';
-        } else if (binding.updateSource) {
-          mode = 'fromView';
-        }
+        const mode = modeName(binding.mode, version === 1 ? 1 : 2) ?? 'toView';
 
         let value = undefined;
         let valueType = 'unknown';
@@ -1867,6 +1858,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           value,
           valueType,
           mode,
+          ...(binding.target?.$controller ? { toComponent: true } : {}),
           isBound: binding.isBound !== false
         });
       }
@@ -2209,8 +2201,19 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (info) {
       info.instanceId = getInstanceId(controller);
       if (controller.definition || controller.behavior) [info.bindables, info.properties].forEach((rows) => propertyWatch.annotate(info.instanceId, controller, rows));
+      annotateBindingModes(controller, info.bindables);
     }
     return info;
+  }
+
+  function annotateBindingModes(controller, rows) {
+    for (const row of rows ?? []) {
+      try {
+        const link = parentBinding(controller, row.name, dataFlowDeps);
+        const mode = link && modeName(link.binding.mode, detectControllerVersion(controller) === 1 ? 1 : 2);
+        if (mode) row.bindingMode = mode;
+      } catch {}
+    }
   }
 
   function extractControllerInfoCore(controller) {

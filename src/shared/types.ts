@@ -12,6 +12,8 @@ export interface Property {
   name: string;
   value: unknown;
   expression?: string;
+  /** Bindables: the mode of the parent binding into it */
+  bindingMode?: BindingModeName;
   expandedValue?: ExpandedValue;
   watchable?: boolean;
   watchReason?: string;
@@ -133,7 +135,8 @@ export interface AureliaHooks {
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
   logExpression?(componentKey: string, expression: string): { ok: true } | HookCallError;
   setPropertyWatch?(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult;
-  getReactivity?(componentId: string): ReactivitySnapshot | HookCallError;
+  getDataFlow?(componentId: string): DataFlowSnapshot | HookCallError;
+  getMemberSource?(componentId: string, member: string): Function | HookCallError;
   getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
   getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError;
   dispatchSignal?(appIndex: number, name: string): DispatchSignalResult;
@@ -326,7 +329,7 @@ export interface ComponentTreeRow {
 }
 
 // Template Debugger Types
-export type BindingMode = 'oneTime' | 'toView' | 'fromView' | 'twoWay' | 'default';
+export type BindingModeName = 'oneTime' | 'toView' | 'fromView' | 'twoWay';
 
 export interface TemplateBinding {
   id: string;
@@ -335,30 +338,48 @@ export interface TemplateBinding {
   target: string;
   value: unknown;
   valueType: string;
-  mode?: BindingMode;
+  mode?: BindingModeName;
+  /** The target is a component's property, not an element */
+  toComponent?: true;
   isBound: boolean;
 }
 
-export type ReactivityEntryKind = TemplateBinding['type'] | 'watch' | 'get' | 'this' | 'foreign';
-
-export interface ReactivityEntry {
-  kind: ReactivityEntryKind;
-  label: string;
-  bindingId?: string;
-  key?: string;
+/** One hop of a data flow chain; `componentId` is null for an element target */
+export interface DataFlowHop {
+  componentId: string | null;
+  componentName: string;
+  /** The source property upstream, the target property downstream; empty when the source is not a plain property */
+  property: string;
+  expression: string;
+  mode: BindingModeName;
+  /** Upstream only: the binding as written, e.g. `value.two-way="counter"` */
+  binding?: string;
+  /** Downstream components only: what reacts to the property there */
+  listeners: string[];
 }
 
-export interface ReactivityNode {
-  key: string;
+export interface DataFlowListener {
+  kind: 'changed' | 'property-changed' | 'watch' | 'getter';
   label: string;
-  isGetter: boolean;
-  foreign?: { path: string; classHint: string | null };
-  reads: ReactivityEntry[];
-  usedBy: ReactivityEntry[];
+  /** The method or getter to open in Sources */
+  member: string;
 }
 
-export interface ReactivitySnapshot {
-  nodes: ReactivityNode[];
+export interface DataFlowChain {
+  property: string;
+  bindable: boolean;
+  mode: BindingModeName | null;
+  expression: string | null;
+  from: DataFlowHop[];
+  reacts: DataFlowListener[];
+  to: DataFlowHop[];
+  /** Upstream hops beyond the first 8 */
+  more?: number;
+}
+
+export interface DataFlowSnapshot {
+  chains: DataFlowChain[];
+  v1Note?: true;
 }
 
 export interface RepeatItem {

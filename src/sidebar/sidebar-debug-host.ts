@@ -26,7 +26,7 @@ import {
   RouteSnapshot,
   SlotSnapshot,
   DefinitionInfo,
-  ReactivitySnapshot,
+  DataFlowSnapshot,
   TemplateSnapshot,
   WatchOptions,
   PickedPayload,
@@ -188,7 +188,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getConnectedAncestor' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
@@ -1295,6 +1295,10 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getMessagingSource', appIndex, group, name, index));
   }
 
+  openMemberSource(componentId: string, member: string): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getMemberSource', componentId, member));
+  }
+
   openLifecycleHook(componentId: string, hook: string): Promise<SourceNavResult> {
     return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook));
   }
@@ -1442,8 +1446,8 @@ export class SidebarDebugHost {
     return this.evalHook('getTemplateSnapshot', componentKey);
   }
 
-  getReactivity(componentId: string): Promise<ReactivitySnapshot | HookCallError> {
-    return this.evalHook<ReactivitySnapshot>('getReactivity', componentId).then(orUnavailable);
+  getDataFlow(componentId: string): Promise<DataFlowSnapshot | HookCallError> {
+    return this.evalHook<DataFlowSnapshot>('getDataFlow', componentId).then(orUnavailable);
   }
 
   getComponentTree(): Promise<ComponentTreeNode[]> {

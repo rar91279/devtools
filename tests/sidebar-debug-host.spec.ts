@@ -1383,6 +1383,13 @@ describe('SidebarDebugHost', () => {
       expect(await host.openLifecycleHook('aui-4', 'bound')).toEqual({ error: 'Hook not implemented' });
     });
 
+    it('openMemberSource inspects getMemberSource with JSON arguments', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openMemberSource('aui-4', 'logValue')).toBe(true);
+      expect(lastCode()).toContain('getMemberSource("aui-4", "logValue")');
+      expect(lastCode()).toContain('inspect(');
+    });
+
     it('openLeakSource inspects getLeakSource with the component name', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       expect(await host.openLeakSource('leaky-panel')).toBe(true);
@@ -1644,28 +1651,28 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('getReactivity', () => {
+  describe('getDataFlow', () => {
     const w = window as any;
     afterEach(() => delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__);
 
     it('embeds the id with JSON.stringify inside a try and returns the snapshot', async () => {
-      ChromeTest.setEvalToReturn([{ result: { nodes: [] } }]);
-      expect(await host.getReactivity('aui-4')).toEqual({ nodes: [] });
+      ChromeTest.setEvalToReturn([{ result: { chains: [] } }]);
+      expect(await host.getDataFlow('aui-4')).toEqual({ chains: [] });
       const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('getReactivity');
+      expect(code).toContain('getDataFlow');
       expect(code).toContain(JSON.stringify('aui-4'));
       expect(code).toContain('try');
     });
 
     it('returns a typed error when the page call throws', async () => {
-      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getReactivity: () => { throw new Error('boom'); } };
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getDataFlow: () => { throw new Error('boom'); } };
       ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
-      expect(await host.getReactivity('aui-4')).toEqual({ error: 'Error: boom' });
+      expect(await host.getDataFlow('aui-4')).toEqual({ error: 'Error: boom' });
     });
 
     it('returns a typed error when the hook is missing', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.getReactivity('aui-4')).toEqual({ error: expect.any(String) });
+      expect(await host.getDataFlow('aui-4')).toEqual({ error: expect.any(String) });
     });
   });
 
