@@ -89,16 +89,23 @@ The copy button of an object, array, Map or Set row SHALL copy pretty-printed JS
 - **WHEN** a collapsed object has a getter property
 - **THEN** the preview omits that property and the getter is not called
 
-### Requirement: Template binding targets
-Each binding row in the Template section SHALL name the binding's real target and SHALL NOT show `unknown`: the target property (property, interpolation part and let bindings), the attribute (`class.<name>` and `style.<name>` for class and style bindings), the event name for listeners, `text` for a `${…}` content binding in a text node (classified as interpolation), `ref` for ref bindings, and otherwise the binding class name without `Binding`, lowercased, or `binding`. The mode arrow SHALL read from the target's side: `←` to view (also the default), `→` from view, `⇄` two-way, and `→` for listeners (event to handler).
+### Requirement: Template binding targets and modes
+Each binding row in the Template section SHALL name the binding's real target and SHALL NOT show `unknown`: the target property, `class.<name>` or `style.<name>`, the event name for listeners, `text` for a `${…}` content binding, `ref`, and otherwise the binding class name without `Binding`, lowercased, or `binding`.
 
-#### Scenario: Content binding
+#### Scenario: Content binding [unit]
 - **WHEN** `user-card` renders `${email}` in a text node
-- **THEN** its binding row shows kind `${}`, target `text`, arrow `←` and expression `email`
+- **THEN** its binding row shows kind `${}`, target `text`, mode `toView` and expression `email`
 
-#### Scenario: Fixture has no unknown targets
+#### Scenario: Fixture has no unknown targets [e2e]
 - **WHEN** the template snapshot of every fixture component is read on the dev and production builds
 - **THEN** no binding target is `unknown`
+
+### Requirement: Binding mode words in the inspector
+The Template mode column and the Bindables rows of bound bindables SHALL read `oneTime`, `toView`, `fromView` or `twoWay` with the titles of the data flow chains; listener rows SHALL read "event" with the title "event → handler".
+
+#### Scenario: fromView is not twoWay [e2e]
+- **WHEN** a component's template has `value.from-view="x"` on a child bindable
+- **THEN** the Template row shows `fromView`
 
 ### Requirement: Errors section
 On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section as its first section, open by default, listing them newest first with time, message and an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for each error with a site. Errors pushed for the shown component SHALL be added live. A "Clear errors" button SHALL call `clearErrors(componentId)`, empty the section (which then hides) and dispatch a bubbling `errors-cleared` event with the component id, which the Components tab uses to drop the tree badge.

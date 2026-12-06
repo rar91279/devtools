@@ -15,11 +15,11 @@ An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" 
 - **THEN** Comes from shows "app · counter", Reacts here shows "valueChanged()", "@watch logValue()" and "get doubled", and Goes to shows "counter-badge · count" with "toView" and "reacts: countChanged()"
 
 ### Requirement: Comes from group
-"Comes from" SHALL list the binding into the component and continue up through parents while the source is a bindable of the parent, at most 8 hops, then "and <n> more". A bindable without a parent binding SHALL read "not bound (default value)".
+"Comes from" SHALL list the binding into the component and continue up through parents while the source is a bindable of the parent, at most 8 hops, then "and <n> more". A bindable without a parent binding SHALL read "not bound (default value or a plain attribute)".
 
 #### Scenario: Not bound [unit]
 - **WHEN** a bindable has no binding from the parent
-- **THEN** Comes from reads "not bound (default value)"
+- **THEN** Comes from reads "not bound (default value or a plain attribute)"
 
 ### Requirement: Reacts here group
 "Reacts here" SHALL list `<name>Changed()`, `propertyChanged()`, "@watch <method>()" and "get <name>" entries that react to the property, or "none".

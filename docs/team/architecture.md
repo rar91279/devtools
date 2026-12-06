@@ -809,7 +809,7 @@ Owner: Architect with the Project Owner and the UX designer. Binding for the six
 | R12-2 | `editor-open-check` | `openEditorUrl` for http(s) templates: `fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' })`, read `status`; the JetBrains preset reads `/api/about` on the template's port for the product name and, after a failure, on 63342-63352 for other IDEs. Results: `opened`, `refused` (403/404), `no-answer` (network error or timeout of 3 s). Failure copies the path and says the next step. | §18.2. Today a refused request reports "Opened". |
 | R12-3 | `plugins-fixture-switch` | Fixture-only switch (link to `?plugins`/`?plugin`), off by default; real-DevTools e2e reads each plugin's Plugins tab section. | User could not find the hidden parameter. |
 | R12-4 | `profiler-detail-and-zoom` | Legend and zoom move into one bar above the waterfall; a "Selected row" region directly under it holds the detail lines and actions; `wheel` with `ctrlKey` or `metaKey` zooms by ×1.25 per 100 px of `deltaY` (pinch gives small deltas, so the factor is `1.25 ** (-deltaY / 100)`), anchored at the pointer's time; `preventDefault` only then (listener `passive: false`). | User points 4 and 5. |
-| R12-5 | `data-flow-chains` | Hook `getDataFlow(componentId)` returns per property its own binding (in the parent's controller, found by `binding.target === viewModel`), mode, upstream hops (repeat on the parent's source property while it is itself a bindable of the parent, at most 8 hops), listeners in the component (`<name>Changed`, `propertyChanged`, `@watch` definitions from the component's watch metadata, getters whose observed keys include the property, reusing the round 9 reactivity walk) and downstream hops (bindings in the component's own controller whose AST reads the property and whose target is a child custom element's view model). Replaces `getReactivity`; the Graph view goes. Binding mode numbers come from the runtime's `BindingMode` values (1 oneTime, 2 toView, 4 fromView, 6 twoWay; v1 0 oneTime, 1 toView, 2 fromView, 3 twoWay). | User requirement; the current numbers map is wrong (§18.3). |
+| R12-5 | `data-flow-chains` | Hook `getDataFlow(componentId)` returns per property its own binding (in the parent's controller, found by `binding.target === viewModel`), mode, upstream hops (repeat on the parent's source property while it is itself a bindable of the parent, at most 8 hops), listeners in the component (`<name>Changed`, `propertyChanged`, `@watch` definitions from the component's watch metadata, getters whose observed keys include the property, reusing the round 9 reactivity walk) and downstream hops (bindings in the component's own controller whose AST reads the property and whose target is a child custom element's view model). Replaces `getReactivity`; the Graph view goes. Binding mode numbers come from the runtime's `BindingMode` values (1 oneTime, 2 toView, 4 fromView, 6 twoWay; v1 0 oneTime, 1 toView, 2 twoWay, 3 fromView). | User requirement; the current numbers map is wrong (§18.3). |
 | R12-6 | `spacing-scale` | `--space-1`..`--space-5` (2, 4, 8, 12, 16 px) in `tokens.css`; hierarchy rules in `design-constraints.md` §4; a unit test scans the CSS for raw px spacing. | User point 7. |
 
 ### 18.1 Timeline duplicates: investigation
@@ -847,9 +847,9 @@ Owner: Architect with the Project Owner and the UX designer. Binding for the six
 ```ts
 export interface TimelineSnapshot { /* existing */ timeOrigin: number }
 export type BindingModeName = 'oneTime' | 'toView' | 'fromView' | 'twoWay';
-export interface DataFlowHop { componentId: string; componentName: string; property: string; expression: string; mode: BindingModeName; listeners: number }
-export interface DataFlowListener { kind: 'changed' | 'property-changed' | 'watch' | 'getter'; label: string }
-export interface DataFlowChain { property: string; bindable: boolean; mode: BindingModeName | null; expression: string | null; from: DataFlowHop[]; reacts: DataFlowListener[]; to: DataFlowHop[]; cut?: true }
+export interface DataFlowHop { componentId: string | null; componentName: string; property: string; expression: string; mode: BindingModeName; binding?: string; listeners: string[] }
+export interface DataFlowListener { kind: 'changed' | 'property-changed' | 'watch' | 'getter'; label: string; member: string }
+export interface DataFlowChain { property: string; bindable: boolean; mode: BindingModeName | null; expression: string | null; from: DataFlowHop[]; reacts: DataFlowListener[]; to: DataFlowHop[]; more?: number }
 export interface DataFlowSnapshot { chains: DataFlowChain[]; v1Note?: true }
 export type EditorOpenOutcome = { kind: 'opened'; product: string | null } | { kind: 'refused'; product: string | null; status: number } | { kind: 'no-answer'; others: Array<{ port: number; product: string }> };
 ```
@@ -863,6 +863,7 @@ export type EditorOpenOutcome = { kind: 'opened'; product: string | null } | { k
 | `getTimeline(sinceSeq)` | R12-1 | adds `timeOrigin` (`performance.timeOrigin`) |
 | `DebugHostConsumer.onInspectedUrlChanged?()` | R12-1 | same-document URL change; no reset |
 | `getDataFlow(componentId)` | R12-5 | `DataFlowSnapshot` or `HookCallError`; replaces `getReactivity` |
+| `getMemberSource(componentId, member)` | R12-5 | the method or getter function for Open in Sources (`openMemberSource` on the host) |
 
 ### 18.6 Budgets (additions to §6)
 
@@ -888,6 +889,6 @@ export type EditorOpenOutcome = { kind: 'opened'; product: string | null } | { k
 | The e2e browser (CfT 151) cannot show the Chrome 158 behaviour | Unit tests mock `onNavigated`; the user checks in Chrome 158; when Playwright ships CfT ≥ 158, an e2e asserts no duplicates without mocks |
 | `performance.timeOrigin` read fails while the new document is loading | A failed read counts as a page change (today's behaviour) |
 | The IDE shows its own "allow?" dialog for an unsigned request on some versions | The fetch waits up to 3 s, then says "no answer"; the copy names the setting either way |
-| Upstream chains through repeat scopes or `with` contexts have no single parent property | The hop shows the expression and stops (`cut`); documented |
+| Upstream chains through repeat scopes or `with` contexts have no single parent property | The hop shows the expression and stops; documented |
 | Removing the Graph removes a shipped view | User decision (ASK USER default yes); the list carries the same data |
 | Spacing changes shift row heights e2e asserts on | Dense list row heights stay; e2e runs per tab after the pass |
