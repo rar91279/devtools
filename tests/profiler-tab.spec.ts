@@ -52,6 +52,7 @@ function makeHost(profile: ProfileSnapshotV3 | { error: string } = PROFILE) {
     startProfiling: mock(async (): Promise<ProfilingStatus | { error: string }> => status()),
     stopProfiling: mock(async () => profile),
     getProfilingStatus: mock(async () => status({ activities: 12 })),
+    getPageUrl: mock(async () => 'http://localhost:4173/users/1'),
     openInSources: mock(async (): Promise<boolean | { error: string }> => true),
     openLifecycleHook: mock(async (): Promise<boolean | { error: string }> => true),
     openInEditor: mock(async () => ({ ok: true, message: 'Opened' })),
@@ -126,16 +127,16 @@ afterEach(() => {
 });
 
 describe('profiler-tab states', () => {
-  it('orders the toolbar as Record, Clear, views once there is a profile', async () => {
+  it('orders the toolbar as Record, Load, Save, Clear, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', '⊘ Clear', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Save', '⊘ Clear', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.tearDown();
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', '⊘ Clear']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', '⊘ Clear']);
     expect(button(f.appHost, 'Clear').disabled).toBe(true);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
@@ -667,6 +668,122 @@ describe('profiler-tab links to the Timeline', () => {
     expect([f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual([1, 1]);
     f.tab.showMoment(9000, false);
     expect([f.tab.selectedActivity, f.tab.selectedSpanId]).toEqual([1, 1]);
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab save and load', () => {
+  const AT = new Date(2026, 11, 6, 14, 12);
+  const NAME = 'aurelia-profile-localhost-2026-12-06-1412.json';
+  const saved = (extra: object = {}) =>
+    new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 }, profile: PROFILE, ...extra })], NAME, { type: 'application/json' });
+
+  it('shows Load always, Save after Load with a profile, and disables Load while recording', async () => {
+    const f = await render();
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', '⊘ Clear']);
+    expect(button(f.appHost, 'Load').title).toBe('Load a profile saved with Save');
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(button(f.appHost, 'Load').disabled).toBe(true);
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Save', '⊘ Clear', 'Waterfall', 'Ranked']);
+    expect(button(f.appHost, 'Save').title).toBe("Save this profile as a JSON file. It contains this page's component names and request URLs.");
+    expect(button(f.appHost, 'Load').disabled).toBe(false);
+    await f.tearDown();
+  });
+
+  it('saves the profile through a blob link and announces the file name', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(AT);
+    const create = spyOn(URL, 'createObjectURL').mockReturnValue('blob:profile');
+    const revoke = spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const clicks: { href: string; download: string }[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicks.push({ href: this.href, download: this.download });
+    });
+    const f = await shown();
+    await f.tab.save();
+    jest.runAllTimers();
+    expect(create).toHaveBeenCalledTimes(1);
+    const blob = create.mock.calls[0][0] as Blob;
+    expect(blob.type).toBe('application/json');
+    const file = JSON.parse(await blob.text());
+    expect([file.format, file.page.url, file.page.aureliaVersion, JSON.stringify(file.profile)]).toEqual(['aurelia-devtools-profile', 'http://localhost:4173/users/1', 2, JSON.stringify(PROFILE)]);
+    expect(clicks).toEqual([{ href: 'blob:profile', download: NAME }]);
+    expect(revoke).toHaveBeenCalledWith('blob:profile');
+    expect(f.announcer.message).toBe(`Saved ${NAME}`);
+    await f.tearDown();
+  });
+
+  it('tells the user when Chrome did not save the file', async () => {
+    spyOn(URL, 'createObjectURL').mockReturnValue('blob:profile');
+    spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const f = await shown();
+    await f.tab.save();
+    await settle();
+    expect(f.appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('Chrome did not save the file.');
+    await f.tearDown();
+  });
+
+  it('shows a loaded profile with its line, disables live actions and closes back to the empty state', async () => {
+    const f = await render();
+    await f.tab.loadFile(saved());
+    await settle();
+    expect(activities(f.appHost).map((a) => a.querySelector('.profiler-activity-text')!.textContent)).toEqual(['click → increment()', 'Navigation to /users/1', 'user-card activate', 'Other requests (3)']);
+    expect(f.appHost.querySelector('.profiler-loaded [role="status"], .profiler-loaded[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(`Loaded from ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
+    await click(activities(f.appHost)[1]);
+    await click(row(f.appHost, 'user-detail activate'));
+    for (const name of ['Select in Components', 'Open in Sources', 'Open in editor', 'Show in Timeline']) {
+      const b = button(f.appHost, name);
+      expect([name, b.getAttribute('aria-disabled'), b.title]).toEqual([name, 'true', 'Not available for a loaded profile']);
+      b.click();
+    }
+    await settle();
+    expect(f.shell.selectComponent).not.toHaveBeenCalled();
+    expect(f.host.openInSources).not.toHaveBeenCalled();
+    expect(f.host.getComponentTreeV2).not.toHaveBeenCalled();
+    await click(row(f.appHost, 'GET /users/1.json'));
+    expect(button(f.appHost, 'Copy URL').getAttribute('aria-disabled')).toBeNull();
+    await click(button(f.appHost, 'Close'));
+    expect(f.appHost.querySelector('.profiler-loaded')).toBeNull();
+    expect(text(f.appHost)).toContain(EMPTY_TEXT);
+    await f.tearDown();
+  });
+
+  it('returns to the last recorded profile on Close, and Record closes the loaded one', async () => {
+    const recorded = snapshot([activity(0, 0, 5, 'click → save()', [])]);
+    const f = await shown(recorded);
+    await f.tab.loadFile(saved());
+    await settle();
+    expect(activities(f.appHost)).toHaveLength(4);
+    await click(button(f.appHost, 'Close'));
+    expect(activities(f.appHost).map((a) => a.querySelector('.profiler-activity-text')!.textContent)).toEqual(['click → save()']);
+    await f.tab.loadFile(saved());
+    await settle();
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(f.appHost.querySelector('.profiler-loaded')).toBeNull();
+    expect(f.tab.recording).toBe(true);
+    await f.tearDown();
+  });
+
+  it('keeps the shown profile and says why a file is refused', async () => {
+    const f = await shown();
+    await f.tab.loadFile(saved({ version: 2 }));
+    await settle();
+    expect(f.appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('This profile was saved by a newer version of the extension.');
+    expect(f.appHost.querySelector('.profiler-loaded')).toBeNull();
+    expect(activities(f.appHost)).toHaveLength(4);
+    await f.tab.loadFile(new File(['nope'], 'x.json'));
+    await settle();
+    expect(f.appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('This file is not an Aurelia DevTools profile.');
+    await f.tab.loadFile(saved());
+    await settle();
+    expect(f.appHost.querySelector('[role="alert"]')).toBeNull();
     await f.tearDown();
   });
 });

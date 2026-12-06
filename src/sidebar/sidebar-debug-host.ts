@@ -1517,6 +1517,11 @@ export class SidebarDebugHost {
     return this.evalHook<ProfileSnapshotV3>('stopProfiling').then(orUnavailable);
   }
 
+  async getPageUrl(): Promise<string> {
+    const href = await this.evalCode<string>('location.href');
+    return typeof href === 'string' ? href : '';
+  }
+
   getProfilingStatus(): Promise<ProfilingStatus | HookCallError> {
     return this.evalHook<ProfilingStatus>('getProfilingStatus').then(orUnavailable);
   }

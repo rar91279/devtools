@@ -20,6 +20,20 @@
       </button>
       <button type="button"
               class="text-btn"
+              title="Load a profile saved with Save"
+              disabled.bind="recording"
+              click.trigger="openLoad()">
+        <span class="btn-text">Load</span>
+      </button>
+      <button if.bind="hasResults"
+              type="button"
+              class="text-btn"
+              title="Save this profile as a JSON file. It contains this page's component names and request URLs."
+              click.trigger="save()">
+        <span class="btn-text">Save</span>
+      </button>
+      <button type="button"
+              class="text-btn"
               title="Clear the profile (Ctrl+L)"
               disabled.bind="!canClear"
               click.trigger="clear()">
@@ -33,9 +47,18 @@
       <span class="profiler-live" role="status">${liveText}</span>
     </div>
 
+    <input type="file" accept="application/json,.json" hidden ref="fileInput" change.trigger="onFileChosen($event)">
+
+    <div if.bind="fileError" class="notice notice-error" role="alert">
+      <p class="notice-title">${fileError}</p>
+    </div>
     <div if.bind="error" class="notice notice-error" role="alert">
       <p class="notice-title">${error}</p>
       <p><button type="button" class="text-btn" click.trigger="retry()">Retry</button></p>
+    </div>
+    <div if.bind="loaded" class="profiler-loaded">
+      <span role="status">${loaded.line}</span>
+      <button type="button" class="text-btn" click.trigger="closeLoaded()">Close</button>
     </div>
     <p if.bind="emptyText" class="empty profiler-empty">${emptyText}</p>
     <p if.bind="truncatedText" class="empty small profiler-truncated">${truncatedText}</p>
@@ -99,24 +122,24 @@
                 <button if.bind="detail.componentId"
                         type="button"
                         class="text-btn"
-                        aria-disabled="${componentGone}"
+                        aria-disabled="${liveDisabled}"
                         title.bind="showInComponentsTitle"
                         click.trigger="showInComponents()">Select in Components</button>
                 <button if.bind="detail.code && detail.componentId"
                         type="button"
                         class="text-btn"
                         aria-label="Open ${codeTarget} in Sources"
-                        aria-disabled="${componentGone}"
+                        aria-disabled="${liveDisabled}"
                         title.bind="openInSourcesTitle"
                         click.trigger="openInSources()">Open in Sources</button>
                 <button if.bind="detail.code && detail.componentId"
                         type="button"
                         class="text-btn"
                         aria-label="Open ${codeTarget} in editor"
-                        aria-disabled="${componentGone}"
+                        aria-disabled="${liveDisabled}"
                         title.bind="openInEditorTitle"
                         click.trigger="openInEditor()">Open in editor</button>
-                <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" title="Show this moment in the Timeline" click.trigger="showInTimeline()">Show in Timeline</button>
+                <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
               </span>
             </template>

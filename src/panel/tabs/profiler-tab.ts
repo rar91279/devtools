@@ -3,7 +3,8 @@ import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { Activity, ComponentNode, ProfileSnapshotV3, WaterfallSpan, isHookCallError } from '../../shared/types';
+import { Activity, ComponentNode, ProfileSnapshotV3, SavedProfile, WaterfallSpan, isHookCallError } from '../../shared/types';
+import { MAX_PROFILE_BYTES, parseProfileFile, profileFileName, saveProfileFile, savedAtText } from '../profile-file';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
@@ -12,6 +13,8 @@ export const EMPTY_TEXT = 'Press Record, use the app, then press Stop to see whe
 export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recording.';
 export const GONE_TITLE = 'This component is no longer on the page.';
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
+export const LOADED_TITLE = 'Not available for a loaded profile';
+export const NOT_SAVED = 'Chrome did not save the file.';
 
 export interface ProfilerShell {
   aureliaVersion: number | null;
@@ -72,6 +75,10 @@ export class ProfilerTab {
   selectedSpanId: number | null = null;
   selectedRankedKey: string | null = null;
   presentNames: Record<string, string> = {};
+  page: SavedProfile['page'] = { url: '', aureliaVersion: null };
+  loaded: { name: string; line: string } | null = null;
+  fileError: string | null = null;
+  fileInput: HTMLInputElement | null = null;
 
   root: HTMLElement | null = null;
 
@@ -81,6 +88,7 @@ export class ProfilerTab {
   private retryAction: (() => Promise<void>) | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private startedAt = 0;
+  private recorded: { profile: ProfileSnapshotV3 | null; page: SavedProfile['page'] } | null = null;
 
   activate(shell: ProfilerShell): void {
     this.shell = shell;
@@ -196,22 +204,33 @@ export class ProfilerTab {
     return !!id && !(id in this.presentNames);
   }
 
+  get liveUnavailable(): string | null {
+    return this.loaded ? LOADED_TITLE : this.componentGone ? GONE_TITLE : null;
+  }
+
+  get liveDisabled(): boolean {
+    return this.liveUnavailable !== null;
+  }
+
+  get showInTimelineTitle(): string {
+    return this.loaded ? LOADED_TITLE : 'Show this moment in the Timeline';
+  }
+
   get codeTarget(): string {
     const detail = this.detail;
     return detail?.hook ? `${detail.name}.${detail.hook}()` : (detail?.name ?? '');
   }
 
   get showInComponentsTitle(): string {
-    return this.componentGone ? GONE_TITLE : 'Select this component in the Components tab';
+    return this.liveUnavailable ?? 'Select this component in the Components tab';
   }
 
   get openInSourcesTitle(): string {
-    return this.componentGone ? GONE_TITLE : this.detail?.hook ? `Open ${this.codeTarget} in Sources` : `Open the ${this.codeTarget} class in Sources`;
+    return this.liveUnavailable ?? (this.detail?.hook ? `Open ${this.codeTarget} in Sources` : `Open the ${this.codeTarget} class in Sources`);
   }
 
   get openInEditorTitle(): string {
-    if (this.componentGone) return GONE_TITLE;
-    return this.editor.unavailableReason ?? (this.detail?.hook ? `Open ${this.codeTarget} in your editor` : `Open the ${this.codeTarget} class in your editor`);
+    return this.liveUnavailable ?? this.editor.unavailableReason ?? (this.detail?.hook ? `Open ${this.codeTarget} in your editor` : `Open the ${this.codeTarget} class in your editor`);
   }
 
   // Actions
@@ -222,6 +241,7 @@ export class ProfilerTab {
 
   async start(): Promise<void> {
     this.error = null;
+    this.closeLoaded();
     const result = await this.debugHost.startProfiling();
     if (isHookCallError(result)) {
       this.fail(result.error, () => this.start());
@@ -247,13 +267,15 @@ export class ProfilerTab {
       return;
     }
     this.show(result);
-    await this.refreshPresent();
+    const [url] = await Promise.all([this.debugHost.getPageUrl(), this.refreshPresent()]);
+    this.page = { url, aureliaVersion: this.shell?.aureliaVersion === 1 || this.shell?.aureliaVersion === 2 ? this.shell.aureliaVersion : null };
   }
 
   async reloadAndProfile(): Promise<void> {
     if (this.recording) await this.stop();
     if (!(await this.debugHost.reloadAndRecord({ profile: true }))) return this.fail('Could not reload the page', () => this.reloadAndProfile());
     this.error = null;
+    this.closeLoaded();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
     this.recording = true;
@@ -265,12 +287,12 @@ export class ProfilerTab {
 
   showInTimeline(): void {
     const target = this.timelineTarget;
-    if (target) this.shell?.showTimelineAt?.(target.t);
+    if (target && !this.loaded) this.shell?.showTimelineAt?.(target.t);
   }
 
   /** Cross-tab entry point from the Timeline: selects the activity and the deepest row at a Timeline time. */
   showMoment(t: number, navigation: boolean): void {
-    const index = activityAt(this.profile, t);
+    const index = this.loaded ? -1 : activityAt(this.profile, t);
     if (index < 0) return;
     this.view = 'waterfall';
     this.selectActivity(index);
@@ -280,9 +302,62 @@ export class ProfilerTab {
 
   clear(): void {
     if (this.recording) return;
+    this.closeLoaded();
     this.profile = null;
     this.error = null;
     this.selectedSpanId = this.selectedRankedKey = null;
+  }
+
+  save(): void {
+    if (!this.profile) return;
+    const at = new Date();
+    const name = profileFileName(this.page.url, at);
+    const url = URL.createObjectURL(new Blob([saveProfileFile(this.profile, this.page, at)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    try {
+      link.click();
+      this.fileError = null;
+      this.announcer.announce(`Saved ${name}`);
+    } catch {
+      this.fileError = NOT_SAVED;
+    }
+    setTimeout(() => URL.revokeObjectURL(url));
+  }
+
+  openLoad(): void {
+    if (!this.recording) this.fileInput?.click();
+  }
+
+  async onFileChosen(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) await this.loadFile(file);
+  }
+
+  async loadFile(file: File): Promise<void> {
+    if (this.recording) return;
+    const parsed = parseProfileFile(file.size > MAX_PROFILE_BYTES ? '' : await file.text(), file.size);
+    if ('error' in parsed) {
+      this.fileError = parsed.error;
+      return;
+    }
+    if (!this.loaded) this.recorded = { profile: this.profile, page: this.page };
+    this.fileError = this.error = null;
+    this.loaded = { name: file.name, line: `Loaded from ${file.name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).` };
+    this.page = parsed.page;
+    this.show(parsed.profile, `Loaded ${file.name}`);
+  }
+
+  closeLoaded(): void {
+    const recorded = this.recorded;
+    if (!this.loaded || !recorded) return;
+    this.loaded = this.recorded = this.fileError = null;
+    this.page = recorded.page;
+    if (recorded.profile) this.show(recorded.profile, 'Closed the loaded profile');
+    else this.profile = null;
   }
 
   async retry(): Promise<void> {
@@ -309,7 +384,7 @@ export class ProfilerTab {
 
   async openInSources(): Promise<void> {
     const detail = this.detail;
-    if (!detail?.componentId || this.componentGone) return;
+    if (!detail?.componentId || this.liveDisabled) return;
     const target = this.codeTarget;
     const result = await (detail.hook ? this.debugHost.openLifecycleHook(detail.componentId, detail.hook) : this.debugHost.openInSources(detail.componentId));
     if (result === true) return;
@@ -318,13 +393,13 @@ export class ProfilerTab {
 
   async openInEditor(): Promise<void> {
     const detail = this.detail;
-    if (!detail?.componentId || this.componentGone) return;
+    if (!detail?.componentId || this.liveDisabled) return;
     await this.editor.open(detail.hook ? { kind: 'lifecycle', id: detail.componentId, hook: detail.hook, componentName: detail.name } : { kind: 'component', id: detail.componentId, componentName: detail.name });
   }
 
   showInComponents(): void {
     const id = this.detail?.componentId;
-    if (!id || this.componentGone) return;
+    if (!id || this.liveDisabled) return;
     this.shell?.selectComponent(id);
   }
 
@@ -423,11 +498,11 @@ export class ProfilerTab {
     return { lines, url: request.url };
   }
 
-  private show(profile: ProfileSnapshotV3): void {
+  private show(profile: ProfileSnapshotV3, message?: string): void {
     this.profile = profile;
     this.selectActivity(Math.max(0, longestActivity(profile.activities)));
     const count = profile.activities.length;
-    this.announcer.announce(this.hasResults ? `Recording stopped, ${plural(count, 'activity', 'activities')}` : NOTHING_RECORDED);
+    this.announcer.announce(message ?? (this.hasResults ? `Recording stopped, ${plural(count, 'activity', 'activities')}` : NOTHING_RECORDED));
   }
 
   private async refreshPresent(): Promise<void> {
