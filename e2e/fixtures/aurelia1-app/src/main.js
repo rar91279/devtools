@@ -1,6 +1,7 @@
 import { PLATFORM } from 'aurelia-pal';
 import { ApiClient, AuthService, IAppConfig, registerServices } from './services';
 import { initialState } from './store';
+import { pluginOn, registerFixturePlugin } from './plugin';
 
 export function configure(aurelia) {
   aurelia.use
@@ -24,6 +25,7 @@ export function configure(aurelia) {
   aurelia.container.registerTransient(ApiClient);
   aurelia.container.registerInstance(IAppConfig, { apiUrl: '/api' });
   registerServices(aurelia.container);
+  if (pluginOn) registerFixturePlugin();
 
   return aurelia.start().then(() => aurelia.setRoot(PLATFORM.moduleName('app')));
 }

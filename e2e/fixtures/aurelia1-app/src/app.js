@@ -4,6 +4,7 @@ import { PLATFORM } from 'aurelia-pal';
 import { Store } from 'aurelia-store';
 import { AuthService } from './services';
 import { addTodo, toggleFilter } from './store';
+import { pluginHref, pluginOn } from './plugin';
 
 export class CounterChanged {
   constructor(value) {
@@ -18,6 +19,9 @@ export class App {
     this.ea = ea;
     // Container rather than AuthService, so the singleton stays unresolved until the login click
     this.container = container;
+    this.pluginOn = pluginOn;
+    this.pluginOnHref = pluginHref(true);
+    this.pluginOffHref = pluginHref(false);
     this.message = 'Aurelia 1 E2E Test App';
     this.counter = 0;
     this.showPanel = true;

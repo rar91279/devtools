@@ -5,6 +5,12 @@
       <p class="hint">Manual test bench for Aurelia DevTools on Aurelia 1 (webpack build of aurelia-framework 1.4). It mirrors the Aurelia 2 fixture without shadow DOM. The Aurelia panel toolbar says <b>Aurelia 1</b>; tabs that do not support Aurelia 1 yet say <b>Not supported in this version</b>.</p>
     </header>
 
+    <section class="plugins card">
+      <h2>Plugins</h2>
+      <p class="hint plugins-off" hidden.bind="pluginOn">Plugins are off. <a class="plugins-turn-on" href.bind="pluginOnHref" router-ignore>Turn on the page-API plugin (V1 Cart)</a></p>
+      <p class="hint plugins-on" hidden.bind="!pluginOn">Plugins are on: V1 Cart. <a class="plugins-turn-off" href.bind="pluginOffHref" router-ignore>Turn off plugins</a></p>
+    </section>
+
     <section class="counters card">
       <h2>Counter Components</h2>
       <p class="hint">Click <b>+</b>: the counter publishes <code>counter:changed</code> on the EventAggregator (About's <code>message-log</code> lists it). <b>&minus;</b> changes the value without publishing.</p>

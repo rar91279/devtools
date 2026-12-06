@@ -5,6 +5,7 @@ import { AboutPage } from './pages/about-page';
 import { UserDetail } from './pages/user-detail';
 import { FormsPage } from './pages/forms-page';
 import { finishLoading } from './components/slow-panel';
+import { pluginsHref, pluginsOn } from './plugins-switch';
 
 export class CounterChanged {
   constructor(readonly value: number) {}
@@ -17,7 +18,7 @@ export class App {
     { path: 'users/:id', component: UserDetail, title: 'User', data: { section: 'users' } },
     { path: 'reports', component: () => import('./pages/report-page'), title: 'Reports' },
     { path: 'old-users', redirectTo: 'users/1' },
-    ...(new URLSearchParams(location.search).has('plugins') ? [{ path: 'forms', component: FormsPage, title: 'Forms' }] : []),
+    ...(pluginsOn ? [{ path: 'forms', component: FormsPage, title: 'Forms' }] : []),
   ];
 
   // Resolving IEventAggregator JIT-registers it on the root container, and the
@@ -25,6 +26,10 @@ export class App {
   readonly ea = resolve(IEventAggregator);
   // IContainer rather than AuthService, so the singleton stays unresolved until the login click
   private readonly container = resolve(IContainer);
+
+  readonly pluginsOn = pluginsOn;
+  readonly pluginsOnHref = pluginsHref(true);
+  readonly pluginsOffHref = pluginsHref(false, location.pathname.startsWith('/forms') ? '/' : location.pathname);
 
   message = 'Aurelia 2 E2E Test App';
   counter = 0;

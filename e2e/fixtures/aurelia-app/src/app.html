@@ -4,6 +4,12 @@
     <p class="hint">Manual test bench for Aurelia DevTools. Open DevTools, go to the <b>Aurelia</b> panel, press <b>Record</b> in the Timeline, then follow the hint on each card. Turn on <b>Flash components on update</b> (Alt+U) to see which component re-renders.</p>
   </header>
 
+  <section class="plugins card">
+    <h2>Plugins</h2>
+    <p class="hint plugins-off" hidden.bind="pluginsOn">Plugins are off. <a class="plugins-turn-on" href.bind="pluginsOnHref" external>Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)</a></p>
+    <p class="hint plugins-on" hidden.bind="!pluginsOn">Plugins are on: i18n, validation, dialog, Cart. Open <a class="plugins-forms" href="/forms?plugins" external>Forms</a> to see validation. <a class="plugins-turn-off" href.bind="pluginsOffHref" external>Turn off plugins</a></p>
+  </section>
+
   <section class="counters card">
     <h2>Counter Components</h2>
     <p class="hint">Click <b>+</b> &rarr; Timeline: <code>click &rarr; increment()</code> and a BUS <code>counter:changed</code> row (0 subscribers on Home, 1 on About). <b>&minus;</b> changes the value without publishing. Flash outlines only the clicked counter.</p>

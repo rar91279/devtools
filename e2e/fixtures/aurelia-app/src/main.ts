@@ -47,7 +47,7 @@ function start() {
   if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar, AuditHooks);
   // ?nostore leaves <store-panel> as an unknown, inert element; ?cart adds a second store named cart
   if (!params.has('nostore')) au.register(params.has('cart') ? StoreWithCartConfiguration : StoreConfiguration, StorePanel);
-  // ?plugins adds i18n, validation, dialog, the /forms route and a page-API plugin
+  // ?plugins (the Plugins card on the home page) adds i18n, validation, dialog, the /forms route and a page-API plugin
   if (params.has('plugins')) {
     au.register(...PluginsConfiguration);
     registerFixturePlugin();
