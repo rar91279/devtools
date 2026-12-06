@@ -34,9 +34,9 @@ describe('SidebarDebugHost.openInEditor', () => {
   });
 
   it('asks the JetBrains built-in server to open the file at the line and column', async () => {
-    expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in JetBrains IDEs' });
+    expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in your JetBrains IDE' });
     expect(locate.mock.calls).toEqual([['http://localhost:4173/src/a.ts', 11, 2]]);
-    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:63342/api/file/C:/dev/app/src/a.ts:12:3');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain('http://localhost:63342/api/file/C:/dev/app/src/a.ts:12:3');
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -56,14 +56,63 @@ describe('SidebarDebugHost.openInEditor', () => {
 
   it('copies the path when the editor cannot be reached', async () => {
     open.mockImplementation(() => null);
-    expect(await host.openInEditor(site, prefs('zed'))).toEqual({ ok: true, message: 'Copied src/a.ts:12. Open it in your editor.' });
+    expect(await host.openInEditor(site, prefs('zed'))).toEqual({ ok: false, message: 'Your editor did not answer. The path is copied.' });
     expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
   });
 
-  it('reports a failure when neither opening nor copying works', async () => {
-    fetchMock.mockImplementation(async () => { throw new TypeError('offline'); });
-    writeText.mockImplementation(async () => { throw new Error('denied'); });
-    expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: false, message: 'Could not open src/a.ts:12' });
+  describe('JetBrains answers', () => {
+    const FILE = 'http://localhost:63342/api/file/C:/dev/app/src/a.ts:12:3';
+    const answers = new Map<string, () => Response>();
+    const about = (port: number, productName: string) => answers.set(`http://localhost:${port}/api/about`, () => new Response(JSON.stringify({ productName })));
+
+    beforeEach(() => {
+      answers.clear();
+      fetchMock.mockImplementation(async (url: string) => {
+        const reply = answers.get(url);
+        if (!reply) throw new TypeError('Failed to fetch');
+        return reply();
+      });
+    });
+
+    it('names the IDE that opened the file', async () => {
+      about(63342, 'WebStorm');
+      answers.set(FILE, () => new Response(''));
+      expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in WebStorm' });
+    });
+
+    it('names the setting when the IDE refuses, asks without a referrer and copies the path', async () => {
+      about(63342, 'WebStorm');
+      answers.set(FILE, () => new Response('', { status: 404 }));
+      expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: false, message: 'WebStorm did not open the file. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.' });
+      expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
+      expect(fetchMock.mock.calls.find(([url]) => url === FILE)![1]).toMatchObject({ referrerPolicy: 'no-referrer', credentials: 'omit' });
+    });
+
+    it('says your JetBrains IDE when /api/about does not answer', async () => {
+      answers.set(FILE, () => new Response('', { status: 404 }));
+      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('Your JetBrains IDE did not open the file. In your JetBrains IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.');
+    });
+
+    it('names the IDEs on the other ports when nothing answers on the port', async () => {
+      about(63343, 'RustRover');
+      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied. RustRover answers on port 63343.');
+    });
+
+    it('names at most three other IDEs', async () => {
+      for (const port of [63343, 63344, 63345, 63346]) about(port, `IDE ${port}`);
+      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied. IDE 63343 answers on port 63343. IDE 63344 answers on port 63344. IDE 63345 answers on port 63345.');
+    });
+
+    it('gives the status of another http editor', async () => {
+      answers.set('http://localhost:9000/open?f=src/a.ts', () => new Response('', { status: 500 }));
+      expect((await host.openInEditor(site, prefs('custom', 'http://localhost:9000/open?f={relativePath}'))).message).toBe('Your editor answered 500 and did not open the file. The path is copied.');
+      expect((await host.openInEditor(site, prefs('custom', 'http://localhost:9001/open?f={relativePath}'))).message).toBe('Your editor did not answer. The path is copied.');
+    });
+
+    it('leaves out the copy sentence when copying fails', async () => {
+      writeText.mockImplementation(async () => { throw new Error('denied'); });
+      expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: false, message: 'No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings.' });
+    });
   });
 
   it('never opens a file outside the project root', async () => {

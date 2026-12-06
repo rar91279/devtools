@@ -66,8 +66,9 @@ import {
   MemoryCounts,
   LeakCheckStatus,
   LeakReport,
+  EditorOpenOutcome,
 } from '../shared/types';
-import { editorName, editorTemplate, editorUrl, fetchText, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { editorName, editorTemplate, editorUrl, fetchText, isJetBrainsUrl, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
@@ -102,7 +103,20 @@ function editorChoice(root: string, match: SourcePath): EditorFileChoice {
   return file ? { path: file.relative, absolute: file.absolute } : { path: raw, absolute: raw };
 }
 
-export const noServiceClass = (name: string): string => `${name} is registered as a value, so there is no class to open.`;
+function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' }>, link: string, copied: boolean): string {
+  const copiedNote = copied ? ' The path is copied.' : '';
+  const jetbrains = isJetBrainsUrl(link);
+  if (outcome.kind === 'refused') {
+    if (!jetbrains) return `Your editor answered ${outcome.status} and did not open the file.${copiedNote}`;
+    const ide = outcome.product ?? 'your JetBrains IDE';
+    return `${ide[0].toUpperCase()}${ide.slice(1)} did not open the file. In ${ide} open Settings, search for "Allow unsigned requests", turn it on and try again.${copiedNote}`;
+  }
+  if (!jetbrains) return `Your editor did not answer.${copiedNote}`;
+  const others = outcome.others.slice(0, 3).map(({ port, product }) => ` ${product} answers on port ${port}.`).join('');
+  return `No JetBrains IDE answers on port ${new URL(link).port || 80}. Start the IDE, or change the port in the URL in Settings.${copiedNote}${others}`;
+}
+
+export const noServiceClass =(name: string): string => `${name} is registered as a value, so there is no class to open.`;
 
 export interface EditorFileChoice {
   path: string;
@@ -1340,9 +1354,11 @@ export class SidebarDebugHost {
     const file = projectFile(prefs.root, path);
     if (!file) return { ok: false, message: `The file ${'relative' in path ? path.relative : path.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
     const label = `${file.relative}:${line}`;
-    if (await openEditorUrl(editorUrl(editorTemplate(prefs), file, line, column))) return { ok: true, message: `Opened ${label} in ${editorName(prefs)}` };
+    const link = editorUrl(editorTemplate(prefs), file, line, column);
+    const outcome = await openEditorUrl(link);
+    if (outcome.kind === 'opened') return { ok: true, message: `Opened ${label} in ${outcome.product ?? (prefs.preset === 'jetbrains' ? 'your JetBrains IDE' : editorName(prefs))}` };
     const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
-    return copied ? { ok: true, message: `Copied ${label}. Open it in your editor.` } : { ok: false, message: `Could not open ${label}` };
+    return { ok: false, message: notOpened(outcome, link, !!copied) };
   }
 
   private async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {

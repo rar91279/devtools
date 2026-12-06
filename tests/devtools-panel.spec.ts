@@ -585,7 +585,7 @@ describe('devtools page: DevTools link handler', () => {
       requests.push(String(url));
       return String(url).endsWith('com.chrome.devtools.json')
         ? new Response(JSON.stringify({ workspace: { root: 'C:/dev/app', uuid: 'x' } }))
-        : new Response('', { status: 404 });
+        : new Response('', { status: String(url).includes('/api/file/') ? 200 : 404 });
     }) as any;
     return { setOpenResourceHandler, openResource, requests };
   }

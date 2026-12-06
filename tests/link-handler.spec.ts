@@ -39,8 +39,8 @@ describe('DevTools link handler', () => {
     const outcome = await handle({ url: 'http://localhost:4173/assets/index-a1b2.js' }, 1, 500);
     expect(deps.locate).toHaveBeenCalledWith('http://localhost:4173/assets/index-a1b2.js', 0, 499);
     expect(outcome).toEqual({ opened: 'editor', url: 'http://localhost:63342/api/file/C:/dev/app/src/app.ts:12:3' });
-    expect(fetched()).toEqual(['http://localhost:63342/api/file/C:/dev/app/src/app.ts:12:3']);
-    expect(fetchSpy.mock.calls[0][1]).toEqual({ mode: 'no-cors' });
+    expect(fetched()).toContain('http://localhost:63342/api/file/C:/dev/app/src/app.ts:12:3');
+    expect(fetchSpy.mock.calls.every(([, init]) => init.referrerPolicy === 'no-referrer')).toBe(true);
     expect(deps.openResource).not.toHaveBeenCalled();
   });
 
@@ -125,6 +125,13 @@ describe('DevTools link handler', () => {
 
   it('opens Sources once when the editor link cannot be opened', async () => {
     const { deps, handle } = setup({ prefs: mock(() => ({ ...JETBRAINS, preset: 'vscode' as const })), openExternal: mock(async () => false) });
+    expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 5)).toEqual({ opened: 'sources', reason: 'not-found' });
+    expect(deps.openResource).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens Sources when the JetBrains IDE refuses the file', async () => {
+    fetchSpy.mockImplementation(async () => new Response('', { status: 404 }));
+    const { deps, handle } = setup();
     expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 5)).toEqual({ opened: 'sources', reason: 'not-found' });
     expect(deps.openResource).toHaveBeenCalledTimes(1);
   });

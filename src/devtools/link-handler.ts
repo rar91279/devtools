@@ -60,6 +60,6 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
     const file = projectFile(root, path);
     if (!file) return sources('outside-root');
     const link = editorUrl(template, file, at.line, at.column);
-    return (await openEditorUrl(link, deps.openExternal)) ? { opened: 'editor', url: link } : sources('not-found');
+    return (await openEditorUrl(link, deps.openExternal)).kind === 'opened' ? { opened: 'editor', url: link } : sources('not-found');
   };
 }
