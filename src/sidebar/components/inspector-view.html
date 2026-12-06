@@ -1,7 +1,7 @@
 <template>
   <state-notice if.bind="!component" state="empty" message="Select a component in the tree or pick one on the page."></state-notice>
 
-  <div else class="inspector ${compact ? 'compact' : ''}" aria-busy.attr="busy" keydown.trigger="onInspectorKeydown($event)">
+  <div else class="inspector" aria-busy.attr="busy" keydown.trigger="onInspectorKeydown($event)">
     <div class="component-header" tabindex="-1">
       <div class="component-identity">
         <div class="component-title">
@@ -11,11 +11,11 @@
         <div if.bind="contextTag" class="context-note">
           Showing ${component.name}, the component that contains <span class="context-tag">${contextTag}</span>.
         </div>
-        <div if.bind="consoleHint" class="console-ref">${consoleHint}</div>
+        <div if.bind="consoleRef" class="console-ref" title="Type ${consoleRef} in the Console to use this component">In the Console: ${consoleRef}</div>
       </div>
       <div class="header-actions">
         <button type="button"
-                class="icon-btn"
+                class="icon-btn labelled"
                 title="${revealTitle}"
                 aria-label="Reveal in Elements panel"
                 aria-keyshortcuts="Alt+E"
@@ -24,63 +24,39 @@
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
             <path d="M5 3L2.5 8 5 13M11 3l2.5 5L11 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span if.bind="!compact" class="action-label" aria-hidden="true">Elements</span>
+          <span class="action-label" aria-hidden="true">Elements</span>
         </button>
-        <button type="button"
-                class="icon-btn"
+        <button if.bind="showOpenActions"
+                type="button"
+                class="icon-btn labelled"
                 title="${openTitle}"
-                aria-label="Open component class in Sources panel"
+                aria-label="Open in Sources"
                 aria-keyshortcuts="Alt+O"
                 aria-disabled.bind="openDisabled"
                 click.trigger="openInSources()">
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
             <path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
           </svg>
-          <span if.bind="!compact" class="action-label" aria-hidden="true">Sources</span>
+          <span class="action-label" aria-hidden="true">Sources</span>
         </button>
-        <button type="button"
-                class="icon-btn"
+        <button if.bind="showOpenActions"
+                type="button"
+                class="icon-btn labelled"
                 title="${editorTitle}"
-                aria-label="Open component class in editor"
+                aria-label="Open in editor"
                 aria-keyshortcuts="Alt+Shift+O"
                 aria-disabled.bind="editorDisabled"
                 click.trigger="openInEditor()">
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
             <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
           </svg>
-          <span if.bind="!compact" class="action-label" aria-hidden="true">Editor</span>
-        </button>
-        <button if.bind="canLog"
-                type="button"
-                class="icon-btn ${isLogConfirmed ? 'confirmed' : ''}"
-                title="${isLogConfirmed ? 'Logged to console' : 'Log component to console (Alt+L)'}"
-                aria-label="Log component to console"
-                aria-keyshortcuts="Alt+L"
-                click.trigger="logComponent()">
-          <svg if.bind="!isLogConfirmed" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <path d="M3 4l4 4-4 4M8.5 12.5h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <svg else viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button if.bind="canShowContainer"
-                type="button"
-                class="icon-btn"
-                title="Show this component's container in Services (Alt+S)"
-                aria-label="Show in Services"
-                aria-keyshortcuts="Alt+S"
-                click.trigger="showOwnContainer()">
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>
-            <rect x="5.5" y="5.5" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.3"/>
-          </svg>
+          <span class="action-label" aria-hidden="true">Editor</span>
         </button>
       </div>
       <div class="more-actions">
         <button type="button"
                 class="icon-btn"
-                title.bind="moreActionsTitle"
+                title="More actions"
                 aria-label="More actions"
                 ref="moreButton"
                 aria-haspopup="menu"
@@ -91,12 +67,13 @@
           </svg>
         </button>
         <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)">
-          <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
+          <button type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements panel</button>
+          <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
+          <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="scrollDisabled" click.trigger="scrollIntoView()">Scroll into view</button>
-          <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
-          <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
-          <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy component as JSON</button>
-          <button if.bind="canLog" type="button" role="menuitem" class="more-item" click.trigger="logComponent()">Log to console</button>
+          <button if.bind="canLog" type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+L" click.trigger="logComponent()">Log to console</button>
+          <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy as JSON</button>
+          <button if.bind="canShowContainer" type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+S" click.trigger="showOwnContainer()">Show in Services</button>
         </div>
       </div>
     </div>
@@ -138,7 +115,23 @@
     </div>
 
     <div class="sections ${filtered.query ? 'filtering' : ''}" console-detached.trigger="onConsoleDetached()">
-      <p if.bind="liveNotice" class="live-notice">${liveNotice}</p>
+      <section if.bind="hasErrors" class="section errors-section">
+        <button type="button" class="section-header" aria-expanded="${expandedSections.errors}" click.trigger="toggleSection('errors')">
+          <span class="disclosure ${expandedSections.errors ? 'open' : ''}"></span>
+          <span class="section-title">Errors</span>
+          <span class="section-count">${errors.length}</span>
+        </button>
+        <div if.bind="expandedSections.errors" class="section-body">
+          <div repeat.for="item of errorItems" class="error-entry">
+            <span class="error-time">${item.time}</span>
+            <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
+            <button if.bind="item.siteName" type="button" class="text-btn" aria-label="Open ${item.siteName} in Sources" title="Open ${item.siteName} in Sources" click.trigger="openErrorSite(item.entry)">Open in Sources</button>
+            <button if.bind="item.siteName" type="button" class="text-btn" aria-label="Open ${item.siteName} in editor" title.bind="errorEditorTitle" click.trigger="openErrorSiteInEditor(item.entry)">Open in editor</button>
+          </div>
+          <button type="button" class="text-btn" aria-label="Clear errors" title="Clear the errors of this component" click.trigger="clearErrors()">Clear errors</button>
+        </div>
+      </section>
+
       <section if.bind="filtered.bindables.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.bindables}" click.trigger="toggleSection('bindables')">
           <span class="disclosure ${expandedSections.bindables ? 'open' : ''}"></span>
@@ -163,43 +156,6 @@
         </div>
       </section>
 
-      <section class="section extra">
-        <button type="button" class="section-header" data-section="updates" aria-expanded="${expandedSections.updates}" click.trigger="toggleSection('updates')">
-          <span class="disclosure ${expandedSections.updates ? 'open' : ''}"></span>
-          <span class="section-title">Recent updates</span>
-        </button>
-        <div if.bind="expandedSections.updates" class="section-body recent-updates" switch.bind="recentUpdatesState">
-          <p case="v1" class="empty small">Recent updates needs Aurelia 2. Property changes show in the Timeline. <button type="button" class="text-btn" click.trigger="showTimeline()">Show in Timeline</button></p>
-          <p case="off" class="empty small">Turn on Flash components on update to record why this component updates. <button type="button" class="text-btn" click.trigger="turnOnUpdateHighlight()">Turn on</button></p>
-          <p case="empty" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
-          <ol case="list" class="recent-update-list" role="list">
-            <li repeat.for="update of recentUpdateRows" class="recent-update"><time class="mono">${update.time}</time> <span class="recent-update-target">${update.target}</span> ← <code>${update.expression}</code></li>
-          </ol>
-        </div>
-      </section>
-
-      <section if.bind="filtered.context.shown" class="section">
-        <button type="button" class="section-header" aria-expanded="${expandedSections.context}" click.trigger="toggleSection('context')">
-          <span class="disclosure ${expandedSections.context ? 'open' : ''}"></span>
-          <span class="section-title">Repeat context</span>
-          <span class="section-count">${filtered.context.count}</span>
-        </button>
-        <div if.bind="expandedSections.context" class="section-body">
-          <property-list properties.bind="filtered.context.rows" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
-        </div>
-      </section>
-
-      <section if.bind="filtered.controller.shown" class="section">
-        <button type="button" class="section-header" aria-expanded="${expandedSections.controller}" click.trigger="toggleSection('controller')">
-          <span class="disclosure ${expandedSections.controller ? 'open' : ''}"></span>
-          <span class="section-title">Controller</span>
-          <span class="section-count">${filtered.controller.count}</span>
-        </button>
-        <div if.bind="expandedSections.controller" class="section-body">
-          <property-list properties.bind="filtered.controller.rows" copyable.bind="false"></property-list>
-        </div>
-      </section>
-
       <section if.bind="filtered.attributes.shown" class="section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.attributes}" click.trigger="toggleSection('attributes')">
           <span class="disclosure ${expandedSections.attributes ? 'open' : ''}"></span>
@@ -215,182 +171,14 @@
         </div>
       </section>
 
-      <section if.bind="hasErrors" class="section errors-section">
-        <button type="button" class="section-header" aria-expanded="${expandedSections.errors}" click.trigger="toggleSection('errors')">
-          <span class="disclosure ${expandedSections.errors ? 'open' : ''}"></span>
-          <span class="section-title">Errors</span>
-          <span class="section-count">${errors.length}</span>
+      <section if.bind="filtered.context.shown" class="section">
+        <button type="button" class="section-header" aria-expanded="${expandedSections.context}" click.trigger="toggleSection('context')">
+          <span class="disclosure ${expandedSections.context ? 'open' : ''}"></span>
+          <span class="section-title">Repeat context</span>
+          <span class="section-count">${filtered.context.count}</span>
         </button>
-        <div if.bind="expandedSections.errors" class="section-body">
-          <div repeat.for="item of errorItems" class="error-entry">
-            <span class="error-time">${item.time}</span>
-            <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
-            <button if.bind="item.siteName" type="button" class="text-btn" aria-label="Open ${item.siteName} in Sources" title="Open ${item.siteName} in Sources" click.trigger="openErrorSite(item.entry)">Open in Sources</button>
-            <button if.bind="item.siteName" type="button" class="text-btn" aria-label="Open ${item.siteName} in editor" title.bind="errorEditorTitle" click.trigger="openErrorSiteInEditor(item.entry)">Open in editor</button>
-          </div>
-          <button type="button" class="text-btn" aria-label="Clear errors" title="Clear the errors of this component" click.trigger="clearErrors()">Clear errors</button>
-        </div>
-      </section>
-
-      <section if.bind="showLifecycle" class="section extra">
-        <button type="button" class="section-header" data-section="lifecycle" aria-expanded="${expandedSections.lifecycle}" click.trigger="toggleSection('lifecycle')">
-          <span class="disclosure ${expandedSections.lifecycle ? 'open' : ''}"></span>
-          <span class="section-title">Lifecycle hooks</span>
-          <span class="section-count">${implementedHooksCount}/${totalHooksCount}</span>
-        </button>
-        <state-notice if.bind="sectionErrors.lifecycle" state="error" retry-label="Lifecycle hooks" message.bind="sectionErrors.lifecycle" retry.bind="() => retry('lifecycle')"></state-notice>
-        <div if.bind="expandedSections.lifecycle" class="section-body">
-          <p if.bind="hookError" class="hook-error" role="alert">${hookError}</p>
-          <div repeat.for="hook of hookRows" class="hook-row ${hook.implemented ? 'on' : 'off'}">
-            <span class="hook-mark" aria-hidden="true"></span>
-            <span class="hook-name">${hook.name}</span>
-            <span if.bind="hook.isAsync" class="hook-async">async</span>
-            <template if.bind="hook.implemented">
-              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.name} in Sources" title.bind="hook.sourcesTitle" click.trigger="openHookInSources(hook.name)">
-                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                </svg>
-              </button>
-              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.name} in editor" title.bind="hook.editorTitle" click.trigger="openHookInEditor(hook.name)">
-                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-                </svg>
-              </button>
-            </template>
-          </div>
-        </div>
-      </section>
-
-      <section if.bind="filtered.computed.shown" class="section">
-        <button type="button" class="section-header" data-section="computed" aria-expanded="${expandedSections.computed}" click.trigger="toggleSection('computed')">
-          <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
-          <span class="section-title">Computed</span>
-          <span class="section-count">${filtered.computed.count}</span>
-        </button>
-        <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
-        <div if.bind="expandedSections.computed" class="section-body">
-          <div repeat.for="computed of filtered.computed.rows" class="computed-row">
-            <span class="property-name">${computed.name}</span>
-            <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
-            <button if.bind="canLog"
-                    type="button"
-                    tabindex="-1"
-                    class="row-action log-action"
-                    title="Log ${computed.name} to the console"
-                    aria-label="Log ${computed.name} to console"
-                    click.trigger="logComputed(computed)">
-              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-                <path d="M2 3l3 3-3 3M6.5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section if.bind="showReactivity" class="section extra reactivity">
-        <button type="button" class="section-header" data-section="reactivity" title="Dependencies as of the last evaluation" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
-          <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
-          <span class="section-title">Reactivity</span>
-          <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
-        </button>
-        <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
-        <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
-          <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
-          <div if.bind="reactivityUnavailableMessage" class="empty small">${reactivityUnavailableMessage}</div>
-          <div if.bind="reactivityEmpty" class="empty small">No reactive dependencies</div>
-          <div if.bind="hasReactivityNodes" class="reactivity-switch" role="group" aria-label="Reactivity view">
-            <button type="button" class="text-btn" aria-pressed="${reactivityView === 'list'}" click.trigger="setReactivityView('list')">List</button>
-            <button type="button" class="text-btn" aria-pressed="${reactivityView === 'graph'}" click.trigger="setReactivityView('graph')">Graph</button>
-          </div>
-          <reactivity-graph-view if.bind="showReactivityGraph"
-                                 snapshot.bind="reactivity"
-                                 on-open.bind="openGraphVertex"
-                                 on-show-list.bind="showReactivityList"></reactivity-graph-view>
-          <tree-view show.bind="hasReactivityNodes"
-                     class="${showReactivityGraph ? 'behind-graph' : ''}"
-                     component.ref="reactivityTree"
-                     nodes.bind="reactivityNodes"
-                     label="Reactive dependencies"
-                     busy.bind="isReactivityLoading"
-                     selected-id.bind="reactivitySelectedId"
-                     on-select.bind="selectReactivity"
-                     on-open.bind="openReactivity"></tree-view>
-        </div>
-      </section>
-
-      <section if.bind="showDISection" class="section extra">
-        <button type="button" class="section-header" data-section="dependencies" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
-          <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
-          <span class="section-title">${diSectionTitle}</span>
-          <span if.bind="hasEnhancedDependencies" class="section-count">${enhancedDI.dependencies.length}</span>
-          <span if.bind="hasDependencies" class="section-count">${dependencies.dependencies.length}</span>
-        </button>
-        <state-notice if.bind="sectionErrors.dependencies" state="error" retry-label="Dependencies" message.bind="sectionErrors.dependencies" retry.bind="() => retry('dependencies')"></state-notice>
-        <div if.bind="expandedSections.dependencies" class="section-body">
-          <template if.bind="isEnhancedDI">
-            <div if.bind="hasEnhancedDependencies" class="group">
-              <div class="group-title">Injected</div>
-              <div repeat.for="dep of enhancedDI.dependencies" class="dep-row">
-                <div class="dep-main">
-                  <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
-                  <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
-                  <span else class="dep-key">${dep.name}</span>
-                  <button if.bind="canShowRegistration" type="button" class="link-btn dep-show" aria-label="Show ${dep.name} in Services" title="Show ${dep.name} in Services" click.trigger="showDependency(dep.name)">Show in Services</button>
-                </div>
-                <div if.bind="dep.instancePreview" class="dep-preview">
-                  <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">
-                    <span class="preview-key">${pair.key}:</span>
-                    <span class="preview-val">${pair.value}</span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div if.bind="hasContainerHierarchy" class="group">
-              <div class="group-title">Container hierarchy</div>
-              <div class="container-tree">
-                <div repeat.for="ancestor of containerAncestorsReversed" class="container-node" style="padding-left: ${$index * 12}px">
-                  <span class="container-marker ${ancestor.isRoot ? 'root' : ''}" aria-hidden="true"></span>
-                  <button if.bind="ancestor.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${ancestor.ownerName || 'Root'} in Components" title="Select ${ancestor.ownerName || 'Root'} in Components" click.trigger="selectOwner(ancestor)">${ancestor.ownerName || 'Root'}</button>
-                  <template else>
-                    <span if.bind="ancestor.ownerName" class="container-owner">${ancestor.ownerName}</span>
-                    <span else class="container-id">#${ancestor.id}</span>
-                  </template>
-                </div>
-                <div class="container-node current" style="padding-left: ${containerAncestorsReversed.length * 12}px">
-                  <span class="container-marker current" aria-hidden="true"></span>
-                  <span class="container-owner">${currentContainerLabel}</span>
-                </div>
-              </div>
-            </div>
-
-            <div if.bind="availableServicesCount > 0" class="group">
-              <button type="button" class="group-title group-toggle" aria-expanded="${showAvailableServices}" click.trigger="toggleAvailableServices()">
-                <span class="disclosure ${showAvailableServices ? 'open' : ''}"></span>
-                Available services
-                <span class="section-count">${availableServicesCount}</span>
-              </button>
-              <div if.bind="showAvailableServices" class="services-list" role="list" aria-label="Available services">
-                <div repeat.for="row of serviceRows" class="service-row" role="listitem" aria-label.bind="row.ariaLabel">
-                  <span class="dep-glyph ${row.service.type}" aria-hidden="true"></span>
-                  <span class="service-name" title.bind="row.nameTitle">${row.service.name}<span if.bind="row.service.minified" class="services-minified"> (minified)</span></span>
-                  <span if.bind="row.service.isFromAncestor" class="inherited" title="Registered on an ancestor container">inherited</span>
-                  <span if.bind="row.service.lifetime" class="service-lifetime" aria-hidden="true">${row.service.lifetime}</span>
-                  <span if.bind="row.service.origin" class="service-origin" aria-hidden="true">${row.service.origin}</span>
-                  <span if.bind="row.marker" class="service-marker" aria-hidden="true" title.bind="row.markerTitle">${row.marker}</span>
-                </div>
-              </div>
-              <button if.bind="canShowContainer" type="button" class="text-btn" click.trigger="showOwnContainer()">Show in Services</button>
-            </div>
-          </template>
-          <template else>
-            <div repeat.for="dep of dependencies.dependencies" class="dep-row simple">
-              <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
-              <span class="dep-name">${dep.name}</span>
-            </div>
-          </template>
-
-          <div if.bind="diUnavailableMessage" class="empty small">${diUnavailableMessage}</div>
+        <div if.bind="expandedSections.context" class="section-body">
+          <property-list properties.bind="filtered.context.rows" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
         </div>
       </section>
 
@@ -434,97 +222,16 @@
         </div>
       </section>
 
-      <section if.bind="showDefinition" class="section extra">
-        <button type="button" class="section-header" data-section="definition" aria-expanded="${expandedSections.definition}" click.trigger="toggleSection('definition')">
-          <span class="disclosure ${expandedSections.definition ? 'open' : ''}"></span>
-          <span class="section-title">Definition</span>
+      <section if.bind="showUpdates" class="section extra">
+        <button type="button" class="section-header" data-section="updates" aria-expanded="${expandedSections.updates}" click.trigger="toggleSection('updates')">
+          <span class="disclosure ${expandedSections.updates ? 'open' : ''}"></span>
+          <span class="section-title">Updates</span>
         </button>
-        <state-notice if.bind="sectionErrors.definition" state="error" retry-label="Definition" message.bind="sectionErrors.definition" retry.bind="() => retry('definition')"></state-notice>
-        <div if.bind="expandedSections.definition" class="section-body">
-          <div repeat.for="row of definitionRows" class="definition-row" title.bind="row.title">
-            <span class="property-name">${row.label}</span><span class="property-colon">:</span> <span class="definition-value">${row.value}</span>
-          </div>
-        </div>
-      </section>
-
-      <section if.bind="showTemplate" class="section extra">
-        <button type="button" class="section-header" data-section="template" aria-expanded="${expandedSections.template}" click.trigger="toggleSection('template')">
-          <span class="disclosure ${expandedSections.template ? 'open' : ''}"></span>
-          <span class="section-title">Template</span>
-          <span class="section-count">${templateBindingsCount + templateControllersCount}</span>
-        </button>
-        <state-notice if.bind="sectionErrors.template" state="error" retry-label="Template" message.bind="sectionErrors.template" retry.bind="() => retry('template')"></state-notice>
-        <div if.bind="expandedSections.template" class="section-body">
-          <div if.bind="templateBindingsCount > 0" class="group">
-            <div class="group-title">Bindings <span class="section-count">${templateBindingsCount}</span></div>
-            <div repeat.for="binding of templateBindings"
-                 class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''}"
-                 tabindex="-1"
-                 data-binding-id="${binding.id}"
-                 aria-expanded="${!!expandedBindingIds[binding.id]}"
-                 title="${expandedBindingIds[binding.id] ? 'Hide binding details' : 'Show binding details'}"
-                 click.trigger="toggleBindingExpand(binding)">
-              <div class="binding-head">
-                <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
-                <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
-                <span class="binding-target">${binding.target}</span>
-                <span class="binding-mode ${bindingModeClass(binding.mode)}" title="Binding mode: ${binding.mode || 'default'}">${bindingModeLabel(binding.mode, binding.type)}</span>
-                <span class="binding-expr">${binding.expression}</span>
-              </div>
-              <div if.bind="expandedBindingIds[binding.id]" class="detail">
-                <div class="detail-row"><span class="detail-label">Type</span><span class="detail-value">${binding.type}</span></div>
-                <div class="detail-row"><span class="detail-label">Mode</span><span class="detail-value">${binding.mode || 'default'}</span></div>
-                <div class="detail-row"><span class="detail-label">Value</span><span class="detail-value ${binding.valueType}">${formatBindingValue(binding.value)}</span></div>
-                <div class="detail-row"><span class="detail-label">Bound</span><span class="detail-value">${binding.isBound ? 'yes' : 'no'}</span></div>
-              </div>
-            </div>
-          </div>
-
-          <div if.bind="templateControllersCount > 0" class="group">
-            <div class="group-title">Template controllers <span class="section-count">${templateControllersCount}</span></div>
-            <div repeat.for="ctrl of templateControllers"
-                 class="controller-row ${ctrl.type} ${ctrl.isActive ? 'active' : 'inactive'} ${expandedControllerIds[ctrl.id] ? 'open' : ''}"
-                 aria-expanded="${!!expandedControllerIds[ctrl.id]}"
-                 title="${expandedControllerIds[ctrl.id] ? 'Hide details' : 'Show details'}"
-                 click.trigger="toggleControllerExpand(ctrl)">
-              <div class="controller-head">
-                <span class="disclosure ${expandedControllerIds[ctrl.id] ? 'open' : ''}" aria-hidden="true"></span>
-                <span class="controller-type">${ctrl.type}</span>
-                <span if.bind="ctrl.expression" class="controller-expr">${ctrl.expression}</span>
-                <span class="controller-state">${ctrl.isActive ? 'active' : 'inactive'}</span>
-              </div>
-              <div if.bind="expandedControllerIds[ctrl.id]" class="detail">
-                <div if.bind="isConditionalController(ctrl)" class="detail-row">
-                  <span class="detail-label">Condition</span><span class="detail-value type-boolean">${ctrl.condition}</span>
-                </div>
-                <div if.bind="ctrl.cachedViews" class="detail-row">
-                  <span class="detail-label">Cached views</span><span class="detail-value type-number">${ctrl.cachedViews}</span>
-                </div>
-                <div if.bind="ctrl.type === 'repeat'" class="detail-row">
-                  <span class="detail-label">Variable</span><span class="detail-value type-string">${ctrl.localVariable}</span>
-                </div>
-                <div if.bind="ctrl.type === 'repeat'" class="detail-row">
-                  <span class="detail-label">Items</span><span class="detail-value type-number">${ctrl.itemCount}</span>
-                </div>
-                <div if.bind="hasRepeatItems(ctrl)" class="repeat-items">
-                  <div repeat.for="item of ctrl.items" class="repeat-item">
-                    <span class="item-index">[${item.index}]</span>
-                    <span class="item-value">${item.value}</span>
-                    <span class="item-flags">
-                      <span if.bind="item.isFirst" class="item-flag">first</span>
-                      <span if.bind="item.isLast" class="item-flag">last</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div if.bind="hasTemplateMeta" class="template-meta">
-            <span if.bind="templateSnapshot.hasSlots" class="meta-tag">has slots</span>
-            <span if.bind="templateSnapshot.shadowMode !== 'none'" class="meta-tag">${templateSnapshot.shadowMode} shadow DOM</span>
-            <span if.bind="templateSnapshot.isContainerless" class="meta-tag">containerless</span>
-          </div>
+        <div if.bind="expandedSections.updates" class="section-body recent-updates">
+          <p if.bind="!recentUpdates.length" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
+          <ol else class="recent-update-list" role="list">
+            <li repeat.for="update of recentUpdateRows" class="recent-update"><time class="mono">${update.time}</time> <span class="recent-update-target">${update.target}</span> ← <code>${update.expression}</code></li>
+          </ol>
         </div>
       </section>
 
@@ -540,6 +247,261 @@
                           result.bind="pluginResults[plugin.id]"
                           run-action.bind="(actionId, value) => runPluginAction(plugin.id, actionId, value)"
                           refresh.bind="() => loadPluginSections([plugin.id])"></plugin-content>
+        </div>
+      </section>
+
+      <section class="section internals">
+        <button type="button" class="section-header" data-section="internals" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
+          <span class="disclosure ${internalsOpen ? 'open' : ''}"></span>
+          <span class="section-title">Internals</span>
+          <span class="section-subtitle">Controller, lifecycle hooks, computed, reactivity, dependency injection, definition, template</span>
+        </button>
+        <div if.bind="internalsOpen" class="internals-body">
+        <section if.bind="filtered.controller.shown" class="section">
+          <button type="button" class="section-header" aria-expanded="${expandedSections.controller}" click.trigger="toggleSection('controller')">
+            <span class="disclosure ${expandedSections.controller ? 'open' : ''}"></span>
+            <span class="section-title">Controller</span>
+            <span class="section-count">${filtered.controller.count}</span>
+          </button>
+          <div if.bind="expandedSections.controller" class="section-body">
+            <property-list properties.bind="filtered.controller.rows" copyable.bind="false"></property-list>
+          </div>
+        </section>
+
+        <section if.bind="showLifecycle" class="section extra">
+          <button type="button" class="section-header" data-section="lifecycle" aria-expanded="${expandedSections.lifecycle}" click.trigger="toggleSection('lifecycle')">
+            <span class="disclosure ${expandedSections.lifecycle ? 'open' : ''}"></span>
+            <span class="section-title">Lifecycle hooks</span>
+            <span class="section-count">${hookRows.length}</span>
+          </button>
+          <state-notice if.bind="sectionErrors.lifecycle" state="error" retry-label="Lifecycle hooks" message.bind="sectionErrors.lifecycle" retry.bind="() => retry('lifecycle')"></state-notice>
+          <div if.bind="expandedSections.lifecycle" class="section-body">
+            <p if.bind="hookError" class="hook-error" role="alert">${hookError}</p>
+            <p if.bind="!hookRows.length" class="empty small">This component implements no lifecycle hooks.</p>
+            <div repeat.for="hook of hookRows" class="hook-row">
+              <span class="hook-name">${hook.name}</span>
+              <span if.bind="hook.isAsync" class="hook-async">async</span>
+              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.name} in Sources" title.bind="hook.sourcesTitle" click.trigger="openHookInSources(hook.name)">
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M6 2.5c-1.5 0-2 .7-2 2v1.8c0 .9-.5 1.5-1.5 1.7 1 .2 1.5.8 1.5 1.7v1.8c0 1.3.5 2 2 2M10 2.5c1.5 0 2 .7 2 2v1.8c0 .9.5 1.5 1.5 1.7-1 .2-1.5.8-1.5 1.7v1.8c0 1.3-.5 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <button type="button" class="icon-btn hook-action" aria-label="Open ${hook.name} in editor" title.bind="hook.editorTitle" click.trigger="openHookInEditor(hook.name)">
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section if.bind="filtered.computed.shown" class="section">
+          <button type="button" class="section-header" data-section="computed" aria-expanded="${expandedSections.computed}" click.trigger="toggleSection('computed')">
+            <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
+            <span class="section-title">Computed</span>
+            <span class="section-count">${filtered.computed.count}</span>
+          </button>
+          <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
+          <div if.bind="expandedSections.computed" class="section-body">
+            <div repeat.for="computed of filtered.computed.rows" class="computed-row">
+              <span class="property-name">${computed.name}</span>
+              <span class="computed-kind">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</span>
+              <button if.bind="canLog"
+                      type="button"
+                      tabindex="-1"
+                      class="row-action log-action"
+                      title="Log ${computed.name} to the console"
+                      aria-label="Log ${computed.name} to console"
+                      click.trigger="logComputed(computed)">
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                  <path d="M2 3l3 3-3 3M6.5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section if.bind="showReactivity" class="section extra reactivity">
+          <button type="button" class="section-header" data-section="reactivity" title="Dependencies as of the last evaluation" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
+            <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
+            <span class="section-title">Reactivity</span>
+            <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
+          </button>
+          <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
+          <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
+            <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
+            <div if.bind="reactivityUnavailableMessage" class="empty small">${reactivityUnavailableMessage}</div>
+            <div if.bind="reactivityEmpty" class="empty small">No reactive dependencies</div>
+            <div if.bind="hasReactivityNodes" class="reactivity-switch" role="group" aria-label="Reactivity view">
+              <button type="button" class="text-btn" aria-pressed="${reactivityView === 'list'}" click.trigger="setReactivityView('list')">List</button>
+              <button type="button" class="text-btn" aria-pressed="${reactivityView === 'graph'}" click.trigger="setReactivityView('graph')">Graph</button>
+            </div>
+            <reactivity-graph-view if.bind="showReactivityGraph"
+                                   snapshot.bind="reactivity"
+                                   on-open.bind="openGraphVertex"
+                                   on-show-list.bind="showReactivityList"></reactivity-graph-view>
+            <tree-view show.bind="hasReactivityNodes"
+                       class="${showReactivityGraph ? 'behind-graph' : ''}"
+                       component.ref="reactivityTree"
+                       nodes.bind="reactivityNodes"
+                       label="Reactive dependencies"
+                       busy.bind="isReactivityLoading"
+                       selected-id.bind="reactivitySelectedId"
+                       on-select.bind="selectReactivity"
+                       on-open.bind="openReactivity"></tree-view>
+          </div>
+        </section>
+
+        <section if.bind="showDISection" class="section extra">
+          <button type="button" class="section-header" data-section="dependencies" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
+            <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
+            <span class="section-title">Dependency injection</span>
+            <span if.bind="hasEnhancedDependencies" class="section-count">${enhancedDI.dependencies.length}</span>
+            <span if.bind="hasDependencies" class="section-count">${dependencies.dependencies.length}</span>
+          </button>
+          <state-notice if.bind="sectionErrors.dependencies" state="error" retry-label="Dependencies" message.bind="sectionErrors.dependencies" retry.bind="() => retry('dependencies')"></state-notice>
+          <div if.bind="expandedSections.dependencies" class="section-body">
+            <template if.bind="isEnhancedDI">
+              <div if.bind="hasEnhancedDependencies" class="group">
+                <div class="group-title">Injected</div>
+                <div repeat.for="dep of enhancedDI.dependencies" class="dep-row">
+                  <div class="dep-main">
+                    <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
+                    <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
+                    <span else class="dep-key">${dep.name}</span>
+                    <button if.bind="canShowRegistration" type="button" class="link-btn dep-show" aria-label="Show ${dep.name} in Services" title="Show ${dep.name} in Services" click.trigger="showDependency(dep.name)">Show in Services</button>
+                  </div>
+                  <div if.bind="dep.instancePreview" class="dep-preview">
+                    <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">
+                      <span class="preview-key">${pair.key}:</span>
+                      <span class="preview-val">${pair.value}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div if.bind="hasContainerHierarchy" class="group">
+                <div class="group-title">Container hierarchy</div>
+                <div class="container-tree">
+                  <div repeat.for="ancestor of containerAncestorsReversed" class="container-node" style="padding-left: ${$index * 12}px">
+                    <span class="container-marker ${ancestor.isRoot ? 'root' : ''}" aria-hidden="true"></span>
+                    <button if.bind="ancestor.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${ancestor.ownerName || 'Root'} in Components" title="Select ${ancestor.ownerName || 'Root'} in Components" click.trigger="selectOwner(ancestor)">${ancestor.ownerName || 'Root'}</button>
+                    <template else>
+                      <span if.bind="ancestor.ownerName" class="container-owner">${ancestor.ownerName}</span>
+                      <span else class="container-id">#${ancestor.id}</span>
+                    </template>
+                  </div>
+                  <div class="container-node current" style="padding-left: ${containerAncestorsReversed.length * 12}px">
+                    <span class="container-marker current" aria-hidden="true"></span>
+                    <span class="container-owner">${currentContainerLabel}</span>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <template else>
+              <div repeat.for="dep of dependencies.dependencies" class="dep-row simple">
+                <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
+                <span class="dep-name">${dep.name}</span>
+              </div>
+            </template>
+
+            <div if.bind="diUnavailableMessage" class="empty small">${diUnavailableMessage}</div>
+          </div>
+        </section>
+
+        <section if.bind="showDefinition" class="section extra">
+          <button type="button" class="section-header" data-section="definition" aria-expanded="${expandedSections.definition}" click.trigger="toggleSection('definition')">
+            <span class="disclosure ${expandedSections.definition ? 'open' : ''}"></span>
+            <span class="section-title">Definition</span>
+          </button>
+          <state-notice if.bind="sectionErrors.definition" state="error" retry-label="Definition" message.bind="sectionErrors.definition" retry.bind="() => retry('definition')"></state-notice>
+          <div if.bind="expandedSections.definition" class="section-body">
+            <div repeat.for="row of definitionRows" class="definition-row" title.bind="row.title">
+              <span class="property-name">${row.label}</span><span class="property-colon">:</span> <span class="definition-value">${row.value}</span>
+            </div>
+          </div>
+        </section>
+
+        <section if.bind="showTemplate" class="section extra">
+          <button type="button" class="section-header" data-section="template" aria-expanded="${expandedSections.template}" click.trigger="toggleSection('template')">
+            <span class="disclosure ${expandedSections.template ? 'open' : ''}"></span>
+            <span class="section-title">Template</span>
+            <span class="section-count">${templateBindingsCount + templateControllersCount}</span>
+          </button>
+          <state-notice if.bind="sectionErrors.template" state="error" retry-label="Template" message.bind="sectionErrors.template" retry.bind="() => retry('template')"></state-notice>
+          <div if.bind="expandedSections.template" class="section-body">
+            <div if.bind="templateBindingsCount > 0" class="group">
+              <div class="group-title">Bindings <span class="section-count">${templateBindingsCount}</span></div>
+              <div repeat.for="binding of templateBindings"
+                   class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''}"
+                   tabindex="-1"
+                   data-binding-id="${binding.id}"
+                   aria-expanded="${!!expandedBindingIds[binding.id]}"
+                   title="${expandedBindingIds[binding.id] ? 'Hide binding details' : 'Show binding details'}"
+                   click.trigger="toggleBindingExpand(binding)">
+                <div class="binding-head">
+                  <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>
+                  <span class="binding-kind">${bindingTypeLabel(binding.type)}</span>
+                  <span class="binding-target">${binding.target}</span>
+                  <span class="binding-mode ${bindingModeClass(binding.mode)}" title="Binding mode: ${binding.mode || 'default'}">${bindingModeLabel(binding.mode, binding.type)}</span>
+                  <span class="binding-expr">${binding.expression}</span>
+                </div>
+                <div if.bind="expandedBindingIds[binding.id]" class="detail">
+                  <div class="detail-row"><span class="detail-label">Type</span><span class="detail-value">${binding.type}</span></div>
+                  <div class="detail-row"><span class="detail-label">Mode</span><span class="detail-value">${binding.mode || 'default'}</span></div>
+                  <div class="detail-row"><span class="detail-label">Value</span><span class="detail-value ${binding.valueType}">${formatBindingValue(binding.value)}</span></div>
+                  <div class="detail-row"><span class="detail-label">Bound</span><span class="detail-value">${binding.isBound ? 'yes' : 'no'}</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div if.bind="templateControllersCount > 0" class="group">
+              <div class="group-title">Template controllers <span class="section-count">${templateControllersCount}</span></div>
+              <div repeat.for="ctrl of templateControllers"
+                   class="controller-row ${ctrl.type} ${ctrl.isActive ? 'active' : 'inactive'} ${expandedControllerIds[ctrl.id] ? 'open' : ''}"
+                   aria-expanded="${!!expandedControllerIds[ctrl.id]}"
+                   title="${expandedControllerIds[ctrl.id] ? 'Hide details' : 'Show details'}"
+                   click.trigger="toggleControllerExpand(ctrl)">
+                <div class="controller-head">
+                  <span class="disclosure ${expandedControllerIds[ctrl.id] ? 'open' : ''}" aria-hidden="true"></span>
+                  <span class="controller-type">${ctrl.type}</span>
+                  <span if.bind="ctrl.expression" class="controller-expr">${ctrl.expression}</span>
+                  <span class="controller-state">${ctrl.isActive ? 'active' : 'inactive'}</span>
+                </div>
+                <div if.bind="expandedControllerIds[ctrl.id]" class="detail">
+                  <div if.bind="isConditionalController(ctrl)" class="detail-row">
+                    <span class="detail-label">Condition</span><span class="detail-value type-boolean">${ctrl.condition}</span>
+                  </div>
+                  <div if.bind="ctrl.cachedViews" class="detail-row">
+                    <span class="detail-label">Cached views</span><span class="detail-value type-number">${ctrl.cachedViews}</span>
+                  </div>
+                  <div if.bind="ctrl.type === 'repeat'" class="detail-row">
+                    <span class="detail-label">Variable</span><span class="detail-value type-string">${ctrl.localVariable}</span>
+                  </div>
+                  <div if.bind="ctrl.type === 'repeat'" class="detail-row">
+                    <span class="detail-label">Items</span><span class="detail-value type-number">${ctrl.itemCount}</span>
+                  </div>
+                  <div if.bind="hasRepeatItems(ctrl)" class="repeat-items">
+                    <div repeat.for="item of ctrl.items" class="repeat-item">
+                      <span class="item-index">[${item.index}]</span>
+                      <span class="item-value">${item.value}</span>
+                      <span class="item-flags">
+                        <span if.bind="item.isFirst" class="item-flag">first</span>
+                        <span if.bind="item.isLast" class="item-flag">last</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div if.bind="hasTemplateMeta" class="template-meta">
+              <span if.bind="templateSnapshot.hasSlots" class="meta-tag">has slots</span>
+              <span if.bind="templateSnapshot.shadowMode !== 'none'" class="meta-tag">${templateSnapshot.shadowMode} shadow DOM</span>
+              <span if.bind="templateSnapshot.isContainerless" class="meta-tag">containerless</span>
+            </div>
+          </div>
+        </section>
         </div>
       </section>
 
@@ -559,14 +521,13 @@
                    value.bind="expressionInput"
                    keydown.trigger="onExpressionKeydown($event)">
             <button type="button" class="run-btn" disabled.bind="!canEvaluate" click.trigger="evaluateExpression()">Run</button>
-            <button type="button" class="text-btn log-expression-btn" disabled.bind="!canEvaluate" aria-label="Log the result of the expression to the Console" click.trigger="logExpression()">Log result to console</button>
           </div>
-          <p class="evaluate-hint">${evaluateHint}</p>
           <div if.bind="expressionError" class="expression-error" role="alert">${expressionError}</div>
           <div if.bind="expressionResult" class="expression-result">
             <span class="result-type">${expressionResultType}</span>
             <pre class="result-value">${expressionResult}</pre>
           </div>
+          <button if.bind="expressionResult" type="button" class="text-btn log-expression-btn" aria-label="Log the result of the expression to the Console" click.trigger="logExpression()">Log to console</button>
           <div if.bind="expressionHistory.length" class="expression-history">
             <button repeat.for="expr of expressionHistory"
                     type="button"

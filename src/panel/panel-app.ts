@@ -292,7 +292,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     void this.routerTab?.showNavigation(target);
   };
 
-  readonly showTimeline = (): void => this.showTab('timeline');
 
   /** Cross-tab entry point from the Store: shows the Timeline tab at the moment of an action. */
   readonly showTimelineAt = (t: number): void => {

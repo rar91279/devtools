@@ -37,7 +37,6 @@ const DETECTION_POLL_MS = 2000;
 const isTyping = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
 const PROPERTY_POLL_MS = 500;
-export const LIVE_UPDATES_UNAVAILABLE = 'Changes are checked every 0.5 s because live updates are not available on this page.';
 const PERFORMANCE_TRACK_MIN_CHROME = 128;
 
 interface NavigatorLike {
@@ -85,7 +84,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   recordOrigins = false;
   updateHighlightError: string | null = null;
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
-  liveUpdatesNotice: string | null = null;
   extensionVersion = '';
   treeHide: TreeHide = SHOW_ALL_ROWS;
   /** componentId -> N of the page global $auN */
@@ -430,12 +428,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (this.watchedId && this.watchedId !== id) void this.debugHost.unwatchComponent(this.watchedId);
     if (id && id !== this.watchedId) void this.debugHost.selectConsoleReference(id).then((slots) => this.applyConsoleSlots(slots));
     this.watchedId = id;
-    this.liveUpdatesNotice = null;
     if (!id) return;
     const watching = await this.debugHost.watchComponent(id);
     if (this.watchedId !== id) return;
     if (watching) this.debugHost.stopPropertyWatching();
-    else this.liveUpdatesNotice = LIVE_UPDATES_UNAVAILABLE;
   }
 
   async refreshConsoleSlots(): Promise<void> {

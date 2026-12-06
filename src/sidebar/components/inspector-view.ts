@@ -5,7 +5,6 @@ import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut } from './property-list';
-import type { SettingKey, SettingValue } from './settings-page';
 import type { EditorFileChoice, SidebarDebugHost } from '../sidebar-debug-host';
 import type { TreeBadge, TreeItem, TreeView } from './tree-view';
 import type { PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
@@ -13,7 +12,6 @@ import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, 
 import { ENTRY_WORDS, nodeId, plural, type GraphVertex } from '../reactivity-graph';
 import { parseReactivityView, PREF_REACTIVITY_VIEW, PREF_SECTIONS, readPref, writePref, type ReactivityView } from '../preferences';
 import {
-  AvailableService,
   ComputedPropertyInfo,
   ConsoleLogTarget,
   ConsolePathSegment,
@@ -60,6 +58,7 @@ export type SectionId =
   | 'slots'
   | 'template'
   | 'definition'
+  | 'internals'
   | 'expression';
 export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'dependencies' | 'route' | 'slots' | 'template' | 'definition';
 
@@ -84,9 +83,7 @@ const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
 const GONE_NOTICE = 'This component is no longer on the page.';
 const NO_PARENT_NOTICE = 'Its parent is no longer on the page either. Select a component on the page.';
 const MAX_CHOICES = 5;
-const NO_TYPE_TITLE = 'This Aurelia version does not report the component class, so there is nothing to open.';
 
-const COPIED_FEEDBACK_MS = 1500;
 export const PENDING_TICK_MS = 1000;
 const RECENT_UPDATES_THROTTLE_MS = 250;
 export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
@@ -111,6 +108,7 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   slots: false,
   template: false,
   definition: false,
+  internals: false,
   expression: false,
 };
 
@@ -271,21 +269,11 @@ function findItem(items: ReactivityItem[], id: string): ReactivityItem | undefin
   return undefined;
 }
 
-export interface ServiceRowView {
-  service: AvailableService;
-  ariaLabel: string;
-  nameTitle: string;
-  marker: string | null;
-  markerTitle: string;
-}
-
 export class InspectorView {
   @bindable component: IControllerInfo | null = null;
   @bindable attributes: IControllerInfo[] = [];
   @bindable nodeType: SelectedNodeType = 'custom-element';
   @bindable contextTag: string | null = null;
-  @bindable compact = false;
-  @bindable liveNotice: string | null = null;
   @bindable readonly = false;
   @bindable aureliaVersion: number | null = null;
   @bindable showContainer: ((componentId: string, componentName: string) => void) | null = null;
@@ -298,8 +286,6 @@ export class InspectorView {
   /** Panel only: shows the component's route in the Router tab */
   @bindable showInRouter: ((componentId: string) => void) | null = null;
   @bindable updateHighlight = false;
-  @bindable onSettingChange: ((key: SettingKey, value: SettingValue) => void) | null = null;
-  @bindable showTimeline: (() => void) | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   expandedPlugins: Record<string, boolean> = restorePluginSections();
@@ -319,7 +305,6 @@ export class InspectorView {
   computedProperties: ComputedPropertyInfo[] = [];
   dependencies: DISnapshot | null = null;
   enhancedDI: EnhancedDISnapshot | null = null;
-  showAvailableServices = false;
   routeInfo: RouteSnapshot | null = null;
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
@@ -341,8 +326,7 @@ export class InspectorView {
   expressionResultType = '';
   expressionError = '';
   expressionHistory: string[] = [];
-
-  isLogConfirmed = false;
+  private resultExpression = '';
 
   propertyFilter = '';
   filterInput: HTMLInputElement | null = null;
@@ -370,7 +354,6 @@ export class InspectorView {
     event.preventDefault();
   };
   private readonly host = resolve(INode) as HTMLElement;
-  private logConfirmedTimer: ReturnType<typeof setTimeout> | null = null;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
   private recentUpdatesTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingTicker: ReturnType<typeof setInterval> | null = null;
@@ -414,8 +397,6 @@ export class InspectorView {
 
   detaching(): void {
     window.removeEventListener('keydown', this.onShortcut);
-    if (this.logConfirmedTimer) clearTimeout(this.logConfirmedTimer);
-    this.logConfirmedTimer = null;
     this.clearReactivityTimer();
     if (this.recentUpdatesTimer) clearTimeout(this.recentUpdatesTimer);
     this.recentUpdatesTimer = null;
@@ -443,9 +424,13 @@ export class InspectorView {
     this.expandedSections[id] = !this.expandedSections[id];
     this.persistSections();
     if (id === 'updates') void this.loadRecentUpdates();
-    if (id !== 'reactivity') return;
-    if (this.expandedSections.reactivity) void this.loadReactivity();
+    if (id !== 'reactivity' && id !== 'internals') return;
+    if (this.canLoadReactivity) void this.loadReactivity();
     else this.clearReactivityTimer();
+  }
+
+  get internalsOpen(): boolean {
+    return this.expandedSections.internals || !!this.propertyFilter.trim();
   }
 
   toggleMoreActions(): void {
@@ -522,7 +507,7 @@ export class InspectorView {
   // Reactivity: loaded only while expanded, refreshed after property changes of the selected component
 
   private get canLoadReactivity(): boolean {
-    return !!this.componentKey && this.expandedSections.reactivity && this.aureliaVersion !== 1 && !this.readonly;
+    return !!this.componentKey && this.internalsOpen && this.expandedSections.reactivity && this.aureliaVersion !== 1 && !this.readonly;
   }
 
   private async loadReactivity(): Promise<void> {
@@ -618,12 +603,10 @@ export class InspectorView {
     this.announcer.announce('Errors cleared');
   }
 
-  // Recent updates: pulled only while expanded, refreshed when the selected component's update count changes
+  // Updates: shown while update tracking is on (Aurelia 2), pulled only while expanded, refreshed when the selected component's update count changes
 
-  get recentUpdatesState(): 'v1' | 'off' | 'empty' | 'list' {
-    if (this.aureliaVersion === 1) return 'v1';
-    if (!this.updateHighlight) return 'off';
-    return this.recentUpdates.length ? 'list' : 'empty';
+  get showUpdates(): boolean {
+    return this.aureliaVersion !== 1 && this.updateHighlight;
   }
 
   get recentUpdateRows(): Array<RecentUpdate & { time: string }> {
@@ -632,7 +615,7 @@ export class InspectorView {
 
   private async loadRecentUpdates(): Promise<void> {
     const componentKey = this.componentKey;
-    if (!componentKey || !this.expandedSections.updates || this.recentUpdatesState === 'v1' || !this.updateHighlight) {
+    if (!componentKey || !this.expandedSections.updates || !this.showUpdates) {
       this.recentUpdates = [];
       return;
     }
@@ -688,10 +671,6 @@ export class InspectorView {
   async selectWaitingFor(): Promise<void> {
     const child = this.pendingActivation?.waitingFor;
     if (child) await this.selectById(child.componentId);
-  }
-
-  turnOnUpdateHighlight(): void {
-    this.onSettingChange?.('updateHighlight', true);
   }
 
   notifyPropertyChanged(componentKey: string): void {
@@ -794,6 +773,7 @@ export class InspectorView {
       this.announcer.announce('Binding is no longer in the template');
       return;
     }
+    if (!this.expandedSections.internals) this.toggleSection('internals');
     if (!this.expandedSections.template) this.toggleSection('template');
     this.expandedBindingIds[id] = true;
     queueTask(() => {
@@ -821,7 +801,6 @@ export class InspectorView {
     this.computedProperties = [];
     this.dependencies = null;
     this.enhancedDI = null;
-    this.showAvailableServices = false;
     this.routeInfo = null;
     this.slotInfo = null;
     this.templateSnapshot = null;
@@ -891,16 +870,8 @@ export class InspectorView {
     if (count > 0) this.announcer.announce(`Stopped ${count} watches on ${this.component?.name ?? 'component'}: component was detached.`);
   }
 
-  get implementedHooksCount(): number {
-    return this.lifecycleHooks?.hooks?.filter((h) => h.implemented).length ?? 0;
-  }
-
-  get totalHooksCount(): number {
-    return this.lifecycleHooks?.hooks?.length ?? 0;
-  }
-
   get hasLifecycleHooks(): boolean {
-    return this.totalHooksCount > 0;
+    return (this.lifecycleHooks?.hooks?.length ?? 0) > 0;
   }
 
   get showLifecycle(): boolean {
@@ -935,19 +906,6 @@ export class InspectorView {
     return !!this.showContainer && this.nodeType === 'custom-element' && this.aureliaVersion !== 1 && !this.readonly && !!this.componentKey;
   }
 
-  get serviceRows(): ServiceRowView[] {
-    return (this.enhancedDI?.availableServices ?? []).map((service) => {
-      const state = service.lifetime === 'singleton' ? (service.instantiated ? 'instantiated' : 'not instantiated') : null;
-      return {
-        service,
-        ariaLabel: [service.name, service.minified && 'minified', service.lifetime, service.origin, state].filter(Boolean).join(', '),
-        nameTitle: service.minified ? 'Class names are minified in production builds' : service.name,
-        marker: state ? (service.instantiated ? '●' : '○') : null,
-        markerTitle: state ?? '',
-      };
-    });
-  }
-
   get canShowRegistration(): boolean {
     return !!this.showRegistration && this.canShowContainer;
   }
@@ -958,16 +916,9 @@ export class InspectorView {
   }
 
   showOwnContainer(): void {
+    this.isMoreOpen = false;
     const id = this.componentKey;
     if (id && this.canShowContainer) this.showContainer!(id, this.component?.name ?? id);
-  }
-
-  get availableServicesCount(): number {
-    return this.enhancedDI?.availableServices?.length ?? 0;
-  }
-
-  get hasAnyDIInfo(): boolean {
-    return this.hasEnhancedDependencies || this.hasContainerHierarchy || this.availableServicesCount > 0;
   }
 
   get containerAncestorsReversed(): ContainerInfo[] {
@@ -1026,14 +977,6 @@ export class InspectorView {
 
   get showDISection(): boolean {
     return this.isEnhancedDI || !!this.sectionErrors.dependencies || !!this.dependencies;
-  }
-
-  get diSectionTitle(): string {
-    return this.isEnhancedDI || this.sectionErrors.dependencies ? 'Dependency injection' : 'Dependencies';
-  }
-
-  toggleAvailableServices(): void {
-    this.showAvailableServices = !this.showAvailableServices;
   }
 
   snapshotRows(snapshot: Record<string, unknown> | null | undefined): SnapshotRow[] {
@@ -1178,6 +1121,7 @@ export class InspectorView {
     this.expressionError = '';
     this.expressionResult = '';
     this.expressionResultType = '';
+    this.resultExpression = expression;
 
     if (!componentKey) {
       this.expressionError = 'No component selected';
@@ -1199,19 +1143,13 @@ export class InspectorView {
   }
 
   async logExpression(): Promise<void> {
-    const expression = this.expressionInput.trim();
+    const expression = this.resultExpression || this.expressionInput.trim();
     const componentKey = this.componentKey;
     if (!expression || !componentKey) return;
     this.expressionError = '';
     const result = await this.debugHost.logExpression(componentKey, expression);
     if (isHookCallError(result)) this.expressionError = result.error;
     else this.announcer.announce('Logged to the Console');
-  }
-
-  get evaluateHint(): string {
-    return this.consoleSlot === null || this.consoleSlot === undefined
-      ? 'For a full object viewer, use Log result to console.'
-      : `For a full object viewer, use the Console: $au${this.consoleSlot} is this component.`;
   }
 
   selectHistoryExpression(expression: string): void {
@@ -1226,16 +1164,12 @@ export class InspectorView {
 
   // Console references
 
-  get consoleHint(): string | null {
-    return this.consoleSlot === null || this.consoleSlot === undefined ? null : `== $au${this.consoleSlot} in the Console`;
+  get consoleRef(): string | null {
+    return this.consoleSlot === null || this.consoleSlot === undefined ? null : `$au${this.consoleSlot}`;
   }
 
   get canLog(): boolean {
     return !!this.component?.instanceId;
-  }
-
-  get moreActionsTitle(): string {
-    return `More actions: reveal in Elements, scroll into view, open in Sources or your editor, copy as JSON${this.canLog ? ', log to console' : ''}`;
   }
 
   get componentLogTarget(): ConsoleLogTarget | null {
@@ -1250,14 +1184,7 @@ export class InspectorView {
 
   logComponent(): Promise<void> {
     this.isMoreOpen = false;
-    return this.log([], this.component?.name ?? '', () => {
-      this.isLogConfirmed = true;
-      if (this.logConfirmedTimer) clearTimeout(this.logConfirmedTimer);
-      this.logConfirmedTimer = setTimeout(() => {
-        this.isLogConfirmed = false;
-        this.logConfirmedTimer = null;
-      }, COPIED_FEEDBACK_MS);
-    });
+    return this.log([], this.component?.name ?? '');
   }
 
   logComputed(computed: ComputedPropertyInfo): Promise<void> {
@@ -1268,7 +1195,7 @@ export class InspectorView {
     this.setNavNotice(DETACHED_NOTICE);
   }
 
-  private async log(path: ConsolePathSegment[], name: string, confirm?: () => void): Promise<void> {
+  private async log(path: ConsolePathSegment[], name: string): Promise<void> {
     const target = this.componentLogTarget;
     if (!target) return;
     const result = await this.debugHost.logToConsole(target, path, formatPath(`<${this.component?.name ?? ''}>`, path));
@@ -1282,7 +1209,6 @@ export class InspectorView {
       return;
     }
     this.announcer.announce(`Logged ${name} to console`);
-    confirm?.();
   }
 
   // Export and reveal
@@ -1323,8 +1249,13 @@ export class InspectorView {
     return this.readonly;
   }
 
+  /** Aurelia 1 and hooks that do not report the class can never open it, so the actions are not shown */
+  get showOpenActions(): boolean {
+    return this.aureliaVersion !== 1 && this.definition?.hasType !== false;
+  }
+
   get openUnavailable(): boolean {
-    return this.readonly || this.aureliaVersion === 1 || this.definition?.hasType === false;
+    return this.readonly || !this.showOpenActions;
   }
 
   get revealDisabled(): 'true' | null {
@@ -1346,9 +1277,7 @@ export class InspectorView {
   }
 
   get openTitle(): string {
-    if (this.aureliaVersion === 1) return 'Not supported in Aurelia 1';
-    if (this.readonly) return 'Component was detached';
-    return this.definition?.hasType === false ? NO_TYPE_TITLE : 'Open the component class in Sources (Alt+O)';
+    return this.readonly ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
   }
 
   get editorDisabled(): 'true' | null {
@@ -1363,7 +1292,7 @@ export class InspectorView {
   get hookRows(): Array<{ name: string; implemented: boolean; isAsync: boolean; sourcesTitle: string; editorTitle: string }> {
     const owner = this.component?.name ?? 'component';
     const reason = this.editor.unavailableReason;
-    return (this.lifecycleHooks?.hooks ?? []).map((hook) => ({
+    return (this.lifecycleHooks?.hooks ?? []).filter((hook) => hook.implemented).map((hook) => ({
       ...hook,
       sourcesTitle: `Open ${owner}.${hook.name}() in Sources`,
       editorTitle: reason ?? `Open ${owner}.${hook.name}() in your editor`,

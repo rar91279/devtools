@@ -276,7 +276,7 @@ describe('tree-view', () => {
     app.hintDescriptions = { c1: 'Console: $au0' };
     await tasksSettled();
     const hint = row(appHost, 'c1').querySelector('.console-hint')!;
-    expect(hint.textContent!.trim()).toBe('== $au0');
+    expect(hint.textContent!.trim()).toBe('$au0');
     expect(hint.getAttribute('aria-hidden')).toBe('true');
     expect(row(appHost, 'c1').getAttribute('aria-description')).toBe('Console: $au0');
     expect(row(appHost, 'c2').querySelector('.console-hint')).toBeNull();
@@ -284,8 +284,8 @@ describe('tree-view', () => {
 
     app.hints = { c2: '$au0', c1: '$au1' };
     await tasksSettled();
-    expect(row(appHost, 'c1').querySelector('.console-hint')!.textContent!.trim()).toBe('== $au1');
-    expect(row(appHost, 'c2').querySelector('.console-hint')!.textContent!.trim()).toBe('== $au0');
+    expect(row(appHost, 'c1').querySelector('.console-hint')!.textContent!.trim()).toBe('$au1');
+    expect(row(appHost, 'c2').querySelector('.console-hint')!.textContent!.trim()).toBe('$au0');
     expect(app.nodes).toBe(nodes);
 
     app.filter = 'au0';

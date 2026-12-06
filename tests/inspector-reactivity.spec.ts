@@ -83,7 +83,7 @@ const settle = async () => {
 async function render(options: { host?: ReturnType<typeof stubDebugHost>; expanded?: boolean; version?: number; readonly?: boolean; view?: string } = {}) {
   localStorage.clear();
   if (options.view) localStorage.setItem('au-devtools.reactivity.view', options.view);
-  localStorage.setItem('au-devtools.sections', JSON.stringify({ computed: true, reactivity: options.expanded ?? false }));
+  localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, computed: true, reactivity: options.expanded ?? false }));
   const host = options.host ?? stubDebugHost();
   const announcer = new Announcer();
   const App = class {
@@ -467,6 +467,7 @@ describe('Reactivity refresh on property changes', () => {
     view.component = card();
     view.aureliaVersion = 2;
     view.expandedSections.reactivity = true;
+    view.expandedSections.internals = true;
   });
 
   afterEach(() => {

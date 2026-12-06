@@ -337,7 +337,6 @@ describe('SidebarApp', () => {
       await flush();
       expect(debugHost.watchComponent.mock.calls).toEqual([['aui-3']]);
       expect(debugHost.stopPropertyWatching).toHaveBeenCalled();
-      expect(app.liveUpdatesNotice).toBeNull();
 
       pick('aui-4');
       await flush();
@@ -365,22 +364,23 @@ describe('SidebarApp', () => {
       expect(value.value).toBe(3);
     });
 
-    it('falls back to the 500 ms poll with a notice when watching is unavailable', async () => {
+    it('falls back to the 500 ms poll without a notice when watching is unavailable', async () => {
       debugHost.watchComponent.mockResolvedValue(false);
       debugHost.stopPropertyWatching.mockClear();
       pick('aui-3');
       await flush();
-      expect(app.liveUpdatesNotice).toBe('Changes are checked every 0.5 s because live updates are not available on this page.');
+      expect('liveUpdatesNotice' in app).toBe(false);
       expect(debugHost.startPropertyWatching).toHaveBeenCalledWith({ componentKey: 'aui-3', pollInterval: 500 });
       expect(debugHost.stopPropertyWatching).not.toHaveBeenCalled();
     });
 
     it('does not act on a watch result after another component was selected', async () => {
       debugHost.watchComponent.mockResolvedValueOnce(false);
+      debugHost.stopPropertyWatching.mockClear();
       pick('aui-3');
       pick('aui-4');
       await flush();
-      expect(app.liveUpdatesNotice).toBeNull();
+      expect(debugHost.stopPropertyWatching).toHaveBeenCalledTimes(1);
     });
 
     it('unwatches when the selection is cleared', async () => {
@@ -640,20 +640,6 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       expect(await app.selectParent('aui-3')).toBe(false);
     });
 
-    it('shows the early events in the panel Timeline and falls back when the panel is not shown', async () => {
-      localStorage.clear();
-      debugHost.openPanel = mock().mockResolvedValue(true);
-      const event = { preventDefault: mock() } as any;
-      await app.showTimeline(event);
-      expect(event.preventDefault).toHaveBeenCalled();
-      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined, 'timeline');
-      expect(localStorage.getItem('au-devtools.panel.tab')).toBe('timeline');
-      debugHost.openPanel = mock().mockResolvedValue(false);
-      const announce = spyOn(app.announcer, 'announce');
-      await app.showTimeline();
-      expect(announce).toHaveBeenCalledWith('Switch to the Aurelia tab to see the Timeline');
-      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');
-    });
   });
 
 });

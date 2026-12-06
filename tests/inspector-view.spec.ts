@@ -117,14 +117,11 @@ describe('InspectorView', () => {
       await view.loadEnhancedInfo();
 
       expect(view.hasLifecycleHooks).toBe(true);
-      expect(view.implementedHooksCount).toBe(1);
-      expect(view.totalHooksCount).toBe(1);
+      expect(view.hookRows.map((hook: { name: string }) => hook.name)).toEqual(['attached']);
       expect(view.hasComputedProperties).toBe(true);
       expect(view.isEnhancedDI).toBe(true);
       expect(view.hasEnhancedDependencies).toBe(true);
       expect(view.hasContainerHierarchy).toBe(true);
-      expect(view.availableServicesCount).toBe(1);
-      expect(view.hasAnyDIInfo).toBe(true);
       expect(view.containerAncestorsReversed).toEqual([{ id: 0, isRoot: true }]);
       expect(view.currentContainerLabel).toBe('current');
       expect(view.hasRouteInfo).toBe(true);
@@ -175,9 +172,7 @@ describe('InspectorView', () => {
       expect(view.filtered.attributes.shown).toBe(true);
     });
 
-    it('toggleAvailableServices and previewRows', () => {
-      view.toggleAvailableServices();
-      expect(view.showAvailableServices).toBe(true);
+    it('previewRows', () => {
       expect(view.previewRows({ a: 1 })).toEqual([{ key: 'a', value: '1' }]);
       expect(view.previewRows(undefined)).toEqual([]);
     });
@@ -337,11 +332,6 @@ describe('InspectorView', () => {
       expect(view.expressionError).toBe('nope is undefined');
     });
 
-    it('names the Console slot in the hint, or Log result to console without one', () => {
-      expect(view.evaluateHint).toBe('For a full object viewer, use Log result to console.');
-      view.consoleSlot = 0;
-      expect(view.evaluateHint).toBe('For a full object viewer, use the Console: $au0 is this component.');
-    });
 
     it('history selection and clearing', () => {
       view.selectHistoryExpression('this.count');
@@ -407,7 +397,7 @@ describe('InspectorView (rendered)', () => {
 
   async function render(host: ReturnType<typeof stubDebugHost>, component: IControllerInfo | null) {
     localStorage.clear();
-    localStorage.setItem('au-devtools.sections', JSON.stringify({ dependencies: true, computed: true }));
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true, computed: true }));
     const App = class {
       component = component;
       attributes: IControllerInfo[] = [];
@@ -517,7 +507,7 @@ describe('InspectorView (rendered)', () => {
     });
   });
 
-  describe('recent updates section', () => {
+  describe('updates section', () => {
     const at = (s: number) => new Date(2026, 0, 1, 9, 5, s, 42).getTime();
     const updates = [
       { t: at(2), target: 'text', expression: 'value' },
@@ -526,33 +516,29 @@ describe('InspectorView (rendered)', () => {
 
     async function renderUpdates(host: ReturnType<typeof stubDebugHost>, opts: { on?: boolean; version?: number } = {}) {
       localStorage.clear();
-      const onSettingChange = mock();
-      const showTimeline = mock();
       const App = class {
         component = ci('counter', 'aui-2');
         updateHighlight = opts.on ?? true;
         version = opts.version ?? 2;
-        onSettingChange = onSettingChange;
-        showTimeline = showTimeline;
       };
       const fixture = createFixture(
-        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" on-setting-change.bind="onSettingChange" show-timeline.bind="showTimeline"></inspector-view>',
+        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight"></inspector-view>',
         App,
         [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
       );
       await fixture.startPromise;
       await settle();
       const vm = CustomElement.for(fixture.appHost.querySelector('inspector-view')!).viewModel as any;
-      const header = () => fixture.appHost.querySelector('[data-section="updates"]') as HTMLButtonElement;
+      const header = () => fixture.appHost.querySelector<HTMLButtonElement>('[data-section="updates"]');
       const body = () => (fixture.appHost.querySelector('.recent-updates') as HTMLElement | null)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-      return Object.assign(fixture, { vm, header, body, onSettingChange, showTimeline });
+      return Object.assign(fixture, { vm, header, body, app: fixture.component as InstanceType<typeof App> });
     }
 
-    it('is collapsed by default after Properties and lists the updates newest first once expanded', async () => {
+    it('is collapsed by default and lists the updates newest first once expanded', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
       const { appHost, header, tearDown } = await renderUpdates(host);
       expect(header().getAttribute('aria-expanded')).toBe('false');
-      expect(header().textContent).toContain('Recent updates');
+      expect(header().textContent!.trim()).toBe('Updates');
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
       header().click();
       await settle();
@@ -578,15 +564,14 @@ describe('InspectorView (rendered)', () => {
       await tearDown();
     });
 
-    it('says how to turn the setting on and turns it on', async () => {
+    it('is not rendered while tracking is off, and appears once it is turned on', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(updates) });
-      const { appHost, header, body, onSettingChange, tearDown } = await renderUpdates(host, { on: false });
-      header().click();
-      await settle();
-      expect(body()).toContain('Turn on Flash components on update to record why this component updates.');
+      const { app, header, tearDown } = await renderUpdates(host, { on: false });
+      expect(header()).toBeNull();
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
-      (appHost.querySelector('.recent-updates .text-btn') as HTMLButtonElement).click();
-      expect(onSettingChange).toHaveBeenCalledWith('updateHighlight', true);
+      app.updateHighlight = true;
+      await settle();
+      expect(header()!.textContent!.trim()).toBe('Updates');
       await tearDown();
     });
 
@@ -598,19 +583,47 @@ describe('InspectorView (rendered)', () => {
       await tearDown();
     });
 
-    it('points Aurelia 1 to the Timeline', async () => {
+    it('is not rendered on Aurelia 1', async () => {
       const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue({ error: 'unsupported' }) });
-      const { appHost, header, body, showTimeline, tearDown } = await renderUpdates(host, { version: 1 });
-      header().click();
-      await settle();
-      expect(body()).toContain('Recent updates needs Aurelia 2. Property changes show in the Timeline.');
+      const { header, tearDown } = await renderUpdates(host, { version: 1 });
+      expect(header()).toBeNull();
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
-      const link = appHost.querySelector('.recent-updates .text-btn') as HTMLButtonElement;
-      expect(link.textContent).toBe('Show in Timeline');
-      link.click();
-      expect(showTimeline).toHaveBeenCalled();
       await tearDown();
     });
+  });
+
+  it('titles the section Dependency injection on Aurelia 1 too', async () => {
+    const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue({ dependencies: [{ name: 'HttpClient', type: 'service' }], containerDepth: 1 }) });
+    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    expect(headers(appHost)).toContain('Dependency injection');
+    expect(headers(appHost)).not.toContain('Dependencies');
+    await tearDown();
+  });
+
+  it('has one Run button and offers Log to console only after a result', async () => {
+    const host = stubDebugHost();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ expression: true }));
+    const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+    vm.toggleSection('expression');
+    await settle();
+    const body = () => appHost.querySelector('.evaluate')!;
+    expect([...body().querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Run']);
+    expect(body().querySelector('.evaluate-hint')).toBeNull();
+    vm.expressionInput = 'this.value';
+    await vm.evaluateExpression();
+    await settle();
+    const log = body().querySelector<HTMLButtonElement>('button[aria-label="Log the result of the expression to the Console"]')!;
+    expect(log.textContent!.trim()).toBe('Log to console');
+    log.click();
+    await settle();
+    expect(host.logExpression).toHaveBeenCalledWith('key', 'this.value');
+    expect(vm.announcer.message).toBe('Logged to the Console');
+    await tearDown();
+  });
+
+  it('shows no polling notice', async () => {
+    const html = await Bun.file(new URL('../src/sidebar/components/inspector-view.html', import.meta.url)).text();
+    expect(html).not.toContain('live-notice');
   });
 
   it('shows a Dependencies error inline while Bindables still renders', async () => {
@@ -667,48 +680,97 @@ describe('InspectorView (rendered)', () => {
     await tearDown();
   });
 
-  it('labels Elements, Sources and Editor in the panel header and keeps Copy as JSON in the menu only', async () => {
-    const host = stubDebugHost();
-    const { appHost, tearDown } = await render(host, ci('my-comp'));
-    const labelled = [...appHost.querySelectorAll('.header-actions button')].filter((b) => b.querySelector('.action-label'));
-    expect(labelled.map((b) => [b.getAttribute('aria-label'), b.querySelector('.action-label')!.textContent!.trim(), b.querySelector('.action-label')!.getAttribute('aria-hidden')])).toEqual([
-      ['Reveal in Elements panel', 'Elements', 'true'],
-      ['Open component class in Sources panel', 'Sources', 'true'],
-      ['Open component class in editor', 'Editor', 'true'],
+  it('shows Elements, Sources and Editor as words in the header', async () => {
+    const { appHost, tearDown } = await render(stubDebugHost(), ci('my-comp'));
+    const buttons = [...appHost.querySelectorAll('.header-actions button')];
+    expect(buttons.map((b) => [b.getAttribute('aria-label'), b.textContent!.trim()])).toEqual([
+      ['Reveal in Elements panel', 'Elements'],
+      ['Open in Sources', 'Sources'],
+      ['Open in editor', 'Editor'],
     ]);
-    expect(appHost.querySelector('.header-actions button[aria-label="Copy component as JSON"]')).toBeNull();
-    (appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement).click();
-    await tasksSettled();
-    expect([...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim())).toContain('Copy component as JSON');
     await tearDown();
   });
 
-  it('shows no header text labels in the Elements pane', async () => {
+  it('keeps only the other actions in More actions, after the header actions for narrow widths', async () => {
     const host = stubDebugHost();
-    const fixture = createFixture('<inspector-view component.bind="component" compact.bind="true" node-type="custom-element"></inspector-view>', class { component = ci('my-comp'); }, [
-      ...(await elements),
-      Registration.instance(IPlatform, PLATFORM),
-      Registration.instance(SidebarDebugHost, host),
-    ]);
-    await fixture.startPromise;
-    await settle();
-    expect(fixture.appHost.querySelectorAll('.action-label').length).toBe(0);
-    await fixture.tearDown();
-  });
-
-  it('offers a More actions menu with the header actions', async () => {
-    const host = stubDebugHost();
-    const { appHost, tearDown } = await render(host, ci('my-comp'));
+    const { appHost, tearDown } = await render(host, { ...ci('my-comp'), instanceId: 'aui-1' });
     const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
-    expect(more.getAttribute('aria-haspopup')).toBe('menu');
-    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources or your editor, copy as JSON');
+    expect([more.getAttribute('aria-haspopup'), more.getAttribute('title')]).toEqual(['menu', 'More actions']);
     more.click();
     await tasksSettled();
-    const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).toEqual(['Reveal in Elements panel', 'Scroll into view', 'Open in Sources', 'Open in editor', 'Copy component as JSON']);
+    const items = [...appHost.querySelectorAll('[role="menuitem"]')];
+    expect(items.filter((el) => el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Reveal in Elements panel', 'Open in Sources', 'Open in editor']);
+    expect(items.filter((el) => !el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Scroll into view', 'Log to console', 'Copy as JSON']);
+    expect(items.slice(0, 3).every((el) => el.classList.contains('narrow-only'))).toBe(true);
     (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
     expect(host.revealInElements).toHaveBeenCalledTimes(1);
     await tearDown();
+  });
+
+  describe('section order and Internals', () => {
+    const full = () => ({
+      ...ci('counter', 'aui-1'),
+      bindables: [{ name: 'value', value: 1, type: 'number' }],
+      properties: [{ name: 'count', value: 2, type: 'number' }],
+      overrideContext: [{ name: '$index', value: 0, type: 'number' }],
+      controller: { name: 'controller', key: 'controller', aliases: [], bindables: [], properties: [{ name: 'isActive', value: true, type: 'boolean' }] },
+    }) as IControllerInfo;
+    const loaded = () => stubDebugHost({
+      getErrors: mock().mockResolvedValue([{ id: 1, t: 0, message: 'boom', source: 'lifecycle', componentId: 'aui-1', componentName: 'counter' }]),
+      getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: true, isAsync: false }] }),
+      getComputedProperties: mock().mockResolvedValue([{ name: 'total', hasGetter: true, hasSetter: false }]),
+      getEnhancedDISnapshot: mock().mockResolvedValue({ version: 2, dependencies: [{ name: 'Http', type: 'service' }], containerHierarchy: null, availableServices: [] }),
+      getRouteInfo: mock().mockResolvedValue({ currentRoute: '/users', params: [] }),
+      getSlotInfo: mock().mockResolvedValue({ slots: [{ name: '', hasContent: true }] }),
+      getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null }),
+      getTemplateSnapshot: mock().mockResolvedValue({ bindings: [{ id: 'b1', type: 'property', target: 'text', expression: 'value', mode: 'toView', value: 1, valueType: 'number', isBound: true }], controllers: [], hasSlots: false, shadowMode: 'none', isContainerless: false }),
+    });
+
+    async function renderFull(sections: Record<string, boolean> | null) {
+      localStorage.clear();
+      if (sections) localStorage.setItem('au-devtools.sections', JSON.stringify(sections));
+      const App = class { component = full(); attributes = [{ ...ci('tooltip'), bindables: [{ name: 'text', value: 'hi', type: 'string' }] }]; };
+      const fixture = createFixture(
+        '<inspector-view component.bind="component" attributes.bind="attributes" node-type="custom-element" aurelia-version.bind="2" update-highlight.bind="true"></inspector-view>',
+        App,
+        [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, loaded())]
+      );
+      await fixture.startPromise;
+      await settle();
+      const internals = () => fixture.appHost.querySelector<HTMLButtonElement>('[data-section="internals"]')!;
+      return Object.assign(fixture, { internals });
+    }
+
+    it('starts with Errors, ends with Evaluate and keeps Internals collapsed by default', async () => {
+      const { appHost, internals, tearDown } = await renderFull(null);
+      expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Internals', 'Evaluate']);
+      expect(internals().getAttribute('aria-expanded')).toBe('false');
+      expect(internals().querySelector('.section-subtitle')!.textContent!.trim()).toBe('Controller, lifecycle hooks, computed, reactivity, dependency injection, definition, template');
+      await tearDown();
+    });
+
+    it('lists the internal sections in order once Internals is expanded, and remembers it', async () => {
+      const { appHost, internals, tearDown } = await renderFull(null);
+      internals().click();
+      await settle();
+      expect(internals().getAttribute('aria-expanded')).toBe('true');
+      expect(headers(appHost).slice(9)).toEqual(['Controller', 'Lifecycle hooks', 'Computed', 'Reactivity', 'Dependency injection', 'Definition', 'Template', 'Evaluate']);
+      expect(JSON.parse(localStorage.getItem('au-devtools.sections')!).internals).toBe(true);
+      await tearDown();
+    });
+
+    it('opens Internals while the property filter is in use', async () => {
+      const { appHost, internals, tearDown } = await renderFull(null);
+      const vm = CustomElement.for(appHost.querySelector('inspector-view')!).viewModel as any;
+      vm.propertyFilter = 'isActive';
+      await settle();
+      expect(internals().getAttribute('aria-expanded')).toBe('true');
+      expect(headers(appHost)).toContain('Controller');
+      vm.propertyFilter = '';
+      await settle();
+      expect(internals().getAttribute('aria-expanded')).toBe('false');
+      await tearDown();
+    });
   });
 
   describe('property filter', () => {
@@ -826,7 +888,7 @@ describe('InspectorView source navigation (rendered)', () => {
   it('labels both actions with titles and shortcuts', async () => {
     const { reveal, open, tearDown } = await render(navHost());
     expect([reveal.title, reveal.getAttribute('aria-label')]).toEqual(['Reveal the host element in the Elements panel (Alt+E)', 'Reveal in Elements panel']);
-    expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open the component class in Sources (Alt+O)', 'Open component class in Sources panel']);
+    expect([open.title, open.getAttribute('aria-label')]).toEqual(['Open the component class in Sources (Alt+O)', 'Open in Sources']);
     await tearDown();
   });
 
@@ -932,14 +994,17 @@ describe('InspectorView source navigation (rendered)', () => {
     await tearDown();
   });
 
-  it('keeps Open in Sources focusable but unavailable for Aurelia 1, also for Alt+O', async () => {
+  it('hides Sources and Editor for Aurelia 1 and ignores Alt+O', async () => {
     const host = navHost();
-    const { reveal, open, tearDown } = await render(host, { version: 1 });
-    expect(open.getAttribute('aria-disabled')).toBe('true');
-    expect(open.disabled).toBe(false);
-    expect(open.title).toBe('Not supported in Aurelia 1');
+    const { appHost, reveal, open, tearDown } = await render(host, { version: 1 });
+    expect(open).toBeNull();
+    expect([...appHost.querySelectorAll('.header-actions button')].map((b) => b.textContent!.trim())).toEqual(['Elements']);
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
+    expect(items).not.toContain('Open in Sources');
+    expect(items).not.toContain('Open in editor');
     expect(reveal.getAttribute('aria-disabled')).toBeNull();
-    open.click();
     altKey('KeyO');
     await settle();
     expect(host.openInSources).not.toHaveBeenCalled();
@@ -949,19 +1014,14 @@ describe('InspectorView source navigation (rendered)', () => {
     await tearDown();
   });
 
-  it('keeps Open in Sources focusable but unavailable when the hook does not report the class', async () => {
+  it('hides Sources and Editor when the hook does not report the class', async () => {
     const host = navHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null, hasType: false }) });
-    const { appHost, open, tearDown } = await render(host);
-    expect(open.getAttribute('aria-disabled')).toBe('true');
-    expect(open.title).toBe('This Aurelia version does not report the component class, so there is nothing to open.');
-    open.click();
+    const { appHost, tearDown } = await render(host);
+    expect(appHost.querySelector('.header-actions button[aria-keyshortcuts="Alt+O"]')).toBeNull();
+    expect(appHost.querySelector('.header-actions button[aria-keyshortcuts="Alt+Shift+O"]')).toBeNull();
     altKey('KeyO');
     await settle();
     expect(host.openInSources).not.toHaveBeenCalled();
-    appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
-    await tasksSettled();
-    const editor = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Open in editor')!;
-    expect([editor.getAttribute('aria-disabled'), editor.title]).toEqual(['true', 'This Aurelia version does not report the component class, so there is nothing to open.']);
     await tearDown();
   });
 
@@ -1079,10 +1139,9 @@ describe('InspectorView open in editor (rendered)', () => {
     await tearDown();
   });
 
-  it('is not supported on Aurelia 1', async () => {
+  it('is not offered on Aurelia 1', async () => {
     const { item, tearDown } = await render(mock(), { version: 1, root: 'C:/app' });
-    expect(item.getAttribute('aria-disabled')).toBe('true');
-    expect(item.title).toBe('Not supported in Aurelia 1');
+    expect(item).toBeUndefined();
     await tearDown();
   });
 
@@ -1139,17 +1198,17 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
   it('shows Open in editor right after Open in Sources and opens the class', async () => {
     const { appHost, editor, host, tearDown } = await render();
     const labels = [...appHost.querySelectorAll('.header-actions button')].map((el) => el.getAttribute('aria-label'));
-    expect(labels.indexOf('Open component class in editor')).toBe(labels.indexOf('Open component class in Sources panel') + 1);
-    expect([editor.title, editor.getAttribute('aria-label'), editor.getAttribute('aria-disabled')]).toEqual(['Open the component class in your editor (Alt+Shift+O)', 'Open component class in editor', null]);
+    expect(labels.indexOf('Open in editor')).toBe(labels.indexOf('Open in Sources') + 1);
+    expect([editor.title, editor.getAttribute('aria-label'), editor.getAttribute('aria-disabled')]).toEqual(['Open the component class in your editor (Alt+Shift+O)', 'Open in editor', null]);
     editor.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'component', id: 'aui-4', componentName: 'user-card' });
     await tearDown();
   });
 
-  it('is unavailable on Aurelia 1 like the menu item', async () => {
+  it('is not rendered on Aurelia 1 and ignores Alt+Shift+O', async () => {
     const { editor, host, tearDown } = await render({ version: 1 });
-    expect([editor.getAttribute('aria-disabled'), editor.title]).toEqual(['true', 'Not supported in Aurelia 1']);
+    expect(editor).toBeNull();
     altShiftO();
     await settle();
     expect(host.openInEditor).not.toHaveBeenCalled();
@@ -1195,7 +1254,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
 
   async function render(overrides: Record<string, any> = {}, state: { version?: number; root?: string } = {}) {
     localStorage.clear();
-    localStorage.setItem('au-devtools.sections', JSON.stringify({ lifecycle: true }));
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, lifecycle: true }));
     if (state.root !== undefined) localStorage.setItem('au-devtools.editor', JSON.stringify({ root: state.root, preset: 'jetbrains', template: '' }));
     const host = stubDebugHost({
       getLifecycleHooks: mock().mockResolvedValue(hooks),
@@ -1223,12 +1282,21 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     return Object.assign(fixture, { row, button, host });
   }
 
-  it('gives only implemented hooks both buttons, with labels and titles', async () => {
-    const { row, button, tearDown } = await render({}, { root: 'C:/app' });
+  it('lists only implemented hooks with both buttons, labels and titles', async () => {
+    const { appHost, row, button, tearDown } = await render({}, { root: 'C:/app' });
+    expect([...appHost.querySelectorAll('.hook-row .hook-name')].map((el) => el.textContent!.trim())).toEqual(['binding']);
+    expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('1');
     expect(row('binding').querySelectorAll('button')).toHaveLength(2);
-    expect(row('attached').querySelectorAll('button')).toHaveLength(0);
     expect(button('Open binding in Sources')!.title).toBe('Open broken-widget.binding() in Sources');
     expect([button('Open binding in editor')!.title, button('Open binding in editor')!.getAttribute('aria-disabled')]).toEqual(['Open broken-widget.binding() in your editor', null]);
+    await tearDown();
+  });
+
+  it('says when the component implements no hooks', async () => {
+    const { appHost, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: false, isAsync: false }] }) });
+    expect(appHost.querySelector('[data-section="lifecycle"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Lifecycle hooks 0');
+    expect(appHost.querySelectorAll('.hook-row')).toHaveLength(0);
+    expect(appHost.textContent).toContain('This component implements no lifecycle hooks.');
     await tearDown();
   });
 
@@ -1310,7 +1378,7 @@ describe('InspectorView services links (rendered)', () => {
 
   async function render(showContainer: ((id: string, name: string) => void) | null, showRegistration: ((id: string, name: string, key: string) => void) | null = null) {
     localStorage.clear();
-    localStorage.setItem('au-devtools.sections', JSON.stringify({ dependencies: true }));
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true }));
     const App = class {
       component = { ...ci('app', 'aui-1'), instanceId: 'aui-1' };
       show = showContainer;
@@ -1326,50 +1394,40 @@ describe('InspectorView services links (rendered)', () => {
     await fixture.startPromise;
     document.body.appendChild(fixture.appHost);
     await settle();
-    const vm = CustomElement.for(fixture.appHost.querySelector('inspector-view')!).viewModel as any;
-    vm.showAvailableServices = true;
-    await settle();
     return fixture;
   }
 
-  it('renders lifetime, origin and the singleton marker in the DI rows', async () => {
-    const { appHost, tearDown } = await render(null);
-    const rows = [...appHost.querySelectorAll('.service-row')];
-    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
-      'AuthService, singleton, app, not instantiated',
-      'IEventAggregator, singleton, framework, instantiated',
-      'ApiClient, transient, app',
-      'Qz, minified, singleton, app, not instantiated',
-    ]);
-    expect(rows[0].querySelector('.service-lifetime')!.textContent).toBe('singleton');
-    expect(rows[0].querySelector('.service-origin')!.textContent).toBe('app');
-    expect(rows[0].querySelector('.service-marker')!.textContent).toBe('○');
-    expect(rows[2].querySelector('.service-marker')).toBeNull();
-    expect(rows[0].querySelector('.services-minified')).toBeNull();
-    expect(rows[3].querySelector('.services-minified')!.textContent).toBe(' (minified)');
-    expect(rows[3].querySelector('.service-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
+  const openMenu = async (root: Element) => {
+    root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    return [...root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+  };
+
+  it('lists no available services and has no footer Show in Services', async () => {
+    const { appHost, tearDown } = await render(mock(), mock());
+    expect(appHost.textContent).not.toContain('Available services');
+    expect(appHost.querySelectorAll('.service-row')).toHaveLength(0);
+    expect([...appHost.querySelectorAll('.section-body .text-btn')].some((b) => b.textContent?.trim() === 'Show in Services')).toBe(false);
     await tearDown();
   });
 
   it('has no Show in Services without a host action (sidebar)', async () => {
     const { appHost, tearDown } = await render(null);
-    expect(appHost.querySelector('button[aria-label="Show in Services"]')).toBeNull();
+    expect((await openMenu(appHost)).map((el) => el.textContent!.trim())).not.toContain('Show in Services');
     expect([...appHost.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Show in Services')).toBe(false);
     await tearDown();
   });
 
-  it('offers Show in Services (Alt+S) as an icon and in the DI section in the panel', async () => {
+  it('offers Show in Services (Alt+S) as the last More actions item in the panel', async () => {
     const show = mock();
     const { appHost, tearDown } = await render(show);
-    const button = appHost.querySelector<HTMLButtonElement>('button[aria-label="Show in Services"]')!;
-    expect(button.getAttribute('aria-keyshortcuts')).toBe('Alt+S');
-    expect(button.title).toBe("Show this component's container in Services (Alt+S)");
-    button.click();
+    const items = await openMenu(appHost);
+    const item = items.at(-1)!;
+    expect([item.textContent!.trim(), item.getAttribute('aria-keyshortcuts')]).toEqual(['Show in Services', 'Alt+S']);
+    item.click();
     expect(show.mock.calls).toEqual([['aui-1', 'app']]);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
     expect(show).toHaveBeenCalledTimes(2);
-    [...appHost.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.classList.contains('text-btn') && b.textContent?.trim() === 'Show in Services')!.click();
-    expect(show).toHaveBeenCalledTimes(3);
     await tearDown();
   });
 
@@ -1427,19 +1485,18 @@ describe('InspectorView console references (rendered)', () => {
       ...overrides,
     });
 
-  async function render(host: ReturnType<typeof stubDebugHost>, options: { component?: IControllerInfo | null; slot?: number | null; compact?: boolean; hidden?: boolean } = {}) {
+  async function render(host: ReturnType<typeof stubDebugHost>, options: { component?: IControllerInfo | null; slot?: number | null; hidden?: boolean } = {}) {
     localStorage.clear();
-    localStorage.setItem('au-devtools.sections', JSON.stringify({ controller: true, computed: true }));
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, controller: true, computed: true }));
     const announcer = new Announcer();
     const App = class {
       component: IControllerInfo | null = options.component === undefined ? counter() : options.component;
       attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [{ name: 'text', value: 'hi', type: 'string' }] }];
       slot = options.slot === undefined ? 0 : options.slot;
-      compact = options.compact ?? false;
       hidden = options.hidden ?? false;
     };
     const fixture = createFixture(
-      '<div hidden.bind="hidden"><inspector-view component.bind="component" attributes.bind="attributes" console-slot.bind="slot" compact.bind="compact"></inspector-view></div>',
+      '<div hidden.bind="hidden"><inspector-view component.bind="component" attributes.bind="attributes" console-slot.bind="slot"></inspector-view></div>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
     );
@@ -1449,7 +1506,11 @@ describe('InspectorView console references (rendered)', () => {
     return Object.assign(fixture, { announcer, app: fixture.component as InstanceType<typeof App> });
   }
 
-  const headerButton = (root: Element) => root.querySelector<HTMLButtonElement>('.header-actions button[aria-label="Log component to console"]');
+  const logItem = async (root: Element) => {
+    root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
+    await tasksSettled();
+    return [...root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Log to console')!;
+  };
   const hint = (root: Element) => root.querySelector('.console-ref');
   const altKey = (code: string, init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true, ...init });
@@ -1457,51 +1518,36 @@ describe('InspectorView console references (rendered)', () => {
     return event;
   };
 
-  it('shows "== $auN in the Console" for the inspected component slot', async () => {
+  it('shows "In the Console: $auN" for the inspected component slot', async () => {
     const { appHost, app, tearDown } = await render(logHost(), { slot: 0 });
-    expect(hint(appHost)!.textContent!.trim()).toBe('== $au0 in the Console');
+    expect(hint(appHost)!.textContent!.trim()).toBe('In the Console: $au0');
+    expect(hint(appHost)!.getAttribute('title')).toBe('Type $au0 in the Console to use this component');
     app.slot = 2;
     await settle();
-    expect(hint(appHost)!.textContent!.trim()).toBe('== $au2 in the Console');
+    expect(hint(appHost)!.textContent!.trim()).toBe('In the Console: $au2');
     await tearDown();
   });
 
-  it('shows no line without a slot and neither line nor button without a component', async () => {
+  it('shows no line without a slot and no line without a component', async () => {
     const noSlot = await render(logHost(), { slot: null });
     expect(hint(noSlot.appHost)).toBeNull();
     await noSlot.tearDown();
 
     const none = await render(logHost(), { component: null });
     expect(hint(none.appHost)).toBeNull();
-    expect(headerButton(none.appHost)).toBeNull();
     await none.tearDown();
   });
 
-  it('logs the whole view-model from the header button and confirms', async () => {
+  it('logs the whole view-model from "Log to console" (Alt+L) in More actions', async () => {
     const host = logHost();
     const { appHost, announcer, tearDown } = await render(host);
-    const button = headerButton(appHost)!;
-    expect(button.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
-    button.click();
+    expect(appHost.querySelector('.header-actions button[aria-label="Log component to console"]')).toBeNull();
+    const item = await logItem(appHost);
+    expect(item.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
+    item.click();
     await settle();
     expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], '<counter>']]);
     expect(announcer.message).toBe('Logged counter to console');
-    expect(headerButton(appHost)!.classList.contains('confirmed')).toBe(true);
-    await tearDown();
-  });
-
-  it('offers "Log to console" in the More actions menu', async () => {
-    const host = logHost();
-    const { appHost, tearDown } = await render(host, { compact: true });
-    const more = appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
-    expect(more.getAttribute('title')).toBe('More actions: reveal in Elements, scroll into view, open in Sources or your editor, copy as JSON, log to console');
-    more.click();
-    await tasksSettled();
-    const item = [...appHost.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((el) => el.textContent!.trim() === 'Log to console')!;
-    expect(item).toBeDefined();
-    item.click();
-    await settle();
-    expect(host.logToConsole).toHaveBeenCalledTimes(1);
     await tearDown();
   });
 
@@ -1618,7 +1664,7 @@ describe('InspectorView console references (rendered)', () => {
   it('shows the detached notice when the component is gone', async () => {
     const host = logHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
     const { appHost, tearDown } = await render(host);
-    headerButton(appHost)!.click();
+    (await logItem(appHost)).click();
     await settle();
     expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
     await tearDown();
@@ -1856,7 +1902,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
 
   async function render(options: { selectComponent?: (id: string) => boolean; showInRouter?: (id: string) => void; overrides?: Record<string, any> } = {}) {
     localStorage.clear();
-    localStorage.setItem('au-devtools.sections', JSON.stringify({ dependencies: true, route: true, slots: true }));
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true, route: true, slots: true }));
     const announcer = new Announcer();
     const host = stubDebugHost({
       getEnhancedDISnapshot: mock().mockResolvedValue(di),
