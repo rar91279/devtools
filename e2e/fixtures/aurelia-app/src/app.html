@@ -14,7 +14,7 @@
     <h2>Counter Components</h2>
     <p class="hint">Click <b>+</b> &rarr; Timeline: <code>click &rarr; increment()</code> and a BUS <code>counter:changed</code> row (0 subscribers on Home, 1 on About). <b>&minus;</b> changes the value without publishing. Flash outlines only the clicked counter.</p>
     <p class="hint">Inspect <b>Main Counter</b>: Watch (W) or Break (B) on <code>value</code>, then click + to log or pause. <code>note</code> is never bound, so its toggles stay disabled ("not observed yet").</p>
-    <counter value.bind="counter" label="Main Counter"></counter>
+    <counter value.two-way="counter" label="Main Counter"></counter>
     <counter value="10" label="Static Counter"></counter>
   </section>
 

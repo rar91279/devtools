@@ -4,5 +4,7 @@
     <button class="decrement" click.trigger="decrement()">-</button>
     <span class="counter-value">${value}</span>
     <button class="increment" click.trigger="increment()">+</button>
+    <span class="counter-doubled">&times;2 = ${doubled}</span>
+    <counter-badge count.bind="value"></counter-badge>
   </div>
 </template>

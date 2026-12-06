@@ -9,6 +9,7 @@ export function configure(aurelia) {
     .plugin(PLATFORM.moduleName('aurelia-store'), { initialState })
     .globalResources([
       PLATFORM.moduleName('components/counter'),
+      PLATFORM.moduleName('components/counter-badge'),
       PLATFORM.moduleName('components/user-card'),
       PLATFORM.moduleName('components/plain-note'),
       PLATFORM.moduleName('components/toggled-panel'),
