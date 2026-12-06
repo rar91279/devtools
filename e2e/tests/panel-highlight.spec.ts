@@ -92,7 +92,7 @@ test.describe('Panel hover highlight and picker on the real fixture hook', () =>
   test('with the hover setting off nothing is requested', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const counter = (await idsByName(app)).counter[0];
-    await panel.locator('body').click({ position: { x: 5, y: 700 } });
+    await panel.locator('body').click({ position: { x: 1270, y: 700 } });
     await panel.keyboard.press('Alt+KeyH');
     await expect(panel.getByRole('status')).toHaveText('Highlight on hover off');
     await panel.locator(`#tree-${counter}`).hover();
