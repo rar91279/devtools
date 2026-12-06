@@ -54,6 +54,16 @@ describe('hook value preview', () => {
     expect(item.value).toBe('{name: "Ann", age: 31}');
   });
 
+  it('returns the current preview of the expanded value itself', () => {
+    const users = [{ name: 'A' }, { name: 'B' }, { name: 'C' }];
+    const el = component({ users });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const debugId = info.properties.find((p: any) => p.name === 'users').debugId;
+    users.splice(1, 1);
+
+    expect(hooks.getExpandedDebugValueForId(debugId).preview).toBe('Array(2) [{…}, {…}]');
+  });
+
   it('copies an object row as JSON with cycles marked', () => {
     const owner: Record<string, unknown> = { name: 'Ann', tags: new Set(['a']) };
     owner.self = owner;

@@ -14,7 +14,7 @@ import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { bindingAst, bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, parentBinding, templateBindingIds, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
-import { RECORD_ON_START_KEY, type ContentToPageMessage, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
+import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
 import { trapFirstController } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
@@ -680,29 +680,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
 
     getExpandedDebugValueForId(id) {
-      let value = debugValueLookup[id]?.expandableValue;
-
-      if (Array.isArray(value)) {
-        const arrayValue = {};
-        value.forEach((item, index) => {
-          arrayValue[index] = item;
-        });
-        return convertObjectToDebugInfo(arrayValue);
-      }
-
-      if (isMapLike(value)) {
-        return convertMapToDebugInfo(value);
-      }
-
-      if (isSetLike(value)) {
-        return convertSetToDebugInfo(value);
-      }
-
-      if (isMapEntryLike(value)) {
-        return convertMapEntryToDebugInfo(value);
-      }
-
-      return convertObjectToDebugInfo(value);
+      const value = debugValueLookup[id]?.expandableValue;
+      const expanded: ExpandedValue | null = expandDebugValue(value);
+      if (expanded && value && typeof value === 'object' && !(value instanceof Node)) expanded.preview = previewValue(value);
+      return expanded;
     },
 
     evaluateInComponentContext(componentKey, expression) {
@@ -2924,6 +2905,30 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
 
     return details;
+  }
+
+  function expandDebugValue(value: any) {
+    if (Array.isArray(value)) {
+      const arrayValue: Record<number, unknown> = {};
+      value.forEach((item, index) => {
+        arrayValue[index] = item;
+      });
+      return convertObjectToDebugInfo(arrayValue);
+    }
+
+    if (isMapLike(value)) {
+      return convertMapToDebugInfo(value);
+    }
+
+    if (isSetLike(value)) {
+      return convertSetToDebugInfo(value);
+    }
+
+    if (isMapEntryLike(value)) {
+      return convertMapEntryToDebugInfo(value);
+    }
+
+    return convertObjectToDebugInfo(value);
   }
 
   function setValueOnDebugInfo(debugInfo: any, value: any, instance: any, overrides?: any) {

@@ -26,6 +26,8 @@ export interface Property {
 export interface ExpandedValue {
   properties: Property[];
   key?: string;
+  /** The expanded value's own one-line preview, read at the same time as its children */
+  preview?: string;
 }
 
 export interface IControllerInfo {

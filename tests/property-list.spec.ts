@@ -1328,4 +1328,29 @@ describe('PropertyList deep editing', () => {
     expect(rowsOf(appHost).map(rowName)).toEqual(['users', '0']);
     await tearDown();
   });
+
+  const valueText = (root: Element, i: number) => rowsOf(root)[i].querySelector('.property-value')!.textContent!.trim();
+
+  it('reads the parent preview again after a delete', async () => {
+    const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: '0', type: 'object', value: '{…}' })], preview: 'Array(1) [{…}]' }) });
+    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    await startPromise;
+    await chooseFromMenu(appHost, 'Delete', 3);
+    await tasksSettled();
+    expect(valueText(appHost, 0)).toBe('Array(1) [{…}]');
+    await tearDown();
+  });
+
+  it('keeps the parent preview when a delete fails', async () => {
+    const host: any = stubDebugHost({ deletePropertyEntry: mock().mockResolvedValue({ error: 'This value cannot be changed here' }) });
+    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    await startPromise;
+    const before = valueText(appHost, 0);
+    await chooseFromMenu(appHost, 'Delete', 3);
+    await tasksSettled();
+    expect(valueText(appHost, 0)).toBe(before);
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: This value cannot be changed here");
+    expect(host.getExpandedValue).not.toHaveBeenCalled();
+    await tearDown();
+  });
 });

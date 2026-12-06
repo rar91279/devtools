@@ -275,6 +275,7 @@ export class PropertyList implements ICustomElementViewModel {
     if (parent.debugId === undefined) return;
     const expanded = await this.debugHost.getExpandedValue(parent.debugId);
     if (!expanded) return;
+    if (expanded.preview !== undefined) parent.value = expanded.preview;
     parent.expandedValue = expanded;
     parent.isExpanded = true;
   }
