@@ -27,8 +27,6 @@ messaging-tab {
   min-width: 0;
 }
 
-.messaging-tab .chip-short { display: none; }
-
 .messaging-filter {
   flex: 1 1 auto;
   min-width: 0;
@@ -222,8 +220,6 @@ messaging-tab {
 }
 
 @container (max-width: 399px) {
-  .messaging-tab .chip-long { display: none; }
-  .messaging-tab .chip-short { display: inline; }
   .messaging-summary { display: none; }
   .messaging-message .timeline-time { display: none; }
 }

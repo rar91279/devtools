@@ -440,8 +440,8 @@ export class RouterTab {
     return this.subTab === 'history';
   }
 
-  get showClear(): boolean {
-    return this.historyShown && (this.history.length > 0 || this.dropped > 0);
+  get canClearHistory(): boolean {
+    return this.history.length > 0 || this.dropped > 0;
   }
 
   get subTabs(): TabDefinition[] {

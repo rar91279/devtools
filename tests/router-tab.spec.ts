@@ -392,10 +392,15 @@ describe('RouterTab rendered', () => {
   it('ends the view row with Refresh routes, after Clear history on History', async () => {
     const { root, shell, stop } = await render();
     expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0', 'Refresh routes']);
-    shell.push(nav('end', 1, 0));
     (root.querySelector('#tab-history') as HTMLElement).click();
     await settle();
+    const clear = () => root.querySelector<HTMLButtonElement>('button[aria-label="Clear history"]')!;
+    expect(clear().disabled).toBe(true);
+    expect(clear().querySelector('.btn-text')!.textContent).toBe('Clear');
+    shell.push(nav('end', 1, 0));
+    await settle();
     expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 1', 'Clear history', 'Refresh routes']);
+    expect(clear().disabled).toBe(false);
     await stop(true);
   });
 

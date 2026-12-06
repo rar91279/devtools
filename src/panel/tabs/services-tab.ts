@@ -30,10 +30,10 @@ const TYPE_AHEAD_RESET_MS = 500;
 export type ServiceFilters = Record<ServiceOrigin, boolean>;
 const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false, resource: false };
 const ORIGINS: ServiceOrigin[] = ['app', 'framework', 'resource'];
-const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; short: string; badge: string; title: string; chipTitle: string }> = {
-  app: { label: 'App', short: 'App', badge: 'app', title: 'Registered by the app', chipTitle: 'Show registrations made by the app' },
-  framework: { label: 'Framework', short: 'Fw', badge: 'fw', title: 'Registered by Aurelia', chipTitle: 'Show registrations made by Aurelia' },
-  resource: { label: 'Resources', short: 'Res', badge: 'res', title: 'Resource: custom element, attribute, value converter or binding behavior', chipTitle: 'Show custom elements, attributes, value converters and binding behaviors' },
+const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string; chipTitle: string }> = {
+  app: { label: 'App', badge: 'app', title: 'Registered by the app', chipTitle: 'Show registrations made by the app' },
+  framework: { label: 'Framework', badge: 'fw', title: 'Registered by Aurelia', chipTitle: 'Show registrations made by Aurelia' },
+  resource: { label: 'Resources', badge: 'res', title: 'Resource: custom element, attribute, value converter or binding behavior', chipTitle: 'Show custom elements, attributes, value converters and binding behaviors' },
 };
 const STATE_NOTES: Partial<Record<ServiceRegistration['lifetime'], string>> = {
   transient: 'A new instance is created on every resolve.',
@@ -75,7 +75,6 @@ export interface FilterChip {
   origin: ServiceOrigin;
   label: string;
   title: string;
-  short: string;
   pressed: boolean;
 }
 
@@ -209,7 +208,7 @@ export class ServicesTab {
   // Derived view state
 
   get chips(): FilterChip[] {
-    return ORIGINS.map((origin) => ({ origin, label: ORIGIN_WORDS[origin].label, title: ORIGIN_WORDS[origin].chipTitle, short: ORIGIN_WORDS[origin].short, pressed: this.filters[origin] }));
+    return ORIGINS.map((origin) => ({ origin, label: ORIGIN_WORDS[origin].label, title: ORIGIN_WORDS[origin].chipTitle, pressed: this.filters[origin] }));
   }
 
   get selectedContainer(): ServiceContainerInfo | null {

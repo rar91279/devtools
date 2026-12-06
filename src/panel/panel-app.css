@@ -157,6 +157,15 @@ placeholder-tab {
   flex: 1 1 160px;
 }
 
+.toolbar-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 refresh-button {
   display: contents;
 }

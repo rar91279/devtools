@@ -142,18 +142,20 @@ describe('MessagingTab rendered: tree and states', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => mock.restore());
 
-  it('orders both toolbars as Pause, Clear, filter, chip and filter, chip, Refresh', async () => {
+  it('orders both toolbars as Pause, Clear, filter, checkbox and filter, checkbox, Refresh', async () => {
     const { root, stop } = await render();
     expect(controlNames(root, '.messaging-log-toolbar')).toEqual([
-      'Pause recording', 'Clear messages', 'Filter messages', 'Use regular expression', 'Show framework channels',
+      'Pause', 'Clear the message log', 'Filter messages', 'Use regular expression', "Include Aurelia's own messages",
     ]);
     expect(controlNames(root, '#panel-subscribers > .pane-toolbar')).toEqual([
-      'Filter channels and signals', 'Use regular expression', 'Show framework channels', 'Refresh channels and signals',
+      'Filter channels and signals', 'Use regular expression', "Include Aurelia's own messages", 'Refresh channels and signals',
     ]);
+    expect(root.querySelector('button[aria-label="Clear the message log"] .btn-text')!.textContent).toBe('Clear');
     await stop(true);
   });
 
   it('shows the four groups with Framework channels collapsed and the Channels title', async () => {
+    localStorage.setItem(PREF_MESSAGING_FRAMEWORK, 'true');
     const { root, row, stop } = await render();
     expect(root.querySelector('[role="tree"]')!.getAttribute('aria-label')).toBe('Channels and signals');
     const groups = [...root.querySelectorAll('[role="treeitem"][aria-level="1"]')].map((r) => r.getAttribute('aria-label'));
@@ -203,17 +205,21 @@ describe('MessagingTab rendered: tree and states', () => {
     await stop(true);
   });
 
-  it('hides the framework group with the chip and remembers it', async () => {
+  it('hides the framework group by default, shows it with the checkbox and remembers it', async () => {
     const first = await render();
-    const chip = first.root.querySelector<HTMLButtonElement>('button[aria-label="Show framework channels"]')!;
-    expect(chip.getAttribute('aria-pressed')).toBe('true');
-    await first.click(chip);
-    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    const boxes = [...first.root.querySelectorAll<HTMLInputElement>('input[type="checkbox"][aria-label="Include Aurelia\'s own messages"]')];
+    expect(boxes.map((b) => b.checked)).toEqual([false, false]);
     expect(first.row('Framework channels')).toBeUndefined();
-    expect(localStorage.getItem(PREF_MESSAGING_FRAMEWORK)).toBe('false');
+    expect(first.row('au:router:navigation-end')).toBeUndefined();
+    boxes[1].checked = true;
+    boxes[1].dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(first.row('Framework channels')).toBeDefined();
+    expect(boxes.map((b) => b.checked)).toEqual([true, true]);
+    expect(localStorage.getItem(PREF_MESSAGING_FRAMEWORK)).toBe('true');
     await first.stop(true);
     const second = await render();
-    expect(second.row('Framework channels')).toBeUndefined();
+    expect(second.row('Framework channels')).toBeDefined();
     await second.stop(true);
   });
 
@@ -354,6 +360,7 @@ describe('MessagingTab rendered: selection and actions', () => {
   });
 
   it('explains opaque router channels and offers no actions', async () => {
+    localStorage.setItem(PREF_MESSAGING_FRAMEWORK, 'true');
     const { root, row, click, stop } = await render();
     await click(row('Framework channels').querySelector('.disclosure')!);
     await click(row('au:router:navigation-end'));
@@ -828,7 +835,7 @@ describe('MessagingTab messages', () => {
   it('clears the Messages view with Ctrl+L outside text fields and names the key in the title', async () => {
     const host = withLog([entry(1, 'md', { group: 'type' })]);
     const { root, messages, stop } = await render(host);
-    expect(root.querySelector('button[aria-label="Clear messages"]')!.getAttribute('title')).toBe('Clear the message log (Ctrl+L)');
+    expect(root.querySelector('button[aria-label="Clear the message log"]')!.getAttribute('title')).toBe('Clear the message log (Ctrl+L)');
     const filter = root.querySelector<HTMLInputElement>('input[aria-label="Filter messages"]')!;
     const typed = press(filter, { key: 'l', code: 'KeyL', ctrlKey: true });
     await settle();
@@ -843,15 +850,15 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
-  it('labels classes, hides framework messages with the chip, and Clear shows the empty text', async () => {
+  it('labels classes, shows framework messages only with the checkbox, and Clear shows the empty text', async () => {
     const host = withLog([entry(1, 'au:router:navigation-end'), entry(2, 'md', { group: 'type' })]);
     const { root, messages, click, stop } = await render(host);
-    expect(messages().map(nameOf)).toEqual(['md (class)', 'au:router:navigation-end']);
+    expect(messages().map(nameOf)).toEqual(['md (class)']);
     expect(messages()[0].querySelector('.messaging-message-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
-    await click(root.querySelector('.messaging-log-toolbar .messaging-chip')!);
-    expect(messages()).toHaveLength(1);
+    await click(root.querySelector('.messaging-log-toolbar input[type="checkbox"]')!);
+    expect(messages().map(nameOf)).toEqual(['md (class)', 'au:router:navigation-end']);
     host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
-    await click(root.querySelector('button[aria-label="Clear messages"]')!);
+    await click(root.querySelector('button[aria-label="Clear the message log"]')!);
     expect(host.clearMessageLog).toHaveBeenCalledTimes(1);
     expect(messages()).toHaveLength(0);
     expect(root.textContent).toContain('No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.');
@@ -860,10 +867,12 @@ describe('MessagingTab messages', () => {
 
   it('Pause stops recording and is not undone by the next read', async () => {
     const { host, vm, root, click, announcer, stop } = await render();
-    const pause = root.querySelector<HTMLButtonElement>('button[aria-label="Pause recording"]')!;
+    const pause = root.querySelector<HTMLButtonElement>('.messaging-log-toolbar button[aria-pressed]')!;
+    expect(pause.textContent!.trim()).toBe('Pause');
     await click(pause);
     expect(host.configureMessageLog.mock.calls.at(-1)).toEqual([{ recording: false }]);
     expect(pause.getAttribute('aria-pressed')).toBe('true');
+    expect(pause.textContent!.trim()).toBe('Resume');
     expect(announcer.message).toBe('Message recording paused');
     host.getMessageLog.mockResolvedValue({ entries: [], recording: false, dropped: 0 });
     const calls = host.configureMessageLog.mock.calls.length;

@@ -45,10 +45,9 @@ services-tab {
 
 .services-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
-
-.chip-short { display: none; }
 
 .services-header {
   flex: 0 0 auto;
@@ -148,8 +147,6 @@ services-tab {
 }
 
 @container (max-width: 399px) {
-  .chip-long { display: none; }
-  .chip-short { display: inline; }
   .services-origin { display: none; }
   .services-summary { display: none; }
 }

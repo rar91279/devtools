@@ -454,6 +454,7 @@ describe('ServicesTab rendering', () => {
       ['Framework', 'false', -1],
       ['Resources', 'false', -1],
     ]);
+    expect(chips.map((b) => b.textContent!.trim())).toEqual(['App', 'Framework', 'Resources']);
     expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
     await tearDown();
   });

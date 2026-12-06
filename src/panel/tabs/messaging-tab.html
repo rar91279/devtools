@@ -12,18 +12,19 @@
         </div>
 
         <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view" hidden.bind="!messagesShown">
-          <div class="pane-toolbar messaging-toolbar messaging-log-toolbar">
+          <div class="pane-toolbar toolbar-wrap messaging-toolbar messaging-log-toolbar">
             <button type="button"
-                    class="icon-btn"
+                    class="text-btn"
                     aria-pressed="${paused}"
-                    aria-label.bind="pauseLabel"
-                    title.bind="pauseLabel"
-                    click.trigger="togglePause()"><span aria-hidden="true">${pauseIcon}</span></button>
+                    title.bind="pauseTitle"
+                    click.trigger="togglePause()">${pauseText}</button>
             <button type="button"
-                    class="icon-btn"
-                    aria-label="Clear messages"
+                    class="text-btn"
+                    aria-label="Clear the message log"
+                    aria-keyshortcuts="Control+L"
                     title="Clear the message log (Ctrl+L)"
-                    click.trigger="clearMessages()"><span aria-hidden="true">⊘</span></button>
+                    disabled.bind="noMessages"
+                    click.trigger="clearMessages()"><span class="clear-icon" aria-hidden="true">⊘</span> <span class="btn-text">Clear</span></button>
             <span class="filter-field messaging-filter">
               <input type="search"
                      class="search-input filter-input"
@@ -37,12 +38,10 @@
                      keydown.trigger="onMessageFilterKeydown($event)">
               <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
             </span>
-            <button type="button"
-                    class="layer-chip messaging-chip"
-                    aria-pressed="${showFramework}"
-                    aria-label.bind="chipLabel"
-                    title.bind="chipTitle"
-                    click.trigger="toggleFramework()"><span class="chip-long">Framework</span><span class="chip-short" aria-hidden="true">Fw</span></button>
+            <label class="toolbar-check">
+              <input type="checkbox" aria-label="Include Aurelia's own messages" checked.to-view="showFramework" change.trigger="toggleFramework()">
+              Include Aurelia's own messages
+            </label>
             <span class="messaging-message-count">${messageCountText}</span>
           </div>
           <div class="messaging-tree">
@@ -71,7 +70,7 @@
         </div>
 
         <div id="panel-subscribers" role="tabpanel" aria-labelledby="tab-subscribers" class="messaging-view" hidden.bind="!subscribersShown">
-          <div class="pane-toolbar messaging-toolbar">
+          <div class="pane-toolbar toolbar-wrap messaging-toolbar">
             <span class="filter-field messaging-filter">
               <input type="search"
                      class="search-input filter-input"
@@ -85,12 +84,10 @@
                      keydown.trigger="onFilterKeydown($event)">
               <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
             </span>
-            <button type="button"
-                    class="layer-chip messaging-chip"
-                    aria-pressed="${showFramework}"
-                    aria-label.bind="chipLabel"
-                    title.bind="chipTitle"
-                    click.trigger="toggleFramework()"><span class="chip-long">Framework</span><span class="chip-short" aria-hidden="true">Fw</span></button>
+            <label class="toolbar-check">
+              <input type="checkbox" aria-label="Include Aurelia's own messages" checked.to-view="showFramework" change.trigger="toggleFramework()">
+              Include Aurelia's own messages
+            </label>
             <refresh-button things="channels and signals" refresh.bind="() => refresh()"></refresh-button>
           </div>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>

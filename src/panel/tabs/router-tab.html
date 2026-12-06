@@ -49,13 +49,15 @@
         <div au-slot="start" class="router-pane">
           <div class="pane-toolbar router-subtabs">
             <tab-bar tabs.bind="subTabs" active.two-way="subTab" label="Router views"></tab-bar>
-            <button if.bind="showClear"
+            <button if.bind="historyShown"
                     type="button"
-                    class="icon-btn"
+                    class="text-btn"
                     aria-label="Clear history"
                     title="Clear the navigation history"
+                    disabled.bind="!canClearHistory"
                     click.trigger="clearHistory()">
-              <span aria-hidden="true">⊘</span>
+              <span class="clear-icon" aria-hidden="true">⊘</span>
+              <span class="btn-text">Clear</span>
             </button>
             <span class="toolbar-spacer"></span>
             <refresh-button things="routes" refresh.bind="() => refreshRoutes()"></refresh-button>

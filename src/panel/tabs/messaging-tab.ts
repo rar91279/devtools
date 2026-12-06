@@ -115,7 +115,7 @@ export class MessagingTab {
   unsupportedByHook = false;
   loadingShown = false;
   busy = false;
-  showFramework = readPref(PREF_MESSAGING_FRAMEWORK, parseBoolean, true);
+  showFramework = readPref(PREF_MESSAGING_FRAMEWORK, parseBoolean, false);
   @observable filterText = '';
   filter = '';
   regex = readPref(regexPrefKey('messaging'), parseBoolean, false);
@@ -438,12 +438,12 @@ export class MessagingTab {
     this.announcer.announce(this.paused ? 'Message recording paused' : 'Message recording resumed');
   }
 
-  get pauseIcon(): string {
-    return this.paused ? '▶' : '⏸';
+  get pauseText(): string {
+    return this.paused ? 'Resume' : 'Pause';
   }
 
-  get pauseLabel(): string {
-    return this.paused ? 'Resume recording' : 'Pause recording';
+  get pauseTitle(): string {
+    return this.paused ? 'Resume recording messages' : 'Pause recording messages';
   }
 
   async clearMessages(): Promise<void> {
@@ -737,14 +737,6 @@ export class MessagingTab {
 
   get dispatchLabel(): string {
     return `Dispatch signal ${this.selected?.name ?? ''}`;
-  }
-
-  get chipLabel(): string {
-    return 'Show framework channels';
-  }
-
-  get chipTitle(): string {
-    return 'Include the messages and channels Aurelia itself publishes';
   }
 
   // Snapshot pulls
