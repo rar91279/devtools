@@ -112,6 +112,34 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler-narrow');
   });
 
+  extensionTest('memory, light and dark', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'memory');
+    // The bridged panel has no Command Line API; a CDP evaluate with it gives the counts real DevTools shows
+    const cdp = await context.newCDPSession(app);
+    const counts = `(() => { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; return h.getMemoryCounts({ window: getEventListeners(window), document: getEventListeners(document) }); })()`;
+    await panel.exposeFunction('__memoryCounts', async () => (await cdp.send('Runtime.evaluate', { expression: counts, includeCommandLineAPI: true, returnByValue: true })).result.value);
+    await panel.evaluate(() => {
+      const w = window as any;
+      w.__vm.debugHost.getMemoryCounts = () => w.__memoryCounts();
+      (document.querySelector('memory-tab') as any).$au['au:resource:custom-element'].viewModel.canCollectGarbage = true;
+    });
+    const memory = tab(panel, 'memory');
+    const take = memory.getByRole('button', { name: 'Take snapshot' });
+    await take.click();
+    await expect(memory.locator('thead th')).toHaveCount(3);
+    await clickInPage(app, '.add-user-btn');
+    await app.waitForTimeout(300);
+    await expect(take).toBeEnabled();
+    await take.click();
+    await expect(memory.locator('tbody tr').first().locator('td').last()).toHaveText('+1');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'memory');
+    await panel.emulateMedia({ colorScheme: 'dark' });
+    await expect(panel.locator('html')).toHaveClass(/dark/);
+    await panel.waitForTimeout(300);
+    await shot(panel, 'memory-dark');
+  });
+
   extensionTest('plugins', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/forms?plugins', tab: 'plugins' });
     await expect(app.locator('.forms-page')).toBeVisible();

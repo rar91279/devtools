@@ -166,11 +166,11 @@ The Pick button SHALL be rendered in the panel and the Elements pane only while 
 - **THEN** no "Pick a component on the page" button exists in either shell
 
 ### Requirement: Tabs the page can use
-The panel SHALL render one `role=tablist` with Components, Timeline, Profiler, Router, Services, Store, Messaging and Plugins, in that order, leaving out Profiler on Aurelia 1 pages and Plugins while the page has no plugin panel.
+The panel SHALL render one `role=tablist` with Components, Timeline, Profiler, Memory, Router, Services, Store, Messaging and Plugins, in that order, leaving out Profiler on Aurelia 1 pages and Plugins while the page has no plugin panel.
 
 #### Scenario: v2 without plugins [unit]
 - **WHEN** the panel is detected on Aurelia 2 without plugin panels
-- **THEN** the tab list has Components, Timeline, Profiler, Router, Services, Store and Messaging, and Components is selected by default
+- **THEN** the tab list has Components, Timeline, Profiler, Memory, Router, Services, Store and Messaging, and Components is selected by default
 
 #### Scenario: v1 [e2e]
 - **WHEN** the panel is opened on the v1 fixture
@@ -204,3 +204,14 @@ The panel's `role=toolbar` "Panel actions" SHALL contain only the Pick button an
 #### Scenario: Toolbar buttons [unit]
 - **WHEN** the panel is detected
 - **THEN** the "Panel actions" toolbar contains exactly "Pick a component on the page" and "Settings"
+
+### Requirement: Memory tab in the tab list
+The tab list SHALL include "Memory" directly after "Profiler" (or after "Timeline" on Aurelia 1, where Profiler is left out), on Aurelia 1 and 2 pages.
+
+#### Scenario: v2 [unit]
+- **WHEN** the panel is detected on Aurelia 2
+- **THEN** the tab list has Components, Timeline, Profiler, Memory, Router, Services, Store and Messaging in that order
+
+#### Scenario: v1 [unit]
+- **WHEN** the panel is detected on Aurelia 1
+- **THEN** the tab list has Memory after Timeline

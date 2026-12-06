@@ -785,3 +785,9 @@ Run on `feat/aurelia-panel` with Chrome for Testing (Playwright), headless real 
 - The record-on-start flag is `{ layers?, bufferSize?, profile? }`. With `profile: true` the hook calls `profiler.start()` at install and `profiler.adopt(controller)` from the startup trap, which installs the compile, render and `Controller.$el` wrappers from the first controller's container. The Timeline starts only when `layers` is set.
 - The first activity of a reload is named "app activate": the router starts its first navigation after the root activation, and the activity is opened by the root compile or render. An activity still named "Updates" takes the name of its first activation or navigation.
 - Show in Profiler matches a Timeline time to an activity with 1 ms of slack, because the Timeline stamps a row just after the profiler saw the same call. Both tabs use the Timeline clock (`timeOrigin + performance.now()`).
+
+### 17.10 Implementation notes (R11-5, 2026-12-06)
+
+- Every listener the hook adds goes through `listen()` (`src/hook/listen.ts`), which remembers it in a `WeakSet`; a unit test fails when a file in `src/hook` calls `addEventListener` directly. The pre-hook's listener is left out as the first capture listener on `document` of each of its four event types. On the v2 fixture in real DevTools the page has 1 window or document listener of its own.
+- Counting uses `registeredInstance` for `IEventAggregator` and `ISignaler`, so nothing is resolved. Message subscribers include the extension's own router tap subscription; it is the same in every snapshot, so Change is not affected.
+- The debug host's `getMemoryCounts(measure)` builds one eval string: with `measure` it first calls `measurePageMemory()`, and it passes `getEventListeners(window)` and `(document)` when the Command Line API is there. `hasCommandLineApi()` decides whether Collect garbage is rendered.

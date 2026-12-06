@@ -59,3 +59,11 @@ Both. Aurelia 1 counts DOM nodes, listeners and page memory; component rows show
 
 - Large pages: the tree walk is bounded by the budget (50 ms on 5,000 nodes); counts are taken only on demand.
 - The extension's listener share could change with new hook features; the helper keeps it out by construction, and a unit test fails when a hook listener bypasses it.
+
+## Implementation notes
+
+- The Clear button reads "Clear" and is named "Clear snapshots" (title too), so screen readers do not read the ⊘ icon.
+- Change of Page memory compares two measured values in MB ("+1.2 MB"); a failed measurement shows "Not measured: <error>".
+- Views and components count active controllers only, as the component tree does; views kept in a template controller's cache are not counted.
+- Nested app hosts are counted once: a host inside another app's host is skipped for DOM nodes.
+- The Memory screenshots use the bridged panel with a CDP `Runtime.evaluate` that has the Command Line API, so the listener row and Collect garbage look as in real DevTools.

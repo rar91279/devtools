@@ -54,6 +54,9 @@ The inspector has no Updates section; property changes show in the Timeline.
 |Activations
 |Not available: no activating badges and no *Still activating* button.
 
+|Memory
+|DOM nodes, listeners and page memory; the component rows show `–`.
+
 |Profiler
 |Not available: the tab is left out.
 If it shows anyway, it says "The Profiler needs Aurelia 2" with *Show in Timeline*.

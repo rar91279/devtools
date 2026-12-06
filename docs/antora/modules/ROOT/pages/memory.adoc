@@ -1,0 +1,69 @@
+= Memory
+:description: Count components, views, bindings, subscribers, DOM nodes and listeners, snapshot by snapshot, and see what changed.
+
+The Memory tab counts what the app keeps in memory, so you can see what grows while you use it.
+It sits after the xref:profiler.adoc[Profiler] (after the Timeline on Aurelia 1).
+
+.Two snapshots before and after Add User
+image::memory.png[Memory tab with Take snapshot, Collect garbage and Clear; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, and the note that page memory is only reported on cross-origin isolated pages]
+
+== Snapshots
+
+* *Take snapshot*, use the app, then *Take snapshot* again.
+Each snapshot adds a column; the tab keeps the last 10.
+* *Change* compares the last two snapshots: `+1`, `−3`, `same`, or `–` when a value is unknown.
+* *Clear* removes all snapshots.
+
+== What is counted
+
+[cols="1,3"]
+|===
+|Row |What is counted
+
+|Components on the page
+|Custom elements that are active now.
+
+|Views
+|Views of `if`, `repeat`, `with` and other template controllers that are active now.
+
+|Bindings
+|Bindings of those components and views.
+
+|Message subscribers
+|Event aggregator subscriptions (channels and message classes).
+
+|Signal subscribers
+|Bindings listening to a `& signal`.
+
+|DOM nodes in the app
+|Elements under the app hosts, shadow roots included.
+
+|Window and document listeners
+|Event listeners on `window` and `document`, without the extension's own.
+
+|Page memory
+|Only on cross-origin isolated pages: the page's memory as Chrome measured it.
+|===
+
+The counts are exact: the tab walks the component tree once and reads the event aggregator and signaler the app already created.
+Counting creates nothing and changes nothing.
+
+== Collect garbage
+
+*Collect garbage* runs a full garbage collection, so that what the app dropped is gone before the next snapshot.
+It may print an empty list in the Console: that is the DevTools command (`queryObjects`) the button uses.
+
+== Page memory
+
+Page memory is only reported on cross-origin isolated pages, where Chrome can measure it (`performance.measureUserAgentSpecificMemory`).
+Chrome measures at its next garbage collection, which can take up to 20 s: the cell says "Measuring…" and the tab runs one garbage collection to speed it up.
+On other pages a line under the table says so; use Chrome's *Memory* panel for heap size.
+The tab never shows `performance.memory`, which is rounded and updated too rarely to compare.
+
+.The Memory tab in the dark theme
+image::memory-dark.png[The same Memory tab in the dark DevTools theme]
+
+== Aurelia 1 and narrow layouts
+
+* On Aurelia 1 the tab counts DOM nodes, listeners and page memory; the component rows show `–` and the line "Component counts and the leak check need Aurelia 2." is shown.
+* Below 480px the table shows only the last two snapshots and *Change*, and the toolbar wraps.

@@ -23,6 +23,7 @@ for what works on Aurelia 1 pages.
 - [Apps in iframes](#apps-in-iframes)
 - [Timeline tab](#timeline-tab)
 - [Profiler tab](#profiler-tab)
+- [Memory tab](#memory-tab)
 - [Router tab](#router-tab)
 - [Services tab](#services-tab)
 - [Store tab](#store-tab)
@@ -754,6 +755,50 @@ so `fetch.toString()` shows the wrapper; Stop puts the originals back. An
 app that resolved its `HttpClient` during a recording keeps the wrapper,
 which then does nothing.
 
+## Memory tab
+
+The Memory tab counts what the app keeps in memory, so you can see what
+grows while you use it. It sits after the Profiler (after the Timeline on
+Aurelia 1).
+
+Press **Take snapshot**, use the app, then press **Take snapshot** again.
+Each snapshot adds a column (at most 10; the oldest goes first), and the
+last column, **Change**, compares the last two snapshots: `+1`, `−3`,
+`same`, or `–` when a value is unknown. The rows are:
+
+| Row | What is counted |
+| --- | --- |
+| Components on the page | Custom elements that are active now |
+| Views | Views of `if`, `repeat`, `with` and other template controllers that are active now |
+| Bindings | Bindings of those components and views |
+| Message subscribers | Event aggregator subscriptions (channels and message classes) |
+| Signal subscribers | Bindings listening to a `& signal` |
+| DOM nodes in the app | Elements under the app hosts, shadow roots included |
+| Window and document listeners | Event listeners on `window` and `document`, without the extension's own |
+| Page memory | Only on cross-origin isolated pages: the page's memory as Chrome measured it |
+
+The counts are exact: the tab walks the component tree once and reads the
+event aggregator and signaler the app already created. Counting creates
+nothing and changes nothing. Listener counts need real DevTools
+(`getEventListeners`); elsewhere they show `–`.
+
+**Collect garbage** runs a full garbage collection, so that what the app
+dropped is gone before the next snapshot. It may print an empty list in the
+Console: that is the DevTools command (`queryObjects`) the button uses.
+
+**Page memory** is only reported on cross-origin isolated pages, where Chrome
+can measure it (`performance.measureUserAgentSpecificMemory`). Chrome
+measures at its next garbage collection, which can take up to 20 s; the tab
+shows "Measuring…" and runs one garbage collection to speed it up. On other
+pages the tab says so under the table; use Chrome's **Memory** panel for heap
+size. The tab never shows `performance.memory`, which is rounded and updated
+too rarely to compare.
+
+On Aurelia 1 the tab counts DOM nodes, listeners and page memory; the
+component rows show `–` and the line "Component counts and the leak check
+need Aurelia 2." Below 480 px the table shows only the last two snapshots and
+Change.
+
 ## Router tab
 
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`
@@ -1451,6 +1496,7 @@ When DevTools is docked to the side, the panel adapts:
 
 - below 720px wide, split panes stack vertically
 - tabs that do not fit move into the **»** More tabs menu, at every width
+- below 480px, the Memory table shows only the last two snapshots and Change
 - below 400px, some columns (Timeline component, Router component, Services origin) are
   hidden; their data stays in the detail panes
 
@@ -1490,6 +1536,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Track updates | Not available: Settings has no Track updates row and the Components toolbar no Clear counts; Alt+U says "Track updates needs Aurelia 2". The inspector has no Updates section; property changes show in the Timeline. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
+| Memory | DOM nodes, listeners and page memory; the component rows show `–`. |
 | Profiler | Not available: the tab is left out. If it shows anyway, it says "The Profiler needs Aurelia 2" with **Show in Timeline**. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
