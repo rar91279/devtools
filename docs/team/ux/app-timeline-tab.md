@@ -98,7 +98,7 @@ The Record toggle reverts to the hook's real state (never shows "recording" when
 
 ### 2.6 Dropped / buffer full
 
-When `dropped > 0` or a `seq` gap is seen, a one-line `.empty.small` banner at the **top** of the list: `312 older events dropped (buffer 500). [Change buffer size]` (button opens settings, focuses the buffer field). If the selected row was dropped, the detail shows `This event was dropped from the buffer.` and the selection clears on next click.
+When `dropped > 0` or a `seq` gap is seen, a one-line `.empty.small` banner at the **end** of the list: `Showing the last 500 events. Older ones were dropped. [Change limit]` (button opens settings, focuses the buffer field). If the selected row was dropped, the detail shows `This event was dropped from the buffer.` and the selection clears on next click.
 
 ### 2.7 Partial: Aurelia 1
 
@@ -135,7 +135,7 @@ If `componentId` no longer resolves (component detached), the link is rendered a
 - **Clear** calls `clearTimeline()`, empties the list, clears selection, resets dropped counter. No confirmation (DevTools norm; undo is not needed for diagnostic data).
 - **Layer chips** are both a capture filter and a view filter: toggling calls `configureTimeline` with the new `layers` (unpatched layers cost nothing on the page) and hides existing rows of that layer. Persist chip state in settings `localStorage` (try/catch, default all on).
 - **Filter**: case-insensitive substring over title, component name, target and channel. Debounce 150ms (DC §5). Escape clears, second Escape blurs. Filter is view-only; capture is unaffected.
-- **Auto-scroll**: newest row at bottom. If the list is scrolled to the bottom (within 1 row), it sticks to the bottom on new rows; if the user scrolled up, it stays put and a `N new` pill (`.text-btn`, bottom-right of the list) jumps to the bottom. Selecting a row disables stick-to-bottom until the user scrolls back down.
+- **Auto-scroll**: newest row on top. If the list is at the top, it stays at the top on new rows; if the user scrolled down, the rows in view stay put and a "Show N new" button at the top of the list jumps back to the top, as Home does.
 - **Row select** (click / Enter / Space): selects one row, shows detail. Selection key is `TimelineRow.id`, survives new rows and filter changes (if filtered out, detail stays, row is just hidden).
 - **Hover / focus a row with a `componentId`**: page overlay highlight via `highlight({ componentId })` (DC §5); cleared on leave/blur and when the tab hides. Respects the `hl` toggle.
 - **Component link** (detail, and the component cell on row double-click): switches to the Components tab, selects `componentId` in the tree, reveals it, moves focus to the tree row. Uses the same selection path as the tree (ARCH §5.1), so "follow selection" also reveals it in Elements.
@@ -152,7 +152,7 @@ Shortcuts are active only when focus is inside the Timeline tab panel (never glo
 | `Ctrl+L` | Clear (matches Console) |
 | `Ctrl/Cmd+F` | Focus filter (DC §5) |
 | `Up` / `Down` | Previous / next visible row (selects and shows detail) |
-| `Home` / `End` | First / last visible row; `End` also re-enables stick-to-bottom |
+| `Home` / `End` | First (newest) / last (oldest) visible row; `Home` also keeps the list at the top again |
 | `PageUp` / `PageDown` | Move by visible page |
 | `Enter` | On a row: move focus to the detail pane's first section. In detail: activate focused control |
 | `Alt+Enter` | Go to component (same as the link) |
@@ -202,5 +202,5 @@ Tab order: Record, Clear, filter, chips (one tab stop for the chip group, Left/R
 | Record, clear, filter, four layer toggles | Roles: `button[aria-pressed]` "Start recording", `button` "Clear timeline", `input` filter (`aria-label="Filter events"`), `role=toolbar[name=Layers]` with 4 `aria-pressed` buttons named Events / Event bus / Lifecycle / Navigation |
 | Click on fixture counter logs a row linked to `counter` (production build) | `role=option` whose name contains `Events, click, counter`; detail region shows `type`, `target`, payload rows; activating the `counter` link makes the Components tab `aria-selected=true` and the `counter` treeitem `aria-selected=true` and focused |
 | Prototype patches, flag-only when off | No UX surface (unit test, ARCH §6) |
-| Buffer cap (default 500), oldest dropped | Count shows `500/500`; dropped banner text; first row is not the first event recorded |
+| Buffer cap (default 500), oldest dropped | Count shows `500/500`; dropped banner text; last row is not the first event recorded |
 | Timeline removed from per-component inspector | `sidebar.html`: no section header named "Timeline"; panel Components inspector: same |
