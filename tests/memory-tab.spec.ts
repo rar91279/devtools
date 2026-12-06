@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MemoryTab, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS } from '@/panel/tabs/memory-tab';
+import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS } from '@/panel/tabs/memory-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { MemoryCounts } from '@/shared/types';
@@ -93,6 +93,27 @@ describe('MemoryTab', () => {
     expect(t.row('DOM nodes in the app')).toEqual(['1,604', '1,618', '+14']);
     expect(t.announcer.message).toBe('Snapshot 2 taken');
     expect(t.host.getMemoryCounts.mock.calls[0]).toEqual([true]);
+    expect(t.text('.memory-summary')).toBe('Since snapshot 1: +1 component, −3 bindings, +14 DOM nodes.');
+  });
+
+  it('says what is on the page after the first snapshot and what changed by name after the next', async () => {
+    const first = counts({ components: 6, bindings: 40, componentNames: { counter: 2, app: 1, 'user-card': 3 } });
+    const t = await render(makeHost([first, counts({ components: 7, bindings: 52, componentNames: { counter: 2, app: 1, 'user-card': 4 } })]));
+    await t.take();
+    expect(t.text('.memory-summary')).toBe('On the page: 6 components, 40 bindings. Most used: user-card ×3, counter ×2, app ×1.');
+    await t.take();
+    expect(t.text('.memory-summary')).toBe('Since snapshot 1: +1 component (user-card +1), +12 bindings.');
+  });
+
+  it('says nothing changed and lists at most five changed names, largest change first', () => {
+    const snap = (n: number, extra: Partial<MemoryCounts>) => ({ n, counts: counts(extra) });
+    expect(summaryText([snap(1, {}), snap(2, {})])).toBe('Nothing changed since snapshot 1.');
+    const names = (add: number) => Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((name, i) => [name, 1 + (add ? i + 1 : 0)]));
+    expect(summaryText([snap(3, { componentNames: names(0) }), snap(4, { components: 53, componentNames: names(1), listeners: 10 })])).toBe(
+      'Since snapshot 3: +21 components (f +6, e +5, d +4, c +3, b +2), −1 window and document listener.',
+    );
+    expect(summaryText([])).toBe('');
+    expect(summaryText([{ n: 1, counts: null }])).toBe('');
   });
 
   it('keeps at most 10 snapshot columns and marks all but the last two as older for the narrow layout', async () => {

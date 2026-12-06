@@ -36,6 +36,53 @@ export interface MemoryRow {
 
 const number = (n: number): string => n.toLocaleString('en-US');
 
+const MEASURE_NAMES: Record<CountKey, [string, string]> = {
+  components: ['component', 'components'],
+  views: ['view', 'views'],
+  bindings: ['binding', 'bindings'],
+  messageSubscribers: ['message subscriber', 'message subscribers'],
+  signalSubscribers: ['signal subscriber', 'signal subscribers'],
+  domNodes: ['DOM node', 'DOM nodes'],
+  listeners: ['window and document listener', 'window and document listeners'],
+};
+const MAX_NAMES = 5;
+
+const measure = (key: CountKey, n: number): string => MEASURE_NAMES[key][Math.abs(n) === 1 ? 0 : 1];
+const signed = (n: number): string => (n > 0 ? `+${number(n)}` : `−${number(-n)}`);
+
+function nameChanges(before: Record<string, number> | null | undefined, after: Record<string, number> | null | undefined): string {
+  if (!before || !after) return '';
+  const changes = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .map((name) => [name, (after[name] ?? 0) - (before[name] ?? 0)] as const)
+    .filter(([, diff]) => diff !== 0)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .slice(0, MAX_NAMES);
+  return changes.length ? ` (${changes.map(([name, diff]) => `${name} ${signed(diff)}`).join(', ')})` : '';
+}
+
+/** One line that answers the first question: what is on the page, or what changed since the previous snapshot */
+export function summaryText(snapshots: Snapshot[]): string {
+  const [previous, last] = snapshots.length > 1 ? snapshots.slice(-2) : [null, snapshots[0]];
+  const after = last?.counts;
+  if (!after) return '';
+  if (!previous) {
+    if (after.components == null) return '';
+    const most = Object.entries(after.componentNames ?? {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, MAX_NAMES)
+      .map(([name, n]) => `${name} ×${number(n)}`);
+    return `On the page: ${number(after.components)} ${measure('components', after.components)}, ${number(after.bindings ?? 0)} ${measure('bindings', after.bindings ?? 0)}.${most.length ? ` Most used: ${most.join(', ')}.` : ''}`;
+  }
+  const before = previous.counts;
+  if (!before) return '';
+  const parts = COUNT_ROWS.flatMap(({ key }) => {
+    const [a, b] = [before[key], after[key]];
+    if (a == null || b == null || a === b) return [];
+    return [`${signed(b - a)} ${measure(key, b - a)}${key === 'components' ? nameChanges(before.componentNames, after.componentNames) : ''}`];
+  });
+  return parts.length ? `Since snapshot ${previous.n}: ${parts.join(', ')}.` : `Nothing changed since snapshot ${previous.n}.`;
+}
+
 export function changeText(before: number | null | undefined, after: number | null | undefined, format = number): string {
   if (before == null || after == null) return '–';
   const diff = after - before;
@@ -106,6 +153,10 @@ export class MemoryTab {
 
   get showNotIsolated(): boolean {
     return this.latest?.pageMemory.state === 'not-isolated';
+  }
+
+  get summary(): string {
+    return summaryText(this.snapshots);
   }
 
   get columns(): Array<{ n: number; older: boolean }> {

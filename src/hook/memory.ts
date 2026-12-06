@@ -3,7 +3,7 @@ import type { AppRecord } from './apps';
 import { registeredInstance } from './di';
 import { isOwnListener } from './listen';
 import { v1Views, viewsOf } from './tree';
-import { eventAggregatorOf, signalerOf } from './v1';
+import { componentName, eventAggregatorOf, signalerOf } from './v1';
 
 export interface MemoryDeps {
   records: () => AppRecord[];
@@ -16,7 +16,15 @@ type Listeners = { window?: PageListeners; document?: PageListeners };
 
 const sizeOf = (list: any): number => list?.size ?? list?.length ?? 0;
 
-function countTree(roots: any[]) {
+type Tree = { components: number; views: number; bindings: number; names: Record<string, number> };
+
+const named = (names: Record<string, number>, controller: any) => {
+  const name = componentName(controller);
+  if (name) names[name] = (names[name] ?? 0) + 1;
+};
+
+function countTree(roots: any[]): Tree {
+  const names: Record<string, number> = {};
   let components = 0;
   let views = 0;
   let bindings = 0;
@@ -24,17 +32,21 @@ function countTree(roots: any[]) {
   const visit = (controller: any) => {
     if (!controller || seen.has(controller) || controller.isActive === false) return;
     seen.add(controller);
-    if (controller.vmKind === 'customElement') components++;
+    if (controller.vmKind === 'customElement') {
+      components++;
+      named(names, controller);
+    }
     else if (controller.vmKind === 'synthetic') views++;
     bindings += controller.bindings?.length ?? 0;
     for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) visit(child);
   };
   roots.forEach(visit);
-  return { components, views, bindings };
+  return { components, views, bindings, names };
 }
 
 /** aurelia-templating: bound element controllers, the bound views of template controllers (ViewSlot views without an own controller) and every bound view's bindings */
-function countV1Tree(roots: any[]) {
+function countV1Tree(roots: any[]): Tree {
+  const names: Record<string, number> = {};
   let components = 0;
   let views = 0;
   let bindings = 0;
@@ -49,15 +61,22 @@ function countV1Tree(roots: any[]) {
   const visit = (controller: any) => {
     if (!controller?.behavior || !controller.isBound || seen.has(controller)) return;
     seen.add(controller);
-    if (controller.behavior.elementName) components++;
+    if (controller.behavior.elementName) {
+      components++;
+      named(names, controller);
+    }
     for (const view of v1Views(controller)) visitView(view, controller);
   };
   roots.forEach(visit);
-  return { components, views, bindings };
+  return { components, views, bindings, names };
 }
 
-const sum = (a: { components: number; views: number; bindings: number } | null, b: typeof a) =>
-  a && b ? { components: a.components + b.components, views: a.views + b.views, bindings: a.bindings + b.bindings } : (a ?? b);
+function sum(a: Tree | null, b: Tree | null): Tree | null {
+  if (!a || !b) return a ?? b;
+  const names = { ...a.names };
+  for (const [name, n] of Object.entries(b.names)) names[name] = (names[name] ?? 0) + n;
+  return { components: a.components + b.components, views: a.views + b.views, bindings: a.bindings + b.bindings, names };
+}
 
 function countSubscribers(records: AppRecord[]) {
   const aggregators = new Set(records.map((r) => eventAggregatorOf(r, registeredInstance)).filter(Boolean) as any[]);
@@ -132,6 +151,7 @@ export function createMemory(deps: MemoryDeps) {
       return {
         takenAt: Date.now(),
         components: tree?.components ?? null,
+        componentNames: tree?.names ?? null,
         views: tree?.views ?? null,
         bindings: tree?.bindings ?? null,
         messageSubscribers: subscribers?.messageSubscribers ?? null,

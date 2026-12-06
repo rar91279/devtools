@@ -81,6 +81,14 @@ describe('hook memory counts', () => {
     });
   });
 
+  it('counts components by name', () => {
+    const record = app(2, hostWith(1));
+    const root = record.aurelia.root.controller;
+    root.definition = { name: 'my-app' };
+    for (const card of root.children[0].viewModel.views) card.children[0].definition = { name: 'user-card' };
+    expect(counts(createMemory({ records: () => [record], win: page() }).getMemoryCounts()).componentNames).toEqual({ 'my-app': 1, 'user-card': 2 });
+  });
+
   it('returns { error } instead of throwing', () => {
     const memory = createMemory({ records: () => { throw new Error('boom'); }, win: page() });
     expect(memory.getMemoryCounts()).toEqual({ error: 'boom' });
@@ -112,6 +120,7 @@ describe('hook memory counts on Aurelia 1', () => {
       messageSubscribers: 3,
       signalSubscribers: 1,
       domNodes: 2,
+      componentNames: { app: 1, 'user-card': 1 },
     });
   });
 

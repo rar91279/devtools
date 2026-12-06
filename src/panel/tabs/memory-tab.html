@@ -19,6 +19,7 @@
       <p if.bind="showEmpty" class="empty memory-empty">${emptyText}</p>
 
       <div if.bind="snapshots.length" class="memory-results">
+        <p if.bind="summary" class="memory-summary">${summary}</p>
         <table class="memory-table">
           <caption class="sr-only">Memory counts</caption>
           <thead>
