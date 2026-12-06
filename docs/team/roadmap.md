@@ -557,3 +557,68 @@ Answered on 2026-12-05: the user did not answer, so the default applies to every
 - "Dispatched from / Published from: off by default behind a setting, because a stack trace costs a little on every dispatch and publish?" Default: off by default.
 - "Store Ctrl+K: remove it now (round 7 kept it for one release)?" Default: remove it.
 - "Tree badges: words ('template', 'attribute', 'shadow') with explaining titles, or keep the short badges and add a legend in Settings?" Default: words.
+
+## Next: round 10
+
+Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. User goal (verbatim): "more user friendly, dont-make-me think, no curiosity". Inputs: `ux-walkthrough-round-10.md` (W<n>, 17 findings with screenshots) and `ux-heuristics-round-10.md` (H<n>, 15 findings). Six items, in build order, ranked by how much thinking they remove; no new insight features. Architecture decisions: `architecture.md` §16 (R10-1 to R10-6, plus the round rule "hidden when it can never work on this page, visible words for every action, one place per action"). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md` (before/after copy table), delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria. Each item is sized for one developer in one session.
+
+Rules per item, as in round 9: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; new UI copy follows `design-constraints.md` §10 (round 10 rows added in this plan); no new dependency, permission, hook method or `chrome.debugger`. Local only: no push, no PR, no publish.
+
+### 1. `detection-states` (S-M) - W1, W2, W15
+
+Design: `DetectionStatus` restarts its 300 ms checking delay every time the state goes back to `checking` (today only once at attach). The devtools page runs its existing detection eval again after each `onNavigated`, when the page is `complete` plus 1 s, and writes `not-found` when there is no app; a later app start still flips to `detected`. The Pick button shows only while an app is detected. The Elements pane, following the selection, clears the inspector when the selected element is not inside a component, and when it shows the containing component of a non-host element it says so in one line. The pane's "N events happened before DevTools opened" note and its "Show in Timeline" link are removed.
+
+Acceptance, UI copy: after navigating to a page without Aurelia, within 300 ms "Looking for Aurelia…", then "No Aurelia app on this page yet" / "It is picked up automatically when it starts." (unchanged copy, now actually shown); selecting `<body>`: before = the last component stays; after = "&lt;body&gt; is not inside an Aurelia component." / "Select an element inside the app, or pick one on the page."; selecting `div.card` inside `user-card`: "Showing user-card, the component that contains div.card."; Pick hidden while not detected. E2E: navigate the v2 fixture tab to a static page and back; select `<body>` in the real Elements panel.
+
+### 2. `quiet-shell` (M-L) - W4, W6 (toolbars), W14, H10, H11
+
+Design: Profiler is not in the tab list on Aurelia 1, Plugins only while a plugin registers a panel. Tabs that do not fit go into one "»" menu ("More tabs"), at every width, replacing the below-400 px dropdown; the active tab is always visible. The panel toolbar keeps Pick and Settings (DevTools gear icon); the hover-highlight toggle goes (Settings and Alt+H keep it). The pane toolbar keeps Pick, Find component and Settings; the follow-selection toggle goes (Settings keeps it) and while following is off the pane shows "Not following the Elements selection." + "Follow again". Settings: the shortcut tables become their own view "Keyboard shortcuts" (opened by `?` and by a link at the end of Settings); the buffer size moves into General as "Keep the last [500] Timeline events"; the placeholder hint shows only for Custom URL; the Link handling sentence moves to the user guide; the heading gets no focus ring; no horizontal scroll at 200 px.
+
+Acceptance: v2 at 554 px shows every tab either in the bar or under "»"; v1 has no Profiler tab; the Plugins tab appears when the `?plugins` fixture registers; exact copy in the change. E2E: tab bar at 360, 554 and 1200 px; v1 tab list; Settings at 200 px has no horizontal scroll.
+
+### 3. `toolbar-words` (M) - W3, W5, W7, W11, W13, W16, H5, H13
+
+Design: Record reads "Stop" while recording (Timeline and Profiler); every Clear shows "Clear"; Messaging Pause is a "Pause" / "Resume" text toggle. Timeline chips show "✓" when on, outline when off; chip and row names match ("Events"/"Event", "Messages"/"Message", "Lifecycle", "Navigation", "Errors"/"Error"; column "Type"); Aurelia 1 shows only the chips it records and no note; the `0/500` count goes and a notice shows only when events were dropped; a row whose handler threw reads "click: handler threw" instead of "! click". Store: Reset and Shift+R are removed, Hide matching is removed, the store picker shows only with two or more stores, the current row says "current" instead of `*`, Show in Timeline is hidden on `@init`, the empty state no longer contradicts the `@init` row. The Messaging framework chips become one checkbox "Include Aurelia's own messages", off by default. Short chip labels (`Fw`, `Res`) go; chip rows wrap.
+
+Acceptance, UI copy (before -> after): "Record" -> "Stop" while recording; `⊘` -> "⊘ Clear"; `⏸`/`▶` -> "Pause"/"Resume"; "Event bus"/"BUS" -> "Messages"/"MSG"; "0/500" -> nothing, or "Showing the last 500 events. Older ones were dropped." + "Change limit"; "No actions yet" -> "Only the initial state so far. Actions the app dispatches appear here."; "Framework" -> "Include Aurelia's own messages". E2E: Timeline record/stop label, v1 chips, Store toolbar without Reset, Messaging checkbox.
+
+### 4. `visible-row-actions` (M) - H1, H6
+
+Design: a single click on an editable value starts editing (double-click and Enter keep working), with the value title "Click to edit". Each property row shows at most two buttons, Copy and "More actions" (`⋯`), on hover, focus and always on the focused row; the menu holds "Edit value", "Log to console", "Log changes to console" and "Pause when it changes" (the last two are checkable). The Watch, Break and Log icons go; an active row shows a text badge "logs changes" / "pauses on change". W and B keys stay. Stack frames show the `<file>:<line>` Sources link and an "Editor" button. The Router detail gets "Use in Navigate"; Shift+Enter in the route tree goes.
+
+Acceptance: copy as above; one click on Main Counter's `label` value opens the editor; menu "Pause when it changes" sets Break; a stack frame "Editor" opens the editor without Shift. E2E: edit by single click; menu Log changes; stack frame Editor (stubbed opener in unit, real Sources in e2e).
+
+### 5. `inspector-tidy` (L, one long session) - W9, W17, H2, H7, H8, H14
+
+Design: header buttons "Elements", "Sources", "Editor" with text in both surfaces (into `⋯` below 260 px); the `⋯` menu holds only "Scroll into view", "Log to console", "Copy as JSON", "Show in Services" (panel). Aurelia 1 hides Sources and Editor. Section order: Errors (when present), Bindables, Properties, Custom attributes, Context, Route, Slots, Updates, then one collapsed group "Internals" (Controller, Lifecycle hooks, Computed, Reactivity, Dependency injection, Definition, Template), then Evaluate. Lifecycle hooks lists only implemented hooks. DI: "Available services" and the footer "Show in Services" go; the title stays "Dependency injection" on Aurelia 1. Console line "In the Console: $au0"; tree hint "$au0". Evaluate: one "Run" button, a "Log to console" link after a result, no hint paragraph. The polling notice goes. "Recent updates" becomes "Updates" and is hidden while Track updates is off and on Aurelia 1.
+
+Acceptance: exact copy in the change; the default inspector of Main Counter shows at most eight section headers before "Internals". E2E: header buttons in the pane at default width; Internals collapsed by default and remembered; v1 header without Sources and Editor.
+
+### 6. `one-name-per-thing` (M, with the round's screenshot pass) - W8, W10, W12, H3, H4, H9, H12, H15
+
+Design: copy-only change for the rest, last because it changes most screenshots. "Flash components on update" -> "Track updates" (setting, announcements, Clear counts title); "Clear counts" always as text (no `×0`), disabled while tracking is off. Messaging: "listeners" -> "subscribers", "Delivered to" -> "Received by". Tree: the "template" badge goes, "containerless" -> "no host element", "shadow" -> "shadow DOM", "×2" on repeat -> "2 items", "pending 2.3 s" -> "activating 2.3 s"; "Pending only" shows only while something is activating, as "Still activating (2)"; the tree count reads "32 components". Services: header row "Service", "Lifetime", "Created"; `●` -> "yes"; origin column only when more than one category is shown; container counts "11 services"; summary "11 services shown, 174 hidden by the filters". Router: "Test" -> "Check match", no `(aui-N)` in values, full paths always (checkbox removed), "url"/"title" -> "URL"/"Title". The H9 empty and loading states.
+
+Acceptance: the before/after table in the change's design. E2E selectors updated; regenerate the Antora screenshots (`e2e/docs/playwright.config.ts`), light and dark, 360, 554 and 1200 px.
+
+### Why these
+
+- Item 1 is a real bug that leaves both surfaces blank: the worst "what is going on?" moment.
+- Items 2 and 3 remove what a first look must decode: clipped and dead-end tabs, icon toggles that duplicate settings, a one-key destructive Reset, unlabelled Record/Clear/Pause, filters that do not show on or off.
+- Items 4 and 5 make the inspector's actions visible (editing, watch, header) and shrink the first screen to state, with the rest one click away under "Internals".
+- Item 6 gathers every word fix so the screenshots change once.
+
+### Left out
+
+Listed in `backlog.md` "## round-11 candidates": the section merges (Controller into Definition, Computed into Reactivity), in-place "Record origins" and "Show it" buttons, hiding Store and Router tabs on pages without them, the remaining double-click meanings, the Performance help sentence (needs a Chrome check), the Messaging `unsupported` notice, and the walkthrough gaps (popup, real traffic, Plugins with plugins, screen reader, 200 px after this round). Insight features from the backlog stay out (round 11 has the Profiler rethink in `profiler-rethink.md`).
+
+### ASK USER
+
+Not answered yet; the default applies until the user says otherwise.
+
+- "Store Reset: remove the button and Shift+R (selecting @init and Jump to state does the same), or keep it as 'Back to initial state…' with a confirmation?" Default: remove.
+- "Component header: three text buttons Elements, Sources, Editor in both the panel and the Elements pane, or only Elements and Sources with Editor in the ⋯ menu?" Default: three.
+- "Remove the Highlight on hover toggle from the panel toolbar and the Follow Elements selection toggle from the pane toolbar (both stay in Settings, Alt+H stays)?" Default: remove both.
+- "Property values: start editing on a single click (double-click keeps working)?" Default: yes.
+- "Tab bar: one '»' More tabs menu at every width, replacing the dropdown below 400 px?" Default: yes.
+- "Router: always show full paths and remove the Show full paths checkbox?" Default: yes.
+- "Framework messages and channels: hidden by default behind 'Include Aurelia's own messages'?" Default: hidden.

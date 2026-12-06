@@ -199,3 +199,12 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Clear the recording: Ctrl+L (Cmd+L on macOS) | Ctrl+K |
 | Empty states say what is missing and when it appears ("No channels yet. They appear when …") | internal API names without a next step |
 | Unsupported on Aurelia 1: "needs Aurelia 2" plus a way to what does work | "Not supported in this version" alone |
+| Track updates (setting), Updates (inspector section) | Flash components on update, update highlight, update counts, Recent updates |
+| Subscribers, Received by | listeners, Delivered to, channels and signals as a list name |
+| Messaging (tab), Messages / `MSG` (Timeline layer) | Event bus, `BUS`, event aggregator (except once in the tab title) |
+| Pause when it changes, Log changes to console | Break on change, Watch |
+| Still activating, activating 2.3 s | Activation pending, pending (except promise branches) |
+| Clear, Pause / Resume, Record / Stop as visible words | icon-only `⊘`, `⏸`, `▶`; a Record button that keeps its label while recording |
+| Elements, Sources, Editor (header and frame buttons) | icon-only `< >`, `{ }`, pencil |
+| More actions (`⋯` menu) | a menu that repeats visible buttons |
+| A control that can never work on this page is hidden | disabled with "Not supported in Aurelia 1" as the only explanation |

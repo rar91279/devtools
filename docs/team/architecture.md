@@ -612,3 +612,51 @@ export interface EditorFileChoice { path: string; absolute: string }
 | A page defines `inspectAurelia` | Kept; user guide note |
 | Async dispatch stacks end at a microtask | Documented; no async stitching |
 | Round 9 edits files round 8 changes | Round 9 starts after round 8 is merged; each item names the round 8 change it follows |
+
+## 16. Round 10 decisions (2026-12-06)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the six changes of roadmap "Next: round 10"; each change's `design.md` under `openspec/changes/<id>/` holds the detail. Sources: `ux-walkthrough-round-10.md` (W<n>) and `ux-heuristics-round-10.md` (H<n>). Principles §1 hold unchanged. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no new hook method, no new insight feature.** The theme follows DevTools; there is no theme setting.
+
+Round rule (binding for every item): **a control that cannot act on this page is hidden, not disabled** when the reason is permanent for the page (Aurelia version, no plugin, nothing detected). A control that is only temporarily unavailable (nothing recorded yet, a stale component, an editor not set) stays in place, disabled or with its next step, so toolbars do not jump. **Every action has a visible control with words**; modifier-clicks, double-clicks and single keys stay as accelerators only. **One place per action, one name per thing.**
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R10-1 | `detection-states` | `DetectionStatus.update` restarts the 300 ms checking delay whenever the state goes back to `checking`. The devtools page runs its existing detection check again after every `onNavigated`, once the page is `complete` plus 1 s, and writes `not-found` when no app is there; a later start still flips to `detected`. Pick shows only while detected. The pane clears the inspector when the selected element has no component and notes which component contains a non-host element. The pane's early events note goes. | W1 is a bug (blank screens forever); W2 shows a stale component; both cost the most thinking. No new channel: the same eval and the same `inspect()` path. |
+| R10-2 | `quiet-shell` | Profiler is not in the tab list on Aurelia 1; Plugins only while a plugin panel exists. Tabs that do not fit go into one "»" More tabs menu (ResizeObserver on the tab bar), which replaces the below-400 px dropdown; the active tab always stays visible. The hover-highlight toggle (panel) and follow-selection toggle (pane) leave the toolbars; Settings and Alt+H keep them; the pane shows a "Follow again" strip only while following is off. Settings: shortcuts become their own view, the timeline buffer moves into General, placeholder and link-handling hints go, no horizontal scroll at 200 px. | W4, W6, W14, H10, H11. Removes three icons and two dead-end tabs; one overflow mechanism instead of two. |
+| R10-3 | `toolbar-words` | Record reads "Stop" while recording (Timeline, Profiler). Every Clear shows the word "Clear"; Messaging Pause is a "Pause" / "Resume" text toggle. Timeline layer chips show a check mark when on and use the row names; the Event bus layer is renamed Messages (tag `MSG`, layer id unchanged); Aurelia 1 hides the chips it never records. The `shown/buffer` count goes; a one-line notice appears only when events were dropped. Store: Reset and Shift+R are removed (`storeReset` stays in the hook, unused by the UI), Hide matching is removed, the picker shows only with two or more stores. Framework chips become one checkbox "Include Aurelia's own messages", off by default. | W3, W5, W7, W11, W13, W16, H5, H13. Removes a destructive one-key action and two inverted toggles. |
+| R10-4 | `visible-row-actions` | Property rows: a single click on an editable value edits it (double-click and Enter still work); the Watch, Break and Log icons are replaced by one "More actions" `⋯` row button with a menu ("Edit value", "Log to console", "Log changes to console", "Pause when it changes"); active watches show text badges. W and B keys stay. Stack frames get a visible "Editor" button next to the Sources link. The Router detail gets "Use in Navigate"; Shift+Enter in the route tree goes. | H1, H6. The core editing promise was double-click only; two hidden gestures become buttons. |
+| R10-5 | `inspector-tidy` | Header: three text buttons "Elements", "Sources", "Editor" in both surfaces (into `⋯` below 260 px); the `⋯` menu holds only "Scroll into view", "Log to console", "Copy as JSON", "Show in Services". Aurelia 1 hides Sources and Editor. Sections: Errors first, then state sections, then one collapsed "Internals" group (Controller, Lifecycle hooks, Computed, Reactivity, Dependency injection, Definition, Template), Evaluate last. Lifecycle hooks lists only implemented hooks. The DI "Available services" list and its footer button go. Console line "In the Console: $auN". Evaluate has one button. The polling notice goes. "Recent updates" becomes "Updates", hidden while tracking is off and on Aurelia 1. | W9, W17, H2, H7, H8, H14. Template-level; no snapshot or hook change. |
+| R10-6 | `one-name-per-thing` | One copy change for the rest: "Track updates" (setting, toolbar, announcements); "Subscribers" and "Received by" everywhere in Messaging; tree badges lose "template" and use "no host element", "shadow DOM", "2 items", "activating 2.3 s"; "Pending only" shows only while something is activating; Services table headers and plain counts; Router "Check match", no `aui-N` in values, full paths always; the empty and loading states of H9. Screenshot pass for the round. | W8, W10, W12, H3, H4, H9, H12, H15. Words only, plus two removed toggles. |
+
+### 16.1 Contract additions (`src/shared/types.ts`)
+
+None. `TimelineLayer` keeps the id `event-bus`; only its label and tag change. `storeReset` stays in the hook contract for plugins and older panels, unused by the UI.
+
+### 16.2 Hook methods (additions to §4.1)
+
+None. R10-1 reuses the devtools page's detection eval; R10-4 reuses `setWatch`/`setBreak`, `logValue` and the editor opener.
+
+### 16.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Detection after navigation | one detection eval per navigation plus at most one `readyState` poll every 250 ms for at most 10 s |
+| Tab overflow | one ResizeObserver on the tab bar; layout read only on resize or tab-list change |
+
+### 16.4 Drift checklist additions (§10)
+
+- [ ] No control is shown that cannot work on this page for a permanent reason (version, no plugin, not detected).
+- [ ] No action is reachable only by double-click, a modifier-click or a single key.
+- [ ] Every Clear, Pause and Record button shows its word.
+- [ ] New copy uses the round 10 glossary rows in `design-constraints.md` §10.
+- [ ] No new hook method, permission or dependency in a round 10 change.
+
+### 16.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| e2e selectors on removed controls (hover toggle, follow toggle, Reset, Hide matching, chips, `0/500`, header icons) | Each change updates its own e2e specs; the round ends with a full e2e run |
+| Single click to edit fights with row selection and expansion | Only editable primitive values start editing on click; the key, the row gap and object values keep select and expand (R10-4 unit tests) |
+| "»" overflow measuring causes layout loops | Measure in a ResizeObserver callback, write in the next frame; unit test with a stubbed width, e2e at 360, 554 and 1200 px |
+| Detection after navigation marks a slow app as not found | `not-found` is not final: the late-start path still flips to `detected` (existing requirement "Late-starting apps are detected without reload") |
+| Users who relied on Store Reset | Selecting `@init` and Jump to state does the same; user guide says so |

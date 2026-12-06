@@ -564,3 +564,18 @@ brackets, `workspaces-interop.md` §8). Each is a candidate, not a commitment.
 
 Checked and not planned (need `chrome.debugger` or a new permission): Network links for
 lazy route chunks, Console filtering, an Elements context menu entry.
+
+## round-11 candidates
+
+Left out of round 10 on 2026-12-06 (sources: `ux-walkthrough-round-10.md` W<n>, `ux-heuristics-round-10.md` H<n>). Round 10 took the six changes in roadmap "Next: round 10". Each is a candidate, not a commitment. Insight features stay in their own lists above; the Profiler rethink (`profiler-rethink.md`) is already proposed for round 11.
+
+1. **Merge inspector sections** [H7]. Controller into Definition (one "Definition" with name, kind, containerless, shadow, controller state, template tags); Computed into Reactivity as "Computed and dependencies", List by default, "Show as graph" link. Round 10 puts them under "Internals", so the noise is gone; the merge is a code change with snapshot churn. M.
+2. **Record origins in place** [H10]. Replace "Open Settings" under an empty "Dispatched from" / "Published from" with a button "Record origins" that turns the setting on and says "Recording origins from now on. Dispatch again to see where it came from.". S.
+3. **"Show it" for a selection hidden by a tree setting** [H10]. Button on "The selected component is hidden by a tree setting." that turns the matching Hide off. S.
+4. **Hide tabs a page cannot use** [W4 follow-up]. Hide Store when no store is found and Router when no router is registered, as round 10 does for Profiler on Aurelia 1 and Plugins. Needs a user decision: tabs that come and go may surprise. S-M.
+5. **Remaining double-click meanings** [H6]. Tree rows: double-click "opens" something different per tree (Reveal, jump to binding); Messaging subscribers' primary action. Give each a visible button or drop the gesture. S-M.
+6. **Dependency rows link by name** [H8]. The per-dependency "Show in Services" becomes the dependency name as a link (title "Show <Name> in Services"). S.
+7. **Performance help sentence** [H10]. Keep only "Adds an Aurelia track to Performance recordings." once checked that current Chrome shows custom tracks without its "Show custom tracks" switch. S, check first.
+8. **Messaging `unsupported` notice** (round-8 candidate 14, H9). Say what is missing and offer a next step instead of "Not supported in this version". S.
+9. **Walkthrough gaps** [W "Not covered"]. Walk the popup, Store and Messaging with real traffic, the Plugins tab with the `?plugins` fixture, a real mouse selection in Elements; screen-reader pass; 200 px pane after round 10. S each, may produce findings.
+10. **Activation wording beyond the tree** [H9]. Round 10 renames the tree badge and inspector line to "activating"/"Still activating"; check the Timeline and Profiler for the remaining "pending" wording outside promise badges. S.
