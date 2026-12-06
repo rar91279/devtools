@@ -202,7 +202,7 @@ describe('Reactivity section (rendered)', () => {
 
   it('shows the empty text with count 0 and keeps the section', async () => {
     const { appHost, tearDown } = await render({ expanded: true, host: stubDebugHost({ getReactivity: mock().mockResolvedValue({ nodes: [] }) }) });
-    expect(section(appHost).querySelector('.empty.small')!.textContent).toBe('No reactive dependencies');
+    expect(section(appHost).querySelector('.empty.small')!.textContent).toBe('This component has no getters that depend on observed values.');
     expect(header(appHost).querySelector('.section-count')!.textContent).toBe('0');
     await tearDown();
   });

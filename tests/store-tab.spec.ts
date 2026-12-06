@@ -264,7 +264,7 @@ describe('StoreTab view model', () => {
       expect(tab.stateProperties.map((p) => p.name)).toEqual(['big']);
     });
 
-    it('shows State not kept and disables Jump', async () => {
+    it('says the state was not kept and disables Jump', async () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'big', undefined, { stateOmitted: true }), rec(2, 'x', {})] }));
       host.getStoreState.mockResolvedValue({ error: 'not-kept' });
       await start();
@@ -563,7 +563,7 @@ describe('StoreTab view model', () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false }));
       await start();
       expect(tab.importDisabled).toBe(true);
-      expect(tab.importTitle).toBe('Time travel unavailable on this page');
+      expect(tab.importTitle).toBe('Time travel is off: this store does not keep past states.');
       tab.openImport();
       expect(tab.importOpen).toBe(false);
     });

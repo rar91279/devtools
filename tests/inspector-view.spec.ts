@@ -1992,7 +1992,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
     button('Select user-list in Components')!.click();
     await settle();
     expect(host.openPanel.mock.calls).toEqual([['aui-2']]);
-    expect(announcer.message).toBe('Switch to the Aurelia tab to see the component');
+    expect(announcer.message).toBe('Click the Aurelia tab at the top of DevTools to see the component');
     await tearDown();
   });
 

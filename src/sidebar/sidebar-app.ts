@@ -35,13 +35,13 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
     event?.preventDefault();
     const shown = await this.debugHost.openPanel(this.selectedElement?.instanceId);
     this.panelFallback = !shown;
-    if (!shown) this.announcer.announce('Switch to the Aurelia tab to see the component');
+    if (!shown) this.announcer.announce('Click the Aurelia tab at the top of DevTools to see the component');
   }
 
   readonly openFrames = async (): Promise<void> => {
     const shown = await this.debugHost.openPanel(undefined, undefined, 'frame');
     this.panelFallback = !shown;
-    this.announcer.announce(shown ? 'Choose a frame' : 'Switch to the Aurelia tab to choose a frame');
+    this.announcer.announce(shown ? 'Choose a frame' : 'Click the Aurelia tab at the top of DevTools to choose a frame');
   };
 
   readonly selectParent = (componentId: string): Promise<boolean> =>

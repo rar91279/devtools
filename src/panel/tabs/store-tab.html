@@ -1,7 +1,7 @@
 <template>
   <div class="store-tab" aria-busy="${busy || pending}" keydown.trigger="onKeydown($event)">
-    <div if.bind="loadingShown" class="empty" aria-live="polite">Loading store...</div>
-    <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="store" retry.bind="() => refresh()"></state-notice>
+    <div if.bind="loadingShown" class="empty" aria-live="polite">Loading store…</div>
+    <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="the store" retry.bind="() => refresh()"></state-notice>
     <div if.bind="noStore" class="notice">
       <p class="notice-title">No store found</p>
       <p>${noStoreHint}</p>
@@ -71,12 +71,12 @@
             <button type="button" class="text-btn" click.trigger="closeDispatch()">Cancel</button>
           </div>
         </div>
-        <state-notice if.bind="error" state="error" message.bind="error" retry-label="store" retry.bind="() => refresh()"></state-notice>
+        <state-notice if.bind="error" state="error" message.bind="error" retry-label="the store" retry.bind="() => refresh()"></state-notice>
         <p if.bind="needsReload" class="empty small">
           The extension was not active when this page loaded, so new actions are not shown and time travel is off.
           <button type="button" class="text-btn" click.trigger="reloadPage()">Reload page</button>
         </p>
-        <p if.bind="showTimeTravelNote" class="empty small">Time travel unavailable on this page</p>
+        <p if.bind="showTimeTravelNote" class="empty small">Time travel is off: this store does not keep past states.</p>
         <div class="store-log"
              role="listbox"
              aria-label.bind="logLabel"
@@ -172,7 +172,7 @@
             <p if.bind="changesNote" class="empty small store-changes-note">${changesNote}</p>
           </div>
         </section>
-        <p if.bind="stateNotKept" class="empty small">State not kept</p>
+        <p if.bind="stateNotKept" class="empty small">This store does not keep the state of past actions.</p>
         <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
           <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">

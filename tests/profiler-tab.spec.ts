@@ -258,7 +258,7 @@ describe('profiler-tab results', () => {
     await recordAndStop(f);
     button(f.appHost, 'Ranked').click();
     await settle();
-    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['user-card, 7.0 ms (2 updates), awaited 0.0 ms', 'app-root, 2.0 ms (0 updates), awaited 0.0 ms', 'counter, 1.0 ms (0 updates), awaited 0.0 ms']);
+    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['user-card, 7.0 ms (2 updates), waiting 0.0 ms', 'app-root, 2.0 ms (0 updates), waiting 0.0 ms', 'counter, 1.0 ms (0 updates), waiting 0.0 ms']);
     key(ranked(f.appHost)[0], 'ArrowDown');
     await settle();
     expect(ranked(f.appHost)[1].getAttribute('aria-selected')).toBe('true');
@@ -348,24 +348,24 @@ describe('profiler-tab awaited time', () => {
     expect(segment.getAttribute('x')).toBe('40.000%');
     expect(segment.getAttribute('width')).toBe('60.000%');
     expect(bars(f.appHost)[1].querySelector('.flame-awaited')).toBeNull();
-    expect(bars(f.appHost)[0].querySelector('title')!.textContent).toBe('app-root activate 10.0 ms, awaited 6.0 ms');
+    expect(bars(f.appHost)[0].querySelector('title')!.textContent).toBe('app-root activate 10.0 ms, waiting 6.0 ms');
     bars(f.appHost)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
-    expect(f.appHost.querySelector('.profiler-detail-text')!.textContent).toBe('app-root · activate · wall time 10.0 ms · awaited 6.0 ms · self 2.0 ms');
+    expect(f.appHost.querySelector('.profiler-detail-text')!.textContent).toBe('app-root · activate · wall time 10.0 ms · waiting 6.0 ms · self 2.0 ms');
     await f.tearDown();
   });
 
-  it('shows an Awaited column in the ranked chart, apart from the ranked time', async () => {
+  it('shows a Waiting column in the ranked chart, apart from the ranked time', async () => {
     const f = await render({ host: makeHost(AWAITED) });
     await recordAndStop(f);
     button(f.appHost, 'Ranked').click();
     await settle();
-    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Time Awaited');
-    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['app-root, 2.0 ms (0 updates), awaited 6.0 ms', 'user-card, 2.0 ms (0 updates), awaited 0.0 ms']);
+    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Time Waiting');
+    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['app-root, 2.0 ms (0 updates), waiting 6.0 ms', 'user-card, 2.0 ms (0 updates), waiting 0.0 ms']);
     expect(ranked(f.appHost).map((o) => o.querySelector('.ranked-awaited')!.textContent)).toEqual(['6.0 ms', '–']);
     ranked(f.appHost)[0].click();
     await settle();
-    expect(f.appHost.querySelector('.profiler-detail-text')!.textContent).toBe('app-root · self 2.0 ms · awaited 6.0 ms · updates 0.0 ms (0 updates)');
+    expect(f.appHost.querySelector('.profiler-detail-text')!.textContent).toBe('app-root · self 2.0 ms · waiting 6.0 ms · updates 0.0 ms (0 updates)');
     await f.tearDown();
   });
 });

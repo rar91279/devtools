@@ -936,7 +936,7 @@ export class InspectorView {
       if (!this.selectComponent(id)) this.announcer.announce(NAV_ERRORS.reveal);
       return;
     }
-    if (!(await this.debugHost.openPanel(id))) this.announcer.announce('Switch to the Aurelia tab to see the component');
+    if (!(await this.debugHost.openPanel(id))) this.announcer.announce('Click the Aurelia tab at the top of DevTools to see the component');
   }
 
   get canShowInRouter(): boolean {

@@ -331,7 +331,7 @@
           <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
             <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
             <div if.bind="reactivityUnavailableMessage" class="empty small">${reactivityUnavailableMessage}</div>
-            <div if.bind="reactivityEmpty" class="empty small">No reactive dependencies</div>
+            <div if.bind="reactivityEmpty" class="empty small">This component has no getters that depend on observed values.</div>
             <div if.bind="hasReactivityNodes" class="reactivity-switch" role="group" aria-label="Reactivity view">
               <button type="button" class="text-btn" aria-pressed="${reactivityView === 'list'}" click.trigger="setReactivityView('list')">List</button>
               <button type="button" class="text-btn" aria-pressed="${reactivityView === 'graph'}" click.trigger="setReactivityView('graph')">Graph</button>

@@ -537,7 +537,7 @@ describe('SidebarApp', () => {
   });
 
   describe('toolbar', () => {
-it('openPanel sends the selected instance id and keeps the link text when shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(true);      app.selectedElement = { ...ci('c', 'k'), instanceId: 'aui-7' };      const event = { preventDefault: mock() } as any;      await app.openPanel(event);      expect(event.preventDefault).toHaveBeenCalled();      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');      expect(app.openPanelLabel).toBe('Open in Aurelia panel');    });    it('openPanel falls back and announces when the panel was not shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(false);      const announce = spyOn(app.announcer, 'announce');      await app.openPanel();      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined);      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');      expect(announce).toHaveBeenCalledWith('Switch to the Aurelia tab to see the component');    });
+it('openPanel sends the selected instance id and keeps the link text when shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(true);      app.selectedElement = { ...ci('c', 'k'), instanceId: 'aui-7' };      const event = { preventDefault: mock() } as any;      await app.openPanel(event);      expect(event.preventDefault).toHaveBeenCalled();      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');      expect(app.openPanelLabel).toBe('Open in Aurelia panel');    });    it('openPanel falls back and announces when the panel was not shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(false);      const announce = spyOn(app.announcer, 'announce');      await app.openPanel();      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined);      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');      expect(announce).toHaveBeenCalledWith('Click the Aurelia tab at the top of DevTools to see the component');    });
 
     it('togglePicker starts and stops the page picker', async () => {
       app.detectionState = 'detected';
@@ -630,7 +630,7 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       expect(announce).toHaveBeenLastCalledWith('Choose a frame');
       debugHost.openPanel = mock().mockResolvedValue(false);
       await app.openFrames();
-      expect(announce).toHaveBeenLastCalledWith('Switch to the Aurelia tab to choose a frame');
+      expect(announce).toHaveBeenLastCalledWith('Click the Aurelia tab at the top of DevTools to choose a frame');
     });
 
     it('selects the parent of a gone component in Elements', async () => {

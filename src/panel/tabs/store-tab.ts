@@ -26,6 +26,7 @@ import {
 
 export const LOADING_DELAY_MS = 300;
 const PAGE_ROWS = 10;
+const TIME_TRAVEL_OFF = 'Time travel is off: this store does not keep past states.';
 const ROW_HEIGHT = 20;
 const BRANCH_TEXT = 'Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path.';
 const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kept.';
@@ -350,7 +351,7 @@ export class StoreTab {
   }
 
   get jumpTitle(): string {
-    if (!this.timeTravel) return 'Time travel unavailable on this page';
+    if (!this.timeTravel) return TIME_TRAVEL_OFF;
     return this.stateNotKept ? 'The state after this action was not kept' : 'Set the page store to the state after this action (Enter)';
   }
 
@@ -580,7 +581,7 @@ export class StoreTab {
   }
 
   get importTitle(): string {
-    return this.timeTravel ? 'Replace the store state with JSON' : 'Time travel unavailable on this page';
+    return this.timeTravel ? 'Replace the store state with JSON' : TIME_TRAVEL_OFF;
   }
 
   private get shownState(): unknown {
