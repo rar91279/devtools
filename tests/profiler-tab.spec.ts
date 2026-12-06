@@ -129,7 +129,7 @@ afterEach(() => {
 describe('profiler-tab states', () => {
   it('orders the toolbar as Record, Load, Save, Clear, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Save', '⊘ Clear', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', '⊘ Clear', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.tearDown();
   });
@@ -687,7 +687,7 @@ describe('profiler-tab save and load', () => {
     expect(button(f.appHost, 'Load').disabled).toBe(true);
     recordBtn(f.appHost).click();
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Save', '⊘ Clear', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', '⊘ Clear', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Save').title).toBe("Save this profile as a JSON file. It contains this page's component names and request URLs.");
     expect(button(f.appHost, 'Load').disabled).toBe(false);
     await f.tearDown();
@@ -866,6 +866,138 @@ describe('profiler-tab slow interactions', () => {
     }
     await click(button(f.appHost, 'Show activity'));
     expect(f.tab.selectedActivity).toBe(0);
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab compare', () => {
+  const AT = new Date(2026, 11, 6, 14, 12);
+  const NAME = 'aurelia-profile-localhost-2026-12-06-1412.json';
+  const AFTER = snapshot([
+    activity(0, 0, 5, 'Page load', [], { trigger: { kind: 'navigation', text: 'Page load' } }),
+    activity(1, 10, 100, 'click → open(1)', [span(1, 'router-hook', 10, 32.3, null, { ...UD, label: 'loading' })]),
+  ]);
+  const BEFORE = snapshot([
+    activity(0, 0, 5, 'click → other()', []),
+    activity(1, 5, 8, 'Page load', [], { trigger: { kind: 'navigation', text: 'Page load' } }),
+    activity(2, 10, 100, 'click → open(1)', [span(1, 'router-hook', 10, 20, null, { ...UD, label: 'loading' }), span(2, 'activate', 30, 34, null, { componentId: 'aui-3', name: 'user-card' })]),
+  ]);
+  const file = (profile: ProfileSnapshotV3 = BEFORE) => new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 }, profile })], NAME);
+  const line = (root: Element) => root.querySelector('.profiler-comparing [role="status"]')?.textContent!.replace(/\s+/g, ' ').trim();
+  const table = (root: Element) => root.querySelector('table.profiler-compare-table');
+  const cells = (root: Element) => [...table(root)!.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('th, td')].map((c) => c.textContent!.trim()));
+  const select = (root: Element) => root.querySelector('select.profiler-compared-with') as HTMLSelectElement;
+  const selectedText = (root: Element) => select(root).options[select(root).selectedIndex]?.textContent!.trim();
+  const waterfall = (root: Element) => root.querySelector('[role="tree"][aria-label="Waterfall"]');
+
+  async function comparing() {
+    const f = await shown(AFTER);
+    await f.tab.compareFile(file());
+    await settle();
+    return f;
+  }
+
+  it('shows Compare… after Load only with a profile and opens the file input', async () => {
+    const f = await render({ host: makeHost(AFTER) });
+    expect(controlNames(f.appHost, '.profiler-toolbar')).not.toContain('Compare…');
+    await recordAndStop(f);
+    expect(controlNames(f.appHost, '.profiler-toolbar').slice(2, 4)).toEqual(['Load', 'Compare…']);
+    expect(button(f.appHost, 'Compare…').title).toBe('Compare this profile with a saved one');
+    const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    await click(button(f.appHost, 'Compare…'));
+    expect(opened).toHaveBeenCalledTimes(1);
+    await f.tearDown();
+  });
+
+  it('says which file the profile is compared with and makes no page call', async () => {
+    const f = await comparing();
+    expect(line(f.appHost)).toBe(`Comparing with ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
+    expect(f.host.getComponentTreeV2).toHaveBeenCalledTimes(1);
+    expect(f.host.getPageUrl).toHaveBeenCalledTimes(1);
+    await f.tearDown();
+  });
+
+  it('shows the Load error for a broken file and keeps the waterfall', async () => {
+    const f = await shown(AFTER);
+    await f.tab.compareFile(new File(['nope'], 'x.json'));
+    await settle();
+    expect(f.appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('This file is not an Aurelia DevTools profile.');
+    expect(f.appHost.querySelector('.profiler-comparing')).toBeNull();
+    expect(waterfall(f.appHost)).not.toBeNull();
+    await f.tearDown();
+  });
+
+  it('replaces the waterfall with a Differences table, largest change first', async () => {
+    const f = await comparing();
+    expect(waterfall(f.appHost)).toBeNull();
+    expect(table(f.appHost)!.querySelector('caption')!.textContent!.trim()).toBe('Differences');
+    expect([...table(f.appHost)!.querySelectorAll('thead th')].map((th) => [th.textContent!.trim(), th.getAttribute('scope')])).toEqual([
+      ['Component', 'col'],
+      ['Step', 'col'],
+      ['Before', 'col'],
+      ['After', 'col'],
+      ['Change', 'col'],
+    ]);
+    expect(cells(f.appHost)).toEqual([
+      ['user-detail', 'loading', '10.0 ms', '22.3 ms', '+12.3 ms'],
+      ['user-card', 'activate', '4.0 ms', '–', '−4.0 ms'],
+      ['–', 'Slow interactions', '–', '–', '0 ms'],
+    ]);
+    expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change diff-up', 'profiler-change diff-down', 'profiler-change']);
+    await f.tearDown();
+  });
+
+  it('says how many rows are not shown after 200', async () => {
+    const many = snapshot([activity(0, 0, 500, 'click', Array.from({ length: 212 }, (_, i) => span(i, 'hook', 0, i + 1, null, { label: `h${i}`, name: 'c' })))]);
+    const f = await shown(many);
+    await f.tab.compareFile(file(snapshot([])));
+    await settle();
+    expect(cells(f.appHost)).toHaveLength(201);
+    expect(f.appHost.querySelector('.profiler-compare-more')!.textContent!.trim()).toBe('and 12 more');
+    await f.tearDown();
+  });
+
+  it('compares with the file activity of the same trigger and follows the select', async () => {
+    const f = await comparing();
+    expect(f.appHost.querySelector('label.profiler-compared')!.textContent!.replace(/\s+/g, ' ').trim()).toStartWith('Compared with');
+    expect(selectedText(f.appHost)).toBe('click → open(1)');
+    expect([...select(f.appHost).options].map((o) => o.textContent!.trim())).toEqual(['No matching activity', 'click → other()', 'Page load', 'click → open(1)']);
+    select(f.appHost).selectedIndex = 2;
+    select(f.appHost).dispatchEvent(new Event('change'));
+    await settle();
+    expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22.3 ms', '+22.3 ms']);
+    await click(activities(f.appHost)[0]);
+    expect(selectedText(f.appHost)).toBe('Page load');
+    await f.tearDown();
+  });
+
+  it('offers No matching activity when nothing matches', async () => {
+    const f = await shown(AFTER);
+    await f.tab.compareFile(file(snapshot([activity(0, 0, 5, 'click → other()', [])])));
+    await settle();
+    expect(selectedText(f.appHost)).toBe('No matching activity');
+    expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22.3 ms', '+22.3 ms']);
+    await f.tearDown();
+  });
+
+  it('closes the comparison with Close comparison, Load and Record', async () => {
+    const f = await comparing();
+    await click(button(f.appHost, 'Close comparison'));
+    expect(f.appHost.querySelector('.profiler-comparing')).toBeNull();
+    expect(table(f.appHost)).toBeNull();
+    expect(waterfall(f.appHost)).not.toBeNull();
+    await f.tab.compareFile(file());
+    await f.tab.loadFile(file());
+    await settle();
+    expect(f.appHost.querySelector('.profiler-comparing')).toBeNull();
+    await f.tab.compareFile(file());
+    await settle();
+    recordBtn(f.appHost).click();
+    await settle();
+    recordBtn(f.appHost).click();
+    await settle();
+    expect(f.appHost.querySelector('.profiler-comparing')).toBeNull();
+    expect(waterfall(f.appHost)).not.toBeNull();
     await f.tearDown();
   });
 });

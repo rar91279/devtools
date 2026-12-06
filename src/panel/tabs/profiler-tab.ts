@@ -5,6 +5,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { MAX_PROFILE_BYTES, parseProfileFile, profileFileName, saveProfileFile, savedAtText } from '../profile-file';
+import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
@@ -62,6 +63,21 @@ export interface InteractionItem {
   presentation: string;
 }
 
+export interface ComparisonItem {
+  key: string;
+  component: string;
+  step: string;
+  before: string;
+  after: string;
+  change: string;
+  changeClass: string;
+}
+
+interface Comparison {
+  line: string;
+  profile: ProfileSnapshotV3;
+}
+
 type View = 'waterfall' | 'ranked';
 
 const plural = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
@@ -69,6 +85,9 @@ const ms = (n: number): string => `${formatMs(n)} ms`;
 const wholeMs = (n: number): string => `${Math.round(n)} ms`;
 const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
+const oneDecimal = (n: number): string => `${n.toFixed(1)} ms`;
+const changeText = (n: number): string => (n === 0 ? '0 ms' : `${n > 0 ? '+' : '−'}${oneDecimal(Math.abs(n))}`);
+const side = (n: number | null, count: number | undefined): string => (n === null ? '–' : count === undefined ? oneDecimal(n) : `${count}, longest ${oneDecimal(n)}`);
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
@@ -95,6 +114,8 @@ export class ProfilerTab {
   loaded: { name: string; line: string } | null = null;
   fileError: string | null = null;
   fileInput: HTMLInputElement | null = null;
+  comparison: Comparison | null = null;
+  comparedIndex = -1;
 
   root: HTMLElement | null = null;
 
@@ -104,6 +125,7 @@ export class ProfilerTab {
   private retryAction: (() => Promise<void>) | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private startedAt = 0;
+  private fileChosenFor: 'load' | 'compare' = 'load';
   private recorded: { profile: ProfileSnapshotV3 | null; page: SavedProfile['page'] } | null = null;
 
   activate(shell: ProfilerShell): void {
@@ -174,12 +196,28 @@ export class ProfilerTab {
     return !!this.profile && this.interactions.length > 0 && this.selectedActivity === this.profile.activities.length + 1;
   }
 
+  get showComparison(): boolean {
+    return !!this.comparison && !!this.currentActivity;
+  }
+
   get showWaterfall(): boolean {
-    return !this.showingInteractions && this.view === 'waterfall';
+    return !this.showingInteractions && !this.showComparison && this.view === 'waterfall';
   }
 
   get showRanked(): boolean {
-    return !this.showingInteractions && this.view === 'ranked';
+    return !this.showingInteractions && !this.showComparison && this.view === 'ranked';
+  }
+
+  get comparedOptions(): { index: number; text: string }[] {
+    return (this.comparison?.profile.activities ?? []).map((a, index) => ({ index, text: a.trigger.text }));
+  }
+
+  get comparisonResult(): { items: ComparisonItem[]; moreText: string | null } {
+    const after = this.currentActivity;
+    const before = this.comparison?.profile;
+    if (!after || !before) return { items: [], moreText: null };
+    const { rows, more } = compareActivities(before.activities[this.comparedIndex] ?? null, after, before.interactions ?? [], this.interactions);
+    return { items: rows.map((row) => this.comparisonItem(row)), moreText: more ? `and ${more} more` : null };
   }
 
   get canShowActivity(): boolean {
@@ -303,6 +341,7 @@ export class ProfilerTab {
   async start(): Promise<void> {
     this.error = null;
     this.closeLoaded();
+    this.closeComparison();
     const result = await this.debugHost.startProfiling();
     if (isHookCallError(result)) {
       this.fail(result.error, () => this.start());
@@ -337,6 +376,7 @@ export class ProfilerTab {
     if (!(await this.debugHost.reloadAndRecord({ profile: true }))) return this.fail('Could not reload the page', () => this.reloadAndProfile());
     this.error = null;
     this.closeLoaded();
+    this.closeComparison();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
     this.recording = true;
@@ -364,6 +404,7 @@ export class ProfilerTab {
   clear(): void {
     if (this.recording) return;
     this.closeLoaded();
+    this.closeComparison();
     this.profile = null;
     this.error = null;
     this.selectedSpanId = this.selectedRankedKey = null;
@@ -388,23 +429,38 @@ export class ProfilerTab {
   }
 
   openLoad(): void {
-    if (!this.recording) this.fileInput?.click();
+    this.chooseFile('load');
+  }
+
+  openCompare(): void {
+    this.chooseFile('compare');
   }
 
   async onFileChosen(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (file) await this.loadFile(file);
+    if (file) await (this.fileChosenFor === 'compare' ? this.compareFile(file) : this.loadFile(file));
+  }
+
+  async compareFile(file: File): Promise<void> {
+    const after = this.currentActivity;
+    if (this.recording || !this.profile) return;
+    const parsed = await this.readFile(file);
+    if (!parsed) return;
+    this.comparison = { line: `Comparing with ${file.name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).`, profile: parsed.profile };
+    this.comparedIndex = after ? (matchActivity(after, parsed.profile.activities) ?? -1) : -1;
+    this.announcer.announce(`Comparing with ${file.name}`);
+  }
+
+  closeComparison(): void {
+    this.comparison = null;
   }
 
   async loadFile(file: File): Promise<void> {
     if (this.recording) return;
-    const parsed = parseProfileFile(file.size > MAX_PROFILE_BYTES ? '' : await file.text(), file.size);
-    if ('error' in parsed) {
-      this.fileError = parsed.error;
-      return;
-    }
+    const parsed = await this.readFile(file);
+    if (!parsed) return;
     if (!this.loaded) this.recorded = { profile: this.profile, page: this.page };
     this.fileError = this.error = null;
     this.loaded = { name: file.name, line: `Loaded from ${file.name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).` };
@@ -438,6 +494,8 @@ export class ProfilerTab {
     this.selectedSpanId = waterfallRows(this.currentSpans, {})[0]?.span.id ?? null;
     this.selectedRankedKey = null;
     this.selectedInteraction = 0;
+    const activity = this.currentActivity;
+    if (this.comparison && activity) this.comparedIndex = matchActivity(activity, this.comparison.profile.activities) ?? -1;
   }
 
   selectInteraction(index: number): void {
@@ -525,6 +583,35 @@ export class ProfilerTab {
 
   // Internals
 
+  private chooseFile(purpose: 'load' | 'compare'): void {
+    if (this.recording) return;
+    this.fileChosenFor = purpose;
+    this.fileInput?.click();
+  }
+
+  private async readFile(file: File): Promise<SavedProfile | null> {
+    const parsed = parseProfileFile(file.size > MAX_PROFILE_BYTES ? '' : await file.text(), file.size);
+    if ('error' in parsed) {
+      this.fileError = parsed.error;
+      return null;
+    }
+    this.fileError = null;
+    return parsed;
+  }
+
+  private comparisonItem(row: ProfileComparisonRow): ComparisonItem {
+    const change = Math.round(row.change * 10) / 10;
+    return {
+      key: row.key,
+      component: row.component,
+      step: row.step,
+      before: side(row.before, row.beforeCount),
+      after: side(row.after, row.afterCount),
+      change: changeText(change),
+      changeClass: change > 0 ? 'diff-up' : change < 0 ? 'diff-down' : '',
+    };
+  }
+
   private step(key: string, current: number, count: number): number | null {
     if (!count) return null;
     if (key === 'ArrowUp') return Math.max(0, current - 1);
@@ -605,6 +692,7 @@ export class ProfilerTab {
   }
 
   private show(profile: ProfileSnapshotV3, message?: string): void {
+    this.comparison = null;
     this.profile = profile;
     this.selectActivity(Math.max(0, longestActivity(profile.activities)));
     const count = profile.activities.length;

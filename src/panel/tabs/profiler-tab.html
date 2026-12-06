@@ -28,6 +28,14 @@
       <button if.bind="hasResults"
               type="button"
               class="text-btn"
+              title="Compare this profile with a saved one"
+              disabled.bind="recording"
+              click.trigger="openCompare()">
+        <span class="btn-text">Compare…</span>
+      </button>
+      <button if.bind="hasResults"
+              type="button"
+              class="text-btn"
               title="Save this profile as a JSON file. It contains this page's component names and request URLs."
               click.trigger="save()">
         <span class="btn-text">Save</span>
@@ -40,7 +48,7 @@
         <span class="clear-icon" aria-hidden="true">⊘</span>
         <span class="btn-text">Clear</span>
       </button>
-      <span if.bind="hasResults" class="profiler-views" role="group" aria-label="View">
+      <span if.bind="hasResults && !comparison" class="profiler-views" role="group" aria-label="View">
         <button type="button" class="text-btn" aria-pressed="${view === 'waterfall'}" click.trigger="setView('waterfall')">Waterfall</button>
         <button type="button" class="text-btn" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
       </span>
@@ -59,6 +67,10 @@
     <div if.bind="loaded" class="profiler-loaded">
       <span role="status">${loaded.line}</span>
       <button type="button" class="text-btn" click.trigger="closeLoaded()">Close</button>
+    </div>
+    <div if.bind="comparison && hasResults" class="profiler-loaded profiler-comparing">
+      <span role="status">${comparison.line}</span>
+      <button type="button" class="text-btn" click.trigger="closeComparison()">Close comparison</button>
     </div>
     <p if.bind="emptyText" class="empty profiler-empty">${emptyText}</p>
     <p if.bind="truncatedText" class="empty small profiler-truncated">${truncatedText}</p>
@@ -105,6 +117,40 @@
             </div>
           </div>
 
+          <div if.bind="showComparison" class="profiler-compare">
+            <label class="profiler-compared">
+              <span>Compared with</span>
+              <select class="profiler-compared-with" value.bind="comparedIndex">
+                <option model.bind="-1">No matching activity</option>
+                <option repeat.for="option of comparedOptions" model.bind="option.index">${option.text}</option>
+              </select>
+            </label>
+            <div class="profiler-compare-scroll">
+              <table class="profiler-compare-table">
+                <caption>Differences</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Component</th>
+                    <th scope="col">Step</th>
+                    <th scope="col" class="profiler-num">Before</th>
+                    <th scope="col" class="profiler-num">After</th>
+                    <th scope="col" class="profiler-num">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr repeat.for="item of comparisonResult.items">
+                    <th scope="row" class="profiler-compare-name">${item.component}</th>
+                    <td class="profiler-compare-name">${item.step}</td>
+                    <td class="profiler-num">${item.before}</td>
+                    <td class="profiler-num">${item.after}</td>
+                    <td class="profiler-change ${item.changeClass}">${item.change}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p if.bind="comparisonResult.moreText" class="empty small profiler-compare-more">${comparisonResult.moreText}</p>
+            </div>
+          </div>
+
           <profiler-waterfall if.bind="showWaterfall"
                               spans.bind="currentSpans"
                               start.bind="axisStart"
@@ -135,7 +181,7 @@
             </div>
           </div>
 
-          <section class="profiler-detail" role="region" aria-label="Selected row">
+          <section if.bind="!showComparison" class="profiler-detail" role="region" aria-label="Selected row">
             <h3 class="profiler-detail-title">Selected row</h3>
             <p if.bind="!detail" class="profiler-detail-empty">Select a row to see its details.</p>
             <template else>

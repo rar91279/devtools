@@ -255,3 +255,84 @@ profiler-tab {
   .si .si-processing, .si .si-presentation { background: CanvasText; }
   .si .si-delay { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
 }
+
+.profiler-compare {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.profiler-compared {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--divider);
+}
+
+.profiler-compared select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.profiler-compare-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.profiler-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.profiler-compare-table caption {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.profiler-compare-table th,
+.profiler-compare-table td {
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+  font-weight: normal;
+}
+
+.profiler-compare-table thead th {
+  color: var(--text-muted);
+  background: var(--bg-toolbar);
+}
+
+.profiler-compare-name {
+  overflow-wrap: anywhere;
+}
+
+.profiler-compare-table .profiler-num,
+.profiler-compare-table .profiler-change {
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.profiler-compare-table thead .profiler-num {
+  font-family: var(--font-ui);
+  font-size: inherit;
+}
+
+.profiler-change.diff-up {
+  color: var(--danger);
+}
+
+.profiler-change.diff-down {
+  color: var(--text-muted);
+}
+
+.profiler-compare-more {
+  padding: var(--space-2) var(--space-3);
+}
