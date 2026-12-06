@@ -102,6 +102,16 @@
             <option repeat.for="preset of presets" value.bind="preset.value">${preset.label}</option>
           </select>
         </label>
+        <div if.bind="isJetBrainsEditor" class="setting-ide">
+          <label class="setting setting-field">
+            IDE
+            <select if.bind="scanningIdes" disabled><option>${scanningLabel}</option></select>
+            <select else change.trigger="emitIdePort($event)">
+              <option repeat.for="option of ideOptions" value.bind="option.value" selected.attr="option.selected">${option.label}</option>
+            </select>
+          </label>
+          <button type="button" class="text-btn" title.bind="searchAgainTitle" click.trigger="searchIdes()">Search again</button>
+        </div>
         <label if.bind="isCustomEditor" class="setting setting-field">
           URL template
           <input type="text" id.bind="templateFieldId" spellcheck="false" autocomplete="off" value.to-view="editor.template" aria-invalid.bind="templateInvalid || null" title.bind="templateTitle" aria-describedby="editor-hint" change.trigger="emitEditorTemplate($event)">

@@ -15,6 +15,11 @@ afterEach(() => {
   ChromeTest.restoreChrome();
 });
 
+// Settings scans the JetBrains ports; a unit test must never reach a real IDE on this machine
+const unguardedFetch = globalThis.fetch;
+globalThis.fetch = Object.assign((input: RequestInfo | URL, init?: RequestInit) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1):633(4[2-9]|5[0-2])\//.test(String(input)) ? Promise.reject(new TypeError('Failed to fetch')) : unguardedFetch(input, init), unguardedFetch);
+
 /** Simple event hub for chrome.* style addListener APIs */
 type Listener = (...args: any[]) => void;
 const mkEvent = () => {

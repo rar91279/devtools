@@ -1667,6 +1667,13 @@ settings-page {
   font: inherit;
 }
 
+.setting-ide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
 .setting-field ~ .setting-hint {
   padding-left: 0;
 }

@@ -697,6 +697,90 @@ describe('settings-page editor group', () => {
     });
   });
 
+  describe('JetBrains IDE choice', () => {
+    const realFetch = globalThis.fetch;
+    let answering: Record<number, string>;
+    let fetchMock: ReturnType<typeof mock>;
+
+    beforeEach(() => {
+      answering = {};
+      fetchMock = mock(async (url: string) => {
+        const product = answering[Number(new URL(url).port)];
+        if (!product) throw new TypeError('Failed to fetch');
+        return new Response(JSON.stringify({ productName: product }));
+      });
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+    });
+
+    afterEach(() => {
+      globalThis.fetch = realFetch;
+    });
+
+    const ideSelect = (root: Element) => field(root, 'IDE') as unknown as HTMLSelectElement | undefined;
+    const options = (root: Element) => [...ideSelect(root)!.options].map((o) => o.textContent!.trim());
+    const selected = (root: Element) => ideSelect(root)!.selectedOptions[0]?.textContent!.trim();
+    const searchAgain = (root: Element) => [...group(root).querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Search again') as HTMLButtonElement | undefined;
+    const settle = async () => {
+      for (let i = 0; i < 5; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await tasksSettled();
+      }
+    };
+    const scannedPorts = () => fetchMock.mock.calls.map(([url]) => Number(new URL(String(url)).port));
+
+    it('lists the IDEs found on 63342 to 63352 in port order and stores the chosen port', async () => {
+      answering = { 63343: 'RustRover', 63342: 'WebStorm' };
+      const { appHost, onChange, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '' });
+      expect(options(appHost)).toEqual(['Searching for JetBrains IDEs…']);
+      expect(ideSelect(appHost)!.disabled).toBe(true);
+      await settle();
+      expect(options(appHost)).toEqual(['WebStorm (port 63342)', 'RustRover (port 63343)']);
+      expect(selected(appHost)).toBe('WebStorm (port 63342)');
+      expect(ideSelect(appHost)!.disabled).toBe(false);
+      expect([...new Set(scannedPorts())].sort()).toEqual(Array.from({ length: 11 }, (_, i) => 63342 + i));
+      change(ideSelect(appHost) as unknown as HTMLInputElement, '63343');
+      expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:/a', preset: 'jetbrains', template: '', port: 63343 });
+      expect(searchAgain(appHost)!.getAttribute('title')).toBe('Look for running JetBrains IDEs on ports 63342 to 63352');
+      await tearDown();
+    });
+
+    it('scans once more on Search again', async () => {
+      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '' });
+      await settle();
+      expect(options(appHost)).toEqual(['Port 63342 (no IDE found)']);
+      answering = { 63345: 'PyCharm' };
+      const calls = fetchMock.mock.calls.length;
+      searchAgain(appHost)!.click();
+      await settle();
+      expect(fetchMock.mock.calls.length - calls).toBe(11);
+      expect(options(appHost)).toEqual(['Port 63342 (not answering)', 'PyCharm (port 63345)']);
+      await tearDown();
+    });
+
+    it('keeps a stored port that does not answer selected', async () => {
+      answering = { 63342: 'WebStorm' };
+      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343 } as any);
+      await settle();
+      expect(options(appHost)).toEqual(['WebStorm (port 63342)', 'Port 63343 (not answering)']);
+      expect(selected(appHost)).toBe('Port 63343 (not answering)');
+      await tearDown();
+    });
+
+    it('shows no IDE select and scans nothing for other presets, and scans when JetBrains is chosen', async () => {
+      const { appHost, component, onChange, tearDown } = await renderEditor({ root: 'C:/a', preset: 'vscode', template: '' });
+      onChange.mockImplementation((_key: string, value: any) => (component.editor = value));
+      await settle();
+      expect(ideSelect(appHost)).toBeUndefined();
+      expect(searchAgain(appHost)).toBeUndefined();
+      expect(fetchMock).not.toHaveBeenCalled();
+      change(field(appHost, 'Open with')!, 'jetbrains');
+      await settle();
+      expect(options(appHost)).toEqual(['Port 63342 (no IDE found)']);
+      expect(fetchMock).toHaveBeenCalledTimes(11);
+      await tearDown();
+    });
+  });
+
   it('emits the root and the preset with the other values kept', async () => {
     const { appHost, onChange, tearDown } = await renderEditor({ root: '', preset: 'jetbrains', template: 'x://{path}' });
     change(field(appHost, 'Project root')!, 'C:\\dev\\app');
