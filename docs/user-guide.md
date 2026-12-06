@@ -624,7 +624,8 @@ Each row's **Type** column uses the chip's name in the singular:
   older rows were dropped, the end of the list says "Showing the last 500
   events. Older ones were dropped." with a **Change limit** button that opens
   that setting.
-- When you scroll down, the list stays put and a "Show 3 new" button jumps
+- When you scroll down, the rows you see stay put and a "Show 3 new" button at
+  the top of the list jumps
   back to the newest row on top (Home does the same).
 - **Record**/**Stop** and **Clear** keep their words at every width; a narrow
   toolbar wraps onto a second line. The same holds in the Profiler.

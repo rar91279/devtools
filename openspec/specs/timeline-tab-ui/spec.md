@@ -164,12 +164,17 @@ Ctrl/Cmd+C on a focused row SHALL copy its time, layer, title and component as o
 - **THEN** the clipboard receives `12:01:03.120<TAB>Events<TAB>click<TAB>counter`
 
 ### Requirement: Stick to newest row
-The newest row SHALL be on top. When the list is scrolled to the top, new rows SHALL keep it scrolled to the top. When the user has scrolled down, the list SHALL stay where it is and show a "Show N new" button that jumps to the top; Home also goes back to the top and keeps it there. Scrolling SHALL be instant when reduced motion is requested.
+The newest row SHALL be on top. At the top, new rows SHALL keep the list there. Scrolled down, the rows in view SHALL stay put and a "Show N new" button at the top of the list SHALL jump back to the top, as Home does. Up/Down/Home/End SHALL follow the order on screen, and selection and focus SHALL stay on their row when newer rows arrive. Scrolling SHALL be instant when reduced motion is requested.
 
 #### Scenario: Scrolled down
 - **GIVEN** the user scrolled the list down
 - **WHEN** 3 rows arrive
-- **THEN** `scrollTop` is unchanged and a "3 new" button is shown
+- **THEN** the rows in view stay in place and a "Show 3 new" button is shown at the top of the list
+
+#### Scenario: Selection stays on its row [unit]
+- **GIVEN** the second row is selected and focused
+- **WHEN** 2 newer rows arrive
+- **THEN** the same row is selected and focused, now fourth, and Up selects the row above it
 
 ### Requirement: Narrow layout
 At a tab width below 720px, the list and detail SHALL stack vertically. At every width the Record toggle SHALL show "Record" or "Stop" and Clear SHALL show "Clear"; below 480px the toolbar SHALL wrap onto more lines instead of hiding words. Below 400px, the component column SHALL be hidden (it stays in the detail and the option name), and the time column SHALL show `ss.mmm` with the full time in `title`. There SHALL be no horizontal scroll.
@@ -295,7 +300,7 @@ The list SHALL be a `listbox` named "Timeline events" with one `option` per visi
 
 #### Scenario: Pushed row appears
 - **WHEN** the host delivers a `timeline` HookEvent with `{ layer: 'events', title: 'click', componentName: 'counter' }`
-- **THEN** an option named like `"12:01:03.120, Events, click, counter"` with the type text `Event` is appended
+- **THEN** an option named like `"12:01:03.120, Events, click, counter"` with the type text `Event` is added at the top
 
 ### Requirement: Show in Profiler
 A selected Timeline row whose time lies inside an activity of the profile shown in the Profiler SHALL offer a text button "Show in Profiler" (`aria-label` "Show <title> in Profiler") that switches to the Profiler, selects that activity and the deepest row whose span contains the time (the navigation row for a navigation row). Other rows SHALL not render the button.
