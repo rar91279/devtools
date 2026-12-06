@@ -90,6 +90,29 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
+  test('editing count on the current row sets the page state, and Jump to the previous row undoes it', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    const panel = await showAureliaPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel)).toEqual(['@init']);
+    await app.locator('.store-increment-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
+
+    await panel.eval(`(() => { const row = [...document.querySelectorAll('#panel-store .property-row')].find((r) => r.querySelector('.property-name').textContent === 'count'); row.querySelector('.property-value.editable').click(); return true; })()`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-store .property-editor')`)).toBe(true);
+    await panel.eval(`(() => { const input = document.querySelector('#panel-store .property-editor'); input.value = '5'; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+    await expect(app.locator('.store-count')).toHaveText('5');
+    await expect.poll(() => labels(panel)).toEqual(['@edit count', 'increment', '@init']);
+    expect(await panel.eval<string | null>(`document.querySelector('#panel-store [role="option"][aria-selected="true"]').getAttribute('aria-current')`)).toBe('true');
+
+    await panel.eval(`(document.querySelectorAll('#panel-store [role="option"]')[1].click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-store .store-jump').click(), true)`);
+    await expect(app.locator('.store-count')).toHaveText('1');
+    panel.close();
+  });
+
   test('Export downloads the state from the DevTools panel', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);

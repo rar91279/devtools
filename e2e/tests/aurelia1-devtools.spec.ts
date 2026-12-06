@@ -354,6 +354,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent`)).toContain('2 actions');
     expect(await storeLabels()).toEqual(['addTodo', 'addTodo', '@init']);
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-store .notice-error')`)).toBe(false);
+    await panel.eval(`(() => { const row = [...document.querySelectorAll('#panel-store .property-row')].find((r) => r.querySelector('.property-name').textContent === 'filter'); row.querySelector('.property-value.editable').click(); return true; })()`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-store .property-editor')`)).toBe(true);
+    await panel.eval(`(() => { const input = document.querySelector('#panel-store .property-editor'); input.value = 'open'; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+    await expect(app.locator('.store-state')).toHaveText('0 todos, filter open');
+    await expect.poll(() => storeLabels()).toEqual(['@edit filter', 'addTodo', 'addTodo', '@init']);
 
     expect(await panel.eval<boolean>(`!!document.querySelector('components-tab .clear-counts')`)).toBe(false);
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
