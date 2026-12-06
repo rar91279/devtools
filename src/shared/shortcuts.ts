@@ -31,7 +31,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+E / Cmd+E', where: 'Profiler', action: 'Start or stop recording' },
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Timeline', action: 'Reload the page and record from the start' },
   { keys: 'Ctrl+L / Cmd+L', where: 'Timeline, Store, Messaging (Messages), Profiler', action: 'Clear the recording (not while typing in a text field)' },
-  { keys: '1 to 4', where: 'Timeline list', action: 'Toggle a layer' },
+  { keys: '1 to 5', where: 'Timeline list', action: 'Toggle a layer' },
   { keys: 'Alt+Enter', where: 'Timeline list', action: "Select the row's component" },
   { keys: 'Ctrl+C / Cmd+C', where: 'Timeline list', action: 'Copy the row' },
   { keys: 'Alt+C', where: 'Router', action: 'Select in Components' },
