@@ -15,7 +15,7 @@ The Components tab SHALL render the snapshot in an element with `role=tree` and 
 
 #### Scenario: Badge words in accessible name
 - **WHEN** the tree shows the shadow-DOM child and the containerless CE
-- **THEN** their `aria-label`s include "shadow" and "containerless" respectively, and template controller rows include "template controller"
+- **THEN** their `aria-label`s include "shadow DOM" and "no host element" respectively, and template controller rows carry no kind word
 
 ### Requirement: Exactly one row is tabbable
 The tree SHALL keep exactly one `treeitem` with `tabindex="0"` (all others `-1`) after first load, refresh, sibling insertion, node removal, search and clearing search. On first entry the tabbable row SHALL be the selected row, else the first row.
@@ -261,13 +261,6 @@ The tree's update count badge title SHALL read "Updated <n> times. Last: <target
 - **WHEN** the user clicks + on Main Counter with the setting on
 - **THEN** the counter row's `×N` badge title ends with "Last: text ← value"
 
-### Requirement: Pending badges
-A pending row SHALL show the badge "pending <s> s" (one decimal, updated every second while any row is pending) with the title "Activation has not finished for <s> s. A lifecycle hook (binding, attaching, loading …) is still waiting.", or "pending" with the title "Activation has not finished." when the start is unknown. Badges SHALL change on the pending events without a tree reload.
-
-#### Scenario: Pending then settled [e2e]
-- **WHEN** the user clicks the fixture's "Show slow panel", `slow-panel` waits in `binding()`, and the user then clicks "Finish loading"
-- **THEN** its row shows a "pending" badge, which is gone after the click
-
 ### Requirement: Promise branch badge
 A `promise` template controller row SHALL show its branch ("pending", "resolved", "rejected") with the title "Promise state as shown by promise.bind".
 
@@ -275,24 +268,34 @@ A `promise` template controller row SHALL show its branch ("pending", "resolved"
 - **WHEN** the fixture's `promise.bind` block is waiting and then resolves
 - **THEN** its row shows "pending", then "resolved"
 
-### Requirement: Pending only toggle
-The Components toolbar SHALL have a toggle "Pending only" (`aria-label` "Show only components with pending activations", `aria-pressed`). On, the tree SHALL show only pending rows and their ancestors; with none it SHALL say "No pending activations. Every component has finished activating.". On Aurelia 1 the toggle SHALL be disabled with the title "Pending activations need Aurelia 2.".
+### Requirement: Badges in plain words
+Template controller rows SHALL show no kind badge; a repeat SHALL show "<n> items"; custom attributes "attribute" (title "Custom attribute"); containerless components "no host element" (title "Renders without a host element"); components in a shadow root "shadow DOM" (title "Rendered inside a shadow root"). Tree search SHALL match the new and the old words.
+
+#### Scenario: Badges [unit]
+- **WHEN** `badgesOf` runs for a containerless component in a shadow root and for a repeat with 2 views
+- **THEN** the badges read "no host element" and "shadow DOM", and "2 items"
+
+### Requirement: Activating badges
+A row whose activation is still running SHALL show "activating <s> s" (one decimal, updated every second) with the title "Still activating after <s> s. A lifecycle hook (binding, attaching, loading …) is waiting.", or "activating" with the title "Still activating." when the start is unknown. Promise branch badges keep "pending", "resolved" and "rejected".
+
+#### Scenario: Activating then settled [e2e]
+- **WHEN** the user clicks the fixture's "Show slow panel" and then "Finish loading"
+- **THEN** `slow-panel` shows an "activating" badge, which is gone after the click
+
+### Requirement: Still activating toggle
+The Components toolbar SHALL show a toggle "Still activating (<n>)" (`aria-label` "Show only components that are still activating", `aria-pressed`) only while at least one row is activating; on, the tree SHALL show those rows and their ancestors. When the last one settles the toggle SHALL turn off and go. On Aurelia 1 it SHALL never render.
+
+#### Scenario: Nothing activating [unit]
+- **WHEN** no row is activating
+- **THEN** there is no "Still activating" toggle
 
 #### Scenario: Filter keeps ancestors [unit]
-- **WHEN** "Pending only" is on and only `slow-panel` is pending
-- **THEN** the tree shows `slow-panel` and its ancestors and no other rows
+- **WHEN** the toggle is on and only `slow-panel` is activating
+- **THEN** the tree shows `slow-panel` and its ancestors only
 
-#### Scenario: Aurelia 1 [unit]
-- **WHEN** the Components tab shows an Aurelia 1 app
-- **THEN** "Pending only" is disabled with the title "Pending activations need Aurelia 2."
+### Requirement: Component count in words
+The Components toolbar SHALL show the count as "<n> components" ("1 component"), and the tree search field SHALL have the `aria-label` "Find component".
 
-### Requirement: Badges in words
-Tree badges SHALL read "template" for template controllers (title "Template controller: adds, removes or repeats views (if, repeat.for, with, promise …)"), "attribute" for custom attributes (title "Custom attribute") and "shadow" for components in a shadow root (title "Rendered inside a shadow root"); `containerless` SHALL have the title "Renders without a host element". Tree search SHALL match the badge text and its word.
-
-#### Scenario: Template badge [e2e]
-- **WHEN** the panel shows the v2 fixture tree with template controllers shown
-- **THEN** the `if` row's badge reads "template"
-
-#### Scenario: Badge titles [unit]
-- **WHEN** `badgesOf` runs for a custom attribute in a shadow root
-- **THEN** the badges read "attribute" and "shadow" with their titles
+#### Scenario: Count [unit]
+- **WHEN** the tree has 32 components
+- **THEN** the toolbar reads "32 components"

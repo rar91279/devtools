@@ -204,6 +204,8 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Messaging (tab), Messages / `MSG` (Timeline layer) | Event bus, `BUS`, event aggregator (except once in the tab title) |
 | Pause when it changes, Log changes to console | Break on change, Watch |
 | Still activating, activating 2.3 s | Activation pending, pending (except promise branches) |
+| no host element, shadow DOM, 2 items (tree badges); 32 components | containerless, shadow, `template`, `×2` (outside Internals); a bare count |
+| Check match (Router); Waiting (Profiler) | Test; Awaited |
 | Clear, Pause / Resume, Record / Stop as visible words | icon-only `⊘`, `⏸`, `▶`; a Record button that keeps its label while recording |
 | Elements, Sources, Editor (header and frame buttons) | icon-only `< >`, `{ }`, pencil |
 | More actions (`⋯` menu) | a menu that repeats visible buttons |

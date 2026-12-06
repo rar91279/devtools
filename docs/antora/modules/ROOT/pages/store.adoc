@@ -47,7 +47,7 @@ Import needs time travel, so it is off when time travel is.
 The log then starts with an `@attached` row holding the state at that moment.
 To record them, reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Time travel needs the extension's early page hook.
-On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump to state is disabled and the tab says "Time travel unavailable on this page".
+On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump to state is disabled and the tab says "Time travel is off: this store does not keep past states."
 Reload the page to enable it.
 * The log keeps as many actions as the Timeline buffer size.
 * A Redux DevTools extension on the same page keeps working.

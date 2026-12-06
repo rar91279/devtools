@@ -101,17 +101,6 @@ A settings change in one surface SHALL be applied live in the other surface of t
 - **WHEN** `au-devtools.followChromeSelection` is set to "false" in localStorage and a `storage` event for that key is dispatched in `panel.html`
 - **THEN** the panel's follow selection is off without reload
 
-### Requirement: Update highlight setting in the dialog
-The Settings page SHALL contain a "Flash components on update" checkbox directly below "Highlight on hover", unchecked by default, with `aria-keyshortcuts="Alt+U"` and described (`aria-describedby`) by a `.setting-hint` reading "Outlines a component when a binding in its template updates the DOM. (Alt+U)".
-
-#### Scenario: Update checkbox with hint [e2e]
-- **WHEN** the Settings page is open in `panel.html`
-- **THEN** a checkbox named "Flash components on update" follows "Highlight on hover", is unchecked, has `aria-keyshortcuts="Alt+U"` and its description contains "binding in its template"
-
-#### Scenario: Toggle announced [unit]
-- **WHEN** the user checks "Flash components on update"
-- **THEN** the live region says "Update highlighting on"
-
 ### Requirement: Update highlight preference
 The update highlight setting SHALL be stored in `localStorage` under `au-devtools.updateHighlight`, exported as `PREF_UPDATE_HIGHLIGHT` from `src/sidebar/preferences.ts`, read with `parseBoolean` and defaulting to off, and SHALL be applied live in the other surface through the existing `storage` listener (`syncSetting`).
 
@@ -194,3 +183,10 @@ The Editor group SHALL show the line "Placeholders: {path}, {relativePath}, {lin
 #### Scenario: Preset hints [unit]
 - **WHEN** "Open with" is VS Code, then Custom URL
 - **THEN** no placeholder line is shown for VS Code, and it is shown for Custom URL
+
+### Requirement: Track updates setting
+Settings > General SHALL contain a "Track updates" checkbox directly below "Highlight on hover", unchecked by default, with `aria-keyshortcuts="Alt+U"` and the hint "Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)". Toggling SHALL announce "Track updates on" or "Track updates off".
+
+#### Scenario: Checkbox [unit]
+- **WHEN** the Settings page is open in the panel
+- **THEN** a checkbox named "Track updates" follows "Highlight on hover", unchecked, and checking it announces "Track updates on"

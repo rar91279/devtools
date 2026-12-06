@@ -18,7 +18,7 @@ The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subs
 - **THEN** the names tree has the groups Channels, Message types, Framework channels and Signals, and the detail shows "Select a channel or signal to see who is listening."
 
 #### Scenario: Timeline link (CDP e2e)
-- **WHEN** Show listeners is used on a Timeline Message row
+- **WHEN** Show subscribers is used on a Timeline Message row
 - **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
 
 ### Requirement: Message log
@@ -53,11 +53,11 @@ The tab SHALL turn the hook's message recording on when the panel opens, read on
 - **THEN** recording is off in the page, Pause shows pressed, the live region says "Message recording paused", and no new row appears
 
 ### Requirement: Message detail
-Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Delivered to" with each subscriber's name, its subscribe site (`file:line`) when it differs from the name, and `subscribeOnce` or `bound`. **Log payload** (Alt+L) SHALL log the payload to the console and **Copy JSON** SHALL copy the hook's JSON of the payload.
+Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with each subscriber's name, its subscribe site (`file:line`) when it differs from the name, and `subscribeOnce` or `bound`. **Log payload** (Alt+L) SHALL log the payload to the console and **Copy JSON** SHALL copy the hook's JSON of the payload.
 
 #### Scenario: Detail and actions (unit)
 - **WHEN** a `user:saved` message delivered to `onUserSaved` (site `app.ts:39`) and to a subscribeOnce arrow (site `app.ts:41`) is selected
-- **THEN** "Delivered to" lists "onUserSaved app.ts:39" and "app.ts:41 subscribeOnce"; Log payload logs console target `{ kind: 'message', seq }` and Copy JSON writes the hook's JSON and announces "Copied the user:saved payload as JSON"
+- **THEN** "Received by" lists "onUserSaved app.ts:39" and "app.ts:41 subscribeOnce"; Log payload logs console target `{ kind: 'message', seq }` and Copy JSON writes the hook's JSON and announces "Copied the user:saved payload as JSON"
 
 #### Scenario: Group defaults
 - **WHEN** the tab is first shown
@@ -73,7 +73,7 @@ When the page has more than one Aurelia 2 app, the names tree SHALL show one top
 - **THEN** the tree's top level is "App 1" and "App 2", each with its own groups
 
 ### Requirement: Name rows with counts
-Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers" (channels, types) or "N listeners" (signals). A message type SHALL be labelled `<name> (class)` with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer. A channel or type published since the panel opened SHALL add a badge "N published" (title with the last publish time); one published with 0 subscribers SHALL get a warning badge spoken "published with no subscribers" instead of the muted "disposed" style.
+Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers". A message type SHALL be labelled `<name> (class)` with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer. A channel or type published since the panel opened SHALL add a badge "N published" (title with the last publish time); one published with 0 subscribers SHALL get a warning badge spoken "published with no subscribers" instead of the muted "disposed" style.
 
 #### Scenario: Publish counts (unit)
 - **GIVEN** `user:saved` with 2 subscribers published 14 times and `counter:changed` with 0 subscribers published 9 times
@@ -129,8 +129,8 @@ A filter box SHALL narrow the tree to names containing the text, case-insensitiv
 - **WHEN** the filter is `zzz`
 - **THEN** the text "No channels or signals match "zzz"." is shown
 
-### Requirement: Single click selects, listeners load on demand
-A single click or Enter on a name SHALL select it and load only that name's listeners into the detail; it SHALL NOT dispatch, open or navigate. The detail header SHALL show the name and a summary such as "signal · 3 listeners".
+### Requirement: Single click selects, subscribers load on demand
+A single click or Enter on a name SHALL select it and load only that name's subscribers into the detail; it SHALL NOT dispatch, open or navigate. The detail header SHALL show the name and a summary such as "signal · 3 subscribers".
 
 #### Scenario: Select a channel (unit)
 - **WHEN** the user clicks `user:saved`
@@ -311,3 +311,14 @@ The Messaging message detail SHALL show a section "Published from" after "Payloa
 #### Scenario: Own publish [unit]
 - **WHEN** a message with `origin: 'messaging-tab'` is selected
 - **THEN** the section says "Published from the Messaging tab."
+
+### Requirement: Subscribers in every label
+Messaging SHALL call receivers "subscribers" in every visible label, empty text and accessible name: "No subscribers.", "Received by", "No subscribers received it.", "Loading subscribers…", "<n> subscribers". The words "listener" and "Delivered to" SHALL not appear.
+
+#### Scenario: Message detail [unit]
+- **WHEN** a message delivered to two subscribers is selected
+- **THEN** the detail has a section "Received by" with two rows
+
+#### Scenario: Nobody subscribed [unit]
+- **WHEN** a message with no subscribers is selected
+- **THEN** the detail says "No subscribers received it."

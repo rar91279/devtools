@@ -98,7 +98,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await record.click();
     const bar = tab(panel, 'profiler').getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^toggled-panel activate/ });
     await bar.first().click();
-    await expect(tab(panel, 'profiler').locator('.profiler-detail-text')).toContainText('awaited');
+    await expect(tab(panel, 'profiler').locator('.profiler-detail-text')).toContainText('waiting');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler');
   });

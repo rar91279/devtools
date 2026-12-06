@@ -39,7 +39,7 @@ The sidebar SHALL show a sticky bottom link "Open in Aurelia panel" that sends a
 
 #### Scenario: Fallback without panel.show
 - **WHEN** the open-panel request reports that the panel was not shown (no `panel.show` support)
-- **THEN** after activation the link text changes to "Switch to the Aurelia tab" and the live region announces "Switch to the Aurelia tab to see the component"
+- **THEN** after activation the link text changes to "Switch to the Aurelia tab" and the live region announces "Click the Aurelia tab at the top of DevTools to see the component"
 
 ### Requirement: Fits 200px without horizontal scroll
 At 200px width every sidebar row SHALL fit its container (shrinking inputs, ellipsizing names and values with the full text in `title`) so that no scroller overflows horizontally, without relying on `overflow-x: hidden` on the body.

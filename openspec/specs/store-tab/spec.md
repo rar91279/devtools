@@ -107,7 +107,7 @@ The state pane SHALL show the state after the selected row as a read-only expand
 
 #### Scenario: State no longer kept
 - **WHEN** `getStoreState` returns `{ error: 'not-kept' }`
-- **THEN** the state pane shows "State not kept" and Jump to state is disabled for that row
+- **THEN** the state pane shows "This store does not keep the state of past actions." and Jump to state is disabled for that row
 
 ### Requirement: State changes per action
 Each row whose record has a nonzero `changes` count SHALL show a muted "N changes" after its label (title "N state paths changed"; singular for 1). For a selected row that has `prev`, the state pane SHALL show a "Changes" section above the state, open by default and collapsible, listing the paths that differ between the state of record `prev` and the selected state, one row each: `+` (added), `−` (removed) or `~` (changed) with `aria-label` "added", "removed" or "changed", the path in monospace (`items[2]`, `user.token`) and a short value preview (`old → new` for changes). At most 200 paths SHALL be listed, followed by "and N more". With no difference the section SHALL say "No state change"; when the previous state is no longer kept it SHALL say "Changes unavailable: the previous state was not kept." Row 0 SHALL have no section. An omitted previous state SHALL be fetched with `getStoreState` once.
@@ -162,7 +162,7 @@ A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an
 - **THEN** "Invalid JSON: …" is shown under it and the host is not called
 
 ### Requirement: Export and import state
-The state pane toolbar SHALL offer "Export" (title "Download the shown state as JSON") and "Import…" (title "Replace the store state with JSON"). Export SHALL download the shown state, pretty-printed, as `<store>-state.json` through a Blob link from the panel; it SHALL be disabled while the shown state is not available. Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Import failed: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again. Import SHALL be disabled with the title "Time travel unavailable on this page" when time travel is unavailable.
+The state pane toolbar SHALL offer "Export" (title "Download the shown state as JSON") and "Import…" (title "Replace the store state with JSON"). Export SHALL download the shown state, pretty-printed, as `<store>-state.json` through a Blob link from the panel; it SHALL be disabled while the shown state is not available. Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Import failed: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again. Import SHALL be disabled with the title "Time travel is off: this store does not keep past states." when time travel is unavailable.
 
 #### Scenario: Export on the fixture
 - **WHEN** the user selects the `increment` row and activates Export
@@ -173,18 +173,18 @@ The state pane toolbar SHALL offer "Export" (title "Download the shown state as 
 - **THEN** the page shows 5 and the log's newest row is the current `@import`
 
 ### Requirement: Time travel disabled
-When the snapshot reports `timeTravel: false`, Jump to state SHALL be disabled with a visible note "Time travel unavailable on this page"; the log and state tree SHALL still work.
+When the snapshot reports `timeTravel: false`, Jump to state SHALL be disabled with a visible note "Time travel is off: this store does not keep past states."; the log and state tree SHALL still work.
 
 #### Scenario: No time travel
 - **WHEN** the snapshot has `timeTravel: false`
 - **THEN** no row can be jumped to, and the note is shown
 
 ### Requirement: Loading state
-On first load the tab SHALL show "Loading store..." only if the snapshot takes longer than 300 ms. During refresh, store switch or jump it SHALL keep the old content dimmed with a progress bar, mark the tab panel `aria-busy="true"` and disable Jump to state until the call returns. When a snapshot load completes (first load, refresh or store switch), the shell live region SHALL announce "N actions", where N is the number of log rows after row 0.
+On first load the tab SHALL show "Loading store…" only if the snapshot takes longer than 300 ms. During refresh, store switch or jump it SHALL keep the old content dimmed with a progress bar, mark the tab panel `aria-busy="true"` and disable Jump to state until the call returns. When a snapshot load completes (first load, refresh or store switch), the shell live region SHALL announce "N actions", where N is the number of log rows after row 0.
 
 #### Scenario: Slow first load
 - **WHEN** the snapshot takes 500 ms
-- **THEN** "Loading store..." appears after 300 ms and disappears when the snapshot arrives
+- **THEN** "Loading store…" appears after 300 ms and disappears when the snapshot arrives
 
 #### Scenario: Load announcement
 - **WHEN** a snapshot with `@init` and two actions arrives

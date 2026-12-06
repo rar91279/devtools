@@ -35,18 +35,18 @@ kbd:[↑] and kbd:[↓] move between bars and kbd:[Enter] selects one.
 
 == Ranked
 
-*Ranked* lists the frame's components by self time plus update time, with an *Awaited* column next to it.
-Self time is a bar's time up to where it started waiting, minus its children's; awaited time is not part of it.
+*Ranked* lists the frame's components by self time plus update time, with a *Waiting* column next to it.
+Self time is a bar's time up to where it started waiting, minus its children's; waiting time is not part of it.
 
 == Detail line
 
-Selecting a bar shows a line such as `user-card · activate · wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, *Select in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in Sources* and *Open in editor* for the component's class.
+Selecting a bar shows a line such as `user-card · activate · wall time 5.0 ms · waiting 1.5 ms · self 3.0 ms · parent app`, *Select in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in Sources* and *Open in editor* for the component's class.
 For a component that is no longer on the page the buttons are disabled.
 For a component that is no longer on the page the button is disabled.
 
 == Limits
 
-* Wall time includes the wait when an `activate` awaits data (in `loading` or `binding`); that wait is also shown on its own as awaited time.
-Awaited time runs from the hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
+* Wall time includes the wait when an `activate` awaits data (in `loading` or `binding`); that wait is also shown on its own as waiting time.
+Waiting time runs from the hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
 * Profiles cannot be exported or compared.
 * Recording starts when you press Record, not at page load.

@@ -192,17 +192,6 @@ The hook SHALL list a component's slots from its `au-slot` controllers (public `
 - **WHEN** the router tree has an active node with `componentId` `aui-17` and final path `users/2`
 - **THEN** the inspector's route for `aui-17` is `/users/2` with its params
 
-### Requirement: Activation pending line
-For a selected component with a pending activation the inspector SHALL show "Activation pending for <s> s." and, when a descendant is pending too, "Waiting for <child>." with <child> as a link (`aria-label` "Select <child> in Components") to the deepest pending descendant; it says "Activation pending." when the start is unknown. When the selected component settles it SHALL announce "<name> finished activating after <s> s".
-
-#### Scenario: Waiting for a child [unit]
-- **WHEN** the selected `app` is pending and its descendant `slow-panel` is pending
-- **THEN** the inspector says "Waiting for slow-panel." and the link selects `slow-panel` in Components
-
-#### Scenario: Settled announcement [unit]
-- **WHEN** an `activation-settled` event for the selected `slow-panel` arrives with `after` 2300
-- **THEN** "slow-panel finished activating after 2.3 s" is announced
-
 ### Requirement: File choice buttons
 When an Open in editor result has choices, the inspector's navigation notice SHALL show one button per file for the first 5 (text = path, `aria-label` "Open <path> in editor") and, for more, "and <n> more. Turn on source maps so the exact file can be found.". Activating a button SHALL open that file and show its outcome.
 
@@ -267,3 +256,10 @@ Evaluate SHALL have one "Run" button. After a result it SHALL show a link button
 #### Scenario: Log after a result [unit]
 - **WHEN** the user runs `this.value` and activates "Log to console"
 - **THEN** `logExpression` is called with that expression and "Logged to the Console" is announced
+
+### Requirement: Still activating line
+For a selected component whose activation is still running the inspector SHALL show "Still activating (<s> s)." or "Still activating." when the start is unknown, and, when a descendant is activating too, "Waiting for <child>." with <child> as a link (`aria-label` "Select <child> in Components") to the deepest one. When the selected component settles it SHALL announce "<name> finished activating after <s> s".
+
+#### Scenario: Waiting for a child [unit]
+- **WHEN** the selected `app` and its descendant `slow-panel` are activating
+- **THEN** the inspector says "Still activating" and "Waiting for slow-panel.", and the link selects `slow-panel`

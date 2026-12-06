@@ -69,7 +69,7 @@ The History sub tab SHALL list navigation events in arrival order. Each row SHAL
 - **THEN** the History sub tab shows "No navigations yet. Navigate in the page or use the Navigate field."
 
 ### Requirement: Route detail
-Selecting a route SHALL show its details in read-only sections Route (path, finalPath, component, title), Params, Query params and Data. Empty sections SHALL show "None". With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
+Selecting a route SHALL show its details in read-only sections Route (path, finalPath, component, title), Params, Query params and Data. Empty sections SHALL show "No params", "No query params" or "No data". With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
 
 #### Scenario: Params of the selected route
 - **WHEN** the page is on `/users/2` and the user selects the `users/:id` treeitem
@@ -120,17 +120,6 @@ After a Navigate call, a navigation that is cancelled SHALL show the muted line 
 - **WHEN** a result line is shown and the user types in the input
 - **THEN** the result line is removed
 
-### Requirement: Test a path without navigating
-Next to Go, a "Test" text button (`aria-label` "Test path without navigating", title "Show which route matches this path without navigating (Shift+Enter)", disabled when the input is empty) and Shift+Enter in the input SHALL call the hook's `testRoute` with the trimmed value. The result line SHALL read "Matches <route>" followed by ` · <name> = <value>` per param and ` · query <name> = <value>` per query param, "Redirects to /<target>", or "No route matches <path>" (plus " · Falls back to <fallback>" when the router has one). A hook error SHALL show "Could not test <path>: <message>" with `role=alert`. A matched top-level route SHALL be selected in Routes and scrolled into view. Testing SHALL NOT navigate: the page URL and `history.length` stay the same.
-
-#### Scenario: Test /users/2 (e2e, Aurelia 2 and 1)
-- **WHEN** the user fills `/users/2?tab=info` and activates Test
-- **THEN** the line reads "Matches users/:id · id = 2 · query tab = info", `users/:id` is selected, and the page URL and `history.length` are unchanged
-
-#### Scenario: Redirect and no match (e2e)
-- **WHEN** `/old-users` and then `/foo` are tested with Shift+Enter
-- **THEN** the line reads "Redirects to /users/1", then "No route matches /foo"
-
 ### Requirement: No-router empty state
 When the snapshot status is `no-router`, the tab SHALL show the normal notice "No router registered", not an error. The header, Navigate bar, sub tabs and tree SHALL not be shown.
 
@@ -164,7 +153,7 @@ At a tab width below 720 px, the panes SHALL stack vertically. Below 400 px, the
 - **THEN** `scrollWidth <= clientWidth` holds for the tab root, and the component column of the tree rows is not visible
 
 ### Requirement: Route search
-While the Routes sub tab is shown, a search row SHALL sit under the sub tabs. It SHALL hold a search box (`aria-label` "Find route", placeholder "Find route"), and, only while the box has text, a match count and previous and next buttons. A second row under it SHALL hold the "Show full paths" checkbox. Typing SHALL filter the tree in place, case-insensitively, with a 150 ms debounce. Matching SHALL cover the shown path text, the component name and the badge words. Ancestors of matches SHALL stay visible.
+While the Routes sub tab is shown, a search row SHALL sit under the sub tabs. It SHALL hold a search box (`aria-label` "Find route", placeholder "Find route"), and, only while the box has text, a match count and previous and next buttons. Typing SHALL filter the tree in place, case-insensitively, with a 150 ms debounce. Matching SHALL cover the shown path text, the component name and the badge words. Ancestors of matches SHALL stay visible.
 
 #### Scenario: Filter by text
 - **WHEN** the user types `user` in "Find route" on `/users/1` (bridged panel e2e)
@@ -193,19 +182,8 @@ In the search box, Enter SHALL select the next match and Shift+Enter the previou
 - **WHEN** the search box has text and the user presses Escape twice
 - **THEN** the first Escape clears the text and the second moves focus to the tree
 
-### Requirement: Full path toggle
-The row under the search row SHALL offer a labelled checkbox "Show full paths", unchecked by default. When it is on, each row label SHALL be the joined configured path of its ancestors and itself. The root SHALL stay `(root)` and an empty child path SHALL show the parent path plus `(default)`. The setting SHALL be saved per viewer in `localStorage`, and a storage failure SHALL fall back to off without an error. Toggling SHALL keep the selection.
-
-#### Scenario: Toggle and persist
-- **WHEN** the user checks "Show full paths" and then reloads the panel (bridged panel e2e)
-- **THEN** the checkbox is checked before and after the reload, and a nested route's treeitem text is its joined path
-
-#### Scenario: Storage unavailable
-- **WHEN** `localStorage` throws on read and write (unit test)
-- **THEN** the toggle starts off, still toggles in memory, and no error is shown
-
 ### Requirement: Route row badges
-A tree row SHALL show a `lazy` badge for a lazy route, before the component badge. A lazy route that has not loaded SHALL show the component badge `(not loaded)`. A redirect route SHALL show the badge `→ <redirectTo>` with the accessible word `redirects to <redirectTo>`. The markers SHALL be text and part of the treeitem's accessible name.
+A tree row SHALL show a `lazy` badge for a lazy route, before the component badge. A lazy route that has not loaded SHALL show the component badge `(not loaded)`, except the Aurelia 1 root, whose right column stays empty. A redirect route SHALL show the badge `→ <redirectTo>` with the accessible word `redirects to <redirectTo>`. The markers SHALL be text and part of the treeitem's accessible name.
 
 #### Scenario: Lazy route before and after loading
 - **WHEN** the fixture is on `/users/1`, and then navigates to `/reports` (bridged panel e2e)
@@ -234,7 +212,7 @@ The route detail SHALL show a read-only, copyable Config section after the Route
 - **THEN** the region "Config" contains `redirectTo` with `users/1`, and the region "Route" has no `component` row
 
 ### Requirement: Hooks section
-The route detail SHALL show a Hooks section after Config, with a count in its header. Each implemented hook SHALL be a row with the hook name, its owner (`<ClassName> (lifecycle)` for lifecycle hooks) and an Open in Sources button. With no hooks it SHALL show "None". For a lazy route that has not loaded it SHALL show "Hooks are known after the route loads.", and for a redirect route "Redirect routes have no component".
+The route detail SHALL show a Hooks section after Config, with a count in its header. Each implemented hook SHALL be a row with the hook name, its owner (`<ClassName> (lifecycle)` for lifecycle hooks) and an Open in Sources button. With no hooks it SHALL show "No hooks". For a lazy route that has not loaded it SHALL show "Hooks are known after the route loads.", and for a redirect route "Redirect routes have no component".
 
 #### Scenario: Hooks of users/:id
 - **WHEN** the user selects `users/:id` (bridged panel e2e)
@@ -246,7 +224,7 @@ The route detail SHALL show a Hooks section after Config, with a count in its he
 
 #### Scenario: No hooks
 - **WHEN** the selected node has `hooks: []` (unit test with a fake host)
-- **THEN** the Hooks section is rendered with count `0` and the body "None"
+- **THEN** the Hooks section is rendered with count `0` and the body "No hooks"
 
 ### Requirement: Open route source in Sources
 The detail toolbar SHALL offer Open in Sources for the route component (`aria-label` "Open <component> in Sources", `aria-keyshortcuts` "Alt+O"). Each hook row and a function fallback row SHALL offer one too (`aria-label` "Open <hook> of <owner> in Sources"). Activating it SHALL evaluate `inspect()` on what `getRouteSource` returns, passing only the route id and target as JSON. For a lazy route not loaded yet or a redirect, it SHALL be `aria-disabled` with the reason as `title`.
@@ -365,3 +343,24 @@ The route detail toolbar SHALL offer "Use in Navigate" after "Select in Componen
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** the `about` route is selected on the Aurelia 1 fixture and the user activates "Use in Navigate"
 - **THEN** "Navigate to path" contains `/about` and the page does not navigate
+
+### Requirement: Check match
+Next to Go, a "Check match" text button (`aria-label` "Check which route matches without navigating", disabled when the input is empty) and Shift+Enter in the input SHALL call the hook's `testRoute` with the trimmed value and show the existing result lines ("Matches …", "Redirects to …", "No route matches …", "Could not test …"). Checking SHALL NOT navigate.
+
+#### Scenario: Check /users/2 [e2e]
+- **WHEN** the user fills `/users/2?tab=info` and activates "Check match"
+- **THEN** the line reads "Matches users/:id · id = 2 · query tab = info" and the page URL and `history.length` are unchanged
+
+### Requirement: Full paths always
+Route tree rows SHALL show the joined configured path of their ancestors and themselves; the root stays `(root)` and an empty child path shows the parent path plus `(default)`. There SHALL be no "Show full paths" checkbox.
+
+#### Scenario: Nested route [unit]
+- **WHEN** the tree shows a nested route `users` > `:id`
+- **THEN** its row reads `users/:id` and no "Show full paths" control exists
+
+### Requirement: Plain route values
+Route detail values SHALL not show internal component ids (" (aui-N)"); the current-route header SHALL label "URL" and "Title"; on Aurelia 1 the root's right column SHALL be empty instead of "(not loaded)".
+
+#### Scenario: Component value [unit]
+- **WHEN** the detail shows a route whose component is `home-page` with id `aui-32`
+- **THEN** the value reads `home-page`

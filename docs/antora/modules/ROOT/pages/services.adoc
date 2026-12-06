@@ -27,8 +27,10 @@ kbd:[Ctrl+F] (kbd:[Cmd+F]) focuses the filter.
 
 == State
 
-* A singleton shows ○ until something resolves it and ● afterwards.
-The tab re-reads the selected container every 2 seconds while it is visible.
+* The list has the columns *Service*, *Lifetime* and *Created*, plus *Origin* while two or more chips are on.
+*Created* says "yes" once something has resolved a singleton; the tool never creates one.
+* The container tree shows counts such as "11 services", and above the list a line such as "11 services shown, 174 hidden by the filters" says how many the chips and the filter hide.
+* The tab re-reads the selected container every 2 seconds while it is visible.
 * Select an instantiated singleton or an instance to see its *State*.
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
 * A singleton nobody used yet says it is not instantiated yet: the tool never resolves or creates a service.

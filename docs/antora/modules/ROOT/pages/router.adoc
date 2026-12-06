@@ -9,16 +9,17 @@ image::router.png[Router tab: current path /about, the route tree with old-users
 * The header shows the current path and title, and "navigating" while a navigation runs. The URL appears only when it differs from the path, for example with a query. Click the path to select the current route in the tree.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
 A cancelled or failed navigation shows a message under the field.
-* *Test* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo".
+* *Check match* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo".
 The matched route is selected in Routes.
 *Use in Navigate* in the route detail (or a double-click on a route) copies the selected route's path into the field without navigating.
 
 == Routes
 
-*Routes* shows the configured route tree.
+*Routes* shows the configured route tree, each route by its full path (`users/:id/posts`), the path you would type into Navigate.
 Active routes are marked, and the deepest active route is selected after each navigation unless you chose one.
 A single click only selects a route; it never navigates the page.
 Rows are marked `lazy` for routes whose component is imported on demand, `(not loaded)` while that import has not run, and `→ <target>` for redirect routes.
+On Aurelia 1 the root row has nothing on the right.
 
 Find route:: kbd:[Ctrl+F] (kbd:[Cmd+F]) from anywhere in the tab focuses it.
 It filters the tree by path, component name and the row markers.
@@ -27,7 +28,6 @@ kbd:[Enter] and kbd:[Shift+Enter], or the buttons, select the next or previous m
 kbd:[Esc] clears the search, a second kbd:[Esc] moves focus to the tree.
 Refresh routes:: The last button of the Routes / History row re-reads the route tree and the current route and says "Routes reloaded".
 History keeps its rows.
-Show full paths:: The checkbox under the search shows each route as its full configured path (`users/:id/posts`) instead of its own segment.
 The setting is remembered.
 
 The detail shows:

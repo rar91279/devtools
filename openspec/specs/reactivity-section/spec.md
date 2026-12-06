@@ -48,11 +48,11 @@ A level-1 row SHALL show `get` for a getter, `N reads` and `N used by` (zero cou
 - **THEN** a level-1 row labelled `counter.count` exists, and its class badge (if any) is muted and titled "Class name in this build (may be minified)"
 
 ### Requirement: Reactivity section states
-The section SHALL show: while loading, the previous rows dimmed with the busy accent bar (no text on the first load); on error, a `state-notice` with a Retry button that reloads only this section; with no nodes, the text "No reactive dependencies" with the header count 0 (the section stays visible); for an Aurelia 1 component, the text "Not available for Aurelia 1." without calling the hook; for a stale (detached) component, the last rows without refreshing.
+The section SHALL show: while loading, the previous rows dimmed with the busy accent bar (no text on the first load); on error, a `state-notice` with a Retry button that reloads only this section; with no nodes, the text "This component has no getters that depend on observed values." with the header count 0 (the section stays visible); for an Aurelia 1 component, the text "Not available for Aurelia 1." without calling the hook; for a stale (detached) component, the last rows without refreshing.
 
 #### Scenario: Empty component
 - **WHEN** the fixture `static-badge` is selected and Reactivity is expanded
-- **THEN** the section is visible with count 0 and shows "No reactive dependencies"
+- **THEN** the section is visible with count 0 and shows "This component has no getters that depend on observed values."
 
 #### Scenario: Error and retry
 - **WHEN** `getReactivity` returns `{ error: 'boom' }`

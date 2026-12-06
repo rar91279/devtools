@@ -103,11 +103,11 @@
 
 |kbd:[Shift+Enter]
 |Router Navigate field
-|Test the path without navigating
+|Check which route matches without navigating
 
 |kbd:[Alt+O] / kbd:[Alt+C] / kbd:[Alt+L]
 |Messaging
-|Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload
+|Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload
 
 |kbd:[Enter]
 |Store log

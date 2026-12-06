@@ -136,28 +136,6 @@ The Components tab SHALL apply pushed counts at most every 250 ms, SHALL pull `g
 - **WHEN** a tree refresh arrives while `counter` has count 2
 - **THEN** the `counter` row still shows `×2`
 
-### Requirement: Clear counts
-While the setting is on, the Components tree toolbar SHALL show a `Clear counts` `.tool-btn` that calls `clearUpdateCounts()`, removes all count badges and announces "Update counts cleared". It SHALL be `aria-disabled` while every count is 0, SHALL be absent while the setting is off, and SHALL collapse to `×0` with the same accessible name in a narrow pane.
-
-#### Scenario: Clear [e2e]
-- **WHEN** `counter` shows `×2` and the user activates `Clear counts`
-- **THEN** no row shows a count badge, `getUpdateCounts()` is `{}` and the button is `aria-disabled="true"`
-
-### Requirement: Alt+U toggles update highlighting
-Pressing Alt+U (`event.code === 'KeyU'` with Alt, without Ctrl, Meta or Shift) while focus is anywhere in the visible panel or sidebar pane SHALL toggle the preference, apply it to the page and announce "Update highlighting on" or "Update highlighting off". Other modifier combinations SHALL be ignored. On Aurelia 1 it SHALL change nothing and announce "Not available for Aurelia 1".
-
-#### Scenario: Handler toggles and ignores combos [unit]
-- **WHEN** the shell receives keydown `KeyU` with Alt, then with Alt+Ctrl, then with Alt+Shift
-- **THEN** the preference flips once and the two combinations change nothing
-
-#### Scenario: v1 page [unit]
-- **WHEN** Alt+U is pressed with `aureliaVersion === 1`
-- **THEN** the preference is unchanged and the live region says "Not available for Aurelia 1"
-
-#### Scenario: Real DevTools shortcut [cdp]
-- **WHEN** the Aurelia panel is shown in real DevTools, a non-input element in it has focus, the user presses Alt+U and then clicks `+` in the page
-- **THEN** the page has a flash for `counter`
-
 ### Requirement: Update highlighting follows DevTools
 `devtools.ts` SHALL apply the preference to the page hook after every hook install and re-install (including navigation) and whenever the preference changes, so it works with only the Elements sidebar shown. Hiding the Aurelia panel or the sidebar pane SHALL NOT stop flashing. When DevTools for the tab closes, the hook SHALL disable update highlighting. A new document SHALL start with zero counts.
 
@@ -212,3 +190,17 @@ Each `update-counts` event SHALL carry, for the ids it reports, the newest updat
 #### Scenario: Last in the event [unit]
 - **WHEN** a frame reports a new count for a component whose newest update is `text ← value`
 - **THEN** the payload's `last` maps that id to `{ target: 'text', expression: 'value' }`
+
+### Requirement: Clear counts in place
+The Components toolbar SHALL always show a "Clear counts" text button that calls `clearUpdateCounts()`, removes all count badges and announces "Update counts cleared". It SHALL be disabled while every count is 0, and while tracking is off with the title "Turn on Track updates in Settings to count updates". It SHALL never shorten to `×0`.
+
+#### Scenario: Tracking off [unit]
+- **WHEN** tracking is off
+- **THEN** "Clear counts" is present and disabled with that title
+
+### Requirement: Alt+U toggles Track updates
+Alt+U (`event.code === 'KeyU'` with Alt, without Ctrl, Meta or Shift) anywhere in the visible panel or pane SHALL toggle the setting and announce "Track updates on" or "Track updates off"; on Aurelia 1 it SHALL change nothing and announce "Not available for Aurelia 1".
+
+#### Scenario: Toggle [unit]
+- **WHEN** the shell receives keydown `KeyU` with Alt, then with Alt+Ctrl
+- **THEN** the setting flips once and "Track updates on" is announced

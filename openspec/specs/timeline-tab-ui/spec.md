@@ -204,22 +204,6 @@ The inspector, in both the Elements sidebar and the panel's Components tab, SHAL
 - **WHEN** the Components tab inspector renders a selected component
 - **THEN** no section header named "Timeline" exists
 
-### Requirement: Show listeners from a BUS row
-The Event section of a selected Message row SHALL show a "Show listeners" link next to the subscriber count. Activating it SHALL switch to the Messaging tab, set its filter to the exact channel (or the message class label), select that name and focus the names tree. A channel missing from the snapshot SHALL leave the filter set and show the no-match line.
-
-#### Scenario: Link opens Messaging (real DevTools over CDP)
-- **GIVEN** DevTools is open on the fixture, recording, and the counter's `+` published `counter:changed`
-- **WHEN** the user selects that Message row and activates "Show listeners"
-- **THEN** the Messaging tab is selected, its filter reads `counter:changed`, and the `counter:changed` row is selected and focused
-
-#### Scenario: Link on a non-bus row (unit)
-- **WHEN** a click row (layer Events) is selected
-- **THEN** no "Show listeners" link is shown
-
-#### Scenario: Channel not in the snapshot (unit)
-- **WHEN** "Show listeners" is activated for a channel that the Messaging snapshot does not contain
-- **THEN** the Messaging filter is set to that channel and the no-match line is shown
-
 ### Requirement: Errors layer rows and detail
 The Errors chip SHALL have the tag `ERR` and the title "Show or hide uncaught errors, failed lifecycle hooks and navigations". Error rows SHALL use the `--danger` token for their left border and title. Selecting one SHALL show, in the Event section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a "Docs" link opening in a new tab only when the row's `detail.docs` is set, and the stack as a list of frame links (see "Stack frames are links").
 
@@ -287,3 +271,10 @@ The Timeline tab SHALL expose `showMoment(t)`: it SHALL select, scroll into view
 #### Scenario: Nothing near [unit]
 - **WHEN** no row is within 1 s
 - **THEN** the sentence is announced and the selection is unchanged
+
+### Requirement: Show subscribers from a message row
+The detail of a selected Message row SHALL show a "Show subscribers" link next to the subscriber count, which switches to the Messaging tab, sets its filter to the exact channel (or the message class label), selects that name and focuses the names tree. A channel missing from the snapshot SHALL leave the filter set and show the no-match line. Other rows SHALL not show the link.
+
+#### Scenario: Link opens Messaging [e2e]
+- **WHEN** the user selects the `counter:changed` Message row and activates "Show subscribers"
+- **THEN** the Messaging tab is selected, its filter reads `counter:changed`, and that row is selected and focused

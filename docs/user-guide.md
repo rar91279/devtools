@@ -30,7 +30,7 @@ for what works on Aurelia 1 pages.
 - [Plugins](#plugins)
 - [Elements pane](#elements-pane)
 - [Settings](#settings)
-  - [Flash components on update](#flash-components-on-update)
+  - [Track updates](#track-updates)
   - [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
   - [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
   - [Open in editor](#open-in-editor)
@@ -143,22 +143,24 @@ double-click to reset). The size is remembered.
 
 The tree is built from the app's controllers, so it includes custom elements,
 custom attributes, template controllers (`if`, `repeat` and so on), synthetic
-views, containerless components and components inside shadow roots. Badges
-after a name show the kind in words: `attribute` (custom attribute), `template`
-(template controller: it adds, removes or repeats views, like `if` or
-`repeat.for`), `containerless` (no host element) and `shadow` (rendered
-inside a shadow root). Hover a badge for its explanation. A red `!2` after a name means the
+views, components without a host element and components inside shadow roots.
+Badges after a name say what is special about it in words: `attribute`
+(custom attribute), `no host element` (a containerless component),
+`shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
+Template controllers such as `if` and `repeat` need no badge: their name says
+it. Hover a badge for its explanation. A red `!2` after a name means the
 component has two recorded errors (see [Errors](#errors)); it shows even when
 the Timeline is not recording.
 
 The tree updates by itself when components are added or removed. The count
-next to the search box shows the number of components. **Refresh components**
+next to the search box reads, for example, `32 components`. **Refresh components**
 re-reads the tree by hand.
 
 - **Search**: type in **Find component** (Ctrl/Cmd+F focuses it). Matching
   rows are marked, their ancestors stay visible, other rows are hidden, and the
   count shows "current of matches", for example `2 of 5`. You can also search by badge words such as
-  `containerless`, `shadow` or `attribute`. Enter (or the ↓ button) selects the next
+  `no host element`, `shadow DOM` or `attribute` (the older words
+  `containerless` and `pending` still match). Enter (or the ↓ button) selects the next
   match and wraps around, Shift+Enter (or ↑) the previous one; focus stays in
   the search box. Down moves focus into the tree at the current match, and
   Escape clears the search. Clearing restores the expanded rows you had.
@@ -186,27 +188,27 @@ keyboard, search and levels follow the shown rows. When the selected component
 is hidden, the tree says "The selected component is hidden by a tree setting."
 and the inspector still shows it. The Elements-pane search is not affected.
 
-#### Pending activations
+#### Activations
 
 When a page hangs on "loading", the tree shows which component is still
 waiting. While the panel or the Elements pane is open, an Aurelia 2 custom
 element whose activation (an `async binding()`, `attaching()` or `loading()`)
-has not finished after half a second gets a `pending 2.3 s` badge that counts
-up every second. Its tooltip reads "Activation has not finished for 2.3 s. A
-lifecycle hook (binding, attaching, loading …) is still waiting." A component
-that started activating before DevTools was opened shows `pending` without a
+has not finished after half a second gets an `activating 2.3 s` badge that
+counts up every second. Its tooltip reads "Still activating after 2.3 s. A
+lifecycle hook (binding, attaching, loading …) is waiting." A component that
+started activating before DevTools was opened shows `activating` without a
 time. The badge goes away as soon as the activation finishes, without a tree
-reload. Ancestors that wait for the same child are pending too.
+reload. Ancestors that wait for the same child are activating too.
 
-- **Pending only** in the tree toolbar shows only pending components and their
-  ancestors. With nothing pending it says "No pending activations. Every
-  component has finished activating.". On Aurelia 1 it is disabled: "Pending
-  activations need Aurelia 2."
+- **Still activating (2)** appears in the tree toolbar only while something is
+  activating. It shows only those components and their ancestors; when the
+  last one finishes, the button turns off and goes away. It never appears on
+  Aurelia 1.
 - A `promise` row (`promise.bind`) shows which branch is rendered: `pending`,
   `resolved` or `rejected`.
-- The inspector of a pending component says "Activation pending for 2.3 s."
-  and, when a child it waits for is pending too, "Waiting for slow-panel." with
-  the deepest pending child as a link (in the Elements pane it opens the
+- The inspector of an activating component says "Still activating (2.3 s)."
+  and, when a child it waits for is activating too, "Waiting for slow-panel." with
+  the deepest activating child as a link (in the Elements pane it opens the
   Aurelia panel there). When the selected component finishes, screen readers
   hear "slow-panel finished activating after 2.3 s".
 
@@ -291,7 +293,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
-| Updates | Shown only on Aurelia 2 while [Flash components on update](#flash-components-on-update) is on; collapsed by default. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
+| Updates | Shown only on Aurelia 2 while [Track updates](#track-updates) is on; collapsed by default. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. |
@@ -500,7 +502,7 @@ longer exists". DevTools stays on the current panel.
   hovering or focusing a component anywhere in the
   UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows)
   draws a box over it in the page. The label shows the name and size in CSS
-  pixels. Containerless components are marked `containerless`; a component
+  pixels. Components without a host element are marked `no host element`; a component
   that renders nothing shows `<name> · not rendered`; a component outside the
   viewport gets a label at the nearest edge with an arrow. The overlay never
   changes page elements and never scrolls the page.
@@ -523,8 +525,8 @@ URL. Same-origin and cross-origin iframes both work.
 
 Choose a frame to inspect its app. Every tab loads again for that frame, and
 the screen reader hears "Inspecting localhost:4173/." (for example). Hover
-highlight, the picker, editing, Reveal in Elements, live updates, **Flash
-components on update** and **Show Aurelia in the Performance panel** all work
+highlight, the picker, editing, Reveal in Elements, live updates, **Track
+updates** and **Show Aurelia in the Performance panel** all work
 inside that frame. The panel inspects one frame at a time. A frame that
 DevTools cannot reach is listed as "(cannot inspect)" and cannot be chosen.
 
@@ -577,7 +579,7 @@ Each row's **Type** column uses the chip's name in the singular:
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The component link (or Alt+Enter on a row, or a double-click) selects the
   component in the Components tab. Hovering a row highlights its component.
-- A Message row's Event section has a **Show listeners** link that opens
+- A Message row's Event section has a **Show subscribers** link that opens
   the [Messaging tab](#messaging-tab) filtered to that channel.
 - A DOM event row's Event section has **Reveal in Elements**, which selects
   the element the event was recorded on (for example `button.increment`) in
@@ -669,11 +671,11 @@ and errors.
   narrower than 1 px are merged into one "N small spans" bar per row.
   Up/Down move between bars and Enter selects one.
 - **Ranked** lists the frame's components by self time plus update time,
-  with an **Awaited** column next to it. Self time is the bar's time up to
-  where it started waiting, minus its children; awaited time is not part of
+  with a **Waiting** column next to it. Self time is the bar's time up to
+  where it started waiting, minus its children; waiting time is not part of
   it.
 - Selecting a bar shows a detail line, for example `user-card · activate ·
-  wall time 5.0 ms · awaited 1.5 ms · self 3.0 ms · parent app`, **Select in Components**,
+  wall time 5.0 ms · waiting 1.5 ms · self 3.0 ms · parent app`, **Select in Components**,
   which selects the component in the Components tab, and **Open in Sources** and
   **Open in editor** for the component's class. For a component that is
   no longer on the page the buttons are disabled.
@@ -682,7 +684,7 @@ and errors.
 
 Wall time is the whole call, including the wait when an `activate` awaits
 data (in `loading` or `binding`); that wait is also shown on its own as
-awaited time. Awaited time is measured from the hook returning its promise to
+waiting time. Waiting time is measured from the hook returning its promise to
 the promise settling, so other work the page did meanwhile counts as waiting.
 The Profiler does not record anything before
 you press Record, and its profiles cannot be saved or compared.
@@ -696,18 +698,19 @@ state (Aurelia 1).
   navigation runs.
 - **Navigate**: type a path (for example `/users/2`) and press Enter or
   **Go**. A cancelled or failed navigation shows a message under the field.
-  **Test** (or Shift+Enter in the field) shows which route the path matches,
+  **Check match** (or Shift+Enter in the field) shows which route the path matches,
   without navigating: "Matches users/:id · id = 2 · query tab = info",
   "Redirects to /users/1" or "No route matches /foo". The matched route is
   selected in Routes.
   **Use in Navigate** in the route detail (or a double-click on a route)
   copies the selected route's path into the field without navigating.
-- **Routes** shows the configured route tree. Active routes are marked, and
+- **Routes** shows the configured route tree, each route by its full path
+  (`users/:id/posts`), the path you would type into Navigate. Active routes are marked, and
   the deepest active route is selected after each navigation unless you chose
   one. A single click only selects a route; it never navigates the page.
   Rows are marked `lazy` for routes whose component is imported on demand,
   `(not loaded)` while that import has not run, and `→ <target>` for
-  redirect routes.
+  redirect routes. On Aurelia 1 the root row has nothing on the right.
 - **Find route** (Ctrl/Cmd+F from anywhere in the tab) filters the tree by
   path, component name and the row markers. While it has text it shows the
   number of matches and the **Previous match** / **Next match** buttons.
@@ -718,12 +721,11 @@ state (Aurelia 1).
 - **Refresh routes** (the last button of the Routes / History row) re-reads
   the route tree and the current route and says "Routes reloaded". History
   keeps its rows.
-- **Show full paths** (checkbox under the search) shows each route as its full configured path
-  (`users/:id/posts`) instead of its own segment. The setting is remembered.
 - The detail shows the **Route** (path, final path, component, title),
   **Config** (`viewport`, `transitionPlan`, `caseSensitive`, `nav`, and
   `id`, `redirectTo` and `fallback` when set), **Hooks**, and the route's
-  params, query params and data. **Hooks** lists the router hooks that run
+  params, query params and data ("No params", "No query params", "No data"
+  when empty). **Hooks** lists the router hooks that run
   for the route (`canLoad`, `loading`, `loaded`, `canUnload`,
   `unloading`), from the component and from `@lifecycleHooks` classes,
   which are marked `(lifecycle)`. Hooks of a lazy route are known only after
@@ -790,7 +792,13 @@ and 2).
   the filter. The chips are remembered. The filter, the chips and **Refresh
   services** share one toolbar row; below 480px the filter takes a line of its
   own.
-- A singleton shows ○ until something resolves it and ● afterwards. The tab
+- The list has the columns **Service**, **Lifetime** and **Created**, plus
+  **Origin** while two or more chips are on. **Created** says "yes" once
+  something has resolved a singleton; the tool never creates one. The
+  container tree shows counts such as "11 services", and above the list a line
+  such as "11 services shown, 174 hidden by the filters" says how many the
+  chips and the filter hide.
+- The list The tab
   re-reads the selected container every 2 seconds while it is visible.
 - Select an instantiated singleton or an instance to see its **State**. Values
   can be edited like in the inspector. A singleton nobody used yet says it is
@@ -910,7 +918,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   Aurelia's own messages**; the checkbox is shared with Subscribers and
   remembered.
 - Selecting a message shows its payload (objects in the same property list as
-  the Components tab) and **Delivered to**: each subscriber's name, where it
+  the Components tab) and **Received by**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
   function. **Log payload** (Alt+L) logs the payload to the console and
   **Copy JSON** copies it as JSON.
@@ -929,7 +937,7 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   `ea.subscribe`), **Message types** (`ea.subscribe(SomeClass, ...)`, labelled
   `<name> (class)`), **Framework channels** (`au:` and `i18n:` channels,
   shown only with **Include Aurelia's own messages** and collapsed at first) and **Signals** (`& signal` bindings and value converters
-  with `signals`). Each name shows its subscriber or listener count, and how
+  with `signals`). Each name shows its subscriber count, and how
   often it was published since the panel opened ("14 published"; the tooltip
   has the last time). A channel published while nobody listens is listed too,
   with a ⚠. With several apps on the page each app gets its own top level.
@@ -946,13 +954,13 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   suggests a leak.
 - In the filter, Escape clears it (or, when empty, moves focus to the tree)
   and Down arrow moves focus to the tree.
-- A single click selects a name and loads its listeners; double click or
-  Alt+Enter on a name also moves focus to its first listener. In the
-  listener list, the arrow keys, Home and End move between rows.
+- A single click selects a name and loads its subscribers; double click or
+  Alt+Enter on a name also moves focus to its first subscriber. In the
+  subscriber list, the arrow keys, Home and End move between rows.
 - Subscribers are named by their function name; an arrow function by where it
   subscribed (`about-page.ts:10`), otherwise "anonymous function". `once`
-  marks a `subscribeOnce` and `bound` a bound function. Signal listeners show
-  the binding expression, its kind and the owning component.
+  marks a `subscribeOnce` and `bound` a bound function. Signal subscribers
+  show the binding expression, its kind and the owning component.
 - The extension records every `subscribe` and `subscribeOnce` from page
   start, also with DevTools closed, so subscriptions made at startup (for
   example in the root component's constructor) show their subscribe site and
@@ -965,9 +973,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   When neither is possible the button is disabled and its tooltip says why,
   instead of opening Aurelia's code. **Open in editor** opens the same
   function in your editor (see [Open in editor](#open-in-editor)). **Select in Components** (Alt+C) selects a
-  signal listener's component in the Components tab, **Log to console**
+  signal subscriber's component in the Components tab, **Log to console**
   (Alt+L) logs the subscriber or binding, and **Dispatch** fires the selected
-  signal in the page. Double click or Alt+Enter on a listener runs Open in
+  signal in the page. Double click or Alt+Enter on a subscriber runs Open in
   Sources or Select in Components.
 - **Publish…** on a channel opens a "Payload (JSON)" field prefilled with
   `{}`. **Publish** (or Ctrl+Enter in the field) publishes the payload on that
@@ -983,8 +991,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   navigates and after router navigations while it is visible. After a page
   reload it waits until the reloaded app answers (up to 10 seconds) and keeps
   the old list until then.
-- An Event bus row in the [Timeline tab](#timeline-tab) has a **Show
-  listeners** link that opens Subscribers filtered to that channel and
+- A Message row in the [Timeline tab](#timeline-tab) has a **Show
+  subscribers** link that opens Subscribers filtered to that channel and
   selects it.
 
 ## Plugins
@@ -1097,7 +1105,8 @@ Frame select, it says "This page has no other frames with an Aurelia app."
 
 **Open in Aurelia panel** at the bottom switches to the Aurelia panel and
 selects the same component. On Chrome versions that cannot switch panels from
-an extension, the link changes to "Switch to the Aurelia tab"; click the
+an extension, the link changes to "Switch to the Aurelia tab" and screen readers hear
+"Click the Aurelia tab at the top of DevTools to see the component"; click the
 Aurelia tab yourself.
 
 ## Settings
@@ -1119,7 +1128,7 @@ panel the groups sit in two columns.
 | --- | --- | --- |
 | Follow Elements selection | On | The inspector follows the element selected in Elements. |
 | Highlight on hover | On | Hovering components in the UI highlights them in the page. |
-| Flash components on update | Off | Outlines a component in the page when a binding in its template updates the DOM, and counts updates in the Components tree. Alt+U. See below. |
+| Track updates | Off | Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. Alt+U. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. See [Component tree](#component-tree). |
@@ -1130,7 +1139,7 @@ The page ends with a muted line naming the extension version, for example
 "Aurelia DevTools 2.0.0", "Aurelia 2 on this page" (or 1) once Aurelia is
 detected, and the link **User guide** to this guide.
 
-### Flash components on update
+### Track updates
 
 Shows which components re-render. While it is on, a component whose template
 writes to the DOM gets a short magenta outline in the page (with its name and
@@ -1151,14 +1160,16 @@ forced-colours mode it uses the system highlight colour.
   when its own template then changes.
 - Several writes in one frame give one flash; each write still adds to the
   count. At most 50 outlines are drawn per frame; counts stay exact.
-- **Clear counts** in the Components tree toolbar resets every count. The count
-  badge is not a button: clicking it selects the row.
+- **Clear counts** in the Components tree toolbar resets every count. It is
+  always there, disabled while tracking is off ("Turn on Track updates in
+  Settings to count updates") or while nothing was counted. The count badge is
+  not a button: clicking it selects the row.
 - The count badge's tooltip names the last update, for example
   "Updated 3 times. Last: text ← value". The inspector's **Updates**
   section, shown while this setting is on, lists the last 20 updates of the selected component (target and
   expression, no values). Turning the setting off, Clear counts and removing
   the component discard them.
-- Flashing keeps working while you are in another DevTools panel, stops when
+- Tracking keeps working while you are in another DevTools panel, stops when
   DevTools closes, and is applied again after a reload. Counts reset on
   navigation.
 - Aurelia 1: not available. The checkbox is disabled with "Not available for
@@ -1330,7 +1341,7 @@ do not show it.
 | Alt+P | Panel, pane | Start or stop the picker |
 | Escape | While picking | Cancel the picker |
 | Alt+H | Panel, pane | Toggle hover highlight |
-| Alt+U | Panel, pane | Toggle Flash components on update |
+| Alt+U | Panel, pane | Toggle Track updates |
 | Alt+E | Inspector | Reveal in Elements |
 | Alt+O | Inspector | Open in Sources |
 | Alt+Shift+O | Inspector | Open in editor (not while typing in a text field) |
@@ -1347,10 +1358,10 @@ do not show it.
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
-| Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload |
+| Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: Alt+L logs the selected payload |
 | Alt+O | Router | Open the selected route's component in Sources |
 | Enter / Shift+Enter | Find component (Components), Find route | Next / previous match |
-| Shift+Enter | Navigate field | Test the path without navigating |
+| Shift+Enter | Navigate field | Check which route matches without navigating |
 | Enter | Store log | Jump to state |
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
@@ -1396,7 +1407,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 
 | Feature | Aurelia 1 |
 | --- | --- |
-| Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Containerless components are listed and marked `containerless`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan. |
+| Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan. |
 | Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
 | Open in Sources | Not available: the inspector header shows only **Elements**. |
 | Open in editor | Messaging subscribers and the Timeline; not in the inspector. |
@@ -1408,13 +1419,13 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events and Lifecycle chips are not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
-| Flash components on update | Not available for Aurelia 1. The inspector has no Updates section; property changes show in the Timeline. |
-| Pending activations | Not available: **Pending only** is disabled with "Pending activations need Aurelia 2." and no pending badges appear. |
+| Track updates | Not available for Aurelia 1. The inspector has no Updates section; property changes show in the Timeline. |
+| Activations | Not available: no activating badges and no **Still activating** button. |
 | Profiler | Not available: the tab is left out. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
-| Router | Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
+| Router | Supported: routes, the current route, Navigate, Check match (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
 | Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state. See [Store tab](#store-tab). |
 
 The Router tab also shows "Not supported in this version" for
@@ -1440,7 +1451,7 @@ The Router tab also shows "Not supported in this version" for
   inside a `subscribeOnce`, are known only for subscriptions made after
   DevTools attached, which is after the app started; reload the page or use
   **Reload and record** in the Timeline.
-- Profiler awaited time runs from a hook returning its promise to the promise
+- Profiler waiting time runs from a hook returning its promise to the promise
   settling, so other work the page did meanwhile counts as waiting. Profiles cannot be exported or compared, and recording cannot
   start before the page loads.
 

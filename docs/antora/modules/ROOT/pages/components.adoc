@@ -10,18 +10,19 @@ image::components.png[Component tree with app, counter, repeat, user-card and ot
 
 == Component tree
 
-The tree is built from the app's controllers, so it includes custom elements, custom attributes, template controllers (`if`, `repeat` and so on), synthetic views, containerless components and components inside shadow roots.
-Badges after a name show the kind in words: `attribute` (custom attribute), `template` (template controller: it adds, removes or repeats views, like `if` or `repeat.for`), `containerless` (no host element) and `shadow` (rendered inside a shadow root).
+The tree is built from the app's controllers, so it includes custom elements, custom attributes, template controllers (`if`, `repeat` and so on), synthetic views, components without a host element and components inside shadow roots.
+Badges after a name say what is special about it in words: `attribute` (custom attribute), `no host element` (a containerless component), `shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
+Template controllers such as `if` and `repeat` need no badge: their name says it.
 Hover a badge for its explanation.
 A red `!2` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
 
 The tree updates by itself when components are added or removed.
-The count next to the search box shows the number of components.
+The count next to the search box reads, for example, `32 components`.
 *Refresh components* re-reads the tree by hand.
 
 Search:: Type in *Find component* (kbd:[Ctrl+F] or kbd:[Cmd+F] focuses it).
 Matching rows are marked, their ancestors stay visible, other rows are hidden, and the count shows "current of matches", for example `2 of 5`.
-You can also search by badge words such as `containerless`, `shadow` or `attribute`.
+You can also search by badge words such as `no host element`, `shadow DOM` or `attribute` (the older words `containerless` and `pending` still match).
 kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
 kbd:[↓] moves focus into the tree at the current match, and kbd:[Esc] clears the search.
 Clearing restores the expanded rows you had.
@@ -43,20 +44,20 @@ The children of a hidden row move up a level, and the keyboard, search and level
 When the selected component is hidden, the tree says "The selected component is hidden by a tree setting." and the inspector still shows it.
 The Elements-pane search is not affected.
 
-=== Pending activations
+=== Activations
 
 When a page hangs on "loading", the tree shows which component is still waiting.
-While the panel or the Elements pane is open, an Aurelia 2 custom element whose activation (an `async binding()`, `attaching()` or `loading()`) has not finished after half a second gets a `pending 2.3 s` badge that counts up every second.
-Its tooltip reads "Activation has not finished for 2.3 s. A lifecycle hook (binding, attaching, loading …) is still waiting."
-A component that started activating before DevTools was opened shows `pending` without a time.
+While the panel or the Elements pane is open, an Aurelia 2 custom element whose activation (an `async binding()`, `attaching()` or `loading()`) has not finished after half a second gets an `activating 2.3 s` badge that counts up every second.
+Its tooltip reads "Still activating after 2.3 s. A lifecycle hook (binding, attaching, loading …) is waiting."
+A component that started activating before DevTools was opened shows `activating` without a time.
 The badge goes away as soon as the activation finishes, without a tree reload.
-Ancestors that wait for the same child are pending too.
+Ancestors that wait for the same child are activating too.
 
-* *Pending only* in the tree toolbar shows only pending components and their ancestors.
-With nothing pending it says "No pending activations. Every component has finished activating.".
-On Aurelia 1 it is disabled: "Pending activations need Aurelia 2."
+* *Still activating (2)* appears in the tree toolbar only while something is activating.
+It shows only those components and their ancestors; when the last one finishes, the button turns off and goes away.
+It never appears on Aurelia 1.
 * A `promise` row (`promise.bind`) shows which branch is rendered: `pending`, `resolved` or `rejected`.
-* The inspector of a pending component says "Activation pending for 2.3 s." and, when a child it waits for is pending too, "Waiting for slow-panel." with the deepest pending child as a link (in the Elements pane it opens the Aurelia panel there).
+* The inspector of an activating component says "Still activating (2.3 s)." and, when a child it waits for is activating too, "Waiting for slow-panel." with the deepest activating child as a link (in the Elements pane it opens the Aurelia panel there).
 When the selected component finishes, screen readers hear "slow-panel finished activating after 2.3 s".
 
 A tree with more than 300 visible rows renders only the rows in view, so large apps stay fast; scrolling, the keyboard, Find component and the picker still reach every row.
@@ -136,7 +137,7 @@ In the panel, *Show in Router* opens the xref:router.adoc[Router tab] with this 
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Updates
-|Shown only on Aurelia 2 while xref:settings.adoc#flash[Flash components on update] is on; collapsed by default.
+|Shown only on Aurelia 2 while xref:settings.adoc#flash[Track updates] is on; collapsed by default.
 Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
 No values are kept.
 Refreshed when the component's count changes.
@@ -275,7 +276,7 @@ The Aurelia panel keeps its content without an error, and after you resume it sh
 
 Hover highlight:: When *Highlight on hover* is on (Settings or kbd:[Alt+H]), hovering or focusing a component anywhere in the UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows) draws a box over it in the page.
 The label shows the name and size in CSS pixels.
-Containerless components are marked `containerless`; a component that renders nothing shows `<name> · not rendered`; a component outside the viewport gets a label at the nearest edge with an arrow.
+Components without a host element are marked `no host element`; a component that renders nothing shows `<name> · not rendered`; a component outside the viewport gets a label at the nearest edge with an arrow.
 The overlay never changes page elements and never scrolls the page.
 Picker:: Click the arrow button or press kbd:[Alt+P], then click a component in the page.
 The page does not receive the click.
@@ -294,7 +295,7 @@ Same-origin and cross-origin iframes both work.
 
 Choose a frame to inspect its app.
 Every tab loads again for that frame, and the screen reader hears "Inspecting localhost:4173/." (for example).
-Hover highlight, the picker, editing, Reveal in Elements, live updates, *Flash components on update* and *Show Aurelia in the Performance panel* all work inside that frame.
+Hover highlight, the picker, editing, Reveal in Elements, live updates, *Track updates* and *Show Aurelia in the Performance panel* all work inside that frame.
 The panel inspects one frame at a time.
 A frame that DevTools cannot reach is listed as "(cannot inspect)" and cannot be chosen.
 

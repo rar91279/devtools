@@ -12,7 +12,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Feature |Aurelia 1
 
 |Component tree
-|Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Containerless components are listed and marked `containerless`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan.
+|Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan.
 
 |Highlight, picker, Reveal in Elements
 |Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element.
@@ -47,12 +47,12 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Performance panel track
 |Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches.
 
-|Flash components on update
+|Track updates
 |Not available.
 The inspector has no Updates section; property changes show in the Timeline.
 
-|Pending activations
-|Not available: *Pending only* is disabled with "Pending activations need Aurelia 2." and no pending badges appear.
+|Activations
+|Not available: no activating badges and no *Still activating* button.
 
 |Profiler
 |Not available: the tab is left out.
@@ -67,7 +67,7 @@ The inspector has no Updates section; property changes show in the Timeline.
 |Supported: the root container and custom-element containers with app registrations. See xref:services.adoc#_aurelia_1[Services].
 
 |Router
-|Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. See xref:router.adoc#_aurelia_1[Router].
+|Supported: routes, the current route, Navigate, Check match (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. See xref:router.adoc#_aurelia_1[Router].
 
 |Store
 |Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state. See xref:store.adoc#_aurelia_1[Store].

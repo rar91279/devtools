@@ -97,7 +97,7 @@ The graph view has no zoom or pan and shows one component at a time.
 * The Messaging tab reads only the root container's event aggregator and shows router channels as a count only.
 Subscribe sites, and the callback inside a `subscribeOnce`, are known only for subscriptions made after DevTools attached, which is after the app started; reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
-* Profiler awaited time runs from a hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
+* Profiler waiting time runs from a hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
 Profiles cannot be exported or compared, and recording cannot start before the page loads.
 * The panel inspects one frame at a time.
 Of two iframes with the same URL, only the first can be inspected.

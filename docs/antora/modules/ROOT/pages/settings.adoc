@@ -1,5 +1,5 @@
 = Settings
-:description: Settings, Flash components on update, the Performance panel track, Open in editor and opting out.
+:description: Settings, Track updates, the Performance panel track, Open in editor and opting out.
 
 The gear in either surface opens the Settings page in place of the open tab (in the pane: in place of the inspector).
 The tab stays open underneath: *Back*, kbd:[Esc] or the gear bring it back with the same selection, scroll position and expanded rows, and focus returns to the gear.
@@ -10,7 +10,7 @@ The page groups the settings under *General*, *Components tree* (panel only) and
 In a wide panel the groups sit in two columns.
 
 .Settings
-image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Record where actions and messages come from, Keep the last 500 Timeline events), Components tree, Editor, the Keyboard shortcuts button and the extension version]
+image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Track updates, Show Aurelia in the Performance panel, Record where actions and messages come from, Keep the last 500 Timeline events), Components tree, Editor, the Keyboard shortcuts button and the extension version]
 
 .Settings in a narrow panel: one column
 image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one column]
@@ -27,9 +27,9 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |On
 |Hovering components in the UI highlights them in the page.
 
-|Flash components on update
+|Track updates
 |Off
-|Outlines a component in the page when a binding in its template updates the DOM, and counts updates in the Components tree. kbd:[Alt+U]. See <<flash>>.
+|Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. kbd:[Alt+U]. See <<flash>>.
 
 |Show Aurelia in the Performance panel
 |Off
@@ -55,7 +55,7 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 The page ends with a muted line naming the extension version, for example "Aurelia DevTools 2.0.0", "Aurelia 2 on this page" (or 1) once Aurelia is detected, and the link *User guide*.
 
 [#flash]
-== Flash components on update
+== Track updates
 
 Shows which components re-render.
 While it is on, a component whose template writes to the DOM gets a short magenta outline in the page (with its name and count when the box is large enough), and its row in the Components tree shows how many times that happened, for example `×3` (above 9999 it shows `×9999+`, with the exact number in its tooltip).
@@ -70,11 +70,12 @@ A `value.bind` from a parent to a child is a binding in the parent's template, s
 * Several writes in one frame give one flash; each write still adds to the count.
 At most 50 outlines are drawn per frame; counts stay exact.
 * *Clear counts* in the Components tree toolbar resets every count.
+It is always there, disabled while tracking is off ("Turn on Track updates in Settings to count updates") or while nothing was counted.
 The count badge is not a button: clicking it selects the row.
 * The count badge's tooltip names the last update, for example "Updated 3 times. Last: text ← value".
 The inspector's *Updates* section, shown while this setting is on, lists the last 20 updates of the selected component (target and expression, no values).
 Turning the setting off, Clear counts and removing the component discard them.
-* Flashing keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
+* Tracking keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
 Counts reset on navigation.
 * Aurelia 1: not available.
 The checkbox is disabled with "Not available for Aurelia 1." and kbd:[Alt+U] only announces it.

@@ -8,7 +8,7 @@ It has two views: *Messages* (shown first) and *Subscribers*.
 == Messages
 
 .A `counter:changed` message and the subscriber it was delivered to
-image::messaging.png[Messages view: CounterChanged (class), counter:changed and router messages, newest on top, with delivered counts; the detail shows the payload and Delivered to onCounterChanged]
+image::messaging.png[Messages view: CounterChanged (class), counter:changed and router messages, newest on top, with delivered counts; the detail shows the payload and Received by onCounterChanged]
 
 * A live log of `ea.publish` calls while the panel is open, newest on top.
 Each row shows the time, the channel (or `Name (class)` for a message class), a one-line payload preview, and how many subscribers received it.
@@ -18,7 +18,7 @@ The log keeps the last 500 messages.
 *Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log.
 * The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
 Aurelia's own `au:` (router) and `i18n:` messages are hidden until you check *Include Aurelia's own messages*; the checkbox is shared with Subscribers and remembered.
-* Selecting a message shows its payload (objects in the same property list as the Components tab) and *Delivered to*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
+* Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
 It needs xref:settings.adoc#origins[Record where actions and messages come from]; messages from the tab's own *Publish* read "Published from the Messaging tab."
@@ -35,7 +35,7 @@ image::messaging-subscribers.png[Subscribers view: Channels, Message types and S
 ** *Message types*: `ea.subscribe(SomeClass, ...)`, labelled `<name> (class)`
 ** *Framework channels*: `au:` and `i18n:` channels, shown only with *Include Aurelia's own messages* and collapsed at first
 ** *Signals*: `& signal` bindings and value converters with `signals`
-* Each name shows its subscriber or listener count, and how often it was published since the panel opened ("14 published"; the tooltip has the last time).
+* Each name shows its subscriber count, and how often it was published since the panel opened ("14 published"; the tooltip has the last time).
 A channel published while nobody listens is listed too, with a ⚠.
 With several apps on the page each app gets its own top level.
 * Only the root container's event aggregator is read; child-container event aggregators are not listed (the Channels group's tooltip says "Root container only").
@@ -48,7 +48,7 @@ Growth on a first visit to a route is normal; only growth on every repeated visi
 
 * Subscribers are named by their function name; an arrow function by where it subscribed (`about-page.ts:10`), otherwise "anonymous function".
 `once` marks a `subscribeOnce` and `bound` a bound function.
-Signal listeners show the binding expression, its kind and the owning component.
+Signal subscribers show the binding expression, its kind and the owning component.
 * The extension records every `subscribe` and `subscribeOnce` from page start, also with DevTools closed, so subscriptions made at startup (for example in the root component's constructor) show their subscribe site and open in Sources too.
 Only subscriptions made before the extension was loaded (it was installed or enabled after the page loaded) miss this: a `subscribeOnce` then shows as "subscribeOnce (made before recording started)" and the tooltip asks you to reload the page.
 * Router channels (`au:router:*`) only show a count: their subscribers are the router's event wrapper and cannot be named or opened.
@@ -58,7 +58,7 @@ Only subscriptions made before the extension was loaded (it was installed or ena
 * *Open in Sources* (kbd:[Alt+O]) opens the subscriber's own function, also for `subscribeOnce`; for a bound function it opens the line that subscribed.
 *Open in editor* opens the same function in your editor (see xref:settings.adoc#editor[Open in editor]).
 When neither is possible the button is disabled and its tooltip says why, instead of opening Aurelia's code.
-* *Select in Components* (kbd:[Alt+C]) selects a signal listener's component in the Components tab.
+* *Select in Components* (kbd:[Alt+C]) selects a signal subscriber's component in the Components tab.
 * *Log to console* (kbd:[Alt+L]) logs the subscriber or binding.
 * *Dispatch* fires the selected signal in the page.
 * *Publish…* on a channel opens a "Payload (JSON)" field prefilled with `{}`.
@@ -66,13 +66,13 @@ When neither is possible the button is disabled and its tooltip says why, instea
 Invalid JSON shows "Invalid JSON: …" and sends nothing; kbd:[Esc] or *Cancel* closes the field.
 Message types have no Publish… button, because the extension cannot build an instance of an app class.
 Aurelia's own `au:` channels show the note "This channel belongs to Aurelia. Publishing can change app state."
-* Double click or kbd:[Alt+Enter] on a listener runs Open in Sources or Select in Components.
+* Double click or kbd:[Alt+Enter] on a subscriber runs Open in Sources or Select in Components.
 
 === Keyboard and refresh
 
 * In the filter, kbd:[Esc] clears it (or, when empty, moves focus to the tree) and kbd:[↓] moves focus to the tree.
-* A single click selects a name and loads its listeners; double click or kbd:[Alt+Enter] on a name also moves focus to its first listener.
-In the listener list, the arrow keys, kbd:[Home] and kbd:[End] move between rows.
+* A single click selects a name and loads its subscribers; double click or kbd:[Alt+Enter] on a name also moves focus to its first subscriber.
+In the subscriber list, the arrow keys, kbd:[Home] and kbd:[End] move between rows.
 * The view reads a new snapshot when it is shown, on Refresh, after the page navigates and after router navigations while it is visible.
 After a page reload it waits until the reloaded app answers (up to 10 seconds) and keeps the old list until then.
-* A Message row in the xref:timeline.adoc[Timeline tab] has a *Show listeners* link that opens Subscribers filtered to that channel and selects it.
+* A Message row in the xref:timeline.adoc[Timeline tab] has a *Show subscribers* link that opens Subscribers filtered to that channel and selects it.
