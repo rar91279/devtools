@@ -117,7 +117,7 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 Shown only when there are errors, always first.
 
 |Bindables
-|The component's bindable properties.
+|The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`).
 
 |Properties
 |Other view-model properties.
@@ -155,7 +155,7 @@ Aurelia 1 and 2.
 |Getters and setters, marked `get` and `set`.
 
 |Internals › Reactivity
-|What depends on what, see <<reactivity>>. Loaded only while the section is open.
+|Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section is open.
 
 |Internals › Dependency injection
 |Injected dependencies and the container hierarchy. In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it).
@@ -168,7 +168,7 @@ Every service of a container is listed in the xref:services.adoc[Services tab].
 |Internals › Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
 The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`.
-The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler.
+The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target).
 Tags show slots, shadow DOM mode and containerless.
 
 |Evaluate
@@ -180,39 +180,34 @@ If one section cannot be read, only that section shows "Could not read <section>
 [#reactivity]
 == Reactivity
 
-The Reactivity section (Aurelia 2) lists every property and getter that the component's own template bindings, `@watch` watchers and getters read.
-Each row opens into *Reads* (for a getter: the properties it read) and *Used by* (the bindings, watchers and getters that read it).
-Badges show `get` for a getter and the counts, for example `1 reads` and `2 used by`; entries show the same kind word as the Template section (`prop`, `attr`, `${}` and so on) or `watch`, `get` and `this`.
+The Reactivity section answers, for each property of the selected component: where does the value come from, what runs here when it changes, and where does it go?
+Each row is one property: its name, `bindable` or `property`, and, when the parent binds it, the binding mode (`toView`, `fromView`, `twoWay` or `oneTime`; hover for the direction).
+Bindables come first, then other properties that a binding, `@watch` or getter of the component reads, then paths into other objects such as an injected service (`counter.count`).
 
-A property of another object, such as an injected service, is labelled by the path the template uses (`counter.count`), with its class name as a muted hint because production builds may rename classes.
-With more than 8 rows, the rows start collapsed.
-In a narrow pane the counts shrink to `reads·used by`, for example `1·1`.
+image::reactivity.png[Reactivity section of Main Counter: value comes from app, reacts three times and goes to counter-badge]
 
-A single click selects an entry.
-Double click or kbd:[Alt+Enter] opens it: a binding entry expands its row in the Template section and moves focus there, a getter or property entry moves focus to its own row.
+An open row has three groups:
 
-[#reactivity-graph]
-=== Graph view
+*Comes from*:: The binding in the parent that sets the value, as "<component> · <property>" with the binding as written (for example `value.two-way="counter"`) and its mode.
+When that parent property is itself a bindable, the next line shows where it comes from, up to 8 levels, then "and n more".
+A literal or an expression ends the chain.
+A bindable with no binding reads "not bound (default value or a plain attribute)".
+*Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`, or "none". Each opens in Sources.
+*Goes to*:: The bindings in this component's template that read the value: a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()" or "reacts: none"), or an element as "<element> · <target>" (for example `span · text`), or "none".
 
-When the inspector is at least 480 px wide, *List* and *Graph* buttons sit above the section content.
-*Graph* draws the same data left to right: properties (dashed when they belong to another object) in the first column, getters in the next columns by how many getters they read through, and bindings and watchers on the right, with an arrow from what is read to what reads it.
-Each box shows its name and the kind word (`get`, the Template kind or `watch`).
+A "<component> · <property>" hop is a button: it selects that component and opens and focuses its row for the property ("Showing <property> of <component>" is announced).
+In the Elements pane it opens the Aurelia panel at that component.
+With more than 8 rows, rows start closed and show a one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes to: 2".
+A row keeps its open or closed state while the section refreshes.
 
-image::reactivity-graph.png[Reactivity graph view of user-card]
-
-Hovering or focusing a box highlights it, its arrows and its direct neighbours.
-A click selects a box; double click or kbd:[Alt+Enter] opens it like the list: a binding jumps to the Template section, a property or getter switches to the list and focuses its row.
-The graph has one tab stop: kbd:[Up] and kbd:[Down] move within a column, kbd:[Right] follows the first arrow out, kbd:[Left] the first arrow in, kbd:[Home] and kbd:[End] go to the first and last box.
-With more than 120 boxes the graph says "Too many dependencies to draw (n). Use the list." with a *Show list* button.
-The choice is remembered; the narrow Elements pane always shows the list.
-
-The list shows dependencies as of the last evaluation: a getter only lists the properties it read the last time it ran.
-The section reloads shortly after a property of the selected component changes.
+The section shows the state as of the last change and reloads shortly after a property of the selected component changes.
+A component with nothing bound or observed says "This component has no bound or observed properties."
 
 .Limits
-* Only readers inside the component itself are listed, not bindings in other components or inside its `repeat` and `if` views.
+* Only the component's own template bindings are followed downstream, not those inside its `repeat` and `if` views.
 * Getters that nothing has observed yet are not listed (Computed still shows them).
-* Not available for Aurelia 1.
+* A plain attribute value (`label="Main Counter"`) creates no binding, so it reads "not bound".
+* Aurelia 1 shows modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`, and getters only through `@computedFrom`, with the note "@watch and getter dependencies need Aurelia 2."
 
 == Live values and editing
 

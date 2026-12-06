@@ -36,7 +36,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Supported on properties that have an observer.
 
 |Reactivity
-|"Not available for Aurelia 1."
+|Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2."
 
 |Console references
 |Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model.

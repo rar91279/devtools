@@ -288,7 +288,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Section | Contents |
 | --- | --- |
 | Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
-| Bindables | The component's bindable properties. |
+| Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`). |
 | Properties | Other view-model properties. |
 | Custom attributes | Custom attributes on the element, with their bindables. |
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
@@ -298,10 +298,10 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. |
-| Internals › Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
+| Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
-| Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
+| Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
 
 If one section cannot be read, only that section shows "Could not read
@@ -309,44 +309,51 @@ If one section cannot be read, only that section shows "Could not read
 
 ### Reactivity
 
-The Reactivity section (Aurelia 2) lists every property and getter that the
-component's own template bindings, `@watch` watchers and getters read. Each
-row opens into **Reads** (for a getter: the properties it read) and **Used
-by** (the bindings, watchers and getters that read it). Badges show `get` for
-a getter and the counts, for example `1 reads` and `2 used by`; entries show
-the same kind word as the Template section (`prop`, `attr`, `${}` and so on)
-or `watch`, `get` and `this`. A property of another object, such as an
-injected service, is labelled by the path the template uses (`counter.count`),
-with its class name as a muted hint because production builds may rename
-classes. With more than 8 rows, the rows start collapsed. In a narrow pane the
-counts shrink to `reads·used by`, for example `1·1`.
+The Reactivity section answers, for each property of the selected component:
+where does the value come from, what runs here when it changes, and where
+does it go? Each row is one property: its name, `bindable` or `property`,
+and, when the parent binds it, the binding mode (`toView`, `fromView`,
+`twoWay` or `oneTime`; hover for the direction). Bindables come first, then
+other properties that a binding, `@watch` or getter of the component reads,
+then paths into other objects such as an injected service (`counter.count`).
 
-A single click selects an entry. Double click or Alt+Enter opens it: a binding
-entry expands its row in the Template section and moves focus there, a getter
-or property entry moves focus to its own row.
+An open row has three groups:
 
-**Graph view.** When the inspector is at least 480 px wide, **List** and
-**Graph** buttons sit above the section content. **Graph** draws the same data
-left to right: properties (dashed when they belong to another object) in the
-first column, getters in the next columns by how many getters they read
-through, and bindings and watchers on the right, with an arrow from what is
-read to what reads it. Each box shows its name and the kind word (`get`, the
-Template kind or `watch`). Hovering or focusing a box highlights it, its
-arrows and its direct neighbours. A click selects a box; double click or
-Alt+Enter opens it like the list (a binding jumps to the Template section, a
-property or getter switches to the list and focuses its row). The graph has
-one tab stop: Up/Down move within a column, Right follows the first arrow out,
-Left the first arrow in, Home/End go to the first/last box. With more than 120
-boxes the graph says "Too many dependencies to draw (n). Use the list." with a
-**Show list** button. The choice is remembered; the narrow Elements pane
-always shows the list.
+- **Comes from**: the binding in the parent that sets the value, as
+  "<component> · <property>" with the binding as written (for example
+  `value.two-way="counter"`) and its mode. When that parent property is itself
+  a bindable, the next line shows where it comes from, up to 8 levels, then
+  "and n more". A literal or an expression ends the chain. A bindable with no
+  binding reads "not bound (default value or a plain attribute)".
+- **Reacts here**: what runs in this component when the value changes:
+  `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such
+  as `get doubled`, or "none". Each opens in Sources.
+- **Goes to**: the bindings in this component's template that read the value:
+  a child component as "<child> · <property>" with its mode and what reacts
+  there ("reacts: countChanged()" or "reacts: none"), or an element as
+  "<element> · <target>" (for example `span · text`), or "none".
 
-The list shows dependencies as of the last evaluation: a getter only lists the
-properties it read the last time it ran. The section reloads shortly after a
-property of the selected component changes. Limits: only readers inside the
-component itself are listed, not bindings in other components or inside its
-`repeat` and `if` views; getters that nothing has observed yet are not listed
-(Computed still shows them); not available for Aurelia 1.
+A "<component> · <property>" hop is a button: it selects that component and
+opens and focuses its row for the property ("Showing <property> of
+<component>" is announced). In the Elements pane it opens the Aurelia panel
+at that component. With more than 8 rows, rows start closed and show a
+one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes
+to: 2". A row keeps its open or closed state while the section refreshes.
+
+Try it on the fixture: select Main Counter. Its `value` comes from
+`app · counter` (`twoWay`), reacts with `valueChanged()`, `@watch
+logValue()` and `get doubled`, and goes to `counter-badge · count` (`toView`,
+"reacts: countChanged()").
+
+The section shows the state as of the last change and reloads shortly after a
+property of the selected component changes. A component with nothing bound or
+observed says "This component has no bound or observed properties." Limits:
+only the component's own template bindings are followed downstream, not those
+inside its `repeat` and `if` views; getters that nothing has observed yet are
+not listed (Computed still shows them). On Aurelia 1 the section shows modes,
+Comes from, Goes to, `xxxChanged()` and `propertyChanged()`, and getters only
+through `@computedFrom`, with the note "@watch and getter dependencies need
+Aurelia 2."
 
 ### Live values and editing
 
@@ -1523,7 +1530,7 @@ do not show it.
 | Alt+Shift+O | Inspector | Open in editor (not while typing in a text field) |
 | Alt+S | Inspector (panel) | Show the component's container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
-| Alt+Enter | Any tree (Components, Reactivity, ...) | Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node) |
+| Alt+Enter | Any tree (Components, ...) | Open the focused row, same as a double click (Components: Reveal in Elements) |
 | W / B | Focused property row | Log changes to console / Pause when it changes |
 | Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, inspector | Focus the search or filter (inside the inspector: Filter properties) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
@@ -1592,7 +1599,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Dependency injection | Container details are not available ("Not available for Aurelia 1."). |
 | Show in Services | Not available. |
 | Log changes and pause on change | Supported on properties that have an observer. |
-| Reactivity | "Not available for Aurelia 1." |
+| Reactivity | Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events chip is not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
@@ -1617,9 +1624,10 @@ The Router tab also shows "Not supported in this version" for
 - Map and Set changes inside a property are not pushed live.
 - Log changes to console and Pause when it changes work only on properties that already have an observer; the
   extension never creates one.
-- The Reactivity section lists only readers inside the component itself, and
-  a getter's reads as of its last run. The graph view has no zoom or pan and
-  shows one component at a time.
+- The Reactivity section follows only the component's own template bindings
+  downstream (not those inside its `repeat` and `if` views), and a getter's
+  reads as of its last run. A plain attribute value (`label="Main Counter"`)
+  creates no binding, so it reads "not bound".
 - The Performance panel track misses the first app activation of a "Reload
   and record".
 - In the Router tab, hooks of a lazy route are listed only after the route

@@ -50,8 +50,8 @@
 |Log the focused value, or the component, to the console
 
 |kbd:[Alt+Enter]
-|Any tree (Components, Reactivity, ...)
-|Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node)
+|Any tree (Components, ...)
+|Open the focused row, same as a double click (Components: Reveal in Elements)
 
 |kbd:[W] / kbd:[B]
 |Focused property row
