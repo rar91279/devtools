@@ -121,6 +121,15 @@ export const SELECTED_PANEL = `(async () => {
   return UI.InspectorView.InspectorView.instance().tabbedPane.selectedTabId;
 })()`;
 
+const IDE_PORT_PATTERNS = ['localhost', '127.0.0.1'].flatMap((host) => [`http://${host}:6334?/*`, `http://${host}:6335?/*`]).map((urlPattern) => ({ urlPattern }));
+
+/** Settings scans the JetBrains ports 63342-63352; an e2e run must never reach a real IDE on this machine. */
+export async function blockIdePorts(cdp: Cdp): Promise<Cdp> {
+  cdp.on('Fetch.requestPaused', ({ requestId }) => void cdp.send('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' }));
+  await cdp.send('Fetch.enable', { patterns: IDE_PORT_PATTERNS });
+  return cdp;
+}
+
 /** Shows the DevTools panel whose tab id ends with `suffix` and connects to its extension page (e.g. '/panel.html'). */
 export async function showPanel(port: string, suffix: string, page: string): Promise<Cdp> {
   const devtools = await frontend(port);
@@ -134,7 +143,7 @@ export async function showPanel(port: string, suffix: string, page: string): Pro
   devtools.close();
   let target: { webSocketDebuggerUrl: string } | undefined;
   await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith(page)))).toBeTruthy();
-  return connect(target!.webSocketDebuggerUrl);
+  return blockIdePorts(await connect(target!.webSocketDebuggerUrl));
 }
 
 /** A trusted key press on the target; `modifiers` is the CDP bit mask (1 Alt, 2 Ctrl, 4 Meta, 8 Shift). */

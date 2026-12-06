@@ -29,6 +29,8 @@ export const test = base.extend<ExtensionFixtures>({
       args,
     });
 
+    // Settings scans the JetBrains ports 63342-63352; never reach a real IDE on this machine
+    await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):633[45]\d\//, (route) => route.abort('connectionrefused'));
     await use(context);
     await context.close();
   },

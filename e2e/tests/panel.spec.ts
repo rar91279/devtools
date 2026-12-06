@@ -253,7 +253,8 @@ test.describe('Aurelia panel settings', () => {
   test('keeps working when storage throws', async ({ context, extensionId }) => {
     const page = await context.newPage();
     const errors: string[] = [];
-    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    // Settings scans the JetBrains ports, and Chrome logs each refused connection
+    page.on('console', (message) => message.type() === 'error' && !message.text().startsWith('Failed to load resource') && errors.push(message.text()));
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript(() => {
       const deny = () => {

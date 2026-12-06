@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { blockIdePorts, connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path: only devtools.ts re-installs the hook after a reload and applies the stored setting to it,
 // and only the real DevTools page holds the lifetime port whose close turns the track off.
@@ -71,7 +71,7 @@ async function openSidebarSettings(port: string): Promise<Cdp> {
   devtools.close();
   let target: { webSocketDebuggerUrl: string } | undefined;
   await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sidebar.html')))).toBeTruthy();
-  const sidebar = await connect(target!.webSocketDebuggerUrl);
+  const sidebar = await blockIdePorts(await connect(target!.webSocketDebuggerUrl));
   await expect.poll(() => sidebar.eval<boolean>(`!!document.querySelector('sidebar-app')?.$au`), { timeout: 10000 }).toBe(true);
   await sidebar.eval(`(${CHECKBOX} || document.querySelector('button[aria-label="Settings"]').click(), true)`);
   await expect.poll(() => sidebar.eval<boolean>(`!!${CHECKBOX}`)).toBe(true);

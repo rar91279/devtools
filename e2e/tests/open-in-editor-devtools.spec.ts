@@ -26,8 +26,42 @@ let server: http.Server;
 let opened: URL[] = [];
 let template = '';
 let jetbrainsTemplate = '';
-// /api/about and /api/file stand in for a WebStorm whose "Allow unsigned requests" is off
+// /api/about and /api/file stand in for a WebStorm that cannot find the file
 let refused: http.IncomingHttpHeaders[] = [];
+
+// Free ports outside 63340-63359, which blockIdePorts closes so a real IDE is never reached
+async function listenAwayFromIdePorts(server: http.Server): Promise<number> {
+  for (;;) {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    if (port < 63340 || port > 63359) return port;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+type StubIde = { port: number; files: URL[]; headers: http.IncomingHttpHeaders[]; fileStatus: number; close: () => Promise<void> };
+
+/** A JetBrains built-in server: product null refuses /api/about like an IDE with "Allow unsigned requests" off */
+async function stubIde(product: string | null, fileStatus: number): Promise<StubIde> {
+  const stub = { files: [] as URL[], headers: [] as http.IncomingHttpHeaders[], fileStatus } as StubIde;
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url ?? '/', 'http://ide.test');
+    if (url.pathname === '/api/about') {
+      response.statusCode = product ? 200 : 404;
+      return void response.end(product ? JSON.stringify({ name: `${product} 2026.3`, productName: product }) : '');
+    }
+    stub.files.push(url);
+    stub.headers.push(request.headers);
+    response.statusCode = url.pathname.startsWith('/api/file/') ? stub.fileStatus : 404;
+    response.end();
+  });
+  stub.port = await listenAwayFromIdePorts(server);
+  stub.close = () => new Promise<void>((resolve) => {
+    server.close(() => resolve());
+    server.closeAllConnections();
+  });
+  return stub;
+}
 
 test.beforeAll(async () => {
   server = http.createServer((request, response) => {
@@ -41,8 +75,7 @@ test.beforeAll(async () => {
     opened.push(url);
     response.end('ok');
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const base = `http://127.0.0.1:${await listenAwayFromIdePorts(server)}`;
   template = `${base}/open?file={relativePath}&path={path}&line={line}`;
   jetbrainsTemplate = `${base}/api/file/{path}:{line}:{column}`;
 });
@@ -166,19 +199,68 @@ test.describe('Open in editor in real DevTools', () => {
     });
   }
 
-  test('a JetBrains IDE that refuses the file names the setting, and the request carries no origin or referrer', async () => {
+  test('a JetBrains IDE that cannot find the file names the path and the project root, and the request carries no origin or referrer', async () => {
     refused = [];
     const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(jetbrainsTemplate)} }), true)`);
     await selectComponent(panel, 'user-card');
     await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
     await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(
-      /^WebStorm did not open the file\. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again\.( The path is copied\.)?$/,
+      /^WebStorm could not find C:\/dev\/fixture\/src\/\S*user-card\.ts\. Check that the project root in Settings is the folder WebStorm has open\.( The path is copied\.)?$/,
     );
     expect(refused).toHaveLength(1);
     // The built-in server refuses chrome-extension:// in Origin or Referer; with host permissions neither is sent
     expect([refused[0].origin, refused[0].referer, refused[0].cookie]).toEqual([undefined, undefined, undefined]);
     panel.close();
+  });
+
+  test('a JetBrains IDE that refuses /api/about and the file names the Allow unsigned requests setting', async () => {
+    const ide = await stubIde(null, 404);
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(`http://127.0.0.1:${ide.port}/api/file/{path}:{line}:{column}`)} }), true)`);
+    await selectComponent(panel, 'user-card');
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(
+      /^Your JetBrains IDE did not open the file\. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again\.( The path is copied\.)?$/,
+    );
+    expect(ide.files).toHaveLength(1);
+    panel.close();
+    await ide.close();
+  });
+
+  test('Settings list the running JetBrains IDEs and Open in editor asks the chosen one', async () => {
+    const webstorm = await stubIde('WebStorm', 200);
+    const rustrover = await stubIde('RustRover', 200);
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'vscode', template: '' }), true)`);
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${VM}.settings`)).toBe(true);
+    await panel.eval(`(${VM}.settings.jetbrainsPorts = ${js([webstorm.port, rustrover.port])}, true)`);
+    const field = (label: string) => `[...document.querySelectorAll('#settings-page fieldset label')].find((l) => l.textContent.trim().startsWith(${js(label)}))?.querySelector('select')`;
+    const choose = (label: string, value: string) => panel.eval(`((s) => { s.value = ${js(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })(${field(label)})`);
+    await choose('Open with', 'jetbrains');
+    const expected = [[webstorm.port, `WebStorm (port ${webstorm.port})`], [rustrover.port, `RustRover (port ${rustrover.port})`], [63342, 'Port 63342 (not answering)']] as const;
+    await expect.poll(() => panel.eval<string[]>(`[...(${field('IDE')}?.options ?? [])].map((o) => o.textContent.trim())`), { timeout: 10000 })
+      .toEqual([...expected].sort((a, b) => a[0] - b[0]).map(([, label]) => label));
+    await choose('IDE', String(rustrover.port));
+    await expect.poll(() => panel.eval<number>(`${VM}.editor.prefs.port`)).toBe(rustrover.port);
+    expect(await panel.eval<string>(`${field('IDE')}.selectedOptions[0].textContent.trim()`)).toBe(`RustRover (port ${rustrover.port})`);
+    await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
+
+    await selectComponent(panel, 'user-card');
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^Opened \S*user-card\.ts:\d+ in RustRover$/);
+    expect(rustrover.files.map((url) => url.pathname)).toEqual([expect.stringMatching(/^\/api\/file\/C:\/dev\/fixture\/src\/\S*user-card\.ts:\d+:\d+$/)]);
+    expect(webstorm.files).toEqual([]);
+
+    rustrover.fileStatus = 404;
+    await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(/^RustRover could not find C:\/dev\/fixture\/src\/\S*user-card\.ts\. Check that the project root in Settings is the folder RustRover has open\./);
+    panel.close();
+    await webstorm.close();
+    await rustrover.close();
   });
 
   test('Alt+Shift+O opens the selected component class in the editor', async () => {

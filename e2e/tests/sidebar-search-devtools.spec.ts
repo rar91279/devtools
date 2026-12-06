@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { connect, frontend, launchWithDevTools, realKey, targets, type Cdp } from '../helpers/devtools-cdp';
+import { blockIdePorts, connect, frontend, launchWithDevTools, realKey, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: the Elements-pane search reads the Aurelia 2 controller tree through inspectedWindow.eval.
 
@@ -23,7 +23,7 @@ async function openSidebar(port: string): Promise<Cdp> {
   devtools.close();
   let target: { webSocketDebuggerUrl: string } | undefined;
   await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sidebar.html')))).toBeTruthy();
-  const sidebar = await connect(target!.webSocketDebuggerUrl);
+  const sidebar = await blockIdePorts(await connect(target!.webSocketDebuggerUrl));
   await expect.poll(() => sidebar.eval<boolean>(`!!document.querySelector('component-search input')`), { timeout: 10000 }).toBe(true);
   return sidebar;
 }
