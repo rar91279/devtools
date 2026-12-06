@@ -8,15 +8,21 @@ const cssFiles = readdirSync(src, { recursive: true })
   .map((file) => join(src, String(file)))
   .filter((file) => file.endsWith('.css') && !file.endsWith('tokens.css'));
 
-const spacingDeclaration = /(?:^|[;{\s])((?:margin|padding|inset)[\w-]*|gap|row-gap|column-gap)\s*:\s*([^;}]+)/g;
+const spacingDeclaration = /(?:^|[;{\s])((?:margin|padding|inset)[\w-]*|gap|row-gap|column-gap|top|right|bottom|left)\s*:\s*([^;}]+)/g;
+const DRAWN_GLYPHS = ['.disclosure::before'];
 
 function rawSpacing(css: string): string[] {
   const found: string[] = [];
+  let selector = '';
   css.split(/\r?\n/).forEach((line, index) => {
-    for (const [, property, value] of line.matchAll(spacingDeclaration)) {
-      const raw = [...value.matchAll(/(-?\d*\.?\d+)px/g)].filter(([, n]) => ![0, 1].includes(Math.abs(Number(n))));
-      if (raw.length) found.push(`${index + 1}: ${property}: ${value.trim()}`);
+    if (line.includes('{')) selector = line.slice(0, line.indexOf('{')).trim();
+    if (!DRAWN_GLYPHS.includes(selector)) {
+      for (const [, property, value] of line.matchAll(spacingDeclaration)) {
+        const raw = [...value.matchAll(/(-?\d*\.?\d+)px/g)].filter(([, n]) => ![0, 1].includes(Math.abs(Number(n))));
+        if (raw.length) found.push(`${index + 1}: ${property}: ${value.trim()}`);
+      }
     }
+    if (line.includes('}')) selector = '';
   });
   return found;
 }
@@ -34,7 +40,15 @@ describe('spacing scale', () => {
     ]);
   });
 
-  it('uses only tokens, 0 or 1px for margin, padding, gap and inset outside tokens.css', () => {
+  it('flags raw px offsets', () => {
+    expect(rawSpacing('a { right: 12px; top: 1px; }')).toEqual(['1: right: 12px']);
+  });
+
+  it('skips the drawn disclosure triangle', () => {
+    expect(rawSpacing('.disclosure::before {\n  left: 4px;\n  top: 2.5px;\n}\nb {\n  left: 4px;\n}')).toEqual(['6: left: 4px']);
+  });
+
+  it('uses only tokens, 0, 1px or percentages for spacing and offsets outside tokens.css', () => {
     const offenders = cssFiles.flatMap((file) =>
       rawSpacing(readFileSync(file, 'utf8')).map((line) => `${relative(root, file)}:${line}`),
     );

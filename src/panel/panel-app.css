@@ -100,7 +100,7 @@ tab-bar:not([hidden]) ~ .panel-spacer {
 
 .tab-menu-list {
   position: absolute;
-  top: calc(100% + 2px);
+  top: calc(100% + var(--space-1));
   right: 0;
   z-index: 20;
   display: grid;
