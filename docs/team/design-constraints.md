@@ -129,8 +129,8 @@ Timeline                                         Router / Store
 | Radius | `--radius` 2px; no shadows except popovers |
 | Hit targets | >= 20x20px for icon buttons (DevTools norm; pointer devices only) |
 | Splitter | 1px visible line, 5px hit area |
-| Spacing scale (round 12) | `--space-1` 2px, `--space-2` 4px, `--space-3` 8px, `--space-4` 12px, `--space-5` 16px; no raw px for margin, padding or gap outside `tokens.css` |
-| Spacing by level (round 12) | between sections `--space-4`; between groups in a section `--space-3`; between rows `--space-1` (dense lists keep `--row`); between controls in a bar `--space-2`; section body padding `--space-2` `--space-3`; nested content indented `--space-4` per level |
+| Spacing scale (round 12) | `--space-1` 2px, `--space-2` 4px, `--space-3` 8px, `--space-4` 12px, `--space-5` 16px; no raw px for margin, padding, gap or inset outside `tokens.css` (`tests/spacing.spec.ts`); room for icons inside a text field uses `--filter-icon-room`, `--filter-tools-room` or `--clear-room` |
+| Spacing by level (round 12) | between sections `--space-4`; between groups in a section `--space-3`; between rows `--space-1` (dense lists keep `--row`); between controls in a bar `--space-2`; section body `--space-2` above and `--space-4` below, rows carry the `--space-3` side padding; nested content indented `--space-4` per level |
 
 No cards, no rounded panels, no padding-heavy layouts. It must read as a native DevTools panel.
 

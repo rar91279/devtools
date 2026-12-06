@@ -12,13 +12,15 @@
 
 ## Rules
 
-- Section: header flush; body padding `var(--space-2) var(--space-3)`; next section `--space-4` away (header border stays).
+- Section: header flush; body padding `var(--space-2) 0 var(--space-4)`, so the next section is `--space-4` away (header border stays). The `--space-3` side padding sits on the rows, because property and binding rows need full-width hover backgrounds.
 - Group inside a section (for example "Comes from" / "Reacts here" / "Goes to", detail blocks, Settings groups): `--space-3` between groups, group label above or beside its content with `--space-2`.
 - Rows: fixed-height lists keep `--row` and get no extra gap; free rows `--space-1`.
 - Nested content: `padding-inline-start: var(--space-4)` per level; never deeper than 16 levels (existing rule).
 - Bars: `gap: var(--space-2)`; groups of controls in a bar separated by `--space-3`.
 - Notices and empty states: `padding: var(--space-5)`.
 - Borders (1px), focus rings (2px) and hit-area tweaks are not spacing and keep px.
+- Room for icons and buttons drawn inside a text field (filter icon, regex toggle and count, clear button) is a size, not spacing: `--filter-icon-room` 24px, `--filter-tools-room` 56px and `--clear-room` 18px in `tokens.css`. The splitter hover line uses `calc(50% - 1px)` so it stays 2px wide.
+- Inline indents set from templates (`depth * 12px` in the property list and container path, waterfall labels) already use the 12px level; the component tree keeps its 14px Elements-like indent. They stay as they are; the check covers CSS files only.
 
 ## Check
 
