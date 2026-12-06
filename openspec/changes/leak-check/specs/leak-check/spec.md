@@ -1,0 +1,97 @@
+## ADDED Requirements
+
+### Requirement: Leak check contract
+The hook SHALL expose `startLeakCheck()`, `nextLeakCheck()`, `finishLeakCheck(gc)`, `cancelLeakCheck()` and `getLeakCheckStatus()`, returning `{ step }` or a `LeakReport` and `{ error }` instead of throwing. On Aurelia 1 `startLeakCheck` SHALL return `{ error: 'unsupported' }`.
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** `startLeakCheck()` runs on a page with only an Aurelia 1 app
+- **THEN** it returns `{ error: 'unsupported' }`
+
+### Requirement: Weak tracking while armed
+While a check is armed the hook SHALL record each custom element `deactivate` and `dispose` with `WeakRef`s to the controller and its host, the name, the time and whether it was disposed, and SHALL keep no strong reference to either.
+
+#### Scenario: No strong reference [unit]
+- **WHEN** a tracked controller is dropped and the fake `WeakRef` reports it collected
+- **THEN** no record of the hook still refers to it
+
+### Requirement: Owner attribution while armed
+While a check is armed, window and document `addEventListener`, `setInterval`, event aggregator `subscribe` and `ISignaler.addSignalListener` calls made inside a wrapped hook SHALL be recorded with the owning component and hook, and their removal, clearing or disposal SHALL be noted. Calls on other targets SHALL only cost one identity check. All wrappers SHALL be restored at the end of the check when still ours.
+
+#### Scenario: Listener in attached [unit]
+- **WHEN** a component adds a `resize` listener on window inside its wrapped `attached()` and never removes it
+- **THEN** the record names that component and `attached`
+
+### Requirement: Classification after garbage collection
+`finishLeakCheck(gc)` SHALL consider only controllers deactivated during the second round trip and not active again: a freed one SHALL not be reported, a disposed one still in memory SHALL be reported as leaked, and a deactivated one that was not disposed SHALL be reported as kept for reuse. The report SHALL carry `gc: 'full'` when the panel ran garbage collection, else `gc: 'none'`.
+
+#### Scenario: Disposed and alive [unit]
+- **WHEN** a disposed controller's `WeakRef` still dereferences at Check
+- **THEN** it is listed under `leaked`
+
+#### Scenario: Cached if view [unit]
+- **WHEN** a controller was deactivated but not disposed
+- **THEN** it is listed under `kept`
+
+### Requirement: Garbage collection from the panel
+The panel's Check SHALL run `queryObjects(function AureliaDevtoolsGc() {})` in the inspected page when the Command Line API has it, then call `finishLeakCheck(true)`; otherwise it SHALL call `finishLeakCheck(false)`.
+
+#### Scenario: Without the Command Line API [unit]
+- **WHEN** the eval reports that `queryObjects` is missing
+- **THEN** `finishLeakCheck(false)` is called
+
+### Requirement: Leak reasons
+For each leaked component the report SHALL list every reason that applies, in this order: a window or document listener it added that is still registered, a message subscription it made that was not disposed, an interval it started that still runs, a signal listener it added that is still registered, and bindings still bound; with none of these it SHALL give no reason. The hook that added the item SHALL be named when it was a wrapped hook.
+
+#### Scenario: Two reasons [unit]
+- **WHEN** a leaked component left a `resize` listener from `attached()` and a subscription to "leaky:ping" from `binding()`
+- **THEN** both reasons are listed in that order with `attached` and `binding`
+
+### Requirement: Leak reason words
+The panel SHALL word the reasons as `Still listening on <window|document> for "<type>" (added in <hook>())`, `Message subscription to "<channel>" was not disposed (added in <hook>())`, `Interval still running (started in <hook>())`, `Still listening to signal "<name>" (added in <hook>())`, `<n> bindings are still bound` and `No reason found. Something else still refers to it; use Chrome's Memory panel to find what.`, leaving out the hook part when no hook is named.
+
+#### Scenario: Constructor listener [unit]
+- **WHEN** the listener reason has no hook
+- **THEN** it reads `Still listening on window for "resize"`
+
+### Requirement: Check guide
+"Check for leaks" in the Memory toolbar SHALL replace the table with a three-step guide: step 1 "Go to the page you want to start from, for example Home. Then press Start." with "Start"; step 2 "Now open the view you want to check and come back to where you started. This first round trip fills Aurelia's caches, so it does not count. Press Next when you are back." with "Next" and "Cancel"; step 3 "Do the same round trip once more, then press Check." with "Check" and "Cancel".
+
+#### Scenario: Steps [unit]
+- **WHEN** the user presses "Check for leaks", "Start" and "Next"
+- **THEN** step 3's text is shown, focus is on its heading and "Step 3 of 3" is announced
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** the Memory tab renders for a shell reporting Aurelia 1
+- **THEN** there is no "Check for leaks" button
+
+### Requirement: Check results
+While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name "<name> ×<count> · removed <s> s ago · still in memory after garbage collection" with its reasons, "Open in Sources" and "Log to console" (title "Logging keeps the component in memory until you clear the Console.").
+
+#### Scenario: Leaky fixture [e2e]
+- **WHEN** on the v2 fixture with `?leak` the user presses Start, toggles the leaky panel twice, Next, toggles it twice and Check in real DevTools
+- **THEN** a row for `leaky-panel` lists `Still listening on window for "resize" (added in attached())`
+
+#### Scenario: No leak [e2e]
+- **WHEN** the same steps run without `?leak` toggling `toggled-panel`
+- **THEN** the guide says "No leaks found. Everything the second round trip removed was freed."
+
+### Requirement: Growth, kept and footer
+Under the rows the results SHALL list each count that grew between Next and Check as "<measure>: <before> → <after> on the second round trip.", then a collapsed disclosure "Kept for reuse by Aurelia (<n>)" with "These are expected: cached if views and reused route components.", and always "Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element." A "Start again" button SHALL return to step 1.
+
+#### Scenario: Kept collapsed [unit]
+- **WHEN** a report has two kept components
+- **THEN** "Kept for reuse by Aurelia (2)" has `aria-expanded="false"`
+
+### Requirement: Check without garbage collection
+When the report has `gc: 'none'`, step 3 SHALL read "The extension cannot run garbage collection here. Press Collect garbage (trash can icon) in Chrome's Memory panel, then press Check." and result rows SHALL read "still in memory <s> s after removal".
+
+#### Scenario: Bridged panel [unit]
+- **WHEN** a report with `gc: 'none'` is shown
+- **THEN** the row reads "still in memory 12 s after removal"
+
+### Requirement: Check ends cleanly
+Cancel, a finished check and the DevTools-closed message SHALL restore every leak-check wrapper (only where still ours) and drop all records.
+
+#### Scenario: Cancel [unit]
+- **WHEN** the user presses Cancel at step 3
+- **THEN** `EventTarget.prototype.addEventListener` and `window.setInterval` are the originals and the counts table is shown again

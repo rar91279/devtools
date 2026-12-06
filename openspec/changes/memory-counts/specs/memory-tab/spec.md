@@ -1,0 +1,36 @@
+## ADDED Requirements
+
+### Requirement: Memory toolbar
+The Memory tab toolbar SHALL have "Take snapshot", "Collect garbage" and "Clear" (disabled without snapshots). "Collect garbage" SHALL have the title "Runs a full garbage collection. It may print an empty list in the Console.", run `queryObjects` from the eval string, announce "Garbage collected", and not be rendered where the DevTools Command Line API is missing.
+
+#### Scenario: Collect garbage [e2e]
+- **WHEN** the user presses "Collect garbage" in real DevTools
+- **THEN** "Garbage collected" is announced, the Aurelia panel stays shown and the Console has one more message
+
+### Requirement: Counts table
+Each "Take snapshot" SHALL add a column "Snapshot <n>" to a table with the rows Components on the page, Views, Bindings, Message subscribers, Signal subscribers, DOM nodes in the app and Window and document listeners, and a last column "Change" comparing the last two snapshots as "+<n>", "−<n>", "same", or "–" when either value is unknown. At most 10 snapshot columns SHALL be kept.
+
+#### Scenario: One more card [unit]
+- **WHEN** two snapshots differ by one `user-card`
+- **THEN** "Components on the page" shows "+1" under Change
+
+### Requirement: Page memory row
+On cross-origin isolated pages the table SHALL have a row "Page memory" with "<n> MB (measured by Chrome)", or "Measuring… Chrome measures at its next garbage collection, up to 20 s." while measuring. Otherwise there SHALL be no such row and the line "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel." under the table.
+
+#### Scenario: Not isolated [unit]
+- **WHEN** the snapshot reports `pageMemory: { state: 'not-isolated' }`
+- **THEN** there is no "Page memory" row and the note is shown
+
+### Requirement: Memory states
+Before the first snapshot the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed." On Aurelia 1 component rows SHALL show "–" and the line "Component counts and the leak check need Aurelia 2." SHALL be shown.
+
+#### Scenario: Aurelia 1 [e2e]
+- **WHEN** the user takes a snapshot on the v1 fixture
+- **THEN** "DOM nodes in the app" has a number and the Aurelia 1 line is shown
+
+### Requirement: Memory narrow layout
+Below 480px tab width the table SHALL show only the last two snapshot columns and Change, the toolbar SHALL wrap, and the tab SHALL have no horizontal scroll.
+
+#### Scenario: 360 px [unit]
+- **WHEN** three snapshots exist and the tab is 360px wide
+- **THEN** only Snapshot 2, Snapshot 3 and Change are shown
