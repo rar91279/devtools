@@ -1,6 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { isAureliaWarning, warningText, wrapConsoleWarn } from '@/hook/warnings';
 import { createTimeline } from '@/hook/timeline';
+import { install } from '@/hook/install';
 import type { TimelineRow, TimelineSnapshot } from '@/shared/types';
 
 describe('aurelia warnings: matching', () => {
@@ -159,5 +160,23 @@ describe('aurelia warnings: timeline rows', () => {
     });
     s.warn('WARN [fixture] Fixture warning');
     expect(s.snapshot().rows[0]).toMatchObject({ layer: 'warnings', title: 'WARN [fixture] Fixture warning' });
+  });
+});
+
+describe('aurelia warnings: installed hook', () => {
+  it('builds no warning text while the warnings layer is not recording', () => {
+    const warn = console.warn;
+    try {
+      const { hooks } = install(undefined as any);
+      const read = mock(() => [] as string[]);
+      const arg = new Proxy({}, { ownKeys: read });
+      console.warn('[DEV:aurelia] x', arg);
+      expect(read).not.toHaveBeenCalled();
+      hooks.configureTimeline({ recording: true, layers: ['warnings'], bufferSize: 500 });
+      console.warn('[DEV:aurelia] x', arg);
+      expect(read).toHaveBeenCalled();
+    } finally {
+      console.warn = warn;
+    }
   });
 });

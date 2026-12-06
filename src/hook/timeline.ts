@@ -45,6 +45,8 @@ export interface Timeline {
   recordError(entry: ErrorEntry): void;
   /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
   recordWarning(text: string, stack: () => string): void;
+  /** Whether a warning would be recorded now, so the caller can skip building its text. */
+  readonly recordsWarnings: boolean;
   /** The element an events row was recorded on, while it is still on the page. */
   target(rowId: string): Element | HookCallError;
   /** An Aurelia 2 controller seen before its app is listed, so recording from startup can patch before the first activate. */
@@ -602,6 +604,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.stack) row.stack = entry.stack;
       if (entry.site) row.site = entry.site;
       push(row);
+    },
+    get recordsWarnings() {
+      return rec.warnings;
     },
     recordWarning(text, stackOf) {
       if (!rec.warnings) return;

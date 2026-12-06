@@ -189,6 +189,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   timeline.onTreeChanged();
   const restoreWarn = wrapConsoleWarn(console, (args) => {
+    if (!timeline.recordsWarnings) return;
     if (hasDevtoolsOptedOut(window)) return restoreWarn();
     timeline.recordWarning(warningText(args, previewValue), callerStack);
   });
