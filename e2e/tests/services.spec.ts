@@ -171,6 +171,20 @@ test.describe('Services tab', () => {
     await expect(state.locator('property-list')).toBeVisible();
     await expect(state).toContainText('loggedIn');
     await expect(state).toContainText('true');
+    const toolbar = servicesTab(panel).locator('.services-detail-toolbar');
+    await expect(toolbar.locator('.services-summary')).toHaveText('created');
+    const edges = await toolbar.evaluate((bar) => {
+      const box = (selector: string) => bar.querySelector(selector)!.getBoundingClientRect();
+      const style = getComputedStyle(bar);
+      return {
+        chipRight: box('.services-lifetime-chip').right,
+        stateLeft: box('.services-summary').left,
+        actionsRight: box('.open-actions').right,
+        contentRight: bar.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth),
+      };
+    });
+    expect(edges.stateLeft - edges.chipRight).toBeLessThanOrEqual(16);
+    expect(Math.abs(edges.actionsRight - edges.contentRight)).toBeLessThanOrEqual(2);
     await app.close();
     await panel.close();
   });

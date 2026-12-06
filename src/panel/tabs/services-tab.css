@@ -146,7 +146,6 @@ services-tab {
 }
 
 .services-summary {
-  margin-left: auto;
   padding-right: var(--space-2);
   min-width: 0;
   overflow: hidden;
