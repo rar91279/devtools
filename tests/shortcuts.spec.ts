@@ -30,7 +30,7 @@ describe('SHORTCUTS', () => {
   });
 
   it('lists ? for the shortcuts list and Alt+Shift+O for the editor', () => {
-    expect(SHORTCUTS.some((s) => s.keys.startsWith('? ') && s.action.startsWith('Show keyboard shortcuts'))).toBe(true);
+    expect(SHORTCUTS.some((s) => s.keys.startsWith('? ') && s.action.startsWith('Show the keyboard shortcuts'))).toBe(true);
     expect(SHORTCUTS.some((s) => s.keys === 'Alt+Shift+O' && s.action.startsWith('Open in editor'))).toBe(true);
   });
 });

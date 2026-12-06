@@ -1,5 +1,21 @@
 <template>
-  <section id="settings-page" class="settings-page" role="region" aria-labelledby="settings-heading" keydown.trigger="onKeydown($event)">
+  <section id="settings-page" class="settings-page" role="region" aria-labelledby.bind="headingId" keydown.trigger="onKeydown($event)">
+    <template if.bind="showShortcuts">
+      <div class="settings-top">
+        <button type="button" class="text-btn settings-back" aria-label.bind="shortcutsBackLabel" click.trigger="back()">Back</button>
+        <h2 id="shortcuts-heading" tabindex="-1">Keyboard shortcuts</h2>
+      </div>
+      <div class="settings-shortcuts">
+        <table repeat.for="group of shortcutGroups" class="shortcut-table">
+          <caption>${group.where}</caption>
+          <thead><tr><th scope="col">Keys</th><th scope="col">Action</th></tr></thead>
+          <tbody>
+            <tr repeat.for="row of group.rows"><td><kbd>${row.keys}</kbd></td><td>${row.action}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </template>
+    <template else>
     <div class="settings-top">
       <button type="button" class="text-btn settings-back" aria-label.bind="backLabel" click.trigger="back()">Back</button>
       <h2 id="settings-heading" tabindex="-1">Settings</h2>
@@ -52,6 +68,7 @@
           </label>
           <p id="record-origins-help" class="setting-hint">Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.</p>
         </template>
+        <label if.bind="hasBufferSize" class="setting setting-number">Keep the last <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)"> Timeline events</label>
       </fieldset>
       <fieldset if.bind="treeHide" class="setting-group">
         <legend>Components tree</legend>
@@ -66,13 +83,6 @@
         <label class="setting">
           <input type="checkbox" checked.to-view="treeHide.framework" change.trigger="emitTreeHide('framework', $event)">
           Hide framework elements (au-viewport, au-compose, au-slot)
-        </label>
-      </fieldset>
-      <fieldset if.bind="hasBufferSize" class="setting-group">
-        <legend>Timeline</legend>
-        <label class="setting setting-number">
-          Timeline buffer size
-          <input type="number" id.bind="bufferFieldId" min="50" max="5000" step="50" value.to-view="bufferSize" change.trigger="emitBufferSize($event)">
         </label>
       </fieldset>
       <fieldset if.bind="editor" class="setting-group">
@@ -96,24 +106,17 @@
           URL template
           <input type="text" id.bind="templateFieldId" spellcheck="false" autocomplete="off" value.to-view="editor.template" aria-invalid.bind="templateInvalid || null" title.bind="templateTitle" aria-describedby="editor-hint" change.trigger="emitEditorTemplate($event)">
         </label>
-        <p id="editor-hint" class="setting-hint">${editorHint}</p>
-        <p class="setting-hint">To open links from the Console and other DevTools panels in your editor, choose AureliaDevTools in DevTools Settings &gt; Preferences &gt; Extensions &gt; Link handling.</p>
+        <p if.bind="editorHint" id="editor-hint" class="setting-hint">${editorHint}</p>
       </fieldset>
-      <section class="setting-group settings-shortcuts" aria-labelledby="settings-shortcuts">
-        <h3 id="settings-shortcuts" tabindex="-1">Keyboard shortcuts</h3>
-        <table repeat.for="group of shortcutGroups" class="shortcut-table">
-          <caption>${group.where}</caption>
-          <thead><tr><th scope="col">Keys</th><th scope="col">Action</th></tr></thead>
-          <tbody>
-            <tr repeat.for="row of group.rows"><td><kbd>${row.keys}</kbd></td><td>${row.action}</td></tr>
-          </tbody>
-        </table>
-      </section>
     </div>
+    <p class="settings-shortcuts-link">
+      <button type="button" id="settings-shortcuts-link" class="text-btn" aria-keyshortcuts="?" click.trigger="openShortcuts()">Keyboard shortcuts</button>
+    </p>
     <p class="settings-about">
       <span>${extensionLabel}</span>
       <span if.bind="pageVersionLabel">${pageVersionLabel}</span>
-      <a href.bind="docsUrl" target="_blank" rel="noopener">All shortcuts and docs</a>
+      <a href.bind="docsUrl" target="_blank" rel="noopener">User guide</a>
     </p>
+    </template>
   </section>
 </template>

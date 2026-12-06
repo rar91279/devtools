@@ -1299,7 +1299,7 @@ handling."
 | Keys | Where | Action |
 | --- | --- | --- |
 | Alt+[ / Alt+] (de-DE: Alt+Ü / Alt++) | Panel | Previous / next tab |
-| ? (de-DE: Shift+ß) | Panel, pane | Show keyboard shortcuts in Settings (not while typing in a text field) |
+| ? (de-DE: Shift+ß) | Panel, pane | Show the keyboard shortcuts (not while typing in a text field) |
 | Alt+P | Panel, pane | Start or stop the picker |
 | Escape | While picking | Cancel the picker |
 | Alt+H | Panel, pane | Toggle hover highlight |

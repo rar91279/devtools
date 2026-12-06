@@ -30,7 +30,8 @@ async function render(onChange = mock(), extra = '') {
 }
 
 const page = (root: Element) => root.querySelector('[role="region"]') as HTMLElement | null;
-const groupNames = (root: Element) => [...page(root)!.querySelectorAll('legend, h3')].map((el) => el.textContent!.trim());
+const groupNames = (root: Element) => [...page(root)!.querySelectorAll('legend')].map((el) => el.textContent!.trim());
+const shortcutsLink = (root: Element) => [...page(root)!.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Keyboard shortcuts') as HTMLButtonElement | undefined;
 
 describe('settings-page', () => {
   it('is a region labelled by its Settings heading, with Back first and the heading focused', async () => {
@@ -45,13 +46,15 @@ describe('settings-page', () => {
     await tearDown();
   });
 
-  it('lists the General checkboxes first, then the shortcuts', async () => {
+  it('lists the General checkboxes first, then the Keyboard shortcuts link', async () => {
     const { appHost, tearDown } = await render();
     const general = page(appHost)!.querySelector('fieldset')!;
     expect(general.querySelector('legend')!.textContent).toBe('General');
     const labels = [...general.querySelectorAll('label')].map((label) => label.textContent!.trim());
     expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Flash components on update', 'Show Aurelia in the Performance panel']);
-    expect(groupNames(appHost)).toEqual(['General', 'Keyboard shortcuts']);
+    expect(groupNames(appHost)).toEqual(['General']);
+    expect(shortcutsLink(appHost)).toBeDefined();
+    expect(page(appHost)!.querySelector('table')).toBeNull();
     await tearDown();
   });
 
@@ -60,7 +63,7 @@ describe('settings-page', () => {
       mock(),
       `tree-hide.bind="{ templateControllers: false, attributes: false, framework: false }" buffer-size.bind="500" editor.bind="{ root: '', preset: 'vscode', template: '' }"`
     );
-    expect(groupNames(appHost)).toEqual(['General', 'Components tree', 'Timeline', 'Editor', 'Keyboard shortcuts']);
+    expect(groupNames(appHost)).toEqual(['General', 'Components tree', 'Editor']);
     await tearDown();
   });
 
@@ -76,29 +79,39 @@ describe('settings-page', () => {
     await tearDown();
   });
 
-  it('lists the shortcuts in one table per area, keys in kbd, and links the docs', async () => {
-    const { appHost, tearDown } = await render();
+  it('opens the Keyboard shortcuts view from its link, one table per area, and Back returns to Settings', async () => {
+    const { appHost, onClose, tearDown } = await render();
+    shortcutsLink(appHost)!.click();
+    await tasksSettled();
+    const heading = page(appHost)!.querySelector('h2')!;
+    expect([heading.textContent!.trim(), heading.getAttribute('tabindex'), document.activeElement?.id]).toEqual(['Keyboard shortcuts', '-1', heading.id]);
+    expect(page(appHost)!.getAttribute('aria-labelledby')).toBe(heading.id);
+    expect(groupNames(appHost)).toEqual([]);
     const tables = [...page(appHost)!.querySelectorAll('table')];
     expect(tables.length).toBe(new Set(SHORTCUTS.map((s) => s.where)).size);
     const inspector = tables.find((t) => t.querySelector('caption')!.textContent!.trim() === 'Inspector')!;
     expect([...inspector.querySelectorAll('th')].map((th) => th.textContent!.trim())).toEqual(['Keys', 'Action']);
     const row = [...inspector.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('kbd')!.textContent === 'Alt+Shift+O')!;
     expect(row.querySelectorAll('td')[1].textContent!.trim()).toBe('Open in editor (not while typing in a text field)');
-    const link = page(appHost)!.querySelector<HTMLAnchorElement>('.settings-about a')!;
-    expect([link.textContent!.trim(), link.getAttribute('href'), link.getAttribute('target')]).toEqual([
-      'All shortcuts and docs',
-      'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#keyboard-shortcuts',
-      '_blank',
-    ]);
+    const back = page(appHost)!.querySelector<HTMLButtonElement>('button[aria-label="Back to Settings"]')!;
+    back.click();
+    await tasksSettled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(page(appHost)!.querySelector('h2')!.textContent!.trim()).toBe('Settings');
+    expect(document.activeElement?.textContent!.trim()).toBe('Keyboard shortcuts');
     await tearDown();
   });
 
-  it('opens focused on a field or on the shortcuts heading', async () => {
+  it('opens focused on a field, or straight on the Keyboard shortcuts view whose Back returns to the tab', async () => {
     const field = await render(mock(), 'buffer-size.bind="500" focus-target="timeline-buffer-size"');
     expect(document.activeElement?.id).toBe('timeline-buffer-size');
     await field.tearDown();
     const shortcuts = await render(mock(), 'focus-target="shortcuts"');
-    expect(document.activeElement?.id).toBe('settings-shortcuts');
+    expect(document.activeElement?.textContent!.trim()).toBe('Keyboard shortcuts');
+    const back = page(shortcuts.appHost)!.querySelector('button')!;
+    expect(back.getAttribute('aria-label')).toBe('Back to Components');
+    back.click();
+    expect(shortcuts.onClose).toHaveBeenCalledTimes(1);
     await shortcuts.tearDown();
   });
 
@@ -319,7 +332,8 @@ describe('settings-page timeline buffer size', () => {
   it('shows a labelled 50-5000 step 50 field and emits the number on change', async () => {
     const { appHost, onChange, tearDown } = await renderWithBuffer();
     const input = field(appHost)!;
-    expect(input.closest('label')!.textContent!.trim()).toBe('Timeline buffer size');
+    expect(input.closest('label')!.textContent!.split(' ').filter(Boolean).join(' ').trim()).toBe('Keep the last Timeline events');
+    expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('General');
     expect([input.min, input.max, input.step, input.value]).toEqual(['50', '5000', '50', '500']);
     input.value = '1000';
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -330,6 +344,7 @@ describe('settings-page timeline buffer size', () => {
   it('moves focus to a given field while open', async () => {
     const { appHost, component, tearDown } = await renderWithBuffer();
     component.page!.focus('timeline-buffer-size');
+    await tasksSettled();
     expect(document.activeElement?.id).toBe(field(appHost)!.id);
     await tearDown();
   });
@@ -553,7 +568,8 @@ describe('settings-page about line', () => {
     const about = page(appHost)!.lastElementChild as HTMLElement;
     expect(about.classList.contains('settings-about')).toBe(true);
     expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0', 'Aurelia 2 on this page']);
-    expect(about.querySelector('a')!.textContent!.trim()).toBe('All shortcuts and docs');
+    const link = about.querySelector('a')!;
+    expect([link.textContent!.trim(), link.getAttribute('href'), link.getAttribute('target')]).toEqual(['User guide', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md', '_blank']);
     await tearDown();
   });
 
@@ -600,22 +616,22 @@ describe('settings-page editor group', () => {
     expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Zed', 'Custom URL']);
     expect(select.value).toBe('jetbrains');
     expect(field(appHost, 'URL template')).toBeUndefined();
-    const hint = group(appHost).querySelector('.setting-hint')!.textContent!;
-    expect(hint).toContain('Placeholders: {path}, {relativePath}, {line}, {column}');
-    expect(hint).toContain('Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests"');
+    const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());
+    expect(hints).toEqual(['Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.']);
     await tearDown();
   });
 
-  it('says how to open DevTools links in the editor, after the editor hint, whatever the settings', async () => {
-    const LINK_HANDLING = 'To open links from the Console and other DevTools panels in your editor, choose AureliaDevTools in DevTools Settings > Preferences > Extensions > Link handling.';
-    for (const editor of [{ root: '', preset: 'jetbrains', template: '' }, { root: 'C:/a', preset: 'custom', template: '' }]) {
-      const { appHost, tearDown } = await renderEditor(editor);
-      const hints = [...group(appHost).querySelectorAll('.setting-hint')];
-      const at = hints.findIndex((p) => p.textContent!.trim() === LINK_HANDLING);
-      expect(hints.filter((p) => p.textContent!.trim() === LINK_HANDLING)).toHaveLength(1);
-      expect(hints[at - 1]?.id).toBe('editor-hint');
+  it('shows the placeholder line only for Custom URL and no Link handling sentence', async () => {
+    const hintsFor = async (preset: string) => {
+      const { appHost, tearDown } = await renderEditor({ root: '', preset, template: '' });
+      const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());
       await tearDown();
-    }
+      return hints;
+    };
+    expect(await hintsFor('vscode')).toEqual([]);
+    expect(await hintsFor('zed')).toEqual([]);
+    expect(await hintsFor('custom')).toEqual(['Placeholders: {path}, {relativePath}, {line}, {column}']);
+    expect((await hintsFor('jetbrains')).join(' ')).not.toContain('Link handling');
   });
 
   describe('detected project root', () => {

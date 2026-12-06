@@ -14,7 +14,7 @@ export const isClearShortcut = (event: KeyboardEvent): boolean =>
 /** The one list of keyboard shortcuts; tests/shortcuts.spec.ts keeps it equal to shortcuts.adoc */
 export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+[ / Alt+] (de-DE: Alt+Ü / Alt++)', where: 'Panel', action: 'Previous / next tab' },
-  { keys: '? (de-DE: Shift+ß)', where: 'Panel, pane', action: 'Show keyboard shortcuts in Settings (not while typing in a text field)' },
+  { keys: '? (de-DE: Shift+ß)', where: 'Panel, pane', action: 'Show the keyboard shortcuts (not while typing in a text field)' },
   { keys: 'Alt+P', where: 'Panel, pane', action: 'Start or stop the picker' },
   { keys: 'Esc', where: 'While picking', action: 'Cancel the picker' },
   { keys: 'Alt+H', where: 'Panel, pane', action: 'Toggle hover highlight' },

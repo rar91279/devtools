@@ -24,7 +24,7 @@ export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {colum
 export const JETBRAINS_HINT = 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
 export const SHORTCUTS_FOCUS = 'shortcuts';
-export const SHORTCUTS_DOCS_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#keyboard-shortcuts';
+export const USER_GUIDE_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md';
 
 const SHORTCUT_GROUPS = [...new Set(SHORTCUTS.map((s) => s.where))].map((where) => ({ where, rows: SHORTCUTS.filter((s) => s.where === where) }));
 
@@ -64,23 +64,60 @@ export class SettingsPage {
   readonly rootHintId = ROOT_HINT_ID;
   readonly workspaceHint = WORKSPACE_HINT;
   readonly shortcutGroups: { where: string; rows: Shortcut[] }[] = SHORTCUT_GROUPS;
-  readonly docsUrl = SHORTCUTS_DOCS_URL;
+  readonly docsUrl = USER_GUIDE_URL;
   templateInvalid = false;
+  /** The Keyboard shortcuts view replaces the settings; `?` opens it straight, so its Back closes the page */
+  showShortcuts = false;
+  private shortcutsFromSettings = false;
 
   private readonly host = resolve(INode) as HTMLElement;
 
-  attached(): void {
-    this.focus(this.focusTarget);
+  binding(): void {
+    this.showShortcuts = this.focusTarget === SHORTCUTS_FOCUS;
   }
 
-  /** Focuses a field by id, the Keyboard shortcuts heading, or the page heading */
+  attached(): void {
+    this.focusById(this.headingOrField(this.focusTarget));
+  }
+
+  get headingId(): string {
+    return this.showShortcuts ? 'shortcuts-heading' : 'settings-heading';
+  }
+
+  get shortcutsBackLabel(): string {
+    return this.shortcutsFromSettings ? 'Back to Settings' : this.backLabel;
+  }
+
+  /** Focuses a field by id, the Keyboard shortcuts view, or the page heading */
   focus(target: string | null): void {
-    const id = target === SHORTCUTS_FOCUS ? 'settings-shortcuts' : target ?? 'settings-heading';
-    this.host.querySelector<HTMLElement>(`#${id}`)?.focus();
+    const shortcuts = target === SHORTCUTS_FOCUS;
+    if (shortcuts !== this.showShortcuts) this.shortcutsFromSettings = false;
+    this.showShortcuts = shortcuts;
+    queueTask(() => this.focusById(this.headingOrField(target)));
+  }
+
+  openShortcuts(): void {
+    this.shortcutsFromSettings = true;
+    this.showShortcuts = true;
+    queueTask(() => this.focusById('shortcuts-heading'));
   }
 
   back(): void {
-    this.onClose?.();
+    if (!this.showShortcuts || !this.shortcutsFromSettings) {
+      this.onClose?.();
+      return;
+    }
+    this.showShortcuts = false;
+    this.shortcutsFromSettings = false;
+    queueTask(() => this.focusById('settings-shortcuts-link'));
+  }
+
+  private headingOrField(target: string | null): string {
+    return target === SHORTCUTS_FOCUS ? 'shortcuts-heading' : target ?? 'settings-heading';
+  }
+
+  private focusById(id: string): void {
+    this.host.querySelector<HTMLElement>(`#${id}`)?.focus();
   }
 
   get hasPerformanceTrackError(): boolean {
@@ -159,8 +196,9 @@ export class SettingsPage {
     return this.editor?.preset === 'custom';
   }
 
-  get editorHint(): string {
-    return this.editor?.preset === 'jetbrains' ? `${EDITOR_HINT}. ${JETBRAINS_HINT}` : EDITOR_HINT;
+  get editorHint(): string | null {
+    if (this.editor?.preset === 'custom') return EDITOR_HINT;
+    return this.editor?.preset === 'jetbrains' ? JETBRAINS_HINT : null;
   }
 
   get templateTitle(): string | null {
