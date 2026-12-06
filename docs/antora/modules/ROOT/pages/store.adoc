@@ -24,7 +24,7 @@ The Timeline must have been recording: with no row within one second it says "Th
 `@init` has no moment, so it has no such button.
 * *Dispatched from* (after Action payload) lists the code that dispatched the selected action, with the first app frame on top.
 Each frame has a Sources link and an *Editor* button.
-It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off the section says so and offers *Open Settings*.
+It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off the section says "Where this action came from was not recorded." and offers *Record origins*, which turns the setting on in place: "Recording origins from now on. Dispatch again to see where it came from."
 Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
 * *Clear* (Clear action log, kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.
 It is disabled while the log holds only the initial state.

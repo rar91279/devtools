@@ -47,8 +47,12 @@ A single click only selects the row and keeps you in the Aurelia panel.
 *Settings > Components tree* can hide rows: template controllers (`if`, `repeat`, `with`…), custom attributes, and framework elements (`au-viewport`, `au-compose`, `au-slot`, and on Aurelia 1 `router-view` and `compose`).
 All are shown by default.
 The children of a hidden row move up a level, and the keyboard, search and levels follow the shown rows.
-When the selected component is hidden, the tree says "The selected component is hidden by a tree setting." and the inspector still shows it.
+When the selected component is hidden, the tree says "The selected component is hidden by a tree setting." and the inspector still shows it; *Show it* turns off only the setting that hides it and focuses its row.
 The Elements-pane search is not affected.
+
+The Components toolbar has the same switches in place: *Components only* turns all three Hide settings on (checked) or off (unchecked); it is checked only while all three are on.
+*Expand all* opens every row; *Collapse all* closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
+Neither reads the page again.
 
 === Activations
 
@@ -143,7 +147,7 @@ In the panel, *Show in Router* opens the xref:router.adoc[Router tab] with this 
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Updates
-|Shown only on Aurelia 2 while xref:settings.adoc#flash[Track updates] is on; collapsed by default.
+|Aurelia 2 only; collapsed by default. While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on*, which works like kbd:[Alt+U].
 Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
 No values are kept.
 Refreshed when the component's count changes.

@@ -247,10 +247,18 @@ The Lifecycle hooks section SHALL list only the hooks the component implements, 
 - **THEN** the header reads "Lifecycle hooks 0" and the body says "This component implements no lifecycle hooks."
 
 ### Requirement: Updates section
-On Aurelia 2, while the update-tracking setting is on, the inspector SHALL show a section "Updates" (collapsed by default) with the rows, refresh and empty text of the former "Recent updates" section unchanged. While the setting is off and on Aurelia 1 the section SHALL not be rendered.
+On Aurelia 2 the inspector SHALL show a section "Updates" (collapsed by default). While the update-tracking setting is on it SHALL show the rows, refresh and empty text of the former "Recent updates" section unchanged. While the setting is off its body SHALL be "Track updates is off." and a button "Turn on" (aria-label "Turn on Track updates") that turns the setting on like Alt+U. On Aurelia 1 the section SHALL not be rendered.
 
 #### Scenario: Setting off [unit]
-- **WHEN** the setting is off
+- **WHEN** the setting is off on Aurelia 2 and the user expands "Updates"
+- **THEN** it says "Track updates is off." and shows the "Turn on" button
+
+#### Scenario: Turn on [unit]
+- **WHEN** the user presses "Turn on"
+- **THEN** the shell's Track updates toggle was called once and "Track updates on" is announced
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** the shell reports Aurelia 1
 - **THEN** no "Updates" section exists
 
 #### Scenario: Rows after an update [e2e]

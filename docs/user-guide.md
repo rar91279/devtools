@@ -208,7 +208,14 @@ panel. A single click only selects the row and keeps you in the Aurelia panel.
 are shown by default. The children of a hidden row move up a level, and the
 keyboard, search and levels follow the shown rows. When the selected component
 is hidden, the tree says "The selected component is hidden by a tree setting."
-and the inspector still shows it. The Elements-pane search is not affected.
+and the inspector still shows it; **Show it** turns off only the setting that
+hides it and focuses its row. The Elements-pane search is not affected.
+
+The Components toolbar has the same switches in place: **Components only**
+turns all three Hide settings on (checked) or off (unchecked); it is checked
+only while all three are on. **Expand all** opens every row; **Collapse all**
+closes every row below the app roots and, when the selected row ends up inside
+a closed row, selects its app root. Neither reads the page again.
 
 #### Activations
 
@@ -315,7 +322,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
-| Updates | Shown only on Aurelia 2 while [Track updates](#track-updates) is on; collapsed by default. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
+| Updates | Aurelia 2 only; collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which works like Alt+U. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. |
@@ -1123,9 +1130,11 @@ store (Aurelia 1).
   the selected action, with the first app frame on top. Each frame has a
   Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
-  in Settings; while that is off the section says so and offers **Open
-  Settings**. Actions from the tab's own **Dispatch…** read "Dispatched from
-  the Store tab."
+  in Settings; while that is off the section says "Where this action came
+  from was not recorded." and offers **Record origins**, which turns the
+  setting on in place: "Recording origins from now on. Dispatch again to see
+  where it came from." Actions from the tab's own **Dispatch…** read
+  "Dispatched from the Store tab."
 - **Clear** (Clear action log, Ctrl/Cmd+L) only clears the tab. It is
   disabled while the log holds only the initial state.
 - **Refresh store state** (the last toolbar button) re-reads the store and
@@ -1205,8 +1214,10 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   message, the same way as the Store tab's Dispatched from: each frame has a
   Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from);
-  messages from the tab's own **Publish** read "Published from the Messaging
-  tab."
+  while that is off it says "Where this message came from was not recorded."
+  with **Record origins**, which turns it on in place ("Publish again to see
+  where it came from."). Messages from the tab's own **Publish** read
+  "Published from the Messaging tab."
 - Message class names of 2 characters or fewer are probably minified by the
   production build; their tooltip says so.
 
@@ -1418,7 +1429,7 @@ panel the groups sit in two columns.
 | Track updates | Off | Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. Alt+U. See below. |
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
-| Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. See [Component tree](#component-tree). |
+| Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
@@ -1453,7 +1464,7 @@ forced-colours mode it uses the system highlight colour.
   not a button: clicking it selects the row.
 - The count badge's tooltip names the last update, for example
   "Updated 3 times. Last: text ← value". The inspector's **Updates**
-  section, shown while this setting is on, lists the last 20 updates of the selected component (target and
+  section (Aurelia 2) lists the last 20 updates of the selected component (target and
   expression, no values). Turning the setting off, Clear counts and removing
   the component discard them.
 - Tracking keeps working while you are in another DevTools panel, stops when
@@ -1511,7 +1522,8 @@ Notes:
 Shows which code dispatched a Store action or published a message.
 
 1. Turn on **Record where actions and messages come from** in the panel's
-   Settings > General. The hint reads "Adds a stack trace to each Store action
+   Settings > General, or press **Record origins** in Dispatched from or
+   Published from. The hint reads "Adds a stack trace to each Store action
    and published message. Makes dispatch and publish slightly slower."
 2. Dispatch or publish in the app.
 3. In the Store tab select the action, or in Messaging > Messages the message.

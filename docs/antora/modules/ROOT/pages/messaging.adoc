@@ -22,7 +22,7 @@ Aurelia's own `au:` (router) and `i18n:` messages are hidden until you check *In
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON.
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
-It needs xref:settings.adoc#origins[Record where actions and messages come from]; messages from the tab's own *Publish* read "Published from the Messaging tab."
+It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off it says "Where this message came from was not recorded." with *Record origins*, which turns it on in place ("Publish again to see where it came from."). Messages from the tab's own *Publish* read "Published from the Messaging tab."
 * Message class names of 2 characters or fewer are probably minified by the production build; their tooltip says so.
 
 [#subscribers]
