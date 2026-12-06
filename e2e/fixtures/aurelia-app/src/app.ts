@@ -7,6 +7,8 @@ import { FormsPage } from './pages/forms-page';
 import { finishLoading } from './components/slow-panel';
 import { pluginsHref, pluginsOn } from './plugins-switch';
 
+const stressRows = (on: boolean): number[] => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
+
 export class CounterChanged {
   constructor(readonly value: number) {}
 }
@@ -41,6 +43,10 @@ export class App {
   load = this.newLoad();
   // ?many=<n> renders n small components for the large-tree tests
   readonly many = Number(new URLSearchParams(location.search).get('many') ?? 0);
+  // ?stress shows Toggle stress, which swaps 200 rows and an if for the tree churn test
+  readonly stress = new URLSearchParams(location.search).has('stress');
+  stressOn = true;
+  stressItems = stressRows(true);
 
   users = [
     { name: 'John Doe', email: 'john@example.com', role: 'admin' },
@@ -72,6 +78,11 @@ export class App {
     const auth = this.container.get(AuthService);
     auth.login();
     this.loggedIn = auth.loggedIn;
+  }
+
+  toggleStress() {
+    this.stressOn = !this.stressOn;
+    this.stressItems = stressRows(this.stressOn);
   }
 
   warnTwice() {

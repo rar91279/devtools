@@ -86,6 +86,14 @@
     <au-viewport></au-viewport>
   </section>
 
+  <section if.bind="stress" class="stress card">
+    <h2>Tree Stress</h2>
+    <p class="hint"><code>?stress</code>: <b>Toggle stress</b> removes or adds 200 <code>many-item</code> rows and the <code>last-item</code> under an <code>if</code>; the Components count must match a fresh read afterwards.</p>
+    <button class="toggle-stress-btn" click.trigger="toggleStress()">Toggle stress</button>
+    <many-item repeat.for="i of stressItems" index.bind="i"></many-item>
+    <last-item if.bind="stressOn"></last-item>
+  </section>
+
   <section if.bind="many" class="many card">
     <h2>Large Tree</h2>
     <p class="hint"><code>?many=${many}</code> renders ${many} <code>many-item</code> rows, each with an <code>if</code>, then <code>last-item</code>: the Components tree renders only the rows in view.</p>
