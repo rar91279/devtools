@@ -150,6 +150,47 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
+  test('shows the selected row at once under the waterfall and zooms with Ctrl+wheel at 800 × 600', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
+    await panel.setViewportSize({ width: 800, height: 600 });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await clickInPage(app, 'counter button.increment');
+    await app.waitForTimeout(200);
+    await record.click();
+
+    const region = tab.getByRole('region', { name: 'Selected row' });
+    await expect(region).toBeInViewport({ ratio: 1 });
+    await expect(region.getByRole('button', { name: 'Select in Components' })).toBeVisible();
+    const legend = await tab.getByRole('toolbar', { name: 'Row types' }).boundingBox();
+    const tree = await waterfall(panel).boundingBox();
+    expect(legend!.y + legend!.height).toBeLessThanOrEqual(tree!.y + 1);
+    await expect(tab.getByRole('button', { name: 'Zoom in' })).toHaveAttribute('title', 'Zoom in (+, or Ctrl+wheel)');
+
+    const ticks = tab.locator('.wf-tick');
+    const before = await ticks.count();
+    const track = tab.locator('.wf-ruler .wf-track');
+    const box = (await waterfall(panel).boundingBox())!;
+    const x = box.x + box.width * 0.75;
+    const at = async () => {
+      const t = (await track.boundingBox())!;
+      return (x - t.x) / t.width;
+    };
+    const share = await at();
+    await panel.mouse.move(x, box.y + 10);
+    await panel.keyboard.down('Control');
+    await panel.mouse.wheel(0, -400);
+    await panel.keyboard.up('Control');
+    await expect.poll(() => ticks.count()).toBeGreaterThan(before);
+    const width = (await track.boundingBox())!.width;
+    expect(Math.abs((await at()) - share) * width).toBeLessThan(2);
+    await expect(tab.getByRole('button', { name: 'Fit' })).toBeEnabled();
+    await app.close();
+    await panel.close();
+  });
+
   test('Ctrl+E records only while the Profiler tab is shown', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
     const record = profilerTab(panel).locator('button.record-btn');
