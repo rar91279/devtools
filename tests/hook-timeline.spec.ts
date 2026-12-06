@@ -142,6 +142,11 @@ describe('timeline recorder: config and buffer', () => {
     expect((timeline.get(5) as TimelineSnapshot).rows.map((r) => r.seq)).toEqual([6, 7, 8]);
   });
 
+  it('carries the document timeOrigin', () => {
+    const { timeline } = setup();
+    expect((timeline.get(0) as TimelineSnapshot).timeOrigin).toBe(performance.timeOrigin);
+  });
+
   it('clear keeps recording and seq', () => {
     const { ea, record, timeline, rows } = setup();
     record(['event-bus'], 50);

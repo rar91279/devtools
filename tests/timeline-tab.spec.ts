@@ -241,6 +241,37 @@ describe('timeline-tab page reload', () => {
     await tearDown();
   });
 
+  it('keeps each row once when a snapshot of the same document arrives', async () => {
+    const { appHost, host, shell, tab, tearDown } = await render();
+    const nav = (title: string) => row({ layer: 'navigation', title });
+    const held = [nav('a'), nav('b'), nav('c')];
+    const later = [nav('d'), nav('e'), nav('f'), nav('g')];
+    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true }), timeOrigin: 1733480000000.5 } as any);
+    await tab.setRecording(true);
+    shell.push(...held);
+    await settle();
+    host.getTimeline.mockResolvedValue({ rows: [...held, ...later], dropped: 0, config: config({ recording: true }), timeOrigin: 1733480000000.5 } as any);
+    await tab.catchUp();
+    await settle();
+    expect(tab.items.length).toBe(7);
+    expect(chips(appHost).find((c) => c.textContent!.includes('Navigation'))!.textContent!.trim()).toBe('✓ Navigation 7');
+    await tearDown();
+  });
+
+  it('reads again from the start once when the document changed', async () => {
+    const { host, shell, tab, tearDown } = await render();
+    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true }), timeOrigin: 1 } as any);
+    await tab.catchUp();
+    await tab.setRecording(true);
+    shell.push(row(), row());
+    await settle();
+    host.getTimeline.mockClear();
+    host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true }), timeOrigin: 2 } as any);
+    await tab.catchUp();
+    expect(host.getTimeline.mock.calls.map((call: unknown[]) => call[0])).toEqual([2, 0]);
+    await tearDown();
+  });
+
   it('does not start recording on a reload while stopped', async () => {
     const { host, shell, tearDown } = await render();
     const calls = host.configureTimeline.mock.calls.length;

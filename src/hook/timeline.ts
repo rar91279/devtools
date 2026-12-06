@@ -481,7 +481,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     get(sinceSeq) {
       try {
         const since = Number(sinceSeq) || 0;
-        return { rows: rows.filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] } };
+        return { rows: rows.filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] }, timeOrigin: performance.timeOrigin };
       } catch (error) {
         return { error: errorOf(error) };
       }

@@ -134,6 +134,7 @@ export class TimelineTab {
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
   private lastSeq = 0;
+  private timeOrigin: number | undefined;
   private stick = true;
   private retryAction: (() => void) | null = null;
   private filterTimer: ReturnType<typeof setTimeout> | null = null;
@@ -405,6 +406,7 @@ export class TimelineTab {
   // A reload brings a new hook that numbers rows from 1 and does not record until told to
   private onPageNavigated(): void {
     this.lastSeq = 0;
+    this.timeOrigin = undefined;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.recording) void this.resumeRecording(NAVIGATION_RETRIES);
   }
@@ -418,11 +420,18 @@ export class TimelineTab {
 
   async catchUp(): Promise<void> {
     this.loading = true;
-    const snapshot = await this.debugHost.getTimeline(this.lastSeq);
+    const since = this.lastSeq;
+    const snapshot = await this.debugHost.getTimeline(since);
     this.loading = false;
     if (isHookCallError(snapshot)) {
       this.fail(`Could not read the timeline: ${snapshot.error}`, () => void this.catchUp());
       return;
+    }
+    const otherDocument = this.timeOrigin !== undefined && snapshot.timeOrigin !== this.timeOrigin;
+    this.timeOrigin = snapshot.timeOrigin;
+    if (otherDocument && since > 0) {
+      this.lastSeq = 0;
+      return this.catchUp();
     }
     this.adopt(snapshot.config);
     this.dropped += snapshot.dropped;

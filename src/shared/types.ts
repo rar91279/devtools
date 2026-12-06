@@ -581,7 +581,8 @@ export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; b
 /** Set by "Reload and record" before the hook installs on the reloaded page. */
 export const RECORD_ON_START_KEY = '__AURELIA_DEVTOOLS_RECORD_ON_START__' as const;
 export type RecordOnStart = Partial<Pick<TimelineConfig, 'layers' | 'bufferSize'>> & { profile?: boolean };
-export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig }
+/** timeOrigin identifies the document: rows are numbered from 1 again in a new one */
+export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig; timeOrigin: number }
 
 // performance-track
 export interface PerformanceTrackConfig { enabled: boolean; version: 1 | 2 | null }
