@@ -862,19 +862,19 @@ describe('PanelApp update highlighting setting', () => {
     expect(app.updateHighlight).toBe(true);
     expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
     expect(debugHost.enableUpdateHighlight).toHaveBeenCalledWith(true);
-    expect(app.announcer.announce).toHaveBeenLastCalledWith('Update highlighting on');
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates on');
 
     press({ altKey: true });
     await flushAsync();
     expect(app.updateHighlight).toBe(false);
     expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(false);
-    expect(app.announcer.announce).toHaveBeenLastCalledWith('Update highlighting off');
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates off');
   });
 
   it('the checkbox path announces the same way', async () => {
     app.applySetting('updateHighlight', true);
     await flushAsync();
-    expect(app.announcer.announce).toHaveBeenLastCalledWith('Update highlighting on');
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates on');
   });
 
   it('does nothing on Aurelia 1 but announce why', async () => {

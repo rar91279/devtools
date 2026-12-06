@@ -80,7 +80,6 @@ export interface ListenerRow {
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-const unitOf = (group: MessagingGroup) => (group === 'signal' ? 'listener' : 'subscriber');
 const nameId = (appIndex: number, group: MessagingGroup, name: string) => `${appIndex}:${group}:${name}`;
 const listOf = <T>(part: MessagingPart<T>): T[] => (Array.isArray(part) ? part : []);
 const displayName = (name: string, group: MessagingGroup) => (group === 'type' ? `${name} (class)` : name);
@@ -526,7 +525,7 @@ export class MessagingTab {
       const id = nameId(appIndex, group, item.name);
       const unheard = group !== 'signal' && item.count === 0 && !!item.published;
       const disposed = group !== 'signal' && item.count === 0 && !unheard;
-      const badges: TreeBadge[] = [{ text: String(item.count), word: plural(item.count, unitOf(group)) + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
+      const badges: TreeBadge[] = [{ text: String(item.count), word: plural(item.count, 'subscriber') + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
       if (growth[id]) badges.push({ text: `+${growth[id]}`, word: `${growth[id]} more than the previous snapshot`, count: true, className: 'messaging-growth', title: GROWTH_TITLE });
       if (item.published) {
         const last = item.lastT ? `, last ${formatTimestamp(item.lastT)}` : '';
@@ -628,7 +627,7 @@ export class MessagingTab {
     if (!entry) return '';
     const kind = entry.group === 'type' ? 'message type' : entry.group;
     const published = entry.published ? ` · ${entry.published} published` : '';
-    return `${kind} · ${plural(entry.count, unitOf(entry.group))}${published}`;
+    return `${kind} · ${plural(entry.count, 'subscriber')}${published}`;
   }
 
   get isOpaque(): boolean {
@@ -645,7 +644,7 @@ export class MessagingTab {
 
   get listLabel(): string {
     const entry = this.selected;
-    return entry ? `${entry.group === 'signal' ? 'Listeners' : 'Subscribers'} of ${entry.name}` : '';
+    return entry ? `Subscribers of ${entry.name}` : '';
   }
 
   get listenerRows(): ListenerRow[] {
@@ -694,7 +693,7 @@ export class MessagingTab {
 
   get rowReason(): string | null {
     if (this.selectedRow) return null;
-    return this.isSignal ? 'Select a listener' : NO_ROW;
+    return NO_ROW;
   }
 
   get openTitle(): string {
@@ -719,7 +718,7 @@ export class MessagingTab {
 
   get selectTitle(): string {
     if (this.rowReason) return this.rowReason;
-    return this.canSelectComponent ? "Select the listener's component in Components (Alt+C)" : 'This listener has no component';
+    return this.canSelectComponent ? "Select the subscriber's component in Components (Alt+C)" : 'This subscriber has no component';
   }
 
   get selectLabel(): string {

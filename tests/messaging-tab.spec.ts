@@ -180,7 +180,7 @@ describe('MessagingTab rendered: tree and states', () => {
     const { row, stop } = await render();
     expect(row('user:saved').getAttribute('aria-label')).toBe('user:saved, 2 subscribers');
     expect(row('Qx (class)').getAttribute('title')).toBe('Class names are minified in production builds');
-    expect(row('refresh').getAttribute('aria-label')).toBe('refresh, 3 listeners');
+    expect(row('refresh').getAttribute('aria-label')).toBe('refresh, 3 subscribers');
     expect(row('wizard:step').getAttribute('aria-label')).toBe('wizard:step, 0 subscribers, disposed');
     expect(row('wizard:step').classList.contains('messaging-muted')).toBe(true);
     expect(row('user:saved').classList.contains('messaging-muted')).toBe(false);
@@ -296,7 +296,7 @@ describe('MessagingTab rendered: tree and states', () => {
     const { root, row, click, stop } = await render(host);
     await click(row('refresh'));
     expect(root.querySelector('.messaging-detail .notice-error')!.textContent).toContain('nope');
-    expect(root.querySelector('button[aria-label="Retry listeners"]')).not.toBeNull();
+    expect(root.querySelector('button[aria-label="Retry subscribers"]')).not.toBeNull();
     expect(row('user:saved')).toBeDefined();
     await stop(true);
   });
@@ -317,13 +317,13 @@ describe('MessagingTab rendered: tree and states', () => {
     host.getMessagingSnapshot.mockImplementation(() => new Promise((r) => (resolveSnapshot = r)));
     jest.useFakeTimers();
     const { root, stop } = await render(host);
-    expect(root.textContent).not.toContain('Loading channels and signals...');
+    expect(root.textContent).not.toContain('Loading subscribers…');
     jest.advanceTimersByTime(LOADING_DELAY_MS);
     await settle();
-    expect(root.textContent).toContain('Loading channels and signals...');
+    expect(root.textContent).toContain('Loading subscribers…');
     resolveSnapshot(snap());
     await settle();
-    expect(root.textContent).not.toContain('Loading channels and signals...');
+    expect(root.textContent).not.toContain('Loading subscribers…');
     jest.useRealTimers();
     await stop(true);
   });
@@ -805,6 +805,16 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('says no subscribers received a message nobody was subscribed to', async () => {
+    const { root, messages, click, stop } = await render(withLog([entry(1, 'user:saved')]));
+    await click(messages()[0]);
+    const detail = root.querySelector('.messaging-message-detail')!;
+    expect(detail.textContent).toContain('Received by');
+    expect(detail.textContent).toContain('No subscribers received it.');
+    expect(detail.textContent).not.toContain('Delivered to');
+    await stop(true);
+  });
+
   it('filters messages by a regular expression when the toggle is on', async () => {
     localStorage.setItem('au-devtools.filter-regex.messaging', 'true');
     const host = withLog([entry(1, 'counter:changed'), entry(2, 'wizard:step'), entry(3, 'user:saved')]);
@@ -898,6 +908,7 @@ describe('MessagingTab messages', () => {
     const detail = root.querySelector('.messaging-message-detail')!;
     expect(detail.querySelector('.messaging-detail-name')!.textContent).toBe('user:saved');
     expect(detail.querySelector('.messaging-summary')!.textContent).toContain('2 subscribers');
+    expect(detail.textContent).not.toContain('No subscribers received it.');
     expect(detail.querySelector('property-list')).not.toBeNull();
     expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app.ts:39', 'app.ts:41 subscribeOnce']);
     const action = (text: string) => [...detail.querySelectorAll<HTMLButtonElement>('.messaging-message-actions button')].find((b) => b.textContent!.trim() === text)!;
@@ -981,7 +992,7 @@ describe('MessagingTab Published from', () => {
     const { root, host, stop } = await renderWith({ stack: APP }, true);
     const detail = root.querySelector('.messaging-message-detail')!;
     const titles = [...detail.querySelectorAll('.messaging-section-title')].map((el) => el.textContent!.trim());
-    expect(titles.slice(0, 2)).toEqual(['Payload', 'Published from']);
+    expect(titles).toEqual(['Payload', 'Published from', 'Received by']);
     expect([...region(root)!.querySelectorAll('.stack-fn')].map((el) => el.textContent)).toEqual(['Counter.increment']);
     region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!.click();
     await settle();

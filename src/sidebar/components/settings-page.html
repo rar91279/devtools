@@ -39,7 +39,7 @@
                  aria-describedby="update-highlight-help"
                  click.trigger="guardUpdateHighlight($event)"
                  change.trigger="emit('updateHighlight', updateHighlight)">
-          Flash components on update
+          Track updates
         </label>
         <p id="update-highlight-help" class="setting-hint">${updateHighlightHelp}</p>
         <div if.bind="hasUpdateHighlightError" class="setting-hint notice-error" role="alert">

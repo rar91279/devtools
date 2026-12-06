@@ -651,7 +651,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         }
         this.updateHighlight = value === true;
         writePref(PREF_UPDATE_HIGHLIGHT, String(this.updateHighlight));
-        this.announcer.announce(`Update highlighting ${this.updateHighlight ? 'on' : 'off'}`);
+        this.announcer.announce(`Track updates ${this.updateHighlight ? 'on' : 'off'}`);
         this.resetUpdateCounts();
         void this.applyUpdateHighlight();
         break;

@@ -2,16 +2,11 @@
   <split-pane storage-key="components" label="Resize component tree" keydown.trigger="onKeydown($event)">
     <div au-slot="start" class="tree-pane">
       <div class="pane-toolbar">
-        <button if.bind="showClearCounts"
-                type="button"
+        <button type="button"
                 class="tool-btn clear-counts"
-                aria-label="Clear counts"
                 title.bind="clearCountsTitle"
                 aria-disabled.bind="clearCountsDisabled"
-                click.trigger="clearCounts()">
-          <span class="clear-counts-long">Clear counts</span>
-          <span class="clear-counts-short" aria-hidden="true">×0</span>
-        </button>
+                click.trigger="clearCounts()">Clear counts</button>
         <input type="search"
                class="search-input filter-input tree-search"
                placeholder="Find component"

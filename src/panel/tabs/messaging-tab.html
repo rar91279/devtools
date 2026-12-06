@@ -92,7 +92,7 @@
           </div>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>
           <div class="messaging-tree">
-            <div if.bind="loadingShown" class="empty" aria-live="polite">Loading channels and signals...</div>
+            <div if.bind="loadingShown" class="empty" aria-live="polite">Loading subscribers…</div>
             <state-notice if.bind="showFirstError" state="error" message.bind="snapshotError" retry-label="channels and signals" retry.bind="() => refresh()"></state-notice>
             <div if.bind="noMatches" class="empty">
               ${noMatchText}
@@ -142,8 +142,8 @@
                 <button if.bind="messageOrigin.offerSettings" type="button" class="text-btn" click.trigger="openOriginSettings()">Open Settings</button>
               </p>
             </section>
-            <h3 class="messaging-section-title">Delivered to</h3>
-            <p if.bind="noDelivery" class="empty small">Nobody was subscribed.</p>
+            <h3 class="messaging-section-title">Received by</h3>
+            <p if.bind="noDelivery" class="empty small">No subscribers received it.</p>
             <ul class="messaging-delivered-list">
               <li repeat.for="row of deliveredRows; key: key" class="messaging-delivered-row">
                 <span class="messaging-label">${row.label}</span>
@@ -164,7 +164,7 @@
             </div>
             <p if.bind="isOpaque" class="empty messaging-opaque">${opaqueText}</p>
             <template else>
-              <div class="messaging-actions" role="toolbar" aria-label="Listener actions">
+              <div class="messaging-actions" role="toolbar" aria-label="Subscriber actions">
                 <button if.bind="!isSignal"
                         type="button"
                         class="text-btn"
@@ -228,8 +228,8 @@
                   <button type="button" class="text-btn" click.trigger="closePublish()">Cancel</button>
                 </div>
               </div>
-              <state-notice if.bind="listenerError" state="error" message.bind="listenerError" retry-label="listeners" retry.bind="() => loadListeners()"></state-notice>
-              <p if.bind="noListeners" class="empty">No listeners.</p>
+              <state-notice if.bind="listenerError" state="error" message.bind="listenerError" retry-label="subscribers" retry.bind="() => loadListeners()"></state-notice>
+              <p if.bind="noListeners" class="empty">No subscribers.</p>
               <div role="listbox"
                    class="messaging-listeners"
                    aria-label.bind="listLabel"

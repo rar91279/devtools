@@ -27,7 +27,7 @@
 
 |kbd:[Alt+U]
 |Panel, pane
-|Toggle Flash components on update
+|Toggle Track updates
 
 |kbd:[Alt+E]
 |Inspector

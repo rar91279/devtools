@@ -278,7 +278,7 @@ export class ComponentsTab {
   }
 
   private rebuildItems(): void {
-    const updates = this.showClearCounts ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null;
+    const updates = this.tracking ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null;
     this.items = toTreeItems(this.snapshot?.apps ?? [], updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() });
   }
 
@@ -395,15 +395,16 @@ export class ComponentsTab {
     this.applyCounts(counts, []);
   }
 
-  get showClearCounts(): boolean {
+  private get tracking(): boolean {
     return !!this.shell?.updateHighlight && !this.shell.updateHighlightError;
   }
 
   get clearCountsDisabled(): 'true' | null {
-    return Object.values(this.updateCounts).some((n) => n > 0) ? null : 'true';
+    return this.tracking && Object.values(this.updateCounts).some((n) => n > 0) ? null : 'true';
   }
 
   get clearCountsTitle(): string {
+    if (!this.tracking) return 'Turn on Track updates in Settings to count updates';
     return this.clearCountsDisabled ? 'No updates counted yet' : 'Reset the update count badges on every component';
   }
 

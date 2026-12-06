@@ -566,7 +566,7 @@ describe('timeline-tab detail', () => {
     await tearDown();
   });
 
-  it('shows "Show listeners" only on Event bus rows and opens Messaging for the channel', async () => {
+  it('shows "Show subscribers" only on message rows and opens Messaging for the channel', async () => {
     const showMessagingChannel = mock((_name: string) => undefined);
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ showMessagingChannel }) });
     shell.push(row(), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed', subscribers: 1 } }));
@@ -577,7 +577,7 @@ describe('timeline-tab detail', () => {
     options(appHost)[1].click();
     await settle();
     const link = q(appHost, '.timeline-show-listeners')!;
-    expect(link.textContent!.trim()).toBe('Show listeners');
+    expect(link.textContent!.trim()).toBe('Show subscribers');
     link.click();
     expect(showMessagingChannel.mock.calls).toEqual([['counter:changed']]);
     await tearDown();

@@ -18,7 +18,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+P', where: 'Panel, pane', action: 'Start or stop the picker' },
   { keys: 'Esc', where: 'While picking', action: 'Cancel the picker' },
   { keys: 'Alt+H', where: 'Panel, pane', action: 'Toggle hover highlight' },
-  { keys: 'Alt+U', where: 'Panel, pane', action: 'Toggle Flash components on update' },
+  { keys: 'Alt+U', where: 'Panel, pane', action: 'Toggle Track updates' },
   { keys: 'Alt+E', where: 'Inspector', action: 'Reveal in Elements' },
   { keys: 'Alt+O', where: 'Inspector', action: 'Open in Sources' },
   { keys: 'Alt+Shift+O', where: 'Inspector', action: 'Open in editor (not while typing in a text field)' },

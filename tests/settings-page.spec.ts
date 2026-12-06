@@ -51,7 +51,7 @@ describe('settings-page', () => {
     const general = page(appHost)!.querySelector('fieldset')!;
     expect(general.querySelector('legend')!.textContent).toBe('General');
     const labels = [...general.querySelectorAll('label')].map((label) => label.textContent!.trim());
-    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Flash components on update', 'Show Aurelia in the Performance panel']);
+    expect(labels).toEqual(['Follow Elements selection', 'Highlight on hover', 'Track updates', 'Show Aurelia in the Performance panel']);
     expect(groupNames(appHost)).toEqual(['General']);
     expect(shortcutsLink(appHost)).toBeDefined();
     expect(page(appHost)!.querySelector('table')).toBeNull();
@@ -464,7 +464,7 @@ describe('settings-page update highlight row', () => {
   }
 
   const checkbox = (root: Element) =>
-    [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Flash components on update'))!.querySelector('input') as HTMLInputElement;
+    [...page(root)!.querySelectorAll('label')].find((l) => l.textContent!.includes('Track updates'))!.querySelector('input') as HTMLInputElement;
   const description = (root: Element) => root.querySelector('#' + checkbox(root).getAttribute('aria-describedby'))!.textContent!.trim();
 
   it('follows the hover row, is unchecked, has its shortcut and hint', async () => {
@@ -474,7 +474,7 @@ describe('settings-page update highlight row', () => {
     expect(inputs.indexOf(checkbox(appHost))).toBe(inputs.indexOf(hover!) + 1);
     expect(checkbox(appHost).checked).toBe(false);
     expect(checkbox(appHost).getAttribute('aria-keyshortcuts')).toBe('Alt+U');
-    expect(description(appHost)).toBe('Outlines a component when a binding in its template updates the DOM. (Alt+U)');
+    expect(description(appHost)).toBe('Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)');
     expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
     await tearDown();
   });

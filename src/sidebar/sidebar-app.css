@@ -672,10 +672,6 @@ component-search {
   white-space: nowrap;
 }
 
-.clear-counts-short {
-  display: none;
-}
-
 .pending-only {
   flex: none;
   white-space: nowrap;
@@ -683,8 +679,6 @@ component-search {
 
 @container tree-pane (max-width: 319.98px) {
   .tree-node:has(.count) .node-kind:not(.count) { display: none; }
-  .clear-counts-long { display: none; }
-  .clear-counts-short { display: inline; }
   .tree-pane .count-rest { display: none; }
 }
 
