@@ -322,13 +322,13 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     return seen;
   };
 
-  const reasonsOf = (record: Tracked, controller: Controller, selected: unknown): LeakReason[] => {
+  const reasonsOf = (record: Tracked, controller: Controller | null, selected: unknown): LeakReason[] => {
     const reasons = [...items].filter((item) => item.componentId === record.componentId).map((item) => item.reason);
     if (selected && record.host?.deref() === selected) reasons.push({ kind: 'selected' });
-    const bindings: any[] = controller.bindings ?? controller.view?.bindings ?? [];
+    const bindings: any[] = controller?.bindings ?? controller?.view?.bindings ?? [];
     const bound = bindings.filter((binding) => binding?.isBound).length;
     if (bound) reasons.push({ kind: 'bindings', count: bound });
-    if (controller.behavior) {
+    if (controller?.behavior) {
       // aurelia-templating-resources' BindingSignaler keeps signalled bindings in plain arrays
       for (const record of withRoot()) {
         for (const [name, list] of Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {})) {
@@ -340,14 +340,17 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   };
 
   /** Removed in the second round trip, still in memory, and not held by the app for reuse */
-  const candidates = (): { kept: Tracked[]; leaked: Array<{ record: Tracked; controller: Controller }> } => {
+  // Aurelia 1 view-models do not point back at their controller, so a leaked view-model can outlive it
+  const candidates = (): { kept: Tracked[]; leaked: Array<{ record: Tracked; controller: Controller | null }> } => {
     const held = reachable();
     const kept: Tracked[] = [];
-    const leaked: Array<{ record: Tracked; controller: Controller }> = [];
+    const leaked: Array<{ record: Tracked; controller: Controller | null }> = [];
     for (const record of records) {
-      const controller = record.trip === 2 ? record.ref.deref() : undefined;
-      if (!controller || controller.isActive || controller.isBound) continue;
-      const disposed = record.disposed || ((controller.state ?? 0) & DISPOSED) === DISPOSED;
+      if (record.trip !== 2) continue;
+      const controller = record.ref.deref() ?? null;
+      if (!controller && !record.viewModel?.deref()) continue;
+      if (controller?.isActive || controller?.isBound) continue;
+      const disposed = !controller || record.disposed || ((controller.state ?? 0) & DISPOSED) === DISPOSED;
       if (!disposed && held.has(controller)) kept.push(record);
       else leaked.push({ record, controller });
     }

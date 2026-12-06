@@ -172,8 +172,9 @@ describe('hook leak check', () => {
     p.hide(first, { dispose: true });
     p.leaks.next();
     const freed = p.show(Leaky, 'leaky-panel');
+    const freedVm = freed.viewModel;
     p.hide(freed, { dispose: true });
-    p.collected.add(freed);
+    p.collected.add(freed).add(freedVm);
     const again = p.show(Leaky, 'leaky-panel');
     p.hide(again, { keepView: true });
     again.activate();
@@ -306,6 +307,20 @@ describe('hook leak check', () => {
     expect(report(checker.finish(true)).leaked).toEqual([]);
   });
 
+  it('reports a removed component whose controller was freed while its view-model is still alive', () => {
+    const p = page();
+    (Leaky as any).ea = p.ea;
+    p.leaks.start();
+    p.leaks.next();
+    const leaky = p.show(Leaky, 'leaky-panel');
+    p.hide(leaky);
+    p.collected.add(leaky);
+    expect(p.leaks.collectGarbage()).toBe(1);
+    expect(report(p.leaks.finish(true)).leaked).toMatchObject([
+      { name: 'leaky-panel', count: 1, reasons: [{ kind: 'listener', type: 'resize' }, { kind: 'message', channel: 'leaky:ping' }] },
+    ]);
+  });
+
   it('collects garbage by allocation and counts the removed components still alive', () => {
     const p = page();
     let rounds = 0;
@@ -315,10 +330,11 @@ describe('hook leak check', () => {
     checker.start();
     checker.next();
     const gone = p.show(class Gone {}, 'gone-panel');
+    const goneVm = gone.viewModel;
     p.hide(gone, { dispose: true });
     p.hide(p.show(class Cached {}, 'cached-panel'), { keepView: true });
     expect(checker.collectGarbage()).toBe(1);
-    p.collected.add(gone);
+    p.collected.add(gone).add(goneVm);
     expect(checker.collectGarbage()).toBe(0);
     expect(rounds).toBe(2);
     checker.cancel();
