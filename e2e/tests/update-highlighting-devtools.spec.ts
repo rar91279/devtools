@@ -92,7 +92,7 @@ test.describe('Update highlighting in real DevTools', () => {
     }, { timeout: 10000 }).toContain('text ← value');
     const time = await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update time').textContent`);
     expect(time).toMatch(/^\d\d:\d\d:\d\d\.\d{3}$/);
-    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: text ← value$/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: (text ← value|count ← value|span\.title ← Doubled: \$\{doubled\})$/);
     panel.close();
   });
 
@@ -113,11 +113,11 @@ test.describe('Update highlighting in real DevTools', () => {
     })()`);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('console');
     devtools.close();
-    await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual(['counter']);
+    await expect.poll(() => flashesAfterSettledClick(app).then((names) => names.sort()), { timeout: 10000 }).toEqual(['app', 'counter']);
 
     await app.reload();
     await expect(app.locator('counter').first()).toBeVisible();
-    await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual(['counter']);
+    await expect.poll(() => flashesAfterSettledClick(app).then((names) => names.sort()), { timeout: 10000 }).toEqual(['app', 'counter']);
 
     const again = await pressAltU(port);
     await expect.poll(() => again.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('false');

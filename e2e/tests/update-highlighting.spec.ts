@@ -34,15 +34,16 @@ async function openApp(context: BrowserContext, url = '/') {
 async function expectCounterFlash(app: Page) {
   expect(await hook(app, 'enableUpdateHighlight', true)).toEqual({ enabled: true, status: 'ok' });
   await clickInPage(app, PLUS);
-  await expect.poll(async () => (await flashes(app)).map((f) => f.name)).toEqual(['counter']);
-  const [flash] = await flashes(app);
+  // Main Counter binds value two-way, so app's binding writes back too
+  await expect.poll(async () => (await flashes(app)).map((f) => f.name).sort()).toEqual(['app', 'counter']);
+  const flash = (await flashes(app)).find((f) => f.name === 'counter')!;
   const host = await counterRect(app);
   for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(flash.rect[key] - host[key])).toBeLessThanOrEqual(1);
   const names = Object.fromEntries((await hook(app, 'getComponentTreeV2') as any).apps.flatMap(function walk(n: any): [string, string][] {
     return [[n.componentId, n.name], ...n.children.flatMap(walk)];
   }));
   const counted = Object.keys(await hook(app, 'getUpdateCounts') as Record<string, number>).map((id) => names[id]);
-  expect(counted).toEqual(['counter']);
+  expect(counted.sort()).toEqual(['app', 'counter']);
   await app.waitForTimeout(700);
   expect(await flashes(app)).toEqual([]);
 }
@@ -120,14 +121,15 @@ test.describe('Update highlighting', () => {
     await expect(clear).toHaveAttribute('aria-disabled', 'true');
     const row = counterRow(panel);
     await clickInPage(app, PLUS);
-    await expect(row.locator('.node-kind.count')).toHaveText('×1');
+    // Each click updates three counter bindings: the value text, its doubled title and counter-badge's count
+    await expect(row.locator('.node-kind.count')).toHaveText('×3');
     await clickInPage(app, PLUS);
-    await expect(row.locator('.node-kind.count')).toHaveText('×2');
-    await expect(row).toHaveAttribute('aria-label', /updated 2 times/);
+    await expect(row.locator('.node-kind.count')).toHaveText('×6');
+    await expect(row).toHaveAttribute('aria-label', /updated 6 times/);
 
     await row.locator('.node-kind.count').click();
     await expect(row).toHaveAttribute('aria-selected', 'true');
-    await expect(row.locator('.node-kind.count')).toHaveText('×2');
+    await expect(row.locator('.node-kind.count')).toHaveText('×6');
 
     await expect(clear).not.toHaveAttribute('aria-disabled', 'true');
     await clear.click();

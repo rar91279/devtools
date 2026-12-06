@@ -172,7 +172,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expand(panel, I, 'Dependency injection');
     await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('EventAggregator');
     await expand(panel, I, 'Reactivity');
-    await expect.poll(() => sectionText(panel, I, 'Reactivity')).toContain('Not available for Aurelia 1.');
+    await expect.poll(() => sectionText(panel, I, 'Reactivity')).toContain('@watch and getter dependencies need Aurelia 2.');
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('${I} .header-actions button')].map((b) => b.textContent.trim())`)).toEqual(['Elements']);
     expect(await panel.eval<boolean>(`!!document.querySelector('${I} [data-section="updates"]')`)).toBe(false);
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);

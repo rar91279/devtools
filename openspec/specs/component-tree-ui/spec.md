@@ -259,7 +259,7 @@ The tree's update count badge title SHALL read "Updated <n> times. Last: <target
 
 #### Scenario: Badge title in the panel [e2e]
 - **WHEN** the user clicks + on Main Counter with the setting on
-- **THEN** the counter row's `×N` badge title ends with "Last: text ← value"
+- **THEN** the counter row's `×N` badge title names the last of its bindings that wrote, for example "Last: text ← value"
 
 ### Requirement: Promise branch badge
 A `promise` template controller row SHALL show its branch ("pending", "resolved", "rejected") with the title "Promise state as shown by promise.bind".
