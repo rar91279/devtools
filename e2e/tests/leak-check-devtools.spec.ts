@@ -104,6 +104,23 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4173/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`reports no leak for a route round trip on ${name}`, async () => {
+      const { app, panel } = await openMemory(url);
+      await expect(app.locator('.nav-about')).toBeVisible();
+      await runCheck(panel, async () => {
+        await app.click('.nav-about');
+        await expect(app.locator('.about-page')).toBeVisible();
+        await app.click('.nav-user');
+        await expect(app.locator('.user-detail')).toBeVisible();
+        await app.click('.nav-home');
+        await expect(app.locator('.home-page')).toBeVisible();
+      });
+      expect(await text(panel, '.leak-result-heading')).toBe('No leaks found. Everything the second round trip removed was freed.');
+      panel.close();
+    });
+  }
+
   test('reports no leak for the cached toggled panel', async ({ baseURL }) => {
     const { app, panel } = await openMemory(`${baseURL}/`);
     await expect(app.locator('toggled-panel')).toBeVisible();
