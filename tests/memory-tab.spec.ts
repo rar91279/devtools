@@ -68,8 +68,8 @@ describe('MemoryTab', () => {
 
   it('starts with the toolbar and the empty text', async () => {
     const t = await render(makeHost([]));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots']);
-    expect(t.el.querySelector<HTMLButtonElement>('.memory-toolbar button:last-child')!.disabled).toBe(true);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots', 'Check for leaks']);
+    expect(t.el.querySelector<HTMLButtonElement>('.memory-toolbar button[aria-label="Clear snapshots"]')!.disabled).toBe(true);
     expect(t.el.querySelector('.memory-toolbar button[title]')!.getAttribute('title')).toBe(GC_TITLE);
     expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
     expect(t.el.querySelector('table')).toBeNull();
@@ -77,7 +77,7 @@ describe('MemoryTab', () => {
 
   it('leaves Collect garbage out without the Command Line API', async () => {
     const t = await render(makeHost([], false));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Clear snapshots']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Clear snapshots', 'Check for leaks']);
   });
 
   it('shows +1 on Components on the page after one more user-card', async () => {

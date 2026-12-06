@@ -62,6 +62,8 @@ function pageMemoryText(memory: PageMemory): string {
 
 export class MemoryTab {
   snapshots: Snapshot[] = [];
+  shell: { aureliaVersion: number | null } | null = null;
+  leakOpen = false;
   error: string | null = null;
   /** Collect garbage needs the DevTools Command Line API, which a bridged panel does not have */
   canCollectGarbage = false;
@@ -77,12 +79,28 @@ export class MemoryTab {
   readonly v1Text = V1_LINE;
   readonly emptyText = EMPTY_TEXT;
 
+  activate(shell: { aureliaVersion: number | null }): void {
+    this.shell = shell;
+  }
+
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
   }
 
   detaching(): void {
     this.stopPolling();
+  }
+
+  get canCheckLeaks(): boolean {
+    return this.shell?.aureliaVersion !== 1;
+  }
+
+  openLeakCheck(): void {
+    this.leakOpen = true;
+  }
+
+  closeLeakCheck(): void {
+    this.leakOpen = false;
   }
 
   get taking(): boolean {

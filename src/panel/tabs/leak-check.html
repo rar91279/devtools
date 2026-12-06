@@ -1,0 +1,56 @@
+<section class="leak-check" aria-labelledby="leak-check-title">
+  <h2 id="leak-check-title" class="leak-title">Check for leaks</h2>
+
+  <div if.bind="isStep" class="leak-step">
+    <h3 class="leak-step-heading" tabindex="-1">${stepLabel}</h3>
+    <p class="leak-step-text">${stepText}</p>
+    <p if.bind="showNoGc" class="leak-no-gc">${noGcText}</p>
+    <div class="leak-actions">
+      <button if.bind="step === 1" type="button" class="text-btn" disabled.bind="busy" click.trigger="start()">Start</button>
+      <button if.bind="step === 2" type="button" class="text-btn" disabled.bind="busy" click.trigger="next()">Next</button>
+      <button if.bind="step === 3" type="button" class="text-btn" click.trigger="check()">Check</button>
+      <button type="button" class="text-btn" click.trigger="cancel()">Cancel</button>
+    </div>
+  </div>
+
+  <p if.bind="checking" class="leak-checking">${checkingText}</p>
+
+  <div if.bind="error" class="notice notice-error" role="alert">
+    <p class="notice-title">${error}</p>
+    <p><button type="button" class="text-btn" click.trigger="startAgain()">Start again</button></p>
+  </div>
+
+  <div if.bind="report && !error" class="leak-results">
+    <h3 class="leak-result-heading" tabindex="-1">${resultHeading}</h3>
+    <ul if.bind="rows.length" class="leak-rows">
+      <li repeat.for="row of rows" class="leak-row">
+        <p class="leak-row-line">${row.line}</p>
+        <ul class="leak-reasons">
+          <li repeat.for="reason of row.reasons">${reason}</li>
+        </ul>
+        <div class="leak-row-actions">
+          <button type="button" class="text-btn" click.trigger="openInSources(row.name)">Open in Sources</button>
+          <button type="button" class="text-btn" title.bind="logTitle" click.trigger="log(row.name)">Log to console</button>
+        </div>
+      </li>
+    </ul>
+    <p repeat.for="line of growth" class="leak-growth">${line}</p>
+    <section if.bind="keptCount" class="leak-kept">
+      <button type="button" class="section-header leak-kept-toggle" aria-expanded="${keptOpen}" click.trigger="toggleKept()">
+        <span class="disclosure ${keptOpen ? 'open' : ''}" aria-hidden="true"></span>
+        <span class="section-title">${keptLabel}</span>
+      </button>
+      <div if.bind="keptOpen" class="leak-kept-body">
+        <p>${keptText}</p>
+        <ul>
+          <li repeat.for="row of report.kept">${row.name} ×${row.count}</li>
+        </ul>
+      </div>
+    </section>
+    <p class="leak-footer">${footer}</p>
+    <div class="leak-actions">
+      <button type="button" class="text-btn" click.trigger="startAgain()">Start again</button>
+      <button type="button" class="text-btn" click.trigger="close()">Close</button>
+    </div>
+  </div>
+</section>
