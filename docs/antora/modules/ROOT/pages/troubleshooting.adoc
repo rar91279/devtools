@@ -39,11 +39,11 @@ The picker stopped with "Picker stopped: page reloaded"::
 The page navigated during picking.
 Start the picker again.
 
-Values do not update and the inspector says "live updates are not available"::
+Values update with a short delay::
 The component has no observed property, so it cannot be watched.
 Values refresh every 500 ms while the inspector is visible.
 
-The Dependencies section says "Not available for this build."::
+The Dependency injection section says "Not available for this build."::
 The DI data of this build could not be read.
 The component still works in the other sections.
 

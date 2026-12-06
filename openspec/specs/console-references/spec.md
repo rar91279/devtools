@@ -93,10 +93,10 @@ Each "Log to console" action SHALL make exactly one `console.log` call in the in
 - **THEN** the label is `<element>.user.profile.theme`, array indices print as `[i]`, and the value is that nested value
 
 ### Requirement: Log targets per surface
-Rows SHALL offer "Log to console" in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state, and nowhere else. The inspector header SHALL offer it for the whole view-model. Labels SHALL be `<name>.path`, `Services › <registration>.path` or `Store <name> › path`.
+Rows SHALL offer "Log to console" in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state, and nowhere else. The inspector's More actions menu SHALL offer it (Alt+L) for the whole view-model. Labels SHALL be `<name>.path`, `Services › <registration>.path` or `Store <name> › path`.
 
 #### Scenario: Component header logs the view-model
-- **WHEN** the user presses the inspector header's "Log component to console" button on `counter`
+- **WHEN** the user chooses More actions > "Log to console" on `counter`
 - **THEN** the page console gets `[Aurelia DevTools] <counter>` with the `counter` view-model
 
 #### Scenario: Service state row
@@ -127,11 +127,11 @@ Logging SHALL NOT throw in the page. A detached component SHALL show the existin
 - **THEN** the console gets the label with `undefined`, and the live region says "count no longer exists"
 
 ### Requirement: Log feedback
-On success the row or header action SHALL briefly show the check-mark confirmed state, as copy does. The polite live region SHALL announce "Logged <name> to console". There SHALL be no toast. Every successful log, from any surface, SHALL open the Console in the DevTools drawer below the current panel. No extension API selects the Console panel, so the extension dispatches DevTools' own "Show Console" shortcut (Ctrl+`) through the DevTools key forwarder; the active DevTools panel stays the same and focus moves to the Console prompt. A failed log or a path that is gone SHALL NOT open the drawer.
+The polite live region SHALL announce "Logged <name> to console". There SHALL be no toast. Every successful log, from any surface, SHALL open the Console in the DevTools drawer below the current panel. No extension API selects the Console panel, so the extension dispatches DevTools' own "Show Console" shortcut (Ctrl+`) through the DevTools key forwarder; the active DevTools panel stays the same and focus moves to the Console prompt. A failed log or a path that is gone SHALL NOT open the drawer.
 
 #### Scenario: Confirmation after logging
 - **WHEN** the user logs `count`
-- **THEN** that row's action shows the confirmed state, the live region text is "Logged count to console", and the active DevTools panel is unchanged
+- **THEN** the live region text is "Logged count to console", and the active DevTools panel is unchanged
 
 #### Scenario: The Console drawer opens
 - **GIVEN** the DevTools drawer is closed
@@ -142,26 +142,6 @@ On success the row or header action SHALL briefly show the check-mark confirmed 
 - **GIVEN** the inspector is refreshing (dimmed)
 - **WHEN** the user logs a row
 - **THEN** the action runs and logs the current page value
-
-### Requirement: Console reference hints
-The inspector header SHALL show a muted "== $auN in the Console" line for the inspected component's slot. In the panel tree, the selected row and a hovered or focused row SHALL show that row's own slot as `== $auN`. Rows without a slot, and slots the page owns, SHALL show nothing.
-
-#### Scenario: Selected row and header hint
-- **WHEN** the user selects `counter` in the panel tree
-- **THEN** its row shows `== $au0` and the inspector header shows "== $au0 in the Console"
-
-#### Scenario: Hovered row shows its own slot
-- **GIVEN** `user-list` was selected two selections ago
-- **WHEN** the user hovers or focuses the `user-list` row
-- **THEN** the row shows `== $au2`, and rows that never were selected show no hint
-
-#### Scenario: Sidebar header hint
-- **WHEN** a component is inspected in the Elements sidebar
-- **THEN** the sidebar inspector header shows "== $au0 in the Console"
-
-#### Scenario: No selection
-- **WHEN** nothing is selected
-- **THEN** no header line and no header log button are shown, and Alt+L does nothing and announces nothing
 
 ### Requirement: Log shortcut
 Alt+L SHALL log the focused property row when focus is on a loggable row. Anywhere else in the visible Components tab or Elements pane, it SHALL log the selected component. It SHALL require Alt with no Ctrl, Meta or Shift, match the physical L key, and do nothing while focus is in an input, textarea or editable field.
@@ -196,7 +176,7 @@ Alt+L SHALL log the focused property row when focus is on a loggable row. Anywhe
 - **THEN** nothing is logged
 
 ### Requirement: Accessible references and actions
-Each tree row that holds a slot SHALL carry `aria-description="Console: $auN"`, and the visual hint SHALL be `aria-hidden`. Each log action SHALL have an `aria-label` ("Log <name> to console", "Log component to console") and `aria-keyshortcuts="Alt+L"`. Row actions SHALL NOT add tab stops.
+Each tree row that holds a slot SHALL carry `aria-description="Console: $auN"`, and the visual hint SHALL be `aria-hidden`. Each row log action SHALL have an `aria-label` ("Log <name> to console") and `aria-keyshortcuts="Alt+L"`, and so SHALL the More actions item "Log to console". Row actions SHALL NOT add tab stops.
 
 #### Scenario: Screen reader gets the slot
 - **WHEN** `counter` is selected
@@ -207,12 +187,12 @@ Each tree row that holds a slot SHALL carry `aria-description="Console: $auN"`, 
 - **THEN** its log button has `aria-label="Log count to console"`, `aria-keyshortcuts="Alt+L"` and `tabindex="-1"`
 
 ### Requirement: Narrow layouts
-The tree hint SHALL hide before the row name ellipsizes, using a container query on the tree pane. At the Elements sidebar's narrow width, the header log button SHALL move into the existing More actions menu as "Log to console".
+The tree hint SHALL hide before the row name ellipsizes, using a container query on the tree pane. "Log to console" SHALL stay in the More actions menu at every width.
 
 #### Scenario: Narrow tree
 - **GIVEN** the tree pane is narrower than about 240px
 - **WHEN** `counter` is selected
-- **THEN** no `== $au0` hint is visible in the row, and the inspector header line still shows it
+- **THEN** no `$au0` hint is visible in the row, and the inspector header line still shows it
 
 #### Scenario: 200px sidebar
 - **GIVEN** the Elements sidebar is 200px wide
@@ -251,3 +231,10 @@ The hook SHALL define `inspectAurelia(target)` on the page window (non-enumerabl
 #### Scenario: Logged value [unit]
 - **WHEN** `logExpression` runs `this.value` on a counter with value 3
 - **THEN** the page logger receives "this.value" and 3
+
+### Requirement: Console line
+The inspector header SHALL show "In the Console: $auN" (title "Type $auN in the Console to use this component") for the inspected component's slot. In the panel tree, the selected row and a hovered or focused row SHALL show that row's own slot as "$auN". Rows without a slot and slots the page owns SHALL show nothing; with nothing selected there is no line.
+
+#### Scenario: Selected row and header [unit]
+- **WHEN** the user selects `counter` in the panel tree
+- **THEN** its row shows "$au0" and the header shows "In the Console: $au0"

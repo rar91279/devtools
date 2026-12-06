@@ -34,13 +34,13 @@ Values can be edited like in the xref:components.adoc#_live_values_and_editing[i
 * A singleton nobody used yet says it is not instantiated yet: the tool never resolves or creates a service.
 * The *Registration* and *State* sections collapse from their headers (click, kbd:[Enter] or kbd:[Space]).
 Both start expanded and stay as you left them when you select another service, until the panel is closed.
-* *Show in Services* (kbd:[Alt+S], the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest container.
+* *Show in Services* (kbd:[Alt+S], in the Components inspector's More actions menu) jumps to the component's nearest container.
 * *Show in Services* on an injected dependency in the Components inspector selects that registration, in the component's container or the nearest parent container that has it, and turns its category on if it was hidden.
 * The detail header has *Open in Sources* and *Open in editor* for the selected registration's class (or the factory function of a callback registration).
 A registration of a plain value, such as `IAppConfig`, says it has no class to open.
 
 NOTE: Origin is a best guess.
-Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer; a resource class shows its resource name instead (`debounce`, `if`), and interface keys (`DI.createInterface`) keep their friendly name. The inspector's available services mark minified class names the same way.
+Production builds minify class names, so class keys show their minified names, marked "(minified)" when they are two characters or fewer; a resource class shows its resource name instead (`debounce`, `if`), and interface keys (`DI.createInterface`) keep their friendly name.
 A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 == Aurelia 1
@@ -48,4 +48,4 @@ A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tool
 The tree lists the root container and the containers of custom elements that hold app registrations (for example through `NewInstance.of`), nested by the page structure.
 Aurelia 1 turns a singleton into an instance once it is resolved, so an instance of its own class key shows as a resolved singleton.
 A row named after what it holds, such as `instance of PipelineSlot`, takes the origin of that class.
-The inspector's Show in Services actions are not available for Aurelia 1.
+The inspector does not offer Show in Services for Aurelia 1.

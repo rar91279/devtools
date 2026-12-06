@@ -72,7 +72,7 @@ At most 50 outlines are drawn per frame; counts stay exact.
 * *Clear counts* in the Components tree toolbar resets every count.
 The count badge is not a button: clicking it selects the row.
 * The count badge's tooltip names the last update, for example "Updated 3 times. Last: text ← value".
-The inspector's *Recent updates* section lists the last 20 updates of the selected component (target and expression, no values).
+The inspector's *Updates* section, shown while this setting is on, lists the last 20 updates of the selected component (target and expression, no values).
 Turning the setting off, Clear counts and removing the component discard them.
 * Flashing keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
 Counts reset on navigation.
@@ -157,7 +157,7 @@ The Elements pane does not show it.
 == Open in editor
 
 *Open in editor* opens the original source file in your editor at the right line.
-It sits next to every Open in Sources: the inspector header (kbd:[Alt+Shift+O]), its `⋯` menu, Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers and the Timeline event detail.
+It sits next to every Open in Sources: the inspector header (*Editor*, kbd:[Alt+Shift+O]), Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers and the Timeline event detail.
 Set it up once in the *Editor* group of the settings:
 
 [cols="1,1,3"]

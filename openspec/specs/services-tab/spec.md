@@ -89,7 +89,7 @@ Selecting a row SHALL show a read-only Registration section (key, key kind, life
 - **THEN** the detail shows "A new instance is created on every resolve." and no State section
 
 ### Requirement: Show in Services from a component
-The panel's component inspector SHALL offer a "Show in Services" icon (title "Show this component's container in Services (Alt+S)") for custom elements. It SHALL switch to the Services tab, select the component's nearest listed container and focus its tree row, keeping the filters.
+The panel's component inspector SHALL offer "Show in Services" (Alt+S) as the last item of its More actions menu for custom elements. It SHALL switch to the Services tab, select the component's nearest listed container and focus its tree row, keeping the filters.
 
 #### Scenario: Component with own registrations
 - **WHEN** the user selects `service-scope` in Components and activates "Show in Services"
@@ -101,14 +101,7 @@ The panel's component inspector SHALL offer a "Show in Services" icon (title "Sh
 
 #### Scenario: Not in the Elements sidebar
 - **WHEN** the inspector renders in `sidebar.html`
-- **THEN** it has no "Show in Services" icon or button
-
-### Requirement: Inspector DI rows
-The inspector's available-services rows SHALL show name, lifetime, origin badge and the singleton state marker from the shared helper data, and in the panel a footer button "Show in Services" that does the same as the container icon.
-
-#### Scenario: Lifetime in inspector rows
-- **WHEN** the inspector shows DI data for `<app>` on the fixture
-- **THEN** the `AuthService` row shows lifetime "singleton" and origin "app"
+- **THEN** it has no "Show in Services" menu item or button
 
 ### Requirement: Refresh
 The tab SHALL pull containers and the selected container's registrations when shown, on Refresh, on `tree-changed` events (at most once per 250 ms) and after an edit, and SHALL re-pull the selected container every 2 s while visible. It SHALL run no timers while hidden.
@@ -175,3 +168,10 @@ The Services detail sections "Registration" and "State" SHALL have toggle-button
 #### Scenario: Keyboard [unit]
 - **WHEN** the "State" header has focus and the user presses Enter
 - **THEN** the State section collapses
+
+### Requirement: Inspector links to Services
+In the panel, the inspector SHALL reach the Services tab through the `⋯` menu item "Show in Services" and the per-dependency "Show in Services" buttons only; it SHALL not list available services.
+
+#### Scenario: No available services list [unit]
+- **WHEN** the inspector shows DI data for `<app>` on the fixture
+- **THEN** there is no "Available services" list and no footer "Show in Services" button

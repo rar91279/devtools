@@ -18,7 +18,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element.
 
 |Open in Sources
-|Not available.
+|Not available: the inspector header shows only *Elements*.
 
 |Open in editor
 |Messaging subscribers and the Timeline; not in the inspector. See xref:settings.adoc#editor[Open in editor].
@@ -26,7 +26,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Live values
 |Pushed through the observers aurelia-binding created (`+__observers__+`); the 500 ms poll runs only for a component without any.
 
-|Dependencies
+|Dependency injection
 |Container details are not available ("Not available for Aurelia 1.").
 
 |Show in Services
@@ -39,7 +39,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |"Not available for Aurelia 1."
 
 |Console references
-|Supported: `$au0` to `$au4`, Log to console, Log result to console and `inspectAurelia` use the v1 view-model.
+|Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model.
 
 |Timeline
 |Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events and Lifecycle chips are not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it).
@@ -49,7 +49,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 
 |Flash components on update
 |Not available.
-The inspector's Recent updates section points to the Timeline instead.
+The inspector has no Updates section; property changes show in the Timeline.
 
 |Pending activations
 |Not available: *Pending only* is disabled with "Pending activations need Aurelia 2." and no pending badges appear.

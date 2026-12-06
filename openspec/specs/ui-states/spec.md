@@ -63,12 +63,12 @@ While a pane reloads, it SHALL keep the previous content dimmed, set `aria-busy=
 When a data call for one section returns a `HookCallError` (`{ error }`), only that section SHALL show an inline error: "Could not read <section name in lower case>." with `role="alert"` when it first appears, the raw error text as a muted detail, and a button with visible text "Retry" and accessible name "Retry <Section name>" that re-runs only that section's call. After a successful retry, focus SHALL move to that section's header button. Other sections SHALL stay unchanged.
 
 #### Scenario: One section fails
-- **WHEN** the debug host returns `{ error: 'TypeError: container is undefined' }` for the Dependencies section
-- **THEN** the Dependencies section shows "Could not read dependencies." in an element with `role="alert"`, the text "TypeError: container is undefined", and a button named "Retry Dependencies", and the Bindables section still shows its values
+- **WHEN** the debug host returns `{ error: 'TypeError: container is undefined' }` for the Dependency injection section
+- **THEN** the Dependency injection section (inside Internals) shows "Could not read dependencies." in an element with `role="alert"`, the text "TypeError: container is undefined", and a button named "Retry Dependencies", and the Bindables section still shows its values
 
 #### Scenario: Retry re-runs one call
 - **WHEN** the user activates "Retry Dependencies" and the call now succeeds
-- **THEN** only the Dependencies call is made again, the section shows its data without an error, and focus is on the Dependencies section header button
+- **THEN** only the dependencies call is made again, the section shows its data without an error, and focus is on the Dependency injection section header button
 
 #### Scenario: Error never reaches the view as data
 - **WHEN** `getComputedProperties` returns a `HookCallError`
@@ -117,13 +117,6 @@ The `not-found` notice SHALL read heading "No Aurelia app on this page yet" and 
 #### Scenario: Pane without iframes [unit]
 - **WHEN** the pane shows `not-found` on a page with no iframe app
 - **THEN** the iframe item is not rendered
-
-### Requirement: Plain live-updates fallback text
-When live updates are unavailable, the notice SHALL read "Changes are checked every 0.5 s because live updates are not available on this page.".
-
-#### Scenario: Fallback text [unit]
-- **WHEN** event-driven watching is unavailable
-- **THEN** that text is shown
 
 ### Requirement: Toolbar order and words
 Every panel tab toolbar SHALL order its controls as: scope selector, primary actions, Clear, filter field with regex toggle (or tree search), category chips and view options, spacer, count, Refresh. Every Clear SHALL show the word "Clear", and Clear SHALL be disabled, not hidden, while there is nothing to clear. Chip labels SHALL be whole words at every width.

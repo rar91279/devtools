@@ -17,21 +17,6 @@ The extension SHALL render the component inspector as one custom element, `<insp
 - **WHEN** the same component info is set on both pages
 - **THEN** both render the same section header labels in the same order
 
-### Requirement: Inspector sections
-The inspector SHALL keep today's component sections (Bindables, Properties, Context, Controller, Custom attributes, Errors, Lifecycle, Computed, Reactivity, Dependencies, Route, Slots, Definition, Template, Evaluate) with their `aria-expanded` headers, counts, editing and expression evaluation, and SHALL render all key/value lists through `<property-list>`. The Reactivity section lists dependencies, not values, and renders through `<tree-view>` instead.
-
-#### Scenario: Section toggle
-- **WHEN** the user focuses a section header in the inspector and presses Space
-- **THEN** the section body becomes visible and the header has `aria-expanded="true"`
-
-#### Scenario: Existing inspector unit tests
-- **WHEN** the unit suite runs
-- **THEN** the inspector behaviors previously covered in `sidebar-app.spec.ts` pass against the inspector element
-
-#### Scenario: Reactivity header is present
-- **WHEN** any component is selected on either surface
-- **THEN** a section header with `data-section="reactivity"` and the text "Reactivity" exists inside `inspector-view`
-
 ### Requirement: Property filter
 The inspector SHALL show a filter field above its sections on both surfaces (placeholder and `aria-label` "Filter properties", the shared `search-input filter-input` look). A non-empty filter SHALL keep only rows whose property name contains the text, case-insensitively, in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed; only names are matched, not nested values. Those section headers SHALL show `n of m`, sections without a match SHALL be hidden, and the non-property sections (Lifecycle, Reactivity, Dependencies, Route, Slots, Definition, Template) SHALL be hidden while the filter is non-empty; Evaluate stays. With no match at all the inspector SHALL show `No properties match "<text>".` and a "Clear filter" button. Escape in the field SHALL clear it. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
 
@@ -76,13 +61,6 @@ The inspector SHALL show a "Definition" section, collapsed by default, between S
 - **WHEN** `plain-note` is selected on the Aurelia 1 fixture
 - **THEN** the rows read Name plain-note, Aliases –, Containerless Yes, Shadow DOM none, and – for Has slots, Capture, Dependencies and Watches
 
-### Requirement: Compact header actions
-The inspector header SHALL always end with a labelled "More actions" (`⋯`) menu button holding every header action plus "Scroll into view". When the inspector is narrower than 260px (sidebar) or the panel is narrower than 400px, the separate header action buttons SHALL be hidden, leaving only that menu.
-
-#### Scenario: Actions collapse at 200px
-- **WHEN** `sidebar.html` is shown at 200px wide with a selected component
-- **THEN** the inspector header shows one "More actions" button instead of the separate action buttons, and its menu contains the same actions
-
 ### Requirement: Selection updates the inspector
 Selecting a component (tree row in the panel, Elements `$0` or search result in either surface) SHALL show that component in the inspector, with a breadcrumb in the panel whose last crumb has `aria-current="true"`.
 
@@ -123,7 +101,7 @@ Each binding row in the Template section SHALL name the binding's real target an
 - **THEN** no binding target is `unknown`
 
 ### Requirement: Errors section
-On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section after Custom attributes, open by default, listing them newest first with time, message and an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for each error with a site. Errors pushed for the shown component SHALL be added live. A "Clear errors" button SHALL call `clearErrors(componentId)`, empty the section (which then hides) and dispatch a bubbling `errors-cleared` event with the component id, which the Components tab uses to drop the tree badge.
+On both surfaces, when the selected component has recorded errors, the inspector SHALL show an "Errors" section as its first section, open by default, listing them newest first with time, message and an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for each error with a site. Errors pushed for the shown component SHALL be added live. A "Clear errors" button SHALL call `clearErrors(componentId)`, empty the section (which then hides) and dispatch a bubbling `errors-cleared` event with the component id, which the Components tab uses to drop the tree badge.
 
 #### Scenario: Clear errors
 - **GIVEN** a selected component with two errors
@@ -131,14 +109,14 @@ On both surfaces, when the selected component has recorded errors, the inspector
 - **THEN** `clearErrors` is called with its id, the Errors section is gone, and its tree badge is removed
 
 ### Requirement: Lifecycle hook row actions
-Each implemented row of the Lifecycle hooks section SHALL have two buttons, `aria-label` "Open <hook> in Sources" (title "Open <name>.<hook>() in Sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason; like every Open in editor, a click then opens Settings at the missing field instead of being disabled). Rows that are not implemented SHALL have no buttons. Both buttons SHALL work on Aurelia 1 and 2. A failed Sources open SHALL show "Could not open <hook> in Sources. Reload the page with DevTools open and try again." (or "Could not open <hook> in Sources: <hook error>") with `role=alert` in the section; a failed editor open SHALL show "Could not open <hook> in your editor: <message>" there.
+Each row of the Lifecycle hooks section (it lists only implemented hooks) SHALL have two buttons, `aria-label` "Open <hook> in Sources" (title "Open <name>.<hook>() in Sources") and "Open <hook> in editor" (title "Open <name>.<hook>() in your editor", or the editor's unavailable reason; like every Open in editor, a click then opens Settings at the missing field instead of being disabled). Both buttons SHALL work on Aurelia 1 and 2. A failed Sources open SHALL show "Could not open <hook> in Sources. Reload the page with DevTools open and try again." (or "Could not open <hook> in Sources: <hook error>") with `role=alert` in the section; a failed editor open SHALL show "Could not open <hook> in your editor: <message>" there.
 
 #### Scenario: Only implemented hooks [unit]
 - **WHEN** the snapshot has `binding` implemented and `attached` not implemented
-- **THEN** the `binding` row has both buttons and the `attached` row has none
+- **THEN** only the `binding` row is listed, and it has both buttons
 
 ### Requirement: Open in editor in the inspector header
-The inspector header SHALL show "Open in editor" as an icon button directly after Open in Sources (title "Open the component class in your editor (Alt+Shift+O)", `aria-label` "Open component class in editor", `aria-keyshortcuts="Alt+Shift+O"`), with the same availability as the `⋯` menu item. Alt+Shift+O (matched by `KeyO`) SHALL run it on both surfaces when focus is not in a text field. The `⋯` menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements, Open in Sources and Open in editor.
+The inspector header SHALL show "Editor" as an icon and text button directly after "Sources" (title "Open the component class in your editor (Alt+Shift+O)", `aria-label` "Open in editor", `aria-keyshortcuts="Alt+Shift+O"`). Alt+Shift+O (matched by `KeyO`) SHALL run it on both surfaces when focus is not in a text field. Below 260 px, where the header buttons move into the `⋯` menu, the menu SHALL show "Alt+E", "Alt+O" and "Alt+Shift+O" right-aligned next to Reveal in Elements panel, Open in Sources and Open in editor.
 
 #### Scenario: Shortcut [unit]
 - **WHEN** the inspector has focus outside a text field and the user presses Alt+Shift+O
@@ -214,24 +192,6 @@ The hook SHALL list a component's slots from its `au-slot` controllers (public `
 - **WHEN** the router tree has an active node with `componentId` `aui-17` and final path `users/2`
 - **THEN** the inspector's route for `aui-17` is `/users/2` with its params
 
-### Requirement: Recent updates section
-The inspector SHALL show a section "Recent updates", collapsed by default, after "Bindables and properties". Expanded, it SHALL list the selected component's recent updates newest first as "<time> <target> ← <expression>" with the time as `HH:MM:SS.mmm`, and SHALL refresh when an `update-counts` event names the selected component, at most once per 250 ms.
-
-#### Scenario: Rows after an update [e2e]
-- **WHEN** "Flash components on update" is on, Main Counter is selected and the user clicks the fixture's + button
-- **THEN** the expanded Recent updates section lists a row with "text ← value"
-
-### Requirement: Recent updates section states
-With "Flash components on update" off the section SHALL say "Turn on Flash components on update to record why this component updates." with a "Turn on" button that turns the setting on. With no entries it SHALL say "No updates yet. They appear here when a binding of this component writes to the page.". On Aurelia 1 it SHALL say "Recent updates needs Aurelia 2. Property changes show in the Timeline." with a "Show in Timeline" link.
-
-#### Scenario: Setting off [unit]
-- **WHEN** the section is expanded while the setting is off and the user activates "Turn on"
-- **THEN** the shell receives `updateHighlight = true`
-
-#### Scenario: Aurelia 1 [unit]
-- **WHEN** the inspector shows an Aurelia 1 component
-- **THEN** the section says "Recent updates needs Aurelia 2. Property changes show in the Timeline." and offers "Show in Timeline"
-
 ### Requirement: Activation pending line
 For a selected component with a pending activation the inspector SHALL show "Activation pending for <s> s." and, when a descendant is pending too, "Waiting for <child>." with <child> as a link (`aria-label` "Select <child> in Components") to the deepest pending descendant; it says "Activation pending." when the start is unknown. When the selected component settles it SHALL announce "<name> finished activating after <s> s".
 
@@ -242,17 +202,6 @@ For a selected component with a pending activation the inspector SHALL show "Act
 #### Scenario: Settled announcement [unit]
 - **WHEN** an `activation-settled` event for the selected `slow-panel` arrives with `after` 2300
 - **THEN** "slow-panel finished activating after 2.3 s" is announced
-
-### Requirement: Log result to console in Evaluate
-Evaluate SHALL offer "Log result to console" after Run (`aria-label` "Log the result of the expression to the Console", enabled when Run is), which logs the expression's value to the page console and announces "Logged to the Console"; an error SHALL show as the Evaluate error. Under the field it SHALL show "For a full object viewer, use the Console: $au<n> is this component.", or "For a full object viewer, use Log result to console." when no `$auN` slot is available.
-
-#### Scenario: Log [e2e]
-- **WHEN** the user types `this.value` in Evaluate for Main Counter and activates "Log result to console"
-- **THEN** the page console receives "[Aurelia DevTools] this.value" with the counter's value
-
-#### Scenario: Hint [unit]
-- **WHEN** the selected component holds Console slot 0
-- **THEN** the hint reads "For a full object viewer, use the Console: $au0 is this component."
 
 ### Requirement: File choice buttons
 When an Open in editor result has choices, the inspector's navigation notice SHALL show one button per file for the first 5 (text = path, `aria-label` "Open <path> in editor") and, for more, "and <n> more. Turn on source maps so the exact file can be found.". Activating a button SHALL open that file and show its outcome.
@@ -272,20 +221,49 @@ When Reveal in Elements or Scroll into view fails because the component is gone,
 - **WHEN** `selectParent` reports that no parent was found
 - **THEN** the notice says "Its parent is no longer on the page either. Select a component on the page."
 
-### Requirement: Header text labels in a wide panel
-When the panel's inspector is at least 560 px wide (container query), the Reveal in Elements, Open in Sources and Open in editor header buttons SHALL show the text labels "Elements", "Sources" and "Editor" next to their icons, with unchanged accessible names. The Elements pane SHALL NOT show them.
+### Requirement: Header actions in words
+The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" with icon and text in the panel and the pane (accessible names "Reveal in Elements panel", "Open in Sources", "Open in editor"), followed by "More actions" (`⋯`) whose menu holds "Scroll into view", "Log to console", "Copy as JSON" and, in the panel, "Show in Services". Below 260 px inspector width the three buttons SHALL move into the menu as its first items.
 
-#### Scenario: Wide panel [e2e]
-- **WHEN** the panel is 1200 px wide with a selected component
-- **THEN** the inspector header shows "Elements", "Sources" and "Editor"
+#### Scenario: Pane header [e2e]
+- **WHEN** a component is inspected in the Elements pane at the default width
+- **THEN** the header shows "Elements", "Sources" and "Editor" as text
 
-#### Scenario: Pane [unit]
-- **WHEN** the inspector renders in the pane
-- **THEN** no header text label is shown
+#### Scenario: Menu items [unit]
+- **WHEN** the user opens "More actions" in the panel at 600 px
+- **THEN** the menu lists exactly "Scroll into view", "Log to console", "Copy as JSON", "Show in Services"
 
-### Requirement: Copy as JSON in the menu only
-The inspector header SHALL NOT show a separate Copy as JSON button; "Copy component as JSON" SHALL stay in the `⋯` menu, and copying SHALL announce "Copied component as JSON".
+### Requirement: Inspector section order
+The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Custom attributes, Context, Route, Slots, Updates, plugin sections, a group "Internals" and Evaluate. "Internals" SHALL be collapsed by default, remembered, show the subtitle "Controller, lifecycle hooks, computed, reactivity, dependency injection, definition, template" and contain those sections in that order. Lists SHALL render through `<property-list>`, Reactivity through `<tree-view>`.
 
-#### Scenario: Header buttons [unit]
-- **WHEN** the inspector header renders with a selected component
-- **THEN** there is no Copy as JSON icon button and the `⋯` menu contains "Copy component as JSON"
+#### Scenario: Default view [unit]
+- **WHEN** Main Counter is selected for the first time
+- **THEN** no Controller, Lifecycle hooks or Reactivity header is visible and "Internals" has `aria-expanded="false"`
+
+#### Scenario: Internals remembered [e2e]
+- **WHEN** the user expands "Internals" and selects another component
+- **THEN** "Internals" is still expanded
+
+### Requirement: Implemented lifecycle hooks only
+The Lifecycle hooks section SHALL list only the hooks the component implements, with their count in the header, and SHALL say "This component implements no lifecycle hooks." when there are none.
+
+#### Scenario: No hooks [unit]
+- **WHEN** the snapshot has no implemented hook
+- **THEN** the header reads "Lifecycle hooks 0" and the body says "This component implements no lifecycle hooks."
+
+### Requirement: Updates section
+On Aurelia 2, while the update-tracking setting is on, the inspector SHALL show a section "Updates" (collapsed by default) with the rows, refresh and empty text of the former "Recent updates" section unchanged. While the setting is off and on Aurelia 1 the section SHALL not be rendered.
+
+#### Scenario: Setting off [unit]
+- **WHEN** the setting is off
+- **THEN** no "Updates" section exists
+
+#### Scenario: Rows after an update [e2e]
+- **WHEN** the setting is on, Main Counter is selected and the user clicks the fixture's + button
+- **THEN** the expanded Updates section lists a row with "text ← value"
+
+### Requirement: Evaluate with one button
+Evaluate SHALL have one "Run" button. After a result it SHALL show a link button "Log to console" (`aria-label` "Log the result of the expression to the Console") that logs the value to the page console and announces "Logged to the Console". There SHALL be no hint paragraph.
+
+#### Scenario: Log after a result [unit]
+- **WHEN** the user runs `this.value` and activates "Log to console"
+- **THEN** `logExpression` is called with that expression and "Logged to the Console" is announced

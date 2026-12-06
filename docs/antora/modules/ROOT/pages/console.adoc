@@ -7,7 +7,7 @@ The page keeps the view-models of the last five components you selected, in the 
 `$au0` is the most recent.
 Selecting a component again moves it to `$au0`.
 
-The inspector header shows "== $au0 in the Console" for the inspected component, and in the panel tree the selected or hovered row shows its own `== $auN`.
+The inspector header shows "In the Console: $au0" for the inspected component, and in the panel tree the selected or hovered row shows its own `$auN`.
 `$au` without a number is never defined, and a `$auN` name the page already uses is left alone.
 
 The globals read the component when you use them.
@@ -31,7 +31,7 @@ If you changed that shortcut in DevTools' settings, the drawer may not open; pre
 
 What each Log action writes:
 
-* the header button (kbd:[Alt+L]) logs the whole view-model as `[Aurelia DevTools] <name>`
+* *More actions* > *Log to console* in the inspector header (kbd:[Alt+L]) logs the whole view-model as `[Aurelia DevTools] <name>`
 * *More actions* > *Log to console* on a row (or kbd:[Alt+L] on a focused row) in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state logs that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or `[Aurelia DevTools] Store name › path`; array items print as `[i]`, and a nested row logs its full path, for example `[Aurelia DevTools] user-card.user.profile.theme`
 * in Messaging, *Log payload* logs the selected message's payload and *Log to console* the selected subscriber
 
@@ -39,8 +39,7 @@ kbd:[Alt+L] logs the focused row when a loggable row has focus and the selected 
 It does nothing while you type in an input, the Evaluate box or the value editor, and kbd:[Ctrl+Alt+L] or kbd:[Alt+Shift+L] are left to Chrome.
 On macOS it is kbd:[Option+L].
 
-When the tree pane is narrow, the `== $auN` row hint hides; the inspector header still shows it.
-In the narrow Elements pane, the header's log button moves into the *More actions* menu as "Log to console".
+When the tree pane is narrow, the `$auN` row hint hides; the inspector header still shows it.
 
 The value is read in the page when you log it, not copied from the panel.
 If the component was removed, the inspector shows "Component is no longer attached. Select it again." and nothing is logged.
@@ -66,9 +65,8 @@ The function exists once DevTools has been opened for the tab.
 
 == Evaluate in the Console
 
-*Log result to console*, next to *Run* in the inspector's Evaluate section, logs the expression's value with the page console as `[Aurelia DevTools] <expression>`, so you get the Console's full object viewer instead of the flat text Evaluate prints.
+After *Run* shows a result in the inspector's Evaluate section, *Log to console* under it logs the expression's value with the page console as `[Aurelia DevTools] <expression>`, so you get the Console's full object viewer instead of the flat text Evaluate prints.
 An error shows as the Evaluate error.
-The hint under the field names the component's Console reference, for example "For a full object viewer, use the Console: $au0 is this component.".
 
 == Console links in your editor
 

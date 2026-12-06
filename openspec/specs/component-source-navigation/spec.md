@@ -25,7 +25,7 @@ Reveal and Open evals SHALL embed the component id with `JSON.stringify`, be wra
 - **THEN** the evaluated string contains `getComponentHost("aui-4")` and `inspect(`, and does not contain `findElementByComponentInfo`
 
 ### Requirement: Open in Sources
-The inspector header SHALL offer "Open in Sources" (`[{}]`, title "Open the component class in Sources (Alt+O)", aria-label "Open component class in Sources panel"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
+The inspector header SHALL offer "Sources" (`{ }` icon and text, title "Open the component class in Sources (Alt+O)", aria-label "Open in Sources"). Activating it SHALL evaluate an expression that calls `inspect(hook.getComponentType(id))`, where the type is the component's `definition.Type`, so DevTools opens the class source.
 
 #### Scenario: Open eval string uses getComponentType
 - **WHEN** a unit test calls open-in-sources for id `aui-4`
@@ -76,30 +76,12 @@ Unavailable actions SHALL use `aria-disabled="true"` (not `disabled`) so they st
 - **WHEN** Alt+O is pressed while `[{}]` is `aria-disabled`
 - **THEN** no eval is sent
 
-### Requirement: Aurelia 1 availability
-For Aurelia 1 components, or a hook without `getComponentType`, Open in Sources SHALL be unavailable with the title "Not supported in Aurelia 1". Reveal in Elements SHALL keep working for v1 custom elements that have a host element (see `component-overlay` "Aurelia 1 custom elements").
-
-#### Scenario: Aurelia 1 component
-- **WHEN** the selected component is from an Aurelia 1 app
-- **THEN** `[{}]` has `aria-disabled="true"` and remains focusable, and `[<>]` is enabled
-
-### Requirement: Narrow layout menu
-In narrow layouts (panel under 400px, sidebar at 200px) both actions SHALL be reached only through the always-present `role=menu` overflow under `[⋯]` with `menuitem` entries; Escape closes it and returns focus to `[⋯]`.
-
-#### Scenario: Narrow sidebar
-- **WHEN** the inspector is rendered at 200px width
-- **THEN** Reveal in Elements and Open in Sources are `menuitem`s in the `[⋯]` menu
-
 ### Requirement: Open in editor action
-Every place that offers Open in Sources (inspector `⋯` menu and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a saved or detected project root the action SHALL stay enabled with the title "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json." and activating it SHALL open Settings at the Project root field.
+Every place that offers Open in Sources (inspector header and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a saved or detected project root the action SHALL stay enabled with the title "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json." and activating it SHALL open Settings at the Project root field.
 
 #### Scenario: No project root [unit]
 - **WHEN** the inspector menu opens with an empty project root and nothing detected
 - **THEN** "Open in editor" has that title and activating it opens Settings at the Project root field
-
-#### Scenario: Aurelia 1 component [unit]
-- **WHEN** the selected component is from an Aurelia 1 app
-- **THEN** "Open in editor" is unavailable with the title "Not supported in Aurelia 1"
 
 ### Requirement: Source resolution through scripts and source maps
 For a function target, the debug host SHALL take the function's source text from the page, find it in the page's scripts from `chrome.devtools.inspectedWindow.getResources()`, map the generated position through the script's source map (inline `data:` or fetched) and resolve the original source path. For a stack-site target it SHALL map the site's URL, line and column the same way. Script texts and decoded maps SHALL be cached per page and dropped on navigation.
@@ -262,3 +244,10 @@ When Open in editor finds no exact location and several project files match the 
 #### Scenario: Open a choice [unit]
 - **WHEN** `openFileInEditor` receives the choice `src/b/user-card.ts` with the JetBrains preset
 - **THEN** the editor URL for that file at line 1 is opened and "Opened src/b/user-card.ts:1 in JetBrains IDE" is returned
+
+### Requirement: Aurelia 1 hides unsupported header actions
+For Aurelia 1 components, or a hook without `getComponentType`, Open in Sources and Open in editor SHALL not be rendered in the header or the menu. Reveal in Elements SHALL keep working for v1 custom elements with a host element.
+
+#### Scenario: Aurelia 1 component [unit]
+- **WHEN** the selected component is from an Aurelia 1 app
+- **THEN** the header has "Elements" and no "Sources" or "Editor"

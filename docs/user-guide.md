@@ -216,33 +216,32 @@ reach every row.
 
 ### Inspector
 
-The inspector header shows the component name and kind, plus these actions:
+The inspector header shows the component name and kind, the line
+"In the Console: $au0" (see [Console references](#console-references)) and
+three buttons, the same in the panel and the Elements pane:
 
-- **Reveal in Elements** (Alt+E) selects the component's host element in the
+- **Elements** (Alt+E) selects the component's host element in the
   Elements panel. For containerless components and template controllers it
   selects the first element they render.
-- **Open in Sources** (Alt+O) opens the component class in the Sources panel
-  (Aurelia 2 only). It is unavailable, with the reason in its tooltip, when the
-  page's Aurelia version does not report the component class.
-- **Open in editor** (Alt+Shift+O) opens the component class in your
-  editor, with the same availability as Open in Sources. See
+- **Sources** (Alt+O) opens the component class in the Sources panel.
+- **Editor** (Alt+Shift+O) opens the component class in your editor. See
   [Open in editor](#open-in-editor).
-- **Show in Services** (Alt+S, the container icon) opens the Services tab on the component's nearest
-  DI container (Aurelia 2 custom elements, panel only).
-- **Log component to console** (Alt+L) logs the live view-model in the page
-  console. See [Console references](#console-references).
-- **Scroll into view** (in the `⋯` menu) scrolls the page so the component
-  is visible: its host element, or the first element a containerless
-  component or template controller renders. Aurelia 1 and 2.
-- **More actions** (`⋯`) holds Reveal, Scroll into view, Open in Sources,
-  Open in editor, **Copy component as JSON** and Log to console as a menu,
-  with each item's shortcut on the right. Copy component as JSON copies the
-  inspected data to the clipboard and is only in this menu. In narrow layouts
-  the menu replaces the separate buttons.
 
-When the panel's inspector is at least 560 px wide, Reveal, Open in Sources
-and Open in editor show the words **Elements**, **Sources** and **Editor**
-next to their icons. The Elements pane always shows icons only.
+Sources and Editor are not shown on Aurelia 1, or when the page's Aurelia
+version does not report the component class, because there is nothing to open.
+
+**More actions** (`⋯`) holds the rest, with each item's shortcut on the right:
+
+- **Scroll into view** scrolls the page so the component is visible: its host
+  element, or the first element a containerless component or template
+  controller renders. Aurelia 1 and 2.
+- **Log to console** (Alt+L) logs the live view-model in the page console.
+- **Copy as JSON** copies the inspected data to the clipboard.
+- **Show in Services** (Alt+S, panel only, Aurelia 2 custom elements) opens
+  the Services tab on the component's nearest DI container.
+
+When the inspector is narrower than 260 px, Elements, Sources and Editor move
+to the top of the More actions menu.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the
 header until you select another component. Where there is a next step, the
@@ -261,15 +260,22 @@ error offers it:
   on the page either. Select a component on the page." On Aurelia 1 the
   Elements pane cannot find the parent and says so; the panel can.
 
-The sections below the header appear when the component has data for them.
-Each can be collapsed, and the open or closed state is shared by both
-surfaces.
+The sections below the header appear when the component has data for them,
+in this order: Errors (only when there are errors), the component's state
+(Bindables, Properties, Custom attributes, Repeat context, Route, Slots),
+Updates, plugin sections, **Internals** and Evaluate. Internals is one
+collapsed group for the framework details: Controller, Lifecycle hooks,
+Computed, Reactivity, Dependency injection, Definition and Template. Each
+section and the Internals group can be collapsed, and the open or closed state
+is remembered and shared by both surfaces.
 
 **Filter** above the sections narrows the property rows by name
 (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom
 attributes and Computed. Section headers then show `n of m` and sections without
-a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots, Definition and
-Template are hidden too until the filter is empty; Evaluate stays.
+a match are hidden. Internals opens while you filter, so matching Controller and
+Computed rows show. Updates, Route, Slots, Lifecycle hooks, Reactivity,
+Dependency injection, Definition and Template are hidden until the filter is
+empty; Evaluate stays.
 Only names are searched, not values inside collapsed objects. Ctrl/Cmd+F
 focuses the filter while focus is in the inspector (in the tree it still
 focuses Find component), Escape clears it, and it resets when you select
@@ -278,22 +284,22 @@ another component. When nothing matches, `No properties match "foo".` and a
 
 | Section | Contents |
 | --- | --- |
+| Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
 | Bindables | The component's bindable properties. |
 | Properties | Other view-model properties. |
-| Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
-| Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Custom attributes | Custom attributes on the element, with their bindables. |
-| Recent updates | Collapsed by default. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Recorded only while [Flash components on update](#flash-components-on-update) is on; when it is off the section says so and offers **Turn on**. Refreshed when the component's count changes. Aurelia 1: "Recent updates needs Aurelia 2. Property changes show in the Timeline." with **Show in Timeline**. |
-| Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors. |
-| Lifecycle hooks | Which lifecycle hooks the view-model implements, and which are async. Each implemented hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
-| Computed | Getters and setters, marked `get` and `set`. |
-| Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
-| Dependencies / Dependency injection | Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). **Show in Services** under the available services opens the component's container in the Services tab. In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. |
+| Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
-| Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
-| Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
-| Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. **Log result to console** logs the value to the Console instead (see [Console references](#console-references)). |
+| Updates | Shown only on Aurelia 2 while [Flash components on update](#flash-components-on-update) is on; collapsed by default. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
+| Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
+| Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
+| Internals › Computed | Getters and setters, marked `get` and `set`. |
+| Internals › Reactivity | What depends on what: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
+| Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. |
+| Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
+| Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler. Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
+| Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
 
 If one section cannot be read, only that section shows "Could not read
 &lt;section&gt;." with a **Retry** button.
@@ -345,8 +351,7 @@ The inspector watches the selected component through the observers Aurelia
 already created (bindables and properties a binding reads), so property values
 update as the app changes them. This works on Aurelia 1 and 2. A changed value
 is briefly marked. When live updates are not possible (the component has no
-observed property), the inspector says "Changes are checked every 0.5 s
-because live updates are not available on this page." and polls instead, only while it is visible.
+observed property), the inspector checks the values every 0.5 s instead, only while it is visible.
 
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row
 and press Enter or F2. Clicking an object or array value expands it instead.
@@ -427,8 +432,8 @@ Manual checks, once per release in real Chrome (for maintainers):
 The page keeps the view-models of the last five components you selected, in
 the panel or the Elements pane, as `$au0` to `$au4` in the Console. `$au0`
 is the most recent. Selecting a component again moves it to `$au0`. The
-inspector header shows "== $au0 in the Console" for the inspected component,
-and in the panel tree the selected or hovered row shows its own `== $auN`.
+inspector header shows "In the Console: $au0" for the inspected component,
+and in the panel tree the selected or hovered row shows its own `$auN`.
 `$au` without a number is never defined, and a `$auN` name the page already
 uses is left alone.
 
@@ -446,7 +451,7 @@ Esc to show it.
 
 What each Log action writes:
 
-- the header button (Alt+L) logs the whole view-model as `[Aurelia DevTools] <name>`
+- **More actions** > **Log to console** in the inspector header (Alt+L) logs the whole view-model as `[Aurelia DevTools] <name>`
 - **More actions** > **Log to console** on a row (or Alt+L on a focused row) in Bindables, Properties, Repeat
   context, Custom attributes, Computed, Services State and Store state logs
   that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or
@@ -474,17 +479,14 @@ keeps it. The function exists once DevTools has been opened for the tab.
 
 #### Evaluate in the Console
 
-**Log result to console**, next to **Run** in the inspector's Evaluate
-section, logs the expression's value with the page console as
+After **Run** shows a result in the inspector's Evaluate section, **Log to
+console** under it logs the expression's value with the page console as
 `[Aurelia DevTools] <expression>`, so you get the Console's full object
 viewer instead of the flat text Evaluate prints. An error shows as the
-Evaluate error. The hint under the field names the component's Console
-reference, for example "For a full object viewer, use the Console: $au0 is
-this component.".
+Evaluate error.
 
-When the tree pane is narrow, the `== $auN` row hint hides; the inspector
-header still shows it. In the narrow Elements pane, the header's log button
-moves into the **More actions** menu as "Log to console".
+When the tree pane is narrow, the `$auN` row hint hides; the inspector
+header still shows it.
 
 The value is read in the page when you log it, not copied from the panel. If
 the component was removed, the inspector shows "Component is no longer
@@ -796,7 +798,7 @@ and 2).
 - The **Registration** and **State** sections collapse from their headers
   (click, Enter or Space). Both start expanded and stay as you left them when
   you select another service, until the panel is closed.
-- **Show in Services** (Alt+S, the container icon in the Components inspector, or the button under its available services) jumps to the component's nearest
+- **Show in Services** (Alt+S, in the Components inspector's More actions menu) jumps to the component's nearest
   container.
 - The detail header has **Open in Sources** and **Open in editor** for the
   selected registration's class (or the factory function of a callback
@@ -806,8 +808,7 @@ and 2).
 Origin is a best guess. Production builds minify class names, so class keys
 show their minified names, marked "(minified)" when they are two characters
 or fewer; a resource class shows its resource name instead (`debounce`,
-`if`), and interface keys keep their friendly name. The inspector's available
-services mark minified class names the same way. A long lifetime such as
+`if`), and interface keys keep their friendly name. A long lifetime such as
 `alias → IAppConfig` is cut with an ellipsis; its tooltip has the full text.
 
 On Aurelia 1, the tree lists the root container and the containers of custom
@@ -815,7 +816,7 @@ elements that hold app registrations (for example through
 `NewInstance.of`), nested by the page structure. Aurelia 1 turns a singleton
 into an instance once it is resolved, so an instance of its own class key
 shows as a resolved singleton. A row named after what it holds, such as
-`instance of PipelineSlot`, takes the origin of that class. The inspector's Show in Services actions are not available for Aurelia 1.
+`instance of PipelineSlot`, takes the origin of that class. The inspector does not offer Show in Services for Aurelia 1.
 
 ## Store tab
 
@@ -1153,8 +1154,8 @@ forced-colours mode it uses the system highlight colour.
 - **Clear counts** in the Components tree toolbar resets every count. The count
   badge is not a button: clicking it selects the row.
 - The count badge's tooltip names the last update, for example
-  "Updated 3 times. Last: text ← value". The inspector's **Recent updates**
-  section lists the last 20 updates of the selected component (target and
+  "Updated 3 times. Last: text ← value". The inspector's **Updates**
+  section, shown while this setting is on, lists the last 20 updates of the selected component (target and
   expression, no values). Turning the setting off, Clear counts and removing
   the component discard them.
 - Flashing keeps working while you are in another DevTools panel, stops when
@@ -1239,8 +1240,8 @@ Notes:
 ### Open in editor
 
 **Open in editor** opens the original source file in your editor at the right
-line. It sits next to every Open in Sources: the inspector header (Alt+Shift+O),
-its `⋯` menu, Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers and the Timeline
+line. It sits next to every Open in Sources: the inspector header (**Editor**, Alt+Shift+O),
+Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers and the Timeline
 event detail. Set it up once in the **Editor** group of the settings:
 
 | Field | Default | Effect |
@@ -1397,17 +1398,17 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | --- | --- |
 | Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Containerless components are listed and marked `containerless`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan. |
 | Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
-| Open in Sources | Not available. |
+| Open in Sources | Not available: the inspector header shows only **Elements**. |
 | Open in editor | Messaging subscribers and the Timeline; not in the inspector. |
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
-| Dependencies | Container details are not available ("Not available for Aurelia 1."). |
+| Dependency injection | Container details are not available ("Not available for Aurelia 1."). |
 | Show in Services | Not available. |
 | Log changes and pause on change | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
-| Console references | Supported: `$au0` to `$au4`, Log to console, Log result to console and `inspectAurelia` use the v1 view-model. |
+| Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events and Lifecycle chips are not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
-| Flash components on update | Not available for Aurelia 1. The inspector's Recent updates section points to the Timeline instead. |
+| Flash components on update | Not available for Aurelia 1. The inspector has no Updates section; property changes show in the Timeline. |
 | Pending activations | Not available: **Pending only** is disabled with "Pending activations need Aurelia 2." and no pending badges appear. |
 | Profiler | Not available: the tab is left out. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
@@ -1488,11 +1489,11 @@ or turn on source maps in the build so the exact file is found.
 **The picker stopped with "Picker stopped: page reloaded".** The page
 navigated during picking. Start the picker again.
 
-**Values do not update and the inspector says "live updates are not available".**
+**Values update with a short delay.**
 The component has no observed property, so it cannot be watched. Values
 refresh every 500 ms while the inspector is visible.
 
-**The Dependencies section says "Not available for this build."** The DI data
+**The Dependency injection section says "Not available for this build."** The DI data
 of this build could not be read. The component still works in the other
 sections.
 

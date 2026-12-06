@@ -92,11 +92,11 @@ After an edit is committed, the row SHALL show the committed text as pending (di
 - **THEN** the row shows the previous value and an element with `role=alert` contains "Couldn't set value: read-only"
 
 ### Requirement: Polling fallback when watch is unavailable
-When `watchComponent` returns `false`, the inspector SHALL show the line "Changes are checked every 0.5 s because live updates are not available on this page." under the Properties header (not as an error) and refresh values every 500 ms while the surface is visible; it SHALL stop polling when hidden or when another component is selected.
+When `watchComponent` returns `false`, the inspector SHALL refresh values every 500 ms while the surface is visible, without a notice or an error; it SHALL stop polling when hidden or when another component is selected.
 
-#### Scenario: Fallback notice
+#### Scenario: Silent fallback
 - **WHEN** a component is selected and the host's `watchComponent` returns `false`
-- **THEN** the notice text is visible, no `role=alert` is present, and a value refresh call is made again after 500 ms
+- **THEN** no notice and no `role=alert` is present, and a value refresh call is made again after 500 ms
 
 #### Scenario: No timers while hidden
 - **WHEN** the panel is hidden with a polling component selected

@@ -63,26 +63,26 @@ A tree with more than 300 visible rows renders only the rows in view, so large a
 
 == Inspector
 
-The inspector header shows the component name and kind, plus these actions:
+The inspector header shows the component name and kind, the line "In the Console: $au0" (see xref:console.adoc[]) and three buttons, the same in the panel and the Elements pane:
 
-* *Reveal in Elements* (kbd:[Alt+E]) selects the component's host element in the Elements panel.
+* *Elements* (kbd:[Alt+E]) selects the component's host element in the Elements panel.
 For containerless components and template controllers it selects the first element they render.
-* *Open in Sources* (kbd:[Alt+O]) opens the component class in the Sources panel (Aurelia 2 only).
-It is unavailable, with the reason in its tooltip, when the page's Aurelia version does not report the component class.
+* *Sources* (kbd:[Alt+O]) opens the component class in the Sources panel.
 When the project folder is connected in Sources > Workspace, DevTools shows the file on disk.
-* *Open in editor* (kbd:[Alt+Shift+O]) opens the component class in your editor, with the same availability as Open in Sources.
+* *Editor* (kbd:[Alt+Shift+O]) opens the component class in your editor.
 See xref:settings.adoc#editor[Open in editor].
-* *Show in Services* (kbd:[Alt+S], the container icon) opens the xref:services.adoc[Services tab] on the component's nearest DI container (Aurelia 2 custom elements, panel only).
-* *Log component to console* (kbd:[Alt+L]) logs the live view-model in the page console.
-See xref:console.adoc[].
-* *Scroll into view* (in the `⋯` menu) scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
-Aurelia 1 and 2.
-* *More actions* (`⋯`) holds Reveal, Scroll into view, Open in Sources, Open in editor, *Copy component as JSON* and Log to console as a menu, with each item's shortcut on the right.
-Copy component as JSON copies the inspected data to the clipboard and is only in this menu.
-In narrow layouts the menu replaces the separate buttons.
 
-When the panel's inspector is at least 560 px wide, Reveal, Open in Sources and Open in editor show the words *Elements*, *Sources* and *Editor* next to their icons.
-The Elements pane always shows icons only.
+Sources and Editor are not shown on Aurelia 1, or when the page's Aurelia version does not report the component class, because there is nothing to open.
+
+*More actions* (`⋯`) holds the rest, with each item's shortcut on the right:
+
+* *Scroll into view* scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
+Aurelia 1 and 2.
+* *Log to console* (kbd:[Alt+L]) logs the live view-model in the page console.
+* *Copy as JSON* copies the inspected data to the clipboard.
+* *Show in Services* (kbd:[Alt+S], panel only, Aurelia 2 custom elements) opens the xref:services.adoc[Services tab] on the component's nearest DI container.
+
+When the inspector is narrower than 260 px, Elements, Sources and Editor move to the top of the More actions menu.
 
 If Reveal, Scroll into view or Open fails, a short error appears under the header until you select another component.
 Where there is a next step, the error offers it:
@@ -94,11 +94,14 @@ In the panel it selects the nearest ancestor still in the tree; in the Elements 
 When that ancestor is gone too: "Its parent is no longer on the page either. Select a component on the page."
 On Aurelia 1 the Elements pane cannot find the parent and says so; the panel can.
 
-The sections below the header appear when the component has data for them.
-Each can be collapsed, and the open or closed state is shared by both surfaces.
+The sections below the header appear when the component has data for them, in this order: Errors (only when there are errors), the component's state (Bindables, Properties, Custom attributes, Repeat context, Route, Slots), Updates, plugin sections, *Internals* and Evaluate.
+Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Computed, Reactivity, Dependency injection, Definition and Template.
+Each section and the Internals group can be collapsed, and the open or closed state is remembered and shared by both surfaces.
 
 *Filter* above the sections narrows the property rows by name (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed.
-Section headers then show `n of m` and sections without a match are hidden. Lifecycle hooks, Reactivity, Dependencies, Route, Slots, Definition and Template are hidden too until the filter is empty; Evaluate stays.
+Section headers then show `n of m` and sections without a match are hidden.
+Internals opens while you filter, so matching Controller and Computed rows show.
+Updates, Route, Slots, Lifecycle hooks, Reactivity, Dependency injection, Definition and Template are hidden until the filter is empty; Evaluate stays.
 Only names are searched, not values inside collapsed objects.
 kbd:[Ctrl+F] or kbd:[Cmd+F] focuses the filter while focus is in the inspector (in the tree it still focuses *Find component*), kbd:[Esc] clears it, and it resets when you select another component.
 When nothing matches, `No properties match "foo".` and a *Clear filter* button appear.
@@ -107,48 +110,22 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 |===
 |Section |Contents
 
+|Errors
+|The component's recorded errors, newest first, with time, message, *Open in Sources* and *Open in editor* for the first app frame of the stack.
+*Clear errors* removes them.
+Shown only when there are errors, always first.
+
 |Bindables
 |The component's bindable properties.
 
 |Properties
 |Other view-model properties.
 
-|Repeat context
-|The override context of a `repeat` item (`$index`, `$first` and so on).
-
-|Controller
-|Controller details, including its `bindings` (and `instructions` on Aurelia 1).
-
 |Custom attributes
 |Custom attributes on the element, with their bindables.
 
-|Recent updates
-|Collapsed by default.
-Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
-No values are kept.
-Recorded only while xref:settings.adoc#flash[Flash components on update] is on; when it is off the section says so and offers *Turn on*.
-Refreshed when the component's count changes.
-Aurelia 1: "Recent updates needs Aurelia 2. Property changes show in the Timeline." with *Show in Timeline*.
-
-|Errors
-|The component's recorded errors, newest first, with time, message, *Open in Sources* and *Open in editor* for the first app frame of the stack.
-*Clear errors* removes them.
-Shown only when there are errors.
-
-|Lifecycle hooks
-|Which lifecycle hooks the view-model implements, and which are async.
-Each implemented hook has *Open in Sources* and *Open in editor*; a hook inherited from a base class opens in the base class.
-Aurelia 1 and 2.
-
-|Computed
-|Getters and setters, marked `get` and `set`.
-
-|Reactivity
-|What depends on what, see <<reactivity>>. Loaded only while the section is open.
-
-|Dependencies / Dependency injection
-|Injected dependencies, the container hierarchy, and the services available to the component (with lifetime, origin and an instantiated marker). In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). *Show in Services* under the available services opens the component's container in the Services tab.
-In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (*Root* for the root container, which belongs to the app root); it selects that component.
+|Repeat context
+|The override context of a `repeat` item (`$index`, `$first` and so on).
 
 |Route
 |The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it).
@@ -158,17 +135,43 @@ In the panel, *Show in Router* opens the xref:router.adoc[Router tab] with this 
 |Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it.
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
-|Definition
+|Updates
+|Shown only on Aurelia 2 while xref:settings.adoc#flash[Flash components on update] is on; collapsed by default.
+Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
+No values are kept.
+Refreshed when the component's count changes.
+
+|Internals › Controller
+|Controller details, including its `bindings` (and `instructions` on Aurelia 1).
+
+|Internals › Lifecycle hooks
+|The lifecycle hooks the view-model implements, with their count, and which are async.
+"This component implements no lifecycle hooks." when there are none.
+Each hook has *Open in Sources* and *Open in editor*; a hook inherited from a base class opens in the base class.
+Aurelia 1 and 2.
+
+|Internals › Computed
+|Getters and setters, marked `get` and `set`.
+
+|Internals › Reactivity
+|What depends on what, see <<reactivity>>. Loaded only while the section is open.
+
+|Internals › Dependency injection
+|Injected dependencies and the container hierarchy. In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it).
+In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (*Root* for the root container, which belongs to the app root); it selects that component.
+Every service of a container is listed in the xref:services.adoc[Services tab].
+
+|Internals › Definition
 |Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–".
 
-|Template
+|Internals › Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
 The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`.
 The arrow shows the data flow: `←` to view, `→` from view, `⇄` two-way, and `→` from an event to its handler.
 Tags show slots, shadow DOM mode and containerless.
 
 |Evaluate
-|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. *Log result to console* logs the value to the Console instead (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
+|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
 |===
 
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
@@ -215,7 +218,7 @@ The section reloads shortly after a property of the selected component changes.
 The inspector watches the selected component through the observers Aurelia already created (bindables and properties a binding reads), so property values update as the app changes them.
 This works on Aurelia 1 and 2.
 A changed value is briefly marked.
-When live updates are not possible (the component has no observed property), the inspector says "Changes are checked every 0.5 s because live updates are not available on this page." and polls instead, only while it is visible.
+When live updates are not possible (the component has no observed property), the inspector checks the values every 0.5 s instead, only while it is visible.
 
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row and press kbd:[Enter] or kbd:[F2].
 Clicking an object or array value expands it instead.
