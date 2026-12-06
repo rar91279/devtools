@@ -216,3 +216,41 @@ profiler-tab {
 @media (forced-colors: active) {
   .profiler-activity.selected, .ranked-row.selected { outline: 1px solid Highlight; }
 }
+
+.si {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  --wf-color: var(--wf-component);
+}
+
+.si-key {
+  margin-left: 0;
+  color: var(--text);
+}
+
+.si-bar {
+  left: 0;
+  right: 0;
+}
+
+.si-processing {
+  background: var(--wf-color);
+}
+
+.si-delay {
+  box-sizing: border-box;
+  border: 1px solid var(--wf-color);
+  background: repeating-linear-gradient(45deg, var(--wf-color) 0 2px, transparent 2px 5px);
+}
+
+.si-presentation {
+  background: var(--wf-color);
+  opacity: 0.4;
+}
+
+@media (forced-colors: active) {
+  .si-processing, .si-presentation { background: CanvasText; }
+  .si-delay { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
+}

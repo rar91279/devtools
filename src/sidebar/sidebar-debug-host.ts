@@ -1335,6 +1335,13 @@ export class SidebarDebugHost {
     return { ok: true, message: `Opened ${siteLabel(site)} in Sources. This is compiled code: ${reason}.` };
   }
 
+  /** A script position as Long Animation Frames report it (a character offset), opened as line and column; line 1 when the script text is not available. */
+  async openScriptAt(url: string, charPosition: number): Promise<SiteOpenResult> {
+    const script = (await pageScripts()).find((s) => s.url === url);
+    const before = ((await script?.content()) ?? '').slice(0, Math.max(0, charPosition)).split('\n');
+    return this.openSourceSite({ url, line: before.length, column: before[before.length - 1].length + 1 });
+  }
+
   /** The project folder a local dev server publishes for Chrome's automatic workspace folders, read once per origin and page load. */
   async detectWorkspaceRoot(): Promise<string | null> {
     const origin = await this.evalPage<string>('location.origin');

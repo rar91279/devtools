@@ -3,7 +3,7 @@ import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { Activity, ComponentNode, ProfileSnapshotV3, SavedProfile, WaterfallSpan, isHookCallError } from '../../shared/types';
+import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { MAX_PROFILE_BYTES, parseProfileFile, profileFileName, saveProfileFile, savedAtText } from '../profile-file';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
 
@@ -48,12 +48,27 @@ export interface Detail {
   hook?: string;
   code?: boolean;
   url?: string;
+  /** A slow interaction: the activity it overlaps and its longest script. */
+  activity?: number;
+  script?: InteractionScript;
+}
+
+export interface InteractionItem {
+  index: number;
+  domId: string;
+  label: string;
+  delay: string;
+  processing: string;
+  presentation: string;
 }
 
 type View = 'waterfall' | 'ranked';
 
 const plural = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
 const ms = (n: number): string => `${formatMs(n)} ms`;
+const wholeMs = (n: number): string => `${Math.round(n)} ms`;
+const share = (n: number, of: number): string => `${(n / of) * 100}%`;
+const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
@@ -74,6 +89,7 @@ export class ProfilerTab {
   selectedActivity = 0;
   selectedSpanId: number | null = null;
   selectedRankedKey: string | null = null;
+  selectedInteraction = 0;
   presentNames: Record<string, string> = {};
   page: SavedProfile['page'] = { url: '', aureliaVersion: null };
   loaded: { name: string; line: string } | null = null;
@@ -114,7 +130,7 @@ export class ProfilerTab {
   }
 
   get hasResults(): boolean {
-    return !!this.profile && (this.profile.activities.length > 0 || this.profile.otherRequests.length > 0);
+    return !!this.profile && (this.profile.activities.length > 0 || this.profile.otherRequests.length > 0 || this.interactions.length > 0);
   }
 
   get emptyText(): string | null {
@@ -143,7 +159,43 @@ export class ProfilerTab {
       const text = `Other requests (${profile.otherRequests.length})`;
       items.push({ index: profile.activities.length, domId: 'profiler-activity-other', text, ms: '', label: text });
     }
+    if (this.interactions.length) {
+      const text = `Slow interactions (${this.interactions.length})`;
+      items.push({ index: profile.activities.length + 1, domId: 'profiler-activity-interactions', text, ms: '', label: text });
+    }
     return items;
+  }
+
+  get interactions(): SlowInteraction[] {
+    return this.profile?.interactions ?? [];
+  }
+
+  get showingInteractions(): boolean {
+    return !!this.profile && this.interactions.length > 0 && this.selectedActivity === this.profile.activities.length + 1;
+  }
+
+  get showWaterfall(): boolean {
+    return !this.showingInteractions && this.view === 'waterfall';
+  }
+
+  get showRanked(): boolean {
+    return !this.showingInteractions && this.view === 'ranked';
+  }
+
+  get canShowActivity(): boolean {
+    return this.detail?.activity !== undefined;
+  }
+
+  get interactionItems(): InteractionItem[] {
+    const longest = Math.max(...this.interactions.map((i) => i.duration));
+    return this.interactions.map((i, index) => ({
+      index,
+      domId: `profiler-interaction-${index}`,
+      label: `${i.type} on ${i.target}, ${wholeMs(i.duration)}`,
+      delay: share(i.inputDelay, longest),
+      processing: share(i.processing, longest),
+      presentation: share(i.presentation, longest),
+    }));
   }
 
   get currentActivity(): Activity | null {
@@ -187,6 +239,7 @@ export class ProfilerTab {
   }
 
   get detail(): Detail | null {
+    if (this.showingInteractions) return this.interactionDetail(this.interactions[this.selectedInteraction]);
     const spans = this.currentSpans;
     if (this.view === 'ranked') {
       const item = this.rankedItems.find((r) => r.key === this.selectedRankedKey);
@@ -214,6 +267,10 @@ export class ProfilerTab {
 
   get showInTimelineTitle(): string {
     return this.loaded ? LOADED_TITLE : 'Show this moment in the Timeline';
+  }
+
+  get scriptTitle(): string {
+    return this.loaded ? LOADED_TITLE : `Open ${this.detail?.script?.name} in Sources`;
   }
 
   get codeTarget(): string {
@@ -376,6 +433,25 @@ export class ProfilerTab {
     this.selectedActivity = index;
     this.selectedSpanId = waterfallRows(this.currentSpans, {})[0]?.span.id ?? null;
     this.selectedRankedKey = null;
+    this.selectedInteraction = 0;
+  }
+
+  selectInteraction(index: number): void {
+    this.selectedInteraction = index;
+  }
+
+  showActivity(): void {
+    const index = this.detail?.activity;
+    if (index === undefined) return;
+    this.view = 'waterfall';
+    this.selectActivity(index);
+    this.focusById(`profiler-activity-${index}`);
+  }
+
+  async openScript(): Promise<void> {
+    const script = this.detail?.script;
+    if (!script || this.loaded) return;
+    this.announcer.announce((await this.debugHost.openScriptAt(script.url, script.charPosition)).message);
   }
 
   selectRanked(key: string): void {
@@ -425,6 +501,14 @@ export class ProfilerTab {
     return false;
   }
 
+  onInteractionKey(event: KeyboardEvent): boolean {
+    const next = this.step(event.key, this.selectedInteraction, this.interactions.length);
+    if (next === null) return true;
+    this.selectInteraction(next);
+    this.focusById(`profiler-interaction-${next}`);
+    return false;
+  }
+
   onRankedKey(event: KeyboardEvent): boolean {
     const items = this.rankedItems;
     const current = items.findIndex((item) => item.key === this.rankedTabStop);
@@ -448,6 +532,24 @@ export class ProfilerTab {
 
   private focusById(id: string): void {
     queueMicrotask(() => this.root?.querySelector<HTMLElement>(`[id="${id}"]`)?.focus());
+  }
+
+  private interactionDetail(interaction: SlowInteraction | undefined): Detail | null {
+    if (!interaction) return null;
+    const { type, target, componentId, componentName, script } = interaction;
+    const end = interaction.start + interaction.duration;
+    const activities = this.profile!.activities;
+    const activity = activities.findIndex((a) => a.start <= end && a.end >= interaction.start);
+    const counts = new Map<string, number>();
+    for (const span of activities[activity]?.spans ?? []) if ((span.kind === 'update' || span.kind === 'activate') && span.name) counts.set(span.name, (counts.get(span.name) ?? 0) + 1);
+    const updated = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name));
+    const lines = [
+      componentName ? `${type} on ${target} in ${componentName}` : `${type} on ${target}`,
+      `${wholeMs(interaction.duration)}: input delay ${wholeMs(interaction.inputDelay)}, processing ${wholeMs(interaction.processing)}, presentation ${wholeMs(interaction.presentation)}`,
+      ...(script ? [`Longest script: ${script.name} in ${fileOf(script.url)} (${wholeMs(script.duration)})`] : []),
+      ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
+    ];
+    return { lines, componentId, name: componentName, script, ...(activity >= 0 ? { activity } : {}) };
   }
 
   private spanDetail(span: WaterfallSpan, spans: WaterfallSpan[]): Detail {

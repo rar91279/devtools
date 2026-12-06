@@ -787,3 +787,77 @@ describe('profiler-tab save and load', () => {
     await f.tearDown();
   });
 });
+
+describe('profiler-tab slow interactions', () => {
+  const SLOW = { type: 'click', target: 'button "Slow click"', componentId: 'aui-1', componentName: 'app', start: 1, duration: 312, inputDelay: 4, processing: 300, presentation: 8, script: { name: 'slowClick', url: 'http://localhost:4173/src/app.ts?t=1', charPosition: 40, duration: 298.4 } };
+  const KEY = { type: 'keydown', target: 'input', start: 700, duration: 208, inputDelay: 0.4, processing: 200, presentation: 7.6 };
+  const UPDATED = activity(0, 0, 9, 'click → increment()', [
+    span(30, 'update', 2, 3, null, { componentId: 'aui-1', name: 'app', count: 3, label: 'updates' }),
+    span(31, 'update', 2, 3, null, { componentId: 'aui-4', name: 'counter', count: 1, label: 'updates' }),
+    span(32, 'activate', 4, 5, null, { componentId: 'aui-5', name: 'counter' }),
+  ]);
+  const WITH = { ...snapshot([UPDATED, ...PROFILE.activities.slice(1)], OTHER), interactions: [SLOW, KEY] };
+  const tree = (root: Element) => [...root.querySelectorAll('[role="tree"][aria-label="Slow interactions"] [role="treeitem"]')] as HTMLElement[];
+  const last = (root: Element) => activities(root).at(-1)!;
+
+  it('ends the Activities list with Slow interactions only when there are any', async () => {
+    const f = await shown(WITH);
+    expect(last(f.appHost).querySelector('.profiler-activity-text')!.textContent).toBe('Slow interactions (2)');
+    await f.tearDown();
+    const g = await shown();
+    expect(activities(g.appHost).some((a) => a.textContent!.includes('Slow interactions'))).toBe(false);
+    await g.tearDown();
+  });
+
+  it('lists the interactions with a three-part bar and selects the first', async () => {
+    const f = await shown(WITH);
+    await click(last(f.appHost));
+    expect(rows(f.appHost).length).toBe(0);
+    expect(tree(f.appHost).map((r) => r.getAttribute('aria-label'))).toEqual(['click on button "Slow click", 312 ms', 'keydown on input, 208 ms']);
+    expect(tree(f.appHost)[0].getAttribute('aria-selected')).toBe('true');
+    expect([...tree(f.appHost)[0].querySelectorAll('.si-bar > span')].map((s) => s.className)).toEqual(['si-delay', 'si-processing', 'si-presentation']);
+    await f.tearDown();
+  });
+
+  it('describes the selected interaction exactly', async () => {
+    const f = await shown(WITH);
+    await click(last(f.appHost));
+    expect(detail(f.appHost)).toEqual(['click on button "Slow click" in app', '312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms', 'Longest script: slowClick in app.ts (298 ms)', 'Updated: app, counter ×2']);
+    key(tree(f.appHost)[0], 'ArrowDown');
+    await settle();
+    expect(detail(f.appHost)).toEqual(['keydown on input', '208 ms: input delay 0 ms, processing 200 ms, presentation 8 ms']);
+    expect(button(f.appHost, 'Select in Components')).toBeUndefined();
+    expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
+    await f.tearDown();
+  });
+
+  it('shows the activity, selects the owner and opens the script', async () => {
+    const f = await shown(WITH);
+    Object.assign(f.host, { openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })) });
+    await click(last(f.appHost));
+    expect(button(f.appHost, 'Open in Sources').title).toBe('Open slowClick in Sources');
+    await click(button(f.appHost, 'Open in Sources'));
+    expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts?t=1', 40]);
+    expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
+    await click(button(f.appHost, 'Select in Components'));
+    expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-1');
+    await click(button(f.appHost, 'Show activity'));
+    expect(f.tab.selectedActivity).toBe(0);
+    expect(activities(f.appHost)[0].getAttribute('aria-selected')).toBe('true');
+    await f.tearDown();
+  });
+
+  it('keeps Show activity but disables live actions for a loaded profile', async () => {
+    const f = await render();
+    await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '', page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, profile: WITH })], 'p.json'));
+    await settle();
+    await click(last(f.appHost));
+    for (const name of ['Select in Components', 'Open in Sources']) {
+      const b = button(f.appHost, name);
+      expect([name, b.getAttribute('aria-disabled'), b.title]).toEqual([name, 'true', 'Not available for a loaded profile']);
+    }
+    await click(button(f.appHost, 'Show activity'));
+    expect(f.tab.selectedActivity).toBe(0);
+    await f.tearDown();
+  });
+});

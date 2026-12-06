@@ -60,6 +60,13 @@ function isActivity(activity: unknown): activity is Activity {
   return isRecord(trigger) && TRIGGER_KINDS.has(trigger.kind as string) && typeof trigger.text === 'string' && isSpanList(activity.spans);
 }
 
+function isInteraction(item: unknown): boolean {
+  if (!isRecord(item) || typeof item.type !== 'string' || typeof item.target !== 'string') return false;
+  if (![item.start, item.duration, item.inputDelay, item.processing, item.presentation].every(isTime)) return false;
+  const script = item.script;
+  return script === undefined || (isRecord(script) && typeof script.name === 'string' && typeof script.url === 'string' && isTime(script.duration));
+}
+
 export function parseProfileFile(text: string, bytes = 0): SavedProfile | { error: string } {
   if (bytes > MAX_PROFILE_BYTES) return { error: TOO_LARGE };
   let saved: Partial<SavedProfile> | null;
@@ -72,5 +79,6 @@ export function parseProfileFile(text: string, bytes = 0): SavedProfile | { erro
   if (typeof saved.version === 'number' && saved.version > 1) return { error: NEWER_FILE };
   const profile = saved.profile;
   if (profile?.version !== 3 || !Array.isArray(profile.activities) || !profile.activities.every(isActivity) || !isSpanList(profile.otherRequests)) return { error: NOT_A_PROFILE };
+  if (profile.interactions !== undefined && !(Array.isArray(profile.interactions) && profile.interactions.every(isInteraction))) return { error: NOT_A_PROFILE };
   return { format: saved.format, version: 1, savedAt: String(saved.savedAt ?? ''), page: { url: String(saved.page?.url ?? ''), aureliaVersion: saved.page?.aureliaVersion ?? null }, profile };
 }

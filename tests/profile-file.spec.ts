@@ -37,6 +37,16 @@ describe('profile file', () => {
     expect(savedAtText(parsed.savedAt)).toBe('2026-12-06 14:12');
   });
 
+  it('round-trips slow interactions and refuses broken ones', () => {
+    const interaction = { type: 'click', target: 'button "Slow click"', start: 100, duration: 312, inputDelay: 4, processing: 300, presentation: 8, script: { name: 'slowClick', url: 'http://x/app.js', charPosition: 3, duration: 298 } };
+    const withInteractions = { ...PROFILE, interactions: [interaction] };
+    const parsed = parseProfileFile(saveProfileFile(withInteractions, PAGE, AT));
+    expect('error' in parsed ? parsed.error : parsed.profile.interactions).toEqual([interaction]);
+    for (const broken of [{}, [{ ...interaction, type: 1 }], [{ ...interaction, duration: '312' }], [{ ...interaction, start: null }], [{ ...interaction, processing: undefined }], [null]]) {
+      expect(parseProfileFile(file({ profile: { ...PROFILE, interactions: broken } }))).toEqual({ error: NOT_A_PROFILE });
+    }
+  });
+
   it('refuses files that are not profiles with the exact texts', () => {
     expect(NOT_A_PROFILE).toBe('This file is not an Aurelia DevTools profile.');
     expect(NEWER_FILE).toBe('This profile was saved by a newer version of the extension.');

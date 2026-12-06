@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn } from 'bun:test';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { importFresh } from './helpers';
@@ -773,6 +773,14 @@ describe('SidebarDebugHost', () => {
       it('reports a failure when the bundle does not open either', async () => {
         statuses = [FAILED, FAILED];
         expect(await host.openSourceSite(SITE.site)).toEqual({ ok: false, message: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });
+      });
+
+      it('turns a script character position into a line and column, line 1 for an unknown script', async () => {
+        const open = spyOn(host, 'openSourceSite').mockResolvedValue({ ok: true, message: 'Opened' });
+        const offset = BUNDLE.indexOf('\n') + 3;
+        await host.openScriptAt(B, offset);
+        await host.openScriptAt('http://app.test/unknown.js', 50);
+        expect(open.mock.calls).toEqual([[{ url: B, line: 2, column: 3 }], [{ url: 'http://app.test/unknown.js', line: 1, column: 1 }]]);
       });
 
       it('reports a failure without DevTools', async () => {

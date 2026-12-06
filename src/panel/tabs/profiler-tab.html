@@ -81,13 +81,37 @@
         </div>
 
         <div class="profiler-view">
-          <profiler-waterfall if.bind="view === 'waterfall'"
+          <div if.bind="showingInteractions" class="si">
+            <div class="wf-controls" aria-hidden="true">
+              <span class="wf-key si-key"><span class="wf-swatch si-delay"></span>Input delay</span>
+              <span class="wf-key si-key"><span class="wf-swatch si-processing"></span>Processing</span>
+              <span class="wf-key si-key"><span class="wf-swatch si-presentation"></span>Presentation</span>
+            </div>
+            <div class="wf-scroll">
+              <div class="wf-tree" role="tree" aria-label="Slow interactions" keydown.trigger="onInteractionKey($event)">
+                <div repeat.for="item of interactionItems"
+                     role="treeitem"
+                     id.bind="item.domId"
+                     aria-level="1"
+                     class="wf-row ${item.index === selectedInteraction ? 'selected' : ''}"
+                     aria-selected="${item.index === selectedInteraction}"
+                     aria-label.bind="item.label"
+                     tabindex="${item.index === selectedInteraction ? 0 : -1}"
+                     click.trigger="selectInteraction(item.index)">
+                  <span class="wf-name" title.bind="item.label">${item.label}</span>
+                  <span class="wf-track"><span class="wf-bar si-bar"><span class="si-delay" css="width: ${item.delay}"></span><span class="si-processing" css="width: ${item.processing}"></span><span class="si-presentation" css="width: ${item.presentation}"></span></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <profiler-waterfall if.bind="showWaterfall"
                               spans.bind="currentSpans"
                               start.bind="axisStart"
                               end.bind="axisEnd"
                               selected-id.two-way="selectedSpanId"></profiler-waterfall>
 
-          <div else class="profiler-ranked-view">
+          <div if.bind="showRanked" class="profiler-ranked-view">
             <div class="ranked-row ranked-head" aria-hidden="true">
               <span>Component</span>
               <span class="ranked-num">Own time</span>
@@ -125,8 +149,12 @@
                         aria-disabled="${liveDisabled}"
                         title.bind="showInComponentsTitle"
                         click.trigger="showInComponents()">Select in Components</button>
+                <button if.bind="canShowActivity" type="button" class="text-btn" title="Select the activity this interaction started" click.trigger="showActivity()">Show activity</button>
                 <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
+                <span if.bind="detail.script" class="open-actions">
+                  <button type="button" class="text-btn" aria-disabled="${!!loaded}" title.bind="scriptTitle" click.trigger="openScript()">Open in Sources</button>
+                </span>
                 <span if.bind="detail.code && detail.componentId" class="open-actions">
                   <button type="button"
                           class="text-btn"
