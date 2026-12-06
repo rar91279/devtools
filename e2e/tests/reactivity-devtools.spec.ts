@@ -2,13 +2,16 @@ import { test, expect, type BrowserContext } from '@playwright/test';
 import { frontend, launchWithDevTools, openInternals, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Drives the real chrome.devtools path (see store-devtools.spec.ts): devtools.ts injects the hook and the
-// Reactivity section loads through inspectedWindow.eval, on the production fixture build.
+// Reactivity section loads through inspectedWindow.eval, on the production fixture build (and the v1 fixture).
 
 const PROD_URL = 'http://localhost:4174/';
 const js = JSON.stringify;
 const COMPONENT_ID = (name: string) =>
   `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
-const ROW = (id: string) => `document.querySelector('section.reactivity [id=${js(`tree-${id}`)}]')`;
+const V1_URL = 'http://localhost:4175/';
+const ROW = (property: string) => `document.querySelector('section.reactivity [data-flow-property=${js(property)}]')`;
+const HEAD = (property: string) => `${ROW(property)}?.querySelector('.flow-head')`;
+const GROUP_TEXTS = (property: string) => `[...${ROW(property)}.querySelectorAll('.flow-group')].map((g) => g.textContent.replace(/\\s+/g, ' ').trim())`;
 
 async function altEnter(panel: Cdp) {
   for (const type of ['rawKeyDown', 'keyUp']) {
@@ -28,30 +31,52 @@ test.describe('Reactivity section in real DevTools', () => {
     await context.close();
   });
 
-  test('loads user-card dependencies through inspectedWindow.eval and Alt+Enter jumps to the Template row', async () => {
-    const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto(PROD_URL);
-    await expect(app.locator('user-card').first()).toBeVisible();
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string>(COMPONENT_ID('user-card')), { timeout: 10000 }).toBeTruthy();
-    const id = await panel.eval<string>(COMPONENT_ID('user-card'));
-
+  async function openCounterReactivity(panel: Cdp, name = 'counter') {
+    await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 10000 }).toBeTruthy();
+    const id = await panel.eval<string>(COMPONENT_ID(name));
     await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent`)).toBe('user-card');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent`)).toBe(name);
     await panel.eval(openInternals());
     await panel.eval(`(() => { const h = document.querySelector('[data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
-    await expect.poll(() => panel.eval<string>(`${ROW('name')}?.getAttribute('aria-label')`), { timeout: 10000 }).toBe('name, 2 used by');
-    expect(await panel.eval<string>(`${ROW('initials')}?.getAttribute('aria-label')`)).toBe('initials, getter, 1 read, 1 used by');
+  }
 
-    const entryId = await panel.eval<string>(`document.querySelector('section.reactivity [id^="tree-initials:usedBy:binding-"]').id`);
-    const bindingId = entryId.split(':').at(-1);
-    await panel.eval(`(document.getElementById(${js(entryId)}).focus(), true)`);
-    await altEnter(panel);
-    await expect.poll(() => panel.eval<string>(`document.activeElement?.closest('[data-binding-id]')?.getAttribute('data-binding-id')`)).toBe(bindingId);
+  test("loads Main Counter's data flow through inspectedWindow.eval and a hop selects app", async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(PROD_URL);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel);
+    await expect.poll(() => panel.eval<string>(`${HEAD('value')}?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 }).toBe('value bindable twoWay');
+    expect(await panel.eval<string[]>(GROUP_TEXTS('value'))).toEqual([
+      'Comes from app · counter value.two-way="counter" twoWay',
+      'Reacts here valueChanged()@watch logValue()get doubled',
+      expect.stringContaining('Goes to'),
+    ]);
+    expect(await panel.eval<string>(GROUP_TEXTS('value') + '[2]')).toContain('counter-badge · count toView reacts: countChanged()');
+
+    await panel.eval(`(${ROW('value')}.querySelector('.flow-from .flow-link').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent`)).toBe('app');
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.closest('[data-flow-property]')?.getAttribute('data-flow-property')`), { timeout: 10000 }).toBe('counter');
+    expect(await panel.eval<string>(`${HEAD('counter')}.getAttribute('aria-expanded')`)).toBe('true');
 
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
     devtools.close();
+    panel.close();
+  });
+
+  test('the Aurelia 1 counter shows twoWay, Comes from app and the Aurelia 2 note', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(V1_URL);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel);
+    await expect.poll(() => panel.eval<string>(`${HEAD('value')}?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 }).toBe('value bindable twoWay');
+    const groups = await panel.eval<string[]>(GROUP_TEXTS('value'));
+    expect(groups[0]).toBe('Comes from app · counter value.two-way="counter" twoWay');
+    expect(groups[1]).toBe('Reacts here valueChanged()get doubled');
+    expect(groups[2]).toContain('counter-badge · count toView reacts: countChanged()');
+    expect(await panel.eval<string>(`document.querySelector('section.reactivity .flow-note')?.textContent.trim()`)).toBe('@watch and getter dependencies need Aurelia 2.');
     panel.close();
   });
 
@@ -60,26 +85,21 @@ test.describe('Reactivity section in real DevTools', () => {
     await app.goto(PROD_URL);
     await expect(app.locator('user-card').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<string>(COMPONENT_ID('user-card')), { timeout: 10000 }).toBeTruthy();
-    const id = await panel.eval<string>(COMPONENT_ID('user-card'));
-    await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent`)).toBe('user-card');
-    await panel.eval(openInternals());
-    await panel.eval(`(() => { const h = document.querySelector('[data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
-    await expect.poll(() => panel.eval<string>(`${ROW('name')}?.getAttribute('aria-label')`), { timeout: 10000 }).toBe('name, 2 used by');
+    await openCounterReactivity(panel, 'user-card');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('name')}`), { timeout: 10000 }).toBe(true);
 
     await app.evaluate(() => {
       const w = window as any;
       const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      const original = hook.getReactivity;
-      w.__reactivityCalls = 0;
-      hook.getReactivity = (...args: unknown[]) => {
-        w.__reactivityCalls++;
+      const original = hook.getDataFlow;
+      w.__dataFlowCalls = 0;
+      hook.getDataFlow = (...args: unknown[]) => {
+        w.__dataFlowCalls++;
         return original.apply(hook, args);
       };
     });
     await app.waitForTimeout(1500);
-    expect(await app.evaluate(() => (window as any).__reactivityCalls)).toBe(0);
+    expect(await app.evaluate(() => (window as any).__dataFlowCalls)).toBe(0);
 
     await app.evaluate(() => {
       const vm = (document.querySelector('user-card') as any).$au['au:resource:custom-element'].viewModel;
@@ -87,10 +107,10 @@ test.describe('Reactivity section in real DevTools', () => {
       vm.name = 'Grace Hopper';
       vm.name = 'Alan Turing';
     });
-    await expect.poll(() => app.evaluate(() => (window as any).__reactivityCalls), { timeout: 10000 }).toBe(1);
+    await expect.poll(() => app.evaluate(() => (window as any).__dataFlowCalls), { timeout: 10000 }).toBe(1);
     await app.waitForTimeout(1500);
-    expect(await app.evaluate(() => (window as any).__reactivityCalls)).toBe(1);
-    expect(await panel.eval<string>(`${ROW('initials')}?.getAttribute('aria-label')`)).toBe('initials, getter, 1 read, 1 used by');
+    expect(await app.evaluate(() => (window as any).__dataFlowCalls)).toBe(1);
+    expect(await panel.eval<boolean>(`!!${ROW('name')}`)).toBe(true);
     panel.close();
   });
 
