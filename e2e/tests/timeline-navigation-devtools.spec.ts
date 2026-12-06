@@ -48,4 +48,25 @@ test.describe('Timeline navigation rows in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
     panel.close();
   });
+
+  test('the routed component link selects the new component right after the navigation', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!${VM}.timelineTab`), { timeout: 15000 }).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+
+    await app.locator('a.nav-user').click();
+    const row = `[...document.querySelectorAll('#panel-timeline [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === 'Navigated to /users/1')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${row}.click(), true)`);
+    const link = `[...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === '<user-detail>')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${link}`)).toBe(true);
+    await panel.eval(`(${link}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected="true"] .node-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-detail');
+    panel.close();
+  });
 });

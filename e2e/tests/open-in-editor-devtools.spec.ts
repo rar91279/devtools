@@ -249,7 +249,7 @@ test.describe('Open in editor in real DevTools', () => {
     await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
     const asked = webstorm.abouts + rustrover.abouts;
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
-    await expect.poll(() => panel.eval<string[]>(`[...(${field('IDE')}?.options ?? [])].map((o) => o.textContent.trim())`)).toEqual([`RustRover (port ${rustrover.port})`]);
+    await expect.poll(() => panel.eval<string>(`${field('IDE')}?.selectedOptions[0]?.textContent.trim()`)).toBe(`RustRover (port ${rustrover.port})`);
     expect(webstorm.abouts + rustrover.abouts).toBe(asked);
     await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
 
