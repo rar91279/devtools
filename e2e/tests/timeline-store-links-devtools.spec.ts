@@ -108,7 +108,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1: Show in Router on a history row opens the Router at its route', async () => {
+  test('Aurelia 1: Show in Router on a navigation row selects the same navigation in History', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(V1_URL);
     await expect(app.locator('counter').first()).toBeVisible();
@@ -116,12 +116,14 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await record(panel, app);
     await app.locator('a.nav-about').click();
     await expect(app).toHaveURL(/\/about$/);
-    await selectRow(panel, '^pushState$');
+    await selectRow(panel, '^Navigated to /about');
+    const id = await panel.eval<number>(`${VM}.timelineTab.selected.row.detail.id`);
+    expect(typeof id).toBe('number');
     await panel.eval(`(${DETAIL_BUTTON('Show in Router')}.click(), true)`);
 
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('router');
-    const selectedRoute = `document.querySelector('#panel-router [role=treeitem][aria-selected="true"] .node-name')?.textContent.trim()`;
-    await expect.poll(() => panel.eval<string>(selectedRoute), { timeout: 10000 }).toBe('about');
+    const current = `document.querySelector('#panel-history [role=listitem][aria-current="true"] .history-id')?.textContent.trim()`;
+    await expect.poll(() => panel.eval<string>(current), { timeout: 10000 }).toBe(`#${id}`);
     panel.close();
   });
 });

@@ -305,14 +305,28 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.locator('counter button.increment').first().click();
     await app.locator('a.nav-about').click();
-    await expect(app).toHaveURL(/\/about$/);
-    const options = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline [role=option]')].map((o) => o.textContent.replace(/\\s+/g, ' ').trim())`);
-    await expect.poll(async () => (await options()).join('\n'), { timeout: 5000 }).toContain('pushState');
+    await expect(app.locator('p.about-page')).toBeVisible();
+    await app.locator('a.nav-user').click();
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    const rows = () => panel.eval<Array<[string, string]>>(`[...document.querySelectorAll('#panel-timeline [role=option]')].map((o) => [o.querySelector('.timeline-title').textContent.trim(), o.querySelector('.timeline-component').textContent.trim()])`);
+    const titles = async () => (await rows()).map(([title]) => title);
+    await expect.poll(async () => (await titles()).filter((t) => t.startsWith('Navigated to')).length, { timeout: 5000 }).toBe(2);
+    await app.waitForTimeout(100);
+    expect((await titles()).filter((t) => t.startsWith('Navigating to'))).toEqual(['Navigating to /about', 'Navigating to /users/1']);
+    expect((await rows()).filter(([t]) => t.startsWith('Navigated to'))).toEqual([['Navigated to /about', 'about-page'], ['Navigated to /users/1', 'user-detail']]);
     await app.goBack();
-    await expect.poll(async () => (await options()).join('\n'), { timeout: 5000 }).toContain('popstate');
-    expect((await options()).join('\n')).toContain('counter:changed');
-    expect((await options()).every((o) => /pushState|replaceState|popstate|page load \/|counter:changed|router:navigation:/.test(o))).toBe(true);
-    expect((await options()).filter((o) => o.includes('page load'))).toHaveLength(1);
+    await expect(app.locator('p.about-page')).toBeVisible();
+    await expect.poll(async () => (await titles()).filter((t) => t === 'Navigated to /about').length, { timeout: 5000 }).toBe(2);
+    await app.waitForTimeout(100);
+    expect((await titles()).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$/.test(t))).toEqual([]);
+    expect(await titles()).toContain('counter:changed');
+    expect((await titles()).filter((t) => t.startsWith('page load'))).toHaveLength(1);
+
+    const index = (await titles()).indexOf('Navigated to /users/1');
+    await panel.eval(`(document.querySelectorAll('#panel-timeline [role=option]')[${index}].click(), true)`);
+    await panel.eval(`([...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === '<user-detail>').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${ROW('user-detail')}?.getAttribute('aria-selected') ?? ''`)).toBe('true');
+    await showTab(panel, 'Timeline');
 
     await showTab(panel, 'Store');
     const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
