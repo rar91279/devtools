@@ -42,7 +42,7 @@
                    aria-invalid="${matcher.invalid}"
                    title.bind="filterTitle"
                    value.bind="filterText">
-            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
+            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
           <span class="toolbar-spacer"></span>
           <refresh-button things="store state" refresh.bind="() => refresh()"></refresh-button>

@@ -131,6 +131,10 @@ describe('timeline-tab controls', () => {
       'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression',
       '✓ Events', '✓ Messages', '✓ Lifecycle', '✓ Navigation', '✓ Errors',
     ]);
+    const toolbar = appHost.querySelector('.timeline-toolbar')!;
+    expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
+    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear']);
+    expect(toolbar.querySelectorAll('.icon-only')).toHaveLength(0);
     await tearDown();
   });
 
@@ -300,6 +304,24 @@ describe('timeline-tab reload and record', () => {
 });
 
 describe('timeline-tab list', () => {
+  it('starts the Event section with Type and Subscribers and hides layer and listeners', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(row({ layer: 'event-bus', title: 'user:login', componentId: undefined, componentName: undefined, detail: { channel: 'user:login', subscribers: 2 } }), row());
+    await settle();
+    const eventRows = () => [...appHost.querySelectorAll('.timeline-detail .section-body .property-row')].map((r) => [r.querySelector('.property-name')!.textContent!.trim(), r.querySelector('.property-value')?.textContent!.trim()]);
+    options(appHost)[0].click();
+    await settle();
+    expect(eventRows().slice(0, 2)).toEqual([['Type', '"Message"'], ['Subscribers', '2']]);
+    expect(eventRows().map(([name]) => name)).not.toContain('layer');
+    expect(eventRows().map(([name]) => name)).not.toContain('listeners');
+    expect(eventRows().map(([name]) => name)).not.toContain('subscribers');
+    options(appHost)[1].click();
+    await settle();
+    expect(eventRows()[0]).toEqual(['Type', '"Event"']);
+    expect(eventRows().map(([name]) => name)).not.toContain('Subscribers');
+    await tearDown();
+  });
+
   it('filters after 150 ms over title, component, target and channel without a host call', async () => {
     const { appHost, host, shell, tab, tearDown } = await render();
     shell.push(row({ detail: { target: 'button.increment' } }), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed' } }));
@@ -704,7 +726,7 @@ describe('timeline-tab keyboard', () => {
     await tearDown();
   });
 
-  it('sticks to the bottom and offers "N new" after scrolling up', async () => {
+  it('sticks to the bottom and offers "Show N new" after scrolling up', async () => {
     const { appHost, shell, tab, tearDown } = await withRows(5);
     const list = q(appHost, '.timeline-list')!;
     Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true });
@@ -714,7 +736,8 @@ describe('timeline-tab keyboard', () => {
     shell.push(row(), row(), row());
     await settle();
     expect(list.scrollTop).toBe(100);
-    const pill = [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === '3 new')!;
+    const pill = [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show 3 new')!;
+    expect(pill.getAttribute('aria-label')).toBe('Show 3 new events');
     pill.click();
     await settle();
     expect(list.scrollTop).toBe(1000);

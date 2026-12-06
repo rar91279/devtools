@@ -14,7 +14,7 @@
                    ref="filterInput"
                    value.bind="filterText"
                    keydown.trigger="onFilterKeydown($event)">
-            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
+            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
           </span>
           <div class="services-chips" role="toolbar" aria-label="Service categories" keydown.trigger="onChipKeydown($event)">
             <button repeat.for="chip of chips; key: origin"

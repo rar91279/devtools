@@ -477,6 +477,7 @@ describe('ServicesTab rendering', () => {
     expect(controlNames(root, '.services-start > .pane-toolbar')).toEqual([
       'Filter services', 'Use regular expression', 'App', 'Framework', 'Resources', 'Refresh services',
     ]);
+    expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
     await tearDown();
   });
 

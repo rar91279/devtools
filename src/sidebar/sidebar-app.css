@@ -430,7 +430,7 @@ component-search {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
-  padding-right: 24px;
+  padding-right: 56px;
 }
 
 .filter-regex {
@@ -447,6 +447,17 @@ component-search {
   color: var(--text-faint);
   font: var(--size-small) / 1 var(--font-code);
   cursor: pointer;
+}
+
+.filter-regex-word {
+  font-family: var(--font-ui);
+}
+
+.refresh-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
 }
 
 .filter-regex:hover {

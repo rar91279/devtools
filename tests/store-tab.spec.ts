@@ -745,6 +745,7 @@ describe('StoreTab rendered', () => {
     ]);
     const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;
     expect(clear.querySelector('.btn-text')!.textContent).toBe('Clear');
+    expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
     expect(clear.getAttribute('aria-keyshortcuts')).toBe('Control+L');
     expect(clear.disabled).toBe(false);
     await stop(true);

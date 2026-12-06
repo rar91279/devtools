@@ -2,12 +2,12 @@
   <div class="profiler-tab" ref="root">
     <div if.bind="unsupported" class="notice">
       <p class="notice-title">The Profiler needs Aurelia 2</p>
-      <p>This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors.</p>
-      <button type="button" class="text-btn" click.trigger="openTimeline()">Open Timeline</button>
+      <p>This page runs Aurelia 1. The Timeline shows its navigations, messages and errors.</p>
+      <button type="button" class="text-btn" click.trigger="openTimeline()">Show in Timeline</button>
     </div>
 
     <template else>
-      <div class="pane-toolbar profiler-toolbar">
+      <div class="pane-toolbar toolbar-wrap profiler-toolbar">
         <button type="button"
                 class="text-btn record-btn ${recording ? 'recording' : ''}"
                 aria-pressed="${recording}"

@@ -240,7 +240,11 @@ export class TimelineTab {
   }
 
   get newText(): string {
-    return `${this.newCount} new`;
+    return `Show ${this.newCount} new`;
+  }
+
+  get newLabel(): string {
+    return `Show ${this.newCount} new events`;
   }
 
   get showDetail(): boolean {
@@ -261,12 +265,14 @@ export class TimelineTab {
     const item = this.selected;
     if (!item) return [];
     const { row } = item;
+    const { subscribers, ...detail } = row.detail ?? {};
     return toProperties({
-      layer: item.layerLabel,
-      type: row.title,
+      Type: item.tag,
+      ...(subscribers === undefined ? {} : { Subscribers: subscribers }),
+      name: row.title,
       time: item.time,
       ...(row.duration === undefined ? {} : { duration: item.durationText }),
-      ...row.detail,
+      ...detail,
     });
   }
 

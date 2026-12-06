@@ -221,10 +221,6 @@ timeline-tab {
   font-family: var(--font-code);
 }
 
-@container (max-width: 479px) {
-  .timeline-toolbar .btn-text { display: none; }
-}
-
 @container (max-width: 399px) {
   .timeline-component { display: none; }
   .timeline-time { flex-basis: 48px; }

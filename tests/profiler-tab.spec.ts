@@ -178,10 +178,21 @@ describe('profiler-tab states', () => {
     const shell = makeShell({ aureliaVersion: 1 });
     const f = await render({ shell });
     expect(f.appHost.querySelector('.notice-title')!.textContent).toBe('The Profiler needs Aurelia 2');
-    expect(text(f.appHost)).toContain('This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors.');
+    expect(text(f.appHost)).toContain('This page runs Aurelia 1. The Timeline shows its navigations, messages and errors.');
     expect(recordBtn(f.appHost)).toBeNull();
-    button(f.appHost, 'Open Timeline').click();
+    button(f.appHost, 'Show in Timeline').click();
     expect(shell.showTab).toHaveBeenCalledWith('timeline');
+    await f.tearDown();
+  });
+});
+
+describe('profiler-tab narrow toolbar', () => {
+  it('keeps the Record and Clear words and wraps instead of going icon-only', async () => {
+    const f = await render();
+    const toolbar = f.appHost.querySelector('.profiler-toolbar')!;
+    expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
+    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim()).slice(0, 2)).toEqual(['Record', 'Clear']);
+    expect(toolbar.querySelectorAll('.icon-only')).toHaveLength(0);
     await f.tearDown();
   });
 });

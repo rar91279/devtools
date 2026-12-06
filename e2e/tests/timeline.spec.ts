@@ -265,11 +265,15 @@ test.describe('Timeline tab', () => {
     await app.close();
   });
 
-  for (const width of [600, 380]) {
+  for (const width of [600, 400, 380]) {
     test(`narrow layout at ${width}px has no horizontal scroll`, async ({ context, extensionId }) => {
       const { app, panel } = await openBridgedPanel(context, extensionId, width);
       const tab = timelinePanel(panel);
+      const toolbar = tab.locator('.timeline-toolbar');
+      await expect(toolbar.getByText('Record', { exact: true })).toBeVisible();
+      await expect(toolbar.getByText('Clear', { exact: true })).toBeVisible();
       await tab.getByRole('button', { name: 'Start recording' }).click();
+      await expect(toolbar.getByText('Stop', { exact: true })).toBeVisible();
       await clickIncrement(app);
       const option = tab.getByRole('option', { name: /Events, click, counter$/ }).first();
       await expect(option).toBeVisible();

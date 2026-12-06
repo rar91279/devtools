@@ -25,7 +25,7 @@ describe('refresh-button', () => {
     const button = appHost.querySelector<HTMLButtonElement>('button')!;
     expect(button.getAttribute('aria-label')).toBe('Refresh routes');
     expect(button.getAttribute('title')).toBe('Reload routes from the page');
-    expect(button.className).toContain('icon-btn');
+    expect(button.textContent!.trim()).toBe('Refresh');
     expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     button.click();
     expect(refresh).toHaveBeenCalledTimes(1);
