@@ -617,7 +617,7 @@ describe('settings-page editor group', () => {
     expect(select.value).toBe('jetbrains');
     expect(field(appHost, 'URL template')).toBeUndefined();
     const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());
-    expect(hints).toEqual(['Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.']);
+    expect(hints).toEqual(['Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). Each running JetBrains IDE uses its own port from 63342.']);
     await tearDown();
   });
 

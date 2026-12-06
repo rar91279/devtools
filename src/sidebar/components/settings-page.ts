@@ -20,7 +20,7 @@ export const ROOT_PLACEHOLDER = 'C:\\dev\\my-app';
 export const WORKSPACE_HINT = 'To edit files on disk from Sources, connect this folder in Sources > Workspace.';
 const folderKey = (path: string) => path.trim().replace(/\\/g, '/').replace(/\/+$/, '');
 export const EDITOR_HINT = 'Placeholders: {path}, {relativePath}, {line}, {column}';
-export const JETBRAINS_HINT = 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.';
+export const JETBRAINS_HINT = 'Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). Each running JetBrains IDE uses its own port from 63342.';
 export const INVALID_TEMPLATE = 'The template needs {path} or {relativePath}';
 export const SHORTCUTS_FOCUS = 'shortcuts';
 export const USER_GUIDE_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md';
