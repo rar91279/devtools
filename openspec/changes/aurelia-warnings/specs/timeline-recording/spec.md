@@ -1,18 +1,18 @@
 ## ADDED Requirements
 
 ### Requirement: Warnings layer rows
-While the hook is installed, a `console.warn` call whose first argument starts with `[DEV:aurelia]`, matches `^AUR\d{4}` or starts with `WARN [` SHALL give a row of layer `warnings` with the message, `count`, the stack without extension frames and the first app frame as `site`. The same text again in the same document SHALL raise `count` of the existing row. At most 200 distinct warnings SHALL be kept per document; further new texts SHALL be counted as dropped.
+While the hook is installed, a `console.warn` call whose first argument starts with `[DEV:aurelia]`, matches `^AUR\d{4}` or starts with `WARN [` SHALL give a row of layer `warnings` with the message, `count`, the stack without extension frames and the first app frame as `site`. The same text again in the same document, until the Timeline is cleared, SHALL raise `count` of the existing row. At most 200 distinct warnings SHALL be kept per document; further new texts SHALL be counted as dropped.
 
 #### Scenario: Repeated warning [unit]
 - **WHEN** `console.warn('[DEV:aurelia] x')` is called twice
-- **THEN** there is one `warnings` row with `count: 2`
+- **THEN** there is one `warnings` row with `count: 2`, pushed again with its id, a new `seq` and the time of the second call
 
 #### Scenario: Other warnings [unit]
 - **WHEN** `console.warn('hello')` is called
 - **THEN** no row is added
 
 ### Requirement: Console stays the page's
-The `console.warn` wrapper SHALL call the original first, once, with the same `this` and arguments, and return its result; the hook's own work SHALL run inside `try` so that it never throws into the caller. Opt-out and hook teardown SHALL restore the original when `console.warn` is still the hook's wrapper.
+The `console.warn` wrapper SHALL call the original first, once, with the same `this` and arguments, and return its result; the hook's own work SHALL run inside `try` so that it never throws into the caller. Opt-out (noticed at the next matching call) and hook teardown SHALL restore the original when `console.warn` is still the hook's wrapper.
 
 #### Scenario: Our part throws [unit]
 - **WHEN** building the row throws

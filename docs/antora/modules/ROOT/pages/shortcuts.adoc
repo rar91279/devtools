@@ -77,7 +77,7 @@
 |Timeline, Store, Messaging (Messages), Profiler
 |Clear the recording (not while typing in a text field)
 
-|kbd:[1] to kbd:[4]
+|kbd:[1] to kbd:[5]
 |Timeline list
 |Toggle a layer
 

@@ -18,7 +18,7 @@ The Timeline toolbar SHALL have a Record toggle (`aria-pressed`, named "Start re
 - **THEN** it has `aria-pressed="false"`, no "✓", and `configureTimeline` is called without `event-bus`
 
 ### Requirement: Row type words
-Each row SHALL show its type in a "Type" column as Event, Message, Navigation or Error, matching the chip names. A DOM event row whose handler threw SHALL read "<event>: handler threw".
+Each row SHALL show its type in a "Type" column as Event, Message, Navigation, Error or Warning, matching the chip names. A DOM event row whose handler threw SHALL read "<event>: handler threw".
 
 #### Scenario: Message row [unit]
 - **WHEN** an event-bus row is listed
@@ -36,7 +36,7 @@ On Aurelia 1 the Events chip SHALL not be rendered and no version note SHALL be 
 
 #### Scenario: v1 chips [e2e]
 - **WHEN** the Timeline opens on the v1 fixture
-- **THEN** the Layers toolbar has the chips Messages, Navigation and Errors only
+- **THEN** the Layers toolbar has the chips Messages, Navigation, Errors and Warnings only
 
 ### Requirement: Dropped events notice
 The settings SHALL keep the buffer size (default 500, 50-5000, step 50) and the UI SHALL keep at most that many rows, dropping the oldest. Only while rows have been dropped, the end of the list SHALL show "Showing the last <B> events. Older ones were dropped." with a "Change limit" button that opens Settings with focus on the buffer field. A dropped selected row SHALL show "This event was dropped from the buffer.".
@@ -59,8 +59,8 @@ Toggling a layer chip SHALL send `configureTimeline` with the new `layers` and h
 - **THEN** `configureTimeline` is called without `event-bus`, the event-bus rows are hidden, and the chip has `aria-pressed="false"`
 
 #### Scenario: All layers off
-- **WHEN** all four chips are off
-- **THEN** the list shows "All layers are off." with a "Show all" button that turns all four back on
+- **WHEN** all five chips are off
+- **THEN** the list shows "All layers are off." with a "Show all" button that turns all five back on
 
 ### Requirement: Text filter
 The filter SHALL hide the rows whose title, component name, target and channel do not contain the text (case-insensitive), after a 150 ms debounce. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression instead. It SHALL NOT affect capture.
@@ -139,7 +139,7 @@ While focus is inside the Timeline tab, these keys SHALL work:
 - Ctrl/Cmd+E toggles recording, Ctrl/Cmd+Shift+E reloads and records, Ctrl/Cmd+L clears (outside text fields) and Ctrl/Cmd+F focuses the filter.
 - Up/Down, Home/End and PageUp/PageDown move the selection among the visible rows, with a roving tabindex.
 - Enter moves focus to the detail, Alt+Enter goes to the component, and Escape returns from the detail to the row.
-- Keys 1–4 toggle the layers while the list has focus.
+- Keys 1–5 toggle the layers while the list has focus.
 - Escape in the filter clears it.
 
 #### Scenario: Arrow navigation
@@ -358,3 +358,15 @@ The Event section of a navigation row SHALL list "Path", "Trigger" ("back or for
 #### Scenario: Back button [unit]
 - **WHEN** a navigation row with trigger `popstate` is selected
 - **THEN** the Event section shows "Trigger" "back or forward"
+
+### Requirement: Warnings chip and detail
+The Layers toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, and a row with a count above 1 SHALL end with " (<n>×)". Selecting one SHALL show the message, "Printed once" or "Printed <n> times", "Open in Sources" for its site and the stack list.
+
+#### Scenario: Row and detail [unit]
+- **GIVEN** a warnings row "Fixture warning: check" with `count: 2`
+- **WHEN** it is selected
+- **THEN** the row title ends with " (2×)" and the detail says "Printed 2 times"
+
+#### Scenario: Warn twice in Chrome [e2e]
+- **WHEN** the user presses the Aurelia 2 fixture's "Warn twice" button
+- **THEN** the Warnings layer lists one row ending in "(2×)"

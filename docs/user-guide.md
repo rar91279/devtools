@@ -615,9 +615,9 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - **Clear** (Ctrl+L / Cmd+L) empties the list. Recording state does not change.
 - **Layers** choose what is captured and shown. A chip that is on is filled
   and starts with a check mark (✓ Messages); a chip that is off is outlined.
-  Each chip shows its row count. Keys 1 to 4 toggle them while the list has
-  focus. The choice is remembered. On Aurelia 1 only Messages, Navigation and
-  Errors are shown, because Aurelia 1 records nothing else.
+  Each chip shows its row count. Keys 1 to 5 toggle them while the list has
+  focus. The choice is remembered. On Aurelia 1 only Messages, Navigation,
+  Errors and Warnings are shown, because Aurelia 1 records nothing else.
 - With no rows, the list says "Press Record, use the app, then press Stop.
   Events, messages and navigations show up here."
 
@@ -629,6 +629,7 @@ Each row's **Type** column uses the chip's name in the singular:
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead. |
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation gives "Navigating to /users/1" and "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;"); the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
+| Warnings | Warning | Aurelia warnings printed to the Console by development builds: see [Warnings](#warnings). |
 
 - **Filter** filters events by title, component, target and channel. It only
   changes what is shown, not what is recorded. The `.*` **Regex** button inside the
@@ -720,6 +721,25 @@ Timeline only.
 When an Aurelia 2 component inside `if` fails with a rejected promise (an
 async hook), Aurelia removes it again, so it has no tree row: its error is in
 the Timeline only.
+
+### Warnings
+
+Development builds of Aurelia print warnings to the Console, where they
+scroll away. While DevTools is open and the Timeline records the
+**Warnings** layer, each Aurelia warning is also a Warning row with an amber
+border: `[DEV:aurelia] …` and `AURnnnn` messages on Aurelia 2, and
+aurelia-logging's `WARN [logger]` messages on Aurelia 1.
+
+The same text printed again does not add a row: its row moves to the top
+and ends with the count, such as "Fixture warning: check (2×)". The Event
+section shows the full message, "Printed once" or "Printed 3 times",
+**Open in Sources** and **Open in editor** for the first app frame of the
+stack, and the stack. Which component caused the warning is not shown,
+because Aurelia does not say while it prints. Up to 200 different warnings
+are kept per page; **Clear** starts counting again.
+
+The Console still shows every warning as before. Production builds print no
+warnings, so the layer stays empty there.
 
 ## Profiler tab
 
@@ -1705,7 +1725,7 @@ do not show it.
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
 | Ctrl+L / Cmd+L | Timeline, Store, Messaging (Messages), Profiler | Clear the recording (not while typing in a text field) |
-| 1 to 4 | Timeline list | Toggle a layer |
+| 1 to 5 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
@@ -1769,7 +1789,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Log changes and pause on change | Supported on properties that have an observer. |
 | Reactivity | Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
-| Timeline | Messages, Navigation and Errors layers. Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown, and errors are window errors and failed navigations only. |
+| Timeline | Messages, Navigation, Errors and Warnings layers (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown, and errors are window errors and failed navigations only. |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Track updates | Not available: Settings has no Track updates row and the Components toolbar no Clear counts; Alt+U says "Track updates needs Aurelia 2". The inspector has no Updates section; property changes show in the Timeline. |
 | Activations | Not available: no activating badges and no **Still activating** button. |

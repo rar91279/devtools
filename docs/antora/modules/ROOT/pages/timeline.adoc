@@ -18,9 +18,9 @@ Recording state does not change.
 * *Layers* choose what is captured and shown.
 A chip that is on is filled and starts with a check mark (✓ Messages); a chip that is off is outlined.
 Each chip shows its row count.
-Keys kbd:[1] to kbd:[4] toggle them while the list has focus.
+Keys kbd:[1] to kbd:[5] toggle them while the list has focus.
 The choice is remembered.
-On Aurelia 1 only Messages, Navigation and Errors are shown, because Aurelia 1 records nothing else.
+On Aurelia 1 only Messages, Navigation, Errors and Warnings are shown, because Aurelia 1 records nothing else.
 * With no rows, the list says "Press Record, use the app, then press Stop. Events, messages and navigations show up here."
 
 == Layers
@@ -52,6 +52,10 @@ A router link click changes only the address, not the page: the list, Messaging 
 |Errors
 |Error
 |Uncaught errors, failed lifecycle hooks and navigations: see <<errors>>.
+
+|Warnings
+|Warning
+|Aurelia warnings printed to the Console by development builds: see <<warnings>>.
 |===
 
 == Working with rows
@@ -115,6 +119,22 @@ When an Aurelia 2 component inside `if` fails with a rejected promise (an async 
 
 .A throwing click handler and a failing component in the Errors layer
 image::timeline-errors.png[Timeline with two red Error rows; the detail shows the AUR0000 message, Open in Sources and the stack]
+
+== Warnings
+
+Development builds of Aurelia print warnings to the Console, where they scroll away.
+While DevTools is open and the Timeline records the *Warnings* layer, each Aurelia warning is also a Warning row with an amber border: `[DEV:aurelia] …` and `AURnnnn` messages on Aurelia 2, and aurelia-logging's `WARN [logger]` messages on Aurelia 1.
+
+The same text printed again does not add a row: its row moves to the top and ends with the count, such as "Fixture warning: check (2×)".
+The Event section shows the full message, "Printed once" or "Printed 3 times", *Open in Sources* and *Open in editor* for the first app frame of the stack, and the stack.
+Which component caused the warning is not shown, because Aurelia does not say while it prints.
+Up to 200 different warnings are kept per page; *Clear* starts counting again.
+
+The Console still shows every warning as before.
+Production builds print no warnings, so the layer stays empty there.
+
+.A warning printed twice in the Warnings layer
+image::timeline-warnings.png[Timeline with one Warning row "Fixture warning: check (2×)"; the detail shows the message, Printed 2 times, Open in Sources and the stack]
 
 == Performance panel track
 

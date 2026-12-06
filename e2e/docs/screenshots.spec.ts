@@ -242,6 +242,17 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'timeline-errors');
   });
 
+  extensionTest('timeline warnings', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'timeline');
+    await tab(panel, 'timeline').locator('.record-btn').click();
+    await clickInPage(app, '.warn-btn');
+    const warning = tab(panel, 'timeline').locator('.timeline-row.layer-warnings');
+    await expect(warning.locator('.timeline-title')).toHaveText('Fixture warning: check (2×)');
+    await warning.click();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'timeline-warnings');
+  });
+
   extensionTest('router routes and history', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'router');
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/old-users'));
