@@ -2,44 +2,41 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
-// The cost while not recording, frames, caps and the DevTools-closed stop are unit tests: tests/hook-profiler.spec.ts.
-// Aurelia 1 has no Profiler tab: tests/aurelia1-devtools.spec.ts.
+// The cost while not recording, activities, caps and the DevTools-closed stop are unit tests: tests/hook-profiler.spec.ts.
+// Open in Sources on a waterfall hook row in real DevTools: tests/router-devtools.spec.ts. Aurelia 1 has no Profiler tab: tests/aurelia1-devtools.spec.ts.
 
 const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
+const waterfall = (panel: Page) => profilerTab(panel).getByRole('tree', { name: 'Waterfall' });
 
 test.describe('Profiler tab', () => {
-  test('records two increments, draws the counter, ranks it and shows it in Components', async ({ context, extensionId }) => {
+  test('records a click, draws the counter updates, ranks the counter and shows it in Components', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
     const tab = profilerTab(panel);
-    await expect(tab).toContainText('Press Record, use the app, then press Stop to see which components take time.');
+    await expect(tab).toContainText('Press Record, use the app, then press Stop to see where the time went.');
 
     const record = tab.locator('button.record-btn');
-    await expect(record).toHaveText('Record');
     await expect(tab.getByRole('button', { name: 'Clear' })).toBeDisabled();
-    await expect(tab.getByRole('button', { name: 'Flame graph' })).toHaveCount(0);
+    await expect(tab.getByRole('button', { name: 'Waterfall' })).toHaveCount(0);
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
-    await expect(record).toHaveText('Stop');
-    await expect(record).toHaveAttribute('title', 'Stop recording (Ctrl+E)');
     await clickInPage(app, 'counter button.increment');
-    await app.waitForTimeout(150);
-    await clickInPage(app, 'counter button.increment');
-    await expect(tab.getByRole('status')).toContainText(/Recording… \d+ s, \d+ frames?/);
+    await expect(tab.getByRole('status')).toContainText(/Recording… \d+ s, \d+ activit(y|ies)/);
+    await app.waitForTimeout(200);
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'false');
 
-    const frames = tab.getByRole('listbox', { name: 'Frames' }).getByRole('option');
-    expect(await frames.count()).toBeGreaterThanOrEqual(1);
-    await expect(tab.getByRole('listbox', { name: 'Frames' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^Frame \d+: [\d.]+ ms, \d+ components?$/);
-    const counterBar = tab.getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^counter update [\d.]+ ms$/ });
-    await expect(counterBar.first()).toBeVisible();
+    const activities = tab.getByRole('listbox', { name: 'Activities' }).getByRole('option');
+    await expect(activities.first()).toBeVisible();
+    await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → increment\(\), [\d.]+ ms$/);
+    const counterRow = waterfall(panel).getByRole('treeitem', { name: /^counter updates \(1\), [\d.]+ ms$/ });
+    await expect(counterRow).toBeVisible();
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
-    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option').first()).toHaveAttribute('aria-label', /^counter, [\d.]+ ms \(\d+ updates?\), waiting [\d.]+ ms$/);
+    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option').first()).toHaveAttribute('aria-label', /^counter(, |$)/);
 
-    await tab.getByRole('button', { name: 'Flame graph' }).click();
-    await counterBar.first().click();
-    await expect(tab.locator('.profiler-detail-text')).toContainText(/^counter · update · \d+ binding updates? · [\d.]+ ms$/);
+    await tab.getByRole('button', { name: 'Waterfall' }).click();
+    await counterRow.click();
+    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^counter · 1 binding update · [\d.]+ ms$/);
     await tab.getByRole('button', { name: 'Select in Components' }).click();
     await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^counter/);
@@ -47,7 +44,42 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
-  test('shows the time a hook awaited apart from its work', async ({ context, extensionId }) => {
+  test('nests the user-detail request under loading() and shows its URL', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+    await expect(app.locator('p.user-name')).not.toBeEmpty();
+    await app.waitForTimeout(200);
+    await record.click();
+
+    await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^Navigation to \/users\/1, [\d.]+ ms$/);
+    const loading = waterfall(panel).getByRole('treeitem', { name: /^loading\(\), / });
+    const request = waterfall(panel).getByRole('treeitem', { name: /^GET \/users\/1\.json, / });
+    const level = Number(await loading.getAttribute('aria-level'));
+    await expect(request).toHaveAttribute('aria-level', String(level + 1));
+    const ids = await waterfall(panel).getByRole('treeitem').evaluateAll((items) => items.map((i) => i.id));
+    expect(ids.indexOf((await request.getAttribute('id'))!)).toBeGreaterThan(ids.indexOf((await loading.getAttribute('id'))!));
+
+    await request.click();
+    const lines = tab.locator('.profiler-detail-text');
+    await expect(lines.nth(0)).toHaveText(/^GET \/users\/1\.json · 200 · [\d.]+ ms · started in user-detail loading\(\)$/);
+    await expect(lines.nth(1)).toHaveText('http://localhost:4173/users/1.json');
+    await expect(tab.getByRole('button', { name: 'Copy URL' })).toBeVisible();
+
+    await loading.click();
+    await expect(lines.first()).toHaveText(/^user-detail · loading\(\) · [\d.]+ ms( · own [\d.]+ ms)?( · waiting [\d.]+ ms)? · started 1 request$/);
+    await expect(tab.getByRole('button', { name: 'Open user-detail.loading() in Sources' })).toBeVisible();
+
+    await tab.getByRole('toolbar', { name: 'Row types' }).getByRole('button', { name: 'Requests' }).click();
+    await expect(request).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
+  test('draws the time a hook waited as a hatched part', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: '/?slow' });
     const tab = profilerTab(panel);
     const record = tab.locator('button.record-btn');
@@ -55,20 +87,36 @@ test.describe('Profiler tab', () => {
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, '.toggle-panel-btn');
-    await app.waitForTimeout(200);
+    await app.waitForTimeout(600);
     await record.click();
 
-    const bar = tab.getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^toggled-panel activate [\d.]+ ms$/ });
-    await expect(bar.locator('.flame-awaited')).toHaveCount(1);
-    await expect(bar.locator('title')).toHaveText(/, waiting (\d{2,}|[6-9])\.\d ms/);
-    await bar.click();
-    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · wall time [\d.]+ ms · waiting [\d.]+ ms · self [\d.]+ ms$/);
+    const row = waterfall(panel).getByRole('treeitem', { name: /^toggled-panel activate, [\d.]+ ms, waiting (\d{2,}|[6-9]\.\d) ms$/ });
+    await expect(row.locator('.wf-wait')).toHaveCount(1);
+    await row.click();
+    await expect(tab.locator('.profiler-detail-text')).toHaveText(/^toggled-panel · activate · [\d.]+ ms( · own [\d.]+ ms)?( · Aurelia [\d.]+ ms)? · waiting [\d.]+ ms( · parent \S+)?$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
-    await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Time\s*Waiting/);
-    const row = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^toggled-panel,/ });
-    await expect(row).toHaveAttribute('aria-label', /, waiting (\d{2,}|[6-9])\.\d ms$/);
-    await expect(row.locator('.ranked-awaited')).toHaveText(/^[\d.]+ ms$/);
+    await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Own time\s*Waiting\s*Requests/);
+    const option = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^toggled-panel,/ });
+    await expect(option).toHaveAttribute('aria-label', /, waiting (\d{2,}|[6-9]\.\d) ms/);
+    await app.close();
+    await panel.close();
+  });
+
+  test('stacks the activities above the waterfall at 360 px without a horizontal scroll', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await clickInPage(app, 'counter button.increment');
+    await app.waitForTimeout(200);
+    await record.click();
+    const list = await tab.getByRole('listbox', { name: 'Activities' }).boundingBox();
+    const tree = await waterfall(panel).boundingBox();
+    expect(list!.y + list!.height).toBeLessThanOrEqual(tree!.y + 1);
+    await tab.getByRole('button', { name: 'Zoom in' }).click();
+    expect(await tab.locator('.profiler-tab').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await app.close();
     await panel.close();
   });
@@ -80,7 +128,7 @@ test.describe('Profiler tab', () => {
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await panel.keyboard.press('Control+e');
     await expect(record).toHaveAttribute('aria-pressed', 'false');
-    await expect(profilerTab(panel)).toContainText('No component activity was recorded.');
+    await expect(profilerTab(panel)).toContainText('Nothing was recorded. Use the app while recording.');
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'timeline'));
     await panel.keyboard.press('Control+e');

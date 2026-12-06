@@ -106,6 +106,35 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Open in Sources on the loading() row of the Profiler waterfall opens user-detail.ts', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    await expect(app.locator('p.home-page')).toBeVisible();
+    const panel = await openRouterTab(port);
+    await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
+    const record = `document.querySelector('#panel-profiler .record-btn')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
+    await panel.eval(`(${record}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+    await expect(app.locator('p.user-name')).not.toBeEmpty();
+    await app.waitForTimeout(200);
+    await panel.eval(`(${record}.click(), true)`);
+
+    const row = (name: string) => `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name)}))`;
+    await expect.poll(() => panel.eval<number>(`Number(${row('GET /users/1.json')}?.getAttribute('aria-level')) - Number(${row('loading()')}?.getAttribute('aria-level'))`), { timeout: 10000 }).toBe(1);
+    await panel.eval(`(${row('loading()')}.click(), true)`);
+    const open = `document.querySelector('#panel-profiler button[aria-label="Open user-detail.loading() in Sources"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${open}`)).toBe(true);
+    await panel.eval(`(${open}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /user-detail.ts /);
+    devtools.close();
+    panel.close();
+  });
+
   test('Ctrl+F in the Router tab focuses Find route', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);

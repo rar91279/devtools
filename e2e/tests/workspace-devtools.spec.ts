@@ -74,7 +74,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     panel.close();
   });
 
-  test('the Profiler detail opens the counter class in Sources', async () => {
+  test('the Profiler Ranked detail opens the counter class in Sources', async () => {
     let port: string;
     ({ context, port } = await launchWithDevTools());
     const { app, panel } = await openPanel(context, port, 'http://localhost:4173/');
@@ -85,7 +85,9 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
     await app.locator('counter button.increment').first().click();
     await panel.eval(`(${record}.click(), true)`);
-    const bar = `[...document.querySelectorAll('#panel-profiler [aria-label="Flame graph"] [role="listitem"]')].find((b) => /^counter update/.test(b.getAttribute('aria-label')))`;
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-profiler [aria-label="Waterfall"]')`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`([...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Ranked').click(), true)`);
+    const bar = `[...document.querySelectorAll('#panel-profiler [aria-label="Ranked components"] [role="option"]')].find((b) => /^counter(,|$)/.test(b.getAttribute('aria-label')))`;
     await expect.poll(() => panel.eval<boolean>(`!!${bar}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${bar}.dispatchEvent(new MouseEvent('click', { bubbles: true })), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-profiler button[aria-label="Open counter in Sources"]')`)).toBe(true);
