@@ -690,26 +690,19 @@ describe('PanelApp timeline hooks', () => {
     app = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
   });
 
-  it('leaves the Profiler out on Aurelia 1 pages only', () => {
-    const ids = () => app.barTabs.map((tab: any) => tab.id);
-    expect(ids()).toContain('profiler');
-    app.status.version = 1;
-    expect(ids()).not.toContain('profiler');
-    expect(ids()).toContain('messaging');
-  });
-
-  it('shows Memory after Profiler on Aurelia 2 and after Timeline on Aurelia 1', () => {
+  it('shows Timeline, Profiler and Memory in that order on Aurelia 1 and 2', () => {
     const ids = () => app.barTabs.map((tab: any) => tab.id);
     expect(ids().slice(1, 4)).toEqual(['timeline', 'profiler', 'memory']);
     app.status.version = 1;
-    expect(ids().slice(1, 3)).toEqual(['timeline', 'memory']);
+    expect(ids().slice(1, 4)).toEqual(['timeline', 'profiler', 'memory']);
+    expect(ids()).toContain('messaging');
   });
 
-  it('falls back to Components when the remembered Profiler is left out on Aurelia 1', async () => {
+  it('keeps the remembered Profiler on Aurelia 1', async () => {
     app.activeTab = 'profiler';
     app.debugHost.getDetectionState = mock().mockResolvedValue({ state: 'detected', version: 1, hasPreHook: true });
     await app.refreshDetectionState();
-    expect(app.activeTab).toBe('components');
+    expect(app.activeTab).toBe('profiler');
   });
 
   it('shows a tab and focuses its tab button', async () => {

@@ -66,7 +66,6 @@ export class ProfilerTab {
   recording = false;
   profile: ProfileSnapshotV3 | null = null;
   error: string | null = null;
-  unsupportedByHook = false;
   liveText = '';
   view: View = 'waterfall';
   selectedActivity = 0;
@@ -96,14 +95,6 @@ export class ProfilerTab {
     window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopPolling();
     if (this.shell?.profilerTab === this) this.shell.profilerTab = null;
-  }
-
-  openTimeline(): void {
-    this.shell?.showTab?.('timeline');
-  }
-
-  get unsupported(): boolean {
-    return this.unsupportedByHook || this.shell?.aureliaVersion === 1;
   }
 
   get recordTitle(): string {
@@ -226,7 +217,6 @@ export class ProfilerTab {
   // Actions
 
   async toggleRecording(): Promise<void> {
-    if (this.unsupported) return;
     await (this.recording ? this.stop() : this.start());
   }
 
@@ -234,8 +224,7 @@ export class ProfilerTab {
     this.error = null;
     const result = await this.debugHost.startProfiling();
     if (isHookCallError(result)) {
-      if (result.error === 'unsupported') this.unsupportedByHook = true;
-      else this.fail(result.error, () => this.start());
+      this.fail(result.error, () => this.start());
       return;
     }
     this.profile = null;

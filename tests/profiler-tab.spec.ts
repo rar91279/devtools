@@ -201,13 +201,26 @@ describe('profiler-tab states', () => {
     await f.tearDown();
   });
 
-  it('says it needs Aurelia 2 on Aurelia 1, points to the Timeline and has no Record button', async () => {
-    const shell = makeShell({ aureliaVersion: 1 });
-    const f = await render({ shell });
-    expect(f.appHost.querySelector('.notice-title')!.textContent).toBe('The Profiler needs Aurelia 2');
-    expect(recordBtn(f.appHost)).toBeNull();
-    button(f.appHost, 'Show in Timeline').click();
-    expect(shell.showTab).toHaveBeenCalledWith('timeline');
+  it('records on Aurelia 1 and lists only the row types the shown activity has', async () => {
+    const v1 = snapshot([
+      activity(0, 100, 400, 'Navigation to /users/1', [
+        span(1, 'navigation', 100, 400, null, { label: '/users/1' }),
+        span(2, 'router-hook', 110, 300, 1, { label: 'activate' }),
+        span(3, 'request', 111, 290, 2, { label: 'GET /api/users/1', request: request({ by: { spanId: 2, how: 'in' } }) }),
+        span(4, 'activate', 310, 320, 1, UD),
+        span(5, 'hook', 311, 312, 4, { ...UD, label: 'bind' }),
+      ], { trigger: { kind: 'navigation', text: 'Navigation to /users/1' } }),
+    ]);
+    const f = await render({ host: makeHost(v1), shell: makeShell({ aureliaVersion: 1 }) });
+    expect(f.appHost.querySelector('.notice-title')).toBeNull();
+    recordBtn(f.appHost)!.click();
+    await settle();
+    expect(f.host.startProfiling).toHaveBeenCalledTimes(1);
+    recordBtn(f.appHost)!.click();
+    await settle();
+    const legend = f.appHost.querySelector('[role="toolbar"][aria-label="Row types"]')!;
+    expect([...legend.querySelectorAll('button')].map((b) => b.querySelector('.btn-text')!.textContent)).toEqual(['Navigation', 'Components', 'Hooks', 'Router hooks', 'Requests']);
+    expect(legend.querySelector('.wf-key')).toBeNull();
     await f.tearDown();
   });
 
@@ -329,7 +342,7 @@ describe('profiler-tab waterfall', () => {
   it('hides a row type from the legend and keeps Waiting as a plain key', async () => {
     const f = await shown();
     const legend = f.appHost.querySelector('[role="toolbar"][aria-label="Row types"]')!;
-    expect([...legend.querySelectorAll('button')].map((b) => b.querySelector('.btn-text')!.textContent)).toEqual(['Navigation', 'Components', 'Hooks', 'Router hooks', 'Requests', 'Templates', 'Updates']);
+    expect([...legend.querySelectorAll('button')].map((b) => b.querySelector('.btn-text')!.textContent)).toEqual(['Navigation', 'Components', 'Hooks', 'Router hooks', 'Requests', 'Templates']);
     expect(text(legend)).toContain('✓ Requests');
     expect(text(legend)).toContain('Waiting');
     expect(button(f.appHost, 'Waiting')).toBeUndefined();

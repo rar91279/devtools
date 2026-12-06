@@ -186,10 +186,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.syncTabActivity();
   }
 
-  /** The tabs this page can use: no Profiler on Aurelia 1, Plugins only with a plugin panel (kept while unknown and open) */
+  /** The tabs this page can use: Plugins only with a plugin panel (kept while unknown and open) */
   get barTabs(): PanelTab[] {
     const plugins = this.hasPluginPanels ?? this.activeTab === 'plugins';
-    return this.tabs.filter((tab) => (tab.id !== 'profiler' || this.aureliaVersion !== 1) && (tab.id !== 'plugins' || plugins));
+    return this.tabs.filter((tab) => tab.id !== 'plugins' || plugins);
   }
 
   showTab(id: string): void {

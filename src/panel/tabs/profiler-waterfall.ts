@@ -65,7 +65,12 @@ export class ProfilerWaterfall {
   }
 
   get legend(): Array<{ type: RowType; word: string; pressed: boolean }> {
-    return ROW_TYPES.map(({ type, word }) => ({ type, word, pressed: !this.hidden[type] }));
+    const present = new Set(this.spans.map((span) => rowType(span.kind)));
+    return ROW_TYPES.filter(({ type }) => present.has(type)).map(({ type, word }) => ({ type, word, pressed: !this.hidden[type] }));
+  }
+
+  get hasWaiting(): boolean {
+    return this.spans.some((span) => !!span.waiting);
   }
 
   get range(): number {

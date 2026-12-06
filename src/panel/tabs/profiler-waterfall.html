@@ -7,7 +7,7 @@
                 class="layer-chip wf-chip wf-${entry.type}"
                 aria-pressed="${entry.pressed}"
                 click.trigger="toggleType(entry.type)"><span class="wf-swatch" aria-hidden="true"></span><span if.bind="entry.pressed" class="chip-check" aria-hidden="true">✓ </span><span class="btn-text">${entry.word}</span></button>
-        <span class="wf-key"><span class="wf-swatch wf-swatch-wait" aria-hidden="true"></span>Waiting</span>
+        <span if.bind="hasWaiting" class="wf-key"><span class="wf-swatch wf-swatch-wait" aria-hidden="true"></span>Waiting</span>
       </div>
       <div class="wf-zoom" role="group" aria-label="Zoom">
         <button type="button" class="text-btn" title="Zoom in (+, or ${wheelKey}+wheel)" aria-keyshortcuts="+" disabled.bind="zoom >= 64" click.trigger="zoomIn()">Zoom in</button>
