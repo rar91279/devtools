@@ -475,6 +475,31 @@ describe('hook overlay', () => {
       expect(emit.mock.calls.at(-1)).toEqual(['picker-hover', { componentId: id }]);
     });
 
+    it('picks the innermost template controller whose view holds the clicked node', () => {
+      const view = (nodes: Node[], children: Fake[] = []): Fake => ({ vmKind: 'synthetic', isActive: true, nodes: { firstChild: nodes[0], lastChild: nodes[nodes.length - 1] }, children });
+      const tc = (name: string, views: Fake[]): Fake => ({ vmKind: 'customAttribute', definition: { name, isTemplateController: true }, isActive: true, viewModel: { views }, host: document.createComment('au-end') });
+      const app = ce('app');
+      const section = document.createElement('section');
+      const button = document.createElement('button');
+      const loading = document.createElement('div');
+      const text = document.createElement('span');
+      section.append(button, loading);
+      loading.append(text);
+      app.host.append(document.createElement('p'), section);
+      const promise = tc('promise', [view([loading])]);
+      const ifTc = tc('if', [view([section], [promise])]);
+      app.children = [ifTc];
+      const pick = (target: Element) => {
+        (document as any).elementsFromPoint = () => [target];
+        overlay.startPicker();
+        catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
+        return overlay.getPickedComponentId();
+      };
+      expect(pick(button)).toBe(getInstanceId(ifTc));
+      expect(pick(text)).toBe(getInstanceId(promise));
+      expect(pick(app.host.firstElementChild!)).toBe(getInstanceId(app));
+    });
+
     it('click emits picked, stops, and returns the id once', () => {
       overlay.startPicker();
       move();

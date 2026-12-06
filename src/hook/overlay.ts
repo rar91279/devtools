@@ -50,6 +50,29 @@ const isElement = (node: unknown): node is Element => !!node && (node as Node).n
 const isAttribute = (c: Controller) => c.vmKind === 'customAttribute' && !c.definition?.isTemplateController;
 const hasElementHost = (c: Controller) => isElement(c.host) && (isAttribute(c) || c.vmKind === 'customElement');
 
+function viewHolds(view: Controller, target: Node): boolean {
+  const last = view.nodes?.lastChild;
+  for (let node: Node | null = view.nodes?.firstChild ?? null; node; node = node === last ? null : node.nextSibling) {
+    if (node === target || node.contains(target)) return true;
+  }
+  return false;
+}
+
+// The tree shows template controllers (if, repeat, promise) as rows, but their views carry no $au, so descend from the found component
+function innermostTemplateController(owner: Controller, target: Node): Controller {
+  let current = owner;
+  let children: Controller[] = owner.children ?? [];
+  for (;;) {
+    const next = children
+      .filter((c) => c?.vmKind === 'customAttribute' && c.definition?.isTemplateController && c.isActive !== false)
+      .map((tc) => ({ tc, view: viewsOf(tc).find((view) => view.isActive !== false && viewHolds(view, target)) }))
+      .find((hit) => hit.view);
+    if (!next) return current;
+    current = next.tc;
+    children = next.view.children ?? [];
+  }
+}
+
 // [first, last] rendered nodes for hostless controllers: own nodes (v1: own view), else the template controller's views
 function nodeBounds(c: Controller): [Node, Node] | null {
   if (c.nodes?.firstChild) return [c.nodes.firstChild, c.nodes.lastChild];
@@ -248,7 +271,10 @@ export function createOverlay({ getController, getStoredController = getControll
       const refs = node.$au;
       if (refs) {
         const found = refs['au:resource:custom-element'] ?? Object.values(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
-        if (found) return { controller: found, id: getInstanceId(found) };
+        if (found) {
+          const inner = innermostTemplateController(found, start);
+          return { controller: inner, id: getInstanceId(inner) };
+        }
       }
       if (node.au?.controller) return { controller: node.au.controller, id: v1Id(node) };
     }

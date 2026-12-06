@@ -100,7 +100,7 @@ While visible, the overlay SHALL reposition on `scroll` (capture, passive) and `
 - **THEN** the button's own click handler did not run
 
 ### Requirement: Picker targets the nearest component
-On pointer move the picker SHALL hit-test with `document.elementsFromPoint`, skip the overlay host, walk up through `$au` refs and shadow hosts to the nearest component, and highlight that component with the same overlay. Whenever the component under the pointer changes it SHALL push `emit('picker-hover', { componentId })`, with `null` when the pointer is over no component; each `startPicker()` starts a fresh comparison.
+On pointer move the picker SHALL hit-test with `document.elementsFromPoint`, skip the overlay host, walk up through `$au` refs and shadow hosts to the nearest component, then descend into its template controllers (`if`, `repeat`, `promise`, ...) whose active view holds the hit node and take the innermost one, so the pick matches a tree row; highlight that component with the same overlay. Whenever the component under the pointer changes it SHALL push `emit('picker-hover', { componentId })`, with `null` when the pointer is over no component; each `startPicker()` starts a fresh comparison.
 
 #### Scenario: Nearest component under the pointer
 - **WHEN** a unit test with stubbed `elementsFromPoint` returning a plain `<a>` inside a component host moves the pointer over the catcher

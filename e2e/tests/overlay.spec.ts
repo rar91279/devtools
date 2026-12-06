@@ -107,6 +107,21 @@ test.describe('Component overlay', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
+  test('picker: a click inside an if view picks the if, not the app around it', async ({ context }) => {
+    const page = await context.newPage();
+    await setup(page);
+    const button = page.locator('.show-slow-btn');
+    await button.scrollIntoViewIfNeeded();
+    await hook(page, 'startPicker');
+    const at = (await button.boundingBox())!;
+    await page.mouse.move(at.x + 3, at.y + 3);
+    await page.mouse.click(at.x + 3, at.y + 3);
+    const id = await hook(page, 'getPickedComponentId');
+    const tree = (await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentTreeV2())) as ComponentTreeSnapshot;
+    const find = (nodes: ComponentNode[]): ComponentNode | undefined => nodes.reduce<ComponentNode | undefined>((hit, n) => hit ?? (n.componentId === id ? n : find(n.children)), undefined);
+    expect([find(tree.apps)?.name, find(tree.apps)?.kind]).toEqual(['if', 'template-controller']);
+  });
+
   test('picker: Escape cancels, click picks counter without running its handler', async ({ context }) => {
     const page = await context.newPage();
     await setup(page);
