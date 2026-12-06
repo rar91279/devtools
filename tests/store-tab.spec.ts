@@ -1106,7 +1106,10 @@ describe('StoreTab state editing', () => {
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
     expect(editableNames(root)).toEqual([]);
-    expect(root.querySelector('.property-value')!.getAttribute('title')).toBe('Jump to this row to edit its state.');
+    const titleOf = (name: string) =>
+      [...root.querySelectorAll('.property-row')].find((row) => row.querySelector('.property-name')!.textContent === name)!.querySelector('.property-value')!.getAttribute('title');
+    expect(titleOf('count')).toBe('1\nJump to this row to edit its state.');
+    expect(titleOf('todos')).not.toContain('Jump to this row');
     await stop(true);
   });
 

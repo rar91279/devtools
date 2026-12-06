@@ -31,7 +31,7 @@
            blur.trigger="commitEdit(row.property, $event.target.value, row.path)">
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
-          title="${row.editable ? 'Click to edit' : readOnlyTitle || displayValue(row.property.value, row.property.type)}"
+          title.bind="row.title"
           click.trigger="onValueClick(row)"
           dblclick.trigger="editRow(row)">${displayValue(row.property.value, row.property.type)}</span>
 

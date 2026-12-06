@@ -5,6 +5,8 @@ import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, Proper
 import { flattenProperties, formatForClipboard, formatPath, formatValue, modeTitle, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
+const isEditableType = (property: Property): boolean =>
+  property.canEdit !== false && (property.canEdit === true || EDITABLE_TYPES.has(property.type));
 const COPIED_FEEDBACK_MS = 1500;
 export const CHANGED_MARK_MS = 600;
 const changedTimers = new WeakMap<Property, ReturnType<typeof setTimeout>>();
@@ -33,6 +35,7 @@ export interface PropertyListRow {
   hasMenu: boolean;
   showWatch: boolean;
   canWatch: boolean;
+  title: string;
 }
 
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
@@ -105,7 +108,8 @@ export class PropertyList implements ICustomElementViewModel {
       const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
       const canDelete = byPath && row.depth > 0;
       const canWatch = showWatch && row.property.watchable === true && !this.detached;
-      return { ...row, editable, addKind, canDelete, showWatch, canWatch, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
+      const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
+      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
     });
   }
 
@@ -133,7 +137,13 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   canEdit(property: Property): boolean {
-    return this.editable && property.canEdit !== false && (property.canEdit === true || EDITABLE_TYPES.has(property.type));
+    return this.editable && isEditableType(property);
+  }
+
+  private readOnlyRowTitle(property: Property): string {
+    const value = this.displayValue(property.value, property.type);
+    return this.readOnlyTitle && isEditableType(property) ? `${value}
+${this.readOnlyTitle}` : value;
   }
 
   isCopied(property: Property): boolean {
