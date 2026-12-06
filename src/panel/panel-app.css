@@ -46,18 +46,22 @@ panel-app {
   gap: 2px;
 }
 
+/* The bar takes the free width, so the tabs that do not fit can be measured and moved into "»" */
 tab-bar {
   display: flex;
+  flex: 1 1 0;
   align-self: stretch;
   min-width: 0;
 }
 
-/* Tabs that do not fit scroll instead of running under the toolbar; focus scrolls them into view */
+tab-bar:not([hidden]) ~ .panel-spacer {
+  display: none;
+}
+
 .tablist {
   display: flex;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 
 .tab {
@@ -70,39 +74,34 @@ tab-bar {
   background: var(--bg-hover);
 }
 
-.tab-note {
-  color: var(--text-muted);
-  font-size: 0.9em;
-  font-style: italic;
-}
-
 .tab[aria-selected="true"] {
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
-.tab-menu {
-  display: none;
+.tab-more {
   position: relative;
+  flex: 0 0 auto;
   align-self: center;
 }
 
-.tab-menu-btn {
+.tab-more-btn {
+  width: 28px;
   height: 22px;
-  padding: 0 8px;
   border-radius: var(--radius);
-  color: var(--text);
+  color: var(--text-muted);
 }
 
-.tab-menu-btn::after {
-  content: " ▾";
-  color: var(--text-muted);
+.tab-more-btn:hover,
+.tab-more-btn[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--bg-hover);
 }
 
 .tab-menu-list {
   position: absolute;
   top: calc(100% + 2px);
-  left: 0;
+  right: 0;
   z-index: 20;
   display: grid;
   min-width: 160px;
@@ -206,11 +205,8 @@ button.crumb:hover {
 
 @container (max-width: 719.98px) {
   .panel-bar .toolbar-version { display: none; }
-  .tablist .tab-note { display: none; }
 }
 
 @container (max-width: 399.98px) {
   .frame-select { max-width: 120px; }
-  .tablist { display: none; }
-  .tab-menu { display: block; }
 }

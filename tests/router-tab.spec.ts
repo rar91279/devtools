@@ -391,11 +391,11 @@ describe('RouterTab rendered', () => {
   });
   it('ends the view row with Refresh routes, after Clear history on History', async () => {
     const { root, shell, stop } = await render();
-    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0', 'Routes', 'Refresh routes']);
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 0', 'Refresh routes']);
     shell.push(nav('end', 1, 0));
     (root.querySelector('#tab-history') as HTMLElement).click();
     await settle();
-    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 1', 'History 1', 'Clear history', 'Refresh routes']);
+    expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History 1', 'Clear history', 'Refresh routes']);
     await stop(true);
   });
 

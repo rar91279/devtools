@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { TabBar } from '@/sidebar/components/tab-bar';
+import { TabBar, overflowingTabs } from '@/sidebar/components/tab-bar';
 import { defineElement } from './helpers';
 
 const TabBarElement = await defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html');
@@ -55,24 +55,6 @@ describe('tab-bar', () => {
     await tearDown();
   });
 
-  it('shows a muted note after the label and keeps the tab selectable', async () => {
-    const App = class {
-      tabs = [{ id: 'timeline', label: 'Timeline' }, { id: 'profiler', label: 'Profiler', note: 'needs Aurelia 2', title: 'Profiler: needs Aurelia 2. This page runs Aurelia 1.' }];
-      active = 'timeline';
-    };
-    const { appHost, component, tearDown } = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
-      TabBarElement,
-      Registration.instance(IPlatform, PLATFORM),
-    ]);
-    const profiler = tabs(appHost)[1];
-    expect(profiler.querySelector('.tab-note')!.textContent!.trim()).toBe('needs Aurelia 2');
-    expect(profiler.title).toBe('Profiler: needs Aurelia 2. This page runs Aurelia 1.');
-    profiler.click();
-    await tasksSettled();
-    expect(component.active).toBe('profiler');
-    await tearDown();
-  });
-
   it('moves focus and selection with ArrowRight and ArrowLeft', async () => {
     const { appHost, component, tearDown } = await render();
     tabs(appHost)[0].focus();
@@ -102,37 +84,90 @@ describe('tab-bar', () => {
     await tearDown();
   });
 
-  it('offers a menu fallback with menuitemradio items', async () => {
-    const { appHost, component, tearDown } = await render();
-    const button = appHost.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
-    expect(button.textContent!.trim()).toBe('Components');
-    button.click();
-    await tasksSettled();
-    const items = [...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[];
-    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
-    items[2].click();
-    await tasksSettled();
-    expect((component as any).active).toBe('router');
-    expect(selected(appHost).id).toBe('tab-router');
-    expect(appHost.querySelector('[role="menu"]')).toBeNull();
-    expect(button.textContent!.trim()).toBe('Router');
+  it('has no dropdown and no More tabs button while every tab fits', async () => {
+    const { appHost, tearDown } = await render();
+    expect(appHost.querySelector('.tab-menu-btn')).toBeNull();
+    expect(appHost.querySelector('[aria-label="More tabs"]')).toBeNull();
+    expect(tabs(appHost).filter((tab) => tab.hidden)).toHaveLength(0);
     await tearDown();
   });
+});
 
-  it('titles the menu button and gives each menu item its tab title', async () => {
+describe('overflowingTabs', () => {
+  it('keeps every tab when they fit', () => {
+    expect(overflowingTabs([100, 100, 100], 300, 28, 0)).toEqual([]);
+  });
+
+  it('moves the tabs that do not fit, from the end, leaving room for the More tabs button', () => {
+    expect(overflowingTabs([100, 100, 100, 100, 100, 100], 400, 28, 0)).toEqual([3, 4, 5]);
+  });
+
+  it('keeps the active tab in the bar and moves the tabs before it instead', () => {
+    expect(overflowingTabs([100, 100, 100, 100, 100, 100], 400, 28, 5)).toEqual([2, 3, 4]);
+  });
+});
+
+describe('tab-bar More tabs menu', () => {
+  async function renderNarrow(active = 'components') {
     const App = class {
-      tabs = [{ id: 'timeline', label: 'Timeline', title: 'Timeline: events over time' }, { id: 'store', label: 'Store' }];
-      active = 'timeline';
+      tabs = TABS;
+      active = active;
+      bar: TabBar | null = null;
     };
-    const { appHost, tearDown } = createFixture('<tab-bar tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+    const fixture = createFixture('<tab-bar component.ref="bar" tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
       TabBarElement,
       Registration.instance(IPlatform, PLATFORM),
     ]);
-    const button = appHost.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
-    expect(button.getAttribute('title')).toBe('Timeline tab is open: choose another tab');
-    button.click();
+    await fixture.startPromise;
+    const host = fixture.appHost.querySelector('tab-bar') as HTMLElement;
+    Object.defineProperty(host, 'clientWidth', { configurable: true, get: () => 400 });
+    for (const tab of tabs(fixture.appHost)) Object.defineProperty(tab, 'offsetWidth', { configurable: true, get: () => 100 });
+    fixture.component.bar!.layout();
     await tasksSettled();
-    expect([...appHost.querySelectorAll('[role="menuitemradio"]')].map((item) => item.getAttribute('title'))).toEqual(['Timeline: events over time', 'Show the Store tab']);
+    return fixture;
+  }
+
+  const more = (root: Element) => root.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+  const shown = (root: Element) => tabs(root).filter((tab) => !tab.hidden).map((tab) => tab.id);
+
+  it('puts the tabs that do not fit into a "»" More tabs button', async () => {
+    const { appHost, tearDown } = await renderNarrow();
+    expect(shown(appHost)).toEqual(['tab-components', 'tab-timeline', 'tab-router']);
+    expect(more(appHost).getAttribute('aria-label')).toBe('More tabs');
+    expect(more(appHost).getAttribute('title')).toBe('More tabs');
+    expect(more(appHost).textContent!.trim()).toBe('»');
+    more(appHost).click();
+    await tasksSettled();
+    const items = [...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[];
+    expect(items.map((item) => item.textContent!.trim())).toEqual(['Services', 'Store', 'Messaging']);
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false']);
+    await tearDown();
+  });
+
+  it('selects a tab from the menu and shows it in the bar', async () => {
+    const { appHost, component, tearDown } = await renderNarrow();
+    more(appHost).click();
+    await tasksSettled();
+    ([...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[])[2].click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await tasksSettled();
+    expect(component.active).toBe('messaging');
+    expect(appHost.querySelector('[role="menu"]')).toBeNull();
+    expect(shown(appHost)).toContain('tab-messaging');
+    expect(shown(appHost)).toHaveLength(3);
+    await tearDown();
+  });
+
+  it('moves from the last tab in the bar onto "»" with ArrowRight, and Escape closes the menu', async () => {
+    const { appHost, component, tearDown } = await renderNarrow('router');
+    await press(appHost.querySelector('#tab-router') as HTMLElement, 'ArrowRight');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More tabs');
+    expect(component.active).toBe('router');
+    more(appHost).click();
+    await tasksSettled();
+    await press(appHost.querySelector('[role="menuitemradio"]') as HTMLElement, 'Escape');
+    expect(appHost.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More tabs');
     await tearDown();
   });
 });
