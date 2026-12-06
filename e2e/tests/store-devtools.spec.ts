@@ -65,6 +65,31 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Record origins in the Dispatched from section turns the setting on, and the next dispatch lists its store-panel.ts frame', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    const panel = await showAureliaPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel)).toEqual(['@init']);
+    const region = `document.querySelector('#panel-store [role="region"][aria-label="Dispatched from"]')`;
+    const selectNewest = () => panel.eval(`(document.querySelector('#panel-store [role="option"]').click(), true)`);
+
+    await app.locator('.store-add-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['addItem', '@init']);
+    await selectNewest();
+    await expect.poll(() => panel.eval<string>(`${region}?.querySelector('.origin-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Where this action came from was not recorded. Record origins');
+    await panel.eval(`([...${region}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Record origins').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${region}.querySelector('.origin-note')?.textContent.trim() ?? ''`)).toBe('Recording origins from now on. Dispatch again to see where it came from.');
+    expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.recordOrigins')`)).toBe('true');
+
+    await app.locator('.store-code-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['addItem', 'addItem', '@init']);
+    await selectNewest();
+    await expect.poll(() => panel.eval<string>(`${region}.querySelector('ol.stack-trace li .stack-fn')?.textContent ?? ''`)).toContain('addFromCode');
+    panel.close();
+  });
+
   test('Export downloads the state from the DevTools panel', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
