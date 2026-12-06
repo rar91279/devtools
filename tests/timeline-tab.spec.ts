@@ -615,6 +615,8 @@ describe('timeline-tab detail', () => {
     await settle();
     const link = q(appHost, '.timeline-show-listeners')!;
     expect(link.textContent!.trim()).toBe('Show subscribers');
+    const first = q(appHost, '.timeline-error-links')!.firstElementChild!;
+    expect([first.className, first.textContent!.trim()]).toEqual(['text-btn timeline-show-listeners', 'Show subscribers']);
     link.click();
     expect(showMessagingChannel.mock.calls).toEqual([['counter:changed']]);
     await tearDown();
