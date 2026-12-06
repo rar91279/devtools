@@ -2,8 +2,8 @@ import type { RecordOrigin } from '../../shared/types';
 import { appFrameFirst } from '../../shared/stack';
 
 const WORDS = {
-  store: { thing: 'action', verb: 'dispatched', tab: 'Store' },
-  messaging: { thing: 'message', verb: 'published', tab: 'Messaging' },
+  store: { thing: 'action', verb: 'dispatched', again: 'Dispatch', tab: 'Store' },
+  messaging: { thing: 'message', verb: 'published', again: 'Publish', tab: 'Messaging' },
 } as const;
 
 export type OriginKind = keyof typeof WORDS;
@@ -13,16 +13,16 @@ export interface OriginView {
   stack: string;
   /** Why there is no stack, or '' when there is one */
   note: string;
-  /** The setting is off, so the note offers Open Settings */
-  offerSettings: boolean;
+  /** The setting is off, so the note offers Record origins */
+  offerRecord: boolean;
 }
 
-export function originView(record: { stack?: string; origin?: RecordOrigin }, recording: boolean, kind: OriginKind): OriginView {
-  const { thing, verb, tab } = WORDS[kind];
-  if (record.stack) return { stack: appFrameFirst(record.stack), note: '', offerSettings: false };
-  if (record.origin) return { stack: '', note: `${verb.charAt(0).toUpperCase()}${verb.slice(1)} from the ${tab} tab.`, offerSettings: false };
-  if (!recording) {
-    return { stack: '', note: `Turn on Record where actions and messages come from in Settings to see the code that ${verb} this ${thing}.`, offerSettings: true };
-  }
-  return { stack: '', note: `No stack trace: this ${thing} was recorded before the setting was on.`, offerSettings: false };
+/** turnedOnHere: the user pressed Record origins in this tab */
+export function originView(record: { stack?: string; origin?: RecordOrigin }, recording: boolean, kind: OriginKind, turnedOnHere = false): OriginView {
+  const { thing, verb, again, tab } = WORDS[kind];
+  if (record.stack) return { stack: appFrameFirst(record.stack), note: '', offerRecord: false };
+  if (record.origin) return { stack: '', note: `${verb.charAt(0).toUpperCase()}${verb.slice(1)} from the ${tab} tab.`, offerRecord: false };
+  if (!recording) return { stack: '', note: `Where this ${thing} came from was not recorded.`, offerRecord: true };
+  if (turnedOnHere) return { stack: '', note: `Recording origins from now on. ${again} again to see where it came from.`, offerRecord: false };
+  return { stack: '', note: `No stack trace: this ${thing} was recorded before the setting was on.`, offerRecord: false };
 }

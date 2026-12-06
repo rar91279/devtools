@@ -7,7 +7,6 @@ import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { originView, type OriginView } from './origin-note';
-import { RECORD_ORIGINS_FIELD_ID } from '../../sidebar/components/settings-page';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -54,6 +53,7 @@ export interface MessagingShell {
   selectComponent(componentId: string): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
+  applySetting?(key: 'recordOrigins', value: boolean): void;
 }
 
 interface NameEntry {
@@ -130,6 +130,7 @@ export class MessagingTab {
   messageFilter = '';
   paused = false;
   selectedSeq: number | null = null;
+  originsTurnedOn = false;
   publishOpen = false;
   publishText = '{}';
   publishError: string | null = null;
@@ -369,11 +370,13 @@ export class MessagingTab {
   }
 
   get messageOrigin(): OriginView {
-    return originView(this.selectedMessage ?? {}, !!this.shell?.recordOrigins, 'messaging');
+    return originView(this.selectedMessage ?? {}, !!this.shell?.recordOrigins, 'messaging', this.originsTurnedOn);
   }
 
-  openOriginSettings(): void {
-    this.shell?.openSettings?.(RECORD_ORIGINS_FIELD_ID);
+  /** Turns the Record origins setting on from the section that lacked a stack */
+  recordOrigins(): void {
+    this.originsTurnedOn = true;
+    this.shell?.applySetting?.('recordOrigins', true);
   }
 
   async openSite(site: SourceSite): Promise<void> {

@@ -197,7 +197,7 @@
             <stack-trace if.bind="origin.stack" stack.bind="origin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
             <p else class="empty small origin-note">
               ${origin.note}
-              <button if.bind="origin.offerSettings" type="button" class="text-btn" click.trigger="openOriginSettings()">Open Settings</button>
+              <button if.bind="origin.offerRecord" type="button" class="text-btn" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
             </p>
           </div>
         </section>

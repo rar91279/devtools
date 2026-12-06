@@ -3,7 +3,6 @@ import { queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { RECORD_ORIGINS_FIELD_ID } from '../../sidebar/components/settings-page';
 import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { diffStates, type StateChange } from '../../shared/state-diff';
@@ -44,6 +43,7 @@ export interface StoreShell {
   showTimelineAt?(t: number): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
+  applySetting?(key: 'recordOrigins', value: boolean): void;
 }
 
 export interface LogRow {
@@ -108,6 +108,7 @@ export class StoreTab {
   paused = false;
   payloadOpen = false;
   originOpen = true;
+  originsTurnedOn = false;
   changesOpen = true;
   changeRows: ChangeRow[] = [];
   changesNote = '';
@@ -309,15 +310,17 @@ export class StoreTab {
   }
 
   get origin(): OriginView {
-    return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store');
+    return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store', this.originsTurnedOn);
   }
 
   toggleOrigin(): void {
     this.originOpen = !this.originOpen;
   }
 
-  openOriginSettings(): void {
-    this.shell?.openSettings?.(RECORD_ORIGINS_FIELD_ID);
+  /** Turns the Record origins setting on from the section that lacked a stack */
+  recordOrigins(): void {
+    this.originsTurnedOn = true;
+    this.shell?.applySetting?.('recordOrigins', true);
   }
 
   async openSite(site: SourceSite): Promise<void> {

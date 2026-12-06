@@ -986,7 +986,8 @@ describe('MessagingTab Published from', () => {
 
   async function renderWith(extra: Partial<MessageLogEntry>, recordOrigins = false) {
     const host = Object.assign(withLog([entry(1, 'counter:changed', extra)]), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened' })) });
-    const shell = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined) });
+    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined) });
+    shell.applySetting = mock((key: string, value: unknown) => { if (key === 'recordOrigins') shell.recordOrigins = value; });
     const rendered = await render(host, shell);
     await rendered.click(rendered.messages()[0]);
     return Object.assign(rendered, { host, shell });
@@ -1010,11 +1011,17 @@ describe('MessagingTab Published from', () => {
     await stop(true);
   });
 
-  it('offers Open Settings while the setting is off', async () => {
+  it('offers Record origins in place while the setting is off', async () => {
     const { root, shell, stop } = await renderWith({});
-    expect(note(root)).toBe('Turn on Record where actions and messages come from in Settings to see the code that published this message. Open Settings');
-    [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Open Settings')!.click();
-    expect(shell.openSettings.mock.calls).toEqual([['record-origins']]);
+    expect(note(root)).toBe('Where this message came from was not recorded. Record origins');
+    const button = [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Record origins')!;
+    expect(button.getAttribute('title')).toBe('Record where actions and messages come from. Makes dispatch and publish slightly slower.');
+    expect([...region(root)!.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Open Settings')).toBe(false);
+    button.click();
+    await settle();
+    expect(shell.applySetting.mock.calls).toEqual([['recordOrigins', true]]);
+    expect(shell.openSettings).not.toHaveBeenCalled();
+    expect(note(root)).toBe('Recording origins from now on. Publish again to see where it came from.');
     await stop(true);
   });
 

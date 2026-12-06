@@ -139,7 +139,7 @@
               <stack-trace if.bind="messageOrigin.stack" stack.bind="messageOrigin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
               <p else class="empty small origin-note">
                 ${messageOrigin.note}
-                <button if.bind="messageOrigin.offerSettings" type="button" class="text-btn" click.trigger="openOriginSettings()">Open Settings</button>
+                <button if.bind="messageOrigin.offerRecord" type="button" class="text-btn" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
               </p>
             </section>
             <h3 class="messaging-section-title">Received by</h3>
