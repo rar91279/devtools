@@ -2,7 +2,8 @@
   <ol class="stack-trace" aria-label="Stack trace">
     <li repeat.for="frame of frames">
       <span class="stack-fn">${frame.fn}</span>
-      <button if.bind="frame.site" type="button" class="link-btn" aria-label.bind="frame.ariaLabel" title="Open in Sources (Shift+click: open in your editor)" click.trigger="activate(frame.site, $event)" keydown.trigger="onKeydown(frame.site, $event)">${frame.label}</button>
+      <button if.bind="frame.site" type="button" class="link-btn" aria-label.bind="frame.ariaLabel" title="Open in Sources" click.trigger="activate(frame.site, $event)" keydown.trigger="onKeydown(frame.site, $event)">${frame.label}</button>
+      <button if.bind="frame.site && openInEditor" type="button" class="text-btn stack-editor" aria-label.bind="frame.editorLabel" title="Open in your editor" click.trigger="openInEditor(frame.site)">Editor</button>
     </li>
     <li if.bind="moreText" class="stack-more">${moreText}</li>
   </ol>

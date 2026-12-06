@@ -268,3 +268,10 @@ timeline-tab {
 .stack-trace .link-btn:hover {
   text-decoration: underline;
 }
+
+.stack-trace .stack-editor {
+  height: 16px;
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: var(--size-small);
+}

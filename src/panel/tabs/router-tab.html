@@ -1,5 +1,5 @@
 <template>
-  <div class="router-tab" ref="root" keydown.trigger="onKeydown($event)">
+  <div class="router-tab" ref="root">
     <span id="route-active-desc" class="sr-only">active</span>
     <div if.bind="loadingShown" class="empty" aria-live="polite">Loading routes…</div>
     <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
@@ -135,6 +135,7 @@
                     click.trigger="selectInComponents()">
               <span class="select-icon" aria-hidden="true">⌖</span><span class="btn-text">Select in Components</span>
             </button>
+            <button if.bind="selected" type="button" class="text-btn use-in-navigate" title="Put this route's path into Navigate to path" click.trigger="prefill()">Use in Navigate</button>
             <button if.bind="selected"
                     type="button"
                     class="icon-btn open-source"

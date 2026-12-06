@@ -6,7 +6,7 @@ const MAX_FRAMES = 50;
 const isExtensionFrame = (url: string) => url.startsWith('chrome-extension://') || url.split(/[?#]/)[0].endsWith('/build/hook.js');
 const fileOf = (url: string) => url.split(/[?#]/)[0].split('/').pop() ?? url;
 
-interface FrameRow { fn: string; site: SourceSite | null; label: string; ariaLabel: string }
+interface FrameRow { fn: string; site: SourceSite | null; label: string; ariaLabel: string; editorLabel: string }
 
 export class StackTrace {
   @bindable stack = '';
@@ -21,6 +21,7 @@ export class StackTrace {
         site,
         label: site ? `${fileOf(site.url)}:${site.line}` : '',
         ariaLabel: site ? `Open ${fileOf(site.url)} line ${site.line} in Sources` : '',
+        editorLabel: site ? `Open ${fileOf(site.url)} line ${site.line} in editor` : '',
       }));
   }
 

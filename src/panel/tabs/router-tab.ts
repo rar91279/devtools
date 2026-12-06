@@ -884,12 +884,4 @@ export class RouterTab {
     this.result = null;
     queueMicrotask(() => this.input?.focus());
   }
-
-  onKeydown(event: KeyboardEvent): boolean {
-    const inTree = !!(event.target as Element | null)?.closest?.('[role="tree"]');
-    if (inTree && event.shiftKey && event.key === 'Enter') this.prefill();
-    else return true;
-    event.preventDefault();
-    return false;
-  }
 }

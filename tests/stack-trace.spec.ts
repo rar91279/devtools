@@ -35,15 +35,25 @@ describe('stack-trace', () => {
   it('lists frames with a link per URL and leaves out extension frames', async () => {
     const { appHost, tearDown } = await render(STACK);
     expect(appHost.querySelector('ol')!.getAttribute('aria-label')).toBe('Stack trace');
-    expect(items(appHost)).toEqual(['Widget.binding widget.ts:12', 'Array.map']);
-    const link = appHost.querySelector('ol button')!;
+    expect(items(appHost)).toEqual(['Widget.binding widget.ts:12 Editor', 'Array.map']);
+    const [link, editor] = appHost.querySelectorAll('ol button');
     expect(link.getAttribute('aria-label')).toBe('Open widget.ts line 12 in Sources');
-    expect(link.getAttribute('title')).toBe('Open in Sources (Shift+click: open in your editor)');
-    expect(appHost.querySelectorAll('ol button')).toHaveLength(1);
+    expect(link.getAttribute('title')).toBe('Open in Sources');
+    expect(editor.textContent!.trim()).toBe('Editor');
+    expect(editor.getAttribute('aria-label')).toBe('Open widget.ts line 12 in editor');
+    expect(appHost.querySelectorAll('ol button')).toHaveLength(2);
     await tearDown();
   });
 
-  it('opens in Sources on click and in the editor on Shift+click or Shift+Enter', async () => {
+  it('opens the editor from the Editor button without Sources', async () => {
+    const { appHost, open, openInEditor, tearDown } = await render(STACK);
+    appHost.querySelector<HTMLButtonElement>('ol button[aria-label$="in editor"]')!.click();
+    expect(openInEditor.mock.calls).toEqual([[{ url: 'http://localhost:4173/src/widget.ts?t=1', line: 12, column: 11 }]]);
+    expect(open).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('opens in Sources on click and keeps Shift+click and Shift+Enter for the editor', async () => {
     const { appHost, open, openInEditor, tearDown } = await render(STACK);
     const link = appHost.querySelector<HTMLButtonElement>('ol button')!;
     const site = { url: 'http://localhost:4173/src/widget.ts?t=1', line: 12, column: 11 };
@@ -75,7 +85,7 @@ describe('stack-trace', () => {
     const { appHost, component, tearDown } = await render(STACK);
     (component as unknown as { stack: string }).stack = 'Error\n    at g (http://x/b.js:4:1)';
     await tasksSettled();
-    expect(items(appHost)).toEqual(['g b.js:4']);
+    expect(items(appHost)).toEqual(['g b.js:4 Editor']);
     await tearDown();
   });
 });

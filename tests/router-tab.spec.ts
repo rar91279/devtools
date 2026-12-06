@@ -509,12 +509,21 @@ describe('RouterTab rendered', () => {
     await stop(true);
   });
 
-  it('Shift+Enter in the tree prefills the input and Alt+C selects in Components', async () => {
+  it('Use in Navigate after Select in Components fills and focuses Navigate; Shift+Enter in the tree does nothing; Alt+C selects in Components', async () => {
     const { root, shell, stop } = await render();
+    document.body.appendChild(root);
     const current = root.querySelector('[role="treeitem"][aria-current="location"]') as HTMLElement;
+    const input = () => root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
     key(current, 'Enter', { shiftKey: true });
     await settle();
-    expect((root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement).value).toBe('/users/2');
+    expect(input().value).toBe('');
+    const use = root.querySelector('.select-in-components')!.nextElementSibling as HTMLButtonElement;
+    expect(use.textContent!.trim()).toBe('Use in Navigate');
+    expect(use.getAttribute('title')).toBe("Put this route's path into Navigate to path");
+    use.click();
+    await settle();
+    expect(input().value).toBe('/users/2');
+    expect(document.activeElement).toBe(input());
     key(current, 'c', { altKey: true });
     expect(shell.selectComponent.mock.calls).toEqual([['aui-17']]);
     await stop(true);
