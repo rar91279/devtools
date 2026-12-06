@@ -50,6 +50,32 @@ test.describe('Profiler hook on Aurelia 2', () => {
     await app.close();
   });
 
+  test('records the user-detail fetch as a request owned by its loading hook and restores fetch', async ({ context }) => {
+    const app = await context.newPage();
+    await app.goto('http://localhost:4173/');
+    await waitForAureliaDetection(app);
+    await injectHook(app);
+
+    await hookCall(app, 'startProfiling');
+    await hookCall(app, 'routerLoad', 'users/1');
+    await expect(app.locator('p.user-name')).toHaveText('Ada Lovelace');
+    await app.waitForTimeout(150);
+    const snap = await hookCall<ProfileSnapshotV3>(app, 'stopProfiling');
+
+    const navigation = snap.activities.find((activity) => activity.trigger.text === 'Navigation to /users/1')!;
+    const request = navigation.spans.find((span) => span.kind === 'request')!;
+    const loading = navigation.spans.find((span) => span.id === request.request?.by?.spanId)!;
+    expect(request).toMatchObject({ label: 'GET /users/1.json', parent: loading.id, request: { method: 'GET', url: 'http://localhost:4173/users/1.json', status: 200, via: 'http-client', by: { how: 'in' } } });
+    expect(loading).toMatchObject({ kind: 'router-hook', label: 'loading', name: 'user-detail' });
+    expect(navigation.spans.filter((span) => span.kind === 'request')).toHaveLength(1);
+    expect(request.request).toMatchObject({ endsAt: 'response-end', timing: { waitingForServer: expect.any(Number) } });
+    expect(request.end).toBeGreaterThanOrEqual(request.start);
+    expect(navigation.end).toBeGreaterThanOrEqual(request.end);
+    expect(snap.otherRequests).toEqual([]);
+    expect(await app.evaluate(() => window.fetch.toString())).toContain('[native code]');
+    await app.close();
+  });
+
   test('keeps a waiting binding hook and its activation in one activity', async ({ context }) => {
     const app = await context.newPage();
     await app.goto('http://localhost:4173/');
