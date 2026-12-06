@@ -1,7 +1,8 @@
-import type { Activity, HookCallError, ProfileSnapshotV3, ProfilingStatus, RequestInfo, WaterfallKind, WaterfallSpan } from '../shared/types';
+import type { Activity, HookCallError, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, WaterfallKind, WaterfallSpan } from '../shared/types';
 import { registeredInstance } from './di';
 import { methodOwner } from './patch';
 import { eventLabel } from './performance-track';
+import { createInteractions, type InteractionPage, type OwnerOf } from './interactions';
 import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
@@ -23,7 +24,9 @@ export interface ProfilerDeps {
   /** Called when recording starts or ends, so the wrappers get patched and the update gate follows. */
   onChange?: (on: boolean) => void;
   /** The page whose fetch, XMLHttpRequest and Resource Timing are recorded as request spans. */
-  page?: RequestPage;
+  page?: RequestPage & InteractionPage;
+  /** The component that owns a DOM node, for slow interactions. */
+  ownerOf?: OwnerOf;
 }
 
 export type Profiler = ReturnType<typeof createProfiler>;
@@ -81,11 +84,13 @@ export function createProfiler(deps: ProfilerDeps) {
   let open = new Map<number, Span>();
   let waitingSpans = new Set<Span>();
   let otherRequests: Span[] = [];
+  let interactions: SlowInteraction[] | undefined;
   // aurelia-templating's view models have no $controller; bind records it for the hook spans
   const v1Controllers = new WeakMap<object, Controller>();
   const requests = deps.page
     ? createRequests<Span>(patches, deps.page, { now: deps.now, open: (label, request) => profiler.request(label, request), close: (span) => finish(span) })
     : null;
+  const slow = deps.page && deps.ownerOf ? createInteractions(deps.page, deps.ownerOf) : null;
 
   const halt = (reason: Truncated): void => {
     profiler.on = false;
@@ -93,6 +98,7 @@ export function createProfiler(deps: ProfilerDeps) {
     stoppedAt = deps.now();
     if (reason) truncated = reason;
     requests?.uninstall();
+    interactions = slow?.stop();
     patches.restore();
     deps.onChange?.(false);
   };
@@ -280,6 +286,7 @@ export function createProfiler(deps: ProfilerDeps) {
     open = new Map();
     waitingSpans = new Set();
     otherRequests = [];
+    interactions = undefined;
   };
 
   const snapshotSpan = ({ act: _act, controller: _controller, free: _free, returned, done, ...span }: Span): WaterfallSpan => {
@@ -454,6 +461,7 @@ export function createProfiler(deps: ProfilerDeps) {
         hasProfile = true;
         profiler.on = true;
         requests?.install();
+        slow?.start();
         for (const root of deps.roots?.() ?? []) wrapTemplates(root);
         for (const root of deps.v1Roots?.() ?? []) wrapV1(root);
         deps.onChange?.(true);
@@ -461,6 +469,7 @@ export function createProfiler(deps: ProfilerDeps) {
       } catch (error) {
         profiler.on = false;
         requests?.uninstall();
+        slow?.stop();
         patches.restore();
         return { error: errorText(error) };
       }
@@ -478,6 +487,7 @@ export function createProfiler(deps: ProfilerDeps) {
           truncated,
           activities: activities.filter((act) => act.spans.length || act.updates.size).map(snapshotActivity),
           otherRequests: otherRequests.map(snapshotSpan),
+          ...(interactions ? { interactions } : {}),
         };
       } catch (error) {
         return { error: errorText(error) };

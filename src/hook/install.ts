@@ -149,6 +149,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         .map((record) => record.aurelia?.root)
         .filter(Boolean),
     page: window,
+    ownerOf: (node) => {
+      const found = overlay.nearest(node);
+      return found ? { componentId: found.id, componentName: componentName(found.controller) } : null;
+    },
     isV1: isV1Page,
     getInstanceId,
     componentOf: (binding) => updates.ownerComponent(binding),

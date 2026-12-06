@@ -1,0 +1,114 @@
+import type { InteractionScript, SlowInteraction } from '../shared/types';
+
+interface Observer {
+  observe(options: object): void;
+  disconnect(): void;
+  takeRecords?(): any[];
+}
+
+export interface InteractionPage {
+  PerformanceObserver?: { new (callback: (list: { getEntries(): any[] }) => void): Observer; supportedEntryTypes?: readonly string[] };
+}
+
+export type OwnerOf = (node: Node) => { componentId: string; componentName: string } | null;
+
+/** Chrome's "needs improvement" line for Interaction to Next Paint. */
+export const SLOW_MS = 200;
+export const MAX_INTERACTIONS = 100;
+const MAX_TEXT = 40;
+
+interface Frame {
+  start: number;
+  end: number;
+  scripts: any[];
+}
+
+function describeTarget(target: Element | null | undefined): string {
+  if (!target?.localName) return 'an element no longer on the page';
+  const text = (target.getAttribute('aria-label') || target.textContent || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+  return text ? `${target.localName} "${text}"` : target.localName;
+}
+
+function longestScript(frames: Frame[], at: number): InteractionScript | undefined {
+  const frame = frames.find((f) => f.start <= at && at <= f.end);
+  const script = frame?.scripts.reduce((a, b) => (b.duration > a.duration ? b : a), frame.scripts[0]);
+  if (!script?.sourceURL) return undefined;
+  return { name: script.sourceFunctionName || script.invoker || '(anonymous)', url: script.sourceURL, charPosition: script.sourceCharPosition, duration: script.duration };
+}
+
+/** Event Timing and Long Animation Frames while recording; nothing is observed outside a recording. */
+export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
+  let observers: Array<{ observer: Observer; take: (entries: any[]) => void }> = [];
+  let byId = new Map<number, { entry: any; interaction: SlowInteraction }>();
+  let frames: Frame[] = [];
+  let on = false;
+
+  const onEvents = (entries: any[]): void => {
+    for (const entry of entries) {
+      if (!(entry.interactionId > 0) || entry.duration < SLOW_MS) continue;
+      const known = byId.get(entry.interactionId);
+      if (known && known.entry.duration >= entry.duration) continue;
+      const target = entry.target as Element | null;
+      const owner = target ? ownerOf(target) : null;
+      byId.set(entry.interactionId, {
+        entry,
+        interaction: {
+          type: entry.name,
+          target: describeTarget(target),
+          ...(owner ? { componentId: owner.componentId, componentName: owner.componentName } : {}),
+          start: entry.startTime,
+          duration: entry.duration,
+          inputDelay: entry.processingStart - entry.startTime,
+          processing: entry.processingEnd - entry.processingStart,
+          presentation: entry.startTime + entry.duration - entry.processingEnd,
+        },
+      });
+    }
+  };
+
+  const onFrames = (entries: any[]): void => {
+    for (const entry of entries) if (entry.scripts?.length) frames.push({ start: entry.startTime, end: entry.startTime + entry.duration, scripts: entry.scripts });
+  };
+
+  const observe = (type: string, options: object, take: (entries: any[]) => void): void => {
+    const Observer = page.PerformanceObserver!;
+    const observer = new Observer((list) => take(list.getEntries()));
+    observer.observe({ type, ...options });
+    observers.push({ observer, take });
+  };
+
+  return {
+    start(): void {
+      byId = new Map();
+      frames = [];
+      const types = page.PerformanceObserver?.supportedEntryTypes ?? [];
+      on = types.includes('event');
+      if (!on) return;
+      try {
+        observe('event', { durationThreshold: SLOW_MS }, onEvents);
+        if (types.includes('long-animation-frame')) observe('long-animation-frame', {}, onFrames);
+      } catch {
+        on = false;
+      }
+    },
+
+    /** Reads the queued entries, disconnects and returns the interactions, or undefined when the browser has no Event Timing. */
+    stop(): SlowInteraction[] | undefined {
+      for (const { observer, take } of observers) {
+        take(observer.takeRecords?.() ?? []);
+        observer.disconnect();
+      }
+      observers = [];
+      if (!on) return undefined;
+      on = false;
+      return [...byId.values()]
+        .map(({ entry, interaction }) => {
+          const script = longestScript(frames, entry.processingStart);
+          return script ? { ...interaction, script } : interaction;
+        })
+        .sort((a, b) => b.duration - a.duration)
+        .slice(0, MAX_INTERACTIONS)
+        .sort((a, b) => a.start - b.start);
+    },
+  };
+}

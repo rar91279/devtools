@@ -741,7 +741,11 @@ export interface RequestTiming { connect: number; waitingForServer: number; down
 // waiting: ms between the call returning a promise and the promise settling, the tail of start..end
 export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string }
 export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true }
-export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[] }
+export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[]; interactions?: SlowInteraction[] }
+/** The longest script of the animation frame that handled a slow interaction; `charPosition` is an offset into the script at `url`. */
+export interface InteractionScript { name: string; url: string; charPosition: number; duration: number }
+/** One interaction of 200 ms or more (Event Timing), in the profile clock. */
+export interface SlowInteraction { type: string; target: string; componentId?: string; componentName?: string; start: number; duration: number; inputDelay: number; processing: number; presentation: number; script?: InteractionScript }
 export interface SavedProfile { format: 'aurelia-devtools-profile'; version: 1; savedAt: string; page: { url: string; aureliaVersion: 1 | 2 | null }; profile: ProfileSnapshotV3 }
 export interface ProfilingStatus { recording: boolean; activities: number; spans: number; truncated: false | 'activities' | 'spans' }
 

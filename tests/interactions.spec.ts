@@ -1,0 +1,184 @@
+import { describe, it, expect, beforeEach } from 'bun:test';
+import './setup';
+import { createInteractions, MAX_INTERACTIONS } from '@/hook/interactions';
+import { createProfiler } from '@/hook/profiler';
+import type { ProfileSnapshotV3 } from '@/shared/types';
+
+type Callback = (list: { getEntries(): any[] }) => void;
+
+class FakeObserver {
+  static supportedEntryTypes: readonly string[] = ['event', 'long-animation-frame', 'resource'];
+  static all: FakeObserver[] = [];
+  options: any = null;
+  disconnected = false;
+  queued: any[] = [];
+  constructor(public callback: Callback) {
+    FakeObserver.all.push(this);
+  }
+  observe(options: any) {
+    this.options = options;
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+  takeRecords() {
+    const queued = this.queued;
+    this.queued = [];
+    return queued;
+  }
+  emit(entries: any[]) {
+    this.callback({ getEntries: () => entries });
+  }
+  static of(type: string) {
+    return FakeObserver.all.find((o) => o.options?.type === type)!;
+  }
+}
+
+const button = () => {
+  const el = document.createElement('button');
+  el.textContent = '  Slow click ';
+  return el;
+};
+const event = (extra: Record<string, unknown> = {}) => ({ name: 'click', interactionId: 7, startTime: 100, processingStart: 104, processingEnd: 404, duration: 312, target: button(), ...extra });
+
+function setup(owner: (node: Node) => { componentId: string; componentName: string } | null = () => ({ componentId: 'aui-1', componentName: 'app' })) {
+  return createInteractions({ PerformanceObserver: FakeObserver as any }, owner);
+}
+
+describe('slow interactions', () => {
+  beforeEach(() => {
+    FakeObserver.all = [];
+    FakeObserver.supportedEntryTypes = ['event', 'long-animation-frame', 'resource'];
+  });
+
+  it('observes events of 200 ms or more and animation frames only while recording', () => {
+    const interactions = setup();
+    expect(FakeObserver.all.length).toBe(0);
+    interactions.start();
+    expect(FakeObserver.of('event').options).toEqual({ type: 'event', durationThreshold: 200 });
+    expect(FakeObserver.of('long-animation-frame').options).toEqual({ type: 'long-animation-frame' });
+  });
+
+  it('splits one entry into input delay, processing and presentation', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('event').emit([event()]);
+    expect(interactions.stop()).toEqual([
+      { type: 'click', target: 'button "Slow click"', componentId: 'aui-1', componentName: 'app', start: 100, duration: 312, inputDelay: 4, processing: 300, presentation: 8 },
+    ]);
+  });
+
+  it('groups entries by interaction id and keeps the longest', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('event').emit([event({ name: 'pointerdown', duration: 220 }), event(), event({ interactionId: 0, name: 'mousemove', duration: 400 })]);
+    const result = interactions.stop()!;
+    expect(result.map((i) => i.type)).toEqual(['click']);
+  });
+
+  it('takes the longest script of the frame that covers the processing', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('event').emit([event()]);
+    FakeObserver.of('long-animation-frame').queued = [
+      { startTime: 0, duration: 50, scripts: [{ duration: 40, sourceFunctionName: 'other', sourceURL: 'http://x/other.js', sourceCharPosition: 1 }] },
+      {
+        startTime: 98,
+        duration: 320,
+        scripts: [
+          { duration: 20, sourceFunctionName: 'small', invoker: 'BUTTON.onclick', sourceURL: 'http://x/app.js', sourceCharPosition: 5 },
+          { duration: 298, sourceFunctionName: 'slowClick', invoker: 'BUTTON.onclick', sourceURL: 'http://x/app.js', sourceCharPosition: 120 },
+        ],
+      },
+    ];
+    expect(interactions.stop()![0].script).toEqual({ name: 'slowClick', url: 'http://x/app.js', charPosition: 120, duration: 298 });
+  });
+
+  it('names the script by its invoker without a function name and leaves out scripts without a url', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('event').emit([event(), event({ interactionId: 8, startTime: 1000, processingStart: 1004, processingEnd: 1300 })]);
+    FakeObserver.of('long-animation-frame').emit([
+      { startTime: 100, duration: 320, scripts: [{ duration: 298, sourceFunctionName: '', invoker: 'BUTTON.onclick', sourceURL: 'http://x/app.js', sourceCharPosition: 0 }] },
+      { startTime: 1000, duration: 320, scripts: [{ duration: 290, sourceFunctionName: 'f', sourceURL: '', sourceCharPosition: -1 }] },
+    ]);
+    const [first, second] = interactions.stop()!;
+    expect(first.script?.name).toBe('BUTTON.onclick');
+    expect(second.script).toBeUndefined();
+  });
+
+  it('disconnects both observers on stop', () => {
+    const interactions = setup();
+    interactions.start();
+    interactions.stop();
+    expect(FakeObserver.all.map((o) => o.disconnected)).toEqual([true, true]);
+  });
+
+  it('creates no observer and returns nothing without Event Timing', () => {
+    FakeObserver.supportedEntryTypes = ['resource'];
+    const interactions = setup();
+    interactions.start();
+    expect(FakeObserver.all.length).toBe(0);
+    expect(interactions.stop()).toBeUndefined();
+  });
+
+  it('keeps the longest interactions up to the limit, in time order', () => {
+    const interactions = setup();
+    interactions.start();
+    const entries = Array.from({ length: MAX_INTERACTIONS + 5 }, (_, n) => event({ interactionId: n + 1, startTime: n * 1000, processingStart: n * 1000, processingEnd: n * 1000 + 200, duration: 200 + n }));
+    FakeObserver.of('event').emit(entries);
+    const result = interactions.stop()!;
+    expect(result.length).toBe(MAX_INTERACTIONS);
+    expect(result[0].duration).toBe(205);
+    expect(result.map((i) => i.start)).toEqual([...result.map((i) => i.start)].sort((a, b) => a - b));
+  });
+
+  it('describes the target by its label or text and leaves out the owner when there is none', () => {
+    const interactions = setup(() => null);
+    interactions.start();
+    const labelled = document.createElement('a');
+    labelled.setAttribute('aria-label', 'Open the user list');
+    const long = document.createElement('div');
+    long.textContent = 'x'.repeat(60);
+    FakeObserver.of('event').emit([event({ target: labelled }), event({ interactionId: 8, target: long }), event({ interactionId: 9, target: null })]);
+    expect(interactions.stop()!.map((i) => [i.target, i.componentId])).toEqual([
+      ['a "Open the user list"', undefined],
+      [`div "${'x'.repeat(40)}"`, undefined],
+      ['an element no longer on the page', undefined],
+    ]);
+  });
+});
+
+describe('profiler with slow interactions', () => {
+  beforeEach(() => {
+    FakeObserver.all = [];
+    FakeObserver.supportedEntryTypes = ['event', 'long-animation-frame'];
+  });
+
+  const profiler = () =>
+    createProfiler({
+      now: () => 0,
+      setTimeout: () => 0,
+      isV1: () => false,
+      getInstanceId: () => 'aui-1',
+      componentOf: () => null,
+      page: { PerformanceObserver: FakeObserver as any, location: { href: 'http://x/' } },
+      ownerOf: () => ({ componentId: 'aui-1', componentName: 'app' }),
+    });
+
+  it('adds the interactions to the snapshot and disconnects on stop', () => {
+    const p = profiler();
+    p.start();
+    FakeObserver.of('event').emit([event()]);
+    const snapshot = p.stop() as ProfileSnapshotV3;
+    expect(snapshot.interactions?.map((i) => i.duration)).toEqual([312]);
+    expect(FakeObserver.all.filter((o) => o.options.type !== 'resource').every((o) => o.disconnected)).toBe(true);
+  });
+
+  it('leaves the field out without Event Timing', () => {
+    FakeObserver.supportedEntryTypes = [];
+    const p = profiler();
+    p.start();
+    expect('interactions' in (p.stop() as ProfileSnapshotV3)).toBe(false);
+  });
+});
