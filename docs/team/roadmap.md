@@ -564,37 +564,39 @@ Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. 
 
 Rules per item, as in round 9: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; new UI copy follows `design-constraints.md` §10 (round 10 rows added in this plan); no new dependency, permission, hook method or `chrome.debugger`. Local only: no push, no PR, no publish.
 
-### 1. `detection-states` (S-M) - W1, W2, W15
+Status 2026-12-06: all six items are built (commits 75767c8 to f8365ba). The open defects of the round 10 QA pass are round 11 ITEM 0, `round-10-leftovers`.
+
+### 1. `detection-states` (S-M) - W1, W2, W15 - done
 
 Design: `DetectionStatus` restarts its 300 ms checking delay every time the state goes back to `checking` (today only once at attach). The devtools page runs its existing detection eval again after each `onNavigated`, when the page is `complete` plus 1 s, and writes `not-found` when there is no app; a later app start still flips to `detected`. The Pick button shows only while an app is detected. The Elements pane, following the selection, clears the inspector when the selected element is not inside a component, and when it shows the containing component of a non-host element it says so in one line. The pane's "N events happened before DevTools opened" note and its "Show in Timeline" link are removed.
 
 Acceptance, UI copy: after navigating to a page without Aurelia, within 300 ms "Looking for Aurelia…", then "No Aurelia app on this page yet" / "It is picked up automatically when it starts." (unchanged copy, now actually shown); selecting `<body>`: before = the last component stays; after = "&lt;body&gt; is not inside an Aurelia component." / "Select an element inside the app, or pick one on the page."; selecting `div.card` inside `user-card`: "Showing user-card, the component that contains div.card."; Pick hidden while not detected. E2E: navigate the v2 fixture tab to a static page and back; select `<body>` in the real Elements panel.
 
-### 2. `quiet-shell` (M-L) - W4, W6 (toolbars), W14, H10, H11
+### 2. `quiet-shell` (M-L) - W4, W6 (toolbars), W14, H10, H11 - done
 
 Design: Profiler is not in the tab list on Aurelia 1, Plugins only while a plugin registers a panel. Tabs that do not fit go into one "»" menu ("More tabs"), at every width, replacing the below-400 px dropdown; the active tab is always visible. The panel toolbar keeps Pick and Settings (DevTools gear icon); the hover-highlight toggle goes (Settings and Alt+H keep it). The pane toolbar keeps Pick, Find component and Settings; the follow-selection toggle goes (Settings keeps it) and while following is off the pane shows "Not following the Elements selection." + "Follow again". Settings: the shortcut tables become their own view "Keyboard shortcuts" (opened by `?` and by a link at the end of Settings); the buffer size moves into General as "Keep the last [500] Timeline events"; the placeholder hint shows only for Custom URL; the Link handling sentence moves to the user guide; the heading gets no focus ring; no horizontal scroll at 200 px.
 
 Acceptance: v2 at 554 px shows every tab either in the bar or under "»"; v1 has no Profiler tab; the Plugins tab appears when the `?plugins` fixture registers; exact copy in the change. E2E: tab bar at 360, 554 and 1200 px; v1 tab list; Settings at 200 px has no horizontal scroll.
 
-### 3. `toolbar-words` (M) - W3, W5, W7, W11, W13, W16, H5, H13
+### 3. `toolbar-words` (M) - W3, W5, W7, W11, W13, W16, H5, H13 - done
 
 Design: Record reads "Stop" while recording (Timeline and Profiler); every Clear shows "Clear"; Messaging Pause is a "Pause" / "Resume" text toggle. Timeline chips show "✓" when on, outline when off; chip and row names match ("Events"/"Event", "Messages"/"Message", "Lifecycle", "Navigation", "Errors"/"Error"; column "Type"); Aurelia 1 shows only the chips it records and no note; the `0/500` count goes and a notice shows only when events were dropped; a row whose handler threw reads "click: handler threw" instead of "! click". Store: Reset and Shift+R are removed, Hide matching is removed, the store picker shows only with two or more stores, the current row says "current" instead of `*`, Show in Timeline is hidden on `@init`, the empty state no longer contradicts the `@init` row. The Messaging framework chips become one checkbox "Include Aurelia's own messages", off by default. Short chip labels (`Fw`, `Res`) go; chip rows wrap.
 
 Acceptance, UI copy (before -> after): "Record" -> "Stop" while recording; `⊘` -> "⊘ Clear"; `⏸`/`▶` -> "Pause"/"Resume"; "Event bus"/"BUS" -> "Messages"/"MSG"; "0/500" -> nothing, or "Showing the last 500 events. Older ones were dropped." + "Change limit"; "No actions yet" -> "Only the initial state so far. Actions the app dispatches appear here."; "Framework" -> "Include Aurelia's own messages". E2E: Timeline record/stop label, v1 chips, Store toolbar without Reset, Messaging checkbox.
 
-### 4. `visible-row-actions` (M) - H1, H6
+### 4. `visible-row-actions` (M) - H1, H6 - done
 
 Design: a single click on an editable value starts editing (double-click and Enter keep working), with the value title "Click to edit". Each property row shows at most two buttons, Copy and "More actions" (`⋯`), on hover, focus and always on the focused row; the menu holds "Edit value", "Log to console", "Log changes to console" and "Pause when it changes" (the last two are checkable). The Watch, Break and Log icons go; an active row shows a text badge "logs changes" / "pauses on change". W and B keys stay. Stack frames show the `<file>:<line>` Sources link and an "Editor" button. The Router detail gets "Use in Navigate"; Shift+Enter in the route tree goes.
 
 Acceptance: copy as above; one click on Main Counter's `label` value opens the editor; menu "Pause when it changes" sets Break; a stack frame "Editor" opens the editor without Shift. E2E: edit by single click; menu Log changes; stack frame Editor (stubbed opener in unit, real Sources in e2e).
 
-### 5. `inspector-tidy` (L, one long session) - W9, W17, H2, H7, H8, H14
+### 5. `inspector-tidy` (L, one long session) - W9, W17, H2, H7, H8, H14 - done
 
 Design: header buttons "Elements", "Sources", "Editor" with text in both surfaces (into `⋯` below 260 px); the `⋯` menu holds only "Scroll into view", "Log to console", "Copy as JSON", "Show in Services" (panel). Aurelia 1 hides Sources and Editor. Section order: Errors (when present), Bindables, Properties, Custom attributes, Context, Route, Slots, Updates, then one collapsed group "Internals" (Controller, Lifecycle hooks, Computed, Reactivity, Dependency injection, Definition, Template), then Evaluate. Lifecycle hooks lists only implemented hooks. DI: "Available services" and the footer "Show in Services" go; the title stays "Dependency injection" on Aurelia 1. Console line "In the Console: $au0"; tree hint "$au0". Evaluate: one "Run" button, a "Log to console" link after a result, no hint paragraph. The polling notice goes. "Recent updates" becomes "Updates" and is hidden while Track updates is off and on Aurelia 1.
 
 Acceptance: exact copy in the change; the default inspector of Main Counter shows at most eight section headers before "Internals". E2E: header buttons in the pane at default width; Internals collapsed by default and remembered; v1 header without Sources and Editor.
 
-### 6. `one-name-per-thing` (M, with the round's screenshot pass) - W8, W10, W12, H3, H4, H9, H12, H15
+### 6. `one-name-per-thing` (M, with the round's screenshot pass) - W8, W10, W12, H3, H4, H9, H12, H15 - done
 
 Design: copy-only change for the rest, last because it changes most screenshots. "Flash components on update" -> "Track updates" (setting, announcements, Clear counts title); "Clear counts" always as text (no `×0`), disabled while tracking is off. Messaging: "listeners" -> "subscribers", "Delivered to" -> "Received by". Tree: the "template" badge goes, "containerless" -> "no host element", "shadow" -> "shadow DOM", "×2" on repeat -> "2 items", "pending 2.3 s" -> "activating 2.3 s"; "Pending only" shows only while something is activating, as "Still activating (2)"; the tree count reads "32 components". Services: header row "Service", "Lifetime", "Created"; `●` -> "yes"; origin column only when more than one category is shown; container counts "11 services"; summary "11 services shown, 174 hidden by the filters". Router: "Test" -> "Check match", no `(aui-N)` in values, full paths always (checkbox removed), "url"/"title" -> "URL"/"Title". The H9 empty and loading states.
 
@@ -622,3 +624,84 @@ Not answered yet; the default applies until the user says otherwise.
 - "Tab bar: one '»' More tabs menu at every width, replacing the dropdown below 400 px?" Default: yes.
 - "Router: always show full paths and remove the Show full paths checkbox?" Default: yes.
 - "Framework messages and channels: hidden by default behind 'Include Aurelia's own messages'?" Default: hidden.
+
+## Next: round 11
+
+Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. User goal (verbatim): "rethink profiler - more waterfall typed profiling, promises (fetch) measurement, memory, leakage checks". Input: `profiler-rethink.md` (commit 092ff68) and spikes S1-S5 (results in `architecture.md` §17.6). Architecture decisions: `architecture.md` §17 (R11-0 to R11-6). Seven items in build order: ITEM 0 clears the round 10 QA defects first, then the waterfall (1-3), the Timeline link (4), memory (5) and the leak check (6). Item 5 can run in parallel with 2-4; item 6 needs 1 (owner stack) and 5 (Memory tab). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md` (exact copy), delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria. Each item is sized for one developer in one session.
+
+Rules per item, as in round 10: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture, `dist` and `dist-prod` for v2, before e2e); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; new UI copy follows `design-constraints.md` §10 (round 11 rows added in this plan) and the round 10 rule (hidden when it can never work on this page, visible words for every action, one place per action); no new dependency, permission or `chrome.debugger`; no pre-hook byte. Local only: no push, no PR, no publish.
+
+### 0. `round-10-leftovers` (M) - round 10 QA
+
+Design: Aurelia 1 hides what never works there: "Clear counts" and the Settings row "Track updates" are not rendered, and Alt+U announces "Track updates needs Aurelia 2". Source links look and read the same everywhere: detail areas (Services, Router, Profiler, Timeline, inspector Errors) use the text buttons "Open in Sources" and "Open in editor" in that order, with the same disabled titles; the inspector header and stack frames keep "Sources" and "Editor". Services says "created" / "not created yet" in names, titles, details and announcements ("AuthService created"). The Timeline Event section shows "Type: Message" (never `event-bus`) and "Subscribers: 2". Icon-only controls get words: "Regex" (the `.*` toggle), "Refresh", "Show 3 new". Timeline and Profiler keep Record/Stop and Clear as words below 480 px; the toolbar wraps. The row "More actions" button opens its menu with Enter, Space, Shift+F10 and the ContextMenu key, the first item gets focus, Escape returns focus to the button. The Profiler's Aurelia 1 notice reads "… shows its navigations, messages and errors." with "Show in Timeline". The round 10 status lines above.
+
+Acceptance: exact copy in the change; v1 fixture: no "Clear counts", no "Track updates" in Settings; Services option name "AuthService, singleton, app, not created yet"; Timeline at 400 px shows "Record" and "Clear". E2E: v1 Components toolbar and Settings; Services created flip; row menu by keyboard in real DevTools.
+
+### 1. `profiler-activities` (L, one long session) - hook
+
+Design: activities replace frames; view-model lifecycle and router hook spans with own and waiting time; template compile spans (`TemplateCompiler.prototype.compile`, real compiles only) and render spans; navigation spans from the publish tap; the owner stack; restore on Stop; snapshot version 3 with `timeOrigin`; `lifecycleHookSource` unwraps. Requests come in item 2; the panel keeps working on v3 through a temporary adapter until item 3 (activities shown as frames, hook spans folded into their activation).
+
+Acceptance: a `binding()` promise settling after 30 ms gives a `hook` span `binding` with `waiting` 30 nested in its `activate`; after Stop the prototype hook is the original again and a later wrapper by someone else is kept; `loading()` gives a `router-hook` span under the navigation span labelled with the path; two clicks 500 ms apart give two activities, a 300 ms wait keeps one open, 30 s cuts with `cut: true`; 1,000 calls with profiling off read no clock; e2e: Open in Sources on `user-detail` `loading` while recording opens `user-detail.ts`.
+
+### 2. `profiler-requests` (M) - hook, fixture
+
+Design: `fetch`, XHR and `HttpClient.prototype.fetch` wrappers while recording; `by` from the owner stack (`in`) or `probably` when exactly one hook was waiting; Resource Timing join (5 ms for fetch/XHR, first unclaimed entry after the call for `HttpClient`); `timing: 'hidden'` without `Timing-Allow-Origin`; requests outside any activity and not started by a hook go to `otherRequests`. Fixture: `user-detail` `loading()` fetches `/users/<id>.json` through `@aurelia/fetch-client` (already installed with `aurelia`), plus a static `public/users/1.json`.
+
+Acceptance: `fetch` inside `loading()` gets `by.how: 'in'`; a matched entry ends at `responseEnd`; a cross-origin entry with `requestStart` 0 gets `timing: 'hidden'`; after Stop `window.fetch` is the original; a poll every 50 ms during recording opens no activity; e2e: Reload and profile is not needed yet, Record on `/` then navigate to `/users/1` records `GET /users/1.json` with `by` = `user-detail loading`.
+
+### 3. `profiler-waterfall` (L, one long session, with the round's Profiler screenshots) - panel
+
+Design: Activities list and Waterfall tree replace the frame strip and the Flame graph; typed rows with own time solid and waiting hatched; legend toggles with words; Zoom in / Zoom out / Fit; 1,000-row cap with "Show 500 more"; detail line per row kind with "Select in Components", "Open in Sources", "Open in editor" and, for requests, "Copy URL"; Ranked columns "Own time", "Waiting", "Requests"; tokens `--wf-*` light and dark; Other requests entry; narrow layout. The v2 types and the adapter from item 1 go.
+
+Acceptance: Down then Right on a collapsed activation expands it; the hook detail reads "user-detail · loading() · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request"; pressing "Requests" in the legend hides request rows and sets `aria-pressed="false"`; Fit after Zoom in restores the range and keeps the selected row in view; after Stop the longest activity is selected; e2e: Record, click `+`, Stop lists "click → increment()" and the waterfall shows `counter` updates.
+
+### 4. `profiler-timeline-links` (M) - panel, hook
+
+Design: the Timeline Lifecycle layer goes (chip, row kind, settings value dropped on load, specs, e2e); "Show in Timeline" on activities and navigation rows; "Show in Profiler" on Timeline rows inside the shown profile, nothing otherwise; "Reload and profile" through the record-on-start injection with `{ profile: true }`.
+
+Acceptance: the Layers toolbar is Events, Messages, Navigation, Errors; old settings with `lifecycle` load without error; a navigation row inside the profile shows "Show in Profiler" and selects that activity and row; e2e: Reload and profile on the v2 fixture lists a first activity "Navigation to /" containing `app` activate and the request rows of item 2.
+
+### 5. `memory-counts` (M) - hook, panel
+
+Design: a Memory tab after the Profiler with "Take snapshot", "Collect garbage" and "Clear"; a counts table with one column per snapshot and "Change"; "Page memory" only on cross-origin isolated pages, else one line pointing to Chrome's Memory panel; listener counts from `getEventListeners` without the extension's own; Aurelia 1 shows the rows that work and "Component counts and the leak check need Aurelia 2."
+
+Acceptance: two snapshots with one more `user-card` show "+1" on "Components on the page"; a non-isolated page has no "Page memory" row and shows the note; Collect garbage title "Runs a full garbage collection. It may print an empty list in the Console."; e2e (real DevTools): Take snapshot, Add User, Take snapshot shows "+1"; v1 shows "DOM nodes in the app" and the v1 line, no "Check for leaks".
+
+### 6. `leak-check` (L, one long session) - hook, panel, fixture
+
+Design: the three-step guide (Start, Next, Check) in the Memory tab; `WeakRef` tracking on `deactivate` and `dispose`; owner attribution for window/document listeners, intervals, message subscriptions and signal listeners while armed; Check runs `queryObjects` and reports leaked components with reasons, growth between the round trips and "Kept for reuse by Aurelia"; fallback copy when no GC is possible. Fixture `?leak` adds `leaky-panel` (a `resize` listener added in `attached()` and never removed, and an un-disposed message subscription) on the About page.
+
+Acceptance: a disposed controller whose `WeakRef` still dereferences after the GC is listed, a deactivated not-disposed one is under "Kept for reuse by Aurelia"; a `resize` listener added in `attached()` reads `Still listening on window for "resize" (added in attached())`; the hook holds no strong reference (fake `WeakRef` test); e2e (real DevTools): `?leak`, Start on Home, About and back, Next, again, Check lists `leaky-panel`; without `?leak` "No leaks found. Everything the second round trip removed was freed."
+
+### Spike results (2026-12-06)
+
+S1 to S5 all passed; three designs changed (details `architecture.md` §17.6):
+- S1 `queryObjects` from the eval string forces a full GC, prints one `Array(0)` in the Console, does not switch panels: Collect garbage and "after garbage collection" ship.
+- S2 `getEventListeners` works from the eval string but includes the extension's own listeners: the hook leaves them out.
+- S3 the live `HttpClient` class is found without resolving, but interceptors delay the real fetch (31 ms in the spike): no fixed 50 ms join window for `HttpClient` records.
+- S4 prototype wrap, inheritance and restore work, arrow-field hooks are not seen, `lifecycleHookSource` must unwrap, and compile spans come from `TemplateCompiler.compile` (the `Rendering.compile` cache is hit on every activation).
+- S5 activities close as intended for navigations, clicks and waits; polling flooded the list: requests not started by a hook neither open nor extend activities ("Other requests").
+
+### Why these
+
+- ITEM 0 first: the round 10 defects are small, and the Profiler copy of items 3 and 4 builds on the same words and toolbar rules.
+- Items 1-3 are the user's "waterfall typed profiling" and "promises (fetch) measurement"; hook before panel so the panel is built against real data.
+- Item 4 removes the one duplicate surface (Lifecycle durations) and links what remains both ways.
+- Items 5-6 are "memory, leakage checks", counts first because the leak check reuses the tab, the counts and the growth rows.
+
+### Left out
+
+Round 12 (`backlog.md` "## round-12 candidates"): Aurelia 1 waterfall, requests, component counts and leak check; request, hook and router-hook spans in Chrome's Performance track; export, import and compare profiles; fetch body time; attribution across `await` (`AsyncContext`); Long Animation Frames correlation; drag-to-zoom; `setTimeout` attribution; the round-11 candidates list of round 10 (still open).
+
+### ASK USER
+
+Answered by the user on 2026-12-06 with the defaults of `profiler-rethink.md` §11:
+
+- "Replace the Flame graph with the Waterfall, keeping Ranked?" Answer: yes, replace; Ranked stays.
+- "Remove the Timeline's Lifecycle layer, so component durations live only in the Profiler (with links both ways)?" Answer: yes.
+- "Memory and the leak check: a separate Memory tab, or a Timing/Memory switch inside the Profiler?" Answer: a separate Memory tab.
+- "If spike S1 shows that Collect garbage prints one empty list in the Console, ship it with that said in its title?" Answer: yes; title "Runs a full garbage collection. It may print an empty list in the Console."
+- "Show Chrome's rough heap figure (`performance.memory`)?" Answer: no; only Chrome's measured page memory on cross-origin isolated pages.
+- "Request labels: path only in rows, full URL in the detail line with Copy URL?" Answer: yes.
+- "After Stop, select the longest activity or the last one?" Answer: the longest.
+- "Aurelia 1 waterfall and leak check in round 12?" Answer: yes.

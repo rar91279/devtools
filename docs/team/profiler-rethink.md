@@ -2,6 +2,8 @@
 
 Owner: Architect. Written 2026-12-06 on `feat/aurelia-panel`, while round 10 (UX simplification) was in progress. No code was changed.
 
+Status 2026-12-06: planned as round 11 (`roadmap.md` "Next: round 11", `architecture.md` §17). Spikes S1-S5 ran on 2026-12-06; their results changed §4.2 (no fixed join window for `HttpClient`), §3.1 (compile spans from `TemplateCompiler.compile`), §3.3 (requests not started by a hook do not open activities) and §5.2 (the extension's own listeners are left out). The openspec changes under `openspec/changes/` are binding where they differ from this proposal.
+
 User request (verbatim): "rethink profiler - more waterfall typed profiling, promises (fetch) measurement, memory, leakage checks take round 11 if needed".
 
 Constraints carried in: no `chrome.debugger` permission, no new extension dependencies, the MAIN-world pre-hook stays under 4096 bytes built, recording costs nothing while off, and round 10's rules hold: self-evident UI, no hidden actions, plain words, one name per thing (`design-constraints.md` §10).

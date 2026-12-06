@@ -660,3 +660,107 @@ None. R10-1 reuses the devtools page's detection eval; R10-4 reuses `setWatch`/`
 | "»" overflow measuring causes layout loops | Measure in a ResizeObserver callback, write in the next frame; unit test with a stubbed width, e2e at 360, 554 and 1200 px |
 | Detection after navigation marks a slow app as not found | `not-found` is not final: the late-start path still flips to `detected` (existing requirement "Late-starting apps are detected without reload") |
 | Users who relied on Store Reset | Selecting `@init` and Jump to state does the same; user guide says so |
+
+## 17. Round 11 decisions (2026-12-06)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the seven changes of roadmap "Next: round 11"; each change's `design.md` under `openspec/changes/<id>/` holds the detail. Source: `profiler-rethink.md` (commit 092ff68) and the spikes S1-S5 below. The user answered its ASK USER list with the defaults on 2026-12-06. Principles §1 and the round 10 rule (§16: hidden when it can never work on this page, visible words for every action, one place per action, one name per thing) hold unchanged. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no pre-hook change (156 bytes left).** The theme follows DevTools.
+
+Round rules (binding for every item):
+- **Wrap only while on.** Every new wrapper (view-model hooks, `TemplateCompiler.compile`, `Rendering.render`, `fetch`, XHR, `HttpClient.fetch`, `EventTarget.prototype.addEventListener` for window/document, `setInterval`, signal listeners) is installed at Record or Start and restored at Stop or the end of a check, only where the property still holds our wrapper; otherwise it stays in place as a pass-through behind one flag check. Restore never removes someone else's wrapper.
+- **No strong references** to page objects outside a recording's snapshot: leak tracking holds `WeakRef`s only.
+- **Honest words.** Attribution that is a guess says "probably"; a number Chrome did not measure is not shown.
+- **Aurelia 1** gets round 12 for the waterfall, requests, component counts and the leak check; its controls are hidden, not disabled (§16 rule).
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R11-0 | `round-10-leftovers` | Round 10 QA defects: on Aurelia 1 "Clear counts" and the Track updates setting are hidden (Alt+U announces "Track updates needs Aurelia 2"); every detail-area source link is a text button "Open in Sources" / "Open in editor" (Services, Router, Profiler, Timeline, inspector Errors), the inspector header and stack frames keep the short "Sources" / "Editor"; Services says "created" / "not created yet" everywhere (header "Created" stays); the Timeline Event section shows the type word and "Subscribers: <n>", never the layer id; the `.*` toggle reads "Regex", the refresh icon "Refresh", the new-rows button "Show <n> new"; Record, Stop and Clear keep their words below 480 px (the toolbar wraps); the row `⋯` menu opens with Enter, Space, Shift+F10 and the ContextMenu key and returns focus on Escape; the Profiler v1 notice uses "messages" and "Show in Timeline"; round 10 status lines in `roadmap.md`. | Open defects of the round 10 QA pass; the round 11 Profiler copy builds on the same words. |
+| R11-1 | `profiler-activities` | Activities replace frames (§17.6 S5): an activity opens at the first record after idle and closes when no span waits, no request it started is in flight, and 100 ms passed without a record; cut at 30 s. View-model hook spans (lifecycle and router hooks) by lazily wrapping `methodOwner(viewModel, hook)` in the `activate` wrapper while recording; template compile spans from `TemplateCompiler.prototype.compile` (cache misses only, S4), render spans from `Rendering.prototype.render` for custom elements; navigation spans from the existing publish tap; an owner stack pushed and popped by every wrapper; snapshot version 3 with `timeOrigin`; `lifecycleHookSource` unwraps our wrappers and accepts router hook names. | The waterfall's data. S4 proved the prototype wrap, restore and unwrap need. |
+| R11-2 | `profiler-requests` | While recording: wrappers on `window.fetch`, `XMLHttpRequest.prototype.open/send` and, when the class is registered, `HttpClient.prototype.fetch` (class found as the resolver key through `findResolver(container, 'HttpClient')`, never resolved); `by` from the owner stack (`in`), else `probably` when exactly one hook was waiting, else none; a `PerformanceObserver({ type: 'resource' })` joins timing. Requests started outside any activity and not by a hook do not open an activity; they are listed once as "Other requests (<n>)". | S3 and S5. Polling must not flood the Activities list. |
+| R11-3 | `profiler-waterfall` | The panel replaces the frame strip and Flame graph with an Activities list and a Waterfall tree (typed rows, own time solid, waiting hatched, legend toggles with words, Zoom in / Zoom out / Fit, 1,000-row cap with "Show 500 more"); Ranked stays with "Own time", "Waiting", "Requests"; colours `--wf-*` in `tokens.css` (light and dark); longest activity selected after Stop; below 480 px the list stacks above the waterfall. | User answers 1, 6 and 7. |
+| R11-4 | `profiler-timeline-links` | The Timeline Lifecycle layer is removed (chip, row kind, setting value ignored on load); the Performance track keeps its Components track. Profiler activity and navigation rows get "Show in Timeline"; Timeline rows inside the shown profile get "Show in Profiler"; the Profiler gets "Reload and profile" through the existing record-on-start injection with `{ profile: true }`. | User answer 2. One surface per question: the Timeline says what happened, the Profiler where the time went. |
+| R11-5 | `memory-counts` | A Memory tab after the Profiler: "Take snapshot" adds a column of exact counts (Components on the page, Views, Bindings, Message subscribers, Signal subscribers, DOM nodes in the app, Window and document listeners) with a "Change" column; "Page memory" only when `crossOriginIsolated` (`performance.measureUserAgentSpecificMemory`), never `performance.memory`; listener counts come from `getEventListeners` passed in by the eval string and leave out the extension's own listeners. Aurelia 1 shows the DOM, listener and page memory rows and one line "Component counts and the leak check need Aurelia 2." | User answers 3 and 5; S2. |
+| R11-6 | `leak-check` | "Check for leaks" three-step guide in the Memory tab (Start, Next, Check); while armed the hook keeps `WeakRef(controller)` and `WeakRef(host)` per deactivated custom element and attributes window/document listeners, intervals, message subscriptions and signal listeners to the running hook through the owner stack; Check runs a full garbage collection with `queryObjects` from the eval string (S1) and reports removed components still in memory, their reasons, the growth between round trips, and "Kept for reuse by Aurelia" (deactivated, not disposed). "Collect garbage" ships with the title "Runs a full garbage collection. It may print an empty list in the Console." Hidden on Aurelia 1. | User answer 4; S1. |
+
+### 17.1 Contract additions (`src/shared/types.ts`)
+
+```ts
+export type WaterfallKind = 'navigation' | 'activate' | 'deactivate' | 'hook' | 'router-hook' | 'compile' | 'render' | 'request' | 'update';
+export interface RequestInfo { method: string; url: string; status?: number; failed?: true; by?: { spanId: number; how: 'in' | 'probably' }; via: 'fetch' | 'xhr' | 'http-client'; timing?: RequestTiming | 'hidden'; endsAt: 'response-end' | 'headers' }
+export interface RequestTiming { connect: number; waitingForServer: number; download: number }
+export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string }
+export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true }
+export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[] }
+export interface ProfilingStatus { recording: boolean; activities: number; spans: number; truncated: false | 'activities' | 'spans' }
+
+export interface MemoryCounts { takenAt: number; components: number | null; views: number | null; bindings: number | null; messageSubscribers: number | null; signalSubscribers: number | null; domNodes: number; listeners: number | null; pageMemory: { state: 'not-isolated' } | { state: 'measuring' } | { state: 'measured'; bytes: number } | { state: 'failed'; error: string } }
+
+export type LeakStep = 'idle' | 'first-trip' | 'second-trip' | 'checking' | 'done';
+export type LeakReason =
+  | { kind: 'listener'; target: 'window' | 'document'; type: string; addedIn?: string }
+  | { kind: 'subscription'; channel: string; addedIn?: string }
+  | { kind: 'interval'; addedIn?: string }
+  | { kind: 'signal'; signal: string; addedIn?: string }
+  | { kind: 'bindings'; count: number }
+  | { kind: 'none' };
+export interface LeakReport { gc: 'full' | 'none'; leaked: Array<{ name: string; count: number; removedAgo: number; componentIds: string[]; reasons: LeakReason[] }>; kept: Array<{ name: string; count: number }>; growth: Array<{ measure: keyof MemoryCounts; before: number; after: number }> }
+```
+
+`ProfileSpan`, `ProfileFrame`, `ProfileUpdate` and snapshot version 2 are deleted with R11-3 (the panel is the only reader). `TimelineLayer` loses `lifecycle` in R11-4; stored settings that still contain it load without error and drop it.
+
+### 17.2 Hook methods (additions to §4.1)
+
+| Method | Item | Returns |
+|---|---|---|
+| `startProfiling()`, `stopProfiling()`, `getProfilingStatus()` | R11-1 | unchanged names; `stopProfiling` returns `ProfileSnapshotV3`, status counts activities |
+| `getMemoryCounts(listeners?: { window: object; document: object })` | R11-5 | `MemoryCounts`; the eval string passes `getEventListeners(window)` and `getEventListeners(document)` when the Command Line API is there |
+| `measurePageMemory()` | R11-5 | `{ state }`; the result is read with the next `getMemoryCounts` (`inspectedWindow.eval` does not await promises) |
+| `startLeakCheck()`, `nextLeakCheck()`, `finishLeakCheck(gc: boolean)`, `cancelLeakCheck()`, `getLeakCheckStatus()` | R11-6 | `{ step }` or `LeakReport`; the eval string runs `queryObjects(function AureliaDevtoolsGc() {})` before `finishLeakCheck(true)`, or passes `false` when `queryObjects` is missing |
+
+Collect garbage is not a hook method: it is the same `queryObjects` eval string on its own. Reload and profile reuses `RECORD_ON_START_KEY` with `{ profile: true }`.
+
+### 17.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Profiling off | one flag check per already-wrapped call; no view-model, request, listener or interval wrapper installed |
+| Recording, per hook call | at most 2 `now()` reads, 1 allocation, 1 owner-stack push and pop |
+| Recording, per request | 1 record and 1 Resource Timing entry; one `PerformanceObserver` while recording |
+| Activities | one timer per open activity; 500 activities or 20,000 spans, then stop with `truncated` |
+| Snapshot v3 | at most 4 MB, as v2 |
+| Waterfall render | at most 1,000 rows drawn before "Show 500 more" |
+| Memory snapshot | one tree walk plus two `getEventListeners` calls; at most 50 ms on a 5,000-node page |
+| Leak check armed | one `WeakRef` pair per deactivated custom element; one identity check per `addEventListener` call on any target |
+| Collect garbage / Check | one full GC per press (S1: 2 ms on the fixture; large heaps take longer, "Collecting garbage and counting…" is shown) |
+
+### 17.4 Drift checklist additions (§10)
+
+- [ ] Every wrapper added in round 11 is restored at Stop or at the end of a check when it is still ours, and is a one-flag pass-through otherwise.
+- [ ] `lifecycleHookSource` and every Open in Sources path unwrap profiler wrappers.
+- [ ] No strong reference to a component, host or listener outlives a leak check.
+- [ ] Attribution that is not certain says "probably"; no heap figure except Chrome's measured page memory.
+- [ ] No pre-hook byte added; no `chrome.debugger`, permission or dependency.
+- [ ] New copy uses the round 11 glossary rows in `design-constraints.md` §10.
+
+### 17.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| Patching user prototypes, `window.fetch` and `EventTarget.prototype` is visible to the app while recording (`fetch.toString()`, identity checks) | Only while recording or checking; restored when still ours; user guide says so |
+| `IFetchFn` captures `window.fetch` at its first resolve: when that happens while recording (always with Reload and profile) the app keeps our wrapper after Stop | The wrapper is a pass-through behind one flag; documented; unit test |
+| Owner attribution is synchronous only; a request after the first `await` in a hook is "probably" or none | The copy says so; never shown as certain |
+| `queryObjects` adds one "Array(0)" line to the Console per GC (S1) | Collect garbage title says so; the leak result footer names Console references as a cause of kept objects |
+| Removing the Timeline Lifecycle layer changes a shipped surface | R11-4 migrates settings and updates its e2e; the Profiler links back to the Timeline |
+| Polling apps keep an activity open | Requests not started by a hook never keep an activity open (S5); 30 s cut |
+| Pages with tens of thousands of nodes make the Memory tree walk slow | Budget 50 ms on 5,000 nodes; "Counting…" state; counts are taken only on "Take snapshot" |
+
+### 17.6 Spike results (2026-12-06)
+
+Run on `feat/aurelia-panel` with Chrome for Testing (Playwright), headless real DevTools through `e2e/helpers/devtools-cdp.ts` for S1, S2, S3-timing and S5, and bun unit tests with `@aurelia/*` 2.0.0-rc.2 for S3-DI and S4. The throwaway specs were deleted.
+
+| # | Result | Consequence |
+|---|---|---|
+| S1 | **Pass.** `queryObjects` and `getEventListeners` exist in `chrome.devtools.inspectedWindow.eval`. A `WeakRef` to a dropped 100,000-element array still dereferenced after 1.5 s without GC and was `undefined` in the next eval after `queryObjects(function AureliaDevtoolsGc() {})`. The call took 0 ms in the page (2 ms round trip). The Console got one message of type `queryObjectResult` showing `Array(0)`; DevTools stayed on Elements and the drawer stayed closed. `queryObjects` is not visible to page scripts. | Collect garbage ships; the leak result says "after garbage collection". The fallback copy (no GC) is kept for the bridged panel and any DevTools without the Command Line API. |
+| S2 | **Pass, with a filter.** `getEventListeners(window)` returns `{ type: [{ listener, useCapture, passive, once, type }] }` and can be passed straight into a hook call from the eval string; scanning every element of the fixture took 2 ms. The result includes the extension's own listeners (window: `error`, `unhandledrejection`, `message`, `aurelia-devtools-*`; document: most of the 7 `au-started` and the `aurelia-composed` listeners) next to the app's. | The hook registers its own listeners through one helper that remembers them in a `WeakSet` and leaves them out; the pre-hook's document listener is the first capture listener of each pre-hook event type (it runs at `document_start`) and is left out too. Counts are shown with a Change column so the extension's constant share never matters to the reader. |
+| S3 | **Pass, with a change.** `findResolver(container, 'HttpClient')` finds the registration after the app's first `resolve(IHttpClient)`; its key is the `HttpClient` class, and `registeredInstance(container, 'IHttpClient')` returns the live client without creating one. A prototype wrapper on `HttpClient.prototype.fetch` sees the call with the relative URL; an async request interceptor delayed the real fetch by 31 ms. Resource Timing in Chrome: entries start 0.2-0.3 ms after the `fetch` call and `responseEnd` is 0.3-0.4 ms before the fetch promise settles; same-origin entries have `requestStart > 0`. | The proposal's fixed 50 ms join window is dropped: a `HttpClient` record claims the first unclaimed entry with the same URL (resolved against the client's `baseUrl`) that starts after the call; a `fetch`/XHR record joins within 5 ms. When `IFetchFn` captured our `fetch` wrapper, the inner call merges into the pending `HttpClient` record instead of making a second row. |
+| S4 | **Pass, with two changes.** Wrapping `methodOwner(vm, hook)` in the `activate` wrapper saw `Child.binding` (inherited from `Base`) and `Child.attached`; a hook defined as an arrow-function field was not seen. Restore put `Base.prototype.binding` back and kept a hook someone re-wrapped after us. The controller decides which hooks exist with `'binding' in viewModel` (`HooksDefinition`), so wrapping existing functions changes nothing else. `lifecycleHookSource` returned our wrapper. `Rendering.prototype.compile` ran 3 times for 2 definitions (cache hits included) while `TemplateCompiler.prototype.compile` ran once per definition; `Rendering`'s caches are mangled `WeakMap`s in production (`bt`, `kt`). In dev builds `@aurelia/vite-plugin` already wraps `created` and `dispose` on every component prototype for HMR, and HMR makes a new class, which our lazy wrap picks up at its next `activate`. | Compile spans come from `TemplateCompiler.prototype.compile` (found through the `ITemplateCompiler` resolver's instance), so a compile row means a real compile. `lifecycleHookSource` must unwrap (R11-1 acceptance). Arrow-field hooks are documented as part of the activation's own time. |
+| S5 | **Pass, with a change.** With a 100 ms quiet time on the v2 fixture: a navigation to `/users/1` was one activity of 1 ms (deactivate, activate, updates), back to Home one of 1 ms, a click plus a fetch one of 4 ms, the `slow-panel` wait one of 440 ms that stayed open while its `binding()` waited. A 1 s poll made one activity per request; a 50 ms poll made one activity that stayed open for as long as polling ran (956 ms of 1 s). | Requests not started by a hook do not open or extend an activity; they go into "Other requests (<n>)". Quiet time stays 100 ms; the 30 s cut stays. |

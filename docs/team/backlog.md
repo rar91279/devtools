@@ -579,3 +579,19 @@ Left out of round 10 on 2026-12-06 (sources: `ux-walkthrough-round-10.md` W<n>, 
 8. **Messaging `unsupported` notice** (round-8 candidate 14, H9). Say what is missing and offer a next step instead of "Not supported in this version". S.
 9. **Walkthrough gaps** [W "Not covered"]. Walk the popup, Store and Messaging with real traffic, the Plugins tab with the `?plugins` fixture, a real mouse selection in Elements; screen-reader pass; 200 px pane after round 10. S each, may produce findings.
 10. **Activation wording beyond the tree** [H9]. Round 10 renames the tree badge and inspector line to "activating"/"Still activating"; check the Timeline and Profiler for the remaining "pending" wording outside promise badges. S.
+
+## round-12 candidates
+
+Left out of round 11 on 2026-12-06 (sources: `profiler-rethink.md` §7 and §9, spikes in `architecture.md` §17.6). The user put the Aurelia 1 parts in round 12. Each is a candidate, not a commitment.
+
+1. **Aurelia 1 waterfall** [rethink §7]. v1 view-model hooks `bind`, `attached`, `detached`, `unbind` and router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate` on view-model prototypes, with the round 11 wrap-and-restore helper; the Profiler tab then shows on Aurelia 1. L.
+2. **Aurelia 1 requests** [rethink §7]. The round 11 request wrappers are framework-agnostic; they need v1 owners (item 1) to say who started a request, and `aurelia-fetch-client`'s `HttpClient.prototype.fetch`. M, after 1.
+3. **Aurelia 1 component counts and leak check** [rethink §7]. Views, bindings and `EventAggregator` subscriptions from v1 controllers; `WeakRef` tracking on v1 `detached`/`unbind`. M-L.
+4. **Request, hook and router-hook spans in the Performance track** [rethink §9]. Chrome's Performance panel gets the waterfall's types as extra tracks. M.
+5. **Export, import and compare profiles** [rethink §9, backlog 34 leftovers]. Save a `ProfileSnapshotV3` as JSON, load it, and show two activities side by side. M.
+6. **Fetch body time** [rethink §9]. Wrap `Response.prototype.json/text` while recording so a request row ends when the data was read, not when the headers arrived. S-M.
+7. **Attribution across `await`** [rethink §4.1, §9]. Adopt `AsyncContext` when it ships (Stage 2 on 2026-06-16); until then `setTimeout` / `queueMicrotask` owner propagation only if users ask. M, blocked.
+8. **Long Animation Frames correlation** [rethink §9]. `long-animation-frame` entries with script attribution to explain jank inside an activity. M.
+9. **Drag-to-zoom and re-layout on resize** [rethink §3.5, §9]. Zoom by dragging on the ruler; redraw the waterfall when the panel is resized. S-M.
+10. **Page memory on isolated test page** [spike gap]. Round 11 shows "Page memory" only when `crossOriginIsolated`; the e2e fixtures are not isolated, so the measured path is unit-tested only. Add a COOP/COEP fixture route and an e2e. S.
+11. **Leak check retainer hints** [rethink §2 non-goal]. When "No reason found", offer a one-click heap snapshot hint (Chrome's Memory panel) with the component name to search for. S, needs a user decision.

@@ -210,3 +210,14 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Elements, Sources, Editor (header and frame buttons) | icon-only `< >`, `{ }`, pencil |
 | More actions (`⋯` menu) | a menu that repeats visible buttons |
 | A control that can never work on this page is hidden | disabled with "Not supported in Aurelia 1" as the only explanation |
+| Open in Sources, Open in editor as text buttons in detail areas; Sources, Editor only in the inspector header and stack frames | icon-only source buttons, other orders |
+| created, not created yet (Services singletons) | instantiated, not instantiated |
+| Regex, Refresh, Show <n> new (visible words next to the icon) | icon-only `.*`, refresh arrow, a bare count |
+| Activities, Waterfall, Ranked (Profiler); Own time, Waiting, Requests (columns) | frames, Flame graph, self time, Awaited |
+| Navigation to <path>, click → <method>(), <name> activate (activity names) | frame numbers |
+| started in <name> <hook>(), probably started by <name> <hook>() (it was waiting at the time), not started by a component hook | a guess stated as certain |
+| Other requests (<n>) | background requests, unattributed |
+| Show in Profiler, Show in Timeline, Reload and profile | Open Profiler, Open Timeline |
+| Memory (tab); Take snapshot, Collect garbage, Check for leaks; Change | Heap, GC, Diff |
+| Message subscribers, Signal subscribers (memory rows) | event bus subscriptions, listeners |
+| Kept for reuse by Aurelia; still in memory after garbage collection | leaked (as a heading word), retained |
