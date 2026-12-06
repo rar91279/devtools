@@ -333,10 +333,8 @@ chrome.runtime.onMessage.addListener((req, sender) => {
   }
 });
 
-// Also try to detect immediately when devtools opens
-// This handles the case where Aurelia was already detected before devtools opened
-chrome.devtools.inspectedWindow.eval(
-  `
+// Runs when DevTools opens and after every navigation; an app that starts later is still reported by the detector
+const DETECTION_EXPRESSION = `
   // Return the detected version if available, or try to detect
   (function() {
     if (${optOutCheckExpression}) {
@@ -390,8 +388,10 @@ chrome.devtools.inspectedWindow.eval(
     window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
     return { status: 'not-found', version: null };
   })();
-`,
-  (result: any, isException) => {
+`;
+
+function runDetection() {
+  chrome.devtools.inspectedWindow.eval(DETECTION_EXPRESSION, (result: any, isException) => {
     if (isException || !result || result.status === 'disabled') {
       return;
     }
@@ -402,8 +402,28 @@ chrome.devtools.inspectedWindow.eval(
         window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
       `);
     }
-  }
-);
+  });
+}
+
+const READY_POLL_MS = 250;
+const READY_POLL_LIMIT = 40;
+const AFTER_LOAD_MS = 1000;
+let navigation = 0;
+
+// A newer navigation drops the pending check; a page that never completes is checked after 10 s anyway
+function detectAfterLoad() {
+  const current = ++navigation;
+  let polls = 0;
+  const detect = () => setTimeout(() => current === navigation && runDetection(), AFTER_LOAD_MS);
+  const poll = () => chrome.devtools.inspectedWindow.eval<string>('document.readyState', (state) => {
+    if (current !== navigation) return;
+    if (state === 'complete' || ++polls >= READY_POLL_LIMIT) detect();
+    else setTimeout(poll, READY_POLL_MS);
+  });
+  poll();
+}
+
+runDetection();
 chrome.runtime.onConnect.addListener(() => {
   installHooksIfAllowed();
 });
@@ -415,6 +435,7 @@ chrome.devtools.network.onNavigated.addListener(() => {
   workspaceRoots.clear();
   locator.clear();
   installHooksIfAllowed();
+  detectAfterLoad();
 });
 
 // The runtime Resource carries `type`; @types/chrome leaves it out

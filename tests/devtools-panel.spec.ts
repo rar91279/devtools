@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
 import { importFresh } from './helpers';
 import { OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY } from '@/shared/types';
@@ -620,5 +620,67 @@ describe('devtools page: DevTools link handler', () => {
       if ((await Bun.file(file).text()).includes('setOpenResourceHandler')) files.push(file.replaceAll('\\', '/'));
     }
     expect(files).toEqual(['src/devtools/devtools.ts']);
+  });
+});
+
+describe('devtools page: detection after navigation', () => {
+  let original: unknown;
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    (globalThis as any).chrome = original;
+  });
+
+  const isDetection = (expression: string) => expression.includes("querySelector('[aurelia-app]')");
+
+  async function navigateWith(readyStates: () => string) {
+    const { chrome } = installChrome();
+    const calls = { readyState: 0, detection: 0 };
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => {
+      if (expression === 'document.readyState') {
+        calls.readyState++;
+        callback?.(readyStates());
+      } else if (isDetection(expression)) {
+        calls.detection++;
+        callback?.({ status: 'not-found', version: null });
+      } else callback?.(undefined);
+    });
+    await importFresh('@/devtools/devtools');
+    calls.detection = 0;
+    return { chrome, calls, navigate: () => chrome.devtools.network.onNavigated.fire('http://x/') };
+  }
+
+  it('runs the detection check once the page is complete plus 1 s', async () => {
+    let polls = 0;
+    const { calls, navigate } = await navigateWith(() => (++polls < 3 ? 'loading' : 'complete'));
+    navigate();
+    jest.advanceTimersByTime(500);
+    expect(calls.readyState).toBe(3);
+    jest.advanceTimersByTime(999);
+    expect(calls.detection).toBe(0);
+    jest.advanceTimersByTime(1);
+    expect(calls.detection).toBe(1);
+  });
+
+  it('lets a newer navigation cancel the pending check', async () => {
+    const { calls, navigate } = await navigateWith(() => 'complete');
+    navigate();
+    jest.advanceTimersByTime(500);
+    navigate();
+    jest.advanceTimersByTime(5000);
+    expect(calls.detection).toBe(1);
+  });
+
+  it('polls for at most 10 s and then checks anyway', async () => {
+    const { calls, navigate } = await navigateWith(() => 'loading');
+    navigate();
+    jest.advanceTimersByTime(30000);
+    expect(calls.readyState).toBeLessThanOrEqual(41);
+    expect(calls.detection).toBe(1);
   });
 });

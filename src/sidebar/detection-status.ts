@@ -20,13 +20,18 @@ export class DetectionStatus {
     this.hasPreHook = snapshot.hasPreHook === true;
     this.earlyEvents = snapshot.earlyEvents ?? { count: 0, dropped: 0 };
     const state = snapshot.state;
+    const was = this.state;
     this.state = state === 'detected' || state === 'disabled' || state === 'not-found' ? state : 'checking';
     this.version = this.state === 'detected' ? snapshot.version : this.state === 'checking' ? this.version : null;
     if (this.state !== 'checking') this.stop();
+    else if (was !== 'checking') {
+      this.checkingDelayElapsed = false;
+      this.start();
+    }
   }
 
   start(): void {
-    if (this.state !== 'checking' || this.checkingDelayElapsed) return;
+    if (this.state !== 'checking') return;
     this.stop();
     this.timer = setTimeout(() => {
       this.timer = null;

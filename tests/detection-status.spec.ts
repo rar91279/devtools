@@ -46,6 +46,7 @@ describe('DetectionStatus', () => {
     expect(status.notice).toBe('not-found');
 
     status.update(snapshot({ state: null }));
+    jest.advanceTimersByTime(300);
     expect(status.notice).toBe('detecting');
 
     status.invalidated = true;
@@ -68,6 +69,26 @@ describe('DetectionStatus', () => {
     jest.advanceTimersByTime(400);
     expect(status.notice).toBeNull();
     expect(status.checkingDelayElapsed).toBe(false);
+  });
+
+  it('restarts the 300ms delay every time the state goes back to checking', () => {
+    status.start();
+    for (let navigation = 0; navigation < 3; navigation++) {
+      status.update(snapshot({ state: navigation % 2 ? 'not-found' : 'detected', version: 2 }));
+      jest.advanceTimersByTime(1000);
+      status.update(snapshot({ state: null }));
+      jest.advanceTimersByTime(299);
+      expect(status.notice).toBeNull();
+      jest.advanceTimersByTime(1);
+      expect(status.notice).toBe('detecting');
+    }
+  });
+
+  it('does not restart the delay while the state stays checking', () => {
+    status.start();
+    jest.advanceTimersByTime(300);
+    status.update(snapshot({ state: null }));
+    expect(status.notice).toBe('detecting');
   });
 
   it('stop() clears the delay timer', () => {
