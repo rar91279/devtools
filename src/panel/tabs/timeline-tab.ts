@@ -23,8 +23,9 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: st
   { layer: 'event-bus', label: 'Messages', tag: 'Message', hint: 'event aggregator messages' },
   { layer: 'navigation', label: 'Navigation', tag: 'Navigation', hint: 'router navigations' },
   { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
+  { layer: 'warnings', label: 'Warnings', tag: 'Warning', hint: 'Aurelia warnings printed by development builds' },
 ];
-const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors'];
+const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors', 'warnings'];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
 
@@ -103,6 +104,7 @@ function toItem(row: TimelineRow): TimelineItem {
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
   const component = row.componentName ?? '';
   const isError = row.detail?.error != null;
+  const title = (row.count ?? 0) > 1 ? `${row.title} (${row.count}×)` : row.title;
   return {
     row,
     domId: `timeline-row-${row.id}`,
@@ -112,9 +114,9 @@ function toItem(row: TimelineRow): TimelineItem {
     tag: info.tag,
     component,
     componentText: component || '-',
-    title: isError && row.layer === 'events' ? `${row.title}: handler threw` : row.title,
+    title: isError && row.layer === 'events' ? `${row.title}: handler threw` : title,
     isError,
-    label: `${time}, ${info.label}, ${row.title}, ${component || '-'}`,
+    label: `${time}, ${info.label}, ${title}, ${component || '-'}`,
     search: [row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
   };
 }
@@ -123,7 +125,7 @@ export class TimelineTab {
   shell: TimelineShell | null = null;
 
   items: TimelineItem[] = [];
-  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, navigation: true, errors: true };
+  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, navigation: true, errors: true, warnings: true };
   recording = false;
   bufferSize = 500;
   dropped = 0;
@@ -379,6 +381,12 @@ export class TimelineTab {
     if (this.isBusRow) this.shell?.showMessagingChannel?.(this.busChannel);
   }
 
+  get printedText(): string {
+    const count = this.selected?.row.layer === 'warnings' ? (this.selected.row.count ?? 1) : 0;
+    if (!count) return '';
+    return count === 1 ? 'Printed once' : `Printed ${count} times`;
+  }
+
   get stack(): string {
     return this.selected?.row.stack ?? '';
   }
@@ -553,10 +561,20 @@ export class TimelineTab {
     const fresh = rows.filter((row) => row.seq > this.lastSeq);
     if (!fresh.length) return;
     this.lastSeq = fresh[fresh.length - 1].seq;
-    this.items.push(...fresh.map(toItem));
+    const added = this.withoutRepeats(fresh).map(toItem);
+    this.items.push(...added);
+    if (this.selected) this.selected = added.find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
     this.evict();
     if (this.stick || this.atTop) queueMicrotask(() => this.scrollToTop());
     else this.newCount += fresh.length;
+  }
+
+  // A repeated warning comes again with its id and a new seq: its row moves to the top with the new count
+  private withoutRepeats(fresh: TimelineRow[]): TimelineRow[] {
+    if (!fresh.some((row) => (row.count ?? 0) > 1)) return fresh;
+    const latest = new Map(fresh.map((row) => [row.id, row]));
+    this.items = this.items.filter((item) => !latest.has(item.row.id));
+    return fresh.filter((row) => latest.get(row.id) === row);
   }
 
   private evict(): void {
@@ -702,7 +720,7 @@ export class TimelineTab {
       queueMicrotask(() => this.detail?.querySelector<HTMLElement>('button, [tabindex]')?.focus());
     } else if (mod && event.key.toLowerCase() === 'c' && current) {
       void navigator.clipboard?.writeText([current.time, current.layerLabel, current.row.title, current.component].join('\t'));
-    } else if (!mod && !event.altKey && ['1', '2', '3', '4'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
+    } else if (!mod && !event.altKey && ['1', '2', '3', '4', '5'].includes(event.key)) this.toggleLayer(ALL_LAYERS[Number(event.key) - 1]);
     else return true;
     event.preventDefault();
     return false;

@@ -23,7 +23,7 @@ const PropertyListElement = await defineElement('property-list', PropertyList, '
 const SplitPaneElement = await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html');
 const StackTraceElement = await defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html');
 
-const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
+const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors', 'warnings'];
 const T0 = new Date(2026, 0, 1, 12, 1, 3, 120).getTime();
 let nextSeq = 0;
 
@@ -123,7 +123,7 @@ describe('timeline-tab controls', () => {
     const { appHost, tearDown } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
       'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression',
-      '✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors',
+      '✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
@@ -139,7 +139,7 @@ describe('timeline-tab controls', () => {
     expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
     expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
-      ['✓ Events', 'true'], ['✓ Messages', 'true'], ['✓ Navigation', 'true'], ['✓ Errors', 'true'],
+      ['✓ Events', 'true'], ['✓ Messages', 'true'], ['✓ Navigation', 'true'], ['✓ Errors', 'true'], ['✓ Warnings', 'true'],
     ]);
     expect(q(appHost, '.timeline-count')).toBeNull();
     expect(recordBtn(appHost).textContent!.trim()).toBe('Record');
@@ -200,11 +200,11 @@ describe('timeline-tab controls', () => {
     await settle();
     chips(appHost)[1].click();
     await settle();
-    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'navigation', 'errors'] });
+    expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'navigation', 'errors', 'warnings'] });
     expect(options(appHost)).toHaveLength(1);
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
-    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'navigation', 'errors']);
+    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'navigation', 'errors', 'warnings']);
     await tearDown();
   });
 
@@ -520,7 +520,7 @@ describe('timeline-tab buffer and catch-up', () => {
     const { appHost, tearDown } = await render({ host });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
-    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true', 'false']);
+    expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true', 'false', 'false']);
     await tearDown();
   });
 
@@ -636,9 +636,9 @@ describe('timeline-tab detail', () => {
     await tearDown();
   });
 
-  it('shows only the Messages, Navigation and Errors chips on Aurelia 1', async () => {
+  it('shows only the Messages, Navigation, Errors and Warnings chips on Aurelia 1', async () => {
     const { appHost, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
-    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Messages', '✓ Navigation', '✓ Errors']);
+    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
     expect(appHost.textContent).not.toContain('Aurelia 1:');
     expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Messages, navigations and errors show up here.');
     await tearDown();
@@ -899,6 +899,62 @@ describe('timeline-tab errors layer', () => {
     key(options(appHost)[0], '4');
     await settle();
     expect(chips(appHost)[3].getAttribute('aria-pressed')).toBe('false');
+    await tearDown();
+  });
+});
+
+describe('timeline-tab warnings layer', () => {
+  const warningRow = (extra: Partial<TimelineRow> = {}) =>
+    row({
+      id: 'tl-w',
+      layer: 'warnings',
+      title: 'Fixture warning: check',
+      componentId: undefined,
+      componentName: undefined,
+      count: 1,
+      detail: { message: '[DEV:aurelia] Fixture warning: check' },
+      stack: 'Error\n    at App.warnTwice (http://localhost/src/app.ts:90:13)',
+      site: { url: 'http://localhost/src/app.ts', line: 90, column: 13 },
+      ...extra,
+    });
+
+  it('shows the Warnings chip after Errors with its hint, also on Aurelia 1', async () => {
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    shell.push(warningRow());
+    await settle();
+    const chip = chips(appHost)[3];
+    expect(chip.textContent!.trim()).toBe('✓ Warnings 1');
+    expect(chip.title).toBe('Show or hide Aurelia warnings printed by development builds');
+    expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Warning');
+    expect(options(appHost)[0].classList.contains('layer-warnings')).toBe(true);
+    await tearDown();
+  });
+
+  it('replaces the row on a repeat, ends its title with the count and says how often it was printed', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(warningRow());
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed once');
+    shell.push(warningRow({ count: 2 }));
+    await settle();
+    expect(options(appHost)).toHaveLength(1);
+    expect(options(appHost)[0].querySelector('.timeline-title')!.textContent).toBe('Fixture warning: check (2×)');
+    expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
+    expect(q(appHost, '.timeline-printed')!.textContent!.trim()).toBe('Printed 2 times');
+    expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('App.warnTwice');
+    expect(byLabel(appHost, 'Open app.ts:90 in Sources').textContent!.trim()).toBe('Open in Sources');
+    await tearDown();
+  });
+
+  it('toggles Warnings with 5', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(warningRow());
+    await settle();
+    key(options(appHost)[0], '5');
+    await settle();
+    expect(chips(appHost)[4].getAttribute('aria-pressed')).toBe('false');
     await tearDown();
   });
 });
