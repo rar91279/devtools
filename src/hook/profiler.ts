@@ -1,7 +1,8 @@
-import type { Activity, HookCallError, ProfileSnapshotV3, ProfilingStatus, WaterfallKind, WaterfallSpan } from '../shared/types';
+import type { Activity, HookCallError, ProfileSnapshotV3, ProfilingStatus, RequestInfo, WaterfallKind, WaterfallSpan } from '../shared/types';
 import { registeredInstance } from './di';
 import { methodOwner } from './patch';
 import { eventLabel } from './performance-track';
+import { createRequests, type RequestPage } from './requests';
 import { createPatches, ROUTER_HOOKS, type Around } from './vm-hooks';
 
 type Controller = any;
@@ -18,6 +19,8 @@ export interface ProfilerDeps {
   roots?: () => Controller[];
   /** Called when recording starts or ends, so the wrappers get patched and the update gate follows. */
   onChange?: (on: boolean) => void;
+  /** The page whose fetch, XMLHttpRequest and Resource Timing are recorded as request spans. */
+  page?: RequestPage;
 }
 
 export type Profiler = ReturnType<typeof createProfiler>;
@@ -42,7 +45,10 @@ interface OpenActivity {
 }
 
 export interface Span extends WaterfallSpan {
-  act: OpenActivity;
+  /** null for a request in Other requests. */
+  act: OpenActivity | null;
+  /** A request not started by a hook: it neither opens nor holds its activity. */
+  free?: true;
   controller?: Controller;
   returned?: number;
   done?: true;
@@ -52,6 +58,7 @@ const UPDATES: Trigger = { kind: 'updates', text: 'Updates' };
 const nameOf = (controller: Controller): string => String(controller?.definition?.name ?? '');
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const isLifecycle = (kind: WaterfallKind): boolean => kind === 'activate' || kind === 'deactivate';
+const CAN_OWN: WaterfallKind[] = ['hook', 'router-hook', 'activate', 'deactivate'];
 
 export function createProfiler(deps: ProfilerDeps) {
   const patches = createPatches();
@@ -66,12 +73,19 @@ export function createProfiler(deps: ProfilerDeps) {
   let stack: number[] = [];
   let lifecycleSpans = new WeakMap<Controller, Span>();
   let navigations = new Map<unknown, Span>();
+  let open = new Map<number, Span>();
+  let waitingSpans = new Set<Span>();
+  let otherRequests: Span[] = [];
+  const requests = deps.page
+    ? createRequests<Span>(patches, deps.page, { now: deps.now, open: (label, request) => profiler.request(label, request), close: (span) => finish(span) })
+    : null;
 
   const halt = (reason: Truncated): void => {
     profiler.on = false;
     current = null;
     stoppedAt = deps.now();
     if (reason) truncated = reason;
+    requests?.uninstall();
     patches.restore();
     deps.onChange?.(false);
   };
@@ -128,14 +142,26 @@ export function createProfiler(deps: ProfilerDeps) {
     const t = deps.now();
     span.end = t;
     if (span.returned !== undefined) span.waiting = t - span.returned;
-    span.act.waiting--;
-    if (current === span.act) span.act.last = Math.max(span.act.last, t);
+    open.delete(span.id);
+    waitingSpans.delete(span);
+    if (span.act && !span.free) {
+      span.act.waiting--;
+      if (current === span.act) span.act.last = Math.max(span.act.last, t);
+    }
     if (span.controller && lifecycleSpans.get(span.controller) === span) lifecycleSpans.delete(span.controller);
   };
 
   const pop = (span: Span): void => {
     const at = stack.lastIndexOf(span.id);
     if (at >= 0) stack.length = at;
+  };
+
+  /** The one waiting hook or activation, ancestors of another waiting span not counted. */
+  const probableOwner = (): Span | undefined => {
+    const covered = new Set<number>();
+    for (const span of waitingSpans) for (let p = span.parent; p !== null; p = open.get(p)?.parent ?? null) covered.add(p);
+    const leaves = [...waitingSpans].filter((span) => !covered.has(span.id));
+    return leaves.length === 1 ? leaves[0] : undefined;
   };
 
   const hookAround: Around = (orig, self, args, key) => profiler.run(ROUTER_HOOKS.includes(key) ? 'router-hook' : 'hook', key, self?.$controller, orig, self, args);
@@ -158,10 +184,13 @@ export function createProfiler(deps: ProfilerDeps) {
       );
     }
     // Controller.$el creates every custom element, routed ones before the router calls canLoad and loading
+    requests?.wrapClient(container);
     const type = root?.constructor;
     if (type && Object.prototype.hasOwnProperty.call(type, '$el')) {
       patches.wrap(type, '$el', (orig, self, args) => {
         const controller = orig.apply(self, args);
+        // the app resolves its HttpClient in a constructor, often during the recording, before the hook that fetches
+        requests?.wrapClient(controller?.container);
         if (profiler.on) patches.wrapHooks(controller?.viewModel, hookAround);
         return controller;
       });
@@ -180,10 +209,13 @@ export function createProfiler(deps: ProfilerDeps) {
     stack = [];
     lifecycleSpans = new WeakMap();
     navigations = new Map();
+    open = new Map();
+    waitingSpans = new Set();
+    otherRequests = [];
   };
 
-  const snapshotSpan = ({ act: _act, controller: _controller, returned, done, ...span }: Span): WaterfallSpan => {
-    if (done) return span;
+  const snapshotSpan = ({ act: _act, controller: _controller, free: _free, returned, done, ...span }: Span): WaterfallSpan => {
+    if (done || span.request?.endsAt === 'response-end') return span;
     const open = { ...span, end: stoppedAt };
     if (returned !== undefined) open.waiting = stoppedAt - returned;
     return open;
@@ -274,6 +306,7 @@ export function createProfiler(deps: ProfilerDeps) {
       if (name) span.name = name;
       act.spans.push(span);
       act.waiting++;
+      open.set(span.id, span);
       if (owns) stack.push(span.id);
       if (kind === 'activate') patches.wrapHooks(controller?.viewModel, hookAround);
       if (++spans >= MAX_SPANS) halt('spans');
@@ -286,6 +319,7 @@ export function createProfiler(deps: ProfilerDeps) {
       pop(span);
       if (result && typeof (result as any).then === 'function') {
         span.returned = deps.now();
+        if (CAN_OWN.includes(span.kind)) waitingSpans.add(span);
         (result as any).then(
           () => finish(span),
           (reason: unknown) => {
@@ -318,6 +352,25 @@ export function createProfiler(deps: ProfilerDeps) {
       return profiler.leave(span, result);
     },
 
+    /** A request span: inside its owner's activity, else top level in the open activity, else in Other requests; only an owned one opens or holds an activity. */
+    request(label: string, request: RequestInfo): Span | null {
+      if (!profiler.on) return null;
+      const t = deps.now();
+      const running = stack.length ? open.get(stack[stack.length - 1]) : undefined;
+      const owner = running ?? probableOwner();
+      if (owner) request.by = { spanId: owner.id, how: running ? 'in' : 'probably' };
+      const act = owner ? owner.act : current;
+      const span: Span = { id: ++ids, parent: owner?.id ?? null, kind: 'request', label, start: t, end: t, request, act };
+      if (act) {
+        act.spans.push(span);
+        if (owner) act.waiting++;
+        else span.free = true;
+      } else otherRequests.push(span);
+      open.set(span.id, span);
+      if (++spans >= MAX_SPANS) halt('spans');
+      return span;
+    },
+
     /** The span of the wrapped call running right now, if any. */
     owner(): { spanId: number } | undefined {
       return stack.length ? { spanId: stack[stack.length - 1] } : undefined;
@@ -330,11 +383,13 @@ export function createProfiler(deps: ProfilerDeps) {
         startedAt = deps.now();
         hasProfile = true;
         profiler.on = true;
+        requests?.install();
         for (const root of deps.roots?.() ?? []) wrapTemplates(root);
         deps.onChange?.(true);
         return status();
       } catch (error) {
         profiler.on = false;
+        requests?.uninstall();
         patches.restore();
         return { error: errorText(error) };
       }
@@ -351,7 +406,7 @@ export function createProfiler(deps: ProfilerDeps) {
           stoppedAt,
           truncated,
           activities: activities.filter((act) => act.spans.length || act.updates.size).map(snapshotActivity),
-          otherRequests: [],
+          otherRequests: otherRequests.map(snapshotSpan),
         };
       } catch (error) {
         return { error: errorText(error) };

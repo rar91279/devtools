@@ -138,6 +138,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     timeOrigin: performance.timeOrigin,
     setTimeout: timers.setTimeout,
     roots: v2Roots,
+    page: window,
     isV1: isV1Page,
     getInstanceId,
     componentOf: (binding) => updates.ownerComponent(binding),
