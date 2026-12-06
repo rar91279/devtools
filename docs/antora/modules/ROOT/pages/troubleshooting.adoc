@@ -89,7 +89,7 @@ Right-click inside the panel or pane, choose *Inspect*, and check the console of
 * In the Services tab, only the selected container's count follows the text filter.
 * The Store tab does not remember the selected store between sessions.
 * Map and Set changes inside a property are not pushed live.
-* Watch and Break work only on properties that already have an observer; the extension never creates one.
+* Log changes to console and Pause when it changes work only on properties that already have an observer; the extension never creates one.
 * The Reactivity section lists only readers inside the component itself, and a getter's reads as of its last run.
 The graph view has no zoom or pan and shows one component at a time.
 * The Performance panel track misses the first app activation of a "Reload and record".

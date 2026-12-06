@@ -20,7 +20,7 @@ The log keeps the last 500 messages.
 Aurelia's own `au:` (router) and `i18n:` messages are hidden until you check *Include Aurelia's own messages*; the checkbox is shared with Subscribers and remembered.
 * Selecting a message shows its payload (objects in the same property list as the Components tab) and *Delivered to*: each subscriber's name, where it subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound function.
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy JSON* copies it as JSON.
-* *Published from* (after Payload) lists the code that published the message: a frame opens Sources, kbd:[Shift]+click your editor.
+* *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
 It needs xref:settings.adoc#origins[Record where actions and messages come from]; messages from the tab's own *Publish* read "Published from the Messaging tab."
 * Message class names of 2 characters or fewer are probably minified by the production build; their tooltip says so.
 

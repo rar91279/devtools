@@ -32,7 +32,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Show in Services
 |Not available.
 
-|Watch and Break
+|Log changes and pause on change
 |Supported on properties that have an observer.
 
 |Reactivity

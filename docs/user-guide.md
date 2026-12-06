@@ -348,7 +348,8 @@ is briefly marked. When live updates are not possible (the component has no
 observed property), the inspector says "Changes are checked every 0.5 s
 because live updates are not available on this page." and polls instead, only while it is visible.
 
-To edit a value, double-click it, or focus its row and press Enter or F2.
+To edit a value, click it (its tooltip says "Click to edit"), or focus its row
+and press Enter or F2. Clicking an object or array value expands it instead.
 Enter commits, Escape cancels. The text is converted to the property's
 current type: a number field accepts only a number, a boolean only `true` or
 `false`, and a `null` or `undefined` value becomes a string when you type
@@ -365,43 +366,46 @@ Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`. Rows inside an
 expanded array, Map or Set use the same preview, for example
 `0: {name: "Ann", age: 31}` or `[0]: "ann" => {name: "Ann", …}`.
 The preview never runs getters and is cut off with `…` after about 80
-characters. Each row has a copy button
-for its value. On objects, arrays, Maps and Sets it copies the value as
+characters. On hover, and always on the focused row, each row shows two
+buttons: **Copy** and **More actions** (⋯). The menu holds **Edit value**,
+**Log to console**, **Log changes to console** and **Pause when it changes**,
+each only where it applies. Copy copies the value. On objects, arrays, Maps and Sets it copies the value as
 formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
 If the value cannot be turned into JSON, the preview text is copied instead
 and the button says so. Up and Down move between rows.
 
-### Watch and Break on change
+### Log changes and pause on change
 
-On Aurelia 2, top-level rows in Bindables, Properties and Custom attributes
-have two toggles before the copy button:
+Top-level rows in Bindables, Properties and Custom attributes have two more
+items in their **More actions** menu:
 
-- **Watch** (eye, W) logs every change of the property to the page console
+- **Log changes to console** (W) logs every change of the property to the page console
   as `[Aurelia DevTools] <component>.<property>: <old> → <new>`. Old and new values are
   separate arguments, so objects stay expandable. The prefix is the same as
   Log to console, so the Console filter `[Aurelia DevTools]` finds both.
-- **Break** (tag, B) pauses the page debugger right after the property
+- **Pause when it changes** (B) pauses the page debugger right after the property
   changes. The Console shows the same line followed by "(paused by Aurelia
   DevTools, step out (Shift+F11) to see the write)". Press Shift+F11 in
-  Sources to reach the code that wrote the value. Break does nothing while
+  Sources to reach the code that wrote the value. Pausing does nothing while
   breakpoints are deactivated in Sources (Ctrl+F8).
 
-Focus a row and press W or B (no modifier) to toggle them from the keyboard.
-The keys do nothing while the value editor is open. An active toggle stays
-visible and coloured, and the section header shows "N watched". Edits you
+Focus a row and press W or B (no modifier) to switch them from the keyboard.
+The keys do nothing while the value editor is open. A row with one on says so
+next to its value, "logs changes", "pauses on change" or both, and the
+section header shows "N watched". Edits you
 make in the inspector are logged but never pause.
 
-A toggle switches at once and then takes the state the page reports. If the
-page refuses or does not answer within 2 seconds, the toggle reverts and the
+The row switches at once and then takes the state the page reports. If the
+page refuses or does not answer within 2 seconds, it switches back and the
 row shows "Could not watch &lt;name&gt;: &lt;reason&gt;" with **Retry**.
 
-A property that no binding reads yet has no observer, so its toggles are
-disabled with "&lt;name&gt; is not observed yet. Watch works once a binding
-reads it or it is @observable." The extension never creates observers.
+A property that no binding reads yet has no observer, so its menu has no
+watch items until a binding reads it or it is @observable. The extension
+never creates observers.
 Watches belong to the component in the page: they survive reselection and
 switching between the panel and the Elements pane, stop when the component is
 removed ("Stopped N watches on &lt;name&gt;: component was detached.") and end
-when the page reloads. Watch and Break also work on Aurelia 1.
+when the page reloads. Both also work on Aurelia 1.
 
 While the page is paused, DevTools shows Sources. The Aurelia panel keeps its
 content without an error, and after you resume it shows the values written
@@ -409,10 +413,10 @@ during the pause within a few seconds.
 
 Manual checks, once per release in real Chrome (for maintainers):
 
-- [ ] Break on `counter.value`, click +, press Shift+F11: the paused frame is
+- [ ] Pause when `counter.value` changes, click +, press Shift+F11: the paused frame is
   the fixture code that assigned `value`.
-- [ ] W and B toggle on AZERTY and QWERTZ layouts (the printed letter counts).
-- [ ] A screen reader reads "watched, breaks on change" for a row with both on.
+- [ ] W and B switch on AZERTY and QWERTZ layouts (the printed letter counts).
+- [ ] A screen reader reads "logs changes, pauses on change" for a row with both on.
 - [ ] Forced colours: active toggles use ButtonText, inactive ones GrayText,
   and filled and outline shapes stay distinguishable.
 - [ ] Light and dark themes: the active toggle colour (`--accent`) is readable
@@ -443,7 +447,7 @@ Esc to show it.
 What each Log action writes:
 
 - the header button (Alt+L) logs the whole view-model as `[Aurelia DevTools] <name>`
-- the row button (or Alt+L on a focused row) in Bindables, Properties, Repeat
+- **More actions** > **Log to console** on a row (or Alt+L on a focused row) in Bindables, Properties, Repeat
   context, Custom attributes, Computed, Services State and Store state logs
   that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or
   `[Aurelia DevTools] Store name › path`; array items print as `[i]`, and a nested
@@ -619,9 +623,9 @@ first app frame of the stack, a **Docs** link only when the message itself conta
 stack.
 
 The stack is a list of frames: each shows its function name and, for a frame
-with a file, a link such as `broken-widget.ts:12`. Click the link (or press
-Enter) to open that line in Sources, original file first; Shift+click (or
-Shift+Enter) opens it in your editor. Frames of the extension itself are left
+with a file, a link such as `broken-widget.ts:12` and an **Editor** button.
+The link opens that line in Sources, original file first; **Editor** opens it
+in your editor. Frames of the extension itself are left
 out, and a long stack stops after 50 frames with "… <n> more frames".
 
 Open in Sources on an error, a Timeline row or a subscribe site opens your
@@ -694,8 +698,8 @@ state (Aurelia 1).
   without navigating: "Matches users/:id · id = 2 · query tab = info",
   "Redirects to /users/1" or "No route matches /foo". The matched route is
   selected in Routes.
-  Double-click a route, or press Shift+Enter on it, to copy its path into the
-  field.
+  **Use in Navigate** in the route detail (or a double-click on a route)
+  copies the selected route's path into the field without navigating.
 - **Routes** shows the configured route tree. Active routes are marked, and
   the deepest active route is selected after each navigation unless you chose
   one. A single click only selects a route; it never navigates the page.
@@ -839,8 +843,8 @@ store (Aurelia 1).
   Timeline has no events from this moment. Record in the Timeline, then
   dispatch again." `@init` has no moment, so it has no such button.
 - **Dispatched from** (after Action payload) lists the code that dispatched
-  the selected action, with the first app frame on top. Click a frame to open
-  it in Sources, Shift+click to open it in your editor. It needs
+  the selected action, with the first app frame on top. Each frame has a
+  Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from)
   in Settings; while that is off the section says so and offers **Open
   Settings**. Actions from the tab's own **Dispatch…** read "Dispatched from
@@ -910,8 +914,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   function. **Log payload** (Alt+L) logs the payload to the console and
   **Copy JSON** copies it as JSON.
 - **Published from** (after Payload) lists the code that published the
-  message, the same way as the Store tab's Dispatched from: a frame opens
-  Sources, Shift+click your editor. It needs
+  message, the same way as the Store tab's Dispatched from: each frame has a
+  Sources link and an **Editor** button. It needs
   [Record where actions and messages come from](#record-where-actions-and-messages-come-from);
   messages from the tab's own **Publish** read "Published from the Messaging
   tab."
@@ -1332,7 +1336,7 @@ do not show it.
 | Alt+S | Inspector (panel) | Show the component's container in Services |
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, Reactivity, ...) | Open the focused row, same as a double click (Components: Reveal in Elements; Reactivity: jump to the binding or node) |
-| W / B | Focused property row | Toggle Watch / Break on change |
+| W / B | Focused property row | Log changes to console / Pause when it changes |
 | Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, inspector | Focus the search or filter (inside the inspector: Filter properties) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
@@ -1341,12 +1345,10 @@ do not show it.
 | 1 to 5 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
-| Shift+Enter | Timeline stack frame | Open the frame in your editor (Enter: in Sources) |
 | Alt+C | Router | Select in Components |
 | Alt+O / Alt+C / Alt+L | Messaging | Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload |
 | Alt+O | Router | Open the selected route's component in Sources |
 | Enter / Shift+Enter | Find component (Components), Find route | Next / previous match |
-| Shift+Enter | Router tree | Copy the route path into Navigate |
 | Shift+Enter | Navigate field | Test the path without navigating |
 | Enter | Store log | Jump to state |
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
@@ -1400,7 +1402,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
 | Dependencies | Container details are not available ("Not available for Aurelia 1."). |
 | Show in Services | Not available. |
-| Watch and Break | Supported on properties that have an observer. |
+| Log changes and pause on change | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Log result to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events and Lifecycle chips are not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
@@ -1423,7 +1425,7 @@ The Router tab also shows "Not supported in this version" for
   filter.
 - The Store tab does not remember the selected store between sessions.
 - Map and Set changes inside a property are not pushed live.
-- Watch and Break work only on properties that already have an observer; the
+- Log changes to console and Pause when it changes work only on properties that already have an observer; the
   extension never creates one.
 - The Reactivity section lists only readers inside the component itself, and
   a getter's reads as of its last run. The graph view has no zoom or pan and

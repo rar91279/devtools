@@ -1,5 +1,5 @@
 = Components
-:description: Component tree, inspector, live values, editing, Watch and Break, and Reactivity.
+:description: Component tree, inspector, live values, editing, logging and pausing on change, and Reactivity.
 
 The Components tab has the component tree on the left and the inspector on the right.
 Drag the divider between them to resize, or focus it and use the arrow keys (kbd:[Shift] for bigger steps, kbd:[Home] and kbd:[End] for the limits, kbd:[Enter] or double-click to reset).
@@ -217,7 +217,8 @@ This works on Aurelia 1 and 2.
 A changed value is briefly marked.
 When live updates are not possible (the component has no observed property), the inspector says "Changes are checked every 0.5 s because live updates are not available on this page." and polls instead, only while it is visible.
 
-To edit a value, double-click it, or focus its row and press kbd:[Enter] or kbd:[F2].
+To edit a value, click it (its tooltip says "Click to edit"), or focus its row and press kbd:[Enter] or kbd:[F2].
+Clicking an object or array value expands it instead.
 kbd:[Enter] commits, kbd:[Esc] cancels.
 The text is converted to the property's current type: a number field accepts only a number, a boolean only `true` or `false`, and a `null` or `undefined` value becomes a string when you type other text.
 The edit goes through Aurelia's observers, so bindings update.
@@ -231,36 +232,38 @@ Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`.
 Rows inside an expanded array, Map or Set use the same preview, for example `0: {name: "Ann", age: 31}` or `[0]: "ann" => {name: "Ann", …}`.
 The preview never runs getters and is cut off with `…` after about 80 characters.
 
-Each row has a copy button for its value.
+On hover, and always on the focused row, each row shows two buttons: *Copy* and *More actions* (`⋯`).
+The menu holds *Edit value*, *Log to console*, *Log changes to console* and *Pause when it changes*, each only where it applies.
+Copy copies the value.
 On objects, arrays, Maps and Sets it copies the value as formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`).
 If the value cannot be turned into JSON, the preview text is copied instead and the button says so.
 kbd:[↑] and kbd:[↓] move between rows.
 
-== Watch and Break on change
+== Log changes and pause on change
 
-Top-level rows in Bindables, Properties and Custom attributes have two toggles before the copy button:
+Top-level rows in Bindables, Properties and Custom attributes have two more items in their *More actions* menu:
 
-Watch (eye, kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`.
+Log changes to console (kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`.
 Old and new values are separate arguments, so objects stay expandable.
 The prefix is the same as Log to console, so the Console filter `[Aurelia DevTools]` finds both.
-Break (tag, kbd:[B]):: Pauses the page debugger right after the property changes.
+Pause when it changes (kbd:[B]):: Pauses the page debugger right after the property changes.
 The Console shows the same line followed by "(paused by Aurelia DevTools, step out (Shift+F11) to see the write)".
 Press kbd:[Shift+F11] in Sources to reach the code that wrote the value.
-Break does nothing while breakpoints are deactivated in Sources (kbd:[Ctrl+F8]).
+Pausing does nothing while breakpoints are deactivated in Sources (kbd:[Ctrl+F8]).
 
-Focus a row and press kbd:[W] or kbd:[B] (no modifier) to toggle them from the keyboard.
+Focus a row and press kbd:[W] or kbd:[B] (no modifier) to switch them from the keyboard.
 The keys do nothing while the value editor is open.
-An active toggle stays visible and coloured, and the section header shows "N watched".
+A row with one on says so next to its value, "logs changes", "pauses on change" or both, and the section header shows "N watched".
 Edits you make in the inspector are logged but never pause.
 
-A toggle switches at once and then takes the state the page reports.
-If the page refuses or does not answer within 2 seconds, the toggle reverts and the row shows "Could not watch <name>: <reason>" with *Retry*.
+The row switches at once and then takes the state the page reports.
+If the page refuses or does not answer within 2 seconds, it switches back and the row shows "Could not watch <name>: <reason>" with *Retry*.
 
-NOTE: A property that no binding reads yet has no observer, so its toggles are disabled with "<name> is not observed yet. Watch works once a binding reads it or it is @observable."
+NOTE: A property that no binding reads yet has no observer, so its menu has no watch items until a binding reads it or it is @observable.
 The extension never creates observers.
 
 Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: component was detached.") and end when the page reloads.
-Watch and Break work on Aurelia 1 and 2.
+Both work on Aurelia 1 and 2.
 
 While the page is paused, DevTools shows Sources.
 The Aurelia panel keeps its content without an error, and after you resume it shows the values written during the pause within a few seconds.

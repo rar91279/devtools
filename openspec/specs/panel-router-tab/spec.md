@@ -216,7 +216,7 @@ A tree row SHALL show a `lazy` badge for a lazy route, before the component badg
 - **THEN** the `old-users` treeitem's accessible name contains `redirects to users/1`
 
 ### Requirement: Single click only selects a route
-A single click on a route row SHALL only select it. A double click SHALL keep its existing job of prefilling the Navigate input. Neither SHALL navigate the page or open Sources.
+A single click on a route row SHALL only select it. A double click SHALL keep its existing job of prefilling the Navigate input, the same as "Use in Navigate". Neither SHALL navigate the page or open Sources.
 
 #### Scenario: Click does not navigate
 - **WHEN** the user clicks the `about` treeitem once while the page is on `/users/1` (bridged panel e2e)
@@ -354,3 +354,14 @@ The Router's view row SHALL end with the shared Refresh button ("Refresh routes"
 #### Scenario: Refresh [unit]
 - **WHEN** the user activates "Refresh routes"
 - **THEN** the route snapshot is pulled once, "Routes reloaded" is announced and History keeps its items
+
+### Requirement: Use in Navigate
+The route detail toolbar SHALL offer "Use in Navigate" after "Select in Components", which puts the selected route's path into "Navigate to path" (the active route's resolved path, otherwise its pattern) and focuses it, without navigating. Shift+Enter in the route tree SHALL do nothing; double-click SHALL keep doing the same as the button. It works on the Aurelia 1 and 2 routers.
+
+#### Scenario: Use a route [unit]
+- **WHEN** the active `users/:id` route (at `/users/2`) is selected and the user activates "Use in Navigate"
+- **THEN** "Navigate to path" contains `/users/2` and has focus
+
+#### Scenario: Aurelia 1 [e2e]
+- **WHEN** the `about` route is selected on the Aurelia 1 fixture and the user activates "Use in Navigate"
+- **THEN** "Navigate to path" contains `/about` and the page does not navigate

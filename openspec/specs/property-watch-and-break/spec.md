@@ -20,15 +20,15 @@ Verification per requirement:
 | Inspector edits never pause | yes | | yes | |
 | Cleanup on detach | yes | yes | | |
 | Snapshot watch fields | yes | yes | | |
-| Watch toggles in the property list | yes | yes | | |
-| Badge and section count | yes | hover, focus, 230px | | themes, forced colours |
-| Toggle interaction and hook reconciliation | yes | | | |
-| Toggle errors and timeout | yes | | | |
-| Unavailable toggles | yes | yes | | |
-| Detached toggles | yes | yes | | |
+| Row actions menu | yes | yes | menu items | |
+| Row menu eligibility and closing | yes | yes | | |
+| Watch state in words | yes | hover, focus, 230px | | themes |
+| Watch interaction and hook reconciliation | yes | | | |
+| Watch errors and timeout | yes | | | |
+| Unavailable watch | yes | yes | | |
+| Detached watch | yes | yes | | |
 | Row keyboard shortcuts | yes | | keys reach the panel | AZERTY/QWERTZ |
 | Panel stays usable around a pause | in-flight guard | | resume catch-up | |
-| Watch toggle accessibility | yes | | | screen reader, forced colours |
 
 ## Requirements
 
@@ -128,82 +128,89 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 - **WHEN** Watch is on for `value`, the user selects another component and then reselects `counter`
 - **THEN** the snapshot for `value` has `watch: { log: true, break: false }`
 
-### Requirement: Watch toggles in the property list
-`<property-list>` SHALL have a `watchable` bindable (default `false`). When it is true, each depth-0 row with `watchable` defined SHALL show a Watch and a Break `.row-action` toggle, in that order, before Copy. The inspector SHALL set `watchable` on Bindables, Properties and custom-attribute bindables in both surfaces. No other rows get toggles.
+### Requirement: Row actions menu
+`<property-list>` rows SHALL show at most two buttons: Copy and "More actions" (`⋯`, `aria-label` "More actions for <key>", `aria-haspopup="menu"`), visible on row hover and always on the focused row. The menu SHALL list, when they apply to the row, "Edit value", "Log to console", "Log changes to console" and "Pause when it changes"; the last two are `menuitemcheckbox` items that set the existing Watch and Break state. Items that cannot apply SHALL not be rendered.
 
-#### Scenario: Toggles only on eligible rows
-- **WHEN** the inspector shows `counter` with an expanded object property
-- **THEN** each depth-0 Bindables and Properties row has exactly one "Watch <prop>" and one "Break when <prop> changes" `<button type="button" aria-pressed>`, and nested rows and Context rows have none
+#### Scenario: Eligible row menu
+- **WHEN** the user opens "More actions for value" on Main Counter's Bindables
+- **THEN** the menu lists "Edit value", "Log to console", "Log changes to console" and "Pause when it changes", and no eye or tag icon exists in the row
 
-#### Scenario: Titles name the key
-- **WHEN** the Watch toggle of `value` is off
-- **THEN** its `title` is "Log changes of value to the page console (W)" and the Break toggle's is "Pause the debugger when value changes (B)"
+#### Scenario: Pause from the menu
+- **WHEN** the user activates "Pause when it changes" for `value`
+- **THEN** the host receives the Break request for `value` and the item is checked
 
-#### Scenario: Sidebar renders the same toggles
+#### Scenario: Sidebar renders the same menu
 - **WHEN** the Elements sidebar inspects `counter`
-- **THEN** the same two buttons appear on the `value` row
+- **THEN** the `value` row has the same two buttons and menu
 
-### Requirement: Badge and section count
-An active toggle SHALL stay visible without hover, filled and coloured `--accent`. Inactive toggles SHALL be visible only on row hover or focus. A section with at least one row that has Watch or Break on SHALL show "N watched" in its header, shortened to "N watch" with the full text in `title` below a 240px container width.
+### Requirement: Row menu eligibility and closing
+The watch items apply when `<property-list>`'s `watchable` bindable (default `false`) is set, the row is at depth 0, its `watchable` is `true` and the component is attached. The inspector SHALL set `watchable` on Bindables, Properties and custom-attribute bindables in both surfaces. The menu closes on Escape (focus returns to the row), when focus leaves it, and after an item runs; arrow keys move between items.
 
-#### Scenario: Active toggle pinned
-- **WHEN** Watch is on for `value` and the pointer is outside the row
-- **THEN** the Watch button of `value` is visible with `aria-pressed="true"` and the Bindables header reads "1 watched"
+#### Scenario: Escape closes the menu
+- **WHEN** the row menu of `value` is open and the user presses Escape
+- **THEN** the menu closes and focus returns to the `value` row
+
+### Requirement: Watch state in words
+A row with Watch or Break on SHALL show a text badge "logs changes", "pauses on change" or "logs changes, pauses on change", which is also its `aria-describedby` text. A section with such rows SHALL show "N watched" in its header, shortened to "N watch" with the full text in `title` below a 240px container width.
+
+#### Scenario: Active row
+- **WHEN** Watch is on for `value`
+- **THEN** the row shows "logs changes" and the Bindables header reads "1 watched"
 
 #### Scenario: Count hidden when nothing is active
-- **WHEN** all toggles in a section are off
-- **THEN** the header shows no watched count
+- **WHEN** Watch and Break are off on every row of a section
+- **THEN** the header shows no watched count and no row has a badge
 
 #### Scenario: Very narrow container
 - **WHEN** the inspector container is 230px wide with one active watch
 - **THEN** the header reads "1 watch" with `title` "1 watched" and the page has no horizontal scroll
 
-### Requirement: Toggle interaction and hook reconciliation
-Clicking a toggle SHALL switch its pressed state at once, mark it `aria-busy="true"`, call `setPropertyWatch` through the debug host with the full `{ log, break }` pair, and then take the hook's returned state as final. On success the shell's polite live region SHALL announce the change.
+### Requirement: Watch interaction and hook reconciliation
+Choosing "Log changes to console" or "Pause when it changes" (or pressing W or B) SHALL switch the state and the badge at once, call `setPropertyWatch` through the debug host with the full `{ log, break }` pair, and then take the hook's returned state as final. On success the shell's polite live region SHALL announce the change.
 
 #### Scenario: Optimistic then confirmed
-- **WHEN** the user clicks Watch on `value` and the host resolves `{ log: true, break: false }`
-- **THEN** the button is pressed and busy immediately, then pressed and not busy, and the live region reads "Watching counter.value. Changes are logged in the page console."
+- **WHEN** the user chooses "Log changes to console" for `value` and the host resolves `{ log: true, break: false }`
+- **THEN** the row shows "logs changes" immediately and keeps it, and the live region reads "Watching counter.value. Changes are logged in the page console."
 
 #### Scenario: Other announcements
 - **WHEN** Break is turned on, Watch is turned off, and Break is turned off, each confirmed by the host
 - **THEN** the live region reads "Break on change set for counter.value.", "Stopped watching counter.value." and "Break on change removed from counter.value." in turn
 
-### Requirement: Toggle errors and timeout
-When the hook returns `{ error }` or does not answer within 2 s, the toggle SHALL revert, and the row's `.property-error` line (`role="alert"`) SHALL show "Could not watch <prop>: <reason>" with a Retry button that repeats the same request. The line clears on the next successful toggle or on selection change.
+### Requirement: Watch errors and timeout
+When the hook returns `{ error }` or does not answer within 2 s, the state SHALL revert, and the row's `.property-error` line (`role="alert"`) SHALL show "Could not watch <prop>: <reason>" with a Retry button that repeats the same request. The line clears on the next successful change or on selection change.
 
 #### Scenario: Error reverts with Retry
 - **WHEN** the host resolves `{ error: 'value is not observed yet' }`
-- **THEN** the button is not pressed, the row shows the alert "Could not watch value: value is not observed yet" with Retry, and pressing Retry calls `setPropertyWatch` again with the same pair
+- **THEN** the row shows no badge, the alert "Could not watch value: value is not observed yet" with Retry, and pressing Retry calls `setPropertyWatch` again with the same pair
 
 #### Scenario: Timeout reverts
 - **WHEN** the host does not answer within 2 s
-- **THEN** the toggle reverts and the row shows the error line
+- **THEN** the badge goes and the row shows the error line
 
-### Requirement: Unavailable toggles
-A row with `watchable: false` SHALL render both toggles with `aria-disabled="true"` (not the `disabled` attribute), at 40% opacity, with `watchReason` as their `title`. Clicks and keys on them SHALL do nothing.
+### Requirement: Unavailable watch
+A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause when it changes" in its menu, and W and B on it SHALL do nothing.
 
 #### Scenario: Unobserved property
 - **WHEN** the inspector shows `note` with `watchable: false`
-- **THEN** its Watch button has `aria-disabled="true"` and a `title` starting with "note is not observed yet", and clicking it calls no host method
+- **THEN** its menu has no watch items, and pressing W on the row calls no host method
 
-### Requirement: Detached toggles
-When the inspected component becomes stale (detached), all toggles SHALL show off and unavailable with the title "Component was detached", and the watched counts SHALL disappear. The live region SHALL announce "Stopped N watches on <name>: component was detached." once when N > 0.
+### Requirement: Detached watch
+When the inspected component becomes stale (detached), the badges, the watch menu items and the watched counts SHALL disappear. The live region SHALL announce "Stopped N watches on <name>: component was detached." once when N > 0.
 
 #### Scenario: Component detaches while watched
 - **WHEN** a component with two active watches is removed from the page
-- **THEN** the inspector shows the detached header, both toggles are off with `aria-disabled="true"` and the title "Component was detached", and the live region reads "Stopped 2 watches on <name>: component was detached."
+- **THEN** the inspector shows the detached header, no row has a badge, and the live region reads "Stopped 2 watches on <name>: component was detached."
 
 ### Requirement: Row keyboard shortcuts
-On a focused eligible property row, `W` and `B` with no Ctrl, Alt, Meta or Shift SHALL toggle Watch and Break, matched on `event.key` lower-cased. The keys SHALL do nothing while the row editor is open or on unavailable rows. The row carries `aria-keyshortcuts="W B"`. The toggles keep `tabindex="-1"`, and clicking one focuses its row.
+On a focused eligible property row, `W` and `B` with no Ctrl, Alt, Meta or Shift SHALL toggle "Log changes to console" and "Pause when it changes", matched on `event.key` lower-cased. The keys SHALL do nothing while the row editor is open or on unavailable rows. The row carries `aria-keyshortcuts="W B"`, and the menu items show W and B as their shortcuts. The row buttons keep `tabindex="-1"`.
 
 #### Scenario: Keyboard path
 - **WHEN** the user selects the Main Counter in the tree, moves focus into Bindables, arrows to `value` and presses `W`
-- **THEN** Watch on `value` has `aria-pressed="true"`, one click on `+` logs one `[Aurelia DevTools] counter.value:` line, and pressing `W` again sets `aria-pressed="false"`
+- **THEN** the `value` row shows "logs changes", one click on `+` logs one `[Aurelia DevTools] counter.value:` line, and pressing `W` again removes the badge
 
 #### Scenario: Keys reach the panel inside real DevTools
 - **WHEN** the same path runs in the real DevTools window
-- **THEN** the toggle changes and no DevTools shortcut action fires
+- **THEN** the badge changes and no DevTools shortcut action fires
 
 #### Scenario: Editor swallows the key
 - **WHEN** the value editor of `label` is open and the user types `w`
@@ -211,7 +218,7 @@ On a focused eligible property row, `W` and `B` with no Ctrl, Alt, Meta or Shift
 
 #### Scenario: Modifier ignored
 - **WHEN** the user presses Ctrl+B or Alt+W on a focused row
-- **THEN** no toggle changes
+- **THEN** nothing changes
 
 ### Requirement: Panel stays usable around a pause
 While the inspected page is paused by Break, the UI SHALL keep its content and show no error or spinner. It SHALL have at most one outstanding hook call per refresh kind, and it SHALL answer again within 3 s after the page resumes.
@@ -224,13 +231,3 @@ While the inspected page is paused by Break, the UI SHALL keep its content and s
 - **WHEN** a refresh call is still pending and the periodic refresh fires again
 - **THEN** no second call of the same kind is issued
 
-### Requirement: Watch toggle accessibility
-Toggle icons SHALL be `aria-hidden="true"` inline SVGs in `currentColor`, outline when off and filled when on. Each eligible row SHALL have `aria-describedby` text naming its active state, and a focused row SHALL show its toggles. In `forced-colors: active`, the active fill uses `ButtonText` and inactive outlines use `GrayText`.
-
-#### Scenario: Row description reflects state
-- **WHEN** Watch and Break are both on for `value`
-- **THEN** the `value` row's description text is "watched, breaks on change"
-
-#### Scenario: Focus reveals toggles
-- **WHEN** a row without active toggles receives keyboard focus
-- **THEN** its Watch and Break toggles are visible (opacity 1)

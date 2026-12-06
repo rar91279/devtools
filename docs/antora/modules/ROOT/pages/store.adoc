@@ -23,7 +23,7 @@ Rows after the current one stay, so you can jump forward again.
 The Timeline must have been recording: with no row within one second it says "The Timeline has no events from this moment. Record in the Timeline, then dispatch again."
 `@init` has no moment, so it has no such button.
 * *Dispatched from* (after Action payload) lists the code that dispatched the selected action, with the first app frame on top.
-Click a frame to open it in Sources, kbd:[Shift]+click to open it in your editor.
+Each frame has a Sources link and an *Editor* button.
 It needs xref:settings.adoc#origins[Record where actions and messages come from]; while that is off the section says so and offers *Open Settings*.
 Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
 * *Clear* (Clear action log, kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.

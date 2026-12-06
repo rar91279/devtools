@@ -55,7 +55,7 @@
 
 |kbd:[W] / kbd:[B]
 |Focused property row
-|Toggle Watch / Break on change
+|Log changes to console / Pause when it changes
 
 |kbd:[Ctrl+F] / kbd:[Cmd+F]
 |Components, Timeline, Services, Router, Messaging, inspector
@@ -89,10 +89,6 @@
 |Timeline list
 |Copy the row
 
-|kbd:[Shift+Enter]
-|Timeline stack frame
-|Open the frame in your editor (Enter: in Sources)
-
 |kbd:[Alt+C]
 |Router
 |Select in Components
@@ -104,10 +100,6 @@
 |kbd:[Enter] / kbd:[Shift+Enter]
 |Find component (Components), Find route
 |Next / previous match
-
-|kbd:[Shift+Enter]
-|Router tree
-|Copy the route path into Navigate
 
 |kbd:[Shift+Enter]
 |Router Navigate field

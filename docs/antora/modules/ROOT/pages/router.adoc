@@ -11,7 +11,7 @@ image::router.png[Router tab: current path /about, the route tree with old-users
 A cancelled or failed navigation shows a message under the field.
 * *Test* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo".
 The matched route is selected in Routes.
-Double-click a route, or press kbd:[Shift+Enter] on it, to copy its path into the field.
+*Use in Navigate* in the route detail (or a double-click on a route) copies the selected route's path into the field without navigating.
 
 == Routes
 
