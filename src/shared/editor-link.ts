@@ -1,3 +1,5 @@
+import type { EditorOpenOutcome } from './types';
+
 export type EditorPreset = 'jetbrains' | 'vscode' | 'zed' | 'custom';
 
 export interface EditorPrefs {
@@ -105,13 +107,49 @@ export function nameMatches(source: string, name: string): boolean {
 
 export const fetchText = (url: string): Promise<string | null> => fetch(url).then((response) => (response.ok ? response.text() : null), () => null);
 
-// http(s) editor endpoints (JetBrains built-in server) answer opaque requests; other schemes go to the OS through window.open
-export async function openEditorUrl(url: string, openExternal: (link: string) => boolean | Promise<boolean> = (link) => !!window.open(link, '_blank')): Promise<boolean> {
-  try {
-    if (/^https?:/i.test(url)) await fetch(url, { mode: 'no-cors' });
-    else if (!(await openExternal(url))) return false;
-    return true;
-  } catch {
-    return false;
+export const JETBRAINS_PORTS = Array.from({ length: 11 }, (_, index) => 63342 + index);
+const ANSWER_MS = 3000;
+
+/** The JetBrains built-in server opens files under `/api/file` */
+export const isJetBrainsUrl = (url: string): boolean => /^https?:\/\/[^/]+\/api\/file/i.test(url);
+
+// The JetBrains built-in server answers 404 to a chrome-extension:// referrer unless "Allow unsigned requests" is on
+function ask(url: string): Promise<Response | null> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(null);
+    }, ANSWER_MS);
+  });
+  const answer = fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store', signal: controller.signal }).catch(() => null);
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}
+
+// Not cached: it runs alongside the file request, and the IDE on a port can change
+async function productName(origin: string): Promise<string | null> {
+  const response = await ask(`${origin}/api/about`);
+  const about = response?.ok ? await response.json().catch(() => null) : null;
+  return typeof about?.productName === 'string' && about.productName ? about.productName as string : null;
+}
+
+async function otherIdes(target: URL): Promise<Array<{ port: number; product: string }>> {
+  const ports = JETBRAINS_PORTS.filter((port) => String(port) !== target.port);
+  const names = await Promise.all(ports.map((port) => productName(`${target.protocol}//${target.hostname}:${port}`)));
+  return ports.flatMap((port, index) => (names[index] ? [{ port, product: names[index] }] : []));
+}
+
+// http(s) editor endpoints (JetBrains built-in server) are asked directly; other schemes go to the OS through window.open
+export async function openEditorUrl(url: string, openExternal: (link: string) => boolean | Promise<boolean> = (link) => !!window.open(link, '_blank')): Promise<EditorOpenOutcome> {
+  if (!/^https?:/i.test(url)) {
+    const opened = await Promise.resolve().then(() => openExternal(url)).catch(() => false);
+    return opened ? { kind: 'opened', product: null } : { kind: 'no-answer', others: [] };
   }
+  const jetbrains = isJetBrainsUrl(url);
+  const target = new URL(url);
+  const [product, response] = await Promise.all([jetbrains ? productName(target.origin) : null, ask(url)]);
+  if (response?.ok) return { kind: 'opened', product };
+  if (response) return { kind: 'refused', product, status: response.status };
+  return { kind: 'no-answer', others: jetbrains ? await otherIdes(target) : [] };
 }
