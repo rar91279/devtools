@@ -15,6 +15,7 @@ export const COUNTS_FLUSH_MS = 250;
 export const RECENT_MS = 600;
 export const PENDING_TICK_MS = 1000;
 const COUNT_MAX = 9999;
+const GONE_NOTICE = 'This component is no longer on the page.';
 
 export interface UpdateCounts {
   counts: Record<string, number>;
@@ -157,6 +158,7 @@ export class ComponentsTab {
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private lookingTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSelection: string | null = null;
+  private retryId: string | null = null;
   private lastCount: number | null = null;
   private staleId: string | null = null;
   private updateCounts: Record<string, number> = {};
@@ -234,6 +236,7 @@ export class ComponentsTab {
   }
 
   async loadComponentTree(): Promise<void> {
+    const retried = this.retryId;
     this.busy = true;
     const result = await this.debugHost.getComponentTreeV2();
     this.busy = false;
@@ -254,11 +257,11 @@ export class ComponentsTab {
     }
     this.error = null;
     this.looking = false;
-    this.applySnapshot(result);
+    this.applySnapshot(result, retried);
     void this.shell?.refreshConsoleSlots();
   }
 
-  private applySnapshot(snapshot: ComponentTreeSnapshot): void {
+  private applySnapshot(snapshot: ComponentTreeSnapshot, retried: string | null): void {
     this.snapshot = snapshot;
     this.setPendingStarts(pendingStartsOf(snapshot.apps));
     this.parents = indexParents(snapshot.apps, null, new Map());
@@ -269,10 +272,14 @@ export class ComponentsTab {
     this.lastCount = count;
 
     this.trackStale();
-    if (this.pendingSelection) {
-      const id = this.pendingSelection;
+    const id = this.pendingSelection;
+    if (!id) return;
+    if (id !== this.retryId || this.parents.has(id)) {
       this.pendingSelection = null;
       this.selectComponent(id);
+    } else if (id === retried) {
+      this.pendingSelection = this.retryId = null;
+      this.announcer.announce(GONE_NOTICE);
     }
   }
 
@@ -535,13 +542,18 @@ export class ComponentsTab {
     void this.debugHost.revealInElements(id);
   }
 
-  /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. False when the component is not in the tree. */
+  /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. An unknown id waits for one more tree read. */
   selectComponent(id: string): boolean {
     if (!this.snapshot) {
       this.pendingSelection = id;
       return true;
     }
-    if (!this.parents.has(id)) return false;
+    if (!this.parents.has(id)) {
+      this.pendingSelection = this.retryId = id;
+      void this.loadComponentTree();
+      return true;
+    }
+    this.retryId = null;
     this.filter = this.searchText = '';
     this.treeView?.reveal(id);
     this.selectTreeNode(id);

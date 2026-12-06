@@ -286,7 +286,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.selectComponent(componentId);
   }
 
-  /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; false when the component is gone. */
+  /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; an unknown id waits for one more tree read. */
   readonly selectComponent = (componentId: string): boolean => {
     this.activeTab = 'components';
     if (this.componentsTab) return this.componentsTab.selectComponent(componentId);

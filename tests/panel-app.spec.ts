@@ -643,9 +643,22 @@ describe('PanelApp (rendered)', () => {
     expect(document.activeElement?.id).toBe('tree-aui-3');
     expect(host.selectComponentByKey.mock.calls).toEqual([['aui-3']]);
 
-    expect(vm.selectComponent('aui-404')).toBe(false);
+    const reads = host.getComponentTreeV2.mock.calls.length;
+    expect(vm.selectComponent('aui-404')).toBe(true);
+    await tasksSettled();
+    await tasksSettled();
+    expect(host.getComponentTreeV2.mock.calls.length).toBe(reads + 1);
     expect(host.selectComponentByKey).toHaveBeenCalledTimes(1);
     expect(row.getAttribute('aria-selected')).toBe('true');
+    expect(vm.announcer.message).toBe('This component is no longer on the page.');
+
+    snapshot.apps[0].children.push(node('aui-9', 'user-detail'));
+    vm.selectComponent('aui-9');
+    await tasksSettled();
+    await tasksSettled();
+    expect(host.getComponentTreeV2.mock.calls.length).toBe(reads + 2);
+    expect(appHost.querySelector('#tree-aui-9')!.getAttribute('aria-selected')).toBe('true');
+    expect(host.selectComponentByKey.mock.calls.at(-1)).toEqual(['aui-9']);
     await tearDown();
   });
 });
