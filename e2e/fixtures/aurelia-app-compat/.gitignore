@@ -1,0 +1,4 @@
+# e2e/compat/prepare.ts writes everything else here: package.json, the copied v2 fixture sources, node_modules, dist and the lock file
+/*
+!.gitignore
+!vite.config.ts
