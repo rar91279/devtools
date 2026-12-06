@@ -778,3 +778,10 @@ Run on `feat/aurelia-panel` with Chrome for Testing (Playwright), headless real 
 - The `HttpClient` class is looked for at Record and again after each `Controller.$el` while recording: apps resolve the client in a component constructor, which runs during the recording before the hook that fetches. The class is the `HttpClient` resolver key, or the class `IHttpClient` aliases to when bundling renamed it; nothing is resolved.
 - "Probably" ignores a waiting span that is an ancestor of another waiting span, so an `activate` waiting for its own `binding` is not a second candidate.
 - A captured `fetch` call merges into the pending `HttpClient` record for the same URL and moves its join anchor to the real fetch time (5 ms window); without one, the client record takes the first unclaimed entry after its call.
+
+### 17.9 Implementation notes (R11-4, 2026-12-06)
+
+- The Timeline has no `lifecycle` layer. The `activate`/`deactivate` wrapper stays for the Profiler, the Performance track, error capture and pending activations; `configureTimeline` and the stored layer setting drop an unknown `lifecycle` id.
+- The record-on-start flag is `{ layers?, bufferSize?, profile? }`. With `profile: true` the hook calls `profiler.start()` at install and `profiler.adopt(controller)` from the startup trap, which installs the compile, render and `Controller.$el` wrappers from the first controller's container. The Timeline starts only when `layers` is set.
+- The first activity of a reload is named "app activate": the router starts its first navigation after the root activation, and the activity is opened by the root compile or render. An activity still named "Updates" takes the name of its first activation or navigation.
+- Show in Profiler matches a Timeline time to an activity with 1 ms of slack, because the Timeline stamps a row just after the profiler saw the same call. Both tabs use the Timeline clock (`timeOrigin + performance.now()`).

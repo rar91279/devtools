@@ -2,7 +2,7 @@
 :description: Record what the app did after a click, a navigation or an update, and see where the time went as a waterfall.
 
 The Profiler tab shows where the time went.
-Nothing is measured until you press *Record*.
+Nothing is measured until you press *Record* or *Reload and profile*.
 Aurelia 2 only: an Aurelia 1 page has no Profiler tab; its xref:timeline.adoc[Timeline] shows navigations, messages and errors.
 
 .Profiler after a navigation to /users/1, with the loading() hook selected
@@ -10,6 +10,9 @@ image::profiler.png[Profiler tab with the Activities list, the waterfall of the 
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities".
+* *Reload and profile* reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
+The Timeline does not start with it.
+Press *Stop* when the page has loaded.
 * Recording stops by itself at 500 activities or 20,000 spans and then says "Recording stopped at the limit of 500 activities."
 Closing DevTools stops it and drops the data.
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) drops the shown profile.
@@ -71,6 +74,10 @@ Hook and component rows have *Select in Components*, which selects the component
 For a component that is no longer on the page the buttons are disabled.
 A request row has *Copy URL*.
 
+*Show in Timeline* opens the xref:timeline.adoc[Timeline] at the row nearest to the selected navigation row, or else to the start of the selected activity.
+The Timeline must have been recording at that time.
+Its rows link back with *Show in Profiler*.
+
 == Ranked
 
 *Ranked* lists the activity's components by own time plus update time, with *Own time*, *Waiting* and *Requests* columns.
@@ -104,4 +111,4 @@ An app that resolved its `HttpClient` during a recording keeps the wrapper, whic
 
 * Waiting time runs from the hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
 * Profiles cannot be exported or compared.
-* Recording starts when you press Record, not at page load.
+* Recording starts when you press Record, not at page load; use *Reload and profile* to record the app start.

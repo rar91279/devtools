@@ -7,11 +7,11 @@ The Profiler tab of the Aurelia panel records activities (what the app did after
 ## Requirements
 
 ### Requirement: Profiler toolbar
-The Profiler toolbar SHALL have the Record toggle (`aria-pressed`, visible "Record" or "Stop", `aria-keyshortcuts="Control+E"`) and "Clear" (title "Clear the profile", disabled without a profile or while recording). "Waterfall" and "Ranked" (`aria-pressed`) SHALL show only with a profile. While recording, a polite live region SHALL read "Recording… <s> s, <n> activities", at most once per second.
+The Profiler toolbar SHALL have the Record toggle (`aria-pressed`, visible "Record" or "Stop", `aria-keyshortcuts="Control+E"`), "Reload and profile" and "Clear" (title "Clear the profile", disabled without a profile or while recording). "Waterfall" and "Ranked" (`aria-pressed`) SHALL show only with a profile. While recording, a polite live region SHALL read "Recording… <s> s, <n> activities", at most once per second.
 
 #### Scenario: First visit [unit]
 - **WHEN** the Profiler opens without a profile
-- **THEN** Clear is disabled and there is no "Waterfall" or "Ranked" button
+- **THEN** the toolbar is Record, Reload and profile, Clear; Clear is disabled and there is no "Waterfall" or "Ranked" button
 
 ### Requirement: Profiler states
 The tab SHALL say "Press Record, use the app, then press Stop to see where the time went." before recording, "Nothing was recorded. Use the app while recording." after an empty recording, and "Recording stopped at the limit of 500 activities." or "Recording stopped at the limit of 20,000 spans." after an automatic stop. A hook error SHALL show its text with a Retry button.
@@ -121,3 +121,17 @@ The Profiler toolbar SHALL show "Record" or "Stop" and "Clear" as visible words 
 #### Scenario: Narrow [unit]
 - **WHEN** the Profiler renders in a 360px container
 - **THEN** Record and Clear show their words and neither has an icon-only class
+
+### Requirement: Show in Timeline from the Profiler
+A selected activity and a selected navigation row SHALL offer a text button "Show in Timeline" (`aria-label` "Show <name> in Timeline") that switches to the Timeline at `timeOrigin + start`, selecting the row at that time or the nearest one after it.
+
+#### Scenario: Navigation row [unit]
+- **WHEN** the user selects the row "Navigation to /users/1" and presses "Show in Timeline"
+- **THEN** the panel shows the Timeline at that navigation's start time
+
+### Requirement: Reload and profile
+The Profiler toolbar SHALL have a button "Reload and profile" (title "Reload the page and record from the start") after Record. It SHALL reload the page with the record-on-start flag `{ profile: true }`, and the tab SHALL show the recording state until the user presses Stop.
+
+#### Scenario: Button [unit]
+- **WHEN** the user presses "Reload and profile"
+- **THEN** the host receives `reloadAndRecord` with `profile: true` and Record reads "Stop" once the page reports recording

@@ -1,26 +1,27 @@
 = Timeline
-:description: Record DOM events, messages, lifecycle, navigation and errors.
+:description: Record DOM events, messages, navigation and errors.
 
 The Timeline tab records app-wide events.
 Nothing is recorded until you press *Record*, and recording has almost no cost while it is off.
 
 .Timeline after a click on +, a navigation to About and Add User
-image::timeline.png[Timeline rows for click, counter:changed, navigation and activate events; the detail shows the selected counter:changed row]
+image::timeline.png[Timeline rows for click, counter:changed and navigation events; the detail shows the selected counter:changed row]
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E]) starts recording; while it records the button reads *Stop* and the Timeline tab label shows a red dot.
 Recording keeps running in the page when you switch tabs or close the panel; when you come back, the missed rows are loaded.
 When the page reloads or you type a URL, recording continues on the new page and the earlier rows stay.
 * *Reload and record* (kbd:[Ctrl+Shift+E] or kbd:[Cmd+Shift+E]) clears the list and reloads the page with recording already on, for the layers that are on.
-The app's first activations, its first navigation and its startup messages are recorded, and the Store log starts when the app starts.
+The app's first navigation and its startup messages are recorded, and the Store log starts when the app starts.
+To time the app start, use *Reload and profile* in the xref:profiler.adoc[Profiler].
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the list.
 Recording state does not change.
 * *Layers* choose what is captured and shown.
 A chip that is on is filled and starts with a check mark (✓ Messages); a chip that is off is outlined.
 Each chip shows its row count.
-Keys kbd:[1] to kbd:[5] toggle them while the list has focus.
+Keys kbd:[1] to kbd:[4] toggle them while the list has focus.
 The choice is remembered.
 On Aurelia 1 only Messages, Navigation and Errors are shown, because Aurelia 1 records nothing else.
-* With no rows, the list says "Press Record, use the app, then press Stop. Events, messages, lifecycle hooks and navigations show up here."
+* With no rows, the list says "Press Record, use the app, then press Stop. Events, messages and navigations show up here."
 
 == Layers
 
@@ -37,10 +38,6 @@ Each row's *Type* column uses the chip's name in the singular.
 |Messages
 |Message
 |`EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here.
-
-|Lifecycle
-|Lifecycle
-|A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow.
 
 |Navigation
 |Navigation
@@ -70,6 +67,12 @@ DOM event rows are recorded on Aurelia 2 only.
 * A Navigation row's Event section has *Show in Router*, which opens the xref:router.adoc#history[Router tab] with the same navigation marked in History.
 When History no longer has it (or the row has no navigation id, as on Aurelia 1), the Router selects the route the row's path matches, else the current route, and says so.
 * The xref:store.adoc[Store tab]'s *Show in Timeline* opens this tab at the row nearest to an action's time (within one second), turning on its layer and clearing the filter if they hide it.
+The xref:profiler.adoc[Profiler]'s *Show in Timeline* does the same for an activity or a navigation row.
+* A row recorded during an activity that the Profiler shows has *Show in Profiler*.
+It opens the Profiler with that activity and the row that was running at that moment selected (for a Navigation row, the navigation).
+Rows outside every shown activity have no such button.
+* Component activation times are in the Profiler, not in the Timeline.
+A layer setting saved by an older version that still has Lifecycle loads without it.
 * Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in xref:settings.adoc[Settings]).
 Only after older rows were dropped, the top of the list says "Showing the last 500 events. Older ones were dropped." with a *Change limit* button that opens that setting.
 * When you scroll up, the list stays put and a "Show 3 new" button jumps back to the newest row.

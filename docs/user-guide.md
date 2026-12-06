@@ -555,16 +555,17 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   new page and the earlier rows stay.
 - **Reload and record** (Ctrl/Cmd+Shift+E) clears the list and reloads the
   page with recording already on, for the layers that are on. The app's first
-  activations, its first navigation and its startup messages are recorded,
-  and the Store log starts when the app starts.
+  navigation and its startup messages are recorded, and the Store log starts
+  when the app starts. To time the app start, use **Reload and profile** in
+  the [Profiler](#profiler-tab).
 - **Clear** (Ctrl+L / Cmd+L) empties the list. Recording state does not change.
 - **Layers** choose what is captured and shown. A chip that is on is filled
   and starts with a check mark (✓ Messages); a chip that is off is outlined.
-  Each chip shows its row count. Keys 1 to 5 toggle them while the list has
+  Each chip shows its row count. Keys 1 to 4 toggle them while the list has
   focus. The choice is remembered. On Aurelia 1 only Messages, Navigation and
   Errors are shown, because Aurelia 1 records nothing else.
 - With no rows, the list says "Press Record, use the app, then press Stop.
-  Events, messages, lifecycle hooks and navigations show up here."
+  Events, messages and navigations show up here."
 
 Each row's **Type** column uses the chip's name in the singular:
 
@@ -572,7 +573,6 @@ Each row's **Type** column uses the chip's name in the singular:
 | --- | --- | --- |
 | Events | Event | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. |
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here. |
-| Lifecycle | Lifecycle | A custom element's `activate` and `deactivate`, with duration. Durations of 16 ms or more are marked slow. |
 | Navigation | Navigation | Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. On Aurelia 2, an in-app navigation that a redirect route moved ends with `navigation-end /users/1 (redirected from /old-users)`. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
 
@@ -601,7 +601,15 @@ Each row's **Type** column uses the chip's name in the singular:
   so.
 - The Store tab's **Show in Timeline** opens this tab at the row nearest to an
   action's time (within one second), turning on its layer and clearing the
-  filter if they hide it.
+  filter if they hide it. The Profiler's **Show in Timeline** does the same
+  for an activity or a navigation row.
+- A row recorded during an activity that the Profiler shows has **Show in
+  Profiler**. It opens the Profiler with that activity and the row that was
+  running at that moment selected (for a Navigation row, the navigation).
+  Rows outside every shown activity have no such button.
+- Component activation times are in the Profiler, not in the Timeline. A
+  layer setting saved by an older version that still has Lifecycle loads
+  without it.
 - Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
   [Settings](#settings) as "Keep the last [500] Timeline events"). Only after
   older rows were dropped, the top of the list says "Showing the last 500
@@ -665,6 +673,10 @@ then press **Stop** (the same button while it records). Nothing is measured
 until you press Record. Aurelia 2 only: an Aurelia 1 page has no Profiler
 tab; its Timeline shows navigations, messages and errors.
 
+- **Reload and profile** reloads the page and records from the start, so
+  the app's first activation, its first navigation and its first requests
+  are in the first activity ("app activate"). The Timeline does not start
+  with it. Press **Stop** when the page has loaded.
 - While recording, the toolbar shows "Recording… 3 s, 2 activities".
   Recording stops by itself at 500 activities or 20,000 spans and then says
   "Recording stopped at the limit of 500 activities." Closing DevTools stops
@@ -699,6 +711,9 @@ tab; its Timeline shows navigations, messages and errors.
   who started it, shows the full URL with **Copy URL** and its connect,
   waiting-for-server and download times. For a component that is no longer
   on the page the buttons are disabled.
+- **Show in Timeline** in the detail opens the Timeline at the row nearest to
+  the selected navigation row, or else to the start of the selected
+  activity. The Timeline must have been recording at that time.
 - **Ranked** lists the activity's components by own time plus update time,
   with **Own time**, **Waiting** and **Requests** columns.
 
@@ -707,7 +722,8 @@ child rows; a component row keeps its own hooks, compile and render in its own
 time and the detail line also shows "Aurelia" time, its own time without
 them. Waiting time runs from the hook returning its promise to the promise
 settling, so other work the page did meanwhile counts as waiting. The
-Profiler does not record anything before you press Record, and its profiles
+Profiler does not record anything before you press Record or Reload and
+profile, and its profiles
 cannot be saved or compared.
 
 **What is measured.** While recording, the Profiler times every custom
@@ -1407,7 +1423,7 @@ do not show it.
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |
 | Ctrl+L / Cmd+L | Timeline, Store, Messaging (Messages), Profiler | Clear the recording (not while typing in a text field) |
-| 1 to 5 | Timeline list | Toggle a layer |
+| 1 to 4 | Timeline list | Toggle a layer |
 | Alt+Enter | Timeline list | Select the row's component |
 | Ctrl/Cmd+C | Timeline list | Copy the row |
 | Alt+C | Router | Select in Components |
@@ -1470,7 +1486,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Log changes and pause on change | Supported on properties that have an observer. |
 | Reactivity | "Not available for Aurelia 1." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
-| Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events and Lifecycle chips are not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
+| Timeline | Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events chip is not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it). |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Track updates | Not available: Settings has no Track updates row and the Components toolbar no Clear counts; Alt+U says "Track updates needs Aurelia 2". The inspector has no Updates section; property changes show in the Timeline. |
 | Activations | Not available: no activating badges and no **Still activating** button. |

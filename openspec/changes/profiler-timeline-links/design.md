@@ -32,3 +32,12 @@ Aurelia 1 never had the Lifecycle chip; its chips stay Messages, Navigation, Err
 
 - Users who read activation durations in the Timeline: the user guide points to the Profiler; Show in Profiler appears on rows of a profiled time.
 - e2e and unit tests that use the `lifecycle` layer are rewritten to use the Profiler or another layer in the same group.
+
+## Implementation notes
+
+- The `lifecycle` id is dropped by the existing layer parser (`parseLayers` in the Timeline tab), not by a separate preferences step. The layer keys are now 1 to 4.
+- The Timeline row duration column, its 16 ms warn style and the `--layer-lifecycle` token are gone.
+- "Show in Timeline" is one detail button: it names the selected navigation row when one is selected in the waterfall, otherwise the selected activity. It also shows for hook, request and other rows, pointing at the activity start.
+- "Show in Profiler" matches a row to an activity with 1 ms of slack: the Timeline stamps a row just after the profiler saw the same call, so a `navigation-end` row can lie a hair past the activity end. The Timeline reads the shown profile from the panel's `profilerTab`, so the button appears without reselecting the row once a profile is shown.
+- Reload and profile calls `profiler.start()` at install and `profiler.adopt(controller)` from the startup trap, which installs the compile, render and `Controller.$el` wrappers from the first controller's container. The root template compile can come before the trap, so it may be missing from the first activity.
+- Change from the plan: the first activity of a reload is named "app activate", not "Navigation to /". The router starts its first navigation after the root activation, and the activity is opened by the root template compile or render. An activity still named "Updates" now takes the name of the first activation or navigation recorded in it (profiler-recording "Activity names").

@@ -23,6 +23,13 @@ The recorder SHALL take app roots from `getAppRecords()` in `src/hook/apps.ts`. 
 - **WHEN** recording starts with the `event-bus` and `navigation` layers
 - **THEN** `EventAggregator.prototype.publish` and `Controller.prototype.activate` are wrapped through the v2 record, and the v1 record is skipped without an error
 
+### Requirement: Aurelia 1 supports Event bus, Navigation and Errors
+On a v1 page, `configureTimeline` SHALL record only the `event-bus`, `navigation` and `errors` layers, and SHALL drop the other layers from the effective `layers` it returns. Event bus rows come from the same `publish` patch, applied to the `aurelia-event-aggregator` instance found by shape in the v1 container; the v1 router's `router:navigation:*` publishes are Event bus rows.
+
+#### Scenario: v1 configure
+- **WHEN** `configureTimeline({ recording: true, layers: [all four], bufferSize: 500 })` is called on a v1 page
+- **THEN** the result's `layers` is `['event-bus', 'navigation', 'errors']`
+
 ## ADDED Requirements
 
 ### Requirement: Record from startup flag

@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Records what happens across an Aurelia app (template events, event-bus messages, controller lifecycle, navigation and errors) on the page side, so the Timeline tab can show it. The recording is cheap when off and survives production builds.
+Records what happens across an Aurelia app (template events, event-bus messages, navigation and errors) on the page side, so the Timeline tab can show it. The recording is cheap when off and survives production builds.
 
 ## Requirements
 
 ### Requirement: Timeline control contract
-The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `clearTimeline()` on the global hook object. All three SHALL return JSON-safe results. On failure they SHALL return `{ error: string }` instead of throwing. `configureTimeline` SHALL return the effective configuration after clamping and version checks.
+The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `clearTimeline()` on the global hook object. All three SHALL return JSON-safe results. On failure they SHALL return `{ error: string }` instead of throwing. `configureTimeline` SHALL return the effective configuration after clamping and version checks, and SHALL ignore layer ids it does not know (such as the removed `lifecycle`).
 
 #### Scenario: Configure returns effective config
 - **WHEN** the UI calls `configureTimeline({ recording: true, layers: ['events','event-bus','lifecycle','navigation','errors'], bufferSize: 10 })` on a v2 page
-- **THEN** the result is `{ recording: true, layers: [all five], bufferSize: 50 }`, because the buffer size is clamped to the 50–5000 range
+- **THEN** the result is `{ recording: true, layers: ['events','event-bus','navigation','errors'], bufferSize: 50 }`, because `lifecycle` is unknown and the buffer size is clamped to the 50–5000 range
 
 #### Scenario: Failure is returned, not thrown
 - **WHEN** an internal error happens while installing a patch
@@ -19,7 +19,7 @@ The hook SHALL expose `configureTimeline(cfg)`, `getTimeline(sinceSeq?)` and `cl
 
 #### Scenario: Read current config without changing it
 - **WHEN** the UI calls `configureTimeline()` with no argument
-- **THEN** the current configuration is returned unchanged (default `{ recording: false, layers: [all five], bufferSize: 500 }`)
+- **THEN** the current configuration is returned unchanged (default `{ recording: false, layers: [all four], bufferSize: 500 }`)
 
 ### Requirement: Patches reached through instances
 Each layer's patch SHALL be applied to a prototype found by walking a live instance's prototype chain to the constructor whose `constructor.name` matches (`ListenerBinding`, `EventAggregator`, `Controller`). When the app bundler has mangled those names, the recorder SHALL fall back to the prototype that owns the patched method on a known instance: the DI `IEventAggregator`, the app root controller, and a binding with a `handleEvent` method, a string `targetEvent` and an `ast`. Globals SHALL NOT be used. Each prototype SHALL be patched at most once.
@@ -42,7 +42,7 @@ The recorder SHALL take app roots from `getAppRecords()` in `src/hook/apps.ts`. 
 
 #### Scenario: App found without a pre-hook
 - **GIVEN** `getAppRecords()` returns one `version: 2` record that came from the `$aurelia` DOM scan (no `pre.apps`), plus one v1 record `{ aurelia: null, container: null, host: null, version: 1 }`
-- **WHEN** recording starts with the `event-bus` and `lifecycle` layers
+- **WHEN** recording starts with the `event-bus` and `navigation` layers
 - **THEN** `EventAggregator.prototype.publish` and `Controller.prototype.activate` are wrapped through the v2 record, and the v1 record is skipped without an error
 
 ### Requirement: Flag-only cost when not recording
@@ -93,22 +93,6 @@ While the `event-bus` layer is recorded, each `EventAggregator.publish` call SHA
 - **WHEN** `publish('au:router:navigation-end', msg)` is called while both `event-bus` and `navigation` are recorded
 - **THEN** exactly one row is added, with `layer: 'navigation'` and `title: 'navigation-end'`
 
-### Requirement: Lifecycle layer rows
-While the `lifecycle` layer is recorded, each `Controller.activate`/`deactivate` call on a custom-element controller SHALL add one row with `title` `activate` or `deactivate`, `componentId`/`componentName`, and `duration` in ms, measured until the call returns or its promise settles. Synthetic and custom-attribute controllers SHALL NOT add rows.
-
-#### Scenario: Synchronous activation
-- **WHEN** a patched `activate` on a custom-element controller returns synchronously
-- **THEN** one row is added with a non-negative `duration`
-
-#### Scenario: Asynchronous activation
-- **WHEN** `activate` returns a promise that settles 20 ms later (fake timers)
-- **THEN** the row is added on settle with `duration` ≥ 20, and the original promise is returned unchanged
-
-#### Scenario: Fixture adds a user card
-- **GIVEN** recording is on with the `lifecycle` layer on the fixture
-- **WHEN** "Add User" is clicked
-- **THEN** an `activate` row with `componentName: 'user-card'` is recorded
-
 ### Requirement: Navigation layer rows
 While the `navigation` layer is recorded, v2 SHALL add a row for each `au:router:*` publish. The `title` SHALL be the channel without its `au:router:` prefix, and the `detail` SHALL hold `instructions`, `trigger`, `id` and `error`. v1 SHALL add a row for each `history.pushState`, `history.replaceState` and `popstate` that changes `location.href`.
 
@@ -148,7 +132,7 @@ On v2, the `EventAggregator.publish` patch SHALL be the only source of Navigatio
 On a v1 page, `configureTimeline` SHALL record only the `event-bus`, `navigation` and `errors` layers, and SHALL drop the other layers from the effective `layers` it returns. Event bus rows come from the same `publish` patch, applied to the `aurelia-event-aggregator` instance found by shape in the v1 container; the v1 router's `router:navigation:*` publishes are Event bus rows.
 
 #### Scenario: v1 configure
-- **WHEN** `configureTimeline({ recording: true, layers: [all five], bufferSize: 500 })` is called on a v1 page
+- **WHEN** `configureTimeline({ recording: true, layers: [all four], bufferSize: 500 })` is called on a v1 page
 - **THEN** the result's `layers` is `['event-bus', 'navigation', 'errors']`
 
 ### Requirement: Capped ring buffer
@@ -183,22 +167,6 @@ When streaming is on, each new row SHALL be emitted as a `HookEvent` of kind `ti
 - **GIVEN** `setStreaming(true)` and recording on
 - **WHEN** a row is recorded
 - **THEN** the next stream batch contains a `timeline` event whose payload is that row
-
-### Requirement: Record from startup
-When `window.__AURELIA_DEVTOOLS_RECORD_ON_START__` holds `{ layers, bufferSize }` at install, the hook SHALL delete it and start recording those layers with that buffer size, and start message recording. On Aurelia 2 it SHALL catch the first custom-element controller through temporary `$au` and `$aurelia` setters on `Node.prototype` (Aurelia sets both before the first `activate`) and patch `activate`/`deactivate` and the root event aggregator's `publish` from it, then remove both setters; it SHALL also remove them on `au-started` or `aurelia-composed`, and attach the stores then. Without the flag nothing is trapped. Running the hook source twice SHALL install once. The debug host's `reloadAndRecord(config)` SHALL call `inspectedWindow.reload({ injectedScript })` with, in the top frame only, the flag, the pre-hook source and the hook source, and SHALL not reload when either source cannot be read. The pre-hook copy returns at once when the pre-hook content script already ran.
-
-#### Scenario: Armed install (unit)
-- **GIVEN** the flag `{ layers: ['lifecycle', 'errors'], bufferSize: 800 }`
-- **WHEN** the hook installs
-- **THEN** `getTimeline().config` is `{ recording: true, layers: ['lifecycle', 'errors'], bufferSize: 800 }`, the message log records and the flag is gone
-
-#### Scenario: First activate of an app that starts after install (unit)
-- **WHEN** an armed hook is installed, then a host gets `$au`, its ref gets the root controller, the host gets `$aurelia` and the controller activates
-- **THEN** the Timeline has a Lifecycle `activate` row for the root
-
-#### Scenario: Reload and record (CDP e2e)
-- **WHEN** Reload and record is used on the v2 fixture at `/users/2`
-- **THEN** without pressing Record the Timeline shows `activate` of `app` before the first `navigation-start` and `navigation-end` rows, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row
 
 ### Requirement: Early pre-hook events are not replayed
 The timeline SHALL contain only rows recorded after Record was pressed, plus the page load row. Events held in the pre-hook buffer SHALL NOT be added to the timeline.
@@ -236,3 +204,25 @@ The hook SHALL time store action records with the Timeline's clock (`performance
 #### Scenario: Same clock [unit]
 - **WHEN** a store action and a Timeline row are recorded with a fake clock at the same moment
 - **THEN** both have the same `t`
+
+### Requirement: Record from startup flag
+When `window.__AURELIA_DEVTOOLS_RECORD_ON_START__` holds `{ layers, bufferSize }` at install, the hook SHALL delete it, start recording those layers with that buffer size and start message recording. Unknown layers SHALL be ignored. Running the hook source twice SHALL install once.
+
+#### Scenario: Armed install (unit)
+- **GIVEN** the flag `{ layers: ['lifecycle', 'errors'], bufferSize: 800 }`
+- **WHEN** the hook installs
+- **THEN** `getTimeline().config` is `{ recording: true, layers: ['errors'], bufferSize: 800 }`, the message log records and the flag is gone
+
+### Requirement: Startup controller trap
+With the record-on-start flag, on Aurelia 2 the hook SHALL catch the first custom-element controller through temporary `$au` and `$aurelia` setters on `Node.prototype` and patch `activate`/`deactivate` and the root event aggregator's `publish` from it, then remove both setters; it SHALL also remove them on `au-started` or `aurelia-composed`, and attach the stores then. Without the flag nothing SHALL be trapped.
+
+#### Scenario: First activate of an app that starts after install (unit)
+- **WHEN** an armed hook is installed, then a host gets `$au`, its ref gets the root controller, the host gets `$aurelia` and the controller activates
+- **THEN** `Controller.prototype.activate` is wrapped and the setters are gone
+
+### Requirement: Reload and record injection
+The debug host's `reloadAndRecord(config)` SHALL call `inspectedWindow.reload({ injectedScript })` with, in the top frame only, the flag, the pre-hook source and the hook source, and SHALL not reload when either source cannot be read. The pre-hook copy SHALL return at once when the pre-hook content script already ran.
+
+#### Scenario: Reload and record (CDP e2e)
+- **WHEN** Reload and record is used on the v2 fixture at `/users/2`
+- **THEN** without pressing Record the Timeline shows the first `navigation-start` and `navigation-end` rows, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `page load /` row

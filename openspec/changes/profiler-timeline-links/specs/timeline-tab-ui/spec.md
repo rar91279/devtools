@@ -45,6 +45,28 @@ When the tab is first shown, the UI SHALL send `configureTimeline({ layers, buff
 - **WHEN** the panel is reopened and the Timeline tab is shown
 - **THEN** `getTimeline` returns `config.recording: true`, Record has `aria-pressed="true"` and is named "Stop recording", and only the Events and Navigation chips are pressed
 
+### Requirement: Keyboard
+While focus is inside the Timeline tab, these keys SHALL work:
+- Ctrl/Cmd+E toggles recording, Ctrl/Cmd+Shift+E reloads and records, Ctrl/Cmd+L clears (outside text fields) and Ctrl/Cmd+F focuses the filter.
+- Up/Down, Home/End and PageUp/PageDown move the selection among the visible rows, with a roving tabindex.
+- Enter moves focus to the detail, Alt+Enter goes to the component, and Escape returns from the detail to the row.
+- Keys 1–4 toggle the layers while the list has focus.
+- Escape in the filter clears it.
+
+#### Scenario: Arrow navigation
+- **GIVEN** three visible rows with the first focused
+- **WHEN** Down is pressed twice and then Home
+- **THEN** the third row is selected after the two Down presses, Home selects the first, and exactly one option has `tabindex="0"`
+
+#### Scenario: Shortcuts scoped to the tab
+- **WHEN** Ctrl+E is pressed while focus is in the Components tab
+- **THEN** no `configureTimeline` call is made
+
+#### Scenario: Record shortcut wins over the browser while the tab is shown
+- **GIVEN** the Timeline tab is shown and focus is outside its root (tab bar or document body)
+- **WHEN** Ctrl/Cmd+E or Ctrl+L is pressed
+- **THEN** the tab handles it and calls `preventDefault()`, so Chrome does not focus the address bar
+
 ## ADDED Requirements
 
 ### Requirement: Timeline event list

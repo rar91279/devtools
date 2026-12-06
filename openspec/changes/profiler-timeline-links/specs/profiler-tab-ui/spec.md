@@ -1,3 +1,12 @@
+## MODIFIED Requirements
+
+### Requirement: Profiler toolbar
+The Profiler toolbar SHALL have the Record toggle (`aria-pressed`, visible "Record" or "Stop", `aria-keyshortcuts="Control+E"`), "Reload and profile" and "Clear" (title "Clear the profile", disabled without a profile or while recording). "Waterfall" and "Ranked" (`aria-pressed`) SHALL show only with a profile. While recording, a polite live region SHALL read "Recording… <s> s, <n> activities", at most once per second.
+
+#### Scenario: First visit [unit]
+- **WHEN** the Profiler opens without a profile
+- **THEN** the toolbar is Record, Reload and profile, Clear; Clear is disabled and there is no "Waterfall" or "Ranked" button
+
 ## ADDED Requirements
 
 ### Requirement: Show in Timeline from the Profiler
