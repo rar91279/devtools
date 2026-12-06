@@ -58,10 +58,6 @@
           <p><button type="button" class="text-btn" click.trigger="retry()">Retry</button></p>
         </div>
         <div class="timeline-list ${loading ? 'loading' : ''}" ref="list" scroll.trigger="onListScroll()">
-          <div if.bind="dropped" class="empty small timeline-dropped">
-            ${droppedText}
-            <button type="button" class="text-btn" click.trigger="openBufferSettings()">Change limit</button>
-          </div>
           <div class="timeline-header" aria-hidden="true">
             <span class="timeline-time">Time</span>
             <span class="timeline-tag">Type</span>
@@ -84,6 +80,10 @@
               <span class="timeline-title ${item.isError ? 'error' : ''}">${item.title}</span>
               <span class="timeline-component" title.bind="item.component">${item.componentText}</span>
             </div>
+          </div>
+          <div if.bind="dropped" class="empty small timeline-dropped">
+            ${droppedText}
+            <button type="button" class="text-btn" click.trigger="openBufferSettings()">Change limit</button>
           </div>
           <div if.bind="emptyText" class="empty">${emptyText}</div>
           <div if.bind="allLayersOff" class="empty small">

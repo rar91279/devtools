@@ -38,8 +38,8 @@ test.describe('Timeline navigation rows in real DevTools', () => {
     await expect.poll(async () => (await rows()).filter(([title]) => title.startsWith('Navigated to')).length, { timeout: 10000 }).toBe(3);
     const all = await rows();
     expect(all.filter(([title]) => title.startsWith('page load'))).toEqual([['page load /old-users → /users/1', '-']]);
-    expect(all.filter(([title]) => title.startsWith('Navigating to')).map(([title]) => title)).toEqual(['Navigating to /about', 'Navigating to /users/1', 'Navigating to /']);
-    expect(all.filter(([title]) => title.startsWith('Navigated to'))).toEqual([['Navigated to /about', 'about-page'], ['Navigated to /users/1', 'user-detail'], ['Navigated to /', 'home-page']]);
+    expect(all.filter(([title]) => title.startsWith('Navigating to')).map(([title]) => title)).toEqual(['Navigating to /', 'Navigating to /users/1', 'Navigating to /about']);
+    expect(all.filter(([title]) => title.startsWith('Navigated to'))).toEqual([['Navigated to /', 'home-page'], ['Navigated to /users/1', 'user-detail'], ['Navigated to /about', 'about-page']]);
     expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-timeline [role=toolbar][aria-label="Layers"] button')].find((b) => b.textContent.includes('Navigation')).textContent.replace(/\\s+/g, ' ').trim()`)).toMatch(/Navigation 7$/);
 
     const index = all.findIndex(([title]) => title === 'Navigated to /');

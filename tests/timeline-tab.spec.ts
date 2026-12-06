@@ -331,7 +331,7 @@ describe('timeline-tab reload and record', () => {
 describe('timeline-tab list', () => {
   it('starts the Event section with Type and Subscribers and hides layer and listeners', async () => {
     const { appHost, shell, tearDown } = await render();
-    shell.push(row({ layer: 'event-bus', title: 'user:login', componentId: undefined, componentName: undefined, detail: { channel: 'user:login', subscribers: 2 } }), row());
+    shell.push(row(), row({ layer: 'event-bus', title: 'user:login', componentId: undefined, componentName: undefined, detail: { channel: 'user:login', subscribers: 2 } }));
     await settle();
     const eventRows = () => [...appHost.querySelectorAll('.timeline-detail .section-body .property-row')].map((r) => [r.querySelector('.property-name')!.textContent!.trim(), r.querySelector('.property-value')?.textContent!.trim()]);
     options(appHost)[0].click();
@@ -413,8 +413,8 @@ describe('timeline-tab list', () => {
     shell.push(row(), row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined }));
     await settle();
     const time = formatTimestamp(T0);
-    expect(options(appHost).map((o) => o.getAttribute('aria-label'))).toEqual([`${time}, Events, click, counter`, `${time}, Navigation, navigation-end, -`]);
-    expect([...appHost.querySelectorAll('[role="option"] .timeline-tag')].map((t) => t.textContent!.trim())).toEqual(['Event', 'Navigation']);
+    expect(options(appHost).map((o) => o.getAttribute('aria-label'))).toEqual([`${time}, Navigation, navigation-end, -`, `${time}, Events, click, counter`]);
+    expect([...appHost.querySelectorAll('[role="option"] .timeline-tag')].map((t) => t.textContent!.trim())).toEqual(['Navigation', 'Event']);
     expect(q(appHost, '.timeline-header .timeline-tag')!.textContent!.trim()).toBe('Type');
     expect(q(appHost, '[role="option"] .timeline-time-short')!.textContent!.trim()).toBe(time.slice(6));
     await tearDown();
@@ -438,7 +438,8 @@ describe('timeline-tab buffer and catch-up', () => {
     shell.push(...Array.from({ length: 60 }, () => row()));
     await settle();
     expect(options(appHost)).toHaveLength(50);
-    expect(options(appHost)[0].id).toBe('timeline-row-tl-11');
+    expect(options(appHost)[0].id).toBe('timeline-row-tl-60');
+    expect(options(appHost)[49].id).toBe('timeline-row-tl-11');
     expect(appHost.textContent).toContain('Showing the last 50 events. Older ones were dropped.');
     expect(announcer.message).toBe('10 events dropped');
     await tearDown();
@@ -466,7 +467,7 @@ describe('timeline-tab buffer and catch-up', () => {
     tab.onBufferSizeChanged(50);
     shell.push(...Array.from({ length: 50 }, () => row()));
     await settle();
-    options(appHost)[0].click();
+    options(appHost)[49].click();
     shell.push(row());
     await settle();
     expect(appHost.textContent).toContain('This event was dropped from the buffer.');
@@ -555,7 +556,7 @@ describe('timeline-tab detail', () => {
     shell.push(row(), row());
     tab.filterText = 'nothing';
     await settle();
-    expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
+    expect(options(appHost).at(-1)!.getAttribute('aria-selected')).toBe('true');
     expect(detail.textContent).toContain('button.increment');
     await tearDown();
   });
@@ -586,7 +587,7 @@ describe('timeline-tab detail', () => {
 
   it('highlights through highlight-source and never calls highlight itself', async () => {
     const { appHost, host, shell, tearDown } = await render();
-    shell.push(row(), row({ componentId: undefined, componentName: undefined }));
+    shell.push(row({ componentId: undefined, componentName: undefined }), row());
     await settle();
     const [withId, without] = options(appHost);
     withId.dispatchEvent(new MouseEvent('mouseenter'));
@@ -606,7 +607,7 @@ describe('timeline-tab detail', () => {
   it('shows "Show subscribers" only on message rows and opens Messaging for the channel', async () => {
     const showMessagingChannel = mock((_name: string) => undefined);
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ showMessagingChannel }) });
-    shell.push(row(), row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed', subscribers: 1 } }));
+    shell.push(row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed', subscribers: 1 } }), row());
     await settle();
     options(appHost)[0].click();
     await settle();
@@ -743,7 +744,7 @@ describe('timeline-tab keyboard', () => {
     await tearDown();
   });
 
-  it('sticks to the bottom and offers "Show N new" after scrolling up', async () => {
+  it('lists the newest row on top, stays on top and offers "Show N new" after scrolling down', async () => {
     const { appHost, shell, tab, tearDown } = await withRows(5);
     const list = q(appHost, '.timeline-list')!;
     Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true });
@@ -757,11 +758,12 @@ describe('timeline-tab keyboard', () => {
     expect(pill.getAttribute('aria-label')).toBe('Show 3 new events');
     pill.click();
     await settle();
-    expect(list.scrollTop).toBe(1000);
+    expect(list.scrollTop).toBe(0);
     expect([...appHost.querySelectorAll('button')].some((b) => b.textContent!.trim().endsWith(' new'))).toBe(false);
-    shell.push(row());
+    shell.push(row({ title: 'newest' }));
     await settle();
-    expect(list.scrollTop).toBe(1000);
+    expect(list.scrollTop).toBe(0);
+    expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
     await tearDown();
   });
 });
@@ -879,7 +881,7 @@ describe('timeline-tab links', () => {
   it('reveals the target of an events row in Elements, and only there', async () => {
     const host = Object.assign(makeHost(), { revealTimelineTarget: mock(async (_id: string): Promise<unknown> => true) });
     const { appHost, shell, announcer, tearDown } = await render({ host });
-    shell.push(row({ detail: { target: 'button#save' } }), row({ layer: 'event-bus', title: 'saved' }));
+    shell.push(row({ layer: 'event-bus', title: 'saved' }), row({ detail: { target: 'button#save' } }));
     await settle();
     options(appHost)[1].click();
     await settle();
@@ -890,7 +892,7 @@ describe('timeline-tab links', () => {
     expect(reveal.getAttribute('aria-label')).toBe('Reveal button#save in Elements');
     reveal.click();
     await settle();
-    expect(host.revealTimelineTarget.mock.calls).toEqual([['tl-1']]);
+    expect(host.revealTimelineTarget.mock.calls).toEqual([['tl-2']]);
     host.revealTimelineTarget.mockResolvedValue({ error: 'gone' });
     reveal.click();
     await settle();
@@ -918,10 +920,10 @@ describe('timeline-tab links', () => {
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ showNavigation }) });
     const nav = (detail: Record<string, unknown>) => row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined, detail: detail as TimelineRow['detail'] });
     shell.push(
-      nav({ id: 4, instructions: 'users/2?tab=posts', trigger: 'api' }),
-      nav({ from: 'http://localhost:4175/#/', to: 'http://localhost:4175/#/users' }),
+      row(),
       nav({ instructions: '/about', trigger: 'page load' }),
-      row()
+      nav({ from: 'http://localhost:4175/#/', to: 'http://localhost:4175/#/users' }),
+      nav({ id: 4, instructions: 'users/2?tab=posts', trigger: 'api' })
     );
     await settle();
     for (const index of [0, 1, 2]) {
@@ -992,13 +994,13 @@ describe('timeline-tab Show in Profiler', () => {
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ showProfilerAt, profilerTab: { profile: profile() } }) });
     shell.push(row({ t: 1000, layer: 'navigation', title: 'navigation-start' }), row({ t: 5000 }));
     await settle();
-    options(appHost)[0].click();
+    options(appHost)[1].click();
     await settle();
     const show = button(appHost)!;
     expect(show.getAttribute('aria-label')).toBe('Show navigation-start in Profiler');
     show.click();
     expect(showProfilerAt.mock.calls).toEqual([[1000, true]]);
-    options(appHost)[1].click();
+    options(appHost)[0].click();
     await settle();
     expect(button(appHost)).toBeNull();
     await tearDown();

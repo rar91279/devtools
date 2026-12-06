@@ -212,7 +212,7 @@ export class TimelineTab {
 
   get visibleItems(): TimelineItem[] {
     const matcher = this.matcher;
-    return this.items.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search));
+    return this.items.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).reverse();
   }
 
   get recordLabel(): string {
@@ -555,7 +555,7 @@ export class TimelineTab {
     this.lastSeq = fresh[fresh.length - 1].seq;
     this.items.push(...fresh.map(toItem));
     this.evict();
-    if (this.stick) queueMicrotask(() => this.scrollToBottom());
+    if (this.stick) queueMicrotask(() => this.scrollToTop());
     else this.newCount += fresh.length;
   }
 
@@ -568,21 +568,21 @@ export class TimelineTab {
     this.announcer.announceThrottled(`${overflow} events dropped`);
   }
 
-  private scrollToBottom(): void {
-    if (this.list) this.list.scrollTop = this.list.scrollHeight;
+  private scrollToTop(): void {
+    if (this.list) this.list.scrollTop = 0;
   }
 
   onListScroll(): void {
     const list = this.list;
     if (!list) return;
-    this.stick = list.scrollTop + list.clientHeight >= list.scrollHeight - ROW_PX;
+    this.stick = list.scrollTop <= ROW_PX;
     if (this.stick) this.newCount = 0;
   }
 
   jumpToNewest(): void {
     this.stick = true;
     this.newCount = 0;
-    this.scrollToBottom();
+    this.scrollToTop();
   }
 
   select(item: TimelineItem): void {
@@ -692,7 +692,7 @@ export class TimelineTab {
       const target = visible[Math.max(0, Math.min(visible.length - 1, moves[event.key]))];
       this.select(target);
       this.focusRow(target.row.id);
-      if (event.key === 'End') this.stick = true;
+      if (event.key === 'Home') this.stick = true;
     } else if (event.key === 'Enter' && event.altKey) this.goToComponent(current);
     else if (event.key === 'Enter' && current) {
       this.select(current);
