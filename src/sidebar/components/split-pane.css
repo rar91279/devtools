@@ -28,14 +28,14 @@ split-pane {
 .split-separator::before {
   content: "";
   position: absolute;
-  inset: 0 2px;
+  inset: 0 var(--space-1);
   background: var(--divider);
 }
 
 .split-separator:hover::before,
 .split-separator:focus-visible::before,
 .split.dragging .split-separator::before {
-  inset: 0 1.5px;
+  inset: 0 calc(50% - 1px);
   background: var(--accent);
 }
 
@@ -54,12 +54,12 @@ split-pane {
   }
 
   .split-separator::before {
-    inset: 2px 0;
+    inset: var(--space-1) 0;
   }
 
   .split-separator:hover::before,
   .split-separator:focus-visible::before,
   .split.dragging .split-separator::before {
-    inset: 1.5px 0;
+    inset: calc(50% - 1px) 0;
   }
 }

@@ -23,7 +23,7 @@ messaging-tab {
 .messaging-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -33,7 +33,7 @@ messaging-tab {
 }
 
 .messaging-subtabs {
-  padding: 0 4px 0 0;
+  padding: 0 var(--space-2) 0 0;
 }
 
 .messaging-view {
@@ -97,7 +97,7 @@ messaging-tab {
 
 .messaging-section-title {
   margin: 0;
-  padding: 6px 6px 2px;
+  padding: var(--space-3) var(--space-3) var(--space-1);
   color: var(--text-muted);
   font-size: var(--size-small);
   font-weight: 600;
@@ -106,7 +106,7 @@ messaging-tab {
 
 .messaging-payload-value {
   margin: 0;
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-3);
   font-family: var(--font-code);
   font-size: var(--size-code);
   word-break: break-all;
@@ -121,9 +121,9 @@ messaging-tab {
 .messaging-delivered-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: var(--row);
-  padding: 0 6px;
+  padding: 0 var(--space-3);
 }
 
 .messaging-progress {
@@ -178,7 +178,7 @@ messaging-tab {
 
 .messaging-actions {
   flex-wrap: wrap;
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--divider);
 }
 
@@ -227,15 +227,15 @@ messaging-tab {
 .messaging-publish {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px 6px 6px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
   border-bottom: 1px solid var(--divider);
 }
 
 .messaging-publish-input {
   width: 100%;
   min-height: 60px;
-  padding: 4px 6px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--divider);
   border-radius: var(--radius);
   background: var(--bg);
@@ -267,5 +267,5 @@ messaging-tab {
 
 .messaging-publish-actions {
   display: flex;
-  gap: 4px;
+  gap: var(--space-2);
 }

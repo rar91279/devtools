@@ -37,14 +37,14 @@ store-tab {
 }
 
 .store-toolbar {
-  gap: 6px;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 
 .store-picker {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,9 +69,9 @@ store-tab {
 .store-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: var(--row);
-  padding: 0 6px;
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--divider-soft);
   cursor: default;
 }
@@ -108,7 +108,7 @@ store-tab {
 
 .store-marker {
   flex: 0 0 auto;
-  padding: 0 6px;
+  padding: 0 var(--space-3);
   border-radius: 8px;
   background: var(--bg-active);
   color: var(--text-muted);
@@ -130,9 +130,9 @@ store-tab {
 .store-change {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: var(--row);
-  padding: 0 6px;
+  padding: 0 var(--space-3);
   font-family: var(--font-code);
   font-size: var(--size-code);
 }

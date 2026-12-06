@@ -21,7 +21,7 @@ timeline-tab {
 .timeline-toolbar {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
 }
 
 .timeline-filter {
@@ -33,7 +33,7 @@ timeline-tab {
 .timeline-toolbar .text-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
 }
 
 .text-btn.recording {
@@ -59,7 +59,7 @@ timeline-tab {
 }
 
 .tab-dot {
-  margin-left: 6px;
+  margin-left: var(--space-2);
   vertical-align: middle;
 }
 
@@ -74,17 +74,17 @@ timeline-tab {
 .timeline-layers {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-2);
   min-height: 26px;
   align-items: center;
-  padding: 0 6px;
+  padding: 0 var(--space-3);
   background: var(--bg-toolbar);
   border-bottom: 1px solid var(--divider);
 }
 
 .layer-chip {
   height: 20px;
-  padding: 0 8px;
+  padding: 0 var(--space-3);
   border-radius: var(--radius);
   color: var(--text-muted);
   border: 1px solid var(--divider);
@@ -122,9 +122,9 @@ timeline-tab {
 .timeline-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: var(--row);
-  padding: 0 6px;
+  padding: 0 var(--space-3);
   font-size: var(--size-ui);
 }
 
@@ -200,7 +200,7 @@ timeline-tab {
 }
 
 .timeline-component-body {
-  padding: 2px 12px;
+  padding: var(--space-1) var(--space-4);
 }
 
 .timeline-detached { color: var(--text-muted); }
@@ -219,9 +219,9 @@ timeline-tab {
 
 .timeline-error-links {
   display: flex;
-  gap: 8px;
-  margin: 4px 0;
-  padding: 0 12px;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+  padding: 0 var(--space-4);
 }
 
 .timeline-docs {
@@ -231,8 +231,8 @@ timeline-tab {
 }
 
 .stack-trace {
-  margin: 4px 0 0;
-  padding: 0 12px 4px;
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-4) var(--space-2);
   list-style: none;
   overflow-x: auto;
   font-family: var(--font-code);
@@ -245,7 +245,7 @@ timeline-tab {
 }
 
 .stack-trace .link-btn {
-  margin-left: 6px;
+  margin-left: var(--space-2);
   color: var(--accent-text);
   font-family: var(--font-code);
 }
@@ -256,7 +256,7 @@ timeline-tab {
 
 .stack-trace .stack-editor {
   height: 16px;
-  margin-left: 6px;
-  padding: 0 4px;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
   font-size: var(--size-small);
 }

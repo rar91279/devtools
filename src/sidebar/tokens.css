@@ -53,8 +53,18 @@
   --row: 20px;
   --radius: 2px;
 
+  /* Spacing scale: rows, bar controls, groups, sections and nesting, page margins */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+
   /* Console filter field, measured in Chrome DevTools: 20px pill, no border, 2px inset focus ring */
   --filter-height: 20px;
+  --filter-icon-room: 24px;
+  --filter-tools-room: 56px;
+  --clear-room: 18px;
   --filter-radius: 100px;
   --filter-bg: #edf2fa;
   --filter-border: transparent;

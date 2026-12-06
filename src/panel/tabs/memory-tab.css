@@ -26,7 +26,7 @@ memory-tab {
 
 .memory-table th,
 .memory-table td {
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--divider);
   text-align: left;
   font-weight: normal;

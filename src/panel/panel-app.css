@@ -13,9 +13,9 @@ panel-app {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   height: 26px;
-  padding: 0 4px 0 6px;
+  padding: 0 var(--space-2) 0 var(--space-3);
   background: var(--bg-toolbar);
   border-bottom: 1px solid var(--divider);
 }
@@ -43,7 +43,7 @@ panel-app {
 
 .panel-actions {
   display: flex;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 /* The bar takes the free width, so the tabs that do not fit can be measured and moved into "»" */
@@ -65,7 +65,7 @@ tab-bar:not([hidden]) ~ .panel-spacer {
 }
 
 .tab {
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -105,7 +105,7 @@ tab-bar:not([hidden]) ~ .panel-spacer {
   z-index: 20;
   display: grid;
   min-width: 160px;
-  padding: 2px 0;
+  padding: var(--space-1) 0;
   background: var(--bg);
   border: 1px solid var(--divider);
   border-radius: var(--radius);
@@ -138,9 +138,9 @@ placeholder-tab {
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
   height: 26px;
-  padding: 0 4px;
+  padding: 0 var(--space-2);
   background: var(--bg-toolbar);
   border-bottom: 1px solid var(--divider);
 }
@@ -149,8 +149,8 @@ placeholder-tab {
   flex-wrap: wrap;
   height: auto;
   min-height: 26px;
-  padding-block: 2px;
-  row-gap: 2px;
+  padding-block: var(--space-1);
+  row-gap: var(--space-1);
 }
 
 .toolbar-wrap > .filter-field {
@@ -160,8 +160,8 @@ placeholder-tab {
 .toolbar-check {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 4px;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -181,9 +181,9 @@ refresh-button {
 .breadcrumb {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   min-height: 26px;
-  padding: 0 8px;
+  padding: 0 var(--space-3);
   overflow: hidden;
   white-space: nowrap;
   background: var(--bg-toolbar);

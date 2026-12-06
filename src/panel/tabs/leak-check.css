@@ -6,13 +6,13 @@ leak-check {
 }
 
 .leak-check {
-  padding: 8px 12px 12px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
   max-width: 72ch;
 }
 
 .leak-check h2,
 .leak-check h3 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-2);
   font-size: var(--size-ui);
   font-weight: 500;
   color: var(--text);
@@ -23,7 +23,7 @@ leak-check {
 }
 
 .leak-check p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-3);
 }
 
 .leak-step-heading:focus-visible,
@@ -43,18 +43,18 @@ leak-check {
 .leak-row-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 4px 0 8px;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
 }
 
 .leak-rows {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-3);
   padding: 0;
   list-style: none;
 }
 
 .leak-row {
-  padding: 6px 0;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--divider);
 }
 
@@ -65,7 +65,7 @@ leak-check {
 .leak-reasons,
 .leak-kept-body ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--space-5);
 }
 
 .leak-kept .section-header {
@@ -73,9 +73,9 @@ leak-check {
 }
 
 .leak-kept-body {
-  padding: 2px 0 6px 16px;
+  padding: var(--space-1) 0 var(--space-3) var(--space-5);
 }
 
 .leak-footer {
-  margin-top: 8px;
+  margin-top: var(--space-3);
 }

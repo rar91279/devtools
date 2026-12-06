@@ -23,10 +23,10 @@ router-tab {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   min-width: 0;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 var(--space-3);
   background: var(--bg-toolbar);
   border-bottom: 1px solid var(--divider);
   white-space: nowrap;
@@ -74,7 +74,7 @@ router-tab {
 .router-navigating {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   color: var(--accent-text);
 }
 
@@ -121,7 +121,7 @@ router-tab {
 .navigate-result {
   flex: 0 0 auto;
   margin: 0;
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--divider-soft);
 }
 
@@ -137,7 +137,7 @@ router-tab {
 }
 
 .router-subtabs {
-  padding: 0 4px 0 0;
+  padding: 0 var(--space-2) 0 0;
 }
 
 .router-panel {
@@ -165,7 +165,7 @@ router-tab {
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-right: 6px;
+  margin-right: var(--space-2);
   border-radius: 50%;
   vertical-align: middle;
 }
@@ -194,8 +194,8 @@ router-tab {
 }
 
 .router-search {
-  gap: 4px;
-  padding: 0 4px;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
 }
 
 .router-search[hidden] {
@@ -213,7 +213,7 @@ router-tab {
 .route-open-error {
   flex: 0 0 auto;
   margin: 0;
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-3);
   color: var(--danger);
   border-bottom: 1px solid var(--divider-soft);
 }
@@ -253,8 +253,8 @@ router-tab {
 }
 
 .router-detail-toolbar {
-  gap: 8px;
-  padding: 0 4px 0 8px;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) 0 var(--space-3);
 }
 
 .router-stale-note {
@@ -265,7 +265,7 @@ router-tab {
 .select-in-components {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 
