@@ -355,7 +355,7 @@ describe('StoreTab view model', () => {
       expect(announcer.message).toBe('Page state set to #1 increment');
     });
 
-    it('disables Jump and Reset and marks busy while a jump is in flight', async () => {
+    it('disables Jump and marks busy while a jump is in flight', async () => {
       await start();
       tab.select(1);
       let finish: (value: unknown) => void = () => {};
@@ -363,7 +363,6 @@ describe('StoreTab view model', () => {
       const pending = tab.jump();
       expect(tab.busy).toBe(true);
       expect(tab.jumpDisabled).toBe(true);
-      expect(tab.resetDisabled).toBe(true);
       finish({ ok: true });
       await pending;
       await flush();
@@ -383,17 +382,6 @@ describe('StoreTab view model', () => {
       expect(tab.commandError).toBeNull();
     });
 
-    it('resets, re-reads the snapshot and announces', async () => {
-      await start();
-      host.getStoreSnapshot.mockResolvedValue(snapshot({ currentIndex: 0 }));
-      await tab.reset();
-      await flush();
-      expect(host.storeReset.mock.calls).toEqual([['default']]);
-      expect(tab.currentIndex).toBe(0);
-      expect(options()).toHaveLength(3);
-      expect(announcer.message).toBe('Store reset to initial state');
-    });
-
     it('clears the log without calling the page', async () => {
       await start();
       const calls = host.getStoreSnapshot.mock.calls.length;
@@ -409,13 +397,10 @@ describe('StoreTab view model', () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false, actions: [rec(0, '@attached', {}), rec(1, 'a', {})], currentIndex: 1 }));
       await start();
       tab.select(0);
-      expect(tab.resetDisabled).toBe(true);
       expect(tab.jumpDisabled).toBe(true);
       expect(tab.showTimeTravelNote).toBe(true);
       await tab.jump();
-      await tab.reset();
       expect(host.storeJumpTo).not.toHaveBeenCalled();
-      expect(host.storeReset).not.toHaveBeenCalled();
     });
 
     it('asks for a reload when the page loaded before the extension', async () => {
@@ -505,9 +490,6 @@ describe('StoreTab view model', () => {
       await start();
       tab.filterText = 'incr';
       expect(labels()).toEqual(['3 increment', '1 increment', '0 @init']);
-      tab.toggleHideMatching();
-      expect(tab.hideMatching).toBe(true);
-      expect(labels()).toEqual(['2 addItem', '0 @init']);
     });
 
     it('matches a regular expression and hides nothing for an invalid one', async () => {
@@ -520,7 +502,6 @@ describe('StoreTab view model', () => {
       tab.filterText = '(';
       expect(tab.matcher.invalid).toBe(true);
       expect(tab.filterTitle).toBe('Invalid regular expression');
-      tab.toggleHideMatching();
       expect(labels()).toHaveLength(4);
     });
 
@@ -614,7 +595,7 @@ describe('StoreTab view model', () => {
       expect(tab.noStoreHint).toContain('aurelia-store');
     });
 
-    it('shows No actions yet with only row 0', async () => {
+    it('says only the initial state is there with only row 0', async () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {})], currentIndex: 0 }));
       await start();
       expect(tab.noActions).toBe(true);
@@ -686,11 +667,11 @@ describe('StoreTab view model', () => {
       expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
     });
 
-    it('resets on Shift+R and no longer clears on Ctrl+K', async () => {
+    it('does nothing on Shift+R and no longer clears on Ctrl+K', async () => {
       await start();
-      tab.onKeydown(key('R', { shiftKey: true }));
+      expect(tab.onKeydown(key('R', { shiftKey: true }))).toBe(true);
       await flush();
-      expect(host.storeReset).toHaveBeenCalledTimes(1);
+      expect(host.storeReset).not.toHaveBeenCalled();
       const before = options().map((row) => row.label);
       tab.onKeydown(key('k', { ctrlKey: true }));
       tab.onKeydown(key('k', { metaKey: true }));
@@ -738,7 +719,7 @@ async function render(host = makeHost(), shell = makeShell()) {
 }
 
 describe('StoreTab rendered', () => {
-  it('renders the listbox with roles, one tab stop and the current marker', async () => {
+  it('renders the listbox with roles, one tab stop and the word current', async () => {
     const { root, stop } = await render();
     const listbox = root.querySelector('[role="listbox"]')!;
     expect(listbox.getAttribute('aria-label')).toBe('Actions for store default');
@@ -747,19 +728,25 @@ describe('StoreTab rendered', () => {
     expect(root.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1);
     expect(opts.map((o) => o.getAttribute('aria-current'))).toEqual(['true', null, null]);
     expect(opts[0].getAttribute('aria-selected')).toBe('true');
-    expect(root.textContent).toContain('Store: default');
+    expect(opts.map((o) => o.querySelector('.store-marker')?.textContent?.trim() ?? '')).toEqual(['current', '', '']);
+    expect(root.textContent).not.toContain('Store: default');
+    expect(root.querySelector('.store-picker')).toBeNull();
     expect(root.querySelector('select')).toBeNull();
     await stop(true);
   });
 
-  it('orders the toolbar as picker, Dispatch, Reset, Clear, filter, Hide matching, Refresh in one row', async () => {
+  it('orders the toolbar as picker, Dispatch, Clear, filter, Refresh in one row', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ stores: [{ name: 'default', source: 'state' }, { name: 'cart', source: 'state' }] }));
     const { root, stop } = await render(host);
     expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.store-pane > .toolbar-wrap')).toEqual([
-      'select', 'Dispatch an action', 'Reset', 'Clear action log', 'Filter actions', 'Use regular expression', 'Hide matching', 'Refresh store state',
+      'select', 'Dispatch an action', 'Clear action log', 'Filter actions', 'Use regular expression', 'Refresh store state',
     ]);
+    const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;
+    expect(clear.querySelector('.btn-text')!.textContent).toBe('Clear');
+    expect(clear.getAttribute('aria-keyshortcuts')).toBe('Control+L');
+    expect(clear.disabled).toBe(false);
     await stop(true);
   });
 
@@ -816,7 +803,27 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('ignores Shift+R outside the Store tab', async () => {
+  it('says only the initial state is there and disables Clear with only @init', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {})], currentIndex: 0 }));
+    const { root, stop } = await render(host);
+    expect(root.querySelectorAll('[role="option"]')).toHaveLength(1);
+    expect(root.textContent).toContain('Only the initial state so far. Actions the app dispatches appear here.');
+    expect(root.textContent).not.toContain('No actions yet');
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!.disabled).toBe(true);
+    await stop(true);
+  });
+
+  it('labels the picker Store with two stores', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ stores: [{ name: 'default', source: 'state' }, { name: 'cart', source: 'state' }] }));
+    const { root, stop } = await render(host);
+    expect(root.querySelector('.store-picker')!.textContent!.trim().startsWith('Store')).toBe(true);
+    expect(root.querySelector('.store-picker select')).not.toBeNull();
+    await stop(true);
+  });
+
+  it('ignores Shift+R everywhere', async () => {
     const { host, stop } = await render();
     document.body.dispatchEvent(key('R', { shiftKey: true }));
     await settle();
@@ -880,7 +887,7 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('keeps focus on a clicked row through Enter, jump and reset', async () => {
+  it('keeps focus on a clicked row through Enter and jump', async () => {
     const { root, host, stop } = await render();
     const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
     row.focus();
@@ -893,12 +900,7 @@ describe('StoreTab rendered', () => {
     await settle();
     await settle();
     expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
-    expect(document.activeElement).toBe(row);
-    row.dispatchEvent(key('R', { shiftKey: true }));
-    await settle();
-    await settle();
-    expect(host.storeReset).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(row);
+    expect(document.activeElement === row).toBe(true);
     expect(row.isConnected).toBe(true);
     await stop(true);
   });
@@ -920,13 +922,11 @@ describe('StoreTab Show in Timeline', () => {
     await stop(true);
   });
 
-  it('is disabled for the initial state', async () => {
+  it('is not shown for the initial state', async () => {
     const { root, stop } = await render();
     (root.querySelectorAll('[role="option"]')[2] as HTMLElement).click();
     await settle();
-    const button = showButton(root)!;
-    expect(button.disabled).toBe(true);
-    expect(button.getAttribute('title')).toBe('This is the initial state, so there is no moment to show.');
+    expect(showButton(root)).toBeNull();
     await stop(true);
   });
 });

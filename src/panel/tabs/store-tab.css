@@ -92,7 +92,6 @@ store-tab {
 
 .store-index { min-width: 2.5em; text-align: right; }
 .store-row.current .store-index,
-.store-marker { color: var(--accent-text); }
 
 .store-label {
   flex: 1 1 auto;
@@ -107,7 +106,14 @@ store-tab {
 
 .store-row.after .store-label { color: var(--text-muted); }
 
-.store-marker { flex: 0 0 1ch; }
+.store-marker {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--bg-active);
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
 
 .store-changes {
   flex: 0 0 auto;

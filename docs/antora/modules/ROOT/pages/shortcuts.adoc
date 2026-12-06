@@ -121,10 +121,6 @@
 |Store log
 |Jump to state
 
-|kbd:[Shift+R]
-|Store
-|Reset
-
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
 |Store editor
 |Dispatch the action, or apply the imported state

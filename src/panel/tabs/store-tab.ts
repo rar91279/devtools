@@ -122,7 +122,6 @@ export class StoreTab {
   importError: string | null = null;
   filterText = '';
   regex = readPref(regexPrefKey('store'), parseBoolean, false);
-  hideMatching = false;
 
   log: HTMLElement | null = null;
   dispatchInput: HTMLTextAreaElement | null = null;
@@ -230,16 +229,12 @@ export class StoreTab {
     writePref(regexPrefKey('store'), String(this.regex));
   }
 
-  toggleHideMatching(): void {
-    this.hideMatching = !this.hideMatching;
-  }
-
   get rows(): LogRow[] {
     const rows: LogRow[] = [];
     const matcher = this.matcher;
     const filtering = !!this.filterText.trim() && !matcher.invalid;
     for (const record of this.records) {
-      if (filtering && record !== this.records[0] && matcher.test(actionLabel(record.action)) === this.hideMatching) continue;
+      if (filtering && record !== this.records[0] && !matcher.test(actionLabel(record.action))) continue;
       for (const note of filtering ? [] : this.notes) {
         if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, label: note.text, time: '', changes: '', changesTitle: '' });
       }
@@ -337,8 +332,8 @@ export class StoreTab {
     return `Show ${this.selectedLabel} in Timeline`;
   }
 
-  get showTimelineTitle(): string {
-    return this.isInitial ? 'This is the initial state, so there is no moment to show.' : 'Show the Timeline at the moment of this action';
+  get showTimelineButton(): boolean {
+    return !!this.selected && !this.isInitial;
   }
 
   showInTimeline(): void {
@@ -352,14 +347,6 @@ export class StoreTab {
 
   get jumpDisabled(): boolean {
     return this.busy || !this.timeTravel || this.stateNotKept;
-  }
-
-  get resetDisabled(): boolean {
-    return this.busy || !this.timeTravel;
-  }
-
-  get resetTitle(): string {
-    return this.timeTravel ? 'Reset the page to the initial state (Shift+R)' : 'Time travel unavailable on this page';
   }
 
   get jumpTitle(): string {
@@ -534,11 +521,6 @@ export class StoreTab {
     );
   }
 
-  async reset(): Promise<void> {
-    if (this.resetDisabled || !this.storeName) return;
-    await this.run(() => this.debugHost.storeReset(this.storeName!), 'Could not reset the store', 'Store reset to initial state', () => this.reset());
-  }
-
   get isV1Store(): boolean {
     return this.snapshot?.stores.find((store) => store.name === this.storeName)?.source === 'store-v1';
   }
@@ -705,8 +687,7 @@ export class StoreTab {
 
   onKeydown(event: KeyboardEvent): boolean {
     if ((event.target as Element | null)?.closest?.('textarea, input, select')) return true;
-    if (event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'r') void this.reset();
-    else if (isClearShortcut(event)) this.clear();
+    if (isClearShortcut(event)) this.clear();
     else return true;
     event.preventDefault();
     return false;

@@ -17,7 +17,6 @@
               <option repeat.for="name of storeNames" value.bind="name">${name}</option>
             </select>
           </label>
-          <span else class="store-picker">Store: ${storeName}</span>
           <button type="button"
                   class="text-btn"
                   aria-label="Dispatch an action"
@@ -27,17 +26,13 @@
                   click.trigger="openDispatch()">Dispatch…</button>
           <button type="button"
                   class="text-btn"
-                  disabled.bind="resetDisabled"
-                  aria-keyshortcuts="Shift+R"
-                  title.bind="resetTitle"
-                  click.trigger="reset()">Reset</button>
-          <button type="button"
-                  class="icon-btn"
                   aria-label="Clear action log"
-                  aria-keyshortcuts="Control+L Control+K"
+                  aria-keyshortcuts="Control+L"
                   title="Clear action log (Ctrl+L)"
+                  disabled.bind="noActions"
                   click.trigger="clear()">
-            <span aria-hidden="true">⊘</span>
+            <span class="clear-icon" aria-hidden="true">⊘</span>
+            <span class="btn-text">Clear</span>
           </button>
           <span class="filter-field store-filter">
             <input type="search"
@@ -49,11 +44,6 @@
                    value.bind="filterText">
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
           </span>
-          <button type="button"
-                  class="layer-chip"
-                  aria-pressed="${hideMatching}"
-                  title="Hide matching actions instead of showing only them"
-                  click.trigger="toggleHideMatching()">Hide matching</button>
           <span class="toolbar-spacer"></span>
           <refresh-button things="store state" refresh.bind="() => refresh()"></refresh-button>
         </div>
@@ -105,13 +95,13 @@
               <span class="store-index">${row.index}</span>
               <span class="store-label" title.bind="row.label">${row.label}</span>
               <span if.bind="row.changes" class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
-              <span class="store-marker" aria-hidden="true">${marks[row.index].current ? '*' : ''}</span>
+              <span if.bind="marks[row.index].current" class="store-marker" aria-hidden="true">current</span>
               <span class="store-time">${row.time}</span>
             </div>
             <div else role="none" class="empty small store-note">${row.label}</div>
           </template>
         </div>
-        <p if.bind="noActions" class="empty small">No actions yet. Dispatch an action in the page.</p>
+        <p if.bind="noActions" class="empty small">Only the initial state so far. Actions the app dispatches appear here.</p>
       </div>
 
       <div au-slot="end" class="store-pane ${dimClass}">
@@ -130,12 +120,11 @@
                   aria-controls="store-import"
                   title.bind="importTitle"
                   click.trigger="openImport()">Import…</button>
-          <button if.bind="selected"
+          <button if.bind="showTimelineButton"
                   type="button"
                   class="text-btn"
                   aria-label.bind="showTimelineLabel"
-                  disabled.bind="isInitial"
-                  title.bind="showTimelineTitle"
+                  title="Show the Timeline at the moment of this action"
                   click.trigger="showInTimeline()">Show in Timeline</button>
           <button if.bind="showJump"
                   type="button"

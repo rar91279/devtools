@@ -42,6 +42,5 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Shift+Enter', where: 'Router Navigate field', action: 'Test the path without navigating' },
   { keys: 'Alt+O / Alt+C / Alt+L', where: 'Messaging', action: "Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload" },
   { keys: 'Enter', where: 'Store log', action: 'Jump to state' },
-  { keys: 'Shift+R', where: 'Store', action: 'Reset' },
   { keys: 'Ctrl+Enter / Cmd+Enter', where: 'Store editor', action: 'Dispatch the action, or apply the imported state' },
 ];
