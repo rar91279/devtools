@@ -89,4 +89,34 @@ test.describe('Store tab in real DevTools', () => {
     browser.close();
     panel.close();
   });
+
+  const PAUSE = `document.querySelector('#panel-store .store-pause')`;
+  for (const [fixture, url, button, action] of [
+    ['v2', '', '.store-increment-btn', 'increment'],
+    ['v1', 'http://localhost:4175/', '.add-todo-btn', 'addTodo'],
+  ] as const) {
+    test(`Pause skips actions until Resume (${fixture})`, async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await showAureliaPanel(port);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
+      await panel.eval(`(${PAUSE}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim() + ' ' + ${PAUSE}.getAttribute('aria-pressed')`)).toBe('Resume true');
+      // the page gets the setting through an async eval
+      await app.waitForTimeout(300);
+      await app.locator(button).click();
+      await app.locator(button).click();
+      await panel.eval(`(${PAUSE}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim()`)).toBe('Pause');
+      await app.waitForTimeout(300);
+      await app.locator(button).click();
+      await expect.poll(() => labels(panel)).toEqual([action, '@init']);
+      await panel.eval(`(document.querySelector('#panel-store button[aria-label="Refresh store state"]').click(), true)`);
+      await app.waitForTimeout(300);
+      expect(await labels(panel)).toEqual([action, '@init']);
+      panel.close();
+    });
+  }
 });
