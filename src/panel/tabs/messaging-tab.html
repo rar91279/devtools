@@ -165,21 +165,6 @@
             <p if.bind="isOpaque" class="empty messaging-opaque">${opaqueText}</p>
             <template else>
               <div class="messaging-actions" role="toolbar" aria-label="Subscriber actions">
-                <button if.bind="!isSignal"
-                        type="button"
-                        class="text-btn"
-                        aria-label.bind="openLabel"
-                        aria-keyshortcuts="Alt+O"
-                        aria-disabled="${!canOpenSource}"
-                        title.bind="openTitle"
-                        click.trigger="openSource()">Open in Sources</button>
-                <button if.bind="!isSignal"
-                        type="button"
-                        class="text-btn"
-                        aria-label.bind="editorLabel"
-                        aria-disabled="${!canOpenInEditor}"
-                        title.bind="editorTitle"
-                        click.trigger="openInEditor()">Open in editor</button>
                 <button if.bind="isSignal"
                         type="button"
                         class="text-btn"
@@ -208,6 +193,21 @@
                         aria-expanded="${publishOpen}"
                         title="Publish a message with a JSON payload on this channel"
                         click.trigger="openPublish()">Publish…</button>
+                <span if.bind="!isSignal" class="open-actions">
+                  <button type="button"
+                          class="text-btn"
+                          aria-label.bind="openLabel"
+                          aria-keyshortcuts="Alt+O"
+                          aria-disabled="${!canOpenSource}"
+                          title.bind="openTitle"
+                          click.trigger="openSource()">Open in Sources</button>
+                  <button type="button"
+                          class="text-btn"
+                          aria-label.bind="editorLabel"
+                          aria-disabled="${!canOpenInEditor}"
+                          title.bind="editorTitle"
+                          click.trigger="openInEditor()">Open in editor</button>
+                </span>
               </div>
               <div if.bind="publishOpen" class="messaging-publish">
                 <label for="messaging-publish-payload" class="messaging-section-title">Payload (JSON)</label>

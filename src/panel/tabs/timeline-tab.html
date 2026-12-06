@@ -108,16 +108,16 @@
             </button>
             <div if.bind="expanded.event" class="section-body">
               <property-list properties.bind="eventProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
-              <p if.bind="hasMomentLinks" class="timeline-error-links">
+              <p if.bind="hasDetailLinks" class="timeline-error-links">
                 <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
                 <button if.bind="targetName" type="button" class="text-btn" aria-label="Reveal ${targetName} in Elements" title="Reveal in Elements" click.trigger="revealTarget()">Reveal in Elements</button>
                 <button if.bind="navigationTarget" type="button" class="text-btn" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
                 <button if.bind="profilerTitle" type="button" class="text-btn" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
-              </p>
-              <p if.bind="site || docsUrl" class="timeline-error-links">
-                <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in Sources" title="Open ${siteName} in Sources" click.trigger="openSite()">Open in Sources</button>
-                <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in editor" title.bind="siteEditorTitle" click.trigger="openSiteInEditor()">Open in editor</button>
-                <a if.bind="docsUrl" class="text-btn timeline-docs" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
+                <span if.bind="site || docsUrl" class="open-actions">
+                  <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in Sources" title="Open ${siteName} in Sources" click.trigger="openSite()">Open in Sources</button>
+                  <button if.bind="site" type="button" class="text-btn" aria-label="Open ${siteName} in editor" title.bind="siteEditorTitle" click.trigger="openSiteInEditor()">Open in editor</button>
+                  <a if.bind="docsUrl" class="text-btn timeline-docs" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Docs</a>
+                </span>
               </p>
               <stack-trace if.bind="stack" stack.bind="stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
             </div>

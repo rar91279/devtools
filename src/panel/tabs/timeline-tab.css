@@ -218,6 +218,7 @@ timeline-tab {
 }
 
 .timeline-error-links {
+  flex-wrap: wrap;
   display: flex;
   gap: var(--space-3);
   margin: var(--space-2) 0;

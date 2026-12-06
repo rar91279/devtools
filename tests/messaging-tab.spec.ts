@@ -374,6 +374,8 @@ describe('MessagingTab rendered: selection and actions', () => {
   it('disables actions without a selected subscriber and labels them with their target', async () => {
     const { row, button, options, click, stop } = await render();
     await click(row('user:saved'));
+    expect([...button('Open in Sources').closest('.messaging-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Open in Sources', 'Open in editor']);
+    expect(button('Open in editor').parentElement!.className).toBe('open-actions');
     expect(button('Open in Sources').getAttribute('aria-disabled')).toBe('true');
     expect(button('Open in Sources').title).toBe('Select a subscriber');
     expect(button('Log to console').getAttribute('aria-disabled')).toBe('true');

@@ -334,8 +334,8 @@ export class TimelineTab {
     return row && activityAt(this.shell?.profilerTab?.profile ?? null, row.t) >= 0 ? row.title : null;
   }
 
-  get hasMomentLinks(): boolean {
-    return this.isBusRow || !!this.targetName || !!this.navigationTarget || !!this.profilerTitle;
+  get hasDetailLinks(): boolean {
+    return this.isBusRow || !!this.targetName || !!this.navigationTarget || !!this.profilerTitle || !!this.site || !!this.docsUrl;
   }
 
   showInProfiler(): void {

@@ -127,7 +127,7 @@
                         click.trigger="showInComponents()">Select in Components</button>
                 <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>
-                <span if.bind="detail.code && detail.componentId" class="profiler-open-actions">
+                <span if.bind="detail.code && detail.componentId" class="open-actions">
                   <button type="button"
                           class="text-btn"
                           aria-label="Open ${codeTarget} in Sources"

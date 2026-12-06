@@ -212,7 +212,7 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Elements, Sources, Editor (header and frame buttons) | icon-only `< >`, `{ }`, pencil |
 | More actions (`⋯` menu) | a menu that repeats visible buttons |
 | A control that can never work on this page is hidden | disabled with "Not supported in Aurelia 1" as the only explanation |
-| Open in Sources, Open in editor as text buttons in detail areas; Sources, Editor only in the inspector header and stack frames | icon-only source buttons, other orders |
+| Open in Sources, Open in editor as text buttons in detail areas, grouped at the right end of the action row (class `open-actions`) after the actions that stay in the panel; Sources, Editor only in the inspector header and stack frames | icon-only source buttons, other orders, Open buttons before panel actions |
 | created, not created yet (Services singletons) | instantiated, not instantiated |
 | Regex, Refresh, Show <n> new (visible words next to the icon) | icon-only `.*`, refresh arrow, a bare count |
 | Activities, Waterfall, Ranked (Profiler); Own time, Waiting, Requests (columns) | frames, Flame graph, self time, Awaited |

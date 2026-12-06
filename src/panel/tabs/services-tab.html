@@ -85,10 +85,12 @@
         <template else>
           <div class="pane-toolbar toolbar-wrap services-detail-toolbar">
             <span class="services-detail-name" title.bind="selected.name">${selected.name}<span if.bind="selected.minified" class="services-minified"> (minified)</span></span>
-            <button type="button" class="text-btn" aria-label="Open ${selected.name} in Sources" title="Open the ${selected.name} class in Sources" click.trigger="openSource()">Open in Sources</button>
-            <button type="button" class="text-btn" aria-label="Open ${selected.name} in editor" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
             <span class="services-lifetime-chip">${selectedLifetime}</span>
             <span if.bind="stateMarker" class="services-summary">${stateMarker}</span>
+            <span class="open-actions">
+              <button type="button" class="text-btn" aria-label="Open ${selected.name} in Sources" title="Open the ${selected.name} class in Sources" click.trigger="openSource()">Open in Sources</button>
+              <button type="button" class="text-btn" aria-label="Open ${selected.name} in editor" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
+            </span>
           </div>
           <section class="section" role="region" aria-label="Registration">
             <button type="button" class="section-header" data-section="registration" aria-expanded="${expandedSections.registration}" click.trigger="toggleSection('registration')">

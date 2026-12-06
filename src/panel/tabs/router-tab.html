@@ -117,7 +117,6 @@
           <div class="pane-toolbar toolbar-wrap router-detail-toolbar">
             <span class="router-path">${selectedLabel}</span>
             <span if.bind="isStale" class="router-stale-note">Route is no longer active</span>
-            <span class="router-spacer"></span>
             <button if.bind="isStale" type="button" class="text-btn" click.trigger="selectCurrentRoute()">Select current route</button>
             <button if.bind="selected"
                     type="button"
@@ -130,21 +129,21 @@
               <span class="select-icon" aria-hidden="true">⌖</span><span class="btn-text">Select in Components</span>
             </button>
             <button if.bind="selected" type="button" class="text-btn use-in-navigate" title="Put this route's path into Navigate to path" click.trigger="prefill()">Use in Navigate</button>
-            <button if.bind="selected"
-                    type="button"
-                    class="text-btn open-source"
-                    aria-label.bind="openSourceLabel"
-                    aria-keyshortcuts="Alt+O"
-                    aria-disabled.bind="openSourceDisabled"
-                    title.bind="openSourceTitle"
-                    click.trigger="openSource()">Open in Sources</button>
-            <button if.bind="selected"
-                    type="button"
-                    class="text-btn open-editor"
-                    aria-label.bind="openEditorLabel"
-                    aria-disabled.bind="openEditorDisabled"
-                    title.bind="openEditorTitle"
-                    click.trigger="openInEditor()">Open in editor</button>
+            <span if.bind="selected" class="open-actions">
+              <button type="button"
+                      class="text-btn open-source"
+                      aria-label.bind="openSourceLabel"
+                      aria-keyshortcuts="Alt+O"
+                      aria-disabled.bind="openSourceDisabled"
+                      title.bind="openSourceTitle"
+                      click.trigger="openSource()">Open in Sources</button>
+              <button type="button"
+                      class="text-btn open-editor"
+                      aria-label.bind="openEditorLabel"
+                      aria-disabled.bind="openEditorDisabled"
+                      title.bind="openEditorTitle"
+                      click.trigger="openInEditor()">Open in editor</button>
+            </span>
           </div>
           <p if.bind="openError" class="notice-error route-open-error" role="alert">${openError}</p>
           <p if.bind="!selected" class="empty">Select a route to see its config, params and hooks.</p>
