@@ -784,6 +784,8 @@ Defaults used until the user answers (work does not wait):
 
 ## Next: round 13
 
+Status 2026-12-06: all six items are built (commits 7600e9c to 509f3f2) and QA-verified (round 13 QA: passed, no blocking defect; `bun test` 2343/2343, Playwright 487/490 on the first run, the 3 failing extension file checks fixed). The open QA defects are round 14 item 1; compare two profiles moved to the round 15 draft.
+
 Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. The user asked for the next round without naming items. Sources, in this order: the open defects of the round 12 QA report, the `backlog.md` round-13, round-12 and round-11 candidate lists, and what the user found confusing in rounds 10-12. Decisions: `architecture.md` §19 (R13-1 to R13-6). Six items in build order: the QA defects first (1, 2), then Aurelia 1 parity, which the user put in round 12 and which round 12's feedback items pushed out (3, 4, 5), and saving profiles last (6). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md` (exact copy), delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria. Each item is sized for one developer in one session.
 
 Rules per item, as in rounds 10-12: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture, `dist` and `dist-prod` for v2, before e2e); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; the round 10 rule (hidden when it can never work on this page, visible words for every action, one place per action); binding modes only as toView, fromView, twoWay, oneTime; spacing only from `--space-1`..`--space-5`; no new dependency, permission or `chrome.debugger`; no pre-hook byte. Local only: no push, no PR, no publish.
@@ -844,3 +846,101 @@ Defaults used until the user answers (work does not wait):
 - "Aurelia 1 Profiler without Templates and Updates rows (Aurelia 1 has no hook for them)?" Default: yes, the legend shows only the row types that exist.
 - "Saved profiles contain request URLs (with query strings) and component names: save them as they are?" Default: yes, as they are; the Save title says so.
 - "Compare two profiles side by side in this round?" Default: no, round 14; Load shows one profile at a time.
+
+## Next: round 14
+
+Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. The user asked to "start round 14 with the defaults and plan the next one"; every ASK USER below is answered with its default on 2026-12-06. Sources, in this order: `tool-comparison-round-14.md` (its "Round 14 proposal", each claim checked against the code first, results below), the open defects of the round 13 QA report, and the `backlog.md` round-14 and older candidate lists. Decisions: `architecture.md` §20 (R14-1 to R14-6). Six items in build order: the QA defects first (1), the pre-hook clean-up next because it has a stop rule (2), then the selection and Store items that reuse existing code (3, 4), and the two M items last (5, 6). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md` (exact copy), delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria. Each item is sized for one developer in one session.
+
+Rules per item, as in rounds 10-13: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture, `dist` and `dist-prod` for v2, before e2e); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; the round 10 rule (hidden when it can never work on this page, visible words for every action, one place per action); binding modes only as toView, fromView, twoWay, oneTime; spacing only from `--space-1`..`--space-5`; no new dependency, permission or `chrome.debugger`. Pre-hook: at most 3940 bytes built (user decision 2026-12-06: no growth); only item 2 touches it. Local only: no push, no PR, no publish.
+
+### Comparison claims checked (2026-12-06)
+
+- Verified: the pre-hook leaves an `Object.prototype.eventLookup` setter (`trapEventAggregators`) and a `__REDUX_DEVTOOLS_EXTENSION__` accessor returning a `Proxy` on every page, Aurelia or not; `teardown()` runs only on opt-out. This also breaks our own spec "Pre-hook is inert on non-Aurelia pages" ("SHALL NOT patch prototypes"). A prototype of the fix (stand down 3 s after `load`) built to 3962 bytes, and to 3927 after dropping the duplicate `__AURELIA_DEVTOOLS_VERSION__` write and the opt-out helper's default parameters: it fits the 3940 budget.
+- Verified: the Store tap makes a full `JSON.stringify` + `JSON.parse` copy per action, keeps both for up to the Timeline buffer size (500, at most 5000), diffs every pair, and has no byte cap and no Pause (Messaging has one).
+- Verified: no selection restore after a reload; the selection is keyed by per-instance ids that a new document never reuses.
+- Partly verified: "editing is limited". Nested rows are editable in the UI, but the write goes through the legacy `updateValues`, which assigns on the row's own object without a path, result or error; array items are assigned by index, which Aurelia's array observer does not see; no add or delete; Store state is read-only.
+- Verified: no Event Timing or Long Animation Frames observer (`PerformanceObserver` is used only for resource timing in `requests.ts`).
+- Verified: Evaluate and console references use `new Function` in the page (`install.ts`, `console-refs.ts`), so a strict CSP without `unsafe-eval` would break them; behaviour on such a page is untested (round 15 `compat-checks`).
+- Verified: the v2 fixture pins `2.0.0-rc.2`; no e2e runs against a newer or `next` Aurelia 2.
+- Corrected: "Settings opens 11 requests" (QA defect 4) is the round 13 design (R13-2 budget), not a bug in the scan; the noise comes from scanning on every Settings visit, which item 1 changes.
+- Not checked: "Aurelia 1 has no editor link in the inspector", Edge loading the unpacked build, the AMO/Chrome store review claims (outside the code).
+
+### 1. `round-13-leftovers` (S) - QA round 13 defects 1-4
+
+Design: `selectComponent` with an id not in the current tree keeps it pending and reads the tree once more; still missing: "This component is no longer on the page." (live region). `parseProfileFile` checks every activity, span and other request (numbers, trigger kinds, arrays, depth ≤ 64); unknown span kinds still load as "Other". The profiler e2e checks that `counter` is ranked, not that it is first. Settings no longer scans when it opens: `EditorPrefs` stores `product` with `port` and the select shows "RustRover (port 63343)"; the scan runs when the user switches to the JetBrains preset and on "Search again".
+
+Acceptance: unit: unknown id, next tree has it: one more read, row selected; next tree lacks it: selection unchanged and the exact text; three broken files refused, `future-kind` loads; opening Settings with stored JetBrains prefs makes zero requests. E2E: a navigation row's component link pressed right after clicking User 1 selects `user-detail`; the profiler e2e passes `--repeat-each=5`.
+
+### 2. `quiet-on-other-sites` (S-M) - comparison proposal 1
+
+Design: 3 s after the page's `load` event, when no Aurelia app was detected and no event aggregator was seen, the pre-hook removes its `eventLookup` setter and restores `__REDUX_DEVTOOLS_EXTENSION__` (keeping a real extension assigned meanwhile); its listeners and the hook global stay, so later apps are still detected. Bytes paid for by removing the duplicate `__AURELIA_DEVTOOLS_VERSION__` write, the opt-out helper's default parameters and the second `200` constant; size check lowered to 3940. Stop rule: if the build is above 3940 after that, revert and move the item to round 15 with the numbers. User guide section "What the extension does on other pages".
+
+Acceptance: unit (fake timers): plain page stands down; real extension kept; Aurelia page and seen aggregator keep everything; a late `au-started` is still detected. E2E: `non-aurelia.html`, 4 s after load: no `eventLookup` descriptor on `Object.prototype`, no `__REDUX_DEVTOOLS_EXTENSION__`. Build: `prehook.js` ≤ 3940 bytes.
+
+### 3. `keep-selection-on-reload` (S) - comparison proposal 4
+
+Design: the Components tab keeps the selected component's path of names with same-name sibling positions; after a new document it selects the same path when a tree with it arrives within 5 s ("Selected user-card again after the page reloaded.", live region only), else the deepest ancestor with a line above the inspector ("user-detail is not on the reloaded page. Selected its closest ancestor app."). A user or cross-tab selection ends the restore. Panel only; not for hot module reloads or same-document navigations.
+
+Acceptance: unit: same structure with new ids selects the second `user-card`; missing component selects the ancestor with the exact line; a user selection first wins. E2E: reload keeps the second `user-card` selected.
+
+### 4. `store-budget-and-pause` (S) - comparison proposal 2
+
+Design: per store at most 8 MiB of kept state JSON; past it the oldest states after row 0 are dropped (`stateDropped`), rows stay. States over 1 MiB are not diffed (`tooLarge`: "Too large to compare (over 1 MB)."). Store toolbar "Pause"/"Resume" after "Dispatch…" with Messaging's words; while paused the page skips copy and diff; a new document records again.
+
+Acceptance: unit: 20 actions on a 1 MiB state stay within budget with row 0 and the newest kept; a 2 MiB change is not diffed; paused actions are not copied; the dropped-state and too-large texts exactly. E2E: Pause, two store clicks, Resume, one click: one new row.
+
+### 5. `deep-editing` (M) - comparison proposal 5, backlog next #9
+
+Design: hook calls `setPropertyPath`, `addPropertyEntry`, `deletePropertyEntry` walk from the view-model along the row path; array items change through `splice`/`push`, object keys by assignment; Maps, Sets, getters and frozen objects are refused ("This value cannot be changed here"). Nested edits use them with the existing pending and error states; More actions gets "Add item", "Add property" and "Delete". The legacy `updateValues` is removed. Store leaves stay read-only (round 15).
+
+Acceptance: unit: array edit calls `splice(1, 1, 'b')`; missing step and Map errors exactly; Add item sends `addPropertyEntry(id, ['tags'], null, 42)`; v1 delete splices. E2E: editing `users[0].name` changes the first card; deleting `users[1]` removes a card and its tree row.
+
+### 6. `slow-interactions` (M) - comparison proposal 6, backlog round-14 #5
+
+Design: while recording the hook observes Event Timing (≥ 200 ms) and Long Animation Frames; the profile gets optional `interactions` with input delay, processing, presentation, owner and longest script. The Activities list ends with "Slow interactions (<n>)" when there are any; rows "click on button "Slow click", 312 ms" with a three-part bar; Selected row lines and "Show activity", "Select in Components", "Open in Sources". Saved files carry them (format version unchanged). v2 fixture gets a "Slow click" button (300 ms busy-wait).
+
+Acceptance: unit: phases from one entry, grouping by interaction id, longest script, observers disconnected, unsupported browsers leave the field out; detail lines exactly. E2E: record, Slow click, Stop: "Slow interactions (1)" and the row name.
+
+### Why these
+
+- Item 1 holds the round 13 QA defects that matter to users (a link that does nothing, a file that can break the render, console noise) and the flaky test that hides real failures.
+- Items 2-6 are the comparison's proposal minus `compat-checks`: each claim checked true in the code, each a shared pain point of other tools (breaking unrelated sites, freezing on large state, losing the selection, editing only the top level, not knowing why a click was slow).
+- `compat-checks` goes to round 15: it is test infrastructure with no user-visible change except the CSP message, needs a second fixture install from the network, and its CSP part is a better fit after item 2 shows how quiet the pre-hook can be.
+
+### Left out
+
+Round 15 candidates in `backlog.md` "## round-15 candidates" and the draft below: compat checks, Store leaf editing, compare two profiles, in-place switches (Components only, Expand/Collapse all, Track updates and Record origins offered in place, Show it), Aurelia warnings, Show in Network and Copy as Markdown, and the rest of the comparison's ideas.
+
+### ASK USER
+
+Answered with the defaults on 2026-12-06 (the user said "start round 14 with the defaults"):
+
+- "Pre-hook on pages without Aurelia: stand down 3 seconds after the page's load event when no Aurelia app and no event aggregator was seen? Apps that start later still work but lose startup 'Subscribed at' stacks and Store time travel." Default: yes, 3 s after `load`.
+- "Slow interactions: list interactions of 200 ms or more (Chrome's INP 'needs improvement' line)?" Default: yes, 200 ms.
+- "Store: keep at most 8 MB of past states per store and skip comparing states over 1 MB?" Default: yes.
+- "Keep the selection after a reload: only for full page loads while the panel stays open, not after hot module reloads and not across closing DevTools?" Default: yes.
+- "Deep editing: Delete without a confirmation, like Chrome's own editors?" Default: yes, no confirmation.
+- "Store leaf editing in round 14?" Default: no, round 15 (it goes through time travel and needs item 5 first).
+- "JetBrains IDE in Settings: scan only when you switch to the JetBrains preset or press Search again, not on every Settings visit?" Default: yes (changes R13-2).
+
+## Draft: round 15
+
+Proposal 2026-12-06, not decided; no OpenSpec changes yet. Each item is one session. Chosen from the comparison file's "Next in line", the round-15 candidates and the older lists (deferred round 3, round-11 to round-14 candidates).
+
+1. `compat-checks` (M). Why: "broke after an update" is the most common complaint about every devtools, and Evaluate on a strict-CSP page is untested. E2E against the latest Aurelia 2 release and the `next` tag as a separate fixture install, a strict-CSP fixture variant with "This page's Content Security Policy blocks Evaluate.", and one tree stress test (toggle a 200-item repeat and an `if` 50 times). Depends on round 14 item 2 (pre-hook state on plain pages is part of the checks).
+2. `store-leaf-editing` (S-M). Why: the second half of the comparison's deep editing; Pinia and Redux users expect it. Edit a Store state leaf as an `@edit` row through the time-travel path. Depends on round 14 items 4 and 5.
+3. `compare-profiles` (M). Why: backlog round-14 #1, the last part of round 12's export/import. Two loaded or recorded activities side by side, rows matched by component and hook, slow interactions included. Depends on round 14 item 6 (snapshot shape).
+4. `in-place-switches` (S-M). Why: off-by-default features are found only in Settings (a React complaint we share). "Components only" switch with visible Expand all / Collapse all, "Track updates is off." with a button in Updates, "Record origins" in place (round-11 #2), "Show it" for a selection hidden by a tree setting (round-11 #3). No dependency.
+5. `aurelia-warnings` (M). Why: Ember, Svelte and React show framework warnings with counts; Aurelia's dev builds print them only to the Console. Keep `[DEV:aurelia]`/AUR-code warnings (v1: aurelia-logging WARN) while DevTools is open, grouped with counts, first app frame and component, as a Timeline layer. No dependency.
+6. `network-and-markdown` (S). Why: two small links out of our tool. "Show in Network" from a Profiler request row (spike on `panels.openResource` first; drop it if it cannot reach the Network panel) and "Copy as Markdown" for the inspector, a Profiler activity and a Timeline selection. Depends on round 14 item 6 (Markdown includes slow interactions).
+
+### ASK USER (round 15)
+
+Defaults used until the user answers:
+
+- "Compat checks: install Aurelia 2 `latest` and `next` from npm into a second fixture folder, run only by a separate e2e command, not by the default run?" Default: yes, separate command, results noted per round.
+- "Store leaf edits: show each edit as an `@edit` row in the action log, undone by Jump like any action?" Default: yes.
+- "Aurelia warnings: collect only while DevTools is open (production builds print none)?" Default: yes.
+- "Components only: one switch that turns on the three existing Hide settings, remembered like them?" Default: yes.
+- "Show in Network: drop it if the spike finds no supported way to open a request in the Network panel?" Default: yes, then only Copy as Markdown ships.
+- "Hot module reload: also restore the selection after an HMR swap (round 14 item 3 covers only page loads)?" Default: no, unless users ask.

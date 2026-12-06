@@ -621,7 +621,7 @@ Left out of round 13 on 2026-12-06 (sources: round 12 QA report, the candidate l
 2. **Drag-to-zoom and re-layout on resize** [round-12 item 9]. S-M.
 3. **Performance track span types** [round-12 item 4]. M.
 4. **Fetch body time** [round-12 item 6]. S-M.
-5. **Long Animation Frames correlation** [round-12 item 8]. M.
+5. **Long Animation Frames correlation** [round-12 item 8]. M. Planned for round 14 inside item 6 `slow-interactions` (the frame that covers a slow interaction; frames inside an activity stay open).
 6. **Attribution across `await`** [round-12 item 7]. Blocked on `AsyncContext`.
 7. **Isolated page memory e2e** [round-12 item 10]. S.
 8. **Leak check retainer hints** [round-12 item 11]. S, user decision.
@@ -635,3 +635,26 @@ Left out of round 13 on 2026-12-06 (sources: round 12 QA report, the candidate l
 16. **Aurelia 1 startup in Reload and profile** [R13-4 left out]. The v1 controller is wrapped only on `aurelia-composed`, so the app's first activation is not in the profile. Needs a v1 first-controller trap in the hook (not the prehook). S-M.
 17. **Aurelia 1 router hooks before the controller** [R13-4 left out]. The first `canActivate`/`activate` of a routed view model runs before its controller exists, so the row has no component name and no Select in Components. Map view model to the coming controller via the router's `viewPortInstruction`. S.
 18. **Aurelia 1 leak reasons from router hooks** [R13-5 left out]. A listener or subscription a routed v1 view model adds in `activate` (or `canActivate`) gives no leak reason, because the owner stack follows the controller methods only. Reuse the profiler's `ensureViewModel` wrap to put router hooks on the stack. S.
+
+## round-15 candidates
+
+Left out of round 14 on 2026-12-06 (sources: `tool-comparison-round-14.md`, the round 13 QA report, the candidate lists above). Round 14 took the round 13 QA defects, `quiet-on-other-sites`, `keep-selection-on-reload`, `store-budget-and-pause`, `deep-editing` and `slow-interactions` (round-14 candidate 5 folded in). Items 1-6 are the roadmap "Draft: round 15". Still open, each a candidate, not a commitment:
+
+1. **Compat checks** [comparison proposal 3]. E2E against Aurelia 2 `latest` and `next` as a separate fixture install and command; strict-CSP fixture variant with "This page's Content Security Policy blocks Evaluate."; one tree stress test (200-item repeat and an `if` toggled 50 times, tree count equals a fresh Refresh); an app that starts 5 s after load. M.
+2. **Store leaf editing** [comparison deep editing, round 14 ASK USER]. Edit a leaf of the Store state as an `@edit` row through the time-travel path. S-M, after round 14 items 4 and 5.
+3. **Compare two profiles** [round-14 candidate 1]. M, after round 14 item 6.
+4. **In-place switches** [comparison "Next in line", round-11 candidates 2 and 3]. "Components only" switch, visible Expand all / Collapse all, "Track updates is off." with a button in Updates, Record origins in place, Show it for a hidden selection. S-M.
+5. **Aurelia warnings** [comparison]. `[DEV:aurelia]`/AUR warnings and v1 aurelia-logging WARN collected while DevTools is open, grouped with counts, Timeline layer and badge. M.
+6. **Show in Network and Copy as Markdown** [comparison]. Spike on `panels.openResource` for the Network panel first. S.
+7. **Update outline coloured by rate, "Most updated" sort** [comparison]. S, v2.
+8. **Popup says where the panel is** [comparison]. "Open DevTools (F12) > Aurelia tab (may be under >>) or Elements > Aurelia pane"; while open "Inspecting: Aurelia 2, 3 frames". S.
+9. **What an activating component waits for** [comparison, extends deferred #1]. "loading() waits for GET /users/1.json (1.9 s)" from the Profiler's request attribution. M, v2 first.
+10. **Force promise branches and toggle `if`** [deferred #6]. S-M.
+11. **Starred components and search qualifiers** [comparison]. Star per origin; `is:starred`, `-term`, `is:activating`, `has:errors`, `is:updated`. S each.
+12. **Hide secrets** [comparison]. Settings regex (default `password|token|secret|authorization`); values shown "hidden" with Show; replaced in Export, Copy JSON and saved profiles. S.
+13. **Keep the Store log across reloads** [deferred #17]. M.
+14. **Re-read expanded Map and Set rows on the 0.5 s poll** [comparison pain "shown state goes stale"]. S.
+15. **Selection restore after hot module reload** [round 14 item 3 left out]. S, if users ask.
+16. **Pre-hook stand-down tuning** [round 14 item 2]. If users report late-starting apps losing Store time travel: a longer wait or an opt-in "keep the early hook on all pages" setting. S, user decision.
+17. **Edge check and a "What the extension does" check in the install docs** [comparison pain "only one browser"]. Load the unpacked build in Edge and say so in Install. S.
+18. The round-14 candidates 2-4 and 6-18 (drag-to-zoom, Performance track span types, fetch body time, `AsyncContext`, isolated page memory e2e, retainer hints, router hooks in the lifecycle list, Aurelia 1 Templates rows, wheel zoom inside DevTools, real Chrome 158 and WebStorm checks, Aurelia 1 Performance track words, Aurelia 1 click activities, startup in Reload and profile, router hooks before the controller, leak reasons from router hooks), the round-13 candidates 1, 4, 5 and 6, the round-11 candidates 1-10 and the open deferred round 3 items (4, 5, 7, 8, 11-29 not yet done). Round 13 QA "not checked" items (real WebStorm/RustRover, Save/Load inside real DevTools, Chrome 158 duplicates, Ctrl+wheel inside DevTools, v1 child router routed component) stay manual checks for the user.

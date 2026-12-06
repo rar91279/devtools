@@ -951,3 +951,65 @@ export interface SavedProfile { format: 'aurelia-devtools-profile'; version: 1; 
 | v1 views cached by `if` or the router counted as leaks | "Kept for reuse" check at Check time; documented in the user guide |
 | Downloads from a DevTools extension page blocked by a Chrome policy | Save then says "Chrome did not save the file." and the user can still copy (no fallback beyond that) |
 | A loaded profile from another app version has unknown span kinds | Unknown kinds render as "Other" rows; the version check refuses only newer file formats |
+
+## 20. Round 14 decisions (2026-12-06)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the six changes of roadmap "Next: round 14"; each change's `design.md` holds the detail. Principles §1, the round 10 rule (§16) and the round 12 mode names (§18) hold unchanged. **No new manifest permission, no new extension dependency, no `chrome.debugger`.** The pre-hook may change only in R14-2 and only within its current 3940 bytes (user decision 2026-12-06).
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R14-1 | `round-13-leftovers` | `selectComponent` keeps an unknown id as `pendingSelection`, reads the tree once more, then selects it or announces "This component is no longer on the page."; it returns `true` when accepted. `parseProfileFile` validates activities, spans (depth ≤ 64) and other requests. `EditorPrefs` gains optional `product`; Settings scans 63342-63352 only on switching to the JetBrains preset and on "Search again". | Round 13 QA defects 1, 2, 4; defect 3 is a test change. |
+| R14-2 | `quiet-on-other-sites` | One `load` listener on `window` and one 3 s timeout; with no detection and no event aggregator seen, `quiet()` removes the `eventLookup` setter and restores the Redux descriptor. Listeners and the hook global stay (the isolated-world detector ignores its own fallbacks once a pre-hook spoke). Bytes from dropping the `__AURELIA_DEVTOOLS_VERSION__` write, required `win` parameters in `devtools-optout.ts`, one cap constant. Stop rule above 3940 bytes: move to round 15. | Verified side effect on every page; our own spec forbade prototype patches on non-Aurelia pages. |
+| R14-3 | `keep-selection-on-reload` | Pure `selection-path.ts`: path of `{ name, nth }` from the app root (plus app index); restore window 5 s after `onPageNavigated` (new document only); exact match first, deepest ancestor when the window ends; memory only, panel only. | Comparison proposal 4. |
+| R14-4 | `store-budget-and-pause` | `STATE_BUDGET = 8 MiB` of JSON string length per store, oldest states after row 0 dropped (`stateDropped`); `DIFF_LIMIT = 1 MiB` (`tooLarge`, no diff); hook `configureStoreLog({ recording })`, reset by a new document. | Comparison proposal 2; the Store tap was the one buffer without a byte cap. |
+| R14-5 | `deep-editing` | New `src/hook/property-path.ts`: `setPropertyPath`, `addPropertyEntry`, `deletePropertyEntry`; arrays through `splice`/`push` so v1 and v2 array observers fire; Maps, Sets, getter-only and frozen refused. The legacy `updateValues` (hook and host) is removed. Store state stays read-only. | Comparison proposal 5, backlog next #9; nested writes were silent and missed array observers. |
+| R14-6 | `slow-interactions` | New `src/hook/interactions.ts`, created and disconnected with profiling: `PerformanceObserver` `event` (`durationThreshold: 200`) and `long-animation-frame`, feature-checked through `supportedEntryTypes`; at most 100 per recording. `ProfileSnapshotV3.interactions` optional; save format stays version 1. Script positions map to line/column through `inspectedWindow.getResources`. | Comparison proposal 6, backlog round-14 #5. |
+
+### 20.1 Contract additions (`src/shared/types.ts`)
+
+```ts
+export interface EditorPrefs { /* round 13 */ product?: string }
+export interface StoreActionRecord { /* existing */ stateDropped?: true; tooLarge?: true }
+export interface SlowInteraction { type: string; target: string; componentId?: string; componentName?: string; start: number; duration: number; inputDelay: number; processing: number; presentation: number; script?: { name: string; url: string; charPosition: number; duration: number } }
+export interface ProfileSnapshotV3 { /* existing */ interactions?: SlowInteraction[] }
+export type PropertyPath = ConsolePathSegment[];
+```
+
+### 20.2 Hook methods (changes to §4.1)
+
+| Method | Item | Change |
+|---|---|---|
+| `setPropertyPath(componentId, path, value)` | R14-5 | new; `{ ok: true } \| HookCallError` |
+| `addPropertyEntry(componentId, path, key, value)` | R14-5 | new |
+| `deletePropertyEntry(componentId, path)` | R14-5 | new |
+| `updateValues(info, property)` | R14-5 | removed |
+| `configureStoreLog({ recording })` | R14-4 | new |
+| `stopProfiling()` | R14-6 | snapshot may hold `interactions` |
+
+### 20.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Pre-hook | ≤ 3940 bytes built (was 4096); on a page without Aurelia: one `load` listener and one 3 s timeout, then no prototype patch and no Redux accessor |
+| IDE scan in Settings | none on open; one scan (11 `/api/about`, 3 s) per switch to JetBrains or "Search again" |
+| Store kept states | ≤ 8 MiB of JSON per store; no diff above 1 MiB per state; paused: no copy |
+| Selection restore | one path in memory; work only for 5 s after a new document |
+| Slow interactions | observers only while recording; ≤ 100 interactions per profile |
+
+### 20.4 Drift checklist additions (§10)
+
+- [ ] `dist/build/prehook.js` ≤ 3940 bytes; no `Object.prototype` patch and no Redux accessor of ours on a plain page 3 s after load.
+- [ ] No component edit path assigns an array item by index.
+- [ ] No IDE port is asked when Settings opens.
+- [ ] Every Store record keeps its action even when its state is dropped.
+- [ ] No permission, dependency or `chrome.debugger`.
+
+### 20.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| An Aurelia app that starts more than 3 s after `load` without an event aggregator loses Store time travel and startup "Subscribed at" | documented as a known limitation; R14-2 keeps everything once an aggregator exists; round 15 `compat-checks` adds a late-start case |
+| Event Timing not reported for automated clicks in headless Chrome | logic unit-tested with a fake observer; the e2e moves into real DevTools if needed |
+| Deleting an observed object key leaves Aurelia's observer in place | user guide says bindings show `undefined` on their next read |
+| Selection restore picks a different item of a reordered list | the inspector header always names the selected component |
+| A future Chrome drops `long-animation-frame` | feature check; the Longest script line is left out |
