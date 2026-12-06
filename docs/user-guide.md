@@ -693,6 +693,21 @@ Updates rows, and an activity no navigation or activation started is named
   Recording stops by itself at 500 activities or 20,000 spans and then says
   "Recording stopped at the limit of 500 activities." Closing DevTools stops
   it and drops the data.
+- **Save** (shown with a profile) downloads the profile as a JSON file named
+  `aurelia-profile-localhost-2026-12-06-1412.json` (the page's host and the
+  local time). The file holds the profile and the page it was recorded on,
+  so it contains the page URL, component names and request URLs with their
+  query strings. The panel then says "Saved <file name>".
+- **Load** opens a file saved with Save and shows it like a recorded profile,
+  with "Loaded from <file name> (saved 2026-12-06 14:12 from
+  http://localhost:4173/users/1)." above the Activities and a **Close**
+  button that goes back to the last recorded profile. Record also closes it.
+  Load is disabled while recording. In a loaded profile **Select in
+  Components**, **Open in Sources**, **Open in editor** and **Show in
+  Timeline** are disabled ("Not available for a loaded profile"); **Copy
+  URL** works. A wrong file keeps the shown profile and says "This file is
+  not an Aurelia DevTools profile.", "This profile was saved by a newer
+  version of the extension." or "This file is larger than 20 MB."
 - **Clear** (Ctrl+L / Cmd+L) drops the shown profile. It is disabled while
   there is no profile and while recording. **Waterfall** and **Ranked** appear
   in the toolbar once there is a profile.
@@ -739,8 +754,7 @@ time and its details also show "Aurelia" time, its own time without
 them. Waiting time runs from the hook returning its promise to the promise
 settling, so other work the page did meanwhile counts as waiting. The
 Profiler does not record anything before you press Record or Reload and
-profile, and its profiles
-cannot be saved or compared.
+profile. Two profiles cannot be compared side by side yet.
 
 **What is measured.** While recording, the Profiler times every custom
 element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`,

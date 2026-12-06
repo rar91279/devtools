@@ -592,6 +592,7 @@ Left out of round 11 on 2026-12-06 (sources: `profiler-rethink.md` §7 and §9, 
    Done 2026-12-06 as round 13 item 5 `aurelia1-memory-and-leaks`.
 4. **Request, hook and router-hook spans in the Performance track** [rethink §9]. Chrome's Performance panel gets the waterfall's types as extra tracks. M.
 5. **Export, import and compare profiles** [rethink §9, backlog 34 leftovers]. Save a `ProfileSnapshotV3` as JSON, load it, and show two activities side by side. M.
+   Save and Load done 2026-12-06 as round 13 item 6 `profile-export-import`; compare is round-14 item 1.
 6. **Fetch body time** [rethink §9]. Wrap `Response.prototype.json/text` while recording so a request row ends when the data was read, not when the headers arrived. S-M.
 7. **Attribution across `await`** [rethink §4.1, §9]. Adopt `AsyncContext` when it ships (Stage 2 on 2026-06-16); until then `setTimeout` / `queueMicrotask` owner propagation only if users ask. M, blocked.
 8. **Long Animation Frames correlation** [rethink §9]. `long-animation-frame` entries with script attribution to explain jank inside an activity. M.

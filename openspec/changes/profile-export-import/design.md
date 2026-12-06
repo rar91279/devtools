@@ -26,3 +26,10 @@ The Profiler keeps the stopped `ProfileSnapshotV3` in the tab (`profiler-tab.ts`
 ## Risks
 
 A download from a DevTools extension page could be blocked by enterprise policy: the error line says so. Saved files hold request URLs with query strings (ASK USER default: as they are, the Save title says so).
+
+## As built
+
+- The page URL is read with `location.href` at Stop (`getPageUrl()` on the debug host) and kept with the profile, so a later navigation does not change what Save writes. The bridged e2e panel answers it from the fixture page.
+- Save is shown only when the profile has results, like the view switch; an empty recording has nothing worth saving.
+- The file name uses the URL's hostname (no port); `:` in an IPv6 hostname becomes `-`.
+- Loading does not touch the page: no tree refresh, and Timeline moments sent from the Timeline tab are ignored while a loaded profile is shown.
