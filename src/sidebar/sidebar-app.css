@@ -144,6 +144,17 @@ p {
   min-width: 0;
 }
 
+.not-following {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--divider);
+  color: var(--text-muted);
+  background: var(--bg-toolbar);
+}
+
 .component-header:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: -1px;

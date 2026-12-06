@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { PLUGIN_DOCS_URL, PluginsTab } from '@/panel/tabs/plugins-tab';
+import { PluginsTab } from '@/panel/tabs/plugins-tab';
 import { PluginContent } from '@/sidebar/components/plugin-content';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
@@ -117,17 +117,10 @@ describe('PluginsTab', () => {
 });
 
 describe('PluginsTab with no plugin panels', () => {
-  it('explains plugin panels and how to register one', async () => {
+  it('shows no register example: the panel leaves the tab out instead', async () => {
     const { appHost, tearDown } = await render(makeHost([]));
-    const empty = appHost.querySelector('.plugins-empty')!;
-    expect(empty.querySelector('.notice-title')!.textContent).toBe('No plugin panels on this page');
-    expect(text(empty)).toContain('Plugin panels show state from Aurelia plugins and from the app itself');
-    expect(empty.querySelector('pre')!.textContent).toContain("window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register'");
-    const link = empty.querySelector('a')!;
-    expect(link.textContent).toBe('Plugin API documentation');
-    expect(link.getAttribute('href')).toBe(PLUGIN_DOCS_URL);
-    expect(link.getAttribute('target')).toBe('_blank');
-    expect(appHost.querySelector('[role="listbox"]')).toBeNull();
+    expect(appHost.querySelector('pre')).toBeNull();
+    expect(text(appHost)).not.toContain('aurelia-devtools-plugin-register');
     await tearDown();
   });
 

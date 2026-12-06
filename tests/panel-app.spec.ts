@@ -317,7 +317,7 @@ describe('PanelApp', () => {
     expect(app.activeTab).toBe('timeline');
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
     pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true });
-    expect(app.activeTab).toBe('plugins');
+    expect(app.activeTab).toBe('messaging');
   });
 
   it('cycles on a de-DE layout, where the bracket keys type Ü and +', () => {
@@ -481,7 +481,7 @@ describe('PanelApp', () => {
       expect(app.pickerError).toBeNull();
     });
 
-    it('[hl] and Alt+H write the hover key and a storage event syncs it', async () => {
+    it('Alt+H writes the hover key and a storage event syncs it', async () => {
       const preferences = await import('@/sidebar/preferences');
       const { spyOn } = await import('bun:test');
       const write = spyOn(preferences, 'writePref');
@@ -547,15 +547,11 @@ describe('PanelApp (rendered)', () => {
     expect([logo.getAttribute('src'), logo.getAttribute('alt')]).toEqual(['images/16.png', '']);
 
     const pick = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]');
-    const hl = appHost.querySelectorAll<HTMLButtonElement>('button[aria-keyshortcuts="Alt+H"]');
-    expect([pick.length, hl.length]).toEqual([1, 1]);
-    expect(pick[0].disabled || hl[0].disabled).toBe(false);
+    expect(pick).toHaveLength(1);
+    expect(pick[0].disabled).toBe(false);
     expect(pick[0].title).toBe('Pick a component on the page (Alt+P)');
-    expect(hl[0].getAttribute('aria-pressed')).toBe('true');
-    hl[0].click();
-    await tasksSettled();
-    expect(hl[0].getAttribute('aria-pressed')).toBe('false');
-    expect(localStorage.getItem('au-devtools.hoverHighlight')).toBe('false');
+    expect(controlNames(appHost, '[role="toolbar"][aria-label="Panel actions"]')).toEqual(['Pick a component on the page', 'Settings']);
+    expect(appHost.querySelector('button[aria-keyshortcuts="Alt+H"]')).toBeNull();
     pick[0].click();
     await tasksSettled();
     expect(pick[0].getAttribute('aria-pressed')).toBe('true');
@@ -683,14 +679,19 @@ describe('PanelApp timeline hooks', () => {
     app = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
   });
 
-  it('marks the Profiler as needing Aurelia 2 on Aurelia 1 pages only', () => {
-    const profiler = () => app.barTabs.find((tab: any) => tab.id === 'profiler');
-    expect(profiler().note).toBeUndefined();
+  it('leaves the Profiler out on Aurelia 1 pages only', () => {
+    const ids = () => app.barTabs.map((tab: any) => tab.id);
+    expect(ids()).toContain('profiler');
     app.status.version = 1;
-    expect(profiler().note).toBe('needs Aurelia 2');
-    expect(profiler().title).toBe('Profiler: needs Aurelia 2. This page runs Aurelia 1.');
-    expect(app.barTabs.map((tab: any) => tab.id)).toEqual(PANEL_TABS.map((tab) => tab.id));
-    expect(app.barTabs.find((tab: any) => tab.id === 'messaging').note).toBeUndefined();
+    expect(ids()).not.toContain('profiler');
+    expect(ids()).toContain('messaging');
+  });
+
+  it('falls back to Components when the remembered Profiler is left out on Aurelia 1', async () => {
+    app.activeTab = 'profiler';
+    app.debugHost.getDetectionState = mock().mockResolvedValue({ state: 'detected', version: 1, hasPreHook: true });
+    await app.refreshDetectionState();
+    expect(app.activeTab).toBe('components');
   });
 
   it('shows a tab and focuses its tab button', async () => {
@@ -916,19 +917,62 @@ describe('PanelApp update highlighting setting', () => {
 });
 
 describe('PanelApp plugins tab', () => {
-  it('always lists Plugins as the last tab, with no plugin on the page', () => {
-    const debugHost = stubDebugHost();
+  const create = (plugins: any[] = []) => {
+    const debugHost = stubDebugHost({ getPlugins: mock().mockResolvedValue(plugins) });
     const app: any = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
-    expect(app.tabs.map((tab: any) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging', 'Plugins']);
-    expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)');
-    expect(debugHost.getPlugins).not.toHaveBeenCalled();
+    return { app, debugHost };
+  };
+  const ids = (app: any) => app.barTabs.map((tab: any) => tab.id);
+  const panel = { id: 'cart', label: 'Cart', order: 0, builtIn: false, hasPanel: true, hasInspector: false };
+
+  afterEach(() => localStorage.clear());
+
+  it('lists the tabs of an Aurelia 2 page without plugin panels, Components selected', async () => {
+    localStorage.clear();
+    const { app } = create();
+    await app.refreshDetectionState();
+    expect(app.barTabs.map((tab: any) => tab.label)).toEqual(['Components', 'Timeline', 'Profiler', 'Router', 'Services', 'Store', 'Messaging']);
+    expect(app.activeTab).toBe('components');
   });
 
-  it('restores Plugins as the stored tab', () => {
+  it('adds Plugins last with the first plugin panel and removes it with the last', async () => {
+    const { app, debugHost } = create([panel]);
+    await app.refreshDetectionState();
+    expect(ids(app).at(-1)).toBe('plugins');
+    expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)');
+    app.activeTab = 'plugins';
+    debugHost.getPlugins.mockResolvedValue([{ ...panel, hasPanel: false }]);
+    await app.refreshPluginPanels();
+    expect(ids(app)).not.toContain('plugins');
+    expect(app.activeTab).toBe('components');
+    expect(app.announcer.message).toBe('Plugins tab closed: no plugin panels on this page');
+  });
+
+  it('keeps a remembered Plugins tab while the plugin list loads, then falls back without plugins', async () => {
     localStorage.setItem('au-devtools.panel.tab', 'plugins');
-    const app: any = DI.createContainer().register(Registration.instance(SidebarDebugHost, stubDebugHost())).get(PanelApp);
+    const { app } = create();
     expect(app.activeTab).toBe('plugins');
-    localStorage.clear();
+    expect(ids(app)).toContain('plugins');
+    await app.refreshDetectionState();
+    expect(app.activeTab).toBe('components');
+  });
+
+  it('restores Plugins as the stored tab when the page has plugin panels', async () => {
+    localStorage.setItem('au-devtools.panel.tab', 'plugins');
+    const { app } = create([panel]);
+    await app.refreshDetectionState();
+    expect(app.activeTab).toBe('plugins');
+  });
+
+  it('reads the plugin list again when plugins change', async () => {
+    const { app, debugHost } = create();
+    app.attaching();
+    await app.refreshDetectionState();
+    debugHost.getPlugins.mockResolvedValue([panel]);
+    app.onHookEvents([{ kind: 'plugins-changed', payload: { ids: ['cart'] } }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ids(app)).toContain('plugins');
+    app.detaching();
   });
 });
 

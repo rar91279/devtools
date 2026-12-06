@@ -19,6 +19,15 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
     queueTask(() => document.querySelector<HTMLElement>('.component-header')?.focus());
   }
 
+  get showNotFollowing(): boolean {
+    return this.isDetected && !this.followChromeSelection && !this.settingsOpen;
+  }
+
+  followAgain(): void {
+    this.applySetting('follow', true);
+    this.announcer.announce('Following the Elements selection');
+  }
+
   get openPanelLabel(): string {
     return this.panelFallback ? 'Switch to the Aurelia tab' : 'Open in Aurelia panel';
   }

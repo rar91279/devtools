@@ -601,10 +601,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   // Settings
 
-  toggleFollowChromeSelection(): void {
-    this.applySetting('follow', !this.followChromeSelection);
-  }
-
   readonly onSettingChange = (key: SettingKey, value: SettingValue) => this.applySetting(key, value);
   readonly onSettingsClose = () => this.closeSettings();
 

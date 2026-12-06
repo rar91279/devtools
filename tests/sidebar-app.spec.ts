@@ -549,13 +549,13 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       expect(debugHost.stopPicker).toHaveBeenCalled();
     });
 
-    it('toggleFollowChromeSelection persists and resyncs when enabled', () => {
-      app.toggleFollowChromeSelection();
+    it('the follow setting persists and resyncs when enabled', () => {
+      app.applySetting('follow', false);
       expect(app.followChromeSelection).toBe(false);
       expect(localStorage.getItem('au-devtools.followChromeSelection')).toBe('false');
       expect(debugHost.refreshSelection).not.toHaveBeenCalled();
 
-      app.toggleFollowChromeSelection();
+      app.applySetting('follow', true);
       expect(app.followChromeSelection).toBe(true);
       expect(debugHost.refreshSelection).toHaveBeenCalled();
     });
@@ -797,6 +797,55 @@ describe('SidebarApp picker (rendered)', () => {
     await tasksSettled();
     const error = appHost.querySelector('.notice-error')!;
     expect(error.textContent).toContain('Picker stopped: page reloaded');
+    await tearDown();
+  });
+});
+
+describe('SidebarApp toolbar and not-following strip (rendered)', () => {
+  it('has Pick, Find component and Settings only, and shows the strip while following is off', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { CustomElement, IPlatform, PLATFORM } = await import('aurelia');
+    const { StateNotice } = await import('@/sidebar/components/state-notice');
+    const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { InspectorView } = await import('@/sidebar/components/inspector-view');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    ];
+    localStorage.clear();
+    const host = stubSidebarDebugHost();
+    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
+    vm.detectionState = 'detected';
+    await tasksSettled();
+
+    const toolbar = appHost.querySelector('[role="toolbar"]')!;
+    expect([...toolbar.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Pick a component on the page', 'Settings']);
+    expect(toolbar.querySelector('component-search')).not.toBeNull();
+    expect(appHost.querySelector('[aria-label="Follow Elements selection"]')).toBeNull();
+    expect(appHost.querySelector('.not-following')).toBeNull();
+
+    vm.applySetting('follow', false);
+    await tasksSettled();
+    const strip = appHost.querySelector('.not-following')!;
+    expect(strip.textContent).toContain('Not following the Elements selection.');
+    const again = strip.querySelector('button')!;
+    expect(again.textContent!.trim()).toBe('Follow again');
+    again.click();
+    await tasksSettled();
+    expect(vm.followChromeSelection).toBe(true);
+    expect(localStorage.getItem('au-devtools.followChromeSelection')).toBe('true');
+    expect(vm.announcer.message).toBe('Following the Elements selection');
+    expect(appHost.querySelector('.not-following')).toBeNull();
     await tearDown();
   });
 });

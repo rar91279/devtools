@@ -25,7 +25,6 @@ export interface PanelTab {
   label: string;
   component: unknown;
   title: string;
-  note?: string;
   recording?: boolean;
 }
 
@@ -39,8 +38,6 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'messaging', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers (Alt+[ / Alt+] to switch tabs)', component: MessagingTab },
   { id: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app (Alt+[ / Alt+] to switch tabs)', component: PluginsTab },
 ];
-
-const V1_NOTES: Record<string, true> = { profiler: true };
 
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
@@ -83,8 +80,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (!step) return;
     event.preventDefault();
     event.stopPropagation();
-    const index = this.tabs.findIndex((tab) => tab.id === this.activeTab);
-    this.activeTab = this.tabs[(index + step + this.tabs.length) % this.tabs.length].id;
+    const tabs = this.barTabs;
+    const index = tabs.findIndex((tab) => tab.id === this.activeTab);
+    this.activeTab = tabs[(index + step + tabs.length) % tabs.length].id;
   };
 
   frameSelect: HTMLSelectElement | null = null;
@@ -147,6 +145,25 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   protected override onDetected(): void {
     this.pluginsTab?.onTabActive();
+    this.showAvailableTab();
+    void this.refreshPluginPanels();
+  }
+
+  /** Whether the page has a plugin panel; null until the plugin list is read */
+  hasPluginPanels: boolean | null = null;
+
+  async refreshPluginPanels(): Promise<void> {
+    const plugins = await this.debugHost.getPlugins();
+    if (isHookCallError(plugins)) return;
+    const had = this.hasPluginPanels;
+    this.hasPluginPanels = plugins.some((plugin) => plugin.hasPanel);
+    if (this.hasPluginPanels || this.activeTab !== 'plugins') return;
+    this.activeTab = 'components';
+    if (had) this.announcer.announce('Plugins tab closed: no plugin panels on this page');
+  }
+
+  private showAvailableTab(): void {
+    if (!this.barTabs.some((tab) => tab.id === this.activeTab)) this.activeTab = 'components';
   }
 
   get shell(): PanelApp {
@@ -158,9 +175,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.syncTabActivity();
   }
 
+  /** The tabs this page can use: no Profiler on Aurelia 1, Plugins only with a plugin panel (kept while unknown and open) */
   get barTabs(): PanelTab[] {
-    if (this.aureliaVersion !== 1) return this.tabs;
-    return this.tabs.map((tab) => (V1_NOTES[tab.id] ? { ...tab, note: 'needs Aurelia 2', title: `${tab.label}: needs Aurelia 2. This page runs Aurelia 1.` } : tab));
+    const plugins = this.hasPluginPanels ?? this.activeTab === 'plugins';
+    return this.tabs.filter((tab) => (tab.id !== 'profiler' || this.aureliaVersion !== 1) && (tab.id !== 'plugins' || plugins));
   }
 
   showTab(id: string): void {
@@ -217,6 +235,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage)),
       this.onPageNavigated(() => this.pluginsTab?.onTabActive()),
+      this.onPluginsChanged(() => void this.refreshPluginPanels()),
       this.debugHost.onFrameDocumentAdded(() => {
         if (this.visible) void this.refreshFrames();
       })
@@ -300,7 +319,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   private async onOpenPanel(message: OpenPanelMessage): Promise<void> {
     if (message.tabId !== this.debugHost.getInspectedTabId()) return;
     if (message.frameUrl !== undefined && message.frameUrl !== this.selectedFrame && !(await this.enterFrame(message.frameUrl))) return;
-    if (message.tab && parseTab(message.tab)) this.activeTab = message.tab;
+    if (message.tab && parseTab(message.tab)) {
+      this.activeTab = message.tab;
+      this.showAvailableTab();
+    }
     if (message.componentId) this.selectComponent(message.componentId);
     if (message.focus === 'frame') await this.focusFrameSelect();
   }

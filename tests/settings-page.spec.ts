@@ -279,12 +279,12 @@ describe('shell settings', () => {
   });
 
 
-  it('keeps follow selection in sync between the sidebar toggle and the panel', () => {
+  it('keeps follow selection in sync between the sidebar and the panel', () => {
     const sidebar = create(SidebarApp);
     const panel = create(PanelApp);
     sidebar.attaching();
     panel.attaching();
-    sidebar.toggleFollowChromeSelection();
+    sidebar.applySetting('follow', false);
     window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.followChromeSelection', newValue: 'false' }));
     expect(panel.followChromeSelection).toBe(false);
     sidebar.detaching();

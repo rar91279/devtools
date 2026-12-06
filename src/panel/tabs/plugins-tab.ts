@@ -9,16 +9,6 @@ export interface PluginsShell {
   onPluginsChanged(listener: () => void): () => void;
 }
 
-export const PLUGIN_DOCS_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#plugin-api-experimental';
-export const REGISTER_SNIPPET = `window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
-  detail: {
-    api: 2,
-    id: 'cart',
-    label: 'Cart',
-    panel: () => ({ sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items.length }] }] }),
-  },
-}));`;
-
 const MOVES: Record<string, (at: number, last: number) => number> = {
   ArrowDown: (at, last) => Math.min(last, at + 1),
   ArrowUp: (at) => Math.max(0, at - 1),
@@ -31,9 +21,6 @@ export class PluginsTab {
   panels: PluginResult[] = [];
   selectedId: string | null = null;
   error: string | null = null;
-  loaded = false;
-  readonly docsUrl = PLUGIN_DOCS_URL;
-  readonly snippet = REGISTER_SNIPPET;
   list: HTMLElement | null = null;
 
   private shell: PluginsShell | null = null;
@@ -69,10 +56,6 @@ export class PluginsTab {
     return this.shell?.activeTab === 'plugins' && !this.shell.settingsOpen;
   }
 
-  get isEmpty(): boolean {
-    return this.loaded && !this.error && !this.panels.length;
-  }
-
   get selected(): PluginResult | null {
     return this.panels.find((panel) => panel.id === this.selectedId) ?? null;
   }
@@ -84,7 +67,6 @@ export class PluginsTab {
       return;
     }
     this.error = null;
-    this.loaded = true;
     this.panels = result;
     if (!result.some((panel) => panel.id === this.selectedId)) this.selectedId = result[0]?.id ?? null;
   }
