@@ -13,6 +13,7 @@ const PROFILE: ProfileSnapshotV3 = {
 };
 const PAGE = { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const };
 const AT = new Date(2026, 11, 6, 14, 12);
+const file = (extra: object) => JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: AT.toISOString(), page: PAGE, profile: PROFILE, ...extra });
 
 describe('profile file', () => {
   it('names the file after the host and the local time', () => {
@@ -37,7 +38,6 @@ describe('profile file', () => {
   });
 
   it('refuses files that are not profiles with the exact texts', () => {
-    const file = (extra: object) => JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: AT.toISOString(), page: PAGE, profile: PROFILE, ...extra });
     expect(NOT_A_PROFILE).toBe('This file is not an Aurelia DevTools profile.');
     expect(NEWER_FILE).toBe('This profile was saved by a newer version of the extension.');
     expect(TOO_LARGE).toBe('This file is larger than 20 MB.');
@@ -49,5 +49,35 @@ describe('profile file', () => {
     expect(parseProfileFile(file({ profile: { ...PROFILE, activities: 'x' } }))).toEqual({ error: NOT_A_PROFILE });
     expect(parseProfileFile(file({}), 21 * 1024 * 1024)).toEqual({ error: TOO_LARGE });
     expect(MAX_PROFILE_BYTES).toBe(20 * 1024 * 1024);
+  });
+
+  describe('checks every activity and span', () => {
+    const activity = PROFILE.activities[0];
+    const span = activity.spans[0];
+    const withActivity = (extra: object) => file({ profile: { ...PROFILE, activities: [{ ...activity, ...extra }] } });
+    const withSpans = (spans: object[]) => withActivity({ spans });
+    const chain = (length: number) => Array.from({ length }, (_, i) => ({ ...span, id: i + 1, parent: i === 0 ? null : i }));
+
+    it.each([
+      ['spans is not an array', withActivity({ spans: 'x' })],
+      ['start is a string', withActivity({ start: '0' })],
+      ['index is missing', withActivity({ index: undefined })],
+      ['unknown trigger kind', withActivity({ trigger: { kind: 'tap', text: 'x' } })],
+      ['trigger text is not a string', withActivity({ trigger: { kind: 'event', text: 3 } })],
+      ['span end is not a number', withSpans([{ ...span, end: null }])],
+      ['span parent is an object', withSpans([{ ...span, parent: {} }])],
+      ['span label is missing', withSpans([{ ...span, label: undefined }])],
+      ['circular parents', withSpans([{ ...span, id: 1, parent: 2 }, { ...span, id: 2, parent: 1 }])],
+      ['spans nested 65 deep', withSpans(chain(65))],
+      ['other request without a number start', file({ profile: { ...PROFILE, otherRequests: [{ ...span, start: 'x' }] } })],
+      ['other request whose URL is not a string', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: 1 } }] } })],
+    ])('refuses %s', (_name, text) => {
+      expect(parseProfileFile(text)).toEqual({ error: NOT_A_PROFILE });
+    });
+
+    it('loads unknown span kinds and spans nested 64 deep', () => {
+      expect('error' in parseProfileFile(withSpans([{ ...span, kind: 'future-kind' }]))).toBe(false);
+      expect('error' in parseProfileFile(withSpans(chain(64)))).toBe(false);
+    });
   });
 });

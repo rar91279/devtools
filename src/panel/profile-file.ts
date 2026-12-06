@@ -1,4 +1,4 @@
-import type { ProfileSnapshotV3, SavedProfile } from '../shared/types';
+import type { Activity, ProfileSnapshotV3, SavedProfile, WaterfallSpan } from '../shared/types';
 
 export const MAX_PROFILE_BYTES = 20 * 1024 * 1024;
 export const NOT_A_PROFILE = 'This file is not an Aurelia DevTools profile.';
@@ -30,6 +30,36 @@ export function saveProfileFile(profile: ProfileSnapshotV3, page: SavedProfile['
   return JSON.stringify(saved, null, 2);
 }
 
+const MAX_SPAN_DEPTH = 64;
+const TRIGGER_KINDS = new Set(['navigation', 'event', 'activation', 'updates']);
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const isTime = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value);
+
+function isSpan(span: unknown): span is WaterfallSpan {
+  if (!isRecord(span) || !isTime(span.id) || !isTime(span.start) || !isTime(span.end)) return false;
+  if (typeof span.kind !== 'string' || typeof span.label !== 'string') return false;
+  if (span.parent !== null && !isTime(span.parent)) return false;
+  return span.request === undefined || (isRecord(span.request) && typeof span.request.url === 'string');
+}
+
+// The Profiler walks parent ids, so a circular or very deep chain would hang or overflow the render
+function isSpanList(spans: unknown): spans is WaterfallSpan[] {
+  if (!Array.isArray(spans) || !spans.every(isSpan)) return false;
+  const parents = new Map(spans.map((span) => [span.id, span.parent]));
+  return spans.every((span) => {
+    let depth = 1;
+    for (let parent = span.parent; parent !== null && parents.has(parent); parent = parents.get(parent) ?? null) if (++depth > MAX_SPAN_DEPTH) return false;
+    return true;
+  });
+}
+
+function isActivity(activity: unknown): activity is Activity {
+  if (!isRecord(activity) || !isTime(activity.index) || !isTime(activity.start) || !isTime(activity.end)) return false;
+  const trigger = activity.trigger;
+  return isRecord(trigger) && TRIGGER_KINDS.has(trigger.kind as string) && typeof trigger.text === 'string' && isSpanList(activity.spans);
+}
+
 export function parseProfileFile(text: string, bytes = 0): SavedProfile | { error: string } {
   if (bytes > MAX_PROFILE_BYTES) return { error: TOO_LARGE };
   let saved: Partial<SavedProfile> | null;
@@ -41,6 +71,6 @@ export function parseProfileFile(text: string, bytes = 0): SavedProfile | { erro
   if (!saved || saved.format !== 'aurelia-devtools-profile') return { error: NOT_A_PROFILE };
   if (typeof saved.version === 'number' && saved.version > 1) return { error: NEWER_FILE };
   const profile = saved.profile;
-  if (profile?.version !== 3 || !Array.isArray(profile.activities) || !Array.isArray(profile.otherRequests)) return { error: NOT_A_PROFILE };
+  if (profile?.version !== 3 || !Array.isArray(profile.activities) || !profile.activities.every(isActivity) || !isSpanList(profile.otherRequests)) return { error: NOT_A_PROFILE };
   return { format: saved.format, version: 1, savedAt: String(saved.savedAt ?? ''), page: { url: String(saved.page?.url ?? ''), aureliaVersion: saved.page?.aureliaVersion ?? null }, profile };
 }
