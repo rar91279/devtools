@@ -20,6 +20,7 @@ export interface MessageLogDeps {
   subscriptions?: Subscriptions;
   origins?: OriginCapture;
   capacity?: number;
+  weakRef?: (value: object) => { deref(): object | undefined };
 }
 
 export type MessageLog = ReturnType<typeof createMessageLog>;
@@ -29,6 +30,7 @@ export const PRE_ATTACH_REASON = 'Source unknown: this subscribeOnce was made be
 export const BOUND_REASON = 'Source unknown: bound function';
 
 const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
+const GONE = 'The payload is no longer in memory';
 const errorOf = (error: unknown): HookCallError => ({ error: error instanceof Error ? error.message : String(error) });
 
 /** The first stack frame in app code: frames of the hook (eval, no URL), Aurelia packages and node_modules are skipped. */
@@ -58,7 +60,17 @@ export function createMessageLog(deps: MessageLogDeps) {
   const eaIndex = new WeakMap<object, number>();
   const stats = new Map<string, { published: number; lastT: number }>();
   let entries: MessageLogEntry[] = [];
-  const payloads = new Map<number, unknown>();
+  // Objects are held weakly: router payloads carry the navigation instruction, which holds every page component it created
+  const payloads = new Map<number, { ref?: { deref(): object | undefined }; value?: unknown }>();
+  const weakRef = deps.weakRef ?? ((value: object) => new WeakRef(value));
+  const hold = (value: unknown) => (value !== null && (typeof value === 'object' || typeof value === 'function') ? { ref: weakRef(value) } : { value });
+  const live = (seq: number): { root: unknown } | null => {
+    const held = payloads.get(seq);
+    if (!held) return null;
+    if (!held.ref) return { root: held.value };
+    const root = held.ref.deref();
+    return root === undefined ? null : { root };
+  };
   let recording = false;
   let seq = 0;
   let dropped = 0;
@@ -128,7 +140,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       ...deps.origins?.take(),
     };
     entries.push(entry);
-    payloads.set(entry.seq, payload);
+    payloads.set(entry.seq, hold(payload));
     while (entries.length > capacity) {
       payloads.delete(entries.shift()!.seq);
       dropped++;
@@ -179,11 +191,13 @@ export function createMessageLog(deps: MessageLogDeps) {
       return true;
     },
     payload(seq: number): { root: unknown } | HookCallError {
-      return payloads.has(seq) ? { root: payloads.get(seq) } : { error: 'not-found' };
+      return live(seq) ?? { error: 'not-found' };
     },
     json(seq: number): string | HookCallError {
       try {
-        return payloads.has(seq) ? toJson(payloads.get(seq)) : { error: 'not-found' };
+        if (!payloads.has(seq)) return { error: 'not-found' };
+        const held = live(seq);
+        return held ? toJson(held.root) : { error: GONE };
       } catch (error) {
         return errorOf(error);
       }

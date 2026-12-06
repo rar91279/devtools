@@ -248,6 +248,44 @@ describe('message log', () => {
     expect(log.json(1)).toBe('{\n  "when": {\n    "a": 1\n  }\n}');
   });
 
+  it('holds object payloads weakly, so a logged router instruction does not keep a removed page in memory', () => {
+    const { Ea } = classes();
+    const ea = new Ea();
+    const refs: Array<{ value: object | undefined }> = [];
+    const c: any = { parent: null, Xr: new Map<unknown, any>([[IEventAggregator, { $isResolver: true, _state: ea }]]) };
+    c.get = (key: unknown) => c.Xr.get(key)?._state;
+    let tap: any = null;
+    const publish = (Ea.prototype as any).publish;
+    (Ea.prototype as any).publish = function (this: any, ...args: unknown[]) {
+      tap?.(this, args[0], args[1]);
+      return publish.apply(this, args);
+    };
+    const log = createMessageLog({
+      getAppRecords: () => [{ aurelia: { root: { controller: null } }, container: c, host: null, version: 2 }],
+      getByName,
+      protoOf,
+      sanitize: () => null,
+      now: () => 1,
+      tapPublish: (listener) => ((tap = listener), true),
+      weakRef: (value) => {
+        const ref = { value: value as object | undefined, deref: () => ref.value };
+        refs.push(ref);
+        return ref as any;
+      },
+    });
+    log.configure({ recording: true });
+    const instruction = { component: { viewModel: {} } };
+    ea.publish('router:navigation:success', instruction);
+    ea.publish('count', 3);
+    (Ea.prototype as any).publish = publish;
+    expect(refs).toHaveLength(1);
+    expect(log.payload(1)).toEqual({ root: instruction });
+    expect(log.payload(2)).toEqual({ root: 3 });
+    refs[0].value = undefined;
+    expect(log.payload(1)).toEqual({ error: 'not-found' });
+    expect(log.json(1)).toEqual({ error: 'The payload is no longer in memory' });
+  });
+
   it('adds publish counts to the snapshot, also for channels nobody subscribes to', () => {
     const { ea, log, records, messagingDeps } = setup();
     ea.subscribe('a', onCounterChanged);
