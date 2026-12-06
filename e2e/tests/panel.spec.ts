@@ -556,7 +556,7 @@ test.describe('Aurelia panel states', () => {
         subtree: true,
       });
       const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
-      vm.debugHost.getDetectionState = async () => ({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+      vm.debugHost.getDetectionState = async () => ({ state: 'detected', version: 2, hasPreHook: true });
       await vm.refreshDetectionState();
     });
 

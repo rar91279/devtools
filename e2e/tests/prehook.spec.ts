@@ -53,14 +53,12 @@ test.describe('Main-world pre-hook', () => {
     await page.close();
   });
 
-  test('detection reply reports the pre-hook and its early events on the fixture', async ({ context }) => {
+  test('detection reply reports the pre-hook on the fixture', async ({ context }) => {
     const page = await context.newPage();
     await page.goto('/');
     await waitForAureliaDetection(page);
 
-    const reply = await detectionReply(page);
-    expect(reply).toEqual({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: expect.any(Number), dropped: 0 } });
-    expect(reply!.earlyEvents.count).toBeGreaterThanOrEqual(1);
+    expect(await detectionReply(page)).toEqual({ state: 'detected', version: 2, hasPreHook: true });
     await page.close();
   });
 
@@ -69,7 +67,7 @@ test.describe('Main-world pre-hook', () => {
     await page.goto('/?optout=meta');
     await page.waitForSelector('h1');
 
-    expect(await detectionReply(page)).toEqual({ state: 'disabled', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });
+    expect(await detectionReply(page)).toEqual({ state: 'disabled', version: null, hasPreHook: false });
     await page.close();
   });
 

@@ -1,0 +1,101 @@
+import { test, expect, type BrowserContext } from '@playwright/test';
+import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+
+// Real DevTools: the notices come back after the tab navigates to a page without Aurelia, and the Elements pane says
+// which component it shows for the selected element, or that the element is outside any component.
+
+const js = JSON.stringify;
+const NOTICE_TITLE = `document.querySelector('state-notice .notice-title')?.textContent.trim() ?? null`;
+const OUTSIDE = `document.querySelector('sidebar-app .outside-notice')?.textContent.replace(/\\s+/g, ' ').trim() ?? null`;
+const PANE_NAME = `document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim() ?? null`;
+const CONTEXT_NOTE = `document.querySelector('sidebar-app inspector-view .context-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? null`;
+const PANEL_ROWS = `[...document.querySelectorAll('[role=treeitem] .node-name')].map((n) => n.textContent.trim())`;
+const PICK = `!!document.querySelector('button[aria-keyshortcuts="Alt+P"]')`;
+
+async function openSidebar(port: string): Promise<Cdp> {
+  const devtools = await frontend(port);
+  await expect.poll(() => devtools.eval<boolean>(`(async () => {
+    const UI = await import('./ui/legacy/legacy.js');
+    const view = UI.InspectorView.InspectorView.instance();
+    const id = view.tabbedPane.tabIds().find((tab) => tab === 'elements');
+    if (id) await view.showPanel(id);
+    return !!id;
+  })()`)).toBe(true);
+  await expect.poll(() => devtools.eval<number>(`(async () => {
+    const Elements = await import('./panels/elements/elements.js');
+    const pane = Elements.ElementsPanel.ElementsPanel.instance().sidebarPaneView.tabbedPane();
+    const builtIn = ['styles', 'computed', 'elements.layout', 'elements.event-listeners', 'elements.dom-breakpoints', 'elements.dom-properties', 'accessibility.view'];
+    const ids = pane.tabIds().filter((id) => !builtIn.includes(id));
+    if (ids.length) pane.selectTab(ids[0]);
+    return ids.length;
+  })()`), { timeout: 10000 }).toBe(1);
+  devtools.close();
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sidebar.html')))).toBeTruthy();
+  return connect(target!.webSocketDebuggerUrl);
+}
+
+const inspect = (sidebar: Cdp, selector: string) =>
+  sidebar.eval(`new Promise((r) => chrome.devtools.inspectedWindow.eval(${js(`inspect(document.querySelector(${js(selector)}))`)}, () => r(true)))`);
+
+test.describe('Detection states in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('the panel and the pane show the not-found notice after navigating away and the app again after coming back', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    await expect(app.locator('counter').first()).toBeVisible();
+    let panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string[]>(PANEL_ROWS), { timeout: 15000 }).toContain('app');
+    const sidebar = await openSidebar(port);
+    await expect.poll(() => sidebar.eval<boolean>(PICK), { timeout: 10000 }).toBe(true);
+
+    await app.goto(`${baseURL}/non-aurelia.html`);
+    await expect.poll(() => sidebar.eval<string | null>(NOTICE_TITLE), { timeout: 5000 }).toBe('No Aurelia app on this page yet');
+    // A hidden panel stops polling; showing it picks up the new state
+    panel.close();
+    panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string | null>(NOTICE_TITLE), { timeout: 5000 }).toBe('No Aurelia app on this page yet');
+    expect(await panel.eval<boolean>(PICK)).toBe(false);
+    expect(await sidebar.eval<boolean>(PICK)).toBe(false);
+
+    await app.goto(baseURL!);
+    await expect.poll(() => panel.eval<string[]>(PANEL_ROWS), { timeout: 15000 }).toContain('app');
+    expect(await panel.eval<string | null>(NOTICE_TITLE)).toBeNull();
+    expect(await panel.eval<string | null>(`document.querySelector('[role="tab"][aria-selected="true"]')?.id ?? null`)).toBe('tab-components');
+    sidebar.close();
+    panel.close();
+  });
+
+  // The Aurelia 1 fixture hosts its app on <body>, so <html> is the element outside any component there
+  for (const [label, url, outside] of [['Aurelia 2', 'http://localhost:4173/', 'body'], ['Aurelia 1', 'http://localhost:4175/', 'html']]) {
+    test(`${label}: the pane names the containing component and clears for <${outside}>`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const sidebar = await openSidebar(port);
+
+      await inspect(sidebar, 'user-card .user-avatar');
+      await expect.poll(() => sidebar.eval<string | null>(PANE_NAME), { timeout: 15000 }).toBe('user-card');
+      expect(await sidebar.eval<string | null>(CONTEXT_NOTE)).toBe('Showing user-card, the component that contains div.user-avatar.');
+
+      await inspect(sidebar, 'user-card');
+      await expect.poll(() => sidebar.eval<string | null>(CONTEXT_NOTE), { timeout: 10000 }).toBeNull();
+      expect(await sidebar.eval<string | null>(PANE_NAME)).toBe('user-card');
+
+      await inspect(sidebar, outside);
+      await expect.poll(() => sidebar.eval<string | null>(OUTSIDE), { timeout: 10000 }).toBe(`<${outside}> is not inside an Aurelia component. Select an element inside the app, or pick one on the page.`);
+      expect(await sidebar.eval<boolean>(`document.querySelector('sidebar-app inspector-view').hidden`)).toBe(true);
+      sidebar.close();
+    });
+  }
+});
