@@ -56,6 +56,14 @@ async function openCounter(context: BrowserContext, port: string) {
   return { app, page, lines, panel, pressed, shown, choose };
 }
 
+const KEYS = { Tab: 9, Enter: 13, ArrowDown: 40 } as const;
+async function pressKey(cdp: Cdp, key: keyof typeof KEYS) {
+  const base = { code: key, key, windowsVirtualKeyCode: KEYS[key] };
+  await cdp.send('Input.dispatchKeyEvent', { type: key === 'Enter' ? 'keyDown' : 'rawKeyDown', ...base, ...(key === 'Enter' ? { text: '\r' } : {}) });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+}
+const focusedLabel = `(document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent.trim())`;
+
 test.describe('Watch and Break in real DevTools (production build)', () => {
   let context: BrowserContext;
   let port: string;
@@ -88,6 +96,23 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await app.locator('counter').first().locator('.increment').click();
     await app.waitForTimeout(500);
     expect(lines).toHaveLength(1);
+  });
+
+  test('the row menu works by keyboard alone: Tab, Enter, ArrowDown, Enter runs Log to console', async () => {
+    const { lines, panel } = await openCounter(context, port);
+    await panel.eval(`(${row('value')}.focus(), true)`);
+    await pressKey(panel, 'Tab');
+    expect(await panel.eval<string>(focusedLabel)).toBe('Copy value');
+    await pressKey(panel, 'Tab');
+    expect(await panel.eval<string>(focusedLabel)).toBe('More actions for value');
+    await pressKey(panel, 'Enter');
+    await expect.poll(() => panel.eval<string>(focusedLabel)).toBe('Edit value');
+    await pressKey(panel, 'ArrowDown');
+    expect(await panel.eval<string>(focusedLabel)).toBe('Log to console');
+    await pressKey(panel, 'Enter');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Logged value to console');
+    expect(await panel.eval<boolean>(`!!document.querySelector('${C} [role=menu]')`)).toBe(false);
+    expect(lines).toHaveLength(0);
   });
 
   test('B on the focused row sets Break inside real DevTools; Ctrl+B and Alt+W change nothing', async () => {

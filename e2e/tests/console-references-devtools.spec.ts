@@ -190,7 +190,7 @@ test.describe('Console references in real DevTools', () => {
     await select('counter');
     await waitRow(C, 'value');
     expect(await panel.eval(`(() => { const b = ${row(C, 'value')}.querySelector('button[aria-label^="More actions for "]'); return [b.getAttribute('aria-label'), b.getAttribute('aria-haspopup'), b.getAttribute('tabindex')]; })()`))
-      .toEqual(['More actions for value', 'menu', '-1']);
+      .toEqual(['More actions for value', 'menu', '0']);
     await logRow(C, 'value');
     await expect.poll(() => logs.length).toBe(1);
     await expect.poll(live).toBe('Logged value to console');

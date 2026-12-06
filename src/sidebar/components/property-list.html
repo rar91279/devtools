@@ -37,7 +37,7 @@
     <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>
     <button if.bind="copyable"
             type="button"
-            tabindex="-1"
+            tabindex="${$index === focusIndex ? 0 : -1}"
             class="row-action ${copiedProperty === row.property ? 'copied' : ''}"
             title="${copiedProperty === row.property ? copiedTitle : 'Copy value as JSON'}"
             aria-label="Copy ${row.property.name}"
@@ -52,13 +52,14 @@
     </button>
     <button if.bind="row.editable || loggable || row.canWatch"
             type="button"
-            tabindex="-1"
+            tabindex="${$index === focusIndex ? 0 : -1}"
             class="row-action row-more"
             title="More actions"
             aria-label="More actions for ${row.property.name}"
             aria-haspopup="menu"
             aria-expanded="${menuProperty === row.property}"
-            click.trigger="toggleMenu(row.property, $event)">
+            click.trigger="toggleMenu(row.property, $event)"
+            keydown.trigger="onMoreKeydown($event, row.property)">
       <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
         <circle cx="2.5" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="9.5" cy="6" r="1" fill="currentColor"/>
       </svg>

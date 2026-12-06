@@ -144,8 +144,19 @@ export class PropertyList implements ICustomElementViewModel {
       this.menuProperty = null;
       return;
     }
+    this.openMenu(property);
+  }
+
+  private openMenu(property: Property): void {
     this.menuProperty = property;
     queueTask(() => this.host?.querySelector<HTMLElement>('.row-menu [role^="menuitem"]')?.focus());
+  }
+
+  onMoreKeydown(event: KeyboardEvent, property: Property): boolean {
+    if (event.key !== 'ArrowDown') return true;
+    event.preventDefault();
+    this.openMenu(property);
+    return false;
   }
 
   private closeMenu(): Property | null {
@@ -156,13 +167,16 @@ export class PropertyList implements ICustomElementViewModel {
 
   onMenuKeydown(event: KeyboardEvent): boolean {
     const menu = event.currentTarget as HTMLElement;
-    if (event.key === 'Escape') {
-      const property = this.closeMenu();
-      if (property) this.focusRowOf(property);
+    const items = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      (menu.previousElementSibling as HTMLElement | null)?.focus();
+      this.closeMenu();
+      if (event.key === 'Tab') return true;
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const items = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
       const step = event.key === 'ArrowDown' ? 1 : -1;
       items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      (event.key === 'Home' ? items[0] : items.at(-1))?.focus();
     } else {
       return true;
     }
@@ -206,6 +220,8 @@ export class PropertyList implements ICustomElementViewModel {
       if (sibling instanceof HTMLElement && sibling.classList.contains('property-row')) sibling.focus();
     } else if (event.key === 'Enter' || event.key === 'F2') {
       this.beginEdit(row.property);
+    } else if (((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') && (row.editable || this.loggable || row.canWatch)) {
+      this.openMenu(row.property);
     } else if (row.showWatch && watchKeyKind(event) && this.canWatch(row.property)) {
       void this.toggleWatch(row.property, watchKeyKind(event)!);
     } else {

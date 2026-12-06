@@ -630,7 +630,7 @@ describe('PropertyList log to console', () => {
     const button = menuButton(appHost)!;
     expect(button.getAttribute('aria-haspopup')).toBe('menu');
     expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(button.getAttribute('tabindex')).toBe('-1');
+    expect(button.getAttribute('tabindex')).toBe('0');
     await openMenu(appHost);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Log to console']);
@@ -686,7 +686,7 @@ describe('PropertyList log to console', () => {
   });
 
   describe('row menu', () => {
-    it('closes on Escape and returns focus to the row', async () => {
+    it('closes on Escape and returns focus to More actions', async () => {
       const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'count' })]);
       await startPromise;
       document.body.appendChild(appHost);
@@ -698,7 +698,7 @@ describe('PropertyList log to console', () => {
       await tasksSettled();
       expect(escape.defaultPrevented).toBe(true);
       expect(appHost.querySelector('[role="menu"]')).toBeNull();
-      expect(document.activeElement).toBe(rowsOf(appHost)[0]);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions for count');
       await tearDown();
     });
 
@@ -1099,10 +1099,60 @@ describe('PropertyList watch and break', () => {
       await tearDown();
     });
 
-    it('keeps the row buttons out of the tab order', async () => {
+    it('puts Copy and More actions of the focused row in the tab order', async () => {
+      const { appHost, startPromise, tearDown } = render(watchHost(), [value(), prop({ name: 'other', value: 1, watchable: true, watch: null })]);
+      await startPromise;
+      const tabindexes = (i: number) => [...row(appHost, i).querySelectorAll('button.row-action')].map((b) => b.getAttribute('tabindex'));
+      expect([tabindexes(0), tabindexes(1)]).toEqual([['0', '0'], ['-1', '-1']]);
+      row(appHost, 1).focus();
+      await tasksSettled();
+      expect([tabindexes(0), tabindexes(1)]).toEqual([['-1', '-1'], ['0', '0']]);
+      await tearDown();
+    });
+
+    const focusedLabel = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim();
+
+    for (const init of [{ key: 'F10', shiftKey: true }, { key: 'ContextMenu' }]) {
+      it(`opens the menu with ${init.shiftKey ? 'Shift+' : ''}${init.key} on the focused row, focus on the first item`, async () => {
+        const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
+        await startPromise;
+        row(appHost).focus();
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+        row(appHost).dispatchEvent(event);
+        await tasksSettled();
+        await tasksSettled();
+        expect(event.defaultPrevented).toBe(true);
+        expect(menuButton(appHost)!.getAttribute('aria-expanded')).toBe('true');
+        expect(focusedLabel()).toBe('Edit value');
+        await tearDown();
+      });
+    }
+
+    it('opens the menu with ArrowDown on More actions and moves with Home and End', async () => {
       const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
       await startPromise;
-      expect([...row(appHost).querySelectorAll('button.row-action')].map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '-1']);
+      await press(menuButton(appHost)!, 'ArrowDown');
+      await tasksSettled();
+      expect(focusedLabel()).toBe('Edit value');
+      await press(document.activeElement!, 'End');
+      expect(focusedLabel()).toBe(PAUSE);
+      await press(document.activeElement!, 'Home');
+      expect(focusedLabel()).toBe('Edit value');
+      await press(document.activeElement!, 'ArrowUp');
+      expect(focusedLabel()).toBe(PAUSE);
+      await tearDown();
+    });
+
+    it('closes on Tab and lets the browser move focus on from More actions', async () => {
+      const { appHost, startPromise, tearDown } = render(watchHost(), [value()]);
+      await startPromise;
+      await openMenu(appHost);
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(tab);
+      await tasksSettled();
+      expect(tab.defaultPrevented).toBe(false);
+      expect(appHost.querySelector('[role="menu"]')).toBeNull();
+      expect(focusedLabel()).toBe('More actions for value');
       await tearDown();
     });
   });
