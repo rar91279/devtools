@@ -173,6 +173,53 @@ test.describe('Profiler tab', () => {
     await panel.close();
   });
 
+  test('compares a second recording with the saved first one', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    const names = tab.getByRole('listbox', { name: 'Activities' }).locator('.profiler-activity-text');
+    const recordUser1 = async () => {
+      await record.click();
+      await expect(record).toHaveAttribute('aria-pressed', 'true');
+      await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+      await expect(app.locator('p.user-name')).not.toBeEmpty();
+      await app.waitForTimeout(200);
+      await record.click();
+      await expect(names.first()).toBeVisible();
+    };
+    await recordUser1();
+    const [download] = await Promise.all([panel.waitForEvent('download'), tab.getByRole('button', { name: 'Save' }).click()]);
+    const name = download.suggestedFilename();
+    const buffer = readFileSync(await download.path());
+
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('about'));
+    await app.waitForTimeout(200);
+    await recordUser1();
+    await tab.getByRole('listbox', { name: 'Activities' }).getByRole('option', { name: /^Navigation to \/users\/1/ }).click();
+    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), tab.getByRole('button', { name: 'Compare…' }).click()]);
+    await chooser.setFiles({ name, mimeType: 'application/json', buffer });
+
+    const line = tab.locator('.profiler-comparing [role="status"]');
+    await expect(line).toContainText(`Comparing with ${name} (saved `);
+    await expect(line).toContainText(' from http://localhost:4173/users/1).');
+    const compared = tab.locator('select.profiler-compared-with');
+    expect(await compared.evaluate((s: HTMLSelectElement) => s.options[s.selectedIndex].text)).toMatch(/^Navigation to \/users\/1/);
+    await expect(waterfall(panel)).toHaveCount(0);
+    const table = tab.getByRole('table', { name: 'Differences' });
+    const row = table
+      .getByRole('row')
+      .filter({ has: panel.getByRole('rowheader', { name: 'user-detail', exact: true }) })
+      .filter({ has: panel.getByRole('cell', { name: 'activate', exact: true }) });
+    await expect(row.getByRole('cell').nth(1)).toHaveText(/^\d+\.\d ms$/);
+    await expect(row.getByRole('cell').nth(2)).toHaveText(/^\d+\.\d ms$/);
+
+    await tab.getByRole('button', { name: 'Close comparison' }).click();
+    await expect(table).toHaveCount(0);
+    await expect(waterfall(panel)).toBeVisible();
+    await app.close();
+    await panel.close();
+  });
+
   test('draws the time a hook waited as a hatched part', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: '/?slow' });
     const tab = profilerTab(panel);
