@@ -117,8 +117,11 @@ test.describe('Store tab', () => {
 
   test('lists the store, its live actions and the state tree', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
-    await expect(storeTab(panel)).toContainText('Store: default');
     await expect(log(panel).getByRole('option')).toHaveCount(1);
+    await expect(storeTab(panel)).not.toContainText('Store: default');
+    await expect(storeTab(panel).getByRole('button', { name: 'Reset' })).toHaveCount(0);
+    await expect(storeTab(panel).getByRole('button', { name: 'Hide matching' })).toHaveCount(0);
+    await expect(storeTab(panel).getByRole('button', { name: 'Clear action log' })).toHaveText(/Clear/);
     await clickInPage(app, '.store-increment-btn');
     await expect(log(panel).getByRole('option')).toHaveCount(2);
     await clickInPage(app, '.store-add-btn');
@@ -130,7 +133,7 @@ test.describe('Store tab', () => {
     await panel.close();
   });
 
-  test('jumps to a row and resets the page', async ({ context, extensionId }) => {
+  test('jumps to a row and back to the initial state', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(log(panel).getByRole('option')).toHaveCount(1);
     await clickInPage(app, '.store-increment-btn');
@@ -141,7 +144,8 @@ test.describe('Store tab', () => {
     await expect(app.locator('.store-count')).toHaveText('1');
     await expect(app.locator('.store-items li')).toHaveCount(0);
     await expect(log(panel).getByRole('option').nth(1)).toHaveAttribute('aria-current', 'true');
-    await storeTab(panel).getByRole('button', { name: 'Reset' }).click();
+    await log(panel).getByRole('option').nth(2).click();
+    await storeTab(panel).getByRole('button', { name: 'Jump to state' }).click();
     await expect(app.locator('.store-count')).toHaveText('0');
     await expect(log(panel).getByRole('option').nth(2)).toHaveAttribute('aria-current', 'true');
     await app.close();
@@ -205,9 +209,9 @@ test.describe('Store acceptance on the production fixture', () => {
   test('rows show index, label and time, and the state after the selected action', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
-    await expect(storeTab(panel)).toContainText('No actions yet. Dispatch an action in the page.');
+    await expect(storeTab(panel)).toContainText('Only the initial state so far. Actions the app dispatches appear here.');
     await dispatchTwo(app, panel);
-    await expect(storeTab(panel)).not.toContainText('No actions yet');
+    await expect(storeTab(panel)).not.toContainText('Only the initial state so far');
     await expect(log(panel).locator('.store-label')).toHaveText(['addItem', 'increment', '@init']);
     await expect(log(panel).locator('.store-index')).toHaveText(['2', '1', '0']);
     for (const time of await log(panel).locator('.store-time').allTextContents()) {
@@ -284,20 +288,17 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
-  test('Filter actions shows or hides matching rows and keeps the first row', async ({ context, extensionId }) => {
+  test('Filter actions shows matching rows and keeps the first row', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
     await storeTab(panel).getByRole('searchbox', { name: 'Filter actions' }).fill('incr');
     await expect(log(panel).locator('.store-label')).toHaveText(['increment', '@init']);
-    await storeTab(panel).getByRole('button', { name: 'Hide matching' }).click();
-    await expect(storeTab(panel).getByRole('button', { name: 'Hide matching' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(log(panel).locator('.store-label')).toHaveText(['addItem', '@init']);
     await app.close();
     await panel.close();
   });
 
-  test('Enter jumps, a new action branches, Shift+R resets', async ({ context, extensionId }) => {
+  test('Enter jumps, a new action branches, Shift+R does nothing', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
@@ -321,8 +322,9 @@ test.describe('Store acceptance on the production fixture', () => {
 
     await options(panel).nth(0).focus();
     await panel.keyboard.press('Shift+R');
-    await expect(app.locator('.store-count')).toHaveText('0');
-    await expect(options(panel).nth(3)).toHaveAttribute('aria-current', 'true');
+    await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
+    await expect(app.locator('.store-count')).toHaveText('2');
+    await expect(options(panel).nth(0).locator('.store-marker')).toHaveText('current');
     await expect(options(panel)).toHaveCount(4);
     await app.close();
     await panel.close();
@@ -450,7 +452,7 @@ test.describe('Store spec scenarios on the production fixture', () => {
     await page.close();
   });
 
-  test('double-click jumps, Shift+R outside the tab does not reset', async ({ context, extensionId }) => {
+  test('double-click jumps, Shift+R outside the tab does nothing', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await clickInPage(app, '.store-increment-btn');

@@ -16,24 +16,26 @@ async function openSubscribers(context: Parameters<typeof openBridgedPanel>[0], 
 }
 
 test.describe('Messaging tab (panel bridge)', () => {
-  test('renders the groups and the framework chip hides router channels', async ({ context, extensionId }) => {
+  test("renders the groups and shows router channels only with Include Aurelia's own messages", async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
-    for (const group of ['Channels', 'Message types', 'Framework channels', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
+    for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
+    await expect(row(panel, 'Framework channels')).toHaveCount(0);
     await expect(tab(panel)).toContainText('Select a channel or signal to see who is listening.');
+    const include = tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" });
+    await expect(include).not.toBeChecked();
+    await include.check();
+    await expect(row(panel, 'Framework channels')).toHaveCount(1);
     await row(panel, 'Framework channels').locator('.disclosure').click();
     await expect(row(panel, 'au:router:navigation-end')).toHaveCount(1);
-    const chip = tab(panel).getByRole('button', { name: 'Show framework channels' });
-    await chip.click();
-    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+    await include.uncheck();
     await expect(tree(panel).locator('[role="treeitem"][aria-label^="au:router:"]')).toHaveCount(0);
-    await chip.click();
-    await expect(row(panel, 'Framework channels')).toHaveCount(1);
     await app.close();
     await panel.close();
   });
 
   test('groups start with Framework channels collapsed, and a router channel explains why it has no rows', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
+    await tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" }).check();
     for (const group of ['Channels', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveAttribute('aria-expanded', 'true');
     await expect(row(panel, 'Framework channels')).toHaveAttribute('aria-expanded', 'false');
     await expect(row(panel, 'Channels')).toHaveAttribute('title', 'Root container only');
@@ -65,6 +67,7 @@ test.describe('Messaging tab (panel bridge)', () => {
 
   test('the filter keeps only matching names and their ancestors, including framework names, and a second Escape moves to the tree', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
+    await tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" }).check();
     const filter = tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' });
     const visibleLabels = () => tree(panel).locator('[role="treeitem"]:visible').evaluateAll((rows) => rows.map((el) => el.getAttribute('aria-label')!.split(',')[0]));
     await filter.fill('REFRESH');
@@ -169,7 +172,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'More actions' })).toHaveCount(0);
     await expect(tab(panel).getByRole('button', { name: /^Select (.+ )?in Components$/ })).toBeVisible();
-    await expect(tab(panel).getByRole('button', { name: 'Show framework channels', exact: true })).toHaveText(/Fw/);
+    await expect(tab(panel).locator('#panel-subscribers').getByRole('checkbox', { name: "Include Aurelia's own messages" })).toBeVisible();
     const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     const page = await panel.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
@@ -193,7 +196,9 @@ test.describe('Messaging tab (panel bridge)', () => {
     await expect(detail.locator('.messaging-delivered-row')).toHaveCount(1);
     await expect(detail.locator('.messaging-delivered-row')).toContainText('onCounterChanged');
     await expect(detail.locator('.messaging-delivered-row')).not.toContainText('anonymous');
-    await tab(panel).getByRole('button', { name: 'Pause recording' }).click();
+    const pause = tab(panel).getByRole('button', { name: 'Pause', exact: true });
+    await pause.click();
+    await expect(tab(panel).getByRole('button', { name: 'Resume', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, 'counter .increment');
     await panel.waitForTimeout(1200);
     await expect(messages(panel).filter({ hasText: 'counter:changed' })).toHaveCount(1);

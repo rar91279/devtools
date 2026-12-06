@@ -214,7 +214,7 @@ test.describe('Services tab', () => {
     await expect(option(panel, names.AuthService)).toHaveCount(1);
     const sizes = await servicesTab(panel).locator('.services-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
-    await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveText(/Fw/);
+    await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveText('Framework');
     await expect(chips(panel).getByRole('button', { name: 'Resources' })).toBeVisible();
     const alias = option(panel, 'ISettings');
     await expect(alias.locator('.services-lifetime')).toHaveAttribute('title', 'alias → IAppConfig');

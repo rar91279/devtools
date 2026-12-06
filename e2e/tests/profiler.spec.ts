@@ -13,9 +13,13 @@ test.describe('Profiler tab', () => {
     const tab = profilerTab(panel);
     await expect(tab).toContainText('Press Record, use the app, then press Stop to see which components take time.');
 
-    const record = tab.getByRole('button', { name: 'Record' });
+    const record = tab.locator('button.record-btn');
+    await expect(record).toHaveText('Record');
+    await expect(tab.getByRole('button', { name: 'Clear' })).toBeDisabled();
+    await expect(tab.getByRole('button', { name: 'Flame graph' })).toHaveCount(0);
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await expect(record).toHaveText('Stop');
     await expect(record).toHaveAttribute('title', 'Stop recording (Ctrl+E)');
     await clickInPage(app, 'counter button.increment');
     await app.waitForTimeout(150);
@@ -46,7 +50,7 @@ test.describe('Profiler tab', () => {
   test('shows the time a hook awaited apart from its work', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: '/?slow' });
     const tab = profilerTab(panel);
-    const record = tab.getByRole('button', { name: 'Record' });
+    const record = tab.locator('button.record-btn');
     await clickInPage(app, '.toggle-panel-btn');
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
@@ -71,7 +75,7 @@ test.describe('Profiler tab', () => {
 
   test('Ctrl+E records only while the Profiler tab is shown', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
-    const record = profilerTab(panel).getByRole('button', { name: 'Record' });
+    const record = profilerTab(panel).locator('button.record-btn');
     await panel.keyboard.press('Control+e');
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await panel.keyboard.press('Control+e');

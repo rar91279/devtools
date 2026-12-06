@@ -288,17 +288,18 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Timeline records Event bus, Navigation and Errors; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
+  test('Timeline shows only the Messages, Navigation and Errors chips; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
     const panel = await openPanel(port);
 
     await showTab(panel, 'Timeline');
-    const chips = await panel.eval<Array<[string, string | null, string | null]>>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => [c.textContent.trim(), c.getAttribute('aria-disabled'), c.getAttribute('title')])`);
-    for (const name of ['Events', 'Lifecycle']) expect(chips).toContainEqual([name, 'true', 'Not supported in Aurelia 1']);
-    for (const name of ['Event bus', 'Navigation', 'Errors']) expect(chips.find((c) => c[0] === name)![1]).not.toBe('true');
-    expect(await visiblePanelText(panel, 'panel-timeline')).toContain('Aurelia 1: only Event bus, Navigation and Errors are recorded.');
+    const chips = await panel.eval<string[]>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`);
+    expect(chips).toEqual(['Messages', 'Navigation', 'Errors']);
+    const timelineText = await visiblePanelText(panel, 'panel-timeline');
+    expect(timelineText).not.toContain('Aurelia 1:');
+    expect(timelineText).toContain('Press Record, use the app, then press Stop. Messages, navigations and errors show up here.');
 
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
@@ -316,7 +317,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Store');
     const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
     await expect.poll(() => storeLabels(), { timeout: 10000 }).toEqual(['@init']);
-    expect(await visiblePanelText(panel, 'panel-store')).toContain('Store: default');
+    const storeText = await visiblePanelText(panel, 'panel-store');
+    expect(storeText).not.toContain('Store: default');
+    expect(storeText).not.toContain('Reset');
+    expect(storeText).toContain('Only the initial state so far. Actions the app dispatches appear here.');
     await app.locator('.add-todo-btn').click();
     await expect.poll(() => storeLabels()).toEqual(['addTodo', '@init']);
     await expect(app.locator('.store-state')).toHaveText('1 todos, filter all');
