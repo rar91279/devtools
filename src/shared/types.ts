@@ -130,6 +130,7 @@ export interface AureliaHooks {
   storeReset?(name: string): StoreCommandResult;
   storeDispatch?(name: string, json: string, action?: string): StoreCommandResult;
   storeImport?(name: string, json: string): StoreCommandResult;
+  configureStoreLog?(config: { recording?: boolean }): StoreCommandResult;
   selectConsoleReference?(componentId: string): ConsoleSlots;
   getConsoleReferences?(): ConsoleSlots;
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
@@ -664,7 +665,7 @@ export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux
 /** Who made a Store action or published message when the extension itself did: its Dispatch or Publish */
 export type RecordOrigin = 'store-tab' | 'messaging-tab';
 /** stack: the dispatching code's frames, kept while Record where actions and messages come from is on */
-export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin }
+export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; stateDropped?: true; tooLarge?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin }
 export interface StoreSnapshot {
   status: 'ok' | 'none'; stores: StoreInfo[]; state: unknown; actions: StoreActionRecord[];
   store?: string;

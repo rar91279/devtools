@@ -1657,6 +1657,10 @@ export class SidebarDebugHost {
     return withinTimeout(this.evalHook<StoreCommandResult>('storeImport', name, json).then(orUnavailable));
   }
 
+  configureStoreLog(config: { recording: boolean }): Promise<StoreCommandResult> {
+    return this.evalHook<StoreCommandResult>('configureStoreLog', config).then(orUnavailable);
+  }
+
   storeDispatch(name: string, json: string, action?: string): Promise<StoreCommandResult> {
     return withinTimeout(this.evalHook<StoreCommandResult>('storeDispatch', name, json, ...(action === undefined ? [] : [action])).then(orUnavailable));
   }

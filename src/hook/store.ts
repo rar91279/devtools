@@ -30,6 +30,7 @@ export interface StoreInspector {
   storeReset(name: string): StoreCommandResult;
   storeDispatch(name: string, json: string, action?: string): StoreCommandResult;
   storeImport(name: string, json: string): StoreCommandResult;
+  configureStoreLog(config: { recording?: boolean }): StoreCommandResult;
   attachAll(): void;
 }
 
@@ -50,6 +51,9 @@ const OWN_PREFIX = 'au-devtools:';
 const PUSH_LIMIT = 65536;
 const SNAPSHOT_TAIL = 50;
 const DEFAULT_BUFFER = 500;
+// String lengths, not encoded bytes: a guard against freezing the page, not an exact memory limit
+const STATE_BUDGET = 8 * 1024 * 1024;
+const DIFF_LIMIT = 1024 * 1024;
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const unknownStore = (name: string): HookCallError => ({ error: `No store named "${name}"` });
@@ -97,6 +101,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   const now = deps.now ?? timelineClock;
   // Keyed by the action object (@aurelia/state) or the params array aurelia-store hands its middlewares as pipedActions[0].params
   const originOf = new WeakMap<object, OriginFields>();
+  let recording = true;
 
   const copy = (value: unknown): { json: string; value: unknown } => {
     try {
@@ -144,12 +149,31 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     const { json, value } = copy(state);
     const from = entry.records.find((r) => r.index === entry.current);
     const record: Kept = { store: entry.name, index: entry.next++, t: now(), action: copy(action).value, state: value, json, ...origin };
-    if (from) Object.assign(record, { prev: from.index, changes: from.json === json ? 0 : diffStates(from.state, value).total });
+    if (from) {
+      record.prev = from.index;
+      if (from.json === json) record.changes = 0;
+      else if (json.length > DIFF_LIMIT || from.json.length > DIFF_LIMIT) record.tooLarge = true;
+      else record.changes = diffStates(from.state, value).total;
+    }
     entry.records.push(record);
     entry.current = record.index;
     const max = deps.bufferSize();
     if (entry.records.length > max) entry.records.splice(1, entry.records.length - max);
+    keepWithinBudget(entry);
     return record;
+  }
+
+  // Row 0 and the current record (the newest one, or the one jumped to) always keep their state
+  function keepWithinBudget(entry: Entry): void {
+    let kept = entry.records.reduce((sum, r) => sum + r.json.length, 0);
+    for (const r of entry.records.slice(1)) {
+      if (kept <= STATE_BUDGET) return;
+      if (r.stateDropped || r.index === entry.current) continue;
+      kept -= r.json.length;
+      r.json = '';
+      delete r.state;
+      r.stateDropped = true;
+    }
   }
 
   function attach(name: string, store: Store): void {
@@ -166,6 +190,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     if (deps.track) trackDispatch(name, store, deps.track);
     if (deps.origins) tapOrigins(store, deps.origins);
     const record = (state: unknown, action: unknown) => {
+      if (!recording) return undefined;
       try {
         const key = originKey(store, action);
         const { json, ...kept } = push(entry, action, state, key && originOf.get(key));
@@ -227,7 +252,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   function view(entry: Entry): StoreActionRecord[] {
     const tailFrom = entry.records.length - SNAPSHOT_TAIL;
     return entry.records.map(({ json: _json, ...record }, i) =>
-      i === 0 || i >= tailFrom || record.index === entry.current ? record : omitState(record));
+      i === 0 || i >= tailFrom || record.index === entry.current || record.stateDropped ? record : omitState(record));
   }
 
   function command(name: string, run: (entry: Entry, listener: (message: unknown) => void) => StoreCommandResult): StoreCommandResult {
@@ -281,12 +306,12 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       const entry = entries.get(name);
       if (!entry) return unknownStore(name);
       const record = entry.records.find((r) => r.index === Number(index));
-      return record ? record.state : { error: 'not-kept' };
+      return record && !record.stateDropped ? record.state : { error: 'not-kept' };
     },
     storeRoot(name, index) {
       if (index !== undefined) {
         const record = entries.get(name)?.records.find((r) => r.index === Number(index));
-        return record ? { root: record.state } : { error: 'not-found' };
+        return record && !record.stateDropped ? { root: record.state } : { error: 'not-found' };
       }
       const found = discover().find(([n]) => n === name);
       return found ? { root: stateOf(found[1]) } : { error: 'not-found' };
@@ -294,7 +319,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     storeJumpTo(name, index) {
       return command(name, (entry, listener) => {
         const record = entry.records.find((r) => r.index === Number(index));
-        if (!record) return { error: 'not-kept' };
+        if (!record || record.stateDropped) return { error: 'not-kept' };
         listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: record.json });
         entry.current = record.index;
         return { ok: true };
@@ -339,6 +364,10 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         push(entry, { type: '@import' }, state);
         return { ok: true };
       });
+    },
+    configureStoreLog(config) {
+      if (typeof config?.recording === 'boolean') recording = config.recording;
+      return { ok: true };
     },
     storeReset(name) {
       return command(name, (entry, listener) => {

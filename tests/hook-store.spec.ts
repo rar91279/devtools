@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, spyOn, mock } from 'bun:test';
 import { createStoreInspector, timelineBufferSize, type StoreDeps } from '@/hook/store';
+import * as stateDiff from '@/shared/state-diff';
 import { createTimeline, timelineClock } from '@/hook/timeline';
 import { createPerformanceTrack } from '@/hook/performance-track';
 import { createOriginCapture, type OriginCapture } from '@/hook/origins';
@@ -892,5 +893,73 @@ describe('dispatch origins', () => {
     const on = performance.now() - started;
     console.info(`origins: 1000 dispatches in ${off.toFixed(1)} ms off, ${on.toFixed(1)} ms on`);
     expect((on - off) / 1000).toBeLessThan(0.05);
+  });
+});
+
+describe('store state budget', () => {
+  it('keeps at most 8 MiB of state JSON, with row 0 and the newest record', () => {
+    const size = 1024 * 1024 + 1 - JSON.stringify({ text: '', n: 0 }).length;
+    const text = 'z'.repeat(size);
+    const store = new Store({ text, n: 0 }, (state) => ({ ...state, n: (state.n + 1) % 10 }));
+    const { snapshot, inspector } = setup({ stores: { default: store } });
+    snapshot();
+    for (let i = 0; i < 20; i++) store.dispatch({ type: 'tick' });
+    const actions = snapshot().actions;
+    const kept = actions.filter((a) => !a.stateDropped);
+    expect(actions).toHaveLength(21);
+    expect(actions[0].stateDropped).toBeUndefined();
+    expect(actions[20].stateDropped).toBeUndefined();
+    expect(actions[1].stateDropped).toBe(true);
+    expect(actions[1]).not.toHaveProperty('state');
+    expect(kept.length * (1024 * 1024 + 1)).toBeLessThanOrEqual(8 * 1024 * 1024 + 1024 * 1024 + 1);
+    expect(inspector.getStoreState('default', 1)).toEqual({ error: 'not-kept' });
+    expect(inspector.storeJumpTo('default', 1)).toEqual({ error: 'not-kept' });
+    expect(inspector.storeRoot('default', 1)).toEqual({ error: 'not-found' });
+  });
+
+  it('does not compare states over 1 MiB', () => {
+    const big = 'q'.repeat(2 * 1024 * 1024);
+    const store = new Store({ text: '' }, () => ({ text: big }));
+    const { snapshot, emit } = setup({ stores: { default: store } });
+    snapshot();
+    const diff = spyOn(stateDiff, 'diffStates');
+    store.dispatch({ type: 'grow' });
+    const calls = diff.mock.calls.length;
+    diff.mockRestore();
+    const record = emit.mock.calls[0][1] as StoreActionRecord;
+    expect(calls).toBe(0);
+    expect(record.tooLarge).toBe(true);
+    expect(record).not.toHaveProperty('changes');
+  });
+});
+
+describe('pause recording actions', () => {
+  it('copies and logs nothing while paused', () => {
+    const { snapshot, store, inspector, emit } = setup();
+    snapshot();
+    expect(inspector.configureStoreLog({ recording: false })).toEqual({ ok: true });
+    const stringify = spyOn(JSON, 'stringify');
+    for (let i = 0; i < 3; i++) store.dispatch({ type: 'increment' });
+    const calls = stringify.mock.calls.length;
+    stringify.mockRestore();
+    expect(calls).toBe(0);
+    inspector.configureStoreLog({ recording: true });
+    store.dispatch({ type: 'increment' });
+    expect(emit).toHaveBeenCalledTimes(1);
+    const snap = snapshot();
+    expect(snap.actions).toHaveLength(2);
+    expect(snap.actions[1].state).toEqual({ count: 4, items: [] });
+  });
+
+  it('pauses aurelia-store too', () => {
+    const { snapshot, store, inspector, emit } = setupV1();
+    snapshot();
+    inspector.configureStoreLog({ recording: false });
+    store.dispatch(increment, 1);
+    store.dispatch(increment, 1);
+    inspector.configureStoreLog({ recording: true });
+    store.dispatch(increment, 1);
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(snapshot().actions).toHaveLength(2);
   });
 });
