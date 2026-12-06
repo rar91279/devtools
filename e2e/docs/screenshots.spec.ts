@@ -88,19 +88,28 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'timeline');
   });
 
-  extensionTest('profiler', async ({ context, extensionId }) => {
-    const { app, panel } = await open(context, extensionId, 'profiler', '/?slow');
-    const record = tab(panel, 'profiler').locator('button.record-btn');
-    await clickInPage(app, '.toggle-panel-btn');
+  extensionTest('profiler, light, dark and narrow', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'profiler');
+    const profiler = tab(panel, 'profiler');
+    const record = profiler.locator('button.record-btn');
     await record.click();
-    await clickInPage(app, '.toggle-panel-btn');
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+    await expect(app.locator('p.user-name')).not.toBeEmpty();
     await app.waitForTimeout(300);
     await record.click();
-    const bar = tab(panel, 'profiler').getByRole('list', { name: 'Flame graph' }).getByRole('listitem', { name: /^toggled-panel activate/ });
-    await bar.first().click();
-    await expect(tab(panel, 'profiler').locator('.profiler-detail-text')).toContainText('waiting');
+    await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^loading\(\)/ }).click();
+    await expect(profiler.locator('.profiler-detail-text').first()).toContainText('started 1 request');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler');
+    await panel.emulateMedia({ colorScheme: 'dark' });
+    await expect(panel.locator('html')).toHaveClass(/dark/);
+    await panel.waitForTimeout(300);
+    await shot(panel, 'profiler-dark');
+    await panel.emulateMedia({ colorScheme: 'light' });
+    await panel.setViewportSize({ width: 360, height: 720 });
+    await panel.waitForTimeout(500);
+    await shot(panel, 'profiler-narrow');
   });
 
   extensionTest('plugins', async ({ context, extensionId }) => {

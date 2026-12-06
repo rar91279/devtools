@@ -72,3 +72,11 @@ Aurelia 2 only; the tab is not listed on Aurelia 1.
 
 - Large activities: the row cap and one SVG per visible slice keep rendering bounded; unit test with 5,000 spans.
 - Colours: hatch plus words carry meaning without colour; legend words are toggles, not swatches only.
+
+## Implementation notes
+
+- Own time: a row's time before it started waiting minus its child rows, requests left out (a request runs while its hook waits). An activation's own time leaves out only child activations, so it keeps its hooks, compile and render; Aurelia time leaves out every child row. Ranked sums Aurelia time per component, so nested rows are not counted twice; a compile row (no component id) joins the component of the same name. Ranked waiting is the union of the component's waiting intervals.
+- "started <n> request(s)" counts requests whose `by.spanId` is the hook, "in" and "probably".
+- Ranked detail is the component's first activation line; a component without one (only hooks or updates) gets "<name> · own … · waiting … · <n> requests".
+- Zoom out and Fit are disabled at the whole activity, Zoom in at 64×.
+- Screenshots: `profiler.png`, `profiler-dark.png` and `profiler-narrow.png` (360 px). No 554 px shot: the waterfall has no layout step between 480 px and full width.

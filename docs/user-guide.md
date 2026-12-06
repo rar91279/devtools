@@ -659,62 +659,67 @@ the Timeline only.
 
 ## Profiler tab
 
-The Profiler tab shows which components take time. Press **Record**
-(Ctrl/Cmd+E while the tab is shown), use the app, then press **Stop** (the
-same button while it records). Nothing is measured until you press Record. Aurelia 2 only: an
-Aurelia 1 page has no Profiler tab; its Timeline shows navigations, messages
-and errors.
+The Profiler tab shows where the time went after a click, a navigation or an
+update. Press **Record** (Ctrl/Cmd+E while the tab is shown), use the app,
+then press **Stop** (the same button while it records). Nothing is measured
+until you press Record. Aurelia 2 only: an Aurelia 1 page has no Profiler
+tab; its Timeline shows navigations, messages and errors.
 
-- While recording, the toolbar shows "Recording… 3 s, 12 frames".
-  Recording stops by itself at 500 frames or 20,000 spans and then says
-  "Recording stopped at the limit of 500 frames." Closing DevTools stops it
-  and drops the data.
-- A **frame** is one burst of app work: it starts with the first thing
-  recorded (a click handler, a navigation, an activation or a binding update)
-  and ends when nothing has waited and nothing new happened for 100 ms. Work
-  that waits for data, such as a `binding()` that awaits a fetch, stays in the
-  same frame as the work after it; a frame open for 30 s is cut. The frame strip has one bar per frame, as tall as the frame took;
-  after Stop the longest frame is selected. Arrow keys, Home and End change
-  the frame.
-- **Flame graph** and **Ranked** appear in the toolbar once there is a
-  profile. **Flame graph** shows the selected frame: one bar per custom element
-  `activate` or `deactivate` (hatched), its children one row below, as wide as
-  the call took. When a hook returned a promise, the part of the bar spent
-  waiting for it is a dashed segment at the bar's end. A component's binding updates are one "update" bar, under
-  the component when it also activated and on the top row otherwise. Bars
-  narrower than 1 px are merged into one "N small spans" bar per row.
-  Up/Down move between bars and Enter selects one.
-- **Ranked** lists the frame's components by self time plus update time,
-  with a **Waiting** column next to it. Self time is the bar's time up to
-  where it started waiting, minus its children; waiting time is not part of
-  it.
-- Selecting a bar shows a detail line, for example `user-card · activate ·
-  wall time 5.0 ms · waiting 1.5 ms · self 3.0 ms · parent app`, **Select in Components**,
-  which selects the component in the Components tab, and **Open in Sources** and
-  **Open in editor** for the component's class. For a component that is
-  no longer on the page the buttons are disabled.
+- While recording, the toolbar shows "Recording… 3 s, 2 activities".
+  Recording stops by itself at 500 activities or 20,000 spans and then says
+  "Recording stopped at the limit of 500 activities." Closing DevTools stops
+  it and drops the data.
 - **Clear** (Ctrl+L / Cmd+L) drops the shown profile. It is disabled while
-  there is no profile and while recording.
+  there is no profile and while recording. **Waterfall** and **Ranked** appear
+  in the toolbar once there is a profile.
+- **Activities** (left) lists what the app did, in time order, named after
+  what started it: "Navigation to /users/1, 412 ms", "click → increment(),
+  9.0 ms". An activity starts with the first thing recorded and ends when
+  nothing has waited and nothing new happened for 100 ms; one open for 30 s
+  is cut ("cut at 30 s"). After Stop the longest activity is selected.
+  Requests no hook started are listed last as "Other requests (3)". Up/Down,
+  Home and End move.
+- **Waterfall** shows the selected activity as a tree on one time axis: the
+  navigation, each component's activate or deactivate, its hooks
+  (`binding()`), router hooks (`loading()`), requests (`GET /users/1.json`),
+  "template compiled", "rendered" and "<name> updates (3)". Each row's bar is
+  solid while it worked and hatched while it waited for a promise. Up/Down
+  move, Right opens a row or goes to its first child, Left closes it or goes
+  to its parent, Enter or a click selects. At most 1,000 rows are drawn;
+  **Show 500 more** draws more.
+- The legend under the waterfall turns each row type on or off
+  (Navigation, Components, Hooks, Router hooks, Requests, Templates,
+  Updates); the rows under a hidden one move up. **Zoom in**, **Zoom out**
+  and **Fit** (or +, - and 0 in the waterfall) zoom the time axis around the
+  selected row.
+- Selecting a row shows a detail line, for example `user-detail · loading()
+  · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`. Hook and
+  component rows have **Select in Components**, **Open in Sources** and
+  **Open in editor** (a hook row opens the hook function). A request row says
+  who started it, shows the full URL with **Copy URL** and its connect,
+  waiting-for-server and download times. For a component that is no longer
+  on the page the buttons are disabled.
+- **Ranked** lists the activity's components by own time plus update time,
+  with **Own time**, **Waiting** and **Requests** columns.
 
-Wall time is the whole call, including the wait when an `activate` awaits
-data (in `loading` or `binding`); that wait is also shown on its own as
-waiting time. Waiting time is measured from the hook returning its promise to
-the promise settling, so other work the page did meanwhile counts as waiting.
-The Profiler does not record anything before
-you press Record, and its profiles cannot be saved or compared.
+Own time is the time a row worked, before it started waiting, minus its
+child rows; a component row keeps its own hooks, compile and render in its own
+time and the detail line also shows "Aurelia" time, its own time without
+them. Waiting time runs from the hook returning its promise to the promise
+settling, so other work the page did meanwhile counts as waiting. The
+Profiler does not record anything before you press Record, and its profiles
+cannot be saved or compared.
 
 **What is measured.** While recording, the Profiler times every custom
 element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`,
 `attaching`, `attached`, `detaching`, `unbinding`), its router hooks
 (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles,
-renders, navigations and binding updates. The flame graph shows the
-activations and updates for now; the hooks, compiles, renders and navigations
-are recorded for the Waterfall view of a later release. To time the hooks, the
-Profiler wraps them on your component classes while it records and puts the
-originals back at Stop, so `binding.toString()` shows the wrapper during a
-recording; **Open in Sources** still opens your code. A hook written as an
-instance field (`binding = async () => …`) is not wrapped: its time is part of
-the activation's own time.
+renders, navigations and binding updates. To time the hooks, the Profiler
+wraps them on your component classes while it records and puts the originals
+back at Stop, so `binding.toString()` shows the wrapper during a recording;
+**Open in Sources** still opens your code. A hook written as an instance
+field (`binding = async () => …`) is not wrapped: its time is part of the
+activation's own time.
 
 **Requests.** While recording, the Profiler also records every `fetch` call,
 every `XMLHttpRequest` and every `HttpClient.fetch` call from
@@ -724,13 +729,14 @@ starts after an `await`, while exactly one hook was waiting, is "probably
 started by" that hook: it is a guess, because the browser does not say who
 started a request. The time comes from the browser's Resource Timing, split
 into connecting, waiting for the server and download; a request to another
-origin that does not send `Timing-Allow-Origin` shows its total time only,
-with the details hidden. Requests no hook started (polling, for example) do
-not start an activity and are listed as "Other requests". While recording,
-`window.fetch` and `XMLHttpRequest` are wrapped, so `fetch.toString()`
-shows the wrapper; Stop puts the originals back. An app that resolved its
-`HttpClient` during a recording keeps the wrapper, which then does nothing.
-The Profiler tab shows requests in a later release.
+origin that does not send `Timing-Allow-Origin` shows its total time only
+("The server hides timing details"). When no timing entry was found, the
+time runs until the response headers arrived. Requests no hook started
+(polling, for example) do not start an activity and are listed as "Other
+requests". While recording, `window.fetch` and `XMLHttpRequest` are wrapped,
+so `fetch.toString()` shows the wrapper; Stop puts the originals back. An
+app that resolved its `HttpClient` during a recording keeps the wrapper,
+which then does nothing.
 
 ## Router tab
 

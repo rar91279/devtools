@@ -2,104 +2,111 @@
 
 ## Purpose
 
-The Profiler tab of the Aurelia panel records component activity and shows, per frame, a flame graph of activations and updates and a ranked chart of the most expensive components, with a way to jump to a component in the Components tab.
+The Profiler tab of the Aurelia panel records activities (what the app did after a click, a navigation or an update) and shows the selected one as a waterfall of typed rows (navigation, components, hooks, router hooks, requests, templates, updates) or as a ranked list of components, with a detail line per row and ways to jump to the component, its code or a request URL.
 
 ## Requirements
 
-### Requirement: Profiler toolbar with words
-The Profiler toolbar SHALL have a Record toggle (`aria-pressed`, visible text "Record" or "Stop", `aria-keyshortcuts="Control+E"`) and a "Clear" button (title "Clear the profile"), disabled while there is no profile or while recording. "Flame graph" and "Ranked" SHALL be rendered only while a profile is shown. Ctrl+E SHALL toggle recording only while the Profiler tab is active.
+### Requirement: Profiler toolbar
+The Profiler toolbar SHALL have the Record toggle (`aria-pressed`, visible "Record" or "Stop", `aria-keyshortcuts="Control+E"`) and "Clear" (title "Clear the profile", disabled without a profile or while recording). "Waterfall" and "Ranked" (`aria-pressed`) SHALL show only with a profile. While recording, a polite live region SHALL read "Recording… <s> s, <n> activities", at most once per second.
 
 #### Scenario: First visit [unit]
-- **WHEN** the Profiler tab opens without a profile
-- **THEN** Clear is disabled and there is no "Flame graph" or "Ranked" button
+- **WHEN** the Profiler opens without a profile
+- **THEN** Clear is disabled and there is no "Waterfall" or "Ranked" button
 
-#### Scenario: Recording [e2e]
-- **WHEN** the user presses Record, clicks the fixture's increment button twice and presses Stop
-- **THEN** the button read "Stop" while recording, and the Flame graph shows a bar "counter update <ms> ms"
-
-### Requirement: Profiler states and copy
-The tab SHALL show one state text for each of: no recording yet, recording, an empty recording, an automatic stop, Aurelia 1 and a hook error, as given in the scenarios.
-
-#### Scenario: Before recording [unit]
-- **WHEN** the tab opens on a v2 page
-- **THEN** it shows "Press Record, use the app, then press Stop to see which components take time."
-
-#### Scenario: While recording [unit]
-- **WHEN** recording runs for 3 seconds with 12 frames
-- **THEN** a polite live region shows "Recording… 3 s, 12 frames", updated at most once per second
-
-#### Scenario: Automatic stop [unit]
-- **WHEN** the status reports `truncated: true`
-- **THEN** "Recording stopped at the limit of 500 frames." is shown above the results (or "Recording stopped at the limit of 20,000 spans." when the span cap was reached first)
-
-#### Scenario: Hook error [unit]
-- **WHEN** `startProfiling` returns `{ error: 'boom' }`
-- **THEN** the state notice shows the error with a Retry button
+### Requirement: Profiler states
+The tab SHALL say "Press Record, use the app, then press Stop to see where the time went." before recording, "Nothing was recorded. Use the app while recording." after an empty recording, and "Recording stopped at the limit of 500 activities." or "Recording stopped at the limit of 20,000 spans." after an automatic stop. A hook error SHALL show its text with a Retry button.
 
 #### Scenario: Empty recording [unit]
-- **WHEN** a recording is stopped with no frames
-- **THEN** the tab shows "No component activity was recorded."
+- **WHEN** a recording stops with no activities and no other requests
+- **THEN** the tab shows "Nothing was recorded. Use the app while recording."
 
-#### Scenario: Aurelia 1 [unit]
-- **WHEN** the page runs only Aurelia 1
-- **THEN** the tab shows heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, messages and errors.", a "Show in Timeline" button that switches to and focuses the Timeline tab, and no Record button
+### Requirement: Activities list
+After a recording the tab SHALL show a `role=listbox` "Activities" with one option per activity in time order, named "<trigger text>, <ms> ms" (plus ", cut at 30 s" when cut), and a last option "Other requests (<n>)" when there are other requests. After Stop the longest activity SHALL be selected. Up, Down, Home and End SHALL move the selection.
 
-### Requirement: Frame strip
-After a recording the tab SHALL show the frames as a `role=listbox` labelled "Frames", one bar per frame with height proportional to its duration, each option named "Frame <n>: <ms> ms, <k> components". The longest frame SHALL be selected after Stop. Arrow keys, Home and End SHALL change the selected frame.
+#### Scenario: Longest selected [unit]
+- **WHEN** a profile with activities of 9, 412 and 30 ms is shown
+- **THEN** "Navigation to /users/1, 412 ms" is selected
 
-#### Scenario: Longest frame selected [unit]
-- **WHEN** a profile with frames of 2, 9 and 4 ms is shown
-- **THEN** "Frame 2: 9.0 ms" is selected
+### Requirement: Waterfall tree
+The Waterfall view SHALL show the selected activity as a `role=tree` "Waterfall": one `treeitem` per span in start order, nested by parent (`aria-level`, `aria-expanded`), with a name column and a bar on a shared time axis with a ruler. Own time SHALL be solid in the type colour and waiting SHALL use the hatch pattern. Each item SHALL be named "<row name>, <ms> ms" plus ", waiting <ms> ms" when it waited.
 
-### Requirement: Flame graph
-The Flame graph view SHALL draw the selected frame's spans as SVG bars: x from start time, width from duration, one row per depth (parent above child). Each bar SHALL be labelled "<name> <hook> <ms> ms" (text clipped to the bar, full text in its title) and belong to a `role=list` named "Flame graph" in depth-first order with one tab stop; Up/Down move between bars and Enter selects. Spans narrower than 1 px SHALL be merged per row into one bar "<n> small spans".
+#### Scenario: Waiting hook [unit]
+- **WHEN** `loading()` took 212 ms of which it waited 208 ms
+- **THEN** its item is named "loading(), 212 ms, waiting 208 ms" and its bar has a hatched part
 
-#### Scenario: Keyboard through bars [unit]
-- **WHEN** focus is on the first bar and the user presses Down then Enter
-- **THEN** the second bar in depth-first order is selected and the detail line names it
+### Requirement: Waterfall keyboard
+The waterfall SHALL have one tab stop. Up and Down SHALL move between visible rows, Right SHALL expand a collapsed row or move to its first child, Left SHALL collapse an expanded row or move to its parent, Home and End SHALL go to the first and last row, and Enter or a click SHALL select a row.
 
-### Requirement: Update bars
-The Flame graph SHALL draw each component's binding updates in the frame as one bar "<name> update <ms> ms" that starts at its first update and is as wide as its total update time, one row below the component's own span when it has one in the frame and on the top row otherwise. Selecting it SHALL show "<name> · update · <k> binding updates · <ms> ms".
+#### Scenario: Expand [unit]
+- **WHEN** focus is on a collapsed activation row and the user presses Right
+- **THEN** the row has `aria-expanded="true"` and its children are shown
 
-#### Scenario: Update bar [unit]
-- **WHEN** a frame has `user-card` updates of 2 ms starting inside its activate span and the user selects that bar
-- **THEN** the bar is labelled "user-card update 2.0 ms", sits one row below `user-card`, and the detail line reads "user-card · update · 2 binding updates · 2.0 ms"
+### Requirement: Row types legend
+Under the waterfall a `toolbar` "Row types" SHALL hold `aria-pressed` buttons with a colour swatch and the words Navigation, Components, Hooks, Router hooks, Requests, Templates and Updates, on by default with "✓" before the word. Turning one off SHALL hide those rows and show their children under the nearest shown ancestor. A non-interactive key "Waiting" SHALL show the hatch.
 
-### Requirement: Ranked chart
-The Ranked view SHALL list the components of the selected frame sorted by self time plus update time, descending, as a `role=listbox` named "Ranked components" under a header row "Component", "Time", "Waiting"; each option shows the name, a bar proportional to its time, "<ms> ms (<k> updates)" and its waiting time, and is named "<name>, <ms> ms (<k> updates), waiting <ms> ms". Up/Down, Home and End SHALL move the selection.
+#### Scenario: Hide requests [unit]
+- **WHEN** the user presses "Requests"
+- **THEN** it has `aria-pressed="false"` and no request row is shown
+
+### Requirement: Waterfall zoom
+"Zoom in", "Zoom out" and "Fit" buttons, and the keys `+`, `-` and `0` while focus is in the waterfall, SHALL zoom by 2 around the selected row, at most 64 times, and back to the whole activity. The selected row SHALL stay in view. Only the waterfall region SHALL scroll horizontally.
+
+#### Scenario: Fit [unit]
+- **WHEN** the user presses Zoom in twice and then Fit
+- **THEN** the axis shows the whole activity and the selected row is in view
+
+### Requirement: Waterfall row cap
+The waterfall SHALL draw at most 1,000 rows, followed by a button "Show 500 more" that draws the next 500.
+
+#### Scenario: Large activity [unit]
+- **WHEN** an activity has 1,500 spans
+- **THEN** 1,000 rows and "Show 500 more" are shown, and 1,500 rows after pressing it
+
+### Requirement: Hook and activation detail
+Selecting a hook or router hook row SHALL show "<name> · <hook>() · <ms> ms · own <ms> ms · waiting <ms> ms · started <n> request(s)"; an activation row "<name> · activate · <ms> ms · own <ms> ms · Aurelia <ms> ms · waiting <ms> ms · parent <parent>". Parts that are 0 or missing SHALL be left out. Both SHALL offer "Select in Components", "Open in Sources" and "Open in editor".
+
+#### Scenario: Hook line [unit]
+- **WHEN** the `loading()` row of `user-detail` (212 ms, own 4.1 ms, waiting 208 ms, one request) is selected
+- **THEN** the detail reads "user-detail · loading() · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request"
+
+### Requirement: Request detail
+Selecting a request row SHALL show "<METHOD> <path> · <status or failed> · <ms> ms" followed by "· started in <name> <hook>()", "· probably started by <name> <hook>() (it was waiting at the time)" or "· not started by a component hook", and "· time until the response headers arrived" when no timing entry was joined. A second line SHALL show the full URL.
+
+#### Scenario: Probably [unit]
+- **WHEN** a request row with `by.how: 'probably'` naming `user-detail` `loading` is selected
+- **THEN** the first line ends with "· probably started by user-detail loading() (it was waiting at the time)"
+
+### Requirement: Request timing line and Copy URL
+Under the full URL the request detail SHALL show "connect <ms> ms · waiting for server <ms> ms · download <ms> ms", or "The server hides timing details (no Timing-Allow-Origin header)." for hidden timing. A "Copy URL" button SHALL copy the full URL and announce "URL copied".
+
+#### Scenario: Hidden timing [unit]
+- **WHEN** a request row with `timing: 'hidden'` is selected
+- **THEN** the detail shows "The server hides timing details (no Timing-Allow-Origin header)."
+
+### Requirement: Other row details
+Selecting a navigation row SHALL show "Navigation to <path> · <ms> ms · ended" (or "cancelled", "failed: <error>"); a compile row "<name> template compiled · <ms> ms · first use only"; a render row "<name> rendered · <ms> ms"; an update row "<name> · <k> binding updates · <ms> ms" with "Select in Components".
+
+#### Scenario: Compile [unit]
+- **WHEN** a compile row of `user-detail` taking 3.2 ms is selected
+- **THEN** the detail reads "user-detail template compiled · 3.2 ms · first use only"
+
+### Requirement: Ranked components
+The Ranked view SHALL list the selected activity's components sorted by own time plus update time as a `role=listbox` "Ranked components" under the header row "Component", "Own time", "Waiting", "Requests", each option named "<name>, own <ms> ms, waiting <ms> ms, <n> requests" with zero parts left out of the name and shown as "–" in cells.
 
 #### Scenario: Order [unit]
-- **WHEN** a frame has `app-root` with 1 ms self time and `user-card` with 4 ms self time and 2 ms update time
-- **THEN** `user-card` is first with "6.0 ms (… updates)"
+- **WHEN** `app` has 1 ms own time and `user-card` 4 ms own time and 2 ms updates
+- **THEN** `user-card` is first
 
-### Requirement: Detail line and navigation
-Selecting a span bar SHALL show a detail line "<name> · <hook> · wall time <ms> ms · self <ms> ms · parent <parent name>" (no parent part for roots) and a "Select in Components" button that selects the component in the Components tab. Selecting a ranked row SHALL show "<name> · self <ms> ms · updates <ms> ms (<k> updates)" with the same button. For a component no longer on the page, the button SHALL be `aria-disabled` with the title "This component is no longer on the page.".
+### Requirement: Profiler narrow layout
+Below 480px tab width the Activities list SHALL stack above the waterfall, the name column SHALL cut with an ellipsis and keep the full name as its title, and the legend SHALL wrap. The tab SHALL have no horizontal scroll.
 
-#### Scenario: Select in Components
-- **WHEN** the user selects the `counter` bar and activates "Select in Components"
-- **THEN** the Components tab is shown with `counter` selected in the tree
+#### Scenario: 360 px [e2e]
+- **WHEN** the panel is 360px wide with a profile shown
+- **THEN** the Activities list is above the waterfall and `scrollWidth <= clientWidth` on the tab
 
-### Requirement: Awaited time apart from work
-The Profiler SHALL show the time a hook awaited apart from its work. A span bar that awaited SHALL end in a dashed segment for the awaited part and add ", waiting <ms> ms" to its title. Both detail lines SHALL add "waiting <ms> ms" after the wall time (span) or the self time (ranked row) when there was any. The Ranked bar SHALL be followed by a dashed awaited segment and its Waiting column SHALL read "<ms> ms" or "–". Self time and the ranked time SHALL leave out awaited time.
-
-#### Scenario: Awaiting component [unit]
-- **WHEN** `app-root` activates for 10 ms, of which it awaited the last 6 ms, and `user-card` activated inside it for 2 ms
-- **THEN** the `app-root` bar ends in an awaited segment 60% of its width, its detail line reads "app-root · activate · wall time 10.0 ms · waiting 6.0 ms · self 2.0 ms", and its Ranked row is named "app-root, 2.0 ms (0 updates), waiting 6.0 ms"
-
-#### Scenario: Awaiting hook in the app
-- **WHEN** the v2 fixture runs with `?slow`, the user records while showing the toggled panel (its `attaching` waits 60 ms) and selects its bar
-- **THEN** the bar has an awaited segment and the detail line names the awaited time
-
-### Requirement: Open the profiled component's code
-The Profiler detail line SHALL offer "Open in Sources" (`aria-label` "Open <name> in Sources") and "Open in editor" (`aria-label` "Open <name> in editor") for the selected bar's or ranked row's component class, after "Select in Components". A failed Sources open SHALL be announced ("Could not open <name> in Sources: <error>" or "… Reload the page with DevTools open and try again."). Both SHALL be focusable with `aria-disabled="true"` and the title "This component is no longer on the page." when the component is gone; Open in editor SHALL also follow the editor's unavailable reason.
-
-#### Scenario: Open in Sources from a bar [e2e]
-- **WHEN** a recording with a `counter` bar is selected in the real DevTools panel and the user activates "Open in Sources"
-- **THEN** Sources shows `counter.ts`
-
-#### Scenario: Gone component [unit]
-- **WHEN** the selected bar's component is no longer on the page
-- **THEN** both buttons have `aria-disabled="true"` and that title
+#### Scenario: Click activity [e2e]
+- **WHEN** the user records, clicks `+` on Main Counter and stops
+- **THEN** an activity "click → increment()" is listed and the waterfall has a row "counter updates (1)"
 
 ### Requirement: Aurelia 1 Profiler notice
 The panel leaves the Profiler tab out on Aurelia 1 (see `devtools-panel` "Tabs the page can use"). When the tab is shown anyway (the hook answers `unsupported`, or the version is learned while it is open) the Profiler SHALL show heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, messages and errors." and a button "Show in Timeline" that switches to the Timeline tab, without the Record button.
