@@ -3,7 +3,8 @@ import type { AppRecord } from './apps';
 import { registeredInstance } from './di';
 import type { PageLog } from './page-console';
 import { methodOwner } from './patch';
-import { viewsOf } from './tree';
+import { v1Views, viewsOf } from './tree';
+import { componentName, eventAggregatorOf, signalerOf } from './v1';
 import { createPatches, type Around } from './vm-hooks';
 
 type Controller = any;
@@ -40,6 +41,7 @@ interface Item {
 }
 
 const DISPOSED = 0b100000;
+const V1_CONTROLLER = ['bind', 'attached', 'detached', 'unbind'];
 const ORDER: LeakReason['kind'][] = ['listener', 'message', 'interval', 'signal', 'bindings'];
 const NOT_RUNNING: HookCallError = { error: 'No leak check is running.' };
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -60,6 +62,8 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
   const v2 = () => deps.records().filter((record) => record.version === 2);
   const roots = (): Controller[] => v2().map((record) => record.aurelia?.root?.controller).filter(Boolean);
+  const v1Roots = (): Controller[] => deps.records().filter((record) => record.version === 1 && record.aurelia?.root?.behavior).map((record) => record.aurelia.root);
+  const withRoot = (): AppRecord[] => [...v2(), ...deps.records().filter((record) => record.version === 1 && record.aurelia?.root?.behavior)];
   const status = (): LeakCheckStatus => ({ step });
 
   const add = (reason: LeakReason, match: unknown[]): Item | null => {
@@ -77,17 +81,17 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   };
 
   const track = (controller: Controller, disposed: boolean): void => {
-    if (controller?.vmKind !== 'customElement') return;
+    if (controller?.vmKind !== 'customElement' && !controller?.behavior?.elementName) return;
     let record = tracked.get(controller);
     if (!record) {
       const viewModel = controller.viewModel;
-      const host = controller.host;
+      const host = controller.host ?? controller.container?.element;
       record = {
         ref: weakRef(controller),
         viewModel: viewModel ? weakRef(viewModel) : null,
         host: host ? weakRef(host) : null,
-        name: String(controller.definition?.name ?? ''),
-        type: controller.definition?.Type,
+        name: componentName(controller),
+        type: controller.definition?.Type ?? viewModel?.constructor,
         componentId: deps.getInstanceId(controller),
         at: deps.now(),
         trip: step === 'second-trip' ? 2 : 1,
@@ -107,6 +111,18 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     const controller = self?.$controller;
     if (!controller) return orig.apply(self, args);
     stack.push({ componentId: deps.getInstanceId(controller), hook: key });
+    try {
+      return orig.apply(self, args);
+    } finally {
+      stack.pop();
+    }
+  };
+
+  /** aurelia-templating calls the view model's bind, attached, detached and unbind from the controller's methods of the same name; v1 has no disposed state, so removed means unbound */
+  const v1Around: Around = (orig, self, args, key) => {
+    if (!self?.behavior?.elementName) return orig.apply(self, args);
+    if (key === 'unbind' && self.isBound) track(self, false);
+    stack.push({ componentId: deps.getInstanceId(self), hook: key });
     try {
       return orig.apply(self, args);
     } finally {
@@ -141,6 +157,11 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       }
       wrapTree(root, seen);
     }
+    for (const root of v1Roots()) {
+      const proto = methodOwner(root, 'unbind');
+      if (!proto || !V1_CONTROLLER.every((key) => typeof proto[key] === 'function')) continue;
+      for (const key of V1_CONTROLLER) patches.wrap(proto, key, v1Around);
+    }
     const target = (self: unknown): 'window' | 'document' | null => (self === win ? 'window' : self === doc ? 'document' : null);
     // window and document normally share EventTarget.prototype; the wrap is per method owner, so a page that overrides one is covered too
     for (const owner of new Set([ownerOf(win, 'addEventListener'), ownerOf(doc, 'addEventListener')])) {
@@ -170,8 +191,8 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       forget('interval', [args[0]]);
       return orig.apply(self, args);
     });
-    for (const record of v2()) {
-      const ea = registeredInstance(record.container, 'IEventAggregator');
+    for (const record of withRoot()) {
+      const ea = eventAggregatorOf(record, registeredInstance);
       const eaProto = ea && methodOwner(ea, 'subscribe');
       if (eaProto) {
         patches.wrap(eaProto, 'subscribe', (orig, self, args) => {
@@ -188,7 +209,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
           return subscription;
         });
       }
-      const signaler = registeredInstance(record.container, 'ISignaler');
+      const signaler = signalerOf(record, registeredInstance);
       const signalProto = signaler && methodOwner(signaler, 'addSignalListener');
       if (signalProto) {
         patches.wrap(signalProto, 'addSignalListener', (orig, self, args) => {
@@ -225,13 +246,33 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) visit(child);
     };
     roots().forEach(visit);
+    const visitV1 = (controller: Controller): void => {
+      if (!controller?.behavior || seen.has(controller)) return;
+      seen.add(controller);
+      // a bound if keeps its hidden view while cache is on
+      const cached = controller.isBound && controller.behavior.liftsContent ? controller.viewModel?.view : null;
+      for (const view of [...v1Views(controller), cached]) {
+        if (!Array.isArray(view?.controllers)) continue;
+        for (const child of view.controller && view.controller !== controller ? [view.controller] : view.controllers) visitV1(child);
+      }
+    };
+    v1Roots().forEach(visitV1);
     return seen;
   };
 
   const reasonsOf = (record: Tracked, controller: Controller): LeakReason[] => {
     const reasons = [...items].filter((item) => item.componentId === record.componentId).map((item) => item.reason);
-    const bound = (controller.bindings ?? []).filter((binding: any) => binding?.isBound).length;
+    const bindings: any[] = controller.bindings ?? controller.view?.bindings ?? [];
+    const bound = bindings.filter((binding) => binding?.isBound).length;
     if (bound) reasons.push({ kind: 'bindings', count: bound });
+    if (controller.behavior) {
+      // aurelia-templating-resources' BindingSignaler keeps signalled bindings in plain arrays
+      for (const record of withRoot()) {
+        for (const [name, list] of Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {})) {
+          if (Array.isArray(list) && bindings.some((binding) => list.includes(binding))) reasons.push({ kind: 'signal', name });
+        }
+      }
+    }
     return reasons.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
   };
 
@@ -243,7 +284,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     last = new Map();
     for (const record of records) {
       const controller = record.trip === 2 ? record.ref.deref() : undefined;
-      if (!controller || controller.isActive) continue;
+      if (!controller || controller.isActive || controller.isBound) continue;
       const disposed = record.disposed || ((controller.state ?? 0) & DISPOSED) === DISPOSED;
       if (!disposed && held.has(controller)) {
         kept.set(record.name, (kept.get(record.name) ?? 0) + 1);
@@ -280,7 +321,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
     start(): LeakCheckStatus | HookCallError {
       try {
-        if (!v2().length) return { error: 'unsupported' };
+        if (!withRoot().length) return { error: 'unsupported' };
         end();
         last = new Map();
         step = 'first-trip';

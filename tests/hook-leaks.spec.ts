@@ -127,7 +127,7 @@ describe('hook leak check', () => {
     expect(window.setInterval).toBe(originalSetInterval);
   });
 
-  it('refuses on Aurelia 1', () => {
+  it('refuses when no app root is found', () => {
     const { leaks } = page({ v1: true });
     expect(leaks.start()).toEqual({ error: 'unsupported' });
   });
@@ -321,5 +321,151 @@ describe('hook leak check', () => {
     expect(logged[0][0]).toBe('kept-panel (still in memory)');
     expect(logged[0][1] === viewModel).toBe(true);
     expect(checker.source('other')).toEqual({ error: 'Component not found' });
+  });
+});
+
+describe('hook leak check on Aurelia 1', () => {
+  class V1Controller {
+    isBound = false;
+    isAttached = false;
+    view = { isBound: false, bindings: [] as Array<{ isBound: boolean }>, controllers: [] as any[], controller: null };
+    container: any;
+    constructor(public behavior: any, public viewModel: any) {
+      this.container = { element: document.createElement(behavior.elementName ?? 'div') };
+    }
+    bind() {
+      this.isBound = true;
+      this.view.isBound = true;
+      this.viewModel.bind?.();
+    }
+    attached() {
+      this.isAttached = true;
+      this.viewModel.attached?.();
+    }
+    detached() {
+      this.isAttached = false;
+      this.viewModel.detached?.();
+    }
+    unbind() {
+      if (!this.isBound) return;
+      this.isBound = false;
+      this.view.isBound = false;
+      this.viewModel.unbind?.();
+    }
+  }
+
+  class V1EventAggregator {
+    eventLookup: Record<string, unknown[]> = {};
+    messageHandlers: unknown[] = [];
+    publish() {}
+    subscribe(channel: string, callback: unknown) {
+      const list = (this.eventLookup[channel] ??= []);
+      list.push(callback);
+      return { dispose: () => list.splice(list.indexOf(callback), 1) };
+    }
+  }
+
+  class V1Leaky {
+    onResize = () => {};
+    bind() {
+      (V1Leaky as any).ea.subscribe('leaky:ping', () => {});
+    }
+    attached() {
+      window.addEventListener('resize', this.onResize);
+    }
+  }
+
+  const originalUnbind = V1Controller.prototype.unbind;
+
+  function v1Page() {
+    const ea = new V1EventAggregator();
+    const signaler = { signal() {}, signals: {} as Record<string, unknown[]> };
+    (V1Leaky as any).ea = ea;
+    const root = new V1Controller({ elementName: 'app' }, {});
+    root.bind();
+    const slot = { children: [] as any[] };
+    const ifController: any = { behavior: { attributeName: 'if', liftsContent: true }, isBound: true, viewModel: { view: null, cache: true }, container: { viewSlot: slot } };
+    root.view.controllers.push(ifController);
+    const record = { aurelia: { root }, container: { _resolvers: new Map<string, any>([['ea', { strategy: 0, state: ea }], ['signaler', { strategy: 0, state: signaler }]]) }, host: document.body, version: 1 } as any;
+    let time = 1000;
+    const leaks = createLeakCheck({
+      records: () => [record],
+      win: window,
+      getInstanceId,
+      counts: () => counts(),
+      now: () => time,
+      pageLog: () => {},
+      weakRef: (value) => ({ deref: () => value }),
+    });
+    const show = (Type: new () => any, name: string) => {
+      const controller = new V1Controller({ elementName: name }, new Type());
+      const view = { isBound: true, bindings: [], controllers: [controller], controller: null };
+      ifController.viewModel.view = view;
+      slot.children = [view];
+      controller.bind();
+      controller.attached();
+      return controller;
+    };
+    const hide = (controller: V1Controller, { cache = false } = {}) => {
+      controller.detached();
+      controller.unbind();
+      slot.children = [];
+      ifController.viewModel.cache = cache;
+      if (!cache) ifController.viewModel.view = null;
+      time += 1000;
+    };
+    return { leaks, show, hide, signaler };
+  }
+
+  it('reports an unbound component that is still alive with its listener and subscription', () => {
+    const p = v1Page();
+    expect(p.leaks.start()).toEqual({ step: 'first-trip' });
+    p.hide(p.show(V1Leaky, 'leaky-panel'));
+    p.leaks.next();
+    p.hide(p.show(V1Leaky, 'leaky-panel'));
+    p.show(V1Leaky, 'leaky-panel');
+    expect(report(p.leaks.finish(true)).leaked).toEqual([
+      {
+        name: 'leaky-panel',
+        count: 1,
+        removedSecondsAgo: 1,
+        reasons: [
+          { kind: 'listener', target: 'window', type: 'resize', hook: 'attached' },
+          { kind: 'message', channel: 'leaky:ping', hook: 'bind' },
+        ],
+      },
+    ]);
+  });
+
+  it('counts a component whose view a bound if caches as kept for reuse', () => {
+    const p = v1Page();
+    p.leaks.start();
+    p.leaks.next();
+    p.hide(p.show(class {}, 'cached-panel'), { cache: true });
+    expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [{ name: 'cached-panel', count: 1 }] });
+  });
+
+  it('names bindings still bound and signalled bindings', () => {
+    const p = v1Page();
+    p.leaks.start();
+    p.leaks.next();
+    const panel = p.show(class {}, 'signal-panel');
+    const binding = { isBound: true };
+    panel.view.bindings.push(binding);
+    p.signaler.signals.refresh = [binding];
+    p.hide(panel);
+    expect(report(p.leaks.finish(true)).leaked[0].reasons).toEqual([
+      { kind: 'signal', name: 'refresh' },
+      { kind: 'bindings', count: 1 },
+    ]);
+  });
+
+  it('puts back Controller.prototype.unbind when the check ends', () => {
+    const p = v1Page();
+    p.leaks.start();
+    expect(V1Controller.prototype.unbind).not.toBe(originalUnbind);
+    p.leaks.next();
+    p.leaks.finish(true);
+    expect(V1Controller.prototype.unbind).toBe(originalUnbind);
   });
 });

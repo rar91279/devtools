@@ -69,7 +69,7 @@ describe('hook memory counts', () => {
     expect(result.domNodes).toBe(4);
   });
 
-  it('gives null component fields on Aurelia 1 and still counts DOM nodes', () => {
+  it('gives null component fields when no app root is found and still counts DOM nodes', () => {
     const v1: AppRecord = { aurelia: {}, container: null, host: hostWith(3), version: 1 };
     expect(counts(createMemory({ records: () => [v1], win: page() }).getMemoryCounts())).toMatchObject({
       components: null,
@@ -84,6 +84,41 @@ describe('hook memory counts', () => {
   it('returns { error } instead of throwing', () => {
     const memory = createMemory({ records: () => { throw new Error('boom'); }, win: page() });
     expect(memory.getMemoryCounts()).toEqual({ error: 'boom' });
+  });
+});
+
+describe('hook memory counts on Aurelia 1', () => {
+  const v1View = (bindings: number, controllers: any[] = []) => ({ isBound: true, bindings: Array.from({ length: bindings }, () => ({})), controllers, controller: null });
+  const v1Element = (name: string, view: any) => ({ behavior: { elementName: name }, isBound: true, view, container: {} });
+  const v1Repeat = (views: any[]) => ({ behavior: { attributeName: 'repeat', liftsContent: true }, isBound: true, view: null, container: { viewSlot: { children: views } } });
+  const resolvers = (...entries: Array<[unknown, any]>) => ({ _resolvers: new Map(entries) });
+  const ea = { publish() {}, subscribe() {}, eventLookup: { 'user:added': [() => {}, () => {}] }, messageHandlers: [{ messageType: class {}, callback: () => {} }] };
+
+  function v1App(signaler: any): AppRecord {
+    const card = v1Element('user-card', v1View(3));
+    const root = v1Element('app', v1View(4, [v1Repeat([v1View(1), v1View(1), v1View(1)]), card]));
+    const unbound = v1Element('gone', { ...v1View(5), isBound: false });
+    unbound.isBound = false;
+    root.view.controllers.push(unbound);
+    return { aurelia: { root }, container: resolvers(['ea', { strategy: 0, state: ea }], ['signaler', signaler]), host: hostWith(2), version: 1 };
+  }
+
+  it('counts bound components, template views, bindings, subscribers and signal bindings', () => {
+    const signaler = { strategy: 0, state: { signal() {}, signals: { refresh: [{}] } } };
+    expect(counts(createMemory({ records: () => [v1App(signaler)], win: page() }).getMemoryCounts())).toMatchObject({
+      components: 2,
+      views: 3,
+      bindings: 10,
+      messageSubscribers: 3,
+      signalSubscribers: 1,
+      domNodes: 2,
+    });
+  });
+
+  it('counts 0 signal subscribers when no BindingSignaler was created and creates none', () => {
+    const signaler = { strategy: 1, state: class BindingSignaler {} };
+    expect(counts(createMemory({ records: () => [v1App(signaler)], win: page() }).getMemoryCounts()).signalSubscribers).toBe(0);
+    expect(signaler.strategy).toBe(1);
   });
 });
 

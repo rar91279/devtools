@@ -2,7 +2,8 @@ import type { HookCallError, MemoryCounts, PageListeners, PageMemory } from '../
 import type { AppRecord } from './apps';
 import { registeredInstance } from './di';
 import { isOwnListener } from './listen';
-import { viewsOf } from './tree';
+import { v1Views, viewsOf } from './tree';
+import { eventAggregatorOf, signalerOf } from './v1';
 
 export interface MemoryDeps {
   records: () => AppRecord[];
@@ -32,9 +33,35 @@ function countTree(roots: any[]) {
   return { components, views, bindings };
 }
 
-function countSubscribers(containers: any[]) {
-  const aggregators = new Set(containers.map((c) => registeredInstance(c, 'IEventAggregator')).filter(Boolean) as any[]);
-  const signalers = new Set(containers.map((c) => registeredInstance(c, 'ISignaler')).filter(Boolean) as any[]);
+/** aurelia-templating: bound element controllers, the bound views of template controllers (ViewSlot views without an own controller) and every bound view's bindings */
+function countV1Tree(roots: any[]) {
+  let components = 0;
+  let views = 0;
+  let bindings = 0;
+  const seen = new Set<any>();
+  const visitView = (view: any, owner: any) => {
+    if (!view?.isBound || seen.has(view)) return;
+    seen.add(view);
+    if (view !== owner.view && !view.controller) views++;
+    bindings += view.bindings?.length ?? 0;
+    for (const child of view.controller && view.controller !== owner ? [view.controller] : view.controllers) visit(child);
+  };
+  const visit = (controller: any) => {
+    if (!controller?.behavior || !controller.isBound || seen.has(controller)) return;
+    seen.add(controller);
+    if (controller.behavior.elementName) components++;
+    for (const view of v1Views(controller)) visitView(view, controller);
+  };
+  roots.forEach(visit);
+  return { components, views, bindings };
+}
+
+const sum = (a: { components: number; views: number; bindings: number } | null, b: typeof a) =>
+  a && b ? { components: a.components + b.components, views: a.views + b.views, bindings: a.bindings + b.bindings } : (a ?? b);
+
+function countSubscribers(records: AppRecord[]) {
+  const aggregators = new Set(records.map((r) => eventAggregatorOf(r, registeredInstance)).filter(Boolean) as any[]);
+  const signalers = new Set(records.map((r) => signalerOf(r, registeredInstance)).filter(Boolean) as any[]);
   let messageSubscribers = 0;
   for (const ea of aggregators) {
     for (const list of Object.values(ea.eventLookup ?? {})) messageSubscribers += sizeOf(list);
@@ -95,8 +122,10 @@ export function createMemory(deps: MemoryDeps) {
     try {
       const records = deps.records();
       const v2 = records.filter((record) => record.version === 2);
-      const tree = v2.length ? countTree(v2.map((record) => record.aurelia?.root?.controller)) : null;
-      const subscribers = v2.length ? countSubscribers(v2.map((record) => record.container).filter(Boolean)) : null;
+      const v1 = records.filter((record) => record.version === 1 && record.aurelia?.root?.behavior);
+      const tree = sum(v2.length ? countTree(v2.map((record) => record.aurelia?.root?.controller)) : null, v1.length ? countV1Tree(v1.map((record) => record.aurelia.root)) : null);
+      const counted = [...v2, ...v1].filter((record) => record.container);
+      const subscribers = v2.length || v1.length ? countSubscribers(counted) : null;
       const hosts = [...new Set(records.map((record) => record.host).filter(Boolean) as Element[])];
       const outer = hosts.filter((host) => !hosts.some((other) => other !== host && other.contains(host)));
       const domNodes = outer.reduce((sum, host) => sum + countNodes(host), 0);

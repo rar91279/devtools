@@ -150,7 +150,7 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string,
 }
 
 // aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose)
-const v1Views = (c: Controller): any[] => [c.view, ...(c.container?.viewSlot?.children ?? [])].filter((view) => Array.isArray(view?.controllers));
+export const v1Views = (c: Controller): any[] => [c.view, ...(c.container?.viewSlot?.children ?? [])].filter((view) => Array.isArray(view?.controllers));
 
 // A containerless element is replaced by a comment anchor, which its element container keeps
 export const isV1Containerless = (c: Controller): boolean => !!c.behavior?.elementName && c.container?.element?.nodeType === 8;
