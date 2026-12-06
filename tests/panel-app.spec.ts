@@ -992,6 +992,18 @@ describe('PanelApp plugins tab', () => {
     expect(ids(app)).toContain('plugins');
     app.detaching();
   });
+
+  it('reads the plugin list again for a new page, so a reload without plugins drops the tab', async () => {
+    const { app, debugHost } = create([panel]);
+    app.attaching();
+    await app.refreshDetectionState();
+    expect(ids(app)).toContain('plugins');
+    debugHost.getPlugins.mockResolvedValue([]);
+    app.onInspectedPageNavigated();
+    await app.refreshDetectionState();
+    expect(ids(app)).not.toContain('plugins');
+    app.detaching();
+  });
 });
 
 describe('PanelApp frames', () => {

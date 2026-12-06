@@ -154,10 +154,18 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   /** Whether the page has a plugin panel; null until the plugin list is read */
   hasPluginPanels: boolean | null = null;
+  // A reload keeps the detection state at detected, so onDetected does not run for the new page
+  private pluginListStale = false;
+
+  override async refreshDetectionState(): Promise<void> {
+    await super.refreshDetectionState();
+    if (this.pluginListStale && this.detectionState === 'detected') await this.refreshPluginPanels();
+  }
 
   async refreshPluginPanels(): Promise<void> {
     const plugins = await this.debugHost.getPlugins();
     if (isHookCallError(plugins)) return;
+    this.pluginListStale = false;
     const had = this.hasPluginPanels;
     this.hasPluginPanels = plugins.some((plugin) => plugin.hasPanel);
     if (this.hasPluginPanels || this.activeTab !== 'plugins') return;
@@ -237,7 +245,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     super.attaching();
     this.unsubscribers.push(
       this.debugHost.onRuntimeMessage('au-devtools:open-panel', (message) => this.onOpenPanel(message as OpenPanelMessage)),
-      this.onPageNavigated(() => this.pluginsTab?.onTabActive()),
+      this.onPageNavigated(() => {
+        this.pluginsTab?.onTabActive();
+        this.pluginListStale = true;
+      }),
       this.onPluginsChanged(() => void this.refreshPluginPanels()),
       this.debugHost.onFrameDocumentAdded(() => {
         if (this.visible) void this.refreshFrames();
