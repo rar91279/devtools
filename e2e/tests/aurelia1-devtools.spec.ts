@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { chooseRowAction, connect, frontend, launchWithDevTools, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { chooseRowAction, connect, frontend, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -17,8 +17,10 @@ const propertyValue = (cdp: Cdp, scope: string, name: string) => cdp.eval<string
 const inspectorText = (cdp: Cdp, scope: string) => cdp.eval<string>(`document.querySelector(${js(scope)})?.innerText ?? ''`);
 const sectionHeader = (scope: string, title: string) =>
   `[...document.querySelectorAll(${js(`${scope} .section-header`)})].find((h) => h.querySelector('.section-title')?.textContent.trim() === ${js(title)})`;
-const expand = (cdp: Cdp, scope: string, title: string) =>
-  cdp.eval(`(() => { const h = ${sectionHeader(scope, title)}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
+const expand = async (cdp: Cdp, scope: string, title: string) => {
+  await cdp.eval(openInternals(scope));
+  await cdp.eval(`(() => { const h = ${sectionHeader(scope, title)}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
+};
 const sectionText = (cdp: Cdp, scope: string, title: string) => cdp.eval<string>(`${sectionHeader(scope, title)}?.closest('section')?.innerText ?? ''`);
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)} || t.id === ${js(`tab-${tab.toLowerCase()}`)}).click(), true)`);
 const visiblePanelText = (panel: Cdp, id: string) => panel.eval<string>(`document.getElementById(${js(id)})?.innerText ?? ''`);
@@ -167,18 +169,20 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} [role=menu] [role^=menuitem]')].map((i) => i.textContent.trim())`))
       .toEqual(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
     await panel.eval(`(${more}.click(), true)`);
-    await expand(panel, I, 'Dependencies');
-    await expect.poll(() => sectionText(panel, I, 'Dependencies')).toContain('EventAggregator');
+    await expand(panel, I, 'Dependency injection');
+    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('EventAggregator');
     await expand(panel, I, 'Reactivity');
     await expect.poll(() => sectionText(panel, I, 'Reactivity')).toContain('Not available for Aurelia 1.');
-    const open = `document.querySelector('${I} button[aria-label="Open component class in Sources panel"]')`;
-    expect(await panel.eval<string[]>(`[${open}.getAttribute('aria-disabled'), ${open}.getAttribute('title')]`))
-      .toEqual(['true', 'Not supported in Aurelia 1']);
-    expect(await panel.eval<boolean>(`!!document.querySelector('${I} button[aria-label="Show in Services"]')`)).toBe(false);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('${I} .header-actions button')].map((b) => b.textContent.trim())`)).toEqual(['Elements']);
+    expect(await panel.eval<boolean>(`!!document.querySelector('${I} [data-section="updates"]')`)).toBe(false);
+    await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} .more-menu [role=menuitem]:not(.narrow-only)')].map((i) => i.textContent.trim())`))
+      .toEqual(['Scroll into view', 'Log to console', 'Copy as JSON']);
+    await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
 
     await selectRow(panel, 'user-card');
-    await expand(panel, I, 'Dependencies');
-    await expect.poll(() => sectionText(panel, I, 'Dependencies')).toContain('Not available for Aurelia 1.');
+    await expand(panel, I, 'Dependency injection');
+    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('Not available for Aurelia 1.');
 
     await selectRow(panel, 'counter');
     await panel.eval(`(document.querySelector('${I} button[aria-label="Reveal in Elements panel"]').click(), true)`);
@@ -190,17 +194,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
       return UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode)?.localName();
     })()`)).toBe('counter');
     devtools.close();
-    panel.close();
-  });
-
-  test('Recent updates points Aurelia 1 to the Timeline', async () => {
-    await openV1(context);
-    const panel = await openPanel(port);
-    await selectRow(panel, 'counter');
-    await expand(panel, PANEL_INSPECTOR, 'Recent updates');
-    await expect.poll(() => sectionText(panel, PANEL_INSPECTOR, 'Recent updates')).toContain('Recent updates needs Aurelia 2. Property changes show in the Timeline.');
-    await panel.eval(`(${sectionHeader(PANEL_INSPECTOR, 'Recent updates')}.closest('section').querySelector('.text-btn').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.activeTab`)).toBe('timeline');
     panel.close();
   });
 
@@ -246,7 +239,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await expand(panel, PANEL_INSPECTOR, 'Evaluate');
     await panel.eval(`(() => { const input = document.querySelector('${PANEL_INSPECTOR} .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
-    await panel.eval(`(document.querySelector('${PANEL_INSPECTOR} [aria-label="Log the result of the expression to the Console"]').click(), true)`);
+    await panel.eval(`(document.querySelector('${PANEL_INSPECTOR} .run-btn').click(), true)`);
+    const log = `document.querySelector('${PANEL_INSPECTOR} [aria-label="Log the result of the expression to the Console"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${log}`)).toBe(true);
+    await panel.eval(`(${log}.click(), true)`);
     await expect.poll(() => logs.length).toBe(1);
     expect(logs[0].text()).toContain('[Aurelia DevTools]%c this.value');
     expect(await logs[0].args().at(-1)!.jsonValue()).toBe(0);
@@ -497,7 +493,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expand(sidebar, I, 'Custom attributes');
     await expect.poll(() => sectionText(sidebar, I, 'Custom attributes')).toContain('highlight');
     expect(await sectionText(sidebar, I, 'Custom attributes')).toContain('color');
-    await expect.poll(() => sidebar.eval<string>(`document.querySelector('${I} .console-ref')?.textContent.trim()`)).toBe('== $au0 in the Console');
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('${I} .console-ref')?.textContent.trim()`)).toBe('In the Console: $au0');
 
     await inspectInElements(port, '.highlighted');
     await expect.poll(() => inspectorText(sidebar, I), { timeout: 10000 }).toContain('highlight');

@@ -108,7 +108,7 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     await expect.poll(() => panel.eval<string>(COMPONENT_ID('user-card')), { timeout: 10000 }).toBeTruthy();
     const id = await panel.eval<string>(COMPONENT_ID('user-card'));
     await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-    const open = `${INSPECTOR} button[aria-label="Open component class in Sources panel"]`;
+    const open = `${INSPECTOR} button[aria-label="Open in Sources"]`;
     await expect.poll(() => panel.eval<boolean>(`document.querySelector(${js(open)})?.getAttribute("aria-disabled") === null`)).toBe(true);
     await panel.eval(click(open));
     await sourcesShows(port, /^file:\/\/\/.*\/aurelia-app\/src\/components\/user-card\.ts /);

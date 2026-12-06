@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Open in editor in real DevTools: the panel finds the page code through getResources and the fixture's
 // source maps, then requests the Custom URL; a local server stands in for the editor.
@@ -66,11 +66,12 @@ async function selectComponent(panel: Cdp, name: string) {
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
   await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
-  await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
+  await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Scroll into view')}`)).toBe(true);
 }
 
 async function openHookInEditor(panel: Cdp, component: string, hook: string) {
   await selectComponent(panel, component);
+  await panel.eval(openInternals(INSPECTOR));
   await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
   const button = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open ${hook} in editor"]`)})`;
   await expect.poll(() => panel.eval<boolean>(`!!${button}`), { timeout: 10000 }).toBe(true);

@@ -96,9 +96,15 @@ async function openPanelOn(context: BrowserContext, extensionId: string) {
 const reactivity = (page: Page) => page.locator('section.reactivity');
 const reactivityRow = (page: Page, id: string) => reactivity(page).locator(`[id="tree-${id}"]`);
 
+async function openInternals(page: Page) {
+  const internals = page.locator('inspector-view [data-section="internals"]');
+  if ((await internals.getAttribute('aria-expanded')) !== 'true') await internals.click();
+}
+
 async function selectAndExpand(panel: Page, name: string) {
   await panel.locator(`#panel-components [role="treeitem"][aria-label^="${name}"]`).first().click();
   await expect(panel.locator('inspector-view .component-name')).toHaveText(name);
+  await openInternals(panel);
   const header = panel.locator('[data-section="reactivity"]');
   if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
 }
@@ -227,6 +233,7 @@ test.describe('Reactivity section placement, loading and open (panel, production
 
     await panel.locator('#panel-components [role="treeitem"][aria-label^="user-card"]').first().click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
+    await openInternals(panel);
     await expect(header).toHaveAttribute('aria-expanded', 'false');
     await expect(header).toHaveText(/Reactivity/);
     await expect(header).toHaveAttribute('title', 'Dependencies as of the last evaluation');
@@ -311,6 +318,7 @@ test.describe('Reactivity section (narrow sidebar)', () => {
       vm.detectionState = 'detected';
       vm.onElementPicked({ customElementInfo: await w.__hookCall('getComponentByKey', [componentId]), customAttributesInfo: [] });
     }, id);
+    await openInternals(sidebar);
     await sidebar.locator('[data-section="reactivity"]').click();
     const initials = reactivityRow(sidebar, 'initials');
     await expect(initials.locator('.node-kind.compact-count')).toHaveText('1·1');

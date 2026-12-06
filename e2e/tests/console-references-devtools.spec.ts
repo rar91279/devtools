@@ -62,7 +62,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => viewModelIs(app, '$au0', counterId)).toBe(true);
     expect(await viewModelIs(app, '$au1', appId)).toBe(true);
     expect(await app.evaluate(() => (window as any).$au2)).toBeUndefined();
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .console-ref')?.textContent.trim()`)).toBe('== $au0 in the Console');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .console-ref')?.textContent.trim()`)).toBe('In the Console: $au0');
 
     const VALUE_ROW = `[...document.querySelectorAll('#panel-components .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === 'value')`;
     const logValue = () => panel.eval(chooseRowAction(VALUE_ROW, 'Log to console'));
@@ -268,11 +268,17 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(ROW_ID('toggled-panel')), { timeout: 10000 }).toBeTruthy();
     const id = await panel.eval<string>(ROW_ID('toggled-panel'));
     await panel.eval(`(document.getElementById('tree-${id}').querySelector('.node-name').click(), true)`);
-    const header = `document.querySelector('#panel-components inspector-view [aria-label="Log component to console"]')`;
-    await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
+    const more = `document.querySelector('#panel-components inspector-view button[aria-label="More actions"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${more}`)).toBe(true);
     await app.locator('.toggle-panel-btn').click();
     await expect(app.locator('toggled-panel')).toHaveCount(0);
-    await panel.eval(`(${header}.click(), true)`);
+    await panel.eval(`(async () => {
+      ${more}.click();
+      const find = () => [...document.querySelectorAll('#panel-components [role=menu] [role=menuitem]')].find((i) => i.textContent.trim() === 'Log to console');
+      for (let i = 0; i < 40 && !find(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+      find().click();
+      return true;
+    })()`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view').textContent`))
       .toContain('Component is no longer attached. Select it again.');
     await app.waitForTimeout(300);
@@ -316,10 +322,12 @@ test.describe('Console references in real DevTools', () => {
 
     const evaluate = `[...document.querySelectorAll('#panel-components inspector-view .section-header')].find((h) => h.querySelector('.section-title')?.textContent.trim() === 'Evaluate')`;
     await panel.eval(`(() => { const h = ${evaluate}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .evaluate-hint')?.textContent.trim()`)).toBe('For a full object viewer, use the Console: $au0 is this component.');
+    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .evaluate-hint')`)).toBe(false);
     await panel.eval(`(() => { const input = document.querySelector('#panel-components .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
     const log = `document.querySelector('#panel-components [aria-label="Log the result of the expression to the Console"]')`;
-    await expect.poll(() => panel.eval<boolean>(`${log}.disabled`)).toBe(false);
+    expect(await panel.eval<boolean>(`!!${log}`)).toBe(false);
+    await panel.eval(`(document.querySelector('#panel-components .run-btn').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${log}?.textContent.trim()`)).toBe('Log to console');
     await panel.eval(`(${log}.click(), true)`);
     await expect.poll(() => logs.length).toBe(1);
     expect(logs[0].text()).toContain('[Aurelia DevTools]%c this.value');
@@ -360,8 +368,10 @@ test.describe('Console references in real DevTools', () => {
     await inspect('counter');
     devtools.close();
 
-    await expect.poll(() => sidebar.eval<string>(`document.querySelector('inspector-view .console-ref')?.textContent.trim()`), { timeout: 10000 }).toBe('== $au0 in the Console');
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('inspector-view .console-ref')?.textContent.trim()`), { timeout: 10000 }).toBe('In the Console: $au0');
     expect(await app.evaluate(() => typeof (window as any).$au0?.increment)).toBe('function');
+    expect(await sidebar.eval<string[]>(`[...document.querySelectorAll('inspector-view .header-actions button')].filter((b) => b.offsetWidth > 0).map((b) => b.textContent.trim())`))
+      .toEqual(['Elements', 'Sources', 'Editor']);
     sidebar.close();
   });
 });

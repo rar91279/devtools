@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { frontend, launchWithDevTools, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { frontend, launchWithDevTools, openInternals, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Drives the real chrome.devtools path (see store-devtools.spec.ts): devtools.ts injects the hook and the
 // Reactivity section loads through inspectedWindow.eval, on the production fixture build.
@@ -38,6 +38,7 @@ test.describe('Reactivity section in real DevTools', () => {
 
     await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent`)).toBe('user-card');
+    await panel.eval(openInternals());
     await panel.eval(`(() => { const h = document.querySelector('[data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
     await expect.poll(() => panel.eval<string>(`${ROW('name')}?.getAttribute('aria-label')`), { timeout: 10000 }).toBe('name, 2 used by');
     expect(await panel.eval<string>(`${ROW('initials')}?.getAttribute('aria-label')`)).toBe('initials, getter, 1 read, 1 used by');
@@ -63,6 +64,7 @@ test.describe('Reactivity section in real DevTools', () => {
     const id = await panel.eval<string>(COMPONENT_ID('user-card'));
     await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent`)).toBe('user-card');
+    await panel.eval(openInternals());
     await panel.eval(`(() => { const h = document.querySelector('[data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
     await expect.poll(() => panel.eval<string>(`${ROW('name')}?.getAttribute('aria-label')`), { timeout: 10000 }).toBe('name, 2 used by');
 

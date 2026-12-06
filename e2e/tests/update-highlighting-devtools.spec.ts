@@ -68,7 +68,7 @@ test.describe('Update highlighting in real DevTools', () => {
     }, { timeout: 10000 }).toEqual([]);
   });
 
-  test('Recent updates names the binding that wrote, and the count badge names the last update', async () => {
+  test('Updates appears once tracking is on, names the binding that wrote, and the count badge names the last update', async () => {
     const app: Page = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');
     await expect(app.locator('counter').first()).toBeVisible();
@@ -78,10 +78,12 @@ test.describe('Update highlighting in real DevTools', () => {
     const id = await panel.eval<string>(COUNTER_ID);
     await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
     const header = `document.querySelector('${INSPECTOR} [data-section="updates"]')`;
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('counter');
+    expect(await panel.eval<boolean>(`!!${header}`)).toBe(false);
+    await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.onSettingChange('updateHighlight', true), true)`);
     await expect.poll(() => panel.eval<string>(`${header}?.getAttribute('aria-expanded')`), { timeout: 10000 }).toBe('false');
+    expect(await panel.eval<string>(`${header}.textContent.trim()`)).toBe('Updates');
     await panel.eval(`(${header}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent ?? ''`)).toContain('Turn on Flash components on update to record why this component updates.');
-    await panel.eval(`(${UPDATES}.querySelector('.text-btn').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent ?? ''`)).toContain('No updates yet.');
 
     await expect.poll(async () => {

@@ -71,16 +71,15 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(panel.locator(`#tree-${ids.if[0]} .node-kind`).first()).toHaveText('template');
   });
 
-  test('a wide inspector labels Elements, Sources and Editor and has no Copy as JSON button', async ({ context, extensionId }) => {
+  test('the inspector header shows Elements, Sources and Editor as words and the menu holds the rest', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await panel.setViewportSize({ width: 1200, height: 720 });
     await panel.locator(`#tree-${(await idsByName(app)).counter[0]}`).click();
     const header = panel.locator('inspector-view .header-actions');
     await expect(header.locator('.action-label')).toHaveText(['Elements', 'Sources', 'Editor']);
-    await expect(header.getByRole('button', { name: 'Open component class in Sources panel' })).toBeVisible();
-    await expect(header.getByRole('button', { name: 'Copy component as JSON' })).toHaveCount(0);
-    await panel.getByRole('button', { name: 'More actions' }).click();
-    await expect(panel.getByRole('menuitem', { name: 'Copy component as JSON' })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Open in Sources' })).toBeVisible();
+    await panel.getByRole('button', { name: 'More actions', exact: true }).click();
+    await expect(panel.getByRole('menuitem')).toHaveText(['Scroll into view', 'Log to console', 'Copy as JSON', 'Show in Services']);
   });
 
   test('the inspector follows the counter live and edits write back to the page', async ({ context, extensionId }) => {

@@ -100,6 +100,13 @@ export async function devtoolsPage(port: string): Promise<Cdp> {
   return browser.session(sessionId);
 }
 
+/** Expression that expands the inspector's collapsed Internals group (Controller, hooks, computed, reactivity, DI, definition, template) */
+export const openInternals = (scope = 'inspector-view') => `(() => {
+  const header = document.querySelector(${JSON.stringify(`${scope} [data-section="internals"]`)});
+  if (header?.getAttribute('aria-expanded') === 'false') header.click();
+  return true;
+})()`;
+
 /** Expression that opens a property row's More actions menu and activates the named item */
 export const chooseRowAction = (rowExpression: string, item: string) => `(async () => {
   ${rowExpression}.querySelector('button[aria-label^="More actions for "]').click();

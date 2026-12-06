@@ -398,7 +398,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await page.close();
   });
 
-  test('shows the polling notice, not an alert, when watching is unavailable', async ({ context, extensionId }) => {
+  test('shows no notice and no alert when watching is unavailable', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
     await page.evaluate(() => {
@@ -406,7 +406,8 @@ test.describe('Panel Components tab, remaining criteria', () => {
     });
     await setTree(page, fixtureApps());
     await row(page, 'aui-2').click();
-    await expect(page.getByText('Changes are checked every 0.5 s because live updates are not available on this page.')).toBeVisible();
+    await expect(page.locator('inspector-view .component-name')).toBeVisible();
+    await expect(page.getByText('Changes are checked every 0.5 s')).toHaveCount(0);
     await expect(page.locator('components-tab [role=alert]')).toHaveCount(0);
     await page.close();
   });
@@ -447,7 +448,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     }
     const hint = (page: Page, id: string) => row(page, id).locator('.console-hint');
 
-    test('a single click selects and shows == $au0; only a double click reveals', async ({ context, extensionId }) => {
+    test('a single click selects and shows $au0; only a double click reveals', async ({ context, extensionId }) => {
       const page = await context.newPage();
       await openPanel(page, extensionId);
       await stubConsoleRefs(page);
@@ -455,14 +456,14 @@ test.describe('Panel Components tab, remaining criteria', () => {
 
       await row(page, 'aui-2').locator('.node-name').click();
       await expect(row(page, 'aui-2')).toHaveAttribute('aria-selected', 'true');
-      await expect(hint(page, 'aui-2')).toHaveText('== $au0');
+      await expect(hint(page, 'aui-2')).toHaveText('$au0');
       await expect(row(page, 'aui-2')).toHaveAttribute('aria-description', 'Console: $au0');
-      await expect(page.locator('inspector-view .console-ref')).toHaveText('== $au0 in the Console');
+      await expect(page.locator('inspector-view .console-ref')).toHaveText('In the Console: $au0');
       expect(await page.evaluate(() => (window as any).__reveals)).toEqual([]);
 
       await row(page, 'aui-3').locator('.node-name').dblclick();
       await expect.poll(() => page.evaluate(() => (window as any).__reveals)).toEqual(['aui-3']);
-      await expect(hint(page, 'aui-3')).toHaveText('== $au0');
+      await expect(hint(page, 'aui-3')).toHaveText('$au0');
 
       await row(page, 'aui-2').focus();
       await page.keyboard.press('Alt+Enter');
@@ -483,7 +484,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
       await expect(hint(page, 'aui-2')).toBeHidden();
       await row(page, 'aui-2').hover();
       await expect(hint(page, 'aui-2')).toBeVisible();
-      await expect(hint(page, 'aui-2')).toHaveText('== $au2');
+      await expect(hint(page, 'aui-2')).toHaveText('$au2');
       await expect(hint(page, 'aui-8')).toHaveCount(0);
       await page.close();
     });

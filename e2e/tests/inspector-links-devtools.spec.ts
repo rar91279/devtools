@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Links from the inspector and the Services detail to Components, the Router tab, Elements and Sources, in real DevTools.
 
@@ -24,6 +24,7 @@ async function select(panel: Cdp, name: string) {
 }
 
 async function expand(panel: Cdp, section: string) {
+  await panel.eval(openInternals(INSPECTOR));
   const header = `document.querySelector(${js(`${INSPECTOR} [data-section="${section}"]`)})`;
   await expect.poll(() => panel.eval<boolean>(`!!${header}`), { timeout: 10000 }).toBe(true);
   await panel.eval(`(${header}.getAttribute('aria-expanded') !== 'true' && ${header}.click(), true)`);

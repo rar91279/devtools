@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Components inspector in real DevTools: selection goes through inspectedWindow.eval and getCustomElementInfo on the host.
 
@@ -79,6 +79,7 @@ test.describe('Components inspector in real DevTools', () => {
   const DEFINITION_ROWS = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
   async function definition(panel: Cdp, name: string) {
     await select(panel, name);
+    await panel.eval(openInternals(INSPECTOR));
     await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="definition"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
     await expect.poll(() => panel.eval<string[]>(DEFINITION_ROWS)).toHaveLength(8);
     return panel.eval<string[]>(DEFINITION_ROWS);
@@ -125,6 +126,27 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
+  test('Internals starts collapsed and stays expanded after selecting another component', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    const internals = `document.querySelector(${js(`${INSPECTOR} [data-section="internals"]`)})`;
+    const titles = `[...document.querySelectorAll(${js(`${INSPECTOR} .section-title`)})].map((t) => t.textContent.trim())`;
+
+    await select(panel, 'user-card');
+    expect(await panel.eval<string>(`${internals}.getAttribute('aria-expanded')`)).toBe('false');
+    expect(await panel.eval<string[]>(titles)).not.toContain('Lifecycle hooks');
+    expect((await panel.eval<string[]>(titles)).at(-1)).toBe('Evaluate');
+    await panel.eval(`(${internals}.click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(titles)).toContain('Lifecycle hooks');
+
+    await select(panel, 'counter');
+    expect(await panel.eval<string>(`${internals}.getAttribute('aria-expanded')`)).toBe('true');
+    await expect.poll(() => panel.eval<string[]>(titles)).toContain('Dependency injection');
+    panel.close();
+  });
+
   test('Open in Sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');
@@ -132,7 +154,7 @@ test.describe('Components inspector in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
     await select(panel, 'user-card');
-    const open = `document.querySelector(${js(`${INSPECTOR} button[aria-label="Open component class in Sources panel"]`)})`;
+    const open = `document.querySelector(${js(`${INSPECTOR} button[aria-label="Open in Sources"]`)})`;
     await expect.poll(() => panel.eval<boolean>(`!!${open} && ${open}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
     await panel.eval(`(${open}.click(), true)`);
 
@@ -151,6 +173,7 @@ test.describe('Components inspector in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
 
     await select(panel, 'broken-widget');
+    await panel.eval(openInternals(INSPECTOR));
     await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
     const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open binding in Sources"]`)})`;
     await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe('Open broken-widget.binding() in Sources');

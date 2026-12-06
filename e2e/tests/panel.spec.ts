@@ -753,14 +753,28 @@ test.describe('Panel and sidebar together', () => {
     await openSidebar(sidebar, extensionId, 200);
 
     await expect(sidebar.getByRole('button', { name: 'Reveal in Elements panel' })).toBeHidden();
-    await expect(sidebar.getByRole('button', { name: 'Copy component as JSON' })).toBeHidden();
-    await expect(sidebar.getByRole('button', { name: 'Open component class in Sources panel' })).toBeHidden();
-    await sidebar.getByRole('button', { name: 'More actions' }).click();
+    await expect(sidebar.getByRole('button', { name: 'Open in Sources' })).toBeHidden();
+    await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();
     const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');
-    await expect(items).toHaveText(['Reveal in Elements panel', 'Scroll into view', 'Open in Sources', 'Open in editor', 'Copy component as JSON', 'Log to console']);
+    await expect(items).toHaveText(['Reveal in Elements panel', 'Open in Sources', 'Open in editor', 'Scroll into view', 'Log to console', 'Copy as JSON']);
     expect(await sidebar.getByText('Components', { exact: true }).count()).toBe(0);
     await sidebar.close();
   });
+
+  for (const width of [260, 320]) {
+    test(`sidebar at ${width}px shows Elements, Sources and Editor as words without overflow`, async ({ context, extensionId }) => {
+      const sidebar = await context.newPage();
+      await openSidebar(sidebar, extensionId, width);
+      const header = sidebar.locator('inspector-view .component-header');
+      await expect(header.locator('.header-actions button')).toHaveText(['Elements', 'Sources', 'Editor']);
+      for (const name of ['Reveal in Elements panel', 'Open in Sources', 'Open in editor']) await expect(header.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      await expect(header.getByRole('button', { name: 'More actions' })).toBeInViewport({ ratio: 1 });
+      expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();
+      await expect(sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem')).toHaveText(['Scroll into view', 'Log to console', 'Copy as JSON']);
+      await sidebar.close();
+    });
+  }
 });
 
 test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
@@ -802,6 +816,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
     await detect(page, true);
 
     const inspector = page.locator('inspector-view');
+    await inspector.getByRole('button', { name: /^Internals/ }).click();
     await expect(inspector.getByRole('alert')).toContainText('Could not read dependencies.');
     await expect(inspector).toContainText('TypeError: container is undefined');
     await expect(inspector.getByText('Ana')).toBeVisible();
