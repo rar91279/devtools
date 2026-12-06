@@ -1670,8 +1670,7 @@ The Router tab also shows "Not supported in this version" for
   DevTools attached, which is after the app started; reload the page or use
   **Reload and record** in the Timeline.
 - Profiler waiting time runs from a hook returning its promise to the promise
-  settling, so other work the page did meanwhile counts as waiting. Profiles cannot be exported or compared, and recording cannot
-  start before the page loads.
+  settling, so other work the page did meanwhile counts as waiting. Two profiles cannot be compared side by side yet.
 
 - The panel inspects one frame at a time. Of two iframes with the same URL,
   only the first can be inspected. `about:blank` and `srcdoc` iframes are
