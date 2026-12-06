@@ -66,6 +66,8 @@ If you rebound it in DevTools' settings, press kbd:[Esc] to show the Console dra
 Open in editor says "Opened" but the editor shows nothing::
 Open the project in the editor.
 For JetBrains IDEs, "did not open the file" means the IDE refused the request: search its Settings for *Allow unsigned requests* and turn it on.
+"could not find" means the IDE answered but has no such file: check that the project root is the folder the IDE has open.
+With several JetBrains IDEs running, pick the right one under *IDE* in the settings (see xref:settings.adoc#editor[Open in editor]).
 Check that the project root in the settings is the folder your source paths start from (the one with `src`).
 Without a saved root the folder from your dev server is used; the *Editor* group in the settings shows which one (see xref:settings.adoc#dev-server-folder[Project folder from your dev server]).
 

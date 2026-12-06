@@ -25,7 +25,7 @@ When a JetBrains IDE refuses the file request and its `/api/about` is refused to
 
 #### Scenario: Stub IDE [e2e]
 - **GIVEN** a local stub server on a test port answers 404 on `/api/about` and on `/api/file`
-- **WHEN** the user presses Open in editor with the JetBrains preset pointing at that port
+- **WHEN** the user presses Open in editor with a Custom URL `http://127.0.0.1:<port>/api/file/{path}:{line}:{column}` for that port
 - **THEN** the inspector shows the refusal message
 
 ### Requirement: No IDE answer

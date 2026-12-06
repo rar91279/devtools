@@ -274,26 +274,39 @@ For http(s) editor URLs the extension SHALL send the request without a referrer 
 - **WHEN** Open in editor runs with the JetBrains preset
 - **THEN** the fetch has `referrerPolicy: 'no-referrer'` and `credentials: 'omit'`
 
-### Requirement: JetBrains refusal names the setting
-When a JetBrains IDE refuses the request the message SHALL read "<IDE> did not open the file. In <IDE> open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.", with `<IDE>` from `/api/about` `productName`.
+### Requirement: Missing file is named
+When a JetBrains IDE answers 403 or 404 to the file request while its `/api/about` answers 2xx, the message SHALL read "<IDE> could not find <path>. Check that the project root in Settings is the folder <IDE> has open. The path is copied." and SHALL NOT mention "Allow unsigned requests".
 
-#### Scenario: WebStorm [unit]
-- **GIVEN** `/api/about` answers `productName` "WebStorm"
-- **WHEN** the file request answers 404
-- **THEN** the message is "WebStorm did not open the file. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied."
+#### Scenario: Wrong project root [unit]
+- **GIVEN** `/api/about` answers 200 with `productName` "WebStorm"
+- **WHEN** the file request for `C:/dev/app/src/user-card.ts` answers 404
+- **THEN** the message is "WebStorm could not find C:/dev/app/src/user-card.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied."
 
 #### Scenario: Stub IDE [e2e]
-- **GIVEN** a local stub server on a test port answers `/api/about` with `productName` "WebStorm" and 404 on `/api/file`
-- **WHEN** the user presses Open in editor with the template pointing at that port
-- **THEN** the inspector shows the WebStorm refusal message
+- **GIVEN** a stub server answers `/api/about` with 200 and `/api/file` with 404
+- **WHEN** the user presses Open in editor
+- **THEN** the inspector shows the missing-file message
+
+### Requirement: JetBrains refusal names the setting
+When a JetBrains IDE refuses the file request and its `/api/about` is refused too, the message SHALL read "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the refused `/api/about` gives no product name).
+
+#### Scenario: WebStorm [unit]
+- **GIVEN** WebStorm refuses unsigned requests, so `/api/about` and the file request both answer 404
+- **WHEN** Open in editor runs
+- **THEN** the message is "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied."
+
+#### Scenario: Stub IDE [e2e]
+- **GIVEN** a local stub server on a test port answers 404 on `/api/about` and on `/api/file`
+- **WHEN** the user presses Open in editor with a Custom URL `http://127.0.0.1:<port>/api/file/{path}:{line}:{column}` for that port
+- **THEN** the inspector shows the refusal message
 
 ### Requirement: No IDE answer
-When the JetBrains request gets no answer within 3 s the message SHALL read "No JetBrains IDE answers on port <port>. Start the IDE, or change the port in the URL in Settings. The path is copied." followed by "<IDE> answers on port <p>." for each other port from 63342 to 63352 whose `/api/about` answers.
+When the JetBrains request gets no answer within 3 s the message SHALL read "No JetBrains IDE answers on port <port>. Start the IDE, or choose another IDE in Settings. The path is copied." followed by "<IDE> answers on port <p>." for each other port from 63342 to 63352 whose `/api/about` answers, at most 3.
 
 #### Scenario: RustRover on the next port [unit]
 - **GIVEN** nothing answers on 63342 and RustRover answers `/api/about` on 63343
 - **WHEN** Open in editor runs
-- **THEN** the message ends with "RustRover answers on port 63343."
+- **THEN** the message is "No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. RustRover answers on port 63343."
 
 ### Requirement: JetBrains hint in Settings
 With the JetBrains preset chosen, Settings SHALL show under the editor fields "Turn on "Allow unsigned requests" in the IDE's Settings (search for it). Each running JetBrains IDE uses its own port from 63342."

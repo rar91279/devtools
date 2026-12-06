@@ -18,7 +18,7 @@ With the JetBrains preset, the Editor group SHALL show a select "IDE" listing th
 - **THEN** the second stub receives the file request
 
 ### Requirement: JetBrains IDE choice without an answer
-A stored port that does not answer SHALL stay selected as "Port <p> (not answering)"; with nothing found and nothing stored the only option SHALL be "Port 63342 (no IDE found)".
+The port in use (the stored port, else 63342) SHALL stay selected as "Port <p> (not answering)" when it does not answer, among the found IDEs in port order; with nothing found and nothing stored the only option SHALL be "Port 63342 (no IDE found)". While scanning the select SHALL be disabled with the one option "Searching for JetBrains IDEs…".
 
 #### Scenario: Nothing found [unit]
 - **WHEN** no port answers and no port is stored

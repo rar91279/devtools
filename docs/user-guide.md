@@ -1433,6 +1433,7 @@ event detail. Set it up once in the **Editor** group of the settings:
 | --- | --- | --- |
 | Project root | empty | The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see below). Without either, Open in editor opens these settings at this field. |
 | Open with | JetBrains IDEs | JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Zed, or Custom URL. |
+| IDE | the IDE on port 63342 | JetBrains IDEs only. The running JetBrains IDEs found on ports 63342 to 63352, for example "WebStorm (port 63342)" and "RustRover (port 63343)". |
 | URL template | empty | Custom URL only. Placeholders `{path}` (absolute path), `{relativePath}` (relative to the project root), `{line}` and `{column}`. The template needs `{path}` or `{relativePath}`. |
 
 - **JetBrains IDEs** sends `http://localhost:63342/api/file/{path}:{line}:{column}`
@@ -1441,8 +1442,13 @@ event detail. Set it up once in the **Editor** group of the settings:
   If the IDE refuses the request, open its Settings, search for "Allow
   unsigned requests" and turn it on (the page has moved between IDE
   versions). Keep the project open in the IDE. Each running JetBrains IDE
-  uses its own port, from 63342 up to 63352; to open files in a second IDE,
-  pick Custom URL and change the port.
+  uses its own port, from 63342 up to 63352. When the Editor group shows
+  JetBrains IDEs, the settings look for running IDEs on these ports once
+  ("Searching for JetBrains IDEs…") and list them under **IDE**; pick the
+  one that should open files. **Search again** looks once more, for example
+  after you start another IDE. A chosen IDE that is not running stays
+  selected as "Port 63343 (not answering)"; with no IDE running the list
+  shows "Port 63342 (no IDE found)".
 - **VS Code** opens `vscode://file/{path}:{line}:{column}`. Chrome may ask
   once whether to open Visual Studio Code.
 - **Zed** opens `zed://file/{path}:{line}:{column}`. Chrome may ask once
@@ -1466,8 +1472,9 @@ event detail. Set it up once in the **Editor** group of the settings:
 - Files outside the project root are never opened ("The file <path> is
   outside the project folder <root>. Check the project root in Settings.").
 - When the file does not open, the path is copied and the message says why:
-  - "WebStorm did not open the file. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the IDE refused the request)
-  - "No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied." When another JetBrains IDE answers on a port from 63342 to
+  - "WebStorm could not find C:/dev/app/src/user-card.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied." (the IDE answers but has no such file, usually a wrong project root)
+  - "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the IDE refused the request)
+  - "No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied." When another JetBrains IDE answers on a port from 63342 to
     63352, the message adds, for example, "RustRover answers on port 63343."
   - "Your editor answered 500 and did not open the file. The path is copied."
     (another http editor)
@@ -1722,7 +1729,10 @@ builds without maps cannot be traced back to the original class.
 **Open in editor says "Opened" but the editor shows nothing.** Open the
 project in the editor. For JetBrains IDEs, "did not open the file" means the
 IDE refused the request: search its Settings for "Allow unsigned requests"
-and turn it on. Check that the project
+and turn it on. "could not find" means the IDE answered but has no such
+file: check that the project root is the folder the IDE has open. With
+several JetBrains IDEs running, pick the right one under **IDE** in the
+settings. Check that the project
 root in the settings is the folder your source paths start from (the one with
 `src`). Without a saved root the folder from your dev server is used; the
 Editor group in the settings shows which one.

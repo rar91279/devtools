@@ -259,8 +259,12 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await selectComponent(panel, 'counter');
     // The bridged panel cannot evaluate in the page, so the dev server folder is set as detection would
     await panel.evaluate(() => ((window as any).__vm.editor.detectedRoot = 'C:\\dev\\my-app'));
+    // Two stand-in IDEs for the IDE list; every other JetBrains port stays closed by the fixture
+    const products: Record<string, string> = { 63342: 'WebStorm', 63343: 'RustRover' };
+    await context.route(/:6334[23]\/api\/about$/, (route) => route.fulfill({ json: { productName: products[new URL(route.request().url()).port] } }));
     await panel.getByRole('button', { name: 'Settings' }).first().click();
     await expect(panel.getByRole('region', { name: 'Settings' })).toBeVisible();
+    await expect(panel.getByRole('combobox', { name: 'IDE' })).toContainText('RustRover (port 63343)');
     await panel.waitForTimeout(300);
     await shot(panel, 'settings');
     await panel.setViewportSize({ width: 360, height: 720 });
