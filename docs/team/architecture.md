@@ -1017,3 +1017,59 @@ export type PropertyPath = ConsolePathSegment[];
 | Deleting an observed object key leaves Aurelia's observer in place | user guide says bindings show `undefined` on their next read |
 | Selection restore picks a different item of a reordered list | the inspector header always names the selected component |
 | A future Chrome drops `long-animation-frame` | feature check; the Longest script line is left out |
+
+## 21. Round 15 decisions (2026-12-06)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the six changes of roadmap "Next: round 15"; each change's `design.md` holds the detail. Principles §1, the round 10 rule (§16) and the round 12 mode names (§18) hold unchanged. **No new manifest permission, no new extension dependency, no `chrome.debugger`. The pre-hook is not touched** (3939 of 3940 bytes; headroom is round 16 `prehook-headroom`). New rule from the code review M1: every page-facing wrapper keeps all of our work inside `try`, calls the page's original exactly once and lets only the original's own throw reach the caller.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R15-1 | `round-14-leftovers` | `patchBusOf`: `recordPublish` inside the existing `try`; `v1NavigationEvent` error text through a non-throwing `safeText(output)` with the fallback "Navigation failed". `.services-summary` loses `margin-left: auto`. `property-list` `change()` also re-reads the parent row's own value after Add/Delete. The seven round 14 changes are archived. | Review M1 (user decision "plan fix M1 for round 15"); round 14 QA defect 1 and known limit "stale parent preview". |
+| R15-2 | `in-place-switches` | Components toolbar: "Components only" checkbox over `PREF_TREE_HIDE` (checked when all three are on; sets or clears all three), "Expand all" / "Collapse all". Inspector "Updates" section also while Track updates is off (v2): text and "Turn on" through the existing update-highlight toggle. "Record origins" button in place of "Open Settings" calls the existing `recordOrigins` pref path (`setOriginCapture(true)`). "Show it" on the hidden-selection note clears only the Hide flag that hides the selected row. | Round-11 candidates 2 and 3, draft item 4; off-by-default features are found only in Settings. |
+| R15-3 | `store-leaf-editing` | Hook `storeEditState(name, path, value)`: current state copied through the existing `copy()`, leaf set, state JSON sent through the connection listener like `storeJumpTo` (`JUMP_TO_STATE`), record `{ type: '@edit', path, value }` pushed even while paused; only primitive leaves of the current record, only with time travel. | Draft item 2; reuses the time-travel path instead of a new write path into store internals. |
+| R15-4 | `compare-profiles` | Pure `src/panel/profile-compare.ts`: `compareActivities(before, after)` sums span durations per `component + step` key; activity match by trigger text, else index; ≤ 200 rows by absolute change. "Before" is a loaded file (same `parseProfileFile`), "After" the shown profile. No page call. | Draft item 3, backlog round-14 #1; the last part of round 12's export/import. |
+| R15-5 | `aurelia-warnings` | New `src/hook/warnings.ts`: wraps `console.warn` when the hook installs (original called first, our part in `try`), matches `^\[DEV:aurelia\]`, `^AUR\d{4}` and v1 `^WARN \[`, dedups by text (≤ 2000 chars), ≤ 200 distinct per document, restores on opt-out and teardown. Rows are Timeline rows of the new layer `warnings` with `count`; first app frame through the existing stack helper. | Draft item 5; dev builds print warnings only to the Console. |
+| R15-6 | `compat-checks` | Separate config `e2e/compat/playwright.config.ts` and fixture folder `e2e/fixtures/aurelia-app-compat` (v2 sources reused, `AURELIA_TAG` installed at run time, lock file git-ignored, port 4177; 4176 is the docs screenshots). Default suite adds: CSP header through the test's route (`script-src 'self'`), tree stress (`?stress`), late start (existing `?delayStart=5000`, after the pre-hook stood down). Evaluate and Log to console map an `EvalError` from `new Function` to `{ error: 'csp' }`. | Draft item 1; "broke after an update" and strict-CSP pages were untested. |
+
+### 21.1 Contract additions (`src/shared/types.ts`)
+
+```ts
+export type TimelineLayer = /* existing */ | 'warnings';
+export interface TimelineRow { /* existing */ count?: number }
+export interface StoreActionRecord { /* existing; action.type '@edit' with path and value */ }
+export interface ProfileComparisonRow { component: string; step: string; before: number | null; after: number | null; change: number }
+// evaluate and logExpression errors: the string 'csp' for a blocked new Function
+```
+
+### 21.2 Hook methods (changes to §4.1)
+
+| Method | Item | Change |
+|---|---|---|
+| `storeEditState(name, path, value)` | R15-3 | new; `{ ok: true } \| HookCallError` |
+| `evaluateInComponentContext(key, expression)`, `logExpression(key, expression)` | R15-6 | an `EvalError` from `new Function` gives `error: 'csp'` (`{ success: false, error }` and `{ error }` as today) |
+| `configureTimeline({ layers })` | R15-5 | accepts `warnings` |
+
+### 21.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Warnings | ≤ 200 distinct per document, text ≤ 2000 chars; one string test per `console.warn` call; nothing while the hook is not installed |
+| Profile comparison | ≤ 200 rows; computed once per activity pair, in the panel |
+| Store edit | one state copy and one diff per edit, the same as one action |
+| Compat checks | not in the default run; default suite grows by at most 4 specs |
+
+### 21.4 Drift checklist additions (§10)
+
+- [ ] No page-facing wrapper runs our code outside `try` (grep `wrapOnce`, `console.warn`, `publish`).
+- [ ] Store state is written only through the time-travel path.
+- [ ] `console.warn` is the page's own after opt-out.
+- [ ] No permission, dependency or `chrome.debugger`; pre-hook bytes unchanged.
+
+### 21.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| An app or another extension wraps `console.warn` after us and drops our wrapper | warnings stop silently; documented; the Timeline chip shows 0 |
+| `@edit` on a store whose reducer expects actions only (v1 middleware) | edits go through `JUMP_TO_STATE`, which both stores already accept for Jump; unit and e2e on v1 and v2 |
+| `next` Aurelia breaks the fixture build itself | compat run reports it as a result, not a failure of the default suite |
+| Matching activities by trigger text picks the wrong pair | the header names both activities; the user can pick another activity |
