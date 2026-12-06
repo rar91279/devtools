@@ -1251,4 +1251,17 @@ describe('timeline recorder: publish wrapper never throws for the page', () => {
     expect(s.ea.publish('orders', { id: 1 })).toBe('published');
     expect(delivered).toHaveBeenCalledTimes(1);
   });
+
+  it('still records the row and publishes once when the Messages tap throws', () => {
+    const s = setup();
+    s.record(['event-bus']);
+    s.timeline.tapPublish(() => {
+      throw new Error('tap');
+    });
+    const delivered = mock();
+    s.ea.subscribe('orders', delivered);
+    expect(s.ea.publish('orders', { id: 1 })).toBe('published');
+    expect(delivered).toHaveBeenCalledTimes(1);
+    expect(s.rows().map((row) => [row.layer, row.title])).toEqual([['event-bus', 'orders']]);
+  });
 });
