@@ -700,12 +700,14 @@ tab; its Timeline shows navigations, messages and errors.
   move, Right opens a row or goes to its first child, Left closes it or goes
   to its parent, Enter or a click selects. At most 1,000 rows are drawn;
   **Show 500 more** draws more.
-- The legend under the waterfall turns each row type on or off
+- The bar above the waterfall turns each row type on or off
   (Navigation, Components, Hooks, Router hooks, Requests, Templates,
   Updates); the rows under a hidden one move up. **Zoom in**, **Zoom out**
   and **Fit** (or +, - and 0 in the waterfall) zoom the time axis around the
-  selected row.
-- Selecting a row shows a detail line, for example `user-detail · loading()
+  selected row. Ctrl+wheel (Cmd+wheel on macOS) or a trackpad pinch zooms
+  around the mouse pointer; the wheel alone scrolls.
+- **Selected row**, directly under the waterfall, shows the selected row's
+  details and actions, for example `user-detail · loading()
   · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`. Hook and
   component rows have **Select in Components**, **Open in Sources** and
   **Open in editor** (a hook row opens the hook function). A request row says
@@ -720,7 +722,7 @@ tab; its Timeline shows navigations, messages and errors.
 
 Own time is the time a row worked, before it started waiting, minus its
 child rows; a component row keeps its own hooks, compile and render in its own
-time and the detail line also shows "Aurelia" time, its own time without
+time and its details also show "Aurelia" time, its own time without
 them. Waiting time runs from the hook returning its promise to the promise
 settling, so other work the page did meanwhile counts as waiting. The
 Profiler does not record anything before you press Record or Reload and

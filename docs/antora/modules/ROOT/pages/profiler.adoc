@@ -6,7 +6,7 @@ Nothing is measured until you press *Record* or *Reload and profile*.
 Aurelia 2 only: an Aurelia 1 page has no Profiler tab; its xref:timeline.adoc[Timeline] shows navigations, messages and errors.
 
 .Profiler after a navigation to /users/1, with the loading() hook selected
-image::profiler.png[Profiler tab with the Activities list, the waterfall of the navigation with loading() and its GET /users/1.json request, the legend, the zoom buttons and the detail line of loading()]
+image::profiler.png[Profiler tab with the Activities list, the waterfall of the navigation with loading() and its GET /users/1.json request, the row types and zoom buttons above it and the Selected row details of loading() under it]
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities".
@@ -45,20 +45,23 @@ A bar is solid while the row worked and hatched while it waited for a promise.
 kbd:[↑] and kbd:[↓] move, kbd:[→] opens a row or goes to its first child, kbd:[←] closes it or goes to its parent, kbd:[Enter] or a click selects.
 At most 1,000 rows are drawn; *Show 500 more* draws more.
 
-The legend under the waterfall turns each row type on or off: Navigation, Components, Hooks, Router hooks, Requests, Templates and Updates.
+The bar above the waterfall turns each row type on or off: Navigation, Components, Hooks, Router hooks, Requests, Templates and Updates.
 The rows under a hidden one move up.
 "Waiting" shows the hatch.
 
 *Zoom in*, *Zoom out* and *Fit*, or kbd:[+], kbd:[-] and kbd:[0] in the waterfall, zoom the time axis around the selected row; only the waterfall scrolls sideways.
+kbd:[Ctrl] and the mouse wheel (kbd:[Cmd] on macOS), or a trackpad pinch, zoom around the mouse pointer; the wheel alone scrolls.
 
 Below 480 px the list stacks above the waterfall:
 
 .Profiler at 360 px
-image::profiler-narrow.png[Profiler at 360 px wide with the Activities list above the waterfall and the legend wrapped]
+image::profiler-narrow.png[Profiler at 360 px wide with the Activities list above the waterfall and the row types bar wrapped]
 
-== Detail line
+== Selected row
 
-Selecting a row shows a line about it:
+*Selected row*, directly under the waterfall, shows the selected row's details and its actions, so they are visible without scrolling.
+Without a selection it reads "Select a row to see its details."
+For example:
 
 * hook: `user-detail · loading() · 212 ms · own 4.1 ms · waiting 208 ms · started 1 request`;
 * component: `user-detail · activate · 390 ms · own 386 ms · Aurelia 169 ms · parent app`;
@@ -73,6 +76,7 @@ A component keeps its own hooks, compile and render in its own time; "Aurelia" t
 Hook and component rows have *Select in Components*, which selects the component in the xref:components.adoc[Components] tab, and *Open in Sources* and *Open in editor*; a hook row opens the hook function, a component row its class.
 For a component that is no longer on the page the buttons are disabled.
 A request row has *Copy URL*.
+The actions come in this order: *Select in Components*, *Open in Sources*, *Open in editor*, *Show in Timeline*, *Copy URL*.
 
 *Show in Timeline* opens the xref:timeline.adoc[Timeline] at the row nearest to the selected navigation row, or else to the start of the selected activity.
 The Timeline must have been recording at that time.
@@ -81,7 +85,7 @@ Its rows link back with *Show in Profiler*.
 == Ranked
 
 *Ranked* lists the activity's components by own time plus update time, with *Own time*, *Waiting* and *Requests* columns.
-Selecting one shows the detail line of its activation.
+Selecting one shows the details of its activation under the list.
 
 .Profiler in the dark theme
 image::profiler-dark.png[The same profile in the dark theme]
