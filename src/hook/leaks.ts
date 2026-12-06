@@ -1,6 +1,6 @@
 import type { HookCallError, LeakCheckStatus, LeakReason, LeakReport, LeakStep, MemoryCounts, PageListeners } from '../shared/types';
 import type { AppRecord } from './apps';
-import { registeredInstance } from './di';
+import { listRegistrations, registeredInstance, resolverInstance } from './di';
 import type { PageLog } from './page-console';
 import { methodOwner } from './patch';
 import { v1Views, viewsOf } from './tree';
@@ -19,6 +19,8 @@ export interface LeakCheckDeps {
   now: () => number;
   pageLog: PageLog;
   weakRef?: <T extends object>(value: T) => Ref<T>;
+  /** Allocates short-lived memory so the browser runs the full collection queryObjects alone does not */
+  pressure?: () => void;
 }
 
 interface Tracked {
@@ -26,6 +28,7 @@ interface Tracked {
   viewModel: Ref<object> | null;
   host: Ref<object> | null;
   name: string;
+  className?: string;
   type: unknown;
   componentId: string;
   at: number;
@@ -42,15 +45,73 @@ interface Item {
 
 const DISPOSED = 0b100000;
 const V1_CONTROLLER = ['bind', 'attached', 'detached', 'unbind'];
-const ORDER: LeakReason['kind'][] = ['listener', 'message', 'interval', 'signal', 'bindings'];
+const ORDER: LeakReason['kind'][] = ['listener', 'message', 'interval', 'signal', 'selected', 'bindings', 'path'];
+const STRONG = new Set<LeakReason['kind']>(['listener', 'message', 'interval', 'signal', 'selected']);
+const MAX_DEPTH = 8;
+const MAX_OBJECTS = 20000;
+const MAX_CHILDREN = 1000;
+const OWN_GLOBAL = /^(__(AURELIA_DEVTOOLS|au_devtools|REDUX_DEVTOOLS)|\$au\d)/;
 const NOT_RUNNING: HookCallError = { error: 'No leak check is running.' };
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const captureOf = (options: unknown): boolean => (typeof options === 'boolean' ? options : !!(options as AddEventListenerOptions | undefined)?.capture);
 const ownerOf = (obj: any, key: string): any => (Object.prototype.hasOwnProperty.call(obj, key) ? obj : methodOwner(obj, key));
 const sameAs = (a: unknown[], b: unknown[]): boolean => a.length === b.length && a.every((value, i) => value === b[i]);
+const isNode = (value: any): boolean => typeof value?.nodeType === 'number';
+const keyStep = (key: string): string => (/^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`);
+const mapKey = (key: unknown): string => (typeof key === 'string' ? JSON.stringify(key) : typeof key === 'number' || typeof key === 'boolean' ? String(key) : '…');
+
+function allocate(): void {
+  for (let round = 0; round < 10; round++) {
+    let junk: number[][] | null = [];
+    for (let i = 0; i < 200; i++) junk.push(new Array(25000).fill(i));
+    junk = null;
+  }
+}
+
+/** Own data properties, array items, Map values and Set items; getters are never called */
+function childrenOf(value: any): Array<[string, unknown]> {
+  try {
+    if (ArrayBuffer.isView(value)) return [];
+    if (value instanceof Map) return [...value].slice(0, MAX_CHILDREN).map(([key, child]) => [`.get(${mapKey(key)})`, child]);
+    if (value instanceof Set) return [...value].slice(0, MAX_CHILDREN).map((child, i) => [` (Set item ${i})`, child]);
+    if (Array.isArray(value)) return value.slice(0, MAX_CHILDREN).map((child, i) => [`[${i}]`, child]);
+    const out: Array<[string, unknown]> = [];
+    for (const key of Object.keys(value).slice(0, MAX_CHILDREN)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (descriptor && 'value' in descriptor) out.push([keyStep(key), descriptor.value]);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** The first path, breadth first, from the roots to each target; bounded in depth and objects */
+export function retainingPaths(roots: Array<[string, unknown]>, targets: Set<object>, win?: unknown): Map<object, string> {
+  const found = new Map<object, string>();
+  const seen = new Set<object>();
+  let queue: Array<[object, string]> = [];
+  const visit = (value: unknown, path: string): void => {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (targets.has(value) && !found.has(value)) found.set(value, path);
+    if (!isNode(value) && value !== win) queue.push([value, path]);
+  };
+  for (const [path, value] of roots) visit(value, path);
+  for (let depth = 0; depth < MAX_DEPTH && queue.length && found.size < targets.size; depth++) {
+    const level = queue;
+    queue = [];
+    for (const [value, path] of level) {
+      if (seen.size > MAX_OBJECTS) return found;
+      for (const [step, child] of childrenOf(value)) visit(child, path + step);
+    }
+  }
+  return found;
+}
 
 export function createLeakCheck(deps: LeakCheckDeps) {
   const weakRef = deps.weakRef ?? (<T extends object>(value: T): Ref<T> => new WeakRef(value));
+  const pressure = deps.pressure ?? allocate;
   const patches = createPatches();
   let step: LeakStep = 'off';
   let stack: Array<{ componentId: string; hook: string }> = [];
@@ -91,6 +152,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         viewModel: viewModel ? weakRef(viewModel) : null,
         host: host ? weakRef(host) : null,
         name: componentName(controller),
+        className: (controller.definition?.Type ?? viewModel?.constructor)?.name || undefined,
         type: controller.definition?.Type ?? viewModel?.constructor,
         componentId: deps.getInstanceId(controller),
         at: deps.now(),
@@ -260,8 +322,9 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     return seen;
   };
 
-  const reasonsOf = (record: Tracked, controller: Controller): LeakReason[] => {
+  const reasonsOf = (record: Tracked, controller: Controller, selected: unknown): LeakReason[] => {
     const reasons = [...items].filter((item) => item.componentId === record.componentId).map((item) => item.reason);
+    if (selected && record.host?.deref() === selected) reasons.push({ kind: 'selected' });
     const bindings: any[] = controller.bindings ?? controller.view?.bindings ?? [];
     const bound = bindings.filter((binding) => binding?.isBound).length;
     if (bound) reasons.push({ kind: 'bindings', count: bound });
@@ -273,35 +336,74 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         }
       }
     }
-    return reasons.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+    return reasons;
   };
 
-  function classify(gc: boolean, after: MemoryCounts | null): LeakReport {
-    const now = deps.now();
+  /** Removed in the second round trip, still in memory, and not held by the app for reuse */
+  const candidates = (): { kept: Tracked[]; leaked: Array<{ record: Tracked; controller: Controller }> } => {
     const held = reachable();
-    const leaked = new Map<string, LeakReport['leaked'][number]>();
-    const kept = new Map<string, number>();
-    last = new Map();
+    const kept: Tracked[] = [];
+    const leaked: Array<{ record: Tracked; controller: Controller }> = [];
     for (const record of records) {
       const controller = record.trip === 2 ? record.ref.deref() : undefined;
       if (!controller || controller.isActive || controller.isBound) continue;
       const disposed = record.disposed || ((controller.state ?? 0) & DISPOSED) === DISPOSED;
-      if (!disposed && held.has(controller)) {
-        kept.set(record.name, (kept.get(record.name) ?? 0) + 1);
-        continue;
+      if (!disposed && held.has(controller)) kept.push(record);
+      else leaked.push({ record, controller });
+    }
+    return { kept, leaked };
+  };
+
+  const pathRoots = (): Array<[string, unknown]> => {
+    const roots: Array<[string, unknown]> = [];
+    for (const key of Object.keys(deps.win)) {
+      if (OWN_GLOBAL.test(key)) continue;
+      const descriptor = Object.getOwnPropertyDescriptor(deps.win, key);
+      if (descriptor && 'value' in descriptor) roots.push([`window${keyStep(key)}`, descriptor.value]);
+    }
+    for (const record of withRoot()) {
+      for (const { resolver } of listRegistrations(record.container)) {
+        const instance: any = resolverInstance(resolver);
+        if (instance && typeof instance === 'object') roots.push([`service ${instance.constructor?.name || 'instance'}`, instance]);
       }
+    }
+    return roots;
+  };
+
+  function classify(gc: boolean, after: MemoryCounts | null, selected: unknown): LeakReport {
+    const now = deps.now();
+    const leaked = new Map<string, LeakReport['leaked'][number]>();
+    const kept = new Map<string, number>();
+    const unexplained = new Map<object, LeakReport['leaked'][number]>();
+    last = new Map();
+    const found = candidates();
+    for (const record of found.kept) kept.set(record.name, (kept.get(record.name) ?? 0) + 1);
+    for (const { record, controller } of found.leaked) {
       const ago = Math.round((now - record.at) / 1000);
-      const reasons = reasonsOf(record, controller);
-      const row = leaked.get(record.name);
+      const reasons = reasonsOf(record, controller, selected);
+      let row = leaked.get(record.name);
       if (row) {
         row.count++;
         row.removedSecondsAgo = Math.min(row.removedSecondsAgo, ago);
         for (const reason of reasons) if (!row.reasons.some((r) => JSON.stringify(r) === JSON.stringify(reason))) row.reasons.push(reason);
-      } else leaked.set(record.name, { name: record.name, count: 1, removedSecondsAgo: ago, reasons });
+      } else {
+        row = { name: record.name, ...(record.className ? { className: record.className } : {}), count: 1, removedSecondsAgo: ago, reasons };
+        leaked.set(record.name, row);
+      }
+      if (!reasons.some((reason) => STRONG.has(reason.kind))) {
+        for (const target of [controller, record.viewModel?.deref(), record.host?.deref()]) if (target) unexplained.set(target, row);
+      }
       const entry = last.get(record.name) ?? { type: record.type, viewModels: [] };
       if (record.viewModel) entry.viewModels.push(record.viewModel);
       last.set(record.name, entry);
     }
+    if (unexplained.size) {
+      for (const [target, path] of retainingPaths(pathRoots(), new Set(unexplained.keys()), deps.win)) {
+        const row = unexplained.get(target)!;
+        if (!row.reasons.some((reason) => reason.kind === 'path')) row.reasons.push({ kind: 'path', path });
+      }
+    }
+    for (const row of leaked.values()) row.reasons.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
     return {
       gc: gc ? 'full' : 'none',
       leaked: [...leaked.values()],
@@ -342,14 +444,25 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     },
 
     /** Called by the panel right after it ran a full garbage collection (gc true) or could not (gc false). */
-    finish(gc: boolean, listeners?: Listeners): LeakReport | HookCallError {
+    finish(gc: boolean, listeners?: Listeners, selected?: unknown): LeakReport | HookCallError {
       if (step !== 'second-trip') return NOT_RUNNING;
       try {
-        return classify(!!gc, countsOrNull(listeners));
+        return classify(!!gc, countsOrNull(listeners), selected);
       } catch (error) {
         return { error: errorText(error) };
       } finally {
         end();
+      }
+    },
+
+    /** One round of allocation, then how many removed components would still be reported; the panel repeats it while above 0. */
+    collectGarbage(): number {
+      if (step !== 'second-trip') return 0;
+      try {
+        pressure();
+        return candidates().leaked.length;
+      } catch {
+        return 0;
       }
     },
 
@@ -368,7 +481,9 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       const entry = last.get(name);
       if (!entry) return { error: 'Component not found' };
       const alive = entry.viewModels.map((ref) => ref.deref()).filter(Boolean);
-      deps.pageLog(`${name} (still in memory)`, ...(alive.length === 1 ? alive : [alive]));
+      // a WeakRef lets the component go once the user is done looking at it
+      const refs = alive.map((viewModel) => new WeakRef(viewModel as object));
+      deps.pageLog(`${name} (still in memory, weak reference)`, ...(refs.length === 1 ? refs : [refs]));
       return { ok: true, found: alive.length > 0 };
     },
   };

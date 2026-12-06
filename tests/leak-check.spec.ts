@@ -4,7 +4,7 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { MemoryTab } from '@/panel/tabs/memory-tab';
-import { LeakCheck, STEP_TEXT, NO_GC_TEXT, CHECKING_TEXT, NO_LEAKS, KEPT_TEXT, FOOTER, LOG_TITLE, NO_REASON, reasonText } from '@/panel/tabs/leak-check';
+import { LeakCheck, STEP_TEXT, NO_GC_TEXT, CHECKING_TEXT, NO_LEAKS, KEPT_TEXT, FOOTER, LOG_TITLE, noReasonText, reasonText } from '@/panel/tabs/leak-check';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { LeakReport, MemoryCounts } from '@/shared/types';
@@ -87,6 +87,9 @@ describe('leak check', () => {
     expect(reasonText({ kind: 'interval', hook: 'attached' })).toBe('Interval still running (started in attached())');
     expect(reasonText({ kind: 'signal', name: 'refresh', hook: 'bound' })).toBe('Still listening to signal "refresh" (added in bound())');
     expect(reasonText({ kind: 'bindings', count: 3 })).toBe('3 bindings are still bound');
+    expect(reasonText({ kind: 'selected' })).toBe('Selected in the Elements panel ($0). Select another element to free it.');
+    expect(reasonText({ kind: 'path', path: 'window.pageCache.pages[0]' })).toBe('Still referenced from window.pageCache.pages[0]');
+    expect(LOG_TITLE).toBe('Logs a weak reference, so the component can still be freed.');
   });
 
   it('walks the three steps with focus on each heading and announces them', async () => {
@@ -200,15 +203,17 @@ describe('leak check', () => {
     expect(t.text('.leak-row-line')).toBe('leaky-panel ×1 · still in memory 12 s after removal');
   });
 
-  it('says No reason found for a leak without reasons', async () => {
+  it("names the class to look for in Chrome's Memory panel for a leak without reasons", async () => {
     const report = leakyReport();
     report.leaked[0].reasons = [];
+    report.leaked[0].className = 'LeakyPanel';
     const t = await render(makeHost(report));
     await t.press('Check for leaks');
     await t.press('Start');
     await t.press('Next');
     await t.press('Check');
-    expect(t.texts('.leak-reasons li')).toEqual([NO_REASON]);
+    expect(t.texts('.leak-reasons li')).toEqual([noReasonText('LeakyPanel')]);
+    expect(noReasonText('LeakyPanel')).toBe("No reason the extension can see. In Chrome's Memory panel, take a heap snapshot, type LeakyPanel into the Class filter, select a row and read Retainers: the first entry that is not Aurelia's keeps it.");
   });
 
   it('shows a hook error with Start again', async () => {

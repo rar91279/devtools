@@ -205,7 +205,9 @@ const MEMORY_COUNTS = (measure: boolean) =>
 const LISTENERS = "typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined";
 const LEAK_NEXT = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.nextLeakCheck !== 'function') return null; return h.nextLeakCheck(${LISTENERS}); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 // The full garbage collection runs first, so the hook reads its weak references after it
-const LEAK_FINISH = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.finishLeakCheck !== 'function') return null; const gc = typeof queryObjects === 'function'; if (gc) queryObjects(function AureliaDevtoolsGc() {}); return h.finishLeakCheck(gc, ${LISTENERS}); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+const LEAK_FINISH = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.finishLeakCheck !== 'function') return null; const gc = typeof queryObjects === 'function'; if (gc) queryObjects(function AureliaDevtoolsGc() {}); return h.finishLeakCheck(gc, ${LISTENERS}, typeof $0 === 'undefined' ? undefined : $0); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+
+const LEAK_GC_ROUNDS = 5;
 
 export const COLLECT_GARBAGE ="typeof queryObjects === 'function' ? (queryObjects(function AureliaDevtoolsGc() {}), true) : false";
 
@@ -1553,7 +1555,12 @@ export class SidebarDebugHost {
   }
 
   /** Runs a full garbage collection when the Command Line API has queryObjects, then classifies what the second round trip removed */
-  finishLeakCheck(): Promise<LeakReport | HookCallError> {
+  async finishLeakCheck(): Promise<LeakReport | HookCallError> {
+    // queryObjects alone leaves removed components alive; short-lived allocations in the page make Chrome collect them
+    for (let round = 0; round < LEAK_GC_ROUNDS; round++) {
+      const left = await this.evalHook<number>('collectLeakGarbage');
+      if (typeof left !== 'number' || left <= 0) break;
+    }
     return this.evalCode<LeakReport>(LEAK_FINISH).then(orUnavailable);
   }
 

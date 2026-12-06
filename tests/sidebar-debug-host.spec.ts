@@ -1214,18 +1214,37 @@ describe('SidebarDebugHost', () => {
         expect(queried).toEqual(['AureliaDevtoolsGc']);
       });
 
-      it('finishLeakCheck runs queryObjects before finishLeakCheck(true) and passes false without it', async () => {
-        ChromeTest.setEvalToReturn([{ result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
+      it('finishLeakCheck collects by allocation while components are left, then runs queryObjects before finishLeakCheck(true, listeners, $0)', async () => {
+        const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
+        const before = evalMock.mock.calls.length;
+        ChromeTest.setEvalToReturn([{ result: 2 }, { result: 0 }, { result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
         expect(await host.finishLeakCheck()).toMatchObject({ gc: 'full' });
+        const codes = evalMock.mock.calls.slice(before).map((call: unknown[]) => call[0] as string);
+        expect(codes).toHaveLength(3);
+        expect(codes[0]).toContain('hook.collectLeakGarbage()');
+        expect(codes[1]).toContain('hook.collectLeakGarbage()');
         const calls: unknown[] = [];
-        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { finishLeakCheck: (gc: boolean, l: unknown) => (calls.push(['finish', gc, l]), 'report') };
+        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { finishLeakCheck: (...args: unknown[]) => (calls.push(['finish', ...args]), 'report') };
         expect(eval(lastCode())).toBe('report');
-        expect(calls).toEqual([['finish', false, undefined]]);
+        expect(calls).toEqual([['finish', false, undefined, undefined]]);
         calls.length = 0;
         g.queryObjects = (fn: Function) => calls.push(fn.name);
         g.getEventListeners = (target: unknown) => (target === window ? 'win' : 'doc');
-        eval(lastCode());
-        expect(calls).toEqual(['AureliaDevtoolsGc', ['finish', true, { window: 'win', document: 'doc' }]]);
+        g.$0 = 'selected';
+        try {
+          eval(lastCode());
+        } finally {
+          delete g.$0;
+        }
+        expect(calls).toEqual(['AureliaDevtoolsGc', ['finish', true, { window: 'win', document: 'doc' }, 'selected']]);
+      });
+
+      it('finishLeakCheck stops collecting after five rounds', async () => {
+        const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
+        const before = evalMock.mock.calls.length;
+        ChromeTest.setEvalToReturn([...Array(5).fill({ result: 1 }), { result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
+        expect(await host.finishLeakCheck()).toMatchObject({ gc: 'full' });
+        expect(evalMock.mock.calls.length - before).toBe(6);
       });
 
       it('nextLeakCheck passes the listeners and the other leak calls reach the hook', async () => {

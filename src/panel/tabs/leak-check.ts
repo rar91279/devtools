@@ -14,8 +14,9 @@ export const CHECKING_TEXT = 'Collecting garbage and counting…';
 export const NO_LEAKS = 'No leaks found. Everything the second round trip removed was freed.';
 export const KEPT_TEXT = 'These are expected: cached if views and reused route components.';
 export const FOOTER = 'Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element.';
-export const LOG_TITLE = 'Logging keeps the component in memory until you clear the Console.';
-export const NO_REASON = "No reason found. Something else still refers to it; use Chrome's Memory panel to find what.";
+export const LOG_TITLE = 'Logs a weak reference, so the component can still be freed.';
+export const noReasonText = (className: string): string =>
+  `No reason the extension can see. In Chrome's Memory panel, take a heap snapshot, type ${className} into the Class filter, select a row and read Retainers: the first entry that is not Aurelia's keeps it.`;
 
 type Step = 1 | 2 | 3 | 'checking' | 'done';
 
@@ -31,8 +32,12 @@ export function reasonText(reason: LeakReason): string {
       return `Interval still running${added(reason.hook, 'started')}`;
     case 'signal':
       return `Still listening to signal "${reason.name}"${added(reason.hook)}`;
+    case 'selected':
+      return 'Selected in the Elements panel ($0). Select another element to free it.';
     case 'bindings':
       return `${reason.count} bindings are still bound`;
+    case 'path':
+      return `Still referenced from ${reason.path}`;
   }
 }
 
@@ -105,7 +110,7 @@ export class LeakCheck {
         report.gc === 'full'
           ? `${row.name} ×${row.count} · removed ${row.removedSecondsAgo} s ago · still in memory after garbage collection`
           : `${row.name} ×${row.count} · still in memory ${row.removedSecondsAgo} s after removal`,
-      reasons: row.reasons.length ? row.reasons.map(reasonText) : [NO_REASON],
+      reasons: row.reasons.length ? row.reasons.map(reasonText) : [noReasonText(row.className ?? row.name)],
     }));
   }
 

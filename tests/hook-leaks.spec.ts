@@ -72,6 +72,7 @@ function page(options: { collected?: Set<object>; v1?: boolean } = {}) {
     counts: () => countsQueue.shift() ?? counts(),
     now: () => time,
     pageLog: () => {},
+    pressure: () => {},
     weakRef: (value) => ({ deref: () => (collected.has(value) ? undefined : value) }),
   };
   const leaks = createLeakCheck(deps);
@@ -148,6 +149,7 @@ describe('hook leak check', () => {
     expect(result.leaked).toEqual([
       {
         name: 'leaky-panel',
+        className: 'Leaky',
         count: 1,
         removedSecondsAgo: 12,
         reasons: [
@@ -304,6 +306,55 @@ describe('hook leak check', () => {
     expect(report(checker.finish(true)).leaked).toEqual([]);
   });
 
+  it('collects garbage by allocation and counts the removed components still alive', () => {
+    const p = page();
+    let rounds = 0;
+    p.deps.pressure = () => rounds++;
+    const checker = createLeakCheck(p.deps);
+    expect(checker.collectGarbage()).toBe(0);
+    checker.start();
+    checker.next();
+    const gone = p.show(class Gone {}, 'gone-panel');
+    p.hide(gone, { dispose: true });
+    p.hide(p.show(class Cached {}, 'cached-panel'), { keepView: true });
+    expect(checker.collectGarbage()).toBe(1);
+    p.collected.add(gone);
+    expect(checker.collectGarbage()).toBe(0);
+    expect(rounds).toBe(2);
+    checker.cancel();
+  });
+
+  it('names the element selected in Elements and a retaining path from window or a service', () => {
+    class UserStore {
+      pages = new Map<string, object>();
+    }
+    const store = new UserStore();
+    const q = page();
+    (q.deps.records()[0] as any).container.register(Registration.instance(UserStore, store));
+    q.leaks.start();
+    q.leaks.next();
+    const host = document.createElement('div');
+    const selected = q.show(class Selected {}, 'selected-panel');
+    (selected as any).host = host;
+    q.hide(selected, { dispose: true });
+    const cached = q.show(class Cached {}, 'cached-page');
+    const cachedVm = cached.viewModel;
+    q.hide(cached, { dispose: true });
+    const stored = q.show(class Stored {}, 'stored-page');
+    store.pages.set('home', stored.viewModel);
+    q.hide(stored, { dispose: true });
+    (window as any).pageCache = { pages: [cachedVm] };
+    try {
+      const result = report(q.leaks.finish(true, undefined, host));
+      const reasons = Object.fromEntries(result.leaked.map((row) => [row.name, row.reasons]));
+      expect(reasons['selected-panel']).toEqual([{ kind: 'selected' }]);
+      expect(reasons['cached-page']).toEqual([{ kind: 'path', path: 'window.pageCache.pages[0]' }]);
+      expect(reasons['stored-page']).toEqual([{ kind: 'path', path: 'service UserStore.pages.get("home")' }]);
+    } finally {
+      delete (window as any).pageCache;
+    }
+  });
+
   it('logs a leaked component and returns its class after the check', () => {
     const logged: unknown[][] = [];
     const p = page();
@@ -318,8 +369,9 @@ describe('hook leak check', () => {
     checker.finish(true);
     expect(checker.source('kept-panel')).toBe(Kept);
     expect(checker.log('kept-panel')).toEqual({ ok: true, found: true });
-    expect(logged[0][0]).toBe('kept-panel (still in memory)');
-    expect(logged[0][1] === viewModel).toBe(true);
+    expect(logged[0][0]).toBe('kept-panel (still in memory, weak reference)');
+    expect(logged[0][1] instanceof WeakRef).toBe(true);
+    expect((logged[0][1] as WeakRef<object>).deref() === viewModel).toBe(true);
     expect(checker.source('other')).toEqual({ error: 'Component not found' });
   });
 });
@@ -427,6 +479,7 @@ describe('hook leak check on Aurelia 1', () => {
     expect(report(p.leaks.finish(true)).leaked).toEqual([
       {
         name: 'leaky-panel',
+        className: 'V1Leaky',
         count: 1,
         removedSecondsAgo: 1,
         reasons: [

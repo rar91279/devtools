@@ -759,6 +759,8 @@ export type PageListeners = Record<string, PageListener[]>;
 export interface MemoryCounts {
   takenAt: number;
   components: number | null;
+  /** Custom elements on the page by name */
+  componentNames?: Record<string, number> | null;
   views: number | null;
   bindings: number | null;
   messageSubscribers: number | null;
@@ -778,8 +780,11 @@ export type LeakReason =
   | { kind: 'message'; channel: string; hook?: string }
   | { kind: 'interval'; hook?: string }
   | { kind: 'signal'; name: string; hook?: string }
-  | { kind: 'bindings'; count: number };
-export interface LeakedComponent { name: string; count: number; removedSecondsAgo: number; reasons: LeakReason[] }
+  | { kind: 'selected' }
+  | { kind: 'bindings'; count: number }
+  | { kind: 'path'; path: string };
+/** className is the view-model class, for the Memory panel's Class filter */
+export interface LeakedComponent { name: string; className?: string; count: number; removedSecondsAgo: number; reasons: LeakReason[] }
 export interface LeakReport { gc: 'full' | 'none'; leaked: LeakedComponent[]; kept: Array<{ name: string; count: number }>; before: MemoryCounts | null; after: MemoryCounts | null }
 
 /** What happened to an Open in editor request; refused and no-answer leave the file closed. */

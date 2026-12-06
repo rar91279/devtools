@@ -466,6 +466,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     startLeakCheck: leakCheck.start,
     nextLeakCheck: leakCheck.next,
     finishLeakCheck: leakCheck.finish,
+    collectLeakGarbage: leakCheck.collectGarbage,
     cancelLeakCheck: leakCheck.cancel,
     getLeakCheckStatus: leakCheck.status,
     getLeakSource: leakCheck.source,
