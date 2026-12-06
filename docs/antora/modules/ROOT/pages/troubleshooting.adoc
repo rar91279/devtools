@@ -107,5 +107,6 @@ Of two iframes with the same URL, only the first can be inspected.
 `about:blank` and `srcdoc` iframes are not listed.
 * A cross-origin iframe whose app changed its URL after loading (for example a router redirect to another path) may be listed as "(cannot inspect)".
 * *Open in Aurelia panel* in the Elements pane finds the component only when the panel inspects the same frame.
+* An app that starts more than 3 seconds after the page has loaded shows no "Subscribed at" for subscriptions made at startup and no time travel in the Store tab.
 
 See xref:aurelia-1.adoc[] for the Aurelia 1 limits.

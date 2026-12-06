@@ -998,7 +998,7 @@ export type PropertyPath = ConsolePathSegment[];
 
 ### 20.4 Drift checklist additions (§10)
 
-- [ ] `dist/build/prehook.js` ≤ 3940 bytes; no `Object.prototype` patch and no Redux accessor of ours on a plain page 3 s after load.
+- [x] `dist/build/prehook.js` ≤ 3940 bytes (3939); no `Object.prototype` patch and no Redux accessor of ours on a plain page 3 s after load.
 - [ ] No component edit path assigns an array item by index.
 - [ ] No IDE port is asked when Settings opens.
 - [ ] Every Store record keeps its action even when its state is dropped.

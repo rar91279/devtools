@@ -16,6 +16,7 @@ for what works on Aurelia 1 pages.
 ## Contents
 
 - [Install](#install)
+  - [What the extension does on other pages](#what-the-extension-does-on-other-pages)
 - [Open the inspector](#open-the-inspector)
 - [Detection notices](#detection-notices)
 - [Components tab](#components-tab)
@@ -69,6 +70,16 @@ Aurelia 1 equivalent).
 
 After you rebuild, reload the extension in `chrome://extensions`, then close
 and reopen DevTools.
+
+### What the extension does on other pages
+
+The extension asks Chrome for access to all sites so it can find Aurelia on
+any page you open. On every page it adds a small script that waits for Aurelia
+to start. If no Aurelia app starts within 3 seconds after the page has loaded,
+the script removes everything it added and only listens for Aurelia's start
+events. The inspector code runs only while DevTools is open on an Aurelia
+page. Nothing is sent to any server; settings stay in Chrome's extension
+storage. To turn the extension off for one app, see [Opting out](#opting-out).
 
 ## Open the inspector
 
@@ -1684,6 +1695,9 @@ The Router tab also shows "Not supported in this version" for
   a router redirect to another path) may be listed as "(cannot inspect)".
 - **Open in Aurelia panel** in the Elements pane finds the component only
   when the panel inspects the same frame.
+- An app that starts more than 3 seconds after the page has loaded shows no
+  "Subscribed at" for subscriptions made at startup and no time travel in the
+  Store tab.
 
 ## Troubleshooting
 

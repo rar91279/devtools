@@ -38,6 +38,16 @@ Pin it to the toolbar if you want to see detection at a glance: its icon lights 
 
 TIP: After you rebuild, reload the extension in `chrome://extensions`, then close and reopen DevTools.
 
+[#other-pages]
+=== What the extension does on other pages
+
+The extension asks Chrome for access to all sites so it can find Aurelia on any page you open.
+On every page it adds a small script that waits for Aurelia to start.
+If no Aurelia app starts within 3 seconds after the page has loaded, the script removes everything it added and only listens for Aurelia's start events.
+The inspector code runs only while DevTools is open on an Aurelia page.
+Nothing is sent to any server; settings stay in Chrome's extension storage.
+To turn the extension off for one app, see xref:settings.adoc#opting-out[Opting out].
+
 == Open the inspector
 
 Open DevTools (kbd:[F12] or kbd:[Ctrl+Shift+I], kbd:[Cmd+Opt+I] on macOS) on a page that runs Aurelia.
