@@ -1170,13 +1170,21 @@ plugin section and after an action.
   shows "Action failed: <message>".
 - A page without plugin panels has no Plugins tab. To add one, register a
   plugin as shown in the [Plugin API](#plugin-api-experimental) section below.
+  After a reload the tab follows the new page.
+- To try the tab on the test fixtures, use the **Plugins** card at the top of
+  their home page. On the Aurelia 2 fixture, **Turn on plugins (i18n,
+  validation, dialog and the Cart page-API plugin)** reloads the page with
+  Cart, i18n and Dialogs panels, and **Forms** shows the Validation section
+  (select `forms-page`). On the Aurelia 1 fixture, **Turn on the page-API
+  plugin (V1 Cart)** adds a V1 Cart panel. **Turn off plugins** goes back.
 
 Built in, on Aurelia 2 apps that register the plugin:
 
 - **i18n** (`@aurelia/i18n`): Current locale, Available locales, Fallback and
   Namespaces, and **Change locale** with a list of the locales.
 - **Dialogs** (`@aurelia/dialog`): the "Open dialogs" table with Component,
-  Modal, Lock and Order, or "No open dialogs".
+  Modal, Lock and Order, or "No open dialogs" (also before the app opens its
+  first dialog).
 - **Validation** (`@aurelia/validation-html`): an inspector section for a
   component whose view-model holds a validation controller, with Errors, one
   row per error (`name: Name is required.`), Objects and **Validate now**.

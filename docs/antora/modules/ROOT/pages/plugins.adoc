@@ -17,6 +17,11 @@ image::plugins.png[Plugins tab with the plugin panel list and the i18n panel sho
 A call over 50 ms shows "Took <n> ms", and content over the limits ends with "Some content was left out (limit reached)."
 * A page without plugin panels has no Plugins tab; register a plugin as shown in <<_plugin_api_experimental>> to add one.
 When the Plugins tab is open and the last panel goes, the panel switches to Components and says "Plugins tab closed: no plugin panels on this page".
+After a reload the tab follows the new page.
+* To try the tab on the test fixtures, use the *Plugins* card at the top of their home page.
+On the Aurelia 2 fixture, *Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)* reloads the page with Cart, i18n and Dialogs panels, and *Forms* shows the Validation section (select `forms-page`).
+On the Aurelia 1 fixture, *Turn on the page-API plugin (V1 Cart)* adds a V1 Cart panel.
+*Turn off plugins* goes back.
 
 == Inspector sections
 
@@ -31,7 +36,7 @@ On Aurelia 2 apps that register the plugin:
 i18n (`@aurelia/i18n`)::
 Current locale, Available locales, Fallback and Namespaces, and *Change locale* with a list of the locales.
 Dialogs (`@aurelia/dialog`)::
-The "Open dialogs" table with Component, Modal, Lock and Order, or "No open dialogs".
+The "Open dialogs" table with Component, Modal, Lock and Order, or "No open dialogs" (also before the app opens its first dialog).
 Validation (`@aurelia/validation-html`)::
 An inspector section for a component whose view-model holds a validation controller: Errors, one row per error, Objects and *Validate now*.
 

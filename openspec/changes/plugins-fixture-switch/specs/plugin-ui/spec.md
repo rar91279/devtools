@@ -14,3 +14,16 @@ The v2 fixture SHALL offer a visible "Turn on plugins (i18n, validation, dialog 
 #### Scenario: Off by default [e2e]
 - **WHEN** the v2 fixture is opened at `/`
 - **THEN** the home page reads "Plugins are off." and the panel has no Plugins tab
+
+## MODIFIED Requirements
+
+### Requirement: Plugins tab only with plugin panels
+The Plugins tab SHALL exist only while the page has at least one plugin panel. The plugin register example and the "Plugin API documentation" link SHALL live in the user guide's Plugin API section, not in the panel. After a new document loads (a reload or a full page load), the panel SHALL read the plugin list again once the app is detected, so the tab follows the new page.
+
+#### Scenario: No plugin panels [unit]
+- **WHEN** `getPluginPanels()` returns no panels
+- **THEN** the panel has no Plugins tab and no register example
+
+#### Scenario: Reload without plugins [unit]
+- **WHEN** the page had plugin panels and a new document without plugin panels loads
+- **THEN** the Plugins tab is removed after the next detection check

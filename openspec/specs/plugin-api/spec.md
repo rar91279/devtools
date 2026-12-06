@@ -61,11 +61,15 @@ On Aurelia 2 apps that register `@aurelia/i18n`, the hook SHALL provide the pane
 - **THEN** the page shows its German text and the panel's Current locale reads `de`
 
 ### Requirement: Built-in dialog panel
-On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Modal, Lock, Order) from `IDialogService.controllers`, read through the registered instance behind the `IDialogService` alias, or the row "No open dialogs".
+On Aurelia 2 apps that register `@aurelia/dialog`, the hook SHALL provide the panel "Dialogs" with the table "Open dialogs" (Component, Modal, Lock, Order) from `IDialogService.controllers`, read through the registered instance behind the `IDialogService` alias, or the row "No open dialogs". While `IDialogService` is registered but its instance is not created yet, the panel SHALL be listed with "No open dialogs" and the hook SHALL NOT create the instance.
 
 #### Scenario: Open dialog listed
 - **WHEN** the user opens the fixture dialog and refreshes the "Dialogs" panel
 - **THEN** the table has one row with the dialog component's name
+
+#### Scenario: Registered before first use [unit]
+- **WHEN** `IDialogService` is registered and no component has resolved it yet
+- **THEN** the "Dialogs" panel is listed and shows "No open dialogs"
 
 ### Requirement: Built-in validation section
 On Aurelia 2 apps with an `IValidator` registration, for a component whose view-model has an own property with `validate`, `addObject` and a `results` array, the hook SHALL provide the inspector section "Validation" with Errors, one row per invalid result (property: message), Objects and the action "Validate now".
