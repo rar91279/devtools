@@ -109,8 +109,8 @@ The Profiler detail line SHALL offer "Open in Sources" (`aria-label` "Open <name
 - **THEN** both buttons have `aria-disabled="true"` and that title
 
 ### Requirement: Aurelia 1 Profiler notice
-On Aurelia 1 the Profiler SHALL show heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors." and a button "Open Timeline" that switches to the Timeline tab, without the Record button.
+The panel leaves the Profiler tab out on Aurelia 1 (see `devtools-panel` "Tabs the page can use"). When the tab is shown anyway (the hook answers `unsupported`, or the version is learned while it is open) the Profiler SHALL show heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors." and a button "Open Timeline" that switches to the Timeline tab, without the Record button.
 
-#### Scenario: v1 notice [e2e]
-- **WHEN** the Profiler tab is opened on the v1 fixture
+#### Scenario: v1 notice [unit]
+- **WHEN** the Profiler tab renders for a shell reporting Aurelia 1
 - **THEN** the heading and the "Open Timeline" button are shown and there is no Record button

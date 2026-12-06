@@ -84,8 +84,16 @@ Aurelia.
 Both surfaces use the same inspector and the same settings.
 
 The panel header holds the tab list, the detected version (for example
-`Aurelia 2`; nothing until the version is known), and the **Panel actions** toolbar: the picker, the hover
-highlight toggle and the settings gear.
+`Aurelia 2`; nothing until the version is known), and the **Panel actions** toolbar: the picker and the
+Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
+
+The tab list holds only the tabs the page can use: Components, Timeline,
+Profiler (not on Aurelia 1), Router, Services, Store, Messaging, and Plugins
+once a plugin has registered a panel. When the Plugins tab is open and the last
+plugin panel goes, the panel switches to Components and says "Plugins tab
+closed: no plugin panels on this page". Tabs that do not fit the width move,
+from the end, into the **»** button (**More tabs**); the open tab always stays
+in the bar.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have:
 the view or store picker, the main actions (Record, Pause, Dispatch…, Reset),
@@ -103,7 +111,7 @@ Ctrl+[ and Ctrl+] are left to DevTools, which uses them to switch DevTools
 panels. Alt+[ and Alt+] are not bound in DevTools or Chrome; Ctrl+Shift+[ and ]
 were not used because they switch browser tabs on macOS. AltGr combinations
 are ignored. In the tab list itself, the arrow keys, Home and End move between
-tabs.
+the tabs in the bar; Right on the last one moves to **»**.
 
 ## Detection notices
 
@@ -481,8 +489,8 @@ longer exists". DevTools stays on the current panel.
 
 ## Highlight, picker and reveal
 
-- **Hover highlight**: when **Highlight on hover** is on (Alt+H or the dashed
-  square button in the panel), hovering or focusing a component anywhere in the
+- **Hover highlight**: when **Highlight on hover** is on (Settings or Alt+H),
+  hovering or focusing a component anywhere in the
   UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows)
   draws a box over it in the page. The label shows the name and size in CSS
   pixels. Containerless components are marked `containerless`; a component
@@ -571,8 +579,8 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   action's time (within one second), turning on its layer and clearing the
   filter if they hide it.
 - Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
-  [Settings](#settings)). When older rows are dropped, a banner says how many,
-  with a **Change buffer size** button.
+  [Settings](#settings) as "Keep the last [500] Timeline events"). When older
+  rows are dropped, a banner says how many, with a **Change buffer size** button.
 - When you scroll up, the list stays put and an "N new" button jumps back to
   the newest row.
 
@@ -625,10 +633,9 @@ the Timeline only.
 
 The Profiler tab shows which components take time. Press **Record**
 (Ctrl/Cmd+E while the tab is shown), use the app, then press **Record** again
-to stop. Nothing is measured until you press Record. Aurelia 2 only: on an
-Aurelia 1 page the tab is marked "needs Aurelia 2" and says "The Profiler needs
-Aurelia 2", with **Open Timeline**, which switches to the Timeline (it shows
-navigations, event bus messages and errors on Aurelia 1).
+to stop. Nothing is measured until you press Record. Aurelia 2 only: an
+Aurelia 1 page has no Profiler tab; its Timeline shows navigations, event bus
+messages and errors.
 
 - While recording, the toolbar shows "Recording… 3 s, 12 frames".
   Recording stops by itself at 500 frames or 20,000 spans and then says
@@ -964,8 +971,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 ## Plugins
 
 Aurelia plugins and the app itself can add their own state to the
-inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab is always the last
-one. Plugin
+inspector and to a **Plugins** tab (Aurelia 1 and 2). The tab appears, last in
+the tab list, once a plugin has registered a panel. Plugin
 functions run only when you look: when the Plugins tab is shown, when you
 press **Refresh plugin data** (the Refresh button), when you expand a
 plugin section and after an action.
@@ -979,9 +986,8 @@ plugin section and after an action.
   the inspector, in the panel and in the Elements pane. It has a `plugin`
   badge, starts collapsed and remembers whether it is open. A failed action
   shows "Action failed: <message>".
-- On a page without plugin panels the tab says "No plugin panels on this
-  page", explains what they are, shows a short register example and links to
-  the Plugin API section below.
+- A page without plugin panels has no Plugins tab. To add one, register a
+  plugin as shown in the [Plugin API](#plugin-api-experimental) section below.
 
 Built in, on Aurelia 2 apps that register the plugin:
 
@@ -1046,8 +1052,11 @@ narrow widths (down to 200px). Its toolbar has:
   On Aurelia 2 it searches the same tree as the panel, so containerless
   components and components inside shadow roots are found too; their results
   carry the `containerless` and `shadow` badges.
-- the **Follow Elements selection** toggle
-- the detected version and the settings gear
+- the detected version and the Settings gear
+
+While **Follow Elements selection** is off in Settings, a line under the
+toolbar says "Not following the Elements selection." with **Follow again**,
+which turns it back on.
 
 Below is the same [inspector](#inspector) as in the panel, without Show
 in Services. When the selected element is inside an iframe, the pane inspects
@@ -1078,13 +1087,14 @@ The gear in either surface opens the Settings page in place of the open tab
 (in the Elements pane: in place of the inspector). The tab stays open
 underneath: **Back**, Escape or the gear bring it back with the same selection,
 scroll position and expanded rows, and focus returns to the gear. **?** (on a
-German keyboard Shift+ß) opens the page at the keyboard shortcuts, except while
-you type in a text field. Changes apply at once, are stored per browser
+German keyboard Shift+ß) opens the Keyboard shortcuts view straight away,
+except while you type in a text field; its **Back** returns to the tab. Changes apply at once, are stored per browser
 profile, and sync live between the panel and the pane.
 
-The page groups the settings under General, Components tree (panel only),
-Timeline (panel only) and Editor, then lists every keyboard shortcut, one table
-per area. In a wide panel the groups sit in two columns.
+The page groups the settings under General, Components tree (panel only) and
+Editor, then has a **Keyboard shortcuts** button that opens every shortcut,
+one table per area, in its own view (**Back** returns to Settings). In a wide
+panel the groups sit in two columns.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -1094,12 +1104,12 @@ per area. In a wide panel the groups sit in two columns.
 | Show Aurelia in the Performance panel | Off | Adds an Aurelia track group to Chrome Performance recordings. See below. |
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. See [Component tree](#component-tree). |
-| Timeline buffer size | 500 | Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
+| Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 The page ends with a muted line naming the extension version, for example
 "Aurelia DevTools 2.0.0", "Aurelia 2 on this page" (or 1) once Aurelia is
-detected, and the link **All shortcuts and docs** to this guide.
+detected, and the link **User guide** to this guide.
 
 ### Flash components on update
 
@@ -1264,10 +1274,8 @@ event detail. Set it up once in the **Editor** group of the settings:
 Links that DevTools itself draws (Console messages and stack traces, Network
 initiators, Performance call frames) can open in your editor too. In DevTools
 Settings (F1) > Preferences > Extensions > **Link handling**, choose
-**AureliaDevTools**. The Editor group of the settings says the same: "To open
-links from the Console and other DevTools panels in your editor, choose
-AureliaDevTools in DevTools Settings > Preferences > Extensions > Link
-handling."
+**AureliaDevTools**. This is a DevTools setting, so the extension's Settings
+do not show it.
 
 - A click on such a link then opens the file in the editor from the Editor
   group, with the same project folder (saved, else the one your dev server
@@ -1330,7 +1338,8 @@ handling."
 | Shift+R | Store | Reset |
 | Ctrl/Cmd+Enter | Store editor | Dispatch the action, or apply the imported state |
 
-The Settings page lists the same table: press ? or open Settings with the gear.
+The Keyboard shortcuts view lists the same table: press ? or open Settings with
+the gear and choose **Keyboard shortcuts**.
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
 ones only while their tab is shown (not while Settings covers it). The Router and Messaging tabs' Ctrl/Cmd+F,
@@ -1345,8 +1354,8 @@ hidden.
 When DevTools is docked to the side, the panel adapts:
 
 - below 720px wide, split panes stack vertically
-- below 400px, the tab list becomes a menu button showing the active tab, and
-  some columns (Timeline component, Router component, Services origin) are
+- tabs that do not fit move into the **»** More tabs menu, at every width
+- below 400px, some columns (Timeline component, Router component, Services origin) are
   hidden; their data stays in the detail panes
 
 ## Opting out
@@ -1385,8 +1394,8 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Flash components on update | Not available for Aurelia 1. The inspector's Recent updates section points to the Timeline instead. |
 | Pending activations | Not available: **Pending only** is disabled with "Pending activations need Aurelia 2." and no pending badges appear. |
-| Profiler | Marked "needs Aurelia 2" in the tab bar; the tab says "The Profiler needs Aurelia 2" and offers **Open Timeline**. |
-| Plugins | The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
+| Profiler | Not available: the tab is left out. |
+| Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
 | Router | Supported: routes, the current route, Navigate, Test (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |

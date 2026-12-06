@@ -13,8 +13,9 @@ Its toolbar has:
 kbd:[↑] and kbd:[↓] move through results, kbd:[Enter] selects.
 Hovering a result highlights it.
 On Aurelia 2 it searches the same tree as the panel, so containerless components and components inside shadow roots are found too; their results carry the `containerless` and `shadow` badges.
-* the *Follow Elements selection* toggle
-* the detected version and the settings gear
+* the detected version and the Settings gear
+
+While *Follow Elements selection* is off in Settings, a line under the toolbar says "Not following the Elements selection." with *Follow again*, which turns it back on.
 
 Below is the same xref:components.adoc#_inspector[inspector] as in the panel, without Show in Services and Show in Router.
 A container owner link in its Dependency injection section opens the Aurelia panel with that component selected.
@@ -33,4 +34,4 @@ The pane's *Select parent* after a gone component selects the nearest ancestor h
 *Open in Aurelia panel* at the bottom switches to the Aurelia panel and selects the same component.
 On Chrome versions that cannot switch panels from an extension, the link changes to "Switch to the Aurelia tab"; click the Aurelia tab yourself.
 
-TIP: Turn off *Follow Elements selection* to keep a component in the pane while you click around the Elements tree.
+TIP: Turn off *Follow Elements selection* in Settings to keep a component in the pane while you click around the Elements tree.

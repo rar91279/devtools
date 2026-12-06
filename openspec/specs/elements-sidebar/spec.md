@@ -48,13 +48,6 @@ At 200px width every sidebar row SHALL fit its container (shrinking inputs, elli
 - **WHEN** `sidebar.html` is set to a 200px wide viewport with a selected component that has long names and values
 - **THEN** for `document.scrollingElement` and every element with `overflow` auto or scroll, `scrollWidth <= clientWidth`
 
-### Requirement: Follow-selection toggle stays in the toolbar
-The sidebar SHALL keep its toolbar follow-selection toggle, reading and writing the same stored setting as the Settings page.
-
-#### Scenario: Toggle and setting agree
-- **WHEN** the user turns follow selection off in the sidebar toolbar
-- **THEN** the panel's Settings page shows "Follow Elements selection" unchecked
-
 ### Requirement: Frame link in the not-found notice
 When the page has iframes, the Elements pane's not-found notice SHALL show "App in an iframe?" with a link "Choose the frame in the Aurelia panel" that opens the Aurelia panel with its Frame select focused and announces "Choose a frame". When the panel shows no Frame select it SHALL announce "This page has no other frames with an Aurelia app.".
 
@@ -79,3 +72,14 @@ When the selected element is inside a component but is not its host, the pane SH
 #### Scenario: Element inside user-card [unit]
 - **WHEN** the selection is a `div.card` inside `user-card`
 - **THEN** the inspector shows `user-card` and the line "Showing user-card, the component that contains div.card."
+
+### Requirement: Pane toolbar
+The pane toolbar SHALL contain only Pick, Find component and Settings (DevTools gear icon). While "Follow Elements selection" is off, the pane SHALL show under the toolbar "Not following the Elements selection." with a button "Follow again" that turns the setting on and announces "Following the Elements selection".
+
+#### Scenario: Following off [unit]
+- **WHEN** "Follow Elements selection" is turned off in Settings
+- **THEN** the pane shows "Not following the Elements selection." and "Follow again", and activating it turns the setting on and removes the strip
+
+#### Scenario: Default [unit]
+- **WHEN** the pane renders with default settings
+- **THEN** there is no follow toggle and no strip

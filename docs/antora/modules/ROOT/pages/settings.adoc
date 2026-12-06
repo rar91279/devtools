@@ -3,14 +3,14 @@
 
 The gear in either surface opens the Settings page in place of the open tab (in the pane: in place of the inspector).
 The tab stays open underneath: *Back*, kbd:[Esc] or the gear bring it back with the same selection, scroll position and expanded rows, and focus returns to the gear.
-kbd:[?] (on a German keyboard kbd:[Shift+ß]) opens the page at the keyboard shortcuts, except while you type in a text field.
+kbd:[?] (on a German keyboard kbd:[Shift+ß]) opens the Keyboard shortcuts view straight away, except while you type in a text field; its *Back* returns to the tab.
 Changes apply at once, are stored per browser profile, and sync live between the panel and the pane.
 
-The page groups the settings under *General*, *Components tree* (panel only), *Timeline* (panel only) and *Editor*, then lists every keyboard shortcut (see xref:shortcuts.adoc[Keyboard shortcuts]).
+The page groups the settings under *General*, *Components tree* (panel only) and *Editor*, then has a *Keyboard shortcuts* button that opens every shortcut (see xref:shortcuts.adoc[Keyboard shortcuts]) in its own view; its *Back* returns to Settings.
 In a wide panel the groups sit in two columns.
 
 .Settings
-image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Record where actions and messages come from), Components tree, Timeline buffer size, Editor, Keyboard shortcuts and the extension version]
+image::settings.png[Settings page: Back, General (Follow Elements selection, Highlight on hover, Flash components on update, Show Aurelia in the Performance panel, Record where actions and messages come from, Keep the last 500 Timeline events), Components tree, Editor, the Keyboard shortcuts button and the extension version]
 
 .Settings in a narrow panel: one column
 image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one column]
@@ -43,16 +43,16 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Off
 |Hides those rows in the Components tree; their children move up a level. Panel only. See xref:components.adoc#_component_tree[Component tree].
 
-|Timeline buffer size
+|Keep the last [500] Timeline events
 |500
-|Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.
+|In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only.
 
 |Editor: Project root, Open with, URL template
 |empty, JetBrains IDEs
 |Where Open in editor finds your files and which editor opens them. See <<editor>>.
 |===
 
-The page ends with a muted line naming the extension version, for example "Aurelia DevTools 2.0.0", "Aurelia 2 on this page" (or 1) once Aurelia is detected, and the link *All shortcuts and docs* to the user guide.
+The page ends with a muted line naming the extension version, for example "Aurelia DevTools 2.0.0", "Aurelia 2 on this page" (or 1) once Aurelia is detected, and the link *User guide*.
 
 [#flash]
 == Flash components on update
@@ -196,7 +196,7 @@ The inspector action is not available, like Open in Sources.
 
 Links that DevTools itself draws (Console messages and stack traces, Network initiators, Performance call frames) can open in your editor too.
 In DevTools Settings (kbd:[F1]) > *Preferences* > *Extensions* > *Link handling*, choose *AureliaDevTools*.
-The *Editor* group says the same: "To open links from the Console and other DevTools panels in your editor, choose AureliaDevTools in DevTools Settings > Preferences > Extensions > Link handling."
+This is a DevTools setting, so the extension's Settings do not show it.
 
 * A click on such a link opens the file in the editor from the *Editor* group, with the same project folder (saved, else the one your dev server publishes) and the same preset.
 A bundle position is followed through its source map; an original file of the page (`/src/app.ts`, `+webpack:///./src/app.js+`) opens at its own path.

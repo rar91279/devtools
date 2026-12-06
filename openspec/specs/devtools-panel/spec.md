@@ -18,18 +18,6 @@ The extension SHALL register a DevTools panel titled "Aurelia" whose page is `pa
 - **WHEN** the devtools page script runs with a mocked `chrome.devtools.panels.create`
 - **THEN** it is called once with title "Aurelia" and page `panel.html`
 
-### Requirement: Feature tab list
-The panel SHALL render one `role=tablist` containing the tabs Components, Timeline, Profiler, Router, Services, Store, Messaging and Plugins, in that order, each a `role=tab` controlling a `role=tabpanel` via `aria-controls`/`aria-labelledby`. The Profiler tab's title SHALL be "Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)".
-
-#### Scenario: Tabs are rendered
-- **WHEN** `panel.html` loads with detection state "detected" on a page without plugin panels
-- **THEN** `getByRole('tablist')` contains eight tabs with accessible names Components, Timeline, Profiler, Router, Services, Store, Messaging, Plugins
-- **AND** exactly one tab has `aria-selected="true"`, and by default it is Components
-
-#### Scenario: Plugins tab is always last
-- **WHEN** the page has no plugin panel, or gains or loses one
-- **THEN** the tab list keeps eight tabs and the last is Plugins
-
 ### Requirement: Tab keyboard navigation
 The tab list SHALL use automatic activation with roving tabindex: arrow keys move focus and selection together, Home/End go to the first/last tab, and movement wraps at the ends.
 
@@ -93,21 +81,6 @@ Until their own changes ship, the Timeline, Router, Services and Store tabs SHAL
 - **WHEN** the user selects the Store tab
 - **THEN** its tab panel contains a `role=separator` and the text "Coming in a later version."
 
-### Requirement: Narrow tab overflow
-When the panel is narrower than 400px, the tab list SHALL collapse to a menu button showing the active tab label, whose menu lists all tabs as `menuitemradio` with `aria-checked`.
-
-#### Scenario: Tabs collapse below 400px
-- **WHEN** the viewport is resized to 360px wide
-- **THEN** a button with `aria-haspopup="menu"` labelled with the active tab is visible and the tablist is not displayed
-- **AND** choosing "Router" in its menu selects the Router tab
-
-### Requirement: Panel actions toolbar
-The tab bar SHALL contain a separate `role=toolbar` labelled "Panel actions" with a picker button and a hover-highlight toggle, both disabled until the overlay feature ships, and the settings gear.
-
-#### Scenario: Actions are present and labelled
-- **WHEN** the panel is detected
-- **THEN** the "Panel actions" toolbar contains buttons with `aria-label` for picker and highlight (both `disabled`) and an enabled "Settings" button
-
 ### Requirement: Open-panel request handling
 The panel SHALL be brought to front when the Elements sidebar requests it on Chrome versions that support `panel.show()`, and SHALL otherwise leave the request to the sidebar fallback.
 
@@ -167,13 +140,6 @@ Ctrl+L (Cmd+L on macOS) SHALL clear the active tab's recording in the Timeline, 
 - **WHEN** the Store tab is active with actions and the user presses Ctrl+K
 - **THEN** the action log keeps its actions
 
-### Requirement: Aurelia 1 tabs are marked
-On Aurelia 1 pages the Profiler tab SHALL show a muted "needs Aurelia 2" note (hidden below 720px, where the tab list scrolls) and the title "Profiler: needs Aurelia 2. This page runs Aurelia 1."; it stays in the tab list and keyboard order. Messaging works on Aurelia 1 and SHALL NOT be marked.
-
-#### Scenario: v1 tab bar [e2e]
-- **WHEN** the panel is opened on the v1 fixture
-- **THEN** the Profiler tab reads "Profiler needs Aurelia 2" and Messaging has no note
-
 ### Requirement: Inspect requests from the page
 The devtools page SHALL handle `inspect-request` events from its inspected tab by bringing the Aurelia panel to the front (`panel.show()` where available) and sending `OpenPanelMessage` with the component id and the frame URL (null for the top frame); when the panel window does not exist yet it SHALL deliver the request on the panel's first show. The panel SHALL switch the Frame select to that frame when needed and select the component in Components.
 
@@ -198,3 +164,43 @@ The Pick button SHALL be rendered in the panel and the Elements pane only while 
 #### Scenario: Page without Aurelia [unit]
 - **WHEN** the detection state is `not-found`
 - **THEN** no "Pick a component on the page" button exists in either shell
+
+### Requirement: Tabs the page can use
+The panel SHALL render one `role=tablist` with Components, Timeline, Profiler, Router, Services, Store, Messaging and Plugins, in that order, leaving out Profiler on Aurelia 1 pages and Plugins while the page has no plugin panel.
+
+#### Scenario: v2 without plugins [unit]
+- **WHEN** the panel is detected on Aurelia 2 without plugin panels
+- **THEN** the tab list has Components, Timeline, Profiler, Router, Services, Store and Messaging, and Components is selected by default
+
+#### Scenario: v1 [e2e]
+- **WHEN** the panel is opened on the v1 fixture
+- **THEN** no tab is named Profiler
+
+#### Scenario: Plugin registers [e2e]
+- **WHEN** the `?plugins` fixture registers a plugin panel
+- **THEN** a Plugins tab appears last in the tab list
+
+### Requirement: Fallback when a tab is left out
+A remembered or requested tab that is left out SHALL fall back to Components. When the last plugin panel goes while Plugins is active, Components SHALL be selected and "Plugins tab closed: no plugin panels on this page" announced.
+
+#### Scenario: Last plugin goes [unit]
+- **WHEN** Plugins is active and the last plugin panel unregisters
+- **THEN** Components is selected and the announcement is made
+
+### Requirement: More tabs menu
+When the available tabs do not fit the tab bar, the tabs that do not fit SHALL move, from the end, into a "»" button (`aria-label` and title "More tabs", `aria-haspopup="menu"`) whose menu lists them as `menuitemradio`. The active tab SHALL always stay in the bar. This SHALL be the only overflow mechanism at every width.
+
+#### Scenario: Default width [e2e]
+- **WHEN** the panel is 554 px wide on the v2 fixture
+- **THEN** no tab label is clipped and every tab is either in the bar or in the "More tabs" menu
+
+#### Scenario: Choosing from the menu [unit]
+- **WHEN** the user chooses "Messaging" in the "More tabs" menu
+- **THEN** the Messaging tab is selected and shown in the bar
+
+### Requirement: Panel toolbar
+The panel's `role=toolbar` "Panel actions" SHALL contain only the Pick button and the Settings button with the DevTools gear icon. Highlight on hover SHALL be changed in Settings or with Alt+H.
+
+#### Scenario: Toolbar buttons [unit]
+- **WHEN** the panel is detected
+- **THEN** the "Panel actions" toolbar contains exactly "Pick a component on the page" and "Settings"

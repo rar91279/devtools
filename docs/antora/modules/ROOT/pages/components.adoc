@@ -267,7 +267,7 @@ The Aurelia panel keeps its content without an error, and after you resume it sh
 
 == Highlight, picker and reveal
 
-Hover highlight:: When *Highlight on hover* is on (kbd:[Alt+H] or the dashed square button in the panel), hovering or focusing a component anywhere in the UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows) draws a box over it in the page.
+Hover highlight:: When *Highlight on hover* is on (Settings or kbd:[Alt+H]), hovering or focusing a component anywhere in the UI (tree rows, breadcrumb, Elements-pane search results, Timeline rows) draws a box over it in the page.
 The label shows the name and size in CSS pixels.
 Containerless components are marked `containerless`; a component that renders nothing shows `<name> · not rendered`; a component outside the viewport gets a label at the nearest edge with an arrow.
 The overlay never changes page elements and never scrolls the page.

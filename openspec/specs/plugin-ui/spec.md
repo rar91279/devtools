@@ -43,17 +43,6 @@ The panel SHALL always show a "Plugins" tab after Messaging. It SHALL list the p
 - **WHEN** the panel opens on the v2 fixture with `?plugins`, which registers `@aurelia/i18n`
 - **THEN** the tab list ends with "Plugins" and the listbox contains "Cart", "i18n" and "Dialogs"
 
-### Requirement: Plugins tab without plugin panels
-When the page has no plugin panel, the Plugins tab SHALL show, instead of the list, "No plugin panels on this page", a sentence on what plugin panels are, a short `aurelia-devtools-plugin-register` code example and a "Plugin API documentation" link to the user guide's Plugin API section, opened in a new tab. Before the first answer from the page it SHALL show neither.
-
-#### Scenario: Empty page [unit]
-- **WHEN** the Plugins tab is shown on a page whose `getPluginPanels()` returns no panels
-- **THEN** it shows "No plugin panels on this page", the register example and the "Plugin API documentation" link, and no "Plugin panels" listbox
-
-#### Scenario: Last panel goes away
-- **WHEN** the Plugins tab is active and the last plugin unregisters
-- **THEN** the tab stays selected and shows "No plugin panels on this page"
-
 ### Requirement: Plugins tab updates
 The Plugins tab SHALL pull panels only while it is shown: when it becomes active, after detection, on `plugins-changed` and `app-started` events and after the page navigates.
 
@@ -67,3 +56,10 @@ Activating a plugin action SHALL call `runPluginAction` with the plugin id, acti
 #### Scenario: Action error [unit]
 - **WHEN** `runPluginAction` returns `{ error: 'nope' }`
 - **THEN** "Action failed: nope" is shown and the content is still re-pulled
+
+### Requirement: Plugins tab only with plugin panels
+The Plugins tab SHALL exist only while the page has at least one plugin panel. The plugin register example and the "Plugin API documentation" link SHALL live in the user guide's Plugin API section, not in the panel.
+
+#### Scenario: No plugin panels [unit]
+- **WHEN** `getPluginPanels()` returns no panels
+- **THEN** the panel has no Plugins tab and no register example

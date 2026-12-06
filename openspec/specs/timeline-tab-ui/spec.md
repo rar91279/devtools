@@ -109,7 +109,7 @@ The component link (and Alt+Enter on a row) SHALL call the shell's `selectCompon
 - **THEN** the host receives `highlight({ componentId: 'aui-3' })`, then `highlight({ componentId: null })`, and a row without `componentId` requests nothing
 
 ### Requirement: Buffer setting and dropped banner
-The settings SHALL have a "Timeline buffer size" field (default 500, 50–5000, step 50). Changing it SHALL send `configureTimeline` with the new size. The UI SHALL keep at most `bufferSize` rows, dropping the oldest first.
+The settings SHALL have, in General, a "Keep the last [500] Timeline events" field (default 500, 50–5000, step 50). Changing it SHALL send `configureTimeline` with the new size. The UI SHALL keep at most `bufferSize` rows, dropping the oldest first.
 
 #### Scenario: UI cap and banner
 - **GIVEN** `bufferSize` is 50
@@ -121,7 +121,7 @@ While rows have been dropped, the top of the list SHALL show "N older events dro
 
 #### Scenario: Change buffer size
 - **WHEN** the banner's "Change buffer size" button is activated
-- **THEN** the settings are open and the "Timeline buffer size" field has focus
+- **THEN** the settings are open and the "Keep the last [500] Timeline events" field has focus
 
 #### Scenario: Selected row dropped
 - **GIVEN** the oldest row is selected and `bufferSize` is 50 with 50 rows shown

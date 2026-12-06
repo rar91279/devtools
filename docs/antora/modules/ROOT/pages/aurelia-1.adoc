@@ -55,7 +55,7 @@ The inspector's Recent updates section points to the Timeline instead.
 |Not available: *Pending only* is disabled with "Pending activations need Aurelia 2." and no pending badges appear.
 
 |Profiler
-|Marked "needs Aurelia 2" in the tab bar; the tab says "The Profiler needs Aurelia 2" and offers *Open Timeline*.
+|Not available: the tab is left out.
 
 |Plugins
 |The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only.

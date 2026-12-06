@@ -7,11 +7,11 @@ Provides the user settings of the DevTools UI (follow selection, hover highlight
 ## Requirements
 
 ### Requirement: Settings page from the gear
-A gear button labelled "Settings" with `aria-expanded` and `aria-controls="settings-page"` SHALL replace the content below the header with a Settings page, in the Aurelia panel and in the Elements pane. The page SHALL be a `region` labelled by its heading "Settings" (`h2`, `tabindex="-1"`), start with a "Back" button (`aria-label` "Back to <tab name>" in the panel, "Back to inspector" in the pane), and contain, in this order, the fieldsets "General" ("Follow Elements selection", "Highlight on hover", "Flash components on update", "Show Aurelia in the Performance panel"), "Components tree" (panel only), "Timeline" (panel only, buffer size), "Editor", the "Keyboard shortcuts" section, and the About line. There is no theme control: the theme follows DevTools (`ui-theme` "Theme resolution"). Settings SHALL never be a tab: the tab list is hidden while the page is open and Alt+[ / Alt+] do nothing. The views the page covers SHALL stay mounted underneath (the panel's tabs keep their layout with `visibility: hidden`, so scroll positions and virtual lists survive; the pane restores its scroll position), and their shortcuts SHALL not act while covered. Back, Escape inside the page and the gear SHALL close the page, show the view that was open with its selection, scroll position and expanded rows unchanged, return focus to the gear and announce the view's name. Opening SHALL focus the heading (or the requested field) and announce "Settings". An outside click SHALL not close the page. Every change SHALL still apply at once through `onSettingChange`, with the existing setting keys, pref keys and defaults.
+A gear button labelled "Settings" (`aria-expanded`, `aria-controls="settings-page"`) SHALL replace the content below the header with a Settings page in the panel and the pane: a `region` labelled by its heading "Settings" (`h2`, `tabindex="-1"`, no visible focus ring), starting with "Back" and containing, in order, "General" (with "Keep the last [500] Timeline events" in the panel), "Components tree" (panel only), "Editor", a "Keyboard shortcuts" link and the About line. There is no theme control.
 
 #### Scenario: Gear opens the page
 - **WHEN** the user activates the Settings button in `panel.html`
-- **THEN** the region "Settings" fills the content area, the tab list is hidden, the gear has `aria-expanded="true"`, focus is on the "Settings" heading and "Settings" is announced
+- **THEN** the region "Settings" fills the content area, the tab list is hidden, the gear has `aria-expanded="true"`, focus is on the "Settings" heading without a focus ring and "Settings" is announced
 
 #### Scenario: Back restores the open tab
 - **GIVEN** the Timeline tab is open
@@ -24,12 +24,12 @@ A gear button labelled "Settings" with `aria-expanded` and `aria-controls="setti
 - **THEN** the tree still shows the rows near its end
 
 #### Scenario: Field link
-- **WHEN** the user activates "Change buffer size" in the Timeline, or Open in editor without an editor set up
-- **THEN** the Settings page opens with focus on the buffer size field, or on the missing editor field
+- **WHEN** the user activates "Change limit" in the Timeline, or Open in editor without an editor set up
+- **THEN** the Settings page opens with focus on the "Keep the last [500] Timeline events" field, or on the missing editor field
 
 #### Scenario: Elements pane
 - **WHEN** the user opens Settings in the Elements pane and presses Escape
-- **THEN** the page lists General, Editor and Keyboard shortcuts (no Components tree, no Timeline), and Escape brings back the same inspected component with focus on the gear
+- **THEN** the page lists General, Editor and the "Keyboard shortcuts" link (no Components tree, no buffer field), and Escape brings back the same inspected component with focus on the gear
 
 #### Scenario: Polling stops while open [unit]
 - **WHEN** Settings is open over the Services tab
@@ -39,23 +39,20 @@ A gear button labelled "Settings" with `aria-expanded` and `aria-controls="setti
 - **WHEN** the page is open
 - **THEN** the help line under "Show Aurelia in the Performance panel" carries the `.setting-hint` class and no `.setting-help` element exists
 
-### Requirement: Keyboard shortcuts section
-The Settings page SHALL list every shortcut from `src/shared/shortcuts.ts` in a "Keyboard shortcuts" section (`h3 id="settings-shortcuts"`, `tabindex="-1"`), one table per area in the order the areas first appear (caption = area, columns "Keys" and "Action", keys in `<kbd>`). A unit test SHALL fail when the table and the rows of the Antora `shortcuts.adoc` differ.
-
-#### Scenario: Table lists the editor shortcut [unit]
-- **WHEN** the Settings page is rendered
-- **THEN** the "Inspector" table has a row "Alt+Shift+O" / "Open in editor (not while typing in a text field)"
+#### Scenario: Narrow pane [e2e]
+- **WHEN** Settings is open in a 200 px wide pane
+- **THEN** the page's `scrollWidth` is not larger than its `clientWidth` and the gear is visible
 
 ### Requirement: Question mark opens the shortcuts
-Pressing `?` (by `event.key`, without Ctrl, Alt or Meta) outside a text field (`input`, `textarea`, `select`, contenteditable) SHALL open the Settings page with focus on the "Keyboard shortcuts" heading, on both surfaces, and prevent the default action.
+Pressing `?` (by `event.key`, without Ctrl, Alt or Meta) outside a text field (`input`, `textarea`, `select`, contenteditable) SHALL open the "Keyboard shortcuts" view with focus on its heading, on both surfaces, and prevent the default action.
 
 #### Scenario: de-DE question mark [unit]
 - **WHEN** a keydown with `key: '?'`, `shiftKey: true`, `code: 'Minus'` reaches the shell outside a text field
-- **THEN** Settings opens at "Keyboard shortcuts"
+- **THEN** the "Keyboard shortcuts" view opens
 
 #### Scenario: Typing in a filter [unit]
 - **WHEN** the same key is pressed in a text field
-- **THEN** the field gets `?` and Settings stays closed
+- **THEN** the field gets `?` and no view opens
 
 ### Requirement: Components tree group
 The panel's Settings page SHALL show a "Components tree" fieldset after the checkboxes with the three hide checkboxes described in `component-tree-ui` "Tree settings hide rows". Each change SHALL emit the whole setting (`treeHide`), apply at once and announce "Tree rows hidden: <list>" or "All tree rows shown". The Elements pane's page SHALL NOT show the group.
@@ -65,11 +62,11 @@ The panel's Settings page SHALL show a "Components tree" fieldset after the chec
 - **THEN** there is no "Components tree" fieldset
 
 ### Requirement: About line in the settings
-The Settings page SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from `chrome.runtime.getManifest().version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL end with the link "All shortcuts and docs" to the user guide's Keyboard shortcuts section, opened in a new tab.
+The Settings page SHALL end with a muted `.settings-about` line showing "Aurelia DevTools <version>" from `chrome.runtime.getManifest().version` (read by the debug host, empty when the extension context is gone) and, once Aurelia is detected, "Aurelia <n> on this page". It SHALL end with the link "User guide" to the user guide, opened in a new tab.
 
 #### Scenario: Versions shown [unit]
 - **WHEN** the manifest version is 2.0.0, Aurelia 2 is detected and the page is open
-- **THEN** its last element reads "Aurelia DevTools 2.0.0" and "Aurelia 2 on this page" and links "All shortcuts and docs"
+- **THEN** its last element reads "Aurelia DevTools 2.0.0" and "Aurelia 2 on this page" and links "User guide"
 
 #### Scenario: Nothing detected [unit]
 - **WHEN** no Aurelia version is detected
@@ -127,7 +124,7 @@ The update highlight setting SHALL be stored in `localStorage` under `au-devtool
 - **THEN** the sidebar shows the setting on without reload
 
 ### Requirement: Editor settings
-The Settings page of both surfaces SHALL show, before the Keyboard shortcuts section, a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Zed, Custom URL), a text field "URL template" shown only for Custom URL, and a hint below them.
+The Settings page of both surfaces SHALL show, before the Keyboard shortcuts button, a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Zed, Custom URL), a text field "URL template" shown only for Custom URL, and the hint the preset needs (see "Editor hints per preset").
 
 #### Scenario: Custom template field [unit]
 - **WHEN** the user selects "Custom URL"
@@ -136,13 +133,6 @@ The Settings page of both surfaces SHALL show, before the Keyboard shortcuts sec
 #### Scenario: Default [unit]
 - **WHEN** nothing is stored
 - **THEN** the project root is empty and "Open with" is JetBrains IDEs
-
-### Requirement: Editor settings hint
-The Editor group's `.setting-hint` SHALL read "Placeholders: {path}, {relativePath}, {line}, {column}". With JetBrains IDEs selected it SHALL add 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.'.
-
-#### Scenario: JetBrains hint [unit]
-- **WHEN** "Open with" is JetBrains IDEs
-- **THEN** the hint names the placeholders and the "Allow unsigned requests" setting, and the JetBrains sentence is gone for Custom URL
 
 ### Requirement: Editor settings persistence
 The editor settings SHALL be stored as `au-devtools.editor` (`{ root, preset, template }`), applied at once, and synced between the panel and the sidebar through the `storage` event. A Custom URL without `{path}` or `{relativePath}` SHALL set `aria-invalid` on the field with the title "The template needs {path} or {relativePath}" and SHALL NOT be stored.
@@ -170,20 +160,37 @@ When the dev server publishes a project folder, the Editor group SHALL show it u
 - **WHEN** Settings are opened on the v2 fixture with no saved root
 - **THEN** the hint names the fixture folder and "Use this folder" saves it
 
-### Requirement: Link handling hint in the Editor group
-The Editor group of the Settings page on both surfaces SHALL show, after the editor settings hint, the line "To open links from the Console and other DevTools panels in your editor, choose AureliaDevTools in DevTools Settings > Preferences > Extensions > Link handling." It SHALL be static text with no control, shown whatever the editor settings are.
-
-#### Scenario: Hint in the panel and the pane [unit]
-- **WHEN** the Settings page renders in the panel and in the Elements pane
-- **THEN** the Editor group contains that sentence once
-
-#### Scenario: Hint in the real Settings page [e2e]
-- **WHEN** the user opens Settings in the Aurelia panel
-- **THEN** the Editor group shows the Link handling sentence
-
 ### Requirement: Record origins setting
 The panel's Settings > General SHALL show the checkbox "Record where actions and messages come from" with the hint "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.", off by default and stored under the pref key `recordOrigins`. Its value SHALL be sent to the hook with `setOriginCapture` on connect, after a reload and on change. The Elements pane's Settings SHALL NOT show it.
 
 #### Scenario: Pushed to the hook [unit]
 - **WHEN** the user turns the setting on
 - **THEN** the debug host calls `setOriginCapture(true)` and the pref `recordOrigins` is saved
+
+### Requirement: Settings covers views without losing them
+Settings SHALL never be a tab: the tab list is hidden while it is open and Alt+[ / Alt+] do nothing. Covered views SHALL stay mounted (panel tabs with `visibility: hidden`, the pane restores its scroll position) and their shortcuts SHALL not act. Every change SHALL apply at once through `onSettingChange` with the existing keys and defaults. At 200 px wide the page SHALL not scroll horizontally.
+
+#### Scenario: Shortcuts inactive while covered [unit]
+- **WHEN** Settings is open over the Timeline and the user presses Ctrl+E
+- **THEN** recording does not start
+
+### Requirement: Closing Settings
+Back (`aria-label` "Back to <tab name>" in the panel, "Back to inspector" in the pane), Escape inside the page and the gear SHALL close Settings, show the view that was open with its selection, scroll position and expanded rows unchanged, return focus to the gear and announce the view name. Opening SHALL focus the heading or the requested field and announce "Settings". An outside click SHALL not close it.
+
+#### Scenario: Outside click [unit]
+- **WHEN** Settings is open and the user clicks the panel header outside the page
+- **THEN** Settings stays open
+
+### Requirement: Keyboard shortcuts view
+The "Keyboard shortcuts" link on the Settings page SHALL open a view with the heading "Keyboard shortcuts" (`h2`, `tabindex="-1"`), a "Back to Settings" button, and every shortcut from `src/shared/shortcuts.ts`, one table per area in the order the areas first appear (caption = area, columns "Keys" and "Action", keys in `<kbd>`). A unit test SHALL fail when the tables and the rows of the Antora `shortcuts.adoc` differ.
+
+#### Scenario: Link opens the view [unit]
+- **WHEN** the user activates "Keyboard shortcuts" on the Settings page
+- **THEN** the view shows the "Inspector" table with the row "Alt+Shift+O" / "Open in editor (not while typing in a text field)", and "Back to Settings" returns to Settings
+
+### Requirement: Editor hints per preset
+The Editor group SHALL show the line "Placeholders: {path}, {relativePath}, {line}, {column}" only when "Open with" is Custom URL. With JetBrains IDEs selected it SHALL show 'Needs the IDE built-in server with Settings > Build, Execution, Deployment > Debugger > "Allow unsigned requests" on.'. The Link handling sentence SHALL not be shown in Settings.
+
+#### Scenario: Preset hints [unit]
+- **WHEN** "Open with" is VS Code, then Custom URL
+- **THEN** no placeholder line is shown for VS Code, and it is shown for Custom URL
