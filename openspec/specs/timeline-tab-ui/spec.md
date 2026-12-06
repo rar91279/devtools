@@ -39,7 +39,7 @@ On Aurelia 1 the Events chip SHALL not be rendered and no version note SHALL be 
 - **THEN** the Layers toolbar has the chips Messages, Navigation and Errors only
 
 ### Requirement: Dropped events notice
-The settings SHALL keep the buffer size (default 500, 50-5000, step 50) and the UI SHALL keep at most that many rows, dropping the oldest. Only while rows have been dropped, the top of the list SHALL show "Showing the last <B> events. Older ones were dropped." with a "Change limit" button that opens Settings with focus on the buffer field. A dropped selected row SHALL show "This event was dropped from the buffer.".
+The settings SHALL keep the buffer size (default 500, 50-5000, step 50) and the UI SHALL keep at most that many rows, dropping the oldest. Only while rows have been dropped, the end of the list SHALL show "Showing the last <B> events. Older ones were dropped." with a "Change limit" button that opens Settings with focus on the buffer field. A dropped selected row SHALL show "This event was dropped from the buffer.".
 
 #### Scenario: Notice after drops [unit]
 - **GIVEN** the buffer size is 50
@@ -164,10 +164,10 @@ Ctrl/Cmd+C on a focused row SHALL copy its time, layer, title and component as o
 - **THEN** the clipboard receives `12:01:03.120<TAB>Events<TAB>click<TAB>counter`
 
 ### Requirement: Stick to newest row
-When the list is scrolled to the bottom, new rows SHALL keep it scrolled to the bottom. When the user has scrolled up, the list SHALL stay where it is and show a "Show N new" button that jumps to the bottom. Scrolling SHALL be instant when reduced motion is requested.
+The newest row SHALL be on top. When the list is scrolled to the top, new rows SHALL keep it scrolled to the top. When the user has scrolled down, the list SHALL stay where it is and show a "Show N new" button that jumps to the top; Home also goes back to the top and keeps it there. Scrolling SHALL be instant when reduced motion is requested.
 
-#### Scenario: Scrolled up
-- **GIVEN** the user scrolled the list up
+#### Scenario: Scrolled down
+- **GIVEN** the user scrolled the list down
 - **WHEN** 3 rows arrive
 - **THEN** `scrollTop` is unchanged and a "3 new" button is shown
 
@@ -284,14 +284,14 @@ The Event section of the detail SHALL start with a "Type" row holding the row's 
 - **THEN** the Event section shows "Type" "Message" and "Subscribers" "2", and no row named `layer` or `listeners`
 
 ### Requirement: Show new rows button words
-While new rows arrived below the visible part of the list, the button SHALL read "Show <n> new" with `aria-label` "Show <n> new events".
+While new rows arrived above the visible part of the list, the button SHALL read "Show <n> new" with `aria-label` "Show <n> new events".
 
 #### Scenario: Three new rows [unit]
-- **WHEN** three rows arrive while the list is scrolled up
+- **WHEN** three rows arrive while the list is scrolled down
 - **THEN** the button reads "Show 3 new"
 
 ### Requirement: Timeline event list
-The list SHALL be a `listbox` named "Timeline events" with one `option` per visible row, oldest first. Each option's accessible name SHALL be `"<HH:MM:SS.mmm>, <chip name>, <title>, <component or ->"`. Each row SHALL show its type word (see "Row type words"). Rows SHALL have no duration column.
+The list SHALL be a `listbox` named "Timeline events" with one `option` per visible row, newest first. Each option's accessible name SHALL be `"<HH:MM:SS.mmm>, <chip name>, <title>, <component or ->"`. Each row SHALL show its type word (see "Row type words"). Rows SHALL have no duration column.
 
 #### Scenario: Pushed row appears
 - **WHEN** the host delivers a `timeline` HookEvent with `{ layer: 'events', title: 'click', componentName: 'counter' }`

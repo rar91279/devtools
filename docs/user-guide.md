@@ -590,6 +590,7 @@ Each row's **Type** column uses the chip's name in the singular:
   expression; an invalid one gets a red border and hides nothing. The button
   is remembered per tab and is also in the Messaging and Services filters, but
   not in Find component or Find route, which step through matches.
+- The newest row is on top; older rows move down as new ones arrive.
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The Event section starts with **Type** (the row's type word, such as
   Message) and, on Message rows, **Subscribers** with how many subscribers
@@ -620,11 +621,11 @@ Each row's **Type** column uses the chip's name in the singular:
   without it.
 - Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
   [Settings](#settings) as "Keep the last [500] Timeline events"). Only after
-  older rows were dropped, the top of the list says "Showing the last 500
+  older rows were dropped, the end of the list says "Showing the last 500
   events. Older ones were dropped." with a **Change limit** button that opens
   that setting.
-- When you scroll up, the list stays put and a "Show 3 new" button jumps
-  back to the newest row.
+- When you scroll down, the list stays put and a "Show 3 new" button jumps
+  back to the newest row on top (Home does the same).
 - **Record**/**Stop** and **Clear** keep their words at every width; a narrow
   toolbar wraps onto a second line. The same holds in the Profiler.
 
