@@ -10,7 +10,7 @@ Records the errors an Aurelia app runs into on the page side, from the moment th
 From hook install, on Aurelia 1 and 2, the hook SHALL record:
 - `window` `error` events (source `error`) and `unhandledrejection` events (source `promise`), through passive listeners that never call `preventDefault`;
 - router navigation errors (source `navigation`): `au:router:navigation-error` on Aurelia 2 and `router:navigation:error` on Aurelia 1, through the router taps that feed Router History;
-- on Aurelia 2, throws and rejections of a custom element `Controller`'s `activate` and `deactivate` (source `lifecycle`), through the lifecycle wrapper the Timeline uses, which SHALL be installed even when the Lifecycle layer is off.
+- on Aurelia 2, throws and rejections of a custom element `Controller`'s `activate` and `deactivate` (source `lifecycle`), through the lifecycle wrapper the Timeline uses, which SHALL be installed whatever Timeline layers are on.
 
 #### Scenario: A throwing hook is recorded and rethrown
 - **GIVEN** a custom element whose `attaching` throws
