@@ -423,7 +423,7 @@ describe('timeline recorder: event bus and navigation rows', () => {
     s.record(ALL);
     s.ea.publish('au:router:navigation-end', { id: 3, instructions: { toString: () => 'home' } });
     expect(s.rows()).toHaveLength(1);
-    expect(s.rows()[0]).toMatchObject({ layer: 'navigation', title: 'navigation-end' });
+    expect(s.rows()[0]).toMatchObject({ layer: 'navigation', title: 'Navigated to /home' });
     expect(s.rows()[0].detail).toMatchObject({ id: 3, instructions: 'home' });
     for (const call of (s.deps.emit as any).mock.calls) expect(call[0]).toBe('timeline');
   });
@@ -434,15 +434,35 @@ describe('timeline recorder: event bus and navigation rows', () => {
     const path = (p: string) => ({ toPath: () => p });
     s.ea.publish('au:router:navigation-end', { id: 4, instructions: path('old-users'), finalInstructions: path('users/1') });
     s.ea.publish('au:router:navigation-end', { id: 5, instructions: path('about'), finalInstructions: path('about') });
-    expect(s.rows().map((row) => row.title)).toEqual(['navigation-end /users/1 (redirected from /old-users)', 'navigation-end']);
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigated to /users/1 (redirected from /old-users)', 'Navigated to /about']);
     expect(s.rows()[0].detail).toMatchObject({ instructions: 'users/1', redirectedFrom: '/old-users' });
   });
 
   it('carries the navigation error message', () => {
     const s = setup();
     s.record(['navigation']);
-    s.ea.publish('au:router:navigation-error', { id: 4, error: new Error('no route') });
-    expect(s.rows()[0]).toMatchObject({ title: 'navigation-error', detail: { error: 'no route' } });
+    s.ea.publish('au:router:navigation-error', { id: 4, instructions: { toPath: () => 'nowhere' }, error: new Error('no route') });
+    expect(s.rows()[0]).toMatchObject({ title: 'Navigation to /nowhere failed: no route', detail: { error: 'no route' } });
+  });
+
+  it('titles start and cancel with the rooted path', () => {
+    const s = setup();
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: { toPath: () => 'users/1' } });
+    s.ea.publish('au:router:navigation-cancel', { id: 1, instructions: { toPath: () => '' } });
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /users/1', 'Navigation to / cancelled']);
+  });
+
+  it('names the routed components on navigation-end, the deepest as the row component', () => {
+    const s = setup();
+    const detail = new s.Controller('customElement', 'user-detail', s.root);
+    s.ids.set(detail, 'aui-9');
+    const leaf = { component: { name: 'user-detail' }, context: { get vpa() { return { currentController: detail }; } }, children: [] };
+    const rootNode = { component: { name: 'app' }, context: { get vpa() { throw new Error('root has no vpa'); } }, children: [leaf] };
+    (s.v2.container as any).IRouter = { routeTree: { root: rootNode } };
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-end', { id: 2, instructions: { toPath: () => 'users/1' } });
+    expect(s.rows()[0]).toMatchObject({ title: 'Navigated to /users/1', componentId: 'aui-9', componentName: 'user-detail', detail: { components: 'app > user-detail' } });
   });
 
   it('records v1 pushState with from and to', () => {
@@ -970,7 +990,7 @@ describe('timeline recorder: record from startup', () => {
     s.root.result = Promise.reject(new Error('fail'));
     s.root.activate();
     s.ea.publish('au:router:navigation-start', { id: 1, instructions: 'home', trigger: 'api' });
-    expect(s.rows().map((r) => [r.layer, r.title])).toEqual([['navigation', 'navigation-start']]);
+    expect(s.rows().map((r) => [r.layer, r.title])).toEqual([['navigation', 'Navigating to /home']]);
     await Promise.resolve();
     expect(onError).toHaveBeenCalledTimes(1);
   });
@@ -983,7 +1003,7 @@ describe('timeline recorder: record from startup', () => {
     s.ea.publish('au:router:navigation-end', { id: 1, instructions: 'home' });
     load = { requestedUrl: 'http://x/', finalUrl: 'http://x/', t: 7 };
     s.timeline.onTreeChanged();
-    expect(s.rows().map((r) => r.title)).toEqual(['navigation-end']);
+    expect(s.rows().map((r) => r.title)).toEqual(['Navigated to /home']);
   });
 });
 

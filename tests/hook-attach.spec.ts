@@ -64,7 +64,7 @@ describe('timeline router channels', () => {
     hook.configureTimeline({ recording: true, layers: ['navigation'] });
     ea.publish('au:router:navigation-end', { id: 1 });
 
-    expect(hook.getTimeline().rows.map((r: any) => r.title)).toEqual(['navigation-end']);
+    expect(hook.getTimeline().rows.map((r: any) => r.title)).toEqual(['Navigated to /']);
   });
 });
 

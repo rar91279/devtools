@@ -84,6 +84,20 @@ interface Chip {
   title: string;
 }
 
+// The router cannot tell a load link from a router.load() call: both are 'api'
+const TRIGGER_WORDS: Record<string, string> = { popstate: 'back or forward', hashchange: 'back or forward', api: 'link or code' };
+
+function navigationFields(detail: NonNullable<TimelineRow['detail']>): Record<string, unknown> {
+  const { path, trigger, components, redirectedFrom, error } = detail;
+  return {
+    Path: path,
+    ...(trigger == null ? {} : { Trigger: TRIGGER_WORDS[String(trigger)] ?? trigger }),
+    ...(components == null ? {} : { Components: components }),
+    ...(redirectedFrom == null ? {} : { 'Redirected from': redirectedFrom }),
+    ...(error == null ? {} : { Error: error }),
+  };
+}
+
 function toItem(row: TimelineRow): TimelineItem {
   const time = formatTimestamp(row.t);
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
@@ -267,7 +281,7 @@ export class TimelineTab {
       ...(subscribers === undefined ? {} : { Subscribers: subscribers }),
       name: row.title,
       time: item.time,
-      ...detail,
+      ...(row.layer === 'navigation' && detail.path != null ? navigationFields(detail) : detail),
     });
   }
 

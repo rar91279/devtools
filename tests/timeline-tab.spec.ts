@@ -896,6 +896,21 @@ describe('timeline-tab links', () => {
     await tearDown();
   });
 
+  it('lists Path, Trigger, Components, Redirected from and Error for a navigation row', async () => {
+    const { shell, tab, tearDown } = await render();
+    shell.push(
+      row({ layer: 'navigation', title: 'Navigated to /users/1', componentId: 'aui-9', componentName: 'user-detail', detail: { id: 2, instructions: 'x', path: '/users/1', trigger: 'popstate', components: 'app > user-detail', redirectedFrom: '/old-users' } }),
+      row({ layer: 'navigation', title: 'Navigation to /x failed: no route', detail: { path: '/x', trigger: 'api', error: 'no route' } }),
+    );
+    await settle();
+    tab.select(tab.items[0]);
+    const pairs = () => tab.eventProperties.map((p) => [p.name, p.value]);
+    expect(pairs()).toEqual([['Type', 'Navigation'], ['name', 'Navigated to /users/1'], ['time', tab.items[0].time], ['Path', '/users/1'], ['Trigger', 'back or forward'], ['Components', 'app > user-detail'], ['Redirected from', '/old-users']]);
+    tab.select(tab.items[1]);
+    expect(pairs().slice(3)).toEqual([['Path', '/x'], ['Trigger', 'link or code'], ['Error', 'no route']]);
+    await tearDown();
+  });
+
   it('shows navigation rows in the Router with the navigation id and path', async () => {
     const showNavigation = mock((_target: unknown) => undefined);
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ showNavigation }) });

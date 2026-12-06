@@ -4,7 +4,7 @@ import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
-import { pageLoadNavigation, redirectOf, rootedPath } from './router';
+import { pageLoadNavigation, redirectOf, rootedPath, routedComponents } from './router';
 import { eventAggregatorOf, handlerType } from './v1';
 import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
@@ -57,6 +57,13 @@ const TARGET_MAX = 60;
 const MAX_PENDING_NAVIGATIONS = 20;
 const ROUTER_PREFIX = 'au:router:';
 const NAV_RESULTS: Record<string, string> = { 'navigation-end': 'end', 'navigation-cancel': 'cancel', 'navigation-error': 'error' };
+const navigationTitle = (kind: string, path: string, detail: Record<string, unknown>): string => {
+  if (kind === 'navigation-start') return `Navigating to ${path}`;
+  if (kind === 'navigation-cancel') return `Navigation to ${path} cancelled`;
+  if (kind === 'navigation-error') return `Navigation to ${path} failed: ${detail.error}`;
+  if (kind === 'navigation-end') return detail.redirectedFrom ? `Navigated to ${path} (redirected from ${detail.redirectedFrom})` : `Navigated to ${path}`;
+  return kind;
+};
 const EVENT_FIELDS = ['type', 'isTrusted', 'key', 'code', 'button', 'clientX', 'clientY'];
 
 /** Epoch milliseconds with sub-millisecond precision; Timeline rows and store actions share it, so their times compare directly. */
@@ -273,8 +280,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         detail.instructions = redirect.to;
         detail.redirectedFrom = redirect.from;
       }
-      const title = redirect ? `${kind} ${rootedPath(redirect.to)} (redirected from ${redirect.from})` : kind;
-      push({ layer: 'navigation', t: deps.now(), title, payload: deps.sanitize(message), detail });
+      const path = rootedPath(redirect ? redirect.to : instructionsText(msg.instructions));
+      detail.path = path;
+      let component = {};
+      if (kind === 'navigation-end') {
+        const routed = routedComponents(deps.getAppRecords(), deps.getByName);
+        if (routed.length) detail.components = routed.map((entry) => entry.name).join(' > ');
+        component = componentOf(routed[routed.length - 1]?.controller);
+      }
+      push({ layer: 'navigation', t: deps.now(), title: navigationTitle(kind, path, detail), ...component, payload: deps.sanitize(message), detail });
       return;
     }
     if (track.on) {

@@ -334,6 +334,18 @@ export function redirectOf(e: any): { from: string; to: string } | null {
   return from === to ? null : { from: rootedPath(from), to };
 }
 
+/** The routed components from the root down the first child path; the root route is the app's root component, which has no viewport. */
+export function routedComponents(records: AppRecord[], byName = getByName): Array<{ name: string; controller: Controller | null }> {
+  const record = records.find((r) => r.version === 2 && byName(r.container, 'IRouter')?.routeTree);
+  if (!record) return [];
+  const out: Array<{ name: string; controller: Controller | null }> = [];
+  for (let node = byName(record.container, 'IRouter').routeTree.root; node; node = node.children?.[0]) {
+    const controller = out.length ? attempt(() => node.context.vpa.currentController, null) : (record.aurelia?.root?.controller ?? null);
+    out.push({ name: String(node.component?.name ?? controller?.definition?.name ?? '?'), controller });
+  }
+  return out;
+}
+
 function toEvent(channel: string, e: any): RouterNavigationEvent {
   const event: RouterNavigationEvent = {
     channel,
