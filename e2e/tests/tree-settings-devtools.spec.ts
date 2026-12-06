@@ -45,7 +45,7 @@ test.describe('Components tree settings in real DevTools', () => {
         const after = await panel.eval<[string, number][]>(ROWS);
         expect(levelOf(after, 'user-card')).toBe(levelOf(before, 'user-card')! - 1);
         expect(await panel.eval<string>(`document.querySelector('.tree-hidden-note')?.textContent.trim()`)).toBe('The selected component is hidden by a tree setting.');
-        expect(await panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('repeat');
+        await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('repeat');
       }
 
       await toggle(panel, 'Hide framework elements');
