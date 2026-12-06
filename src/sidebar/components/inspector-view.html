@@ -9,7 +9,7 @@
           <span class="component-kind">${kindLabel}</span>
         </div>
         <div if.bind="contextTag" class="context-note">
-          Binding context for <span class="context-tag">&lt;${contextTag}&gt;</span>
+          Showing ${component.name}, the component that contains <span class="context-tag">${contextTag}</span>.
         </div>
         <div if.bind="consoleHint" class="console-ref">${consoleHint}</div>
       </div>

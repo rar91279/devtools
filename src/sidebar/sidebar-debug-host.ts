@@ -125,7 +125,6 @@ export interface DetectionSnapshot {
   state: 'checking' | 'detected' | 'not-found' | 'disabled' | null;
   version: number | null;
   hasPreHook: boolean;
-  earlyEvents: { count: number; dropped: number };
 }
 
 export interface ExpressionEvaluation {
@@ -387,8 +386,7 @@ export class SidebarDebugHost {
       return {
         state: window.__AURELIA_DEVTOOLS_DETECTION_STATE__ || null,
         version: (pre && h.version) || window.__AURELIA_DEVTOOLS_VERSION__ || null,
-        hasPreHook: pre,
-        earlyEvents: pre ? { count: h.buffer.length, dropped: h.dropped } : { count: 0, dropped: 0 }
+        hasPreHook: pre
       };
     })()`, null);
   }
@@ -682,7 +680,8 @@ export class SidebarDebugHost {
         // to find the nearest Aurelia component/binding context
         let info = null;
         let isBindingContext = false;
-        const selectedTagName = target.tagName ? target.tagName.toLowerCase() : 'unknown';
+        const selectedTagName = (target.tagName ? target.tagName.toLowerCase() : 'unknown') +
+          (target.id ? '#' + target.id : target.classList && target.classList.length ? '.' + target.classList[0] : '');
         const overrideContext = hook.getOverrideContextForNode ? hook.getOverrideContextForNode(target) : null;
 
         if (hook.getCustomElementInfo) {
@@ -740,7 +739,7 @@ export class SidebarDebugHost {
           isBindingContext = true;
         }
 
-        if (!info) return null;
+        if (!info) return { customElementInfo: null, customAttributesInfo: [], __selectedElement: selectedTagName };
 
         const domPath = getDomPath(target);
         info.__auDevtoolsDomPath = domPath;

@@ -378,6 +378,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.selectedNodeType = 'custom-attribute';
     } else {
       this.clearSelection();
+      this.selectedElementTagName = info.__selectedElement ?? null;
       return;
     }
 
@@ -404,6 +405,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   get selectedKindLabel(): string {
     return this.selectedNodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
+  }
+
+  get outsideComponentLabel(): string | null {
+    return this.selectedElement ? null : this.selectedElementTagName;
   }
 
   get bindingContextTag(): string | null {

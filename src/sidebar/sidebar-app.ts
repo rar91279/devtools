@@ -11,13 +11,6 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
   pageHasIframes = false;
   readonly followSelectionFrame = true;
 
-  get earlyEventsNote(): string | null {
-    const { count, dropped } = this.status.earlyEvents;
-    if (!count) return null;
-    const happened = `${count} ${count === 1 ? 'event' : 'events'} happened before DevTools opened`;
-    return dropped > 0 ? `${happened}; ${dropped} older ones were not kept.` : `${happened}.`;
-  }
-
   protected override onNotFound(): void {
     void this.debugHost.listFrames().then((frames) => (this.pageHasIframes = frames.length > 1));
   }

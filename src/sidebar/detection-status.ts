@@ -11,14 +11,12 @@ export class DetectionStatus {
   version: number | null = null;
   hasPreHook = false;
   invalidated = false;
-  earlyEvents = { count: 0, dropped: 0 };
   checkingDelayElapsed = false;
 
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   update(snapshot: DetectionSnapshot): void {
     this.hasPreHook = snapshot.hasPreHook === true;
-    this.earlyEvents = snapshot.earlyEvents ?? { count: 0, dropped: 0 };
     const state = snapshot.state;
     const was = this.state;
     this.state = state === 'detected' || state === 'disabled' || state === 'not-found' ? state : 'checking';

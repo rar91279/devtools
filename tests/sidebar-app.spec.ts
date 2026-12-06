@@ -301,6 +301,15 @@ describe('SidebarApp', () => {
       expect(app.selectedElement).toBeNull();
     });
 
+    it('names an element outside any component and clears the inspector', () => {
+      app.selectedElement = ci('existing');
+      app.onElementPicked({ ...ai(null), __selectedElement: 'body' });
+      expect(app.selectedElement).toBeNull();
+      expect(app.outsideComponentLabel).toBe('body');
+      app.onElementPicked(ai(ci('c')));
+      expect(app.outsideComponentLabel).toBeNull();
+    });
+
     it('records the binding context origin', () => {
       app.onElementPicked({ ...ai(ci('parent')), __selectedElement: 'div', __isBindingContext: true });
       expect(app.selectedElementTagName).toBe('div');
@@ -613,17 +622,6 @@ it('openPanel sends the selected instance id and keeps the link text when shown'
       app.detaching();
     });
 
-    it('describes early events without error styling', async () => {
-      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
-      expect(app.earlyEventsNote).toBeNull();
-      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 12, dropped: 0 } });
-      expect(app.earlyEventsNote).toBe('12 events happened before DevTools opened.');
-      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 1, dropped: 0 } });
-      expect(app.earlyEventsNote).toBe('1 event happened before DevTools opened.');
-      await applySnapshot({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 200, dropped: 37 } });
-      expect(app.earlyEventsNote).toBe('200 events happened before DevTools opened; 37 older ones were not kept.');
-    });
-
     it('opens the panel at its Frame select and announces it', async () => {
       debugHost.openPanel = mock().mockResolvedValue(true);
       const announce = spyOn(app.announcer, 'announce');
@@ -799,6 +797,58 @@ describe('SidebarApp picker (rendered)', () => {
     await tasksSettled();
     const error = appHost.querySelector('.notice-error')!;
     expect(error.textContent).toContain('Picker stopped: page reloaded');
+    await tearDown();
+  });
+});
+
+describe('SidebarApp selection states (rendered)', () => {
+  it('shows the containing component, a host without a note, and an element outside any component', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { CustomElement, IPlatform, PLATFORM } = await import('aurelia');
+    const { StateNotice } = await import('@/sidebar/components/state-notice');
+    const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { InspectorView } = await import('@/sidebar/components/inspector-view');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      await defineElement('settings-page', (await import('@/sidebar/components/settings-page')).SettingsPage, 'src/sidebar/components/settings-page.html'),
+    ];
+    const host = stubSidebarDebugHost();
+    const { appHost, startPromise, tearDown } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
+    vm.detectionState = 'detected';
+    const text = (selector: string) => appHost.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+    const card = ci('user-card', 'aui-4');
+
+    vm.onElementPicked({ ...ai(card), __selectedElement: 'div.card', __isBindingContext: true });
+    await tasksSettled();
+    expect(text('inspector-view .component-name')).toBe('user-card');
+    expect(text('inspector-view .context-note')).toBe('Showing user-card, the component that contains div.card.');
+
+    vm.onElementPicked({ ...ai(card), __selectedElement: 'user-card', __isBindingContext: false });
+    await tasksSettled();
+    expect(text('inspector-view .context-note')).toBeNull();
+
+    vm.onElementPicked({ ...ai(null), __selectedElement: 'body' });
+    await tasksSettled();
+    expect(vm.selectedElement).toBeNull();
+    expect(text('inspector-view .component-name')).toBeNull();
+    expect(text('.outside-notice')).toBe('<body> is not inside an Aurelia component. Select an element inside the app, or pick one on the page.');
+    expect(appHost.querySelector('inspector-view')!.hasAttribute('hidden')).toBe(true);
+
+    vm.onElementPicked(ai(card));
+    await tasksSettled();
+    expect(text('.outside-notice')).toBeNull();
+    expect(text('inspector-view .component-name')).toBe('user-card');
     await tearDown();
   });
 });

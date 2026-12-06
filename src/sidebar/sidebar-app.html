@@ -59,9 +59,13 @@
     <state-notice if.bind="status.notice" state.bind="status.notice" iframe-hint.bind="pageHasIframes" open-frames.bind="openFrames" reload.bind="() => reloadPage()"></state-notice>
 
     <div if.bind="isDetected" class="sidebar-body" hidden.bind="settingsOpen">
-      <div if.bind="earlyEventsNote" class="empty small">${earlyEventsNote} <a href="#" class="early-events-link" click.trigger="showTimeline($event)">Show in Timeline</a></div>
+      <div if.bind="outsideComponentLabel" class="notice outside-notice">
+        <p class="notice-title">&lt;${outsideComponentLabel}&gt; is not inside an Aurelia component.</p>
+        <p>Select an element inside the app, or pick one on the page.</p>
+      </div>
 
-      <inspector-view component.bind="selectedElement"
+      <inspector-view hidden.bind="outsideComponentLabel"
+                      component.bind="selectedElement"
                       attributes.bind="selectedElementAttributes"
                       node-type.bind="selectedNodeType"
                       context-tag.bind="bindingContextTag"

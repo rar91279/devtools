@@ -131,22 +131,22 @@ describe('SidebarDebugHost', () => {
       return host.getDetectionState();
     }
 
-    it('reports the pre-hook and its early events', async () => {
+    it('reports the pre-hook', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
       w.__AURELIA_DEVTOOLS_VERSION__ = 2;
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, version: 2, buffer: [{}, {}, {}], dropped: 4 };
-      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 3, dropped: 4 } });
+      expect(await evaluateInPage()).toEqual({ state: 'detected', version: 2, hasPreHook: true });
     });
 
     it('reports no pre-hook when the global lacks the marker', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: true };
-      expect(await evaluateInPage()).toEqual({ state: 'not-found', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });
+      expect(await evaluateInPage()).toEqual({ state: 'not-found', version: null, hasPreHook: false });
     });
 
     it('reports a disabled page without a pre-hook', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'disabled';
-      expect(await evaluateInPage()).toEqual({ state: 'disabled', version: null, hasPreHook: false, earlyEvents: { count: 0, dropped: 0 } });
+      expect(await evaluateInPage()).toEqual({ state: 'disabled', version: null, hasPreHook: false });
     });
   });
 
@@ -2039,4 +2039,39 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('following the Elements selection', () => {
+    const select = async (target: Element) => {
+      (globalThis as any).$0 = target;
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+      host.attach(consumer);
+      ChromeTest.triggerSelectionChanged();
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
+
+    afterEach(() => {
+      delete (globalThis as any).$0;
+      delete (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      document.body.innerHTML = '';
+    });
+
+    it('reports an element outside any component with its label', async () => {
+      (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getCustomElementInfo: () => null };
+      await select(document.body);
+      expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: null, customAttributesInfo: [], __selectedElement: 'body' });
+    });
+
+    it('labels an element inside a component with its first class, or its id', async () => {
+      document.body.innerHTML = '<user-card><div class="card wide"></div><p id="intro" class="lead"></p></user-card>';
+      const card = document.querySelector('user-card')!;
+      (card as any).$au = { 'au:resource:custom-element': {} };
+      (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getCustomElementInfo: (el: Element) => (el === card ? { customElementInfo: { name: 'user-card' }, customAttributesInfo: [] } : null) };
+      await select(card.querySelector('div')!);
+      expect(consumer.onElementPicked.mock.calls[0][0]).toMatchObject({ __selectedElement: 'div.card', __isBindingContext: true });
+      consumer.onElementPicked.mockClear();
+      ChromeTest.reset();
+      host = new SidebarDebugHostClass();
+      await select(card.querySelector('p')!);
+      expect(consumer.onElementPicked.mock.calls[0][0]).toMatchObject({ __selectedElement: 'p#intro', __isBindingContext: true });
+    });
+  });
 });
