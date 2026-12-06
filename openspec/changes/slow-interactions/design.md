@@ -14,7 +14,7 @@
 
 **D4 Activities option.** "Slow interactions (<n>)" after "Other requests (<n>)", only when `n > 0`. Selecting it shows a `role=tree` "Slow interactions" with one row per interaction in time order, named "<type> on <target>, <ms> ms", with one bar in three parts (input delay hatched, processing solid, presentation light), using the waterfall's scale and colours from the tokens.
 
-**D5 Detail.** Selected row lines: "<type> on <target> in <component>" (without " in …" when no owner); "<total> ms: input delay <a> ms, processing <b> ms, presentation <c> ms"; with a script "Longest script: <name> in <file> (<ms> ms)"; with an overlapping activity "Updated: <names with ×n>" from its update and activate spans. Actions: "Show activity" (selects the activity whose time range contains `start`), "Select in Components" (owner), "Open in Sources" (script). A loaded profile disables Select in Components and Open in Sources (round 13 rule).
+**D5 Detail.** Selected row lines: "<type> on <target> in <component>" (without " in …" when no owner); "<total> ms: input delay <a> ms, processing <b> ms, presentation <c> ms"; with a script "Longest script: <name> in <file> (<ms> ms)"; with an overlapping activity "Updated: <names with ×n>" from its update and activate spans. Actions: "Show activity" (selects the first activity whose time range overlaps `start`..`start + duration`: the handler runs after the input delay, so the activity usually starts after `start`), "Select in Components" (owner), "Open in Sources" (script). A loaded profile disables Select in Components and Open in Sources (round 13 rule).
 
 **D6 File.** `interactions` is optional in `ProfileSnapshotV3`; the save format stays version 1; `parseProfileFile` checks it when present (array of objects with string `type`, numeric `start`, `duration`).
 
@@ -28,10 +28,18 @@
 - Buttons: "Show activity", "Select in Components", "Open in Sources".
 - User guide sentence: "Slow interactions lists every click, key press or tap during the recording that took 200 ms or more until the next paint, the same measure Chrome uses for Interaction to Next Paint."
 
+## Implementation notes
+
+- Phase numbers are shown in whole milliseconds (Event Timing rounds `duration` to 8 ms anyway).
+- Bars are scaled to the longest interaction of the recording, not to a time axis: interactions are spread over the whole recording, so a shared time axis would make them too thin to read. A key above the list names the three parts.
+- One interaction is described by the entry whose handlers ran longest, then the longer, then the later one. In Chrome a `pointerdown` that only waited for the click handler can last longer than the `click` (it starts earlier and ends on the same paint), and its phases would put the handler time under presentation.
+- Chrome often gives no `sourceURL` for event handler scripts (`invoker: 'BUTTON.onclick'`, `sourceCharPosition: -1`). The Longest script line then names the invoker without " in <file>", and Open in Sources is not offered.
+- Open in Sources: `SidebarDebugHost.openScriptAt(url, charPosition)` reads the script text through `getResources`, turns the offset into line and column and goes through `openSourceSite` (original file first).
+
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
 | Headless Chrome reports no Event Timing for synthetic input | Playwright clicks are trusted input; if the e2e sees none, the e2e runs inside real DevTools (`-devtools` spec) and the unit tests cover the logic |
-| Cross-origin scripts give empty `sourceURL` | the Longest script line is left out |
+| Cross-origin scripts and many event handlers give empty `sourceURL` | the Longest script line has no file and Open in Sources is not offered |
 | Busy-wait in the fixture slows other tests | the button is only clicked by this test |

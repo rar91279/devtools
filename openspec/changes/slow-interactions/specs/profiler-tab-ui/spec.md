@@ -12,7 +12,7 @@ When a profile has interactions, the Activities list SHALL end with the option "
 - **THEN** "Slow interactions (1)" is listed and selecting it shows a row whose name starts with `click on button "Slow click", `
 
 ### Requirement: Slow interaction detail
-Selecting an interaction row SHALL show in "Selected row": "<type> on <target> in <component>" (" in <component>" only with an owner); "<total> ms: input delay <a> ms, processing <b> ms, presentation <c> ms"; "Longest script: <name> in <file> (<ms> ms)" with a script; "Updated: <names>" with an overlapping activity. Actions: "Show activity" (selects the activity containing the start), "Select in Components" (with an owner), "Open in Sources" (with a script).
+Selecting an interaction row SHALL show in "Selected row": "<type> on <target> in <component>" (" in <component>" only with an owner); "<total> ms: input delay <a> ms, processing <b> ms, presentation <c> ms"; "Longest script: <name> in <file> (<ms> ms)" with a script (" in <file>" only when Chrome gives its URL); "Updated: <names>" with an overlapping activity. Actions: "Show activity" (selects the first activity whose time range overlaps the interaction), "Select in Components" (with an owner), "Open in Sources" (with a script URL).
 
 #### Scenario: Lines [unit]
 - **WHEN** the interaction `click` on `button "Slow click"` owned by `app`, 312 ms (4, 300, 8), script `slowClick` in `http://localhost:4173/src/app.ts` 298 ms, overlapping an activity that updated `app` once and `counter` twice, is selected
@@ -20,7 +20,7 @@ Selecting an interaction row SHALL show in "Selected row": "<type> on <target> i
 
 #### Scenario: Show activity [unit]
 - **WHEN** the user presses "Show activity"
-- **THEN** the activity containing the interaction's start is the selected Activities option
+- **THEN** the activity overlapping the interaction is the selected Activities option
 
 #### Scenario: Loaded profile [unit]
 - **WHEN** the profile was loaded from a file

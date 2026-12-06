@@ -111,6 +111,24 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler-narrow');
   });
 
+  extensionTest('profiler slow interactions', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'profiler');
+    const profiler = tab(panel, 'profiler');
+    const record = profiler.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.bringToFront();
+    await app.locator('.slow-click-btn').scrollIntoViewIfNeeded();
+    await app.locator('.slow-click-btn').click();
+    await app.waitForTimeout(500);
+    await panel.bringToFront();
+    await record.click();
+    await profiler.getByRole('option', { name: 'Slow interactions (1)' }).click();
+    await expect(profiler.locator('.profiler-detail-text').first()).toHaveText('click on button "Slow click" in app');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'profiler-interactions');
+  });
+
   extensionTest('memory, light and dark', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'memory');
     // The bridged panel has no Command Line API; a CDP evaluate with it gives the counts real DevTools shows

@@ -756,8 +756,27 @@ Updates rows, and an activity no navigation or activation started is named
   9.0 ms". An activity starts with the first thing recorded and ends when
   nothing has waited and nothing new happened for 100 ms; one open for 30 s
   is cut ("cut at 30 s"). After Stop the longest activity is selected.
-  Requests no hook started are listed last as "Other requests (3)". Up/Down,
+  Requests no hook started are listed last as "Other requests (3)", and
+  slow clicks, key presses and taps as "Slow interactions (2)". Up/Down,
   Home and End move.
+- **Slow interactions** lists every click, key press or tap during the
+  recording that took 200 ms or more until the next paint, the same measure
+  Chrome uses for Interaction to Next Paint. Each row, for example
+  `click on button "Slow click", 312 ms`, has one bar in three parts: input
+  delay (hatched, the time before the page started handling it), processing
+  (solid, the event handlers) and presentation (light, until the next paint).
+  Selected row then says what was clicked and in which component, how the
+  time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation
+  8 ms"), which script ran longest in that frame ("Longest script: slowClick
+  in app.ts (298 ms)") and which components the matching activity updated
+  ("Updated: app, counter ×2"). **Show activity** selects that activity,
+  **Select in Components** the component the clicked element is in, and
+  **Open in Sources** opens the longest script. The list needs Chrome's Event
+  Timing; the longest script needs Long Animation Frames (Chrome 123 or
+  later). Chrome often does not say which file an event handler came from;
+  the line then names the handler, such as "BUTTON.onclick", and Open in
+  Sources is not offered. At most 100 interactions are kept, the longest.
+  Saved profiles keep them.
 - **Waterfall** shows the selected activity as a tree on one time axis: the
   navigation, each component's activate or deactivate, its hooks
   (`binding()`), router hooks (`loading()`), requests (`GET /users/1.json`),
