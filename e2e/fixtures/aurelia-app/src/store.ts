@@ -26,5 +26,6 @@ export const StoreConfiguration = StateDefaultConfiguration.init(initialState, f
 const cartHandler = (state: { lines: number }, action: unknown) =>
   (action as { type?: string }).type === 'addLine' ? { lines: state.lines + 1 } : state;
 
-export const StoreWithCartConfiguration = StateDefaultConfiguration.init(initialState, fixtureHandler)
+// Built only with ?cart: withStore is newer than some Aurelia 2 releases the compat run installs
+export const storeWithCartConfiguration = () => StateDefaultConfiguration.init(initialState, fixtureHandler)
   .withStore('cart', { lines: 0 }, cartHandler);

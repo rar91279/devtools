@@ -20,7 +20,7 @@ import { LeakyPanel } from './components/leaky-panel';
 import { LastItem, ManyItem, ManyItems } from './components/many-items';
 import { ApiClient, AuthService, DiModeRegistrations, IAppConfig, RequestId, ScopedCounter, SessionStore } from './services';
 import { IStore } from '@aurelia/state';
-import { StoreConfiguration, StoreWithCartConfiguration } from './store';
+import { StoreConfiguration, storeWithCartConfiguration } from './store';
 import { AuditHooks } from './audit-hooks';
 import { ProbeLocaleValueConverter } from './pages/home-page';
 import { PluginsConfiguration, registerFixturePlugin } from './plugins';
@@ -47,7 +47,7 @@ function start() {
   // ?noRouter leaves <nav-bar> and <au-viewport> as unknown, inert elements
   if (!params.has('noRouter')) au.register(RouterConfiguration, NavBar, AuditHooks);
   // ?nostore leaves <store-panel> as an unknown, inert element; ?cart adds a second store named cart
-  if (!params.has('nostore')) au.register(params.has('cart') ? StoreWithCartConfiguration : StoreConfiguration, StorePanel);
+  if (!params.has('nostore')) au.register(params.has('cart') ? storeWithCartConfiguration() : StoreConfiguration, StorePanel);
   // ?plugins (the Plugins card on the home page) adds i18n, validation, dialog, the /forms route and a page-API plugin
   if (params.has('plugins')) {
     au.register(...PluginsConfiguration);
