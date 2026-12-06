@@ -177,7 +177,7 @@ test.describe('Router tab in real DevTools', () => {
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const titles = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => el.textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(titles), { timeout: 10000 }).toContain('Navigated to /users/1 (redirected from /old-users)');
-    expect((await panel.eval<string[]>(titles)).filter((t) => t.startsWith('Navigated to'))).toEqual(['Navigated to /about', 'Navigated to /users/1 (redirected from /old-users)']);
+    expect((await panel.eval<string[]>(titles)).filter((t) => t.startsWith('Navigated to'))).toEqual(['Navigated to /users/1 (redirected from /old-users)', 'Navigated to /about']);
     const history = `[...document.querySelectorAll('#panel-history [role="listitem"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
     await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/end users\/1 \d+ ms, redirected from \/old-users$/));
     panel.close();

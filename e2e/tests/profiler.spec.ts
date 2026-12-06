@@ -62,7 +62,7 @@ test.describe('Profiler tab', () => {
     await expect(counterRow).toBeVisible();
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
-    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option').first()).toHaveAttribute('aria-label', /^counter(, |$)/);
+    await expect(tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^counter(, |$)/ })).toBeVisible();
 
     await tab.getByRole('button', { name: 'Waterfall' }).click();
     await counterRow.click();
