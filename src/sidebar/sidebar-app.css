@@ -919,7 +919,7 @@ inspector-view {
 .property-row {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--row);
 }
 
@@ -1836,7 +1836,7 @@ settings-page {
 }
 
 .flow-groups {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-4);
   /* head padding + 12px disclosure + gap puts the name at 20px; groups sit one level (space-4) further in */
   padding-left: calc(var(--space-2) + var(--space-4) + var(--space-2) + var(--space-4));
 }
