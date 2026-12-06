@@ -412,8 +412,9 @@ last entry; Add property opens "New property name" and "New property value".
 The value is read as a number, `true`, `false`, `null` or JSON (an object,
 an array or a quoted string), anything else as text. Enter adds, Escape
 cancels. Delete removes an array item with `splice` or deletes the key, with
-no confirmation, like Chrome's own editors. Maps, Sets, getters, frozen
-objects and Store state stay read-only ("This value cannot be changed here").
+no confirmation, like Chrome's own editors. Maps, Sets, getters and frozen
+objects stay read-only ("This value cannot be changed here"). Store state is
+edited in the [Store tab](#store-tab), one value at a time.
 If the value has gone in the meantime, the row says "Couldn't set value: The
 value at users[5].name is no longer there". On Aurelia 2, a binding to a
 deleted key shows `undefined` only when it is read again. Nested values in
@@ -1111,7 +1112,7 @@ store (Aurelia 1).
 - The action log lists every action dispatched since DevTools attached, with
   its index and time. The newest action is on top and the initial state
   (`@init`) at the bottom; Down moves to older rows, Home selects the newest. The right pane shows the state after the selected
-  action, read-only, and the action's payload. The row marked **current** is the
+  action and the action's payload. The row marked **current** is the
   page's current state. With only `@init` the log says "Only the initial state
   so far. Actions the app dispatches appear here."
 - **Changes** above the state lists what the selected action changed:
@@ -1121,6 +1122,16 @@ store (Aurelia 1).
   that row's state. To go back to the initial state, select the `@init` row and
   use Jump to state. Rows after the current one stay, so you can jump forward
   again.
+- **Edit a value**: on the current row, text, number, `true`/`false` and
+  `null` values in the state can be edited like in the inspector (click the
+  value, or Enter). The page's store gets the new state and the log gets an
+  `@edit <path>` row (for example `@edit user.name`) that becomes current and
+  shows the path and value as its payload; the tab says "Page state changed:
+  user.name". To undo it, select the row before it and use Jump to state.
+  Objects and arrays cannot be edited here, and items or properties cannot be
+  added or deleted; use Import… for that. Past rows are read-only: their values
+  say "Jump to this row to edit its state." Editing needs time travel, and a
+  state over 1 MB is not editable.
 - **Show in Timeline** opens the Timeline tab at the row nearest to the
   selected action's time, usually the click that dispatched it. The Timeline
   must have been recording: with no row within one second it says "The

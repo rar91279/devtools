@@ -10,7 +10,7 @@ image::store.png[Store tab: action log with increment, addItem, increment and @i
 With one store there is nothing to pick and no store name is shown.
 * The action log lists every action dispatched since DevTools attached, with its index and time.
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.
-* The right pane shows the state after the selected action, read-only, and the action's payload.
+* The right pane shows the state after the selected action and the action's payload.
 The row marked *current* is the page's current state.
 With only `@init` the log says "Only the initial state so far. Actions the app dispatches appear here."
 * *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
@@ -19,6 +19,12 @@ The list stops after 200 paths ("and 34 more").
 * *Jump to state* (button, kbd:[Enter] or double-click on a row) sets the page to that row's state.
 To go back to the initial state, select the `@init` row and use Jump to state.
 Rows after the current one stay, so you can jump forward again.
+* *Edit a value*: on the current row, text, number, `true`/`false` and `null` values in the state can be edited like in the inspector (click the value, or kbd:[Enter]).
+The page's store gets the new state and the log gets an `@edit <path>` row (for example `@edit user.name`) that becomes current and shows the path and value as its payload; the tab says "Page state changed: user.name".
+To undo it, select the row before it and use Jump to state.
+Objects and arrays cannot be edited here, and items or properties cannot be added or deleted; use *Import…* for that.
+Past rows are read-only: their values say "Jump to this row to edit its state."
+Editing needs time travel, and a state over 1 MB is not editable.
 * *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row nearest to the selected action's time, usually the click that dispatched it.
 The Timeline must have been recording: with no row within one second it says "The Timeline has no events from this moment. Record in the Timeline, then dispatch again."
 `@init` has no moment, so it has no such button.
