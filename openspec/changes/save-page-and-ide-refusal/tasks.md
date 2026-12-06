@@ -1,0 +1,21 @@
+# Tasks
+
+TDD order: in each group, write the failing test first, then make it pass. Every group ends with `bun test` and `bun run lint` green. E2E groups also need `bun run build` and `bun x playwright test --config=e2e/playwright.config.ts <spec>` (headless; never `HEADED`; never touch ports 4180/4181).
+
+## 1. Saved page (S7)
+
+- [ ] 1.1 `tests/profiler-tab.spec.ts`: Start with `getPageUrl` resolving `http://localhost:4173/users/1`; Stop with a `getPageUrl` that never resolves afterwards; Save right after Stop writes `page.url` `http://localhost:4173/users/1` and the file name `aurelia-profile-localhost-…`.
+- [ ] 1.2 Unit: `getPageUrl` answers `/users/1` at Start and `/users/2` later; the saved page is `/users/1`.
+- [ ] 1.3 Unit: Stop answering `'not recording'` sets `page` to the start page; Save then names it.
+- [ ] 1.4 Unit: Reload and profile saves the URL read before the reload; Load then Close restores the start page.
+- [ ] 1.5 Implement D1 and the `aureliaVersion` getter.
+- [ ] 1.6 E2E `profiler.spec.ts`: the existing Save tests still name the fixture's host in the file name and `page.url`.
+
+## 2. JetBrains refusal (S2), only after the user's check (D3)
+
+- [ ] 2.1 Record the twelve results in this file and in roadmap item 4.
+- [ ] 2.2 Outcome A: add the observed statuses to `openspec/specs/component-source-navigation` (GIVEN lines) and the e2e stub comment. Outcome B: unit first (`/api/about` 200, file 403 gives the refusal text; file 404 gives the could-not-find text), then `openEditorUrl`, the e2e stub statuses, the spec and the user guide "Open in editor".
+
+## 3. Docs
+
+- [ ] 3.1 Sync `openspec/specs/profiler-tab-ui`.
