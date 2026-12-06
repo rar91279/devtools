@@ -185,4 +185,40 @@ test.describe('Components inspector in real DevTools', () => {
     devtools.close();
     panel.close();
   });
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4173/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    const rows = (name: string) => `[...document.querySelectorAll(${js(`${INSPECTOR} .property-row`)})].filter((r) => r.querySelector('.property-name').textContent === ${js(name)})`;
+    const cardRows = `[...document.querySelectorAll('#panel-components [role=treeitem]')].filter((r) => r.querySelector('.node-name').textContent.trim() === 'user-card').length`;
+    const expand = async (panel: Cdp, name: string) => {
+      await expect.poll(() => panel.eval<number>(`${rows(name)}.length`)).toBeGreaterThan(0);
+      await panel.eval(`(${rows(name)}[0].querySelector('.disclosure').click(), true)`);
+    };
+
+    test(`edits users[0].name and deletes users[1] from the inspector on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').nth(1)).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'app');
+
+      await expand(panel, 'users');
+      await expand(panel, '0');
+      await expect.poll(() => panel.eval<number>(`${rows('name')}.length`)).toBeGreaterThan(0);
+      await panel.eval(`(${rows('name')}[0].querySelector('.property-value').click(), true)`);
+      await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .property-editor`)}); e.value = 'Ann'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+      await expect(app.locator('user-card .user-name').first()).toHaveText('Ann', { timeout: 500 });
+
+      const cards = await app.locator('user-card').count();
+      const treeCards = await panel.eval<number>(cardRows);
+      await panel.eval(`(${rows('1')}[0].querySelector('.row-more').click(), true)`);
+      await panel.eval(`([...document.querySelectorAll('[role=menu] [role=menuitem]')].find((i) => i.textContent.trim() === 'Delete').click(), true)`);
+      await expect(app.locator('user-card')).toHaveCount(cards - 1);
+      await expect.poll(() => panel.eval<number>(cardRows)).toBe(treeCards - 1);
+      await expect.poll(() => panel.eval<number>(`${rows('1')}.length`)).toBe(0);
+      panel.close();
+    });
+  }
 });
