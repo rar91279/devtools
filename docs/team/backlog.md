@@ -596,3 +596,14 @@ Left out of round 11 on 2026-12-06 (sources: `profiler-rethink.md` §7 and §9, 
 10. **Page memory on isolated test page** [spike gap]. Round 11 shows "Page memory" only when `crossOriginIsolated`; the e2e fixtures are not isolated, so the measured path is unit-tested only. Add a COOP/COEP fixture route and an e2e. S.
 11. **Leak check retainer hints** [rethink §2 non-goal]. When "No reason found", offer a one-click heap snapshot hint (Chrome's Memory panel) with the component name to search for. S, needs a user decision.
 12. **Router hooks in the inspector's lifecycle list** [profiler-activities]. `getLifecycleHookSource` accepts `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` since round 11 (`profiler-activities`), but the inspector's Lifecycle hooks section still lists only the lifecycle hooks; router hooks open from the Router tab. Listing them in the inspector is a small UI change. S.
+
+## round-13 candidates
+
+Left out of round 12 on 2026-12-06 (sources: user feedback after round 11, `architecture.md` §18). Each is a candidate, not a commitment. The round-12 candidates above (Aurelia 1 waterfall, requests, counts and leak check; Performance track types; export/import; fetch body time; `AsyncContext`; Long Animation Frames; drag-to-zoom; isolated page memory; retainer hints; router hooks in the lifecycle list) and the round-11 candidates are still open.
+
+1. **JetBrains Toolbox preset** [§18.2]. `jetbrains://<tool>/navigate/reference?project=<name>&path=<relative>:<line>` as a second JetBrains way that needs no "Allow unsigned requests"; needs Toolbox and the project name (a new Settings field). S-M, user decision.
+2. **Pick the JetBrains IDE by port** [§18.2]. When several IDEs answer on 63342-63352, a choice in Settings ("WebStorm on 63342", "RustRover on 63343") instead of editing the URL. S.
+3. **E2E on Chrome ≥ 158** [§18.1, §18.8]. When Playwright's Chrome for Testing reaches 158, an e2e that follows router navigations without mocking `onNavigated` and asserts no duplicates and no Messaging reset. S, blocked.
+4. **Data flow through repeat and `with` scopes** [R12-5]. Follow a chain through a repeat item or a `with` context to the collection and its owner, instead of stopping with the expression. M.
+5. **Data flow for Aurelia 1 getters** [R12-5]. Getter dependencies on Aurelia 1 beyond `@computedFrom` (dirty-checked getters say "checked every 120 ms"). S.
+6. **Plugins tab content gaps** [R12-3]. Whatever the real-DevTools check of the i18n, validation and dialog sections finds and round 12 could not fix in the item. S each.

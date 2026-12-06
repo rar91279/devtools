@@ -129,6 +129,8 @@ Timeline                                         Router / Store
 | Radius | `--radius` 2px; no shadows except popovers |
 | Hit targets | >= 20x20px for icon buttons (DevTools norm; pointer devices only) |
 | Splitter | 1px visible line, 5px hit area |
+| Spacing scale (round 12) | `--space-1` 2px, `--space-2` 4px, `--space-3` 8px, `--space-4` 12px, `--space-5` 16px; no raw px for margin, padding or gap outside `tokens.css` |
+| Spacing by level (round 12) | between sections `--space-4`; between groups in a section `--space-3`; between rows `--space-1` (dense lists keep `--row`); between controls in a bar `--space-2`; section body padding `--space-2` `--space-3`; nested content indented `--space-4` per level |
 
 No cards, no rounded panels, no padding-heavy layouts. It must read as a native DevTools panel.
 
@@ -221,3 +223,9 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Memory (tab); Take snapshot, Collect garbage, Check for leaks; Change | Heap, GC, Diff |
 | Message subscribers, Signal subscribers (memory rows) | event bus subscriptions, listeners |
 | Kept for reuse by Aurelia; still in memory after garbage collection | leaked (as a heading word), retained |
+| toView, fromView, twoWay, oneTime (binding modes, Aurelia names; user decision round 12), title "toView: parent → component", "fromView: component → parent", "twoWay: parent ⇄ component", "oneTime: set once from the parent" | arrows `←` `→` `⇄` as the only mode, `to-view`, `two-way`, one way, "default" |
+| Comes from, Reacts here, Goes to (data flow groups) | Reads, Used by, dependents, upstream, downstream |
+| Navigating to <path>, Navigated to <path>, Navigation to <path> failed: <error>, Navigation to <path> cancelled (Timeline rows) | `navigation-start`, `navigation-end` |
+| Selected row (Profiler details region) | a status line at the bottom |
+| Zoom in (+, or Ctrl+wheel) | wheel zoom without a hint |
+| <IDE> did not open the file. In <IDE> open Settings, search for "Allow unsigned requests", turn it on and try again. | Opened … (without an answer), Could not open |

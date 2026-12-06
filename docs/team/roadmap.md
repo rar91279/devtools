@@ -707,3 +707,75 @@ Answered by the user on 2026-12-06 with the defaults of `profiler-rethink.md` §
 - "Request labels: path only in rows, full URL in the detail line with Copy URL?" Answer: yes.
 - "After Stop, select the longest activity or the last one?" Answer: the longest.
 - "Aurelia 1 waterfall and leak check in round 12?" Answer: yes.
+
+## Next: round 12
+
+Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. Input: the user's feedback after testing round 11 in real Chrome (seven points: Timeline duplicates and navigation rows without a target, no way to try the Plugins tab, a confusing Reactivity section, the Profiler detail at the bottom, wheel zoom, Open in editor with JetBrains, spacing). Investigation results and decisions: `architecture.md` §18 (R12-1 to R12-6). Six items in build order: bug fixes first (1, 2), then the plugins fixture (3), the Profiler layout (4), the Reactivity rethink (5) and the spacing pass with the round's screenshots last (6). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md` (exact copy), delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria. Each item is sized for one developer in one session.
+
+Rules per item, as in rounds 10 and 11: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture, `dist` and `dist-prod` for v2, before e2e); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; new UI copy follows `design-constraints.md` §10 (round 12 rows added in this plan) and the round 10 rule (hidden when it can never work on this page, visible words for every action, one place per action); no new dependency, permission or `chrome.debugger`; no pre-hook byte. Local only: no push, no PR, no publish.
+
+### 1. `page-changes-and-navigation-rows` (M) - user point 1
+
+Root cause (reproduced, `architecture.md` §18.1): Chrome 158's DevTools (the user's Chrome) calls `setInspectedURL` on `Page.navigatedWithinDocument`, so `chrome.devtools.network.onNavigated` now fires on every router `pushState`. The extension treats each one as a new page: the Timeline resets `lastSeq` to 0 without clearing its list and re-reads the whole hook buffer, so every navigation re-adds all earlier rows (1 + 3 + 5 + 7 = 16 rows after three navigations). The same event also empties Messaging, Store and the update and error counts, ends a running pick and reinstalls the hook. Chrome for Testing 151 (the e2e browser) does not fire it, which is why e2e stayed green.
+
+Design: one check in the debug host: on `onNavigated` it reads the page's `performance.timeOrigin` and tells consumers "page changed" only when it differs from the last one (a new document); a same-document URL change becomes "URL changed" and resets nothing. `devtools.ts` makes the same check before reinstalling the hook. The Timeline also resets `lastSeq` only when the hook's `getTimeline` reports a different `timeOrigin`, so duplicates cannot come back from any other path. Navigation rows name their target: "Navigating to /users/1", "Navigated to /users/1", "Navigation to /users/fail failed: <error>", "Navigation to /about cancelled", "Navigated to /users/1 (redirected from /old-users)"; on "Navigated" the Component column shows the routed component (deepest routed component, a link that selects it), and the Event section lists Path, Trigger, Components.
+
+Acceptance: unit: an `onNavigated` with an unchanged `timeOrigin` calls no page listener and the Timeline list keeps 9 rows; a changed `timeOrigin` resets as today; a snapshot with a new `timeOrigin` re-reads from 0, the same one never does; row titles above exactly; `user-detail` in the Component column after "Navigated to /users/1". E2E (CfT, real DevTools): three link clicks while recording give exactly 1 page load row and 3 "Navigating to"/"Navigated to" pairs, and the Navigation chip reads "Navigation 7"; Messaging keeps its messages across a link click. Manual: the user confirms on Chrome 158.
+
+### 2. `editor-open-check` (S-M) - user point 6
+
+Root cause (`architecture.md` §18.2): the JetBrains built-in server answers 404 to any request whose `Origin` or `Referer` is `chrome-extension://…` while "Allow unsigned requests" is off (checked on this machine against WebStorm 2026.3.0.1 on 63342 with `/api/about`: 200 without, 404 with either header). The extension fetches `/api/file/…` with `mode: 'no-cors'`, ignores the answer and always says "Opened … in JetBrains IDEs". It cannot be fixed from our side alone when the IDE rejects us; it can be made honest and, where Chrome sends no referrer, made to work.
+
+Design: the JetBrains preset fetches with `referrerPolicy: 'no-referrer'` and `credentials: 'omit'` and reads the status (the extension's host permissions make the response readable; checked in CfT 151: `type basic`, status 200 on `/api/about`). 2xx: "Opened src/x.ts:12 in WebStorm" (product name from `/api/about`, else "your JetBrains IDE"). 404 or 403: "WebStorm did not open the file. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." No answer: "No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied." plus, when found by `/api/about` on 63343-63352, "WebStorm answers on port 63343.". Other http templates read the status the same way; non-http schemes (VS Code, Zed) keep `window.open`. The Settings editor hint under JetBrains names the same setting.
+
+Acceptance: unit: status 200, 404 and a network error give the three messages exactly; the path is copied on both failures; no "Opened" on failure; the fetch carries `referrerPolicy: 'no-referrer'`. E2E (CfT): with a local stub server answering 404 on a test port, Open in editor shows the 404 message. Manual: the user's WebStorm opens `user-card.ts` with the setting on, and gets the message with it off.
+
+### 3. `plugins-fixture-switch` (S) - user point 2
+
+Design: the v2 fixture home page gets a visible "Plugins" card: off: "Plugins are off. Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)" as a link to `?plugins`; on: "Plugins are on: i18n, validation, dialog, Cart. Turn off plugins" and a "Forms" link in the nav bar. The v1 fixture gets the same card with `?plugin`, which registers a page-API "V1 Cart" plugin (today only the e2e test registers one). Default stays off, so the e2e checks for "no Plugins tab without plugin panels" keep their meaning. Then verify in real DevTools that the Plugins tab shows real content for each plugin (Plugins tab: "i18n" with Current locale and Change locale, "Dialogs" with Open dialogs, "Cart" with Items and Add item; Validation is an inspector section of the `/forms` page component with Errors and Validate now); missing or empty content found there is fixed in this item or listed in the backlog with the reason.
+
+Acceptance: E2E (real DevTools): from `/` the link turns plugins on, the Plugins tab appears and lists "Cart", "i18n" and "Dialogs", each with at least one row; on `/forms` the inspector shows a "Validation" section; Turn off plugins hides the tab again. v1: the switch shows the Plugins tab with "V1 Cart". Fixture `bun.lock` without `private-registry.example`.
+
+### 4. `profiler-detail-and-zoom` (M) - user points 4 and 5
+
+Design: under the toolbar and above the waterfall one bar holds the row-type legend (Navigation, Components, Hooks, Router hooks, Requests, Templates, Updates, the Waiting key) and Zoom in / Zoom out / Fit. Directly under the waterfall a "Details" region (`role=region`, label "Selected row") shows the selected row's lines (today's detail text, unchanged) and its actions in this order: Select in Components, Open in Sources, Open in editor, Show in Timeline, Copy URL (requests). Nothing about the selection stays in the bottom status line. Ctrl+wheel (and trackpad pinch, which arrives as a `wheel` with `ctrlKey`) zooms by ×1.25 per notch around the pointer's time, clamped to 1-64; plain wheel scrolls as before; Cmd+wheel on macOS too. Titles: "Zoom in (+, or Ctrl+wheel)", "Zoom out (-, or Ctrl+wheel)", "Show the whole activity (0)".
+
+Acceptance: unit: DOM order toolbar → legend bar → waterfall → Details; `wheel` with `ctrlKey` and `deltaY < 0` zooms in and keeps the time under the pointer within 1 px; without `ctrlKey` the zoom does not change and `preventDefault` is not called; titles exactly. E2E: Record, click `+`, Stop: the Details region is visible without scrolling at 800×600 and has "Select in Components".
+
+### 5. `data-flow-chains` (L, one long session) - user point 3
+
+User requirement (verbatim intent, recorded in the change): for a binding or bindable property of the selected component show (a) the binding itself, (b) its binding mode by Aurelia's own names toView, fromView, twoWay, oneTime ("well known and to prefer"; a tooltip may add the direction, e.g. "parent → component"), (c) the change listeners in the same component that react to it (`xxxChanged`, `propertyChanged`, `@watch`, getters reading it), (d) where the value comes from upstream, following the chain up through parents, (e) where it goes downstream (child components bound to it) and whether those react too. Every hop selects that component and property. Aurelia 2 first; Aurelia 1 shows what it can.
+
+Design: the Reactivity section becomes one list of properties ("data flow chains"), bindables first, each row "count · bindable · twoWay" opening into three groups: "Comes from" (the parent binding and up the chain), "Reacts here" (callbacks, watchers and getters in this component) and "Goes to" (child bindings, each with its mode and its own "reacts" count). The Graph view, its List/Graph switch and the stored view setting go; the getter dependency data stays as the "Reacts here" getters and "reads" lines. Binding modes use the four Aurelia names everywhere (Template section, Bindables, chains), with `title` "toView: parent → component" etc.; the hook's wrong mode numbers (`fromView` 4 shown as twoWay, `twoWay` 6 shown as default) are fixed. Hook: `getDataFlow(componentId)` replaces `getReactivity`. Aurelia 1: modes, Comes from, Goes to, `xxxChanged` and `propertyChanged`; getters only through `@computedFrom`; the note "@watch and getter dependencies need Aurelia 2".
+
+Fixture (v2): `<counter value.two-way="counter">` in `app.html`; `counter` gains `valueChanged()`, `get doubled()`, a `@watch('value')` method `logValue` and a child `<counter-badge count.bind="value">` whose `countChanged()` exists; v1 fixture gets the same chain without `@watch`. Acceptance: on `counter`'s `value`: mode "twoWay" with title "twoWay: parent ⇄ component"; Comes from "app · counter"; Reacts here "valueChanged()", "@watch logValue()" and "get doubled"; Goes to "counter-badge · count" with "toView" and "reacts: countChanged()"; clicking "app · counter" selects `app` and focuses its `counter` row. Template section shows "fromView" for `value.from-view` (was "⇄"). v1 fixture: modes and Comes from shown, plus the note. E2E in real DevTools for both.
+
+### 6. `spacing-scale` (M, with the round's screenshot pass) - user point 7
+
+Design: `--space-1` 2 px, `--space-2` 4 px, `--space-3` 8 px, `--space-4` 12 px, `--space-5` 16 px in `tokens.css`. Rules: sections are separated by `--space-4`, groups inside a section by `--space-3`, rows by `--space-1` (dense lists keep their row height), controls in a bar by `--space-2`; nested content is indented one step (`--space-4`) per level; section bodies are padded `--space-2` `--space-3`. Every `margin`/`padding`/`gap` in `sidebar-app.css` and the tab CSS uses a token or 0; a lint-style unit test fails on a raw px spacing value outside `tokens.css` (1 px borders excepted). Then regenerate all screenshots (`e2e/docs/screenshots.spec.ts`).
+
+Acceptance: unit test for raw spacing values green; visual check against the screenshots at 360, 554 and 1200 px light and dark; no layout shift in e2e row-height assertions.
+
+### Why these
+
+- Items 1 and 2 are defects the user hit in real Chrome; item 1 also empties Messaging and Store on every link click in Chrome 158, so it goes first.
+- Item 3 unblocks the user's own test of the Plugins tab, which round 10 hid without a way to see it.
+- Item 4 is a layout change on top of round 11's Profiler, small and self-contained.
+- Item 5 is the user's own design for Reactivity; it touches the hook, the inspector and both surfaces, so it gets a long session after the smaller items.
+- Item 6 touches every CSS file and regenerates the screenshots, so it goes last.
+
+### Left out
+
+Round 13 candidates in `backlog.md` "## round-13 candidates": a JetBrains Toolbox (`jetbrains://`) preset, a port picker for several JetBrains IDEs, Aurelia 1 waterfall, requests and leak check (round 12 candidates 1-3 still open), the rest of the round 12 and round 11 candidate lists.
+
+### ASK USER
+
+Defaults used until the user answers (work does not wait):
+
+- "Navigation row words: 'Navigating to /users/1' and 'Navigated to /users/1', with the routed component in the Component column?" Default: yes.
+- "JetBrains: when the IDE refuses, we only tell you to turn on 'Allow unsigned requests' and copy the path. Add a JetBrains Toolbox (`jetbrains://`) preset as a second way?" Default: no, backlog (needs Toolbox and the project name).
+- "Several JetBrains IDEs running (here WebStorm on 63342, RustRover on 63343): keep the port in the URL template and only name the other ports in the failure message?" Default: yes.
+- "Fixture plugins: visible switch on the home page, off by default (keeps the 'no Plugins tab' checks)?" Default: yes.
+- "Reactivity: remove the Graph view and keep only the data flow list?" Default: yes, remove it; the chain list is the one view.
+- "Keep the section name 'Reactivity' or rename it 'Data flow'?" Default: keep "Reactivity"; the list inside is titled by property.
+- "Binding mode names replace the arrows (←, →, ⇄) in the Template section too?" Default: yes, the four Aurelia names everywhere, direction in the tooltip.

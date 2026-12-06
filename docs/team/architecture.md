@@ -798,3 +798,96 @@ Run on `feat/aurelia-panel` with Chrome for Testing (Playwright), headless real 
 - Every listener the hook adds goes through `listen()` (`src/hook/listen.ts`), which remembers it in a `WeakSet`; a unit test fails when a file in `src/hook` calls `addEventListener` directly. The pre-hook's listener is left out as the first capture listener on `document` of each of its four event types. On the v2 fixture in real DevTools the page has 1 window or document listener of its own.
 - Counting uses `registeredInstance` for `IEventAggregator` and `ISignaler`, so nothing is resolved. Message subscribers include the extension's own router tap subscription; it is the same in every snapshot, so Change is not affected.
 - The debug host's `getMemoryCounts(measure)` builds one eval string: with `measure` it first calls `measurePageMemory()`, and it passes `getEventListeners(window)` and `(document)` when the Command Line API is there. `hasCommandLineApi()` decides whether Collect garbage is rendered.
+
+## 18. Round 12 decisions (2026-12-06)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the six changes of roadmap "Next: round 12"; each change's `design.md` holds the detail. Source: the user's feedback after testing round 11 in real Chrome and the investigation below. Principles §1 and the round 10 rule (§16) hold unchanged, with one user override: **binding modes are shown by Aurelia's names toView, fromView, twoWay, oneTime** ("well known and to prefer"), with the direction only in a tooltip. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no pre-hook change.** The theme follows DevTools.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R12-1 | `page-changes-and-navigation-rows` | `SidebarDebugHost` treats `chrome.devtools.network.onNavigated` as a page change only when the inspected page's `performance.timeOrigin` differs from the last one read (one `inspectedWindow.eval`; the first read stores it). A same-document URL change calls the new `onInspectedUrlChanged` (no resets). `devtools.ts` makes the same check before `installHooksIfAllowed()` and `locator.clear()`. `TimelineSnapshot` gains `timeOrigin`; the Timeline resets `lastSeq` only when it changes. Router navigation rows get readable titles and, on end, the deepest routed component as `componentId`/`componentName`. | §18.1. One fix in the shared host covers Timeline, Messaging, Store, Components counts and the picker. |
+| R12-2 | `editor-open-check` | `openEditorUrl` for http(s) templates: `fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' })`, read `status`; the JetBrains preset reads `/api/about` on the template's port for the product name and, after a failure, on 63342-63352 for other IDEs. Results: `opened`, `refused` (403/404), `no-answer` (network error or timeout of 3 s). Failure copies the path and says the next step. | §18.2. Today a refused request reports "Opened". |
+| R12-3 | `plugins-fixture-switch` | Fixture-only switch (link to `?plugins`/`?plugin`), off by default; real-DevTools e2e reads each plugin's Plugins tab section. | User could not find the hidden parameter. |
+| R12-4 | `profiler-detail-and-zoom` | Legend and zoom move into one bar above the waterfall; a "Selected row" region directly under it holds the detail lines and actions; `wheel` with `ctrlKey` or `metaKey` zooms by ×1.25 per 100 px of `deltaY` (pinch gives small deltas, so the factor is `1.25 ** (-deltaY / 100)`), anchored at the pointer's time; `preventDefault` only then (listener `passive: false`). | User points 4 and 5. |
+| R12-5 | `data-flow-chains` | Hook `getDataFlow(componentId)` returns per property its own binding (in the parent's controller, found by `binding.target === viewModel`), mode, upstream hops (repeat on the parent's source property while it is itself a bindable of the parent, at most 8 hops), listeners in the component (`<name>Changed`, `propertyChanged`, `@watch` definitions from the component's watch metadata, getters whose observed keys include the property, reusing the round 9 reactivity walk) and downstream hops (bindings in the component's own controller whose AST reads the property and whose target is a child custom element's view model). Replaces `getReactivity`; the Graph view goes. Binding mode numbers come from the runtime's `BindingMode` values (1 oneTime, 2 toView, 4 fromView, 6 twoWay; v1 0 oneTime, 1 toView, 2 fromView, 3 twoWay). | User requirement; the current numbers map is wrong (§18.3). |
+| R12-6 | `spacing-scale` | `--space-1`..`--space-5` (2, 4, 8, 12, 16 px) in `tokens.css`; hierarchy rules in `design-constraints.md` §4; a unit test scans the CSS for raw px spacing. | User point 7. |
+
+### 18.1 Timeline duplicates: investigation
+
+- Reproduced the user's sequence in real DevTools with Chrome for Testing 151 (Playwright, headless, three variants: Record only, Record then reload, Reload and record; start at `/old-users`, then About, User 1, Home, About): no duplicates, and the panel's `chrome.devtools.network.onNavigated` listener fired 0 times for router navigations.
+- The user runs Chrome 158.0.8127.108. Its DevTools front end (dumped from the installed Chrome over CDP, no extension needed) has `PageDispatcher.navigatedWithinDocument` forwarding to `ResourceTreeModel.navigatedWithinDocument`, which calls `this.target().setInspectedURL(frame.url)` for the main frame. `setInspectedURL` fires `InspectedURLChanged`, which the extension server sends as `network.onNavigated`. In 151 `navigatedWithinDocument` is an empty function. So from Chrome 158 every `history.pushState`/`replaceState` of the router fires `onNavigated`.
+- `TimelineTab.onPageNavigated` sets `lastSeq = 0` without clearing `items` (right for a reload, where the new hook numbers from 1) and `catchUp()` reads `getTimeline(0)`: the same hook returns every row again and `append` adds them. Three navigations after the page load row give 1 + 3 + 5 + 7 = 16 Navigation rows for 7 real ones, which matches the user's screenshot (page load row 4 times).
+- Same event, other victims in Chrome 158: Messaging clears its log, Store drops its history and re-reads, Components resets update and error counts, the debug host ends a running pick and forgets the selected frame, `devtools.ts` reinstalls the hook (idempotent) and clears the source locator and workspace roots.
+- Branded Chrome 158 refuses `--load-extension` (the `DisableLoadExtensionCommandLineSwitch` feature can no longer be turned off), so e2e cannot run on it; the fix is unit-tested with a mocked `onNavigated` and the user confirms in Chrome 158.
+- Navigation rows: `recordPublish` titles them with the bare channel kind (`navigation-start`) and sets no component, so the Component column shows "-".
+
+### 18.2 JetBrains Open in editor: investigation
+
+- Code path: `editorUrl` builds `http://localhost:63342/api/file/C:/dev/…/user-card.ts:12:3` (drive letter kept, segments URI-encoded, `:` kept); `openEditorUrl` does `fetch(url, { mode: 'no-cors' })` and returns `true` whatever the answer, so the inspector says "Opened src/components/user-card.ts:12 in JetBrains IDEs" even when the IDE refused.
+- On this machine WebStorm 2026.3.0.1 listens on 63342 and RustRover 2026.3.1.1 on 63343 (each IDE takes the next free port from 63342). `GET /api/about` answers 200 without `Origin`/`Referer`, and 404 with `Origin: chrome-extension://…` or with only `Referer: chrome-extension://…` (the 404 response still carries `access-control-allow-origin` for that origin). No `/api/file` request was sent, so no file was opened and no IDE dialog was triggered by that route.
+- From the extension panel in CfT 151 a `fetch('http://localhost:63342/api/about')` returned `type: basic`, status 200, in both `cors` and `no-cors` mode: with `host_permissions` for `http://*/*` the response is readable and no rejected origin was sent. Whether Chrome 158 sends a `Referer` for the same request could not be checked (no extension loading in branded Chrome); `referrerPolicy: 'no-referrer'` removes the doubt.
+- JetBrains documents the rule: "For security reasons, any request to a page on the built-in server from outside the IDE is by default rejected and a Page 404 is displayed", fixed by the "Allow unsigned requests" checkbox next to "Port" and "Can accept external connections". The page that holds it moved between versions (Build, Execution, Deployment | Debugger | Built-in Server in older IntelliJ-based IDEs; Tools | Web Browsers and Preview in current PhpStorm help), so the copy says "open Settings, search for "Allow unsigned requests"", which works in every version.
+- `/api/file/<path>:<line>:<column>` and `/api/file?file=<path>&line=<l>&column=<c>` are both accepted forms; we keep the path form. Port range 63342-63352. The `jetbrains://<tool>/navigate/reference?project=<name>&path=<relative>:<line>` scheme needs JetBrains Toolbox and the project name: backlog.
+
+### 18.3 Reactivity: what confuses (read of the UI, user guide and specs)
+
+1. It answers "what reads what", not the user's question "where does this value come from, where does it go, and what runs when it changes".
+2. Rows are properties and getters mixed; a bindable has no mark, no mode and no parent.
+3. "Reads" and "Used by" are two words for the two directions of the same edge; users read "Used by" as callers.
+4. Badges `1 reads`, `2 used by` and the narrow form `1·1` are numbers without meaning on first use.
+5. Kind words (`prop`, `attr`, `${}`, `this`, `watch`, `get`) are internal names.
+6. `xxxChanged` and `propertyChanged` callbacks are missing entirely; `@watch` shows only as a reader.
+7. Nothing crosses the component boundary: no parent binding, no child binding.
+8. The Graph (left to right columns by getter depth) needs the legend in the user guide to read; dashed boxes for foreign objects are unexplained in the UI.
+9. Two views (List/Graph) with a stored choice and a width rule for one small question.
+10. Binding modes are arrows (`←`, `→`, `⇄`) in the Template section, `to-view`/`two-way` in v1 data, and the v2 mode numbers are mapped wrongly (`fromView` (4) shows as twoWay, `twoWay` (6) as default).
+
+### 18.4 Contract additions (`src/shared/types.ts`)
+
+```ts
+export interface TimelineSnapshot { /* existing */ timeOrigin: number }
+export type BindingModeName = 'oneTime' | 'toView' | 'fromView' | 'twoWay';
+export interface DataFlowHop { componentId: string; componentName: string; property: string; expression: string; mode: BindingModeName; listeners: number }
+export interface DataFlowListener { kind: 'changed' | 'property-changed' | 'watch' | 'getter'; label: string }
+export interface DataFlowChain { property: string; bindable: boolean; mode: BindingModeName | null; expression: string | null; from: DataFlowHop[]; reacts: DataFlowListener[]; to: DataFlowHop[]; cut?: true }
+export interface DataFlowSnapshot { chains: DataFlowChain[]; v1Note?: true }
+export type EditorOpenOutcome = { kind: 'opened'; product: string | null } | { kind: 'refused'; product: string | null; status: number } | { kind: 'no-answer'; others: Array<{ port: number; product: string }> };
+```
+
+`ReactivityNode`, `ReactivityEntry`, `ReactivitySnapshot` and `getReactivity` are deleted with R12-5 (the inspector is the only reader).
+
+### 18.5 Hook and host methods (additions to §4.1)
+
+| Method | Item | Returns |
+|---|---|---|
+| `getTimeline(sinceSeq)` | R12-1 | adds `timeOrigin` (`performance.timeOrigin`) |
+| `DebugHostConsumer.onInspectedUrlChanged?()` | R12-1 | same-document URL change; no reset |
+| `getDataFlow(componentId)` | R12-5 | `DataFlowSnapshot` or `HookCallError`; replaces `getReactivity` |
+
+### 18.6 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Page change check | one `inspectedWindow.eval` per `onNavigated` |
+| Editor open | at most 1 `/api/about` + 1 `/api/file` request per press; the port scan (10 `/api/about`, 3 s total) only after a failure |
+| `getDataFlow` | one walk of the component's and its parent's bindings plus its direct children; at most 8 upstream hops; at most 50 ms on the fixture's largest component |
+| Ctrl+wheel zoom | one redraw per animation frame |
+
+### 18.7 Drift checklist additions (§10)
+
+- [ ] Nothing that clears state runs on a same-document navigation; only a changed `timeOrigin` is a page change.
+- [ ] No editor link reports "Opened" without a 2xx answer (http) or a successful `window.open` (other schemes).
+- [ ] Binding modes read toView, fromView, twoWay or oneTime wherever they appear; numbers come from the runtime enum.
+- [ ] No raw px spacing outside `tokens.css`.
+- [ ] No pre-hook byte; no permission, dependency or `chrome.debugger`.
+
+### 18.8 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| The e2e browser (CfT 151) cannot show the Chrome 158 behaviour | Unit tests mock `onNavigated`; the user checks in Chrome 158; when Playwright ships CfT ≥ 158, an e2e asserts no duplicates without mocks |
+| `performance.timeOrigin` read fails while the new document is loading | A failed read counts as a page change (today's behaviour) |
+| The IDE shows its own "allow?" dialog for an unsigned request on some versions | The fetch waits up to 3 s, then says "no answer"; the copy names the setting either way |
+| Upstream chains through repeat scopes or `with` contexts have no single parent property | The hop shows the expression and stops (`cut`); documented |
+| Removing the Graph removes a shipped view | User decision (ASK USER default yes); the list carries the same data |
+| Spacing changes shift row heights e2e asserts on | Dense list row heights stay; e2e runs per tab after the pass |
