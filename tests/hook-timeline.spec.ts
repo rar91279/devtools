@@ -20,6 +20,7 @@ function classes() {
   }
   class EventAggregator {
     eventLookup: Record<string, Array<(m: unknown) => void>> = {};
+    messageHandlers: unknown[] = [];
     subscribe(channel: string, fn: (m: unknown) => void) {
       (this.eventLookup[channel] ??= []).push(fn);
     }
@@ -465,11 +466,95 @@ describe('timeline recorder: event bus and navigation rows', () => {
     expect(s.rows()[0]).toMatchObject({ title: 'Navigated to /users/1', componentId: 'aui-9', componentName: 'user-detail', detail: { components: 'app > user-detail' } });
   });
 
-  it('records v1 pushState with from and to', () => {
+  it('records v1 pushState with from and to', async () => {
     const s = setup({ version: 1 });
     s.record();
     s.win.history.pushState({}, '', '/next');
+    await macrotask();
     expect(s.rows()[0]).toMatchObject({ layer: 'navigation', title: 'pushState', detail: { from: 'http://x/', to: 'http://x/next' } });
+  });
+});
+
+const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function setupV1Router() {
+  const s = setup({ version: 1 });
+  s.v1.container = { _resolvers: new Map([['ea', { strategy: 0, state: s.ea }]]) };
+  const app = { behavior: { elementName: 'app' } };
+  const userDetail = { behavior: { elementName: 'user-detail' } };
+  s.v1.aurelia = { root: app };
+  s.ids.set(app, 'aui-5');
+  s.ids.set(userDetail, 'aui-7');
+  const router: any = { currentInstruction: null };
+  const instruction = (fragment: string, controller: unknown = null) => ({
+    fragment,
+    queryString: '',
+    router,
+    viewPortInstructions: controller ? { default: { controller, childNavigationInstruction: null } } : {},
+  });
+  const navigate = (fragment: string, outcome: 'success' | 'canceled' | 'error' = 'success', final = instruction(fragment, userDetail)) => {
+    const requested = instruction(fragment);
+    s.ea.publish('router:navigation:processing', { instruction: requested });
+    if (outcome === 'success') router.currentInstruction = final;
+    const result = outcome === 'error' ? { completed: false, output: new Error('boom') } : { completed: outcome === 'success', output: undefined };
+    s.ea.publish(`router:navigation:${outcome}`, { instruction: requested, result });
+    s.ea.publish('router:navigation:complete', { instruction: requested, result });
+  };
+  return { ...s, router, instruction, navigate, userDetail };
+}
+
+describe('timeline recorder: Aurelia 1 navigation rows', () => {
+  it('titles the router navigation like Aurelia 2 and records no router:navigation message rows', () => {
+    const s = setupV1Router();
+    s.record(ALL);
+    s.navigate('users/1');
+    expect(s.rows().map((row) => [row.layer, row.title])).toEqual([
+      ['navigation', 'Navigating to /users/1'],
+      ['navigation', 'Navigated to /users/1'],
+    ]);
+    expect(s.rows()[1].detail).toMatchObject({ path: '/users/1', instructions: 'users/1' });
+    expect(s.rows()[0].detail!.id).toBe(s.rows()[1].detail!.id);
+  });
+
+  it('titles cancelled, failed and redirected navigations', () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    s.navigate('users/9', 'canceled');
+    s.navigate('fail', 'error');
+    s.navigate('old-users', 'success', s.instruction('users/1', s.userDetail));
+    expect(s.rows().filter((row) => !row.title.startsWith('Navigating')).map((row) => row.title)).toEqual([
+      'Navigation to /users/9 cancelled',
+      'Navigation to /fail failed: boom',
+      'Navigated to /users/1 (redirected from /old-users)',
+    ]);
+    expect(s.rows()[3].detail).toMatchObject({ error: 'boom' });
+  });
+
+  it('names the routed view model on the end row, the root first', () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    s.navigate('users/1');
+    expect(s.rows()[1]).toMatchObject({ componentId: 'aui-7', componentName: 'user-detail', detail: { components: 'app > user-detail' } });
+  });
+
+  it('records no history row for a router link, whose pushState comes before processing, nor during the navigation', async () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    s.win.history.pushState({}, '', '/users/1');
+    s.ea.publish('router:navigation:processing', { instruction: s.instruction('users/1') });
+    s.win.history.pushState({}, '', '/users/2');
+    s.ea.publish('router:navigation:complete', { instruction: s.instruction('users/1'), result: { completed: true } });
+    await macrotask();
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /users/1']);
+  });
+
+  it('still records a pushState made outside a router navigation', async () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    s.navigate('users/1');
+    s.win.history.pushState({}, '', '/next');
+    await macrotask();
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /users/1', 'Navigated to /users/1', 'pushState']);
   });
 });
 

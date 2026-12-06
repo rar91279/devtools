@@ -5,7 +5,8 @@ import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, route
 import { viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath, routedComponents } from './router';
-import { eventAggregatorOf, handlerType } from './v1';
+import { V1_NAVIGATION_PREFIX, v1NavigationEvent, v1RoutedComponents } from './router-v1';
+import { componentName, eventAggregatorOf, handlerType } from './v1';
 import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
 
@@ -134,6 +135,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let owners = new WeakMap<object, Controller>();
   let pageLoadPushed = false;
   let publishTap: PublishTap | null = null;
+  let v1Navigating = false;
+  let historyRows: Array<Omit<TimelineRow, 'id' | 'seq'>> = [];
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
   const versionOf = (): 1 | 2 | null => {
@@ -182,7 +185,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   };
 
   const componentOf = (controller: Controller) =>
-    controller ? { componentId: deps.getInstanceId(controller), componentName: String(controller.definition?.name ?? '') } : {};
+    controller ? { componentId: deps.getInstanceId(controller), componentName: componentName(controller) } : {};
 
   const handlerOf = (binding: any): string | undefined => {
     try {
@@ -261,8 +264,54 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     });
   }
 
+  type Routed = Array<{ name: string; controller: Controller | null }>;
+  function pushNavigation(kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown): void {
+    detail.path = path;
+    let component = {};
+    if (routed.length) {
+      detail.components = routed.map((entry) => entry.name).join(' > ');
+      component = componentOf(routed[routed.length - 1].controller);
+    }
+    push({ layer: 'navigation', t: deps.now(), title: navigationTitle(kind, path, detail), ...component, payload, detail });
+  }
+
+  function recordV1Navigation(v1Kind: string, args: any): void {
+    if (v1Kind === 'processing') {
+      v1Navigating = true;
+      historyRows = [];
+    } else if (v1Kind === 'complete') v1Navigating = false;
+    const event = v1NavigationEvent(v1Kind, args);
+    if (!event) return;
+    const kind = event.channel.slice(ROUTER_PREFIX.length);
+    if (profiler?.on) profiler.navigation(kind, event.id, routerLabel(event.instructions, false), event.error);
+    if (!rec.nav) return;
+    pageLoadPushed = true;
+    const detail: Record<string, string | number | null> = { instructions: event.instructions };
+    if (event.id != null) detail.id = event.id;
+    if (event.error != null) detail.error = event.error;
+    if (event.redirectedFrom) detail.redirectedFrom = event.redirectedFrom;
+    const root = deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root;
+    const routed = kind === 'navigation-end' ? v1RoutedComponents(root, args?.instruction?.router?.currentInstruction ?? args?.instruction) : [];
+    pushNavigation(kind, rootedPath(event.instructions), detail, routed, deps.sanitize(event));
+  }
+
+  function spanMessage(ea: any, channel: any): void {
+    const label = messageLabel(channel);
+    const t = track.now();
+    track.span('Messages', label, t, t, {
+      color: 'tertiary-light',
+      tooltip: `publish ${label}`,
+      properties: { channel: label, subscribers: String(subscribersOf(ea, channel)) },
+    });
+  }
+
   function recordPublish(ea: any, channel: any, message: unknown): void {
     const isString = typeof channel === 'string';
+    if (isString && channel.startsWith(V1_NAVIGATION_PREFIX)) {
+      recordV1Navigation(channel.slice(V1_NAVIGATION_PREFIX.length), message);
+      if (track.on) spanMessage(ea, channel);
+      return;
+    }
     if (isString && channel.startsWith(ROUTER_PREFIX)) {
       const kind = channel.slice(ROUTER_PREFIX.length);
       const msg: any = message ?? {};
@@ -281,25 +330,11 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         detail.redirectedFrom = redirect.from;
       }
       const path = rootedPath(redirect ? redirect.to : instructionsText(msg.instructions));
-      detail.path = path;
-      let component = {};
-      if (kind === 'navigation-end') {
-        const routed = routedComponents(deps.getAppRecords(), deps.getByName);
-        if (routed.length) detail.components = routed.map((entry) => entry.name).join(' > ');
-        component = componentOf(routed[routed.length - 1]?.controller);
-      }
-      push({ layer: 'navigation', t: deps.now(), title: navigationTitle(kind, path, detail), ...component, payload: deps.sanitize(message), detail });
+      const routed = kind === 'navigation-end' ? routedComponents(deps.getAppRecords(), deps.getByName) : [];
+      pushNavigation(kind, path, detail, routed, deps.sanitize(message));
       return;
     }
-    if (track.on) {
-      const label = messageLabel(channel);
-      const t = track.now();
-      track.span('Messages', label, t, t, {
-        color: 'tertiary-light',
-        tooltip: `publish ${label}`,
-        properties: { channel: label, subscribers: String(subscribersOf(ea, channel)) },
-      });
-    }
+    if (track.on) spanMessage(ea, channel);
     if (!rec.bus) return;
     const detail: Record<string, string | number> = isString
       ? { channel, subscribers: ea.eventLookup?.[channel]?.length ?? 0 }
@@ -412,6 +447,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const patchLifecycle = () => v2Records().some((record) => patchLifecycleOf(record.aurelia.root.controller));
 
+  const flushHistory = () => {
+    const queued = historyRows;
+    historyRows = [];
+    if (rec.nav) queued.forEach(push);
+  };
+
   const patchHistory = () => {
     const win = deps.win ?? globalThis.window;
     if (!win?.history) return false;
@@ -421,7 +462,11 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (to === lastHref) return;
       const from = lastHref;
       lastHref = to;
-      if (rec.nav) push({ layer: 'navigation', t: deps.now(), title: source, detail: { from, to } });
+      // Held for one task: a router link pushes before the router publishes processing, which drops it
+      if (rec.nav && !v1Navigating) {
+        if (!historyRows.length) setTimeout(flushHistory, 0);
+        historyRows.push({ layer: 'navigation', t: deps.now(), title: source, detail: { from, to } });
+      }
       if (track.on) {
         const path = pathOf(to);
         const t = track.now();
@@ -477,6 +522,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const version = versionOf();
         const next: TimelineConfig = { ...config };
         if (cfg && typeof cfg.recording === 'boolean') next.recording = cfg.recording;
+        if (next.recording && !config.recording) v1Navigating = false;
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
         if (Array.isArray(cfg?.layers)) next.layers = ALL_LAYERS.filter((layer) => cfg.layers!.includes(layer));
         if (version === 1) next.layers = next.layers.filter((layer) => V1_LAYERS.includes(layer));

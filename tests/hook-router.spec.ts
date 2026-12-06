@@ -746,12 +746,15 @@ describe('Aurelia 1 router', () => {
     ea.publish('router:navigation:processing', { instruction: other });
     ea.publish('router:navigation:error', { instruction: other, result: { output: new Error('no route') } });
     ea.publish('router:navigation:canceled', { instruction: other, result: {} });
-    expect(emit.mock.calls.map(([, e]) => e)).toEqual([
-      { channel: 'au:router:navigation-start', id: 1, instructions: 'about', trigger: null },
-      { channel: 'au:router:navigation-end', id: 1, instructions: 'about', trigger: null },
-      { channel: 'au:router:navigation-start', id: 2, instructions: 'nope?x=1', trigger: null },
-      { channel: 'au:router:navigation-error', id: 2, instructions: 'nope?x=1', trigger: null, error: 'no route' },
-      { channel: 'au:router:navigation-cancel', id: 2, instructions: 'nope?x=1', trigger: null },
+    const events = emit.mock.calls.map(([, e]) => e);
+    const [first, second] = [events[0].id, events[2].id];
+    expect(second).toBe(first + 1);
+    expect(events).toEqual([
+      { channel: 'au:router:navigation-start', id: first, instructions: 'about', trigger: null },
+      { channel: 'au:router:navigation-end', id: first, instructions: 'about', trigger: null },
+      { channel: 'au:router:navigation-start', id: second, instructions: 'nope?x=1', trigger: null },
+      { channel: 'au:router:navigation-error', id: second, instructions: 'nope?x=1', trigger: null, error: 'no route' },
+      { channel: 'au:router:navigation-cancel', id: second, instructions: 'nope?x=1', trigger: null },
     ]);
   });
 
@@ -773,7 +776,7 @@ describe('Aurelia 1 router', () => {
     ea.publish('router:navigation:processing', { instruction });
     router.currentInstruction = { fragment: 'users/1', queryString: '' };
     ea.publish('router:navigation:success', { instruction, result: { completed: true } });
-    expect(emit.mock.calls.map(([, e]) => e)[1]).toEqual({ channel: 'au:router:navigation-end', id: 1, instructions: 'users/1', trigger: null, redirectedFrom: '/old-users' });
+    expect(emit.mock.calls.map(([, e]) => e)[1]).toEqual({ channel: 'au:router:navigation-end', id: expect.any(Number), instructions: 'users/1', trigger: null, redirectedFrom: '/old-users' });
   });
 });
 

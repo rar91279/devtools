@@ -1,3 +1,4 @@
+import { componentName } from './v1';
 import type { RouteConfigInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
@@ -83,33 +84,54 @@ export function buildV1Snapshot(router: Router, deps: Deps): RouterSnapshot {
   };
 }
 
-// router:navigation:* in the shape of @aurelia/router's au:router:navigation-*, so Router History reads both alike
+// router:navigation:* in the shape of @aurelia/router's au:router:navigation-*, so Router History and Timeline read both alike
 const KINDS: Record<string, string> = { processing: 'start', success: 'end', canceled: 'cancel', error: 'error' };
+export const V1_NAVIGATION_PREFIX = 'router:navigation:';
+
+const ids = new WeakMap<object, number>();
+let nextId = 0;
+const idOf = (instruction: unknown): number | null => {
+  if (!instruction || typeof instruction !== 'object') return null;
+  if (!ids.has(instruction)) ids.set(instruction, ++nextId);
+  return ids.get(instruction)!;
+};
+
+/** The au:router:navigation-* event for a v1 router publish; null for complete and child:complete. */
+export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEvent | null {
+  const kind = KINDS[v1Kind];
+  if (!kind) return null;
+  const instruction = args?.instruction;
+  const event: RouterNavigationEvent = { channel: `au:router:navigation-${kind}`, id: idOf(instruction), instructions: trimSlash(instruction?.fragment) + queryOf(instruction), trigger: null };
+  const final = instruction?.router?.currentInstruction;
+  // aurelia-router reports a redirect's success on the original instruction; the router's current one is where it ended
+  if (kind === 'end' && final && final !== instruction && trimSlash(final.fragment) !== trimSlash(instruction.fragment)) {
+    event.redirectedFrom = `/${event.instructions}`;
+    event.instructions = trimSlash(final.fragment) + queryOf(final);
+  }
+  if (kind === 'error') {
+    const output = args?.result?.output;
+    event.error = typeof output?.message === 'string' ? output.message : String(output);
+  }
+  return event;
+}
+
+/** The root controller and the routed controllers below it, down the first viewport of each level. */
+export function v1RoutedComponents(root: any, instruction: any): Array<{ name: string; controller: any }> {
+  const out = root ? [{ name: componentName(root), controller: root }] : [];
+  for (let current = instruction; current; ) {
+    const viewPort: any = Object.values(current.viewPortInstructions ?? {})[0];
+    if (!viewPort?.controller) break;
+    out.push({ name: componentName(viewPort.controller), controller: viewPort.controller });
+    current = viewPort.childNavigationInstruction;
+  }
+  return out;
+}
 
 export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: (error: unknown) => void): void {
-  const ids = new WeakMap<object, number>();
-  let next = 0;
-  const idOf = (instruction: unknown): number | null => {
-    if (!instruction || typeof instruction !== 'object') return null;
-    if (!ids.has(instruction)) ids.set(instruction, ++next);
-    return ids.get(instruction)!;
-  };
-  for (const [v1Kind, kind] of Object.entries(KINDS)) {
-    ea.subscribe(`router:navigation:${v1Kind}`, (args: any) => {
-      const instruction = args?.instruction;
-      const event: RouterNavigationEvent = { channel: `au:router:navigation-${kind}`, id: idOf(instruction), instructions: trimSlash(instruction?.fragment) + queryOf(instruction), trigger: null };
-      const final = instruction?.router?.currentInstruction;
-      // aurelia-router reports a redirect's success on the original instruction; the router's current one is where it ended
-      if (kind === 'end' && final && final !== instruction && trimSlash(final.fragment) !== trimSlash(instruction.fragment)) {
-        event.redirectedFrom = `/${event.instructions}`;
-        event.instructions = trimSlash(final.fragment) + queryOf(final);
-      }
-      if (kind === 'error') {
-        const output = args?.result?.output;
-        onError?.(output);
-        event.error = typeof output?.message === 'string' ? output.message : String(output);
-      }
-      emit('navigation', event);
+  for (const v1Kind of Object.keys(KINDS)) {
+    ea.subscribe(`${V1_NAVIGATION_PREFIX}${v1Kind}`, (args: any) => {
+      if (v1Kind === 'error') onError?.(args?.result?.output);
+      emit('navigation', v1NavigationEvent(v1Kind, args)!);
     });
   }
 }
