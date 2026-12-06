@@ -872,7 +872,7 @@ describe('SidebarDebugHost', () => {
         if (url.endsWith('.map')) return new Response(MAP);
         throw new TypeError('Failed to fetch');
       }) as any;
-      expect((await host.openInEditor(SITE, JETBRAINS)).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied.');
+      expect((await host.openInEditor(SITE, JETBRAINS)).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied.');
     });
 
     it('drops cached scripts and maps on navigation', async () => {

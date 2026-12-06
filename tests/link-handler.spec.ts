@@ -136,6 +136,13 @@ describe('DevTools link handler', () => {
     expect(deps.openResource).toHaveBeenCalledTimes(1);
   });
 
+  it('opens Sources when the JetBrains IDE answers but cannot find the file', async () => {
+    fetchSpy.mockImplementation(async (url: string) => (String(url).endsWith('/api/about') ? new Response('{"productName":"WebStorm"}') : new Response('', { status: 404 })));
+    const { deps, handle } = setup();
+    expect(await handle({ url: 'http://localhost:4173/src/main.ts' }, 5)).toEqual({ opened: 'sources', reason: 'not-found' });
+    expect(deps.openResource).toHaveBeenCalledTimes(1);
+  });
+
   it('calls openResource once on a fallback and never itself again', async () => {
     const { deps, handle } = setup();
     await handle({ url: 'https://cdn.example.com/lib.css' }, 2);

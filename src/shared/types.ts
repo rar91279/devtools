@@ -778,4 +778,4 @@ export interface LeakedComponent { name: string; count: number; removedSecondsAg
 export interface LeakReport { gc: 'full' | 'none'; leaked: LeakedComponent[]; kept: Array<{ name: string; count: number }>; before: MemoryCounts | null; after: MemoryCounts | null }
 
 /** What happened to an Open in editor request; refused and no-answer leave the file closed. */
-export type EditorOpenOutcome = { kind: 'opened'; product: string | null } | { kind: 'refused'; product: string | null; status: number } | { kind: 'no-answer'; others: Array<{ port: number; product: string }> };
+export type EditorOpenOutcome = { kind: 'opened'; product: string | null } | { kind: 'missing'; product: string | null } | { kind: 'refused'; product: string | null; status: number } | { kind: 'no-answer'; others: Array<{ port: number; product: string }> };

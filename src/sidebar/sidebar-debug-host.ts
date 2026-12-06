@@ -103,17 +103,20 @@ function editorChoice(root: string, match: SourcePath): EditorFileChoice {
   return file ? { path: file.relative, absolute: file.absolute } : { path: raw, absolute: raw };
 }
 
-function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' }>, link: string, copied: boolean): string {
+function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' }>, link: string, path: string, copied: boolean): string {
   const copiedNote = copied ? ' The path is copied.' : '';
   const jetbrains = isJetBrainsUrl(link);
+  if (outcome.kind === 'missing') {
+    const ide = outcome.product ?? 'your JetBrains IDE';
+    return `${ide[0].toUpperCase()}${ide.slice(1)} could not find ${path}. Check that the project root in Settings is the folder ${ide} has open.${copiedNote}`;
+  }
   if (outcome.kind === 'refused') {
     if (!jetbrains) return `Your editor answered ${outcome.status} and did not open the file.${copiedNote}`;
-    const ide = outcome.product ?? 'your JetBrains IDE';
-    return `${ide[0].toUpperCase()}${ide.slice(1)} did not open the file. In ${ide} open Settings, search for "Allow unsigned requests", turn it on and try again.${copiedNote}`;
+    return `Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again.${copiedNote}`;
   }
   if (!jetbrains) return `Your editor did not answer.${copiedNote}`;
   const others = outcome.others.slice(0, 3).map(({ port, product }) => ` ${product} answers on port ${port}.`).join('');
-  return `No JetBrains IDE answers on port ${new URL(link).port || 80}. Start the IDE, or change the port in the URL in Settings.${copiedNote}${others}`;
+  return `No JetBrains IDE answers on port ${new URL(link).port || 80}. Start the IDE, or choose another IDE in Settings.${copiedNote}${others}`;
 }
 
 export const noServiceClass =(name: string): string => `${name} is registered as a value, so there is no class to open.`;
@@ -1362,7 +1365,7 @@ export class SidebarDebugHost {
     const outcome = await openEditorUrl(link);
     if (outcome.kind === 'opened') return { ok: true, message: `Opened ${label} in ${outcome.product ?? (prefs.preset === 'jetbrains' ? 'your JetBrains IDE' : editorName(prefs))}` };
     const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
-    return { ok: false, message: notOpened(outcome, link, !!copied) };
+    return { ok: false, message: notOpened(outcome, link, file.absolute, !!copied) };
   }
 
   private async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {

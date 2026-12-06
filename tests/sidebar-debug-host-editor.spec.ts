@@ -80,27 +80,40 @@ describe('SidebarDebugHost.openInEditor', () => {
       expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: true, message: 'Opened src/a.ts:12 in WebStorm' });
     });
 
-    it('names the setting when the IDE refuses, asks without a referrer and copies the path', async () => {
+    it('names the missing file and the project root when the IDE answers /api/about but not the file, and copies the path', async () => {
       about(63342, 'WebStorm');
       answers.set(FILE, () => new Response('', { status: 404 }));
-      expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: false, message: 'WebStorm did not open the file. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.' });
+      expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: false, message: 'WebStorm could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied.' });
       expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
       expect(fetchMock.mock.calls.find(([url]) => url === FILE)![1]).toMatchObject({ referrerPolicy: 'no-referrer', credentials: 'omit' });
     });
 
-    it('says your JetBrains IDE when /api/about does not answer', async () => {
+    it('says your JetBrains IDE for a missing file when /api/about has no product name', async () => {
+      answers.set('http://localhost:63342/api/about', () => new Response('{}'));
+      answers.set(FILE, () => new Response('', { status: 403 }));
+      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('Your JetBrains IDE could not find C:/dev/app/src/a.ts. Check that the project root in Settings is the folder your JetBrains IDE has open. The path is copied.');
+    });
+
+    it('names the setting when /api/about is refused too', async () => {
+      answers.set('http://localhost:63342/api/about', () => new Response('', { status: 404 }));
       answers.set(FILE, () => new Response('', { status: 404 }));
-      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('Your JetBrains IDE did not open the file. In your JetBrains IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.');
+      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.');
+    });
+
+    it('asks the IDE on the chosen port', async () => {
+      about(63343, 'RustRover');
+      answers.set('http://localhost:63343/api/file/C:/dev/app/src/a.ts:12:3', () => new Response(''));
+      expect(await host.openInEditor(site, { ...prefs('jetbrains'), port: 63343 })).toEqual({ ok: true, message: 'Opened src/a.ts:12 in RustRover' });
     });
 
     it('names the IDEs on the other ports when nothing answers on the port', async () => {
       about(63343, 'RustRover');
-      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied. RustRover answers on port 63343.');
+      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. RustRover answers on port 63343.');
     });
 
     it('names at most three other IDEs', async () => {
       for (const port of [63343, 63344, 63345, 63346]) about(port, `IDE ${port}`);
-      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings. The path is copied. IDE 63343 answers on port 63343. IDE 63344 answers on port 63344. IDE 63345 answers on port 63345.');
+      expect((await host.openInEditor(site, prefs('jetbrains'))).message).toBe('No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied. IDE 63343 answers on port 63343. IDE 63344 answers on port 63344. IDE 63345 answers on port 63345.');
     });
 
     it('gives the status of another http editor', async () => {
@@ -111,7 +124,7 @@ describe('SidebarDebugHost.openInEditor', () => {
 
     it('leaves out the copy sentence when copying fails', async () => {
       writeText.mockImplementation(async () => { throw new Error('denied'); });
-      expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: false, message: 'No JetBrains IDE answers on port 63342. Start the IDE, or change the port in the URL in Settings.' });
+      expect(await host.openInEditor(site, prefs('jetbrains'))).toEqual({ ok: false, message: 'No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings.' });
     });
   });
 

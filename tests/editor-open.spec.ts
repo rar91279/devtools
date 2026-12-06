@@ -44,11 +44,30 @@ describe('openEditorUrl', () => {
     }
   });
 
-  it.each([404, 403])('reports refused for %i and scans no other ports', async (status) => {
+  it.each([404, 403])('reports a missing file for %i while /api/about answers, and scans no other ports', async (status) => {
     answer('http://localhost:63342/api/about', () => about('WebStorm'));
     answer(FILE, () => new Response('', { status }));
-    expect(await link.openEditorUrl(FILE)).toEqual({ kind: 'refused', product: 'WebStorm', status });
+    expect(await link.openEditorUrl(FILE)).toEqual({ kind: 'missing', product: 'WebStorm' });
     expect(urls().sort()).toEqual(['http://localhost:63342/api/about', FILE]);
+  });
+
+  it('reports refused when /api/about is refused too', async () => {
+    answer('http://localhost:63342/api/about', refuse);
+    answer(FILE, refuse);
+    expect(await link.openEditorUrl(FILE)).toEqual({ kind: 'refused', product: null, status: 404 });
+  });
+
+  it('reports refused for other failures while /api/about answers', async () => {
+    answer('http://localhost:63342/api/about', () => about('WebStorm'));
+    answer(FILE, () => new Response('', { status: 500 }));
+    expect(await link.openEditorUrl(FILE)).toEqual({ kind: 'refused', product: 'WebStorm', status: 500 });
+  });
+
+  it('finds the JetBrains IDEs on the given ports in port order', async () => {
+    answer('http://localhost:63350/api/about', () => about('PyCharm'));
+    answer('http://localhost:63343/api/about', () => about('RustRover'));
+    answer('http://localhost:63342/api/about', refuse);
+    expect(await link.findJetBrainsIdes([63350, 63342, 63343])).toEqual([{ port: 63343, product: 'RustRover' }, { port: 63350, product: 'PyCharm' }]);
   });
 
   it('reads the product name on every open, so a different IDE on the port gets its own name', async () => {

@@ -6,6 +6,8 @@ export interface EditorPrefs {
   root: string;
   preset: EditorPreset;
   template: string;
+  /** The JetBrains IDE's port, 63342 to 63352; only the JetBrains preset uses it */
+  port?: number;
 }
 
 export const DEFAULT_EDITOR: EditorPrefs = { root: '', preset: 'jetbrains', template: '' };
@@ -19,8 +21,13 @@ export const EDITOR_PRESETS: { value: EditorPreset; label: string; template: str
 
 export const isValidTemplate = (template: string): boolean => /\{(path|relativePath)\}/.test(template);
 
-export const editorTemplate = (prefs: EditorPrefs): string =>
-  prefs.preset === 'custom' ? prefs.template : (EDITOR_PRESETS.find((preset) => preset.value === prefs.preset)?.template ?? '');
+export const JETBRAINS_PORTS = Array.from({ length: 11 }, (_, index) => 63342 + index);
+
+export function editorTemplate(prefs: EditorPrefs): string {
+  if (prefs.preset === 'custom') return prefs.template;
+  const template = EDITOR_PRESETS.find((preset) => preset.value === prefs.preset)?.template ?? '';
+  return prefs.preset === 'jetbrains' && prefs.port ? template.replace(':63342/', `:${prefs.port}/`) : template;
+}
 
 export const editorName = (prefs: EditorPrefs): string =>
   prefs.preset === 'custom' ? 'your editor' : (EDITOR_PRESETS.find((preset) => preset.value === prefs.preset)?.label ?? 'your editor');
@@ -30,7 +37,9 @@ export function parseEditorPrefs(raw: string): EditorPrefs | undefined {
     const value = JSON.parse(raw);
     if (!value || typeof value !== 'object') return undefined;
     const preset = EDITOR_PRESETS.some((option) => option.value === value.preset) ? value.preset as EditorPreset : DEFAULT_EDITOR.preset;
-    return { root: typeof value.root === 'string' ? value.root : '', preset, template: typeof value.template === 'string' ? value.template : '' };
+    const prefs: EditorPrefs = { root: typeof value.root === 'string' ? value.root : '', preset, template: typeof value.template === 'string' ? value.template : '' };
+    if (JETBRAINS_PORTS.includes(value.port)) prefs.port = value.port;
+    return prefs;
   } catch {
     return undefined;
   }
@@ -107,7 +116,6 @@ export function nameMatches(source: string, name: string): boolean {
 
 export const fetchText = (url: string): Promise<string | null> => fetch(url).then((response) => (response.ok ? response.text() : null), () => null);
 
-export const JETBRAINS_PORTS = Array.from({ length: 11 }, (_, index) => 63342 + index);
 const ANSWER_MS = 3000;
 
 /** The JetBrains built-in server opens files under `/api/file` */
@@ -127,17 +135,19 @@ function ask(url: string): Promise<Response | null> {
   return Promise.race([answer, late]).finally(() => clearTimeout(timer));
 }
 
-// Not cached: it runs alongside the file request, and the IDE on a port can change
-async function productName(origin: string): Promise<string | null> {
+// Not cached: it runs alongside the file request, and the IDE on a port can change. Null when /api/about is not 2xx.
+async function about(origin: string): Promise<{ product: string | null } | null> {
   const response = await ask(`${origin}/api/about`);
-  const about = response?.ok ? await response.json().catch(() => null) : null;
-  return typeof about?.productName === 'string' && about.productName ? about.productName as string : null;
+  if (!response?.ok) return null;
+  const info = await response.json().catch(() => null);
+  return { product: typeof info?.productName === 'string' && info.productName ? info.productName as string : null };
 }
 
-async function otherIdes(target: URL): Promise<Array<{ port: number; product: string }>> {
-  const ports = JETBRAINS_PORTS.filter((port) => String(port) !== target.port);
-  const names = await Promise.all(ports.map((port) => productName(`${target.protocol}//${target.hostname}:${port}`)));
-  return ports.flatMap((port, index) => (names[index] ? [{ port, product: names[index] }] : []));
+/** The JetBrains IDEs whose /api/about answers with a product name, in port order */
+export async function findJetBrainsIdes(ports: number[] = JETBRAINS_PORTS, base = 'http://localhost'): Promise<Array<{ port: number; product: string }>> {
+  const sorted = [...ports].sort((a, b) => a - b);
+  const names = await Promise.all(sorted.map(async (port) => (await about(`${base}:${port}`))?.product ?? null));
+  return sorted.flatMap((port, index) => (names[index] ? [{ port, product: names[index] }] : []));
 }
 
 // http(s) editor endpoints (JetBrains built-in server) are asked directly; other schemes go to the OS through window.open
@@ -148,8 +158,12 @@ export async function openEditorUrl(url: string, openExternal: (link: string) =>
   }
   const jetbrains = isJetBrainsUrl(url);
   const target = new URL(url);
-  const [product, response] = await Promise.all([jetbrains ? productName(target.origin) : null, ask(url)]);
+  const [ide, response] = await Promise.all([jetbrains ? about(target.origin) : null, ask(url)]);
+  const product = ide?.product ?? null;
   if (response?.ok) return { kind: 'opened', product };
+  // The IDE took an unsigned /api/about, so a 403/404 for the file means it cannot find it, not that it refused
+  if (response && ide && (response.status === 403 || response.status === 404)) return { kind: 'missing', product };
   if (response) return { kind: 'refused', product, status: response.status };
-  return { kind: 'no-answer', others: jetbrains ? await otherIdes(target) : [] };
+  const others = jetbrains ? await findJetBrainsIdes(JETBRAINS_PORTS.filter((port) => String(port) !== target.port), `${target.protocol}//${target.hostname}`) : [];
+  return { kind: 'no-answer', others };
 }

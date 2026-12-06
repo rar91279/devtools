@@ -75,6 +75,17 @@ describe('editor prefs', () => {
     expect(editorTemplate({ root: '', preset: 'custom', template: 'x://{relativePath}' })).toBe('x://{relativePath}');
   });
 
+  it('puts the chosen JetBrains port into the JetBrains URL only', () => {
+    const file = { absolute: 'C:/dev/app/src/a.ts', relative: 'src/a.ts' };
+    expect(editorUrl(editorTemplate({ root: '', preset: 'jetbrains', template: '', port: 63343 }), file, 1, 1)).toBe('http://localhost:63343/api/file/C:/dev/app/src/a.ts:1:1');
+    expect(editorTemplate({ root: '', preset: 'custom', template: 'http://localhost:63342/api/file/{path}', port: 63343 })).toBe('http://localhost:63342/api/file/{path}');
+  });
+
+  it('keeps a stored port only from 63342 to 63352', () => {
+    expect(parseEditorPrefs('{"root":"","preset":"jetbrains","template":"","port":63352}')?.port).toBe(63352);
+    for (const port of [63341, 63353, '63343', 63343.5]) expect(parseEditorPrefs(JSON.stringify({ root: '', preset: 'jetbrains', template: '', port }))?.port).toBeUndefined();
+  });
+
   it('needs {path} or {relativePath} in a template', () => {
     expect(isValidTemplate('myeditor://open')).toBe(false);
     expect(isValidTemplate('myeditor://open?f={path}')).toBe(true);
