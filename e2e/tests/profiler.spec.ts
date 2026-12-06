@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
 // The cost while not recording, activities, caps and the DevTools-closed stop are unit tests: tests/hook-profiler.spec.ts.
-// Open in Sources on a waterfall hook row in real DevTools: tests/router-devtools.spec.ts. Aurelia 1 has no Profiler tab: tests/aurelia1-devtools.spec.ts.
+// Open in Sources on a waterfall hook row in real DevTools: tests/router-devtools.spec.ts. The Aurelia 1 Profiler in real DevTools: tests/aurelia1-devtools.spec.ts.
 
 const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
 const waterfall = (panel: Page) => profilerTab(panel).getByRole('tree', { name: 'Waterfall' });
@@ -104,6 +105,42 @@ test.describe('Profiler tab', () => {
 
     await tab.getByRole('toolbar', { name: 'Row types' }).getByRole('button', { name: 'Requests' }).click();
     await expect(request).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
+  test('saves a profile, clears it and loads the saved file back', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+    await expect(app.locator('p.user-name')).not.toBeEmpty();
+    await app.waitForTimeout(200);
+    await record.click();
+
+    const names = tab.getByRole('listbox', { name: 'Activities' }).locator('.profiler-activity-text');
+    await expect(names.first()).toBeVisible();
+    const recorded = await names.allTextContents();
+    expect(recorded).toContain('Navigation to /users/1');
+    const [download] = await Promise.all([panel.waitForEvent('download'), tab.getByRole('button', { name: 'Save' }).click()]);
+    const name = download.suggestedFilename();
+    expect(name).toMatch(/^aurelia-profile-localhost-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
+
+    await tab.getByRole('button', { name: 'Clear' }).click();
+    await expect(names).toHaveCount(0);
+    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), tab.getByRole('button', { name: 'Load', exact: true }).click()]);
+    await chooser.setFiles({ name, mimeType: 'application/json', buffer: readFileSync(await download.path()) });
+    await expect(names).toHaveText(recorded);
+    const line = (await tab.locator('.profiler-loaded [role="status"]').textContent())!;
+    expect(line.startsWith(`Loaded from ${name} (saved `)).toBe(true);
+    expect(line).toMatch(/\(saved \d{4}-\d{2}-\d{2} \d{2}:\d{2} from http:\/\/localhost:4173\/users\/1\)\.$/);
+    await waterfall(panel).getByRole('treeitem', { name: /^loading\(\), / }).click();
+    await expect(tab.getByRole('button', { name: 'Select in Components' })).toHaveAttribute('title', 'Not available for a loaded profile');
+    await tab.getByRole('button', { name: 'Close' }).click();
+    await expect(tab.locator('.profiler-loaded')).toHaveCount(0);
+    await expect(names).toHaveCount(0);
     await app.close();
     await panel.close();
   });

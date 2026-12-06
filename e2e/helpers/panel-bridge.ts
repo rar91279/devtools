@@ -67,6 +67,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
   await panel.setViewportSize({ width: options.width ?? 1280, height: 720 });
   await panel.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
     app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
+  await panel.exposeFunction('__pageUrl', () => app.url());
   await app.exposeFunction('__forwardBatch', (batch: { events: unknown[]; dropped: number }) =>
     panel.evaluate((b) => (window as any).__vm?.onHookEvents(b.events, b.dropped), batch));
   await app.evaluate(() => {
@@ -88,6 +89,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
       unwatchComponent: async () => true,
       revealInElements: async () => true,
       highlight: async () => true,
+      getPageUrl: () => w.__pageUrl(),
       selectComponentByKey: async () => undefined,
     });
     vm.detectionState = 'detected';
