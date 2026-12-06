@@ -196,7 +196,7 @@ export function createOverlay({ getController, getStoredController = getControll
     setHostStyle(rect);
     host!.dataset.component = name.replace(/ \(attr\)$/, '');
     label.hidden = false;
-    placeLabel(rect, name, containerless ? 'containerless' : '');
+    placeLabel(rect, name, containerless ? 'no host element' : '');
     listen(true);
     return true;
   }

@@ -265,7 +265,7 @@ describe('hook overlay', () => {
       expect(setEnd).toHaveBeenCalledWith(p);
       expect(box()).toEqual(['10px', '20px', '30px', '40px']);
       expect(label()).toContain('plain-note');
-      expect(label()).toContain('containerless');
+      expect(label()).toContain('no host element');
       expect(overlay.getComponentHost(getInstanceId(c))).toBe(p);
     });
 
@@ -341,7 +341,7 @@ describe('hook overlay', () => {
       expect(document.activeElement).toBe(active);
     });
 
-    it('labels name and rounded size, and tags containerless', () => {
+    it('labels name and rounded size, and tags a component without a host element', () => {
       const c = ce('user-card');
       stubRect(c.host, rect(0, 50, 239.6, 96.4));
       overlay.highlight({ componentId: getInstanceId(c) });
@@ -350,7 +350,7 @@ describe('hook overlay', () => {
 
       const cl = containerless('plain-note', [document.createElement('p')]);
       overlay.highlight({ componentId: getInstanceId(cl) });
-      expect(label()).toContain('containerless');
+      expect(label()).toContain('no host element');
     });
 
     it('draws no box for a zero rect and does not scroll', () => {

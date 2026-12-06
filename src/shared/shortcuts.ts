@@ -37,8 +37,8 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+C', where: 'Router', action: 'Select in Components' },
   { keys: 'Alt+O', where: 'Router', action: "Open the selected route's component in Sources" },
   { keys: 'Enter / Shift+Enter', where: 'Find component (Components), Find route', action: 'Next / previous match' },
-  { keys: 'Shift+Enter', where: 'Router Navigate field', action: 'Test the path without navigating' },
-  { keys: 'Alt+O / Alt+C / Alt+L', where: 'Messaging', action: "Subscribers: open the selected subscriber in Sources / select the listener's component / log it to the console. Messages: Alt+L logs the selected payload" },
+  { keys: 'Shift+Enter', where: 'Router Navigate field', action: 'Check which route matches without navigating' },
+  { keys: 'Alt+O / Alt+C / Alt+L', where: 'Messaging', action: "Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: Alt+L logs the selected payload" },
   { keys: 'Enter', where: 'Store log', action: 'Jump to state' },
   { keys: 'Ctrl+Enter / Cmd+Enter', where: 'Store editor', action: 'Dispatch the action, or apply the imported state' },
 ];
