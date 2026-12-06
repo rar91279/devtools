@@ -42,7 +42,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model.
 
 |Timeline
-|Messages, Navigation (`pushState`, `replaceState`, `popstate`) and Errors layers. The Events chip is not shown, and errors are window errors and failed navigations only. An in-app redirect is not marked in the Timeline (Router History marks it).
+|Messages, Navigation and Errors layers. Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown, and errors are window errors and failed navigations only.
 
 |Performance panel track
 |Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches.

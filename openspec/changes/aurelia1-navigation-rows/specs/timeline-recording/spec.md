@@ -1,15 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Aurelia 1 history rows only without a router navigation
-On an Aurelia 1 page the hook SHALL record a row for each `history.pushState`, `history.replaceState` and `popstate` that changes `location.href`, except while a v1 router navigation runs (from `router:navigation:processing` to `router:navigation:complete`).
+On an Aurelia 1 page the hook SHALL record a row for each `history.pushState`, `history.replaceState` and `popstate` that changes `location.href`, except one a v1 router navigation causes: a change in the task before `router:navigation:processing`, or from `processing` until the task after `router:navigation:complete`.
 
 #### Scenario: Router link [unit]
-- **WHEN** the v1 router navigates to `users/1` and calls `history.pushState` during the navigation
+- **WHEN** the v1 router navigates to `users/1` and `history.pushState` is called in the task before `processing` and during the navigation
 - **THEN** no `pushState` row is recorded
+
+#### Scenario: Back [unit]
+- **WHEN** the v1 router has handled Back and the hook sees the `popstate` in the same task
+- **THEN** no `popstate` row is recorded
 
 #### Scenario: App pushState [unit]
 - **WHEN** app code calls `history.pushState({}, '', '/next')` with no navigation running
-- **THEN** a row with title `pushState` is recorded
+- **THEN** a row with title `pushState` is recorded in the next task
 
 ## MODIFIED Requirements
 

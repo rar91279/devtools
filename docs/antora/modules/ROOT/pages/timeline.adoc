@@ -37,13 +37,14 @@ Each row's *Type* column uses the chip's name in the singular.
 
 |Messages
 |Message
-|`EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. On Aurelia 1 the router's `router:navigation:*` publishes show here.
+|`EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead.
 
 |Navigation
 |Navigation
-|Router events (`au:router:*` channels) on Aurelia 2; `pushState`, `replaceState` and `popstate` on Aurelia 1.
+|Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1.
+On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row.
 On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it.
-On Aurelia 2 each in-app navigation gives two rows, "Navigating to /users/1" and "Navigated to /users/1", or "Navigation to /x cancelled" or "Navigation to /x failed: <error>" instead of the second.
+Each in-app navigation gives two rows, "Navigating to /users/1" and "Navigated to /users/1", or "Navigation to /x cancelled" or "Navigation to /x failed: <error>" instead of the second.
 The "Navigated to" row names the routed component in the Component column (a link that selects it in Components), and its Event section lists Path, Trigger ("link or code", or "back or forward"), Components (the routed components from the root, such as `app > user-detail`) and, when set, Redirected from and Error.
 A navigation that a redirect route moved ends with "Navigated to /users/1 (redirected from /old-users)".
 A router link click changes only the address, not the page: the list, Messaging and Store keep their rows, and each row shows once.

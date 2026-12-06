@@ -6,11 +6,11 @@
 
 ## Decisions
 
-**D1 Source.** `timeline.ts` takes the mapped v1 events from `router-v1.ts` (one subscriber list, no second tap on the event aggregator) and records them as v2-shaped navigation rows: same `title` (`navigationTitle`), same `detail` (`path`, `instructions`, `trigger: null`, `id`, `error`, `redirectedFrom`).
+**D1 Source.** `timeline.ts` maps the `router:navigation:*` publishes its existing publish patch sees with `v1NavigationEvent` from `router-v1.ts`, the mapper the Router History tap uses (no second tap on the event aggregator; navigation ids are shared, so Show in Router finds the History item) and records them as v2-shaped navigation rows: same `title` (`navigationTitle`), same `detail` (`path`, `instructions`, `trigger: null`, `id`, `error`, `redirectedFrom`).
 
 **D2 Routed component.** On the end row: `router.currentInstruction`, descend through `viewPortInstructions[*].childNavigationInstruction` to the deepest instruction; its `viewPortInstructions[*].controller.viewModel` is resolved to a component id through the v1 registry (`v1.ts`); `detail.components` lists the names from the root, joined with " > ".
 
-**D3 Suppress duplicates.** A flag `v1Navigating` is set on `processing` and cleared on `complete` (or end/cancel/error when `complete` never comes, after one macrotask). While it is set, the history wrappers record nothing. A `pushState` from app code outside a router navigation still gives today's row.
+**D3 Suppress duplicates.** As built: `aurelia-history-browser` pushes the URL before the router publishes `processing` (in a microtask of the same task), and Back's `popstate` reaches the hook's listener after the router finished. So a history row is held until the next task and dropped if `processing` comes first; from `processing` until the task after `complete` the history wrappers record nothing. A `pushState` from app code outside a router navigation still gives today's row, one task later. The Performance track keeps its zero-width history marks (round-14 item 13).
 
 **D4 Messages.** `router:navigation:*` publishes stay framework channels (unchanged; not Messages rows by default).
 
