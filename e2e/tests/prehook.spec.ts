@@ -30,7 +30,7 @@ test.describe('Main-world pre-hook', () => {
     const entry = manifest.content_scripts.find((s: any) => s.js.includes('build/prehook.js'));
     expect(entry).toMatchObject({ world: 'MAIN', run_at: 'document_start', all_frames: true, matches: ['<all_urls>'] });
     expect(manifest.minimum_chrome_version).toBe('111');
-    expect(fs.statSync(path.join(__dirname, '..', '..', 'dist', 'build', 'prehook.js')).size).toBeLessThanOrEqual(4096);
+    expect(fs.statSync(path.join(__dirname, '..', '..', 'dist', 'build', 'prehook.js')).size).toBeLessThanOrEqual(3940);
   });
 
   test('sources use no au-started selectors and no private DI names', () => {
@@ -109,6 +109,21 @@ test.describe('Main-world pre-hook', () => {
     expect(messages).toEqual([]);
     expect(await page.evaluate(hookState)).toMatchObject({ exists: true, apps: 0 });
     expect(await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ ?? null)).toBeNull();
+    await page.close();
+  });
+
+  test('stands down on a non-Aurelia page 4 s after load', async ({ context }) => {
+    const page = await context.newPage();
+    await page.goto('/non-aurelia.html');
+    await page.waitForLoadState('load');
+    const patched = () => ({
+      trap: !!Object.getOwnPropertyDescriptor(Object.prototype, 'eventLookup'),
+      redux: (window as any).__REDUX_DEVTOOLS_EXTENSION__ !== undefined,
+    });
+    expect(await page.evaluate(patched)).toEqual({ trap: true, redux: true });
+    await page.waitForTimeout(4000);
+    expect(await page.evaluate(patched)).toEqual({ trap: false, redux: false });
+    expect(await page.evaluate(hookState)).toMatchObject({ exists: true, apps: 0 });
     await page.close();
   });
 
