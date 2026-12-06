@@ -29,8 +29,8 @@
           <input type="checkbox" aria-label="Components only" checked.to-view="componentsOnly" change.trigger="setComponentsOnly($event.target.checked)">
           Components only
         </label>
-        <button type="button" class="tool-btn" title="Expand every row of the tree" click.trigger="expandAll()">Expand all</button>
-        <button type="button" class="tool-btn" title="Collapse every row below the app roots" click.trigger="collapseAll()">Collapse all</button>
+        <button type="button" class="tool-btn tree-expand" title="Expand every row of the tree" click.trigger="expandAll()">Expand all</button>
+        <button type="button" class="tool-btn tree-expand" title="Collapse every row below the app roots" click.trigger="collapseAll()">Collapse all</button>
         <button if.bind="activatingToggleShown"
                 type="button"
                 class="layer-chip pending-only"
