@@ -1,6 +1,6 @@
 # Code review: rounds 13 and 14
 
-Scope: the product and test commits from `d72a893` (plan round 13) to `4ef506d`, read at HEAD in context. Docs and screenshot-only commits are skipped. Uncommitted work in the tree is ignored. Line numbers are at `4ef506d`.
+Scope: the product and test commits from `d72a893` (plan round 13) to `43ed3d6`, read at HEAD in context. Docs and screenshot-only commits are skipped. Uncommitted work in the tree is ignored. Line numbers are at `4ef506d`, except in nit 11.
 
 ## Summary
 
@@ -8,7 +8,7 @@ The two rounds are in good shape. Aurelia 1 support for the Profiler, Memory, le
 
 The one must-fix is a hook-safety gap. Round 14 put more code into the part of the page's `publish` wrapper that no `try` protects. The should-fixes are mostly duplication, timer injection, flaky waits, and two assumptions that nobody has checked. The large modules (`install.ts`, `sidebar-debug-host.ts`, `sidebar-app.css`) keep growing and need a split before round 16.
 
-Counts: **1 must-fix, 8 should-fix, 10 nits.**
+Counts: **1 must-fix, 8 should-fix, 11 nits.**
 
 ## Must-fix
 
@@ -63,6 +63,7 @@ Suggestion: read the URL in `start()` and `reloadAndProfile()` and set `page` be
 8. `src/panel/profile-file.ts:39-44`: `isSpan` checks `request.url` but not `request.timing` or `status`. A hand-edited file with `timing: { connect: "x" }` reaches `ms()` at `profiler-tab.ts:495`. Text bindings keep it XSS-safe, but a throw in a getter blanks the detail. Check that those fields are numbers.
 9. `src/panel/tabs/timeline-tab.ts:558`: `this.stick || this.atTop`. With newest-first, `stick` is only a cached copy of `atTop` (set in `onListScroll`). Keep one of them.
 10. `src/prehook/prehook.ts:116-129`: `quiet()` isn't idempotent. A `teardown()` after a stand-down runs `untrap` and the Redux restore a second time, and can replace a Redux global the page set after the stand-down with the older `real`. It's rare (it needs an opt-out page and a late event), but a `keep = 2` marker set in `quiet` and checked in `teardown` costs only a few bytes.
+11. `src/panel/tabs/components-tab.html:79` (commit `43ed3d6`, which landed during this review): the restore note is a `role="status"` paragraph that is inserted together with its text by `if.bind`. Screen readers often miss a live region that appears with its content already in it. Keep the region in the DOM and change only its text, or announce through `IAnnouncer` as the full-match branch already does (`components-tab.ts:316`). The rest of that commit is clean: one pure, tested helper (`selection-path.ts`), and the timer is cleared on detach and on user selection.
 
 ## Hot spots across src/
 
