@@ -187,10 +187,16 @@ timeline-tab {
   white-space: nowrap;
 }
 
+.timeline-new-bar {
+  position: sticky;
+  top: var(--row);
+  height: 0;
+}
+
 .timeline-new {
   position: absolute;
   right: var(--space-4);
-  bottom: var(--space-3);
+  top: var(--space-2);
   box-shadow: 0 1px 4px var(--bg-active);
 }
 

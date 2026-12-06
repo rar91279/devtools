@@ -64,6 +64,9 @@
             <span class="timeline-title">Event</span>
             <span class="timeline-component">Component</span>
           </div>
+          <div if.bind="newCount" class="timeline-new-bar">
+            <button type="button" class="text-btn timeline-new" aria-label.bind="newLabel" click.trigger="jumpToNewest()">${newText}</button>
+          </div>
           <div role="listbox" aria-label="Timeline events" class="timeline-rows">
             <div repeat.for="item of visibleItems"
                  role="option"
@@ -95,7 +98,6 @@
             <button type="button" class="text-btn" click.trigger="clearFilter()">Clear filter</button>
           </div>
         </div>
-        <button if.bind="newCount" type="button" class="text-btn timeline-new" aria-label.bind="newLabel" click.trigger="jumpToNewest()">${newText}</button>
       </div>
       <div au-slot="end" class="timeline-detail" role="region" aria-label="Event detail" ref="detail">
         <p if.bind="selectedDropped" class="empty">This event was dropped from the buffer.</p>

@@ -766,6 +766,34 @@ describe('timeline-tab keyboard', () => {
     expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
     await tearDown();
   });
+
+  it('keeps the selection and focus on the same row when newer rows arrive above it', async () => {
+    const { appHost, shell, tearDown } = await withRows(3);
+    key(options(appHost)[0], 'ArrowDown');
+    await settle();
+    const selectedId = options(appHost)[1].id;
+    expect(document.activeElement?.id).toBe(selectedId);
+    shell.push(row({ title: 'newer' }), row({ title: 'newest' }));
+    await settle();
+    expect(options(appHost)[0].getAttribute('aria-label')).toContain('newest');
+    expect(options(appHost)[3].id).toBe(selectedId);
+    expect(options(appHost)[3].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.id).toBe(selectedId);
+    key(options(appHost)[3], 'ArrowUp');
+    await settle();
+    expect(options(appHost)[2].getAttribute('aria-selected')).toBe('true');
+    await tearDown();
+  });
+
+  it('offers no "Show N new" while the list is at the top, even with a row selected', async () => {
+    const { appHost, shell, tearDown } = await withRows(3);
+    options(appHost)[1].click();
+    await settle();
+    shell.push(row(), row());
+    await settle();
+    expect([...appHost.querySelectorAll('button')].some((b) => b.textContent!.trim().endsWith(' new'))).toBe(false);
+    await tearDown();
+  });
 });
 
 describe('timeline-tab errors layer', () => {

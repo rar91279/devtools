@@ -245,6 +245,36 @@ test.describe('Timeline tab', () => {
     await panel.close();
   });
 
+  test('newest row on top: new rows keep the scrolled-down view in place and "Show N new" goes back to the top', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    const list = tab.locator('.timeline-list');
+    await tab.getByRole('toolbar', { name: 'Layers' }).getByRole('button', { name: 'Messages', exact: true }).click();
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await clickIncrement(app, 60);
+    await expect.poll(() => tab.getByRole('option').count()).toBeGreaterThanOrEqual(60);
+
+    await list.evaluate((el) => (el.scrollTop = 300));
+    const topRowAt300 = () => list.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return (document.elementFromPoint(box.left + 40, box.top + 60) as HTMLElement).closest('[role=option]')!.id;
+    });
+    const before = await topRowAt300();
+    await clickIncrement(app, 3);
+    const pill = tab.getByRole('button', { name: 'Show 3 new events' });
+    await expect(pill).toBeVisible();
+    expect(await topRowAt300()).toBe(before);
+    const [pillBox, listBox] = [await pill.boundingBox(), await list.boundingBox()];
+    expect(pillBox!.y - listBox!.y).toBeLessThan(listBox!.height / 2);
+
+    const newestId = (await rows(app)).at(-1).id;
+    await pill.click();
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(tab.getByRole('option').first()).toHaveAttribute('id', new RegExp(`${newestId}$`));
+    await app.close();
+    await panel.close();
+  });
+
   test('navigation: the Home and About links each record a start and end row', async ({ context }) => {
     const app = await openApp(context);
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['navigation'], bufferSize: 500 }));

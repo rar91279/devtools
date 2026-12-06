@@ -555,7 +555,7 @@ export class TimelineTab {
     this.lastSeq = fresh[fresh.length - 1].seq;
     this.items.push(...fresh.map(toItem));
     this.evict();
-    if (this.stick) queueMicrotask(() => this.scrollToTop());
+    if (this.stick || this.atTop) queueMicrotask(() => this.scrollToTop());
     else this.newCount += fresh.length;
   }
 
@@ -572,10 +572,13 @@ export class TimelineTab {
     if (this.list) this.list.scrollTop = 0;
   }
 
+  private get atTop(): boolean {
+    return !this.list || this.list.scrollTop <= ROW_PX;
+  }
+
   onListScroll(): void {
-    const list = this.list;
-    if (!list) return;
-    this.stick = list.scrollTop <= ROW_PX;
+    if (!this.list) return;
+    this.stick = this.atTop;
     if (this.stick) this.newCount = 0;
   }
 
