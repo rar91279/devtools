@@ -25,14 +25,26 @@ const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.tri
 let server: http.Server;
 let opened: URL[] = [];
 let template = '';
+let jetbrainsTemplate = '';
+// /api/about and /api/file stand in for a WebStorm whose "Allow unsigned requests" is off
+let refused: http.IncomingHttpHeaders[] = [];
 
 test.beforeAll(async () => {
   server = http.createServer((request, response) => {
-    opened.push(new URL(request.url ?? '/', 'http://editor.test'));
+    const url = new URL(request.url ?? '/', 'http://editor.test');
+    if (url.pathname === '/api/about') return void response.end(JSON.stringify({ name: 'WebStorm 2026.3', productName: 'WebStorm' }));
+    if (url.pathname.startsWith('/api/file/')) {
+      refused.push(request.headers);
+      response.statusCode = 404;
+      return void response.end();
+    }
+    opened.push(url);
     response.end('ok');
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  template = `http://127.0.0.1:${(server.address() as AddressInfo).port}/open?file={relativePath}&path={path}&line={line}`;
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  template = `${base}/open?file={relativePath}&path={path}&line={line}`;
+  jetbrainsTemplate = `${base}/api/file/{path}:{line}:{column}`;
 });
 
 test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
@@ -148,11 +160,26 @@ test.describe('Open in editor in real DevTools', () => {
       const [link] = await panel.eval<string[]>(`window.__editorLinks`);
       expect(link).toMatch(new RegExp(`^${scheme}://file/C:/dev/fixture/src/components/user-card\\.ts:\\d+:\\d+$`));
       await expect.poll(() => panel.eval<string>(LIVE)).toMatch(
-        new RegExp(`^(Opened src/components/user-card\\.ts:\\d+ in ${name}|Copied src/components/user-card\\.ts:\\d+\\. Open it in your editor\\.|Could not open src/components/user-card\\.ts:\\d+)$`),
+        new RegExp(`^(Opened src/components/user-card\\.ts:\\d+ in ${name}|Your editor did not answer\\.( The path is copied\\.)?)$`),
       );
       panel.close();
     });
   }
+
+  test('a JetBrains IDE that refuses the file names the setting, and the request carries no origin or referrer', async () => {
+    refused = [];
+    const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(jetbrainsTemplate)} }), true)`);
+    await selectComponent(panel, 'user-card');
+    await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(LIVE), { timeout: 10000 }).toMatch(
+      /^WebStorm did not open the file\. In WebStorm open Settings, search for "Allow unsigned requests", turn it on and try again\.( The path is copied\.)?$/,
+    );
+    expect(refused).toHaveLength(1);
+    // The built-in server refuses chrome-extension:// in Origin or Referer; with host permissions neither is sent
+    expect([refused[0].origin, refused[0].referer, refused[0].cookie]).toEqual([undefined, undefined, undefined]);
+    panel.close();
+  });
 
   test('Alt+Shift+O opens the selected component class in the editor', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4173/', (app) => expect(app.locator('user-card').first()).toBeVisible());

@@ -70,7 +70,7 @@ test.describe('DevTools links open in the editor', () => {
     origin = await page.eval<string>('location.origin');
     editorRequests = [];
     page.on('Fetch.requestPaused', ({ requestId, request }) => {
-      editorRequests.push(request.url);
+      if (new URL(request.url).pathname.startsWith('/api/file/')) editorRequests.push(request.url);
       void page.send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: '' });
     });
     await page.send('Fetch.enable', { patterns: [{ urlPattern: 'http://localhost:63342/*' }] });
