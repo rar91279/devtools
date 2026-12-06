@@ -428,15 +428,26 @@ chrome.runtime.onConnect.addListener(() => {
   installHooksIfAllowed();
 });
 
-// Also re-install hooks on navigation to handle SPA reloads and page loads
-chrome.devtools.network.onNavigated.addListener(() => {
-  surfaceFrames.panel = null;
-  surfaceFrames.sidebar = null;
-  workspaceRoots.clear();
-  locator.clear();
-  installHooksIfAllowed();
-  detectAfterLoad();
+// Chrome 158 fires onNavigated for router pushState too; only a new document (new timeOrigin) loses the hook
+let timeOrigin: number | null = null;
+const readTimeOrigin = (done: (changed: boolean) => void) => chrome.devtools.inspectedWindow.eval<unknown>('performance.timeOrigin', (origin) => {
+  const known = typeof origin === 'number' ? origin : null;
+  const changed = known === null || known !== timeOrigin;
+  timeOrigin = known;
+  done(changed);
 });
+readTimeOrigin(() => undefined);
+
+chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) => {
+  if (changed) {
+    surfaceFrames.panel = null;
+    surfaceFrames.sidebar = null;
+    workspaceRoots.clear();
+    locator.clear();
+    installHooksIfAllowed();
+  }
+  detectAfterLoad();
+}));
 
 // The runtime Resource carries `type`; @types/chrome leaves it out
 type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };

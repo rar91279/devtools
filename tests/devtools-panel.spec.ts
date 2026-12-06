@@ -229,6 +229,31 @@ describe('devtools page: streaming follows visibility', () => {
     expect(sourceAt).toBeGreaterThan(-1);
     expect(expressions.slice(sourceAt + 1).some((e: string) => e.includes('setStreaming(true)'))).toBe(true);
   });
+
+  it('a same-document navigation keeps the hook: unchanged timeOrigin skips the reinstall check', async () => {
+    const { chrome, panel } = installChrome();
+    globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
+    let origin = 1733480000000.5;
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => {
+      if (expression === 'performance.timeOrigin') callback?.(origin);
+      else if (expression.includes('__au_devtools_installed__')) callback?.(false);
+      else callback?.(undefined);
+    });
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    await new Promise((r) => setTimeout(r, 0));
+    const checks = () => chrome.devtools.inspectedWindow.eval.mock.calls.filter((call: unknown[]) => String(call[0]).includes('__au_devtools_installed__')).length;
+    const before = checks();
+
+    chrome.devtools.network.onNavigated.fire('http://x/users/1');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(checks()).toBe(before);
+
+    origin = 1733480099999.25;
+    chrome.devtools.network.onNavigated.fire('http://x/');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(checks()).toBeGreaterThan(before);
+  });
 });
 
 describe('devtools page: preferences applied to the hook', () => {
@@ -553,6 +578,7 @@ describe('devtools page: DevTools link handler', () => {
     chrome.devtools.inspectedWindow.getResources = (callback: (resources: unknown[]) => void) => callback([]);
     chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (result: unknown) => void) => {
       if (expression === 'location.origin') callback?.('http://localhost:4173');
+      if (expression === 'performance.timeOrigin') callback?.(undefined);
     });
     const requests: string[] = [];
     globalThis.fetch = mock(async (url: string) => {

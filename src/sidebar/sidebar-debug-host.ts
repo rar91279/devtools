@@ -79,6 +79,8 @@ export interface DebugHostConsumer {
   onComponentPicked?(componentId: string): void;
   onPickerInterrupted?(): void;
   onInspectedPageNavigated?(): void;
+  /** A same-document navigation (router pushState, hash change): the page and its hook stay */
+  onInspectedUrlChanged?(): void;
   onPickerCancelled?(): void;
   /** The sidebar evaluates in the frame that owns the Elements selection; the panel keeps its chosen frame */
   followSelectionFrame?: boolean;
@@ -297,6 +299,7 @@ export class SidebarDebugHost {
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;
   private surface: FrameSurface = 'sidebar';
+  private timeOrigin: number | null = null;
 
   get frameURL(): string | null {
     return this.selectedFrame;
@@ -314,7 +317,8 @@ export class SidebarDebugHost {
     };
     chrome.devtools.panels.elements.onSelectionChanged.addListener(this.selectionListener);
     this.stopHookEvents = this.onRuntimeMessage('au-devtools:events', (message, sender) => this.onHookBatch(message as RuntimeHookBatch, sender));
-    this.navigationListener = () => this.onNavigated();
+    this.readTimeOrigin(() => undefined);
+    this.navigationListener = () => this.readTimeOrigin((changed) => (changed ? this.onNavigated() : this.consumer?.onInspectedUrlChanged?.()));
     chrome.devtools.network?.onNavigated?.addListener(this.navigationListener);
 
     this.initialSelectionTimer = setTimeout(() => {
@@ -840,6 +844,16 @@ export class SidebarDebugHost {
     if (typeof id !== 'string' || !this.picking) return;
     this.endPicking();
     this.consumer?.onComponentPicked?.(id);
+  }
+
+  // Chrome 158 fires onNavigated for pushState too; only a new document has a new timeOrigin
+  private readTimeOrigin(done: (changed: boolean) => void): void {
+    this.evalAt<unknown>(null, 'performance.timeOrigin', (origin) => {
+      const known = typeof origin === 'number' ? origin : null;
+      const changed = known === null || known !== this.timeOrigin;
+      this.timeOrigin = known;
+      done(changed);
+    });
   }
 
   private onNavigated(): void {

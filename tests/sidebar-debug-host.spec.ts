@@ -286,9 +286,53 @@ describe('SidebarDebugHost', () => {
     });
 
     it('navigation is passed to the consumer without a picker', () => {
+      replyStart({ started: true, streaming: false });
       consumer.onInspectedPageNavigated = mock();
       ChromeTest.triggerNavigated();
       expect(consumer.onInspectedPageNavigated).toHaveBeenCalledTimes(1);
+    });
+
+    describe('page change check', () => {
+      let origin: unknown;
+      beforeEach(() => {
+        origin = 1733480000000.5;
+        ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
+          if (typeof callback !== 'function') return;
+          if (expression === 'performance.timeOrigin') callback(origin);
+          else if (expression.includes('startPicker')) callback({ started: true, streaming: false });
+          else callback(null);
+        });
+        host.detach();
+        consumer.onInspectedPageNavigated = mock();
+        consumer.onInspectedUrlChanged = mock();
+        consumer.onPickerInterrupted = mock();
+        host.attach(consumer);
+      });
+
+      it('an unchanged timeOrigin is a URL change only and the pick continues', async () => {
+        await host.startPicker();
+        ChromeTest.triggerNavigated();
+        expect(consumer.onInspectedPageNavigated).not.toHaveBeenCalled();
+        expect(consumer.onInspectedUrlChanged).toHaveBeenCalledTimes(1);
+        expect(consumer.onPickerInterrupted).not.toHaveBeenCalled();
+        expect(host.picking).toBe(true);
+      });
+
+      it('a changed timeOrigin is a page change', () => {
+        origin = 1733480099999.25;
+        ChromeTest.triggerNavigated();
+        ChromeTest.triggerNavigated();
+        expect(consumer.onInspectedPageNavigated).toHaveBeenCalledTimes(1);
+        expect(consumer.onInspectedUrlChanged).toHaveBeenCalledTimes(1);
+      });
+
+      it('an unreadable timeOrigin is a page change', () => {
+        origin = undefined;
+        ChromeTest.triggerNavigated();
+        ChromeTest.triggerNavigated();
+        expect(consumer.onInspectedPageNavigated).toHaveBeenCalledTimes(2);
+        expect(consumer.onInspectedUrlChanged).not.toHaveBeenCalled();
+      });
     });
 
     it('navigation ends the pull loop and tells the consumer', async () => {
@@ -521,7 +565,7 @@ describe('SidebarDebugHost', () => {
       host.selectComponentByKey('my-key');
 
       expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
+      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls.at(-1)[0];
       expect(code).toContain('my-key');
     });
 
@@ -836,6 +880,7 @@ describe('SidebarDebugHost', () => {
       await host.openInEditor(SITE, JETBRAINS);
       await host.openInEditor({ kind: 'site', site: { url: B, line: 1, column: 1 } }, JETBRAINS);
       expect(mapFetches()).toBe(1);
+      ChromeTest.setEvalToReturn([]);
       ChromeTest.triggerNavigated();
       await host.openInEditor(SITE, JETBRAINS);
       expect(mapFetches()).toBe(2);
@@ -852,9 +897,9 @@ describe('SidebarDebugHost', () => {
 
       it('reads the folder of a local origin once and again after navigation', async () => {
         host.attach(consumer);
-        ChromeTest.setEvalToReturn([{ result: 'http://localhost:4173' }, { result: 'http://localhost:4173' }, { result: 'http://localhost:4173' }]);
+        ChromeTest.setEvalToReturn([{ result: 'http://localhost:4173' }, { result: 'http://localhost:4173' }, { result: undefined }, { result: 'http://localhost:4173' }]);
         expect(await host.detectWorkspaceRoot()).toBe('/home/me/app');
-        expect(String(devtools().inspectedWindow.eval.mock.calls[0][0])).toBe('location.origin');
+        expect(String(devtools().inspectedWindow.eval.mock.calls[1][0])).toBe('location.origin');
         expect(await host.detectWorkspaceRoot()).toBe('/home/me/app');
         expect(jsonFetches()).toEqual([JSON_URL]);
         ChromeTest.triggerNavigated();
