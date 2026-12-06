@@ -35,6 +35,8 @@ const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title:
   framework: { label: 'Framework', badge: 'fw', title: 'Registered by Aurelia', chipTitle: 'Show registrations made by Aurelia' },
   resource: { label: 'Resources', badge: 'res', title: 'Resource: custom element, attribute, value converter or binding behavior', chipTitle: 'Show custom elements, attributes, value converters and binding behaviors' },
 };
+const servicesWord = (n: number) => (n === 1 ? '1 service' : `${n} services`);
+
 const STATE_NOTES: Partial<Record<ServiceRegistration['lifetime'], string>> = {
   transient: 'A new instance is created on every resolve.',
   callback: 'Value comes from a factory callback.',
@@ -247,7 +249,7 @@ export class ServicesTab {
       return {
         id: container.containerId,
         label: container.label,
-        badges: [{ text: String(count), word: `${count} services` }],
+        badges: [{ text: servicesWord(count), word: servicesWord(count) }],
         children: this.containers.filter((c) => c.parentId === container.containerId).map(toItem),
         highlightId: container.componentId,
       };
@@ -272,7 +274,7 @@ export class ServicesTab {
           title: registration.minified ? `${name} (minified: the bundler shortened this class name)` : name,
           lifetime,
           ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state].filter(Boolean).join(', '),
-          marker: state ? (registration.instantiated ? '●' : '○') : '',
+          marker: state && registration.instantiated ? 'yes' : '',
           markerTitle: state ?? '',
           originBadge: ORIGIN_WORDS[registration.origin].badge,
           originTitle: ORIGIN_WORDS[registration.origin].title,
@@ -284,7 +286,13 @@ export class ServicesTab {
   }
 
   get headerSummary(): string {
-    return `${this.containerLabel} · ${this.visibleRegistrations.length} of ${this.registrations.length}`;
+    const shown = this.visibleRegistrations.length;
+    const hidden = this.registrations.length - shown;
+    return `${this.containerLabel} · ${servicesWord(shown)}${hidden ? ` shown, ${hidden} hidden by the filters` : ''}`;
+  }
+
+  get showOrigin(): boolean {
+    return ORIGINS.filter((origin) => this.filters[origin]).length >= 2;
   }
 
   get allCategoriesOff(): boolean {

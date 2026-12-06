@@ -5,7 +5,6 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
-import { PREF_ROUTER_FULL_PATH, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   HookEvent,
@@ -62,6 +61,7 @@ export interface HookRow {
 interface DetailSection {
   key: string;
   title: string;
+  empty: string;
   properties: Property[];
 }
 
@@ -122,14 +122,14 @@ function fullLabel(path: string, parentPath: string, isRoot: boolean): string {
 const isRedirect = (node: RouteNodeInfo | null | undefined): boolean => node?.config?.redirectTo != null;
 const isUnloaded = (node: RouteNodeInfo | null | undefined): boolean => !!node && node.hooks === null;
 
-function badgesOf(node: RouteNodeInfo): TreeBadge[] {
+function badgesOf(node: RouteNodeInfo, v1Root: boolean): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (node.lazy) badges.push({ text: 'lazy', word: 'lazy', className: 'route-lazy' });
   if (isRedirect(node)) {
     const target = node.config.redirectTo!;
     badges.push({ text: `→ ${target}`, word: `redirects to ${target}`, className: 'route-redirect' });
   } else if (node.component) badges.push({ text: node.component, word: node.component, className: 'route-component' });
-  else if (isUnloaded(node)) badges.push({ text: '(not loaded)', word: 'not loaded', className: 'route-component' });
+  else if (isUnloaded(node) && !v1Root) badges.push({ text: '(not loaded)', word: 'not loaded', className: 'route-component' });
   return badges;
 }
 
@@ -153,7 +153,6 @@ export class RouterTab {
   @observable searchText = '';
   filter = '';
   matchId: string | null = null;
-  fullPath = readPref(PREF_ROUTER_FULL_PATH, parseBoolean, false);
   openError: string | null = null;
   openPending = false;
   treeView: TreeView | null = null;
@@ -273,11 +272,11 @@ export class RouterTab {
   get items(): TreeItem[] {
     const tree = this.snapshot?.tree;
     const deepest = this.deepestId;
-    const full = this.fullPath;
+    const v1 = this.snapshot?.version === 1;
     const toItem = (node: RouteNodeInfo, isRoot: boolean, parentPath: string): TreeItem => ({
       id: node.id,
-      label: full ? fullLabel(node.path, parentPath, isRoot) : routeLabel(node.path, isRoot),
-      badges: badgesOf(node),
+      label: fullLabel(node.path, parentPath, isRoot),
+      badges: badgesOf(node, v1 && isRoot),
       children: node.children.map((child) => toItem(child, false, isRoot ? '' : [parentPath, node.path].filter(Boolean).join('/'))),
       current: node.id === deepest ? 'location' : undefined,
       describedBy: node.active ? ACTIVE_DESC_ID : undefined,
@@ -314,7 +313,7 @@ export class RouterTab {
   get routeProperties(): Property[] {
     const node = this.selected;
     if (!node) return [];
-    const component = node.componentId ? `${node.component ?? ''} (${node.componentId})` : isUnloaded(node) && node.lazy ? '(lazy, not loaded)' : node.component;
+    const component = isUnloaded(node) && node.lazy ? '(lazy, not loaded)' : node.component;
     const route: Record<string, unknown> = { path: node.path, finalPath: node.finalPath, component, title: node.title };
     if (isRedirect(node)) delete route.component;
     return toProperties(route);
@@ -361,7 +360,7 @@ export class RouterTab {
     if (!node || this.hookRows.length || node.hooks === undefined) return '';
     if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
     if (node.hooks === null) return 'Hooks are known after the route loads.';
-    return 'None';
+    return 'No hooks';
   }
 
   get sourceName(): string {
@@ -422,9 +421,9 @@ export class RouterTab {
   get detailSections(): DetailSection[] {
     const node = this.selected;
     return [
-      { key: 'params', title: 'Params', properties: toProperties(node?.params) },
-      { key: 'query', title: 'Query params', properties: toProperties(node?.queryParams) },
-      { key: 'data', title: 'Data', properties: toProperties(node?.data) },
+      { key: 'params', title: 'Params', empty: 'No params', properties: toProperties(node?.params) },
+      { key: 'query', title: 'Query params', empty: 'No query params', properties: toProperties(node?.queryParams) },
+      { key: 'data', title: 'Data', empty: 'No data', properties: toProperties(node?.data) },
     ];
   }
 
@@ -468,7 +467,7 @@ export class RouterTab {
   }
 
   get testTitle(): string {
-    return this.canGo ? 'Show which route matches this path without navigating (Shift+Enter)' : 'Type a path to test';
+    return this.canGo ? 'Show which route matches this path without navigating (Shift+Enter)' : 'Type a path to check';
   }
 
   get goTitle(): string {
@@ -693,11 +692,6 @@ export class RouterTab {
     else return true;
     event.preventDefault();
     return false;
-  }
-
-  toggleFullPath(): void {
-    this.fullPath = !this.fullPath;
-    writePref(PREF_ROUTER_FULL_PATH, String(this.fullPath));
   }
 
   async openSource(target?: RouteSourceTarget): Promise<void> {

@@ -121,10 +121,10 @@ describe('ServicesTab view model', () => {
     const [root] = tab.treeItems;
     expect(root.label).toBe('Root container');
     expect(root.highlightId).toBeNull();
-    expect(root.badges).toEqual([{ text: '3', word: '3 services' }]);
-    expect(root.children[0]).toMatchObject({ id: 'aui-3', label: 'service-scope', highlightId: 'aui-3', badges: [{ text: '1', word: '1 services' }] });
+    expect(root.badges).toEqual([{ text: '3 services', word: '3 services' }]);
+    expect(root.children[0]).toMatchObject({ id: 'aui-3', label: 'service-scope', highlightId: 'aui-3', badges: [{ text: '1 service', word: '1 service' }] });
     tab.toggleFilter('framework');
-    expect(tab.treeItems[0].badges[0].text).toBe('5');
+    expect(tab.treeItems[0].badges[0].text).toBe('5 services');
   });
 
   it('keeps the selected container across refreshes and falls back to the parent when it disappears', async () => {
@@ -145,9 +145,18 @@ describe('ServicesTab view model', () => {
     tab.toggleFilter('resource');
     expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig', 'IContainer', 'IEventAggregator', 'au:resource:custom-element:counter']);
     const label = (name: string) => tab.visibleRegistrations.find((r) => r.name === name)!;
-    expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not instantiated', marker: '○' });
+    expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not instantiated', marker: '' });
     expect(label('ApiClient')).toMatchObject({ ariaLabel: 'ApiClient, transient, app', marker: '' });
-    expect(label('IEventAggregator')).toMatchObject({ marker: '●', originBadge: 'fw' });
+    expect(label('IEventAggregator')).toMatchObject({ marker: 'yes', originBadge: 'fw' });
+  });
+
+  it('shows the Origin column only while two or more categories are on, and no hidden count without hidden rows', async () => {
+    await start();
+    expect(tab.showOrigin).toBe(false);
+    tab.toggleFilter('framework');
+    expect(tab.showOrigin).toBe(true);
+    tab.toggleFilter('resource');
+    expect(tab.headerSummary).toBe('Root container · 6 services');
   });
 
   it('defaults to App only, combines chips with OR and persists them', async () => {
@@ -177,8 +186,8 @@ describe('ServicesTab view model', () => {
     expect(tab.visibleRegistrations).toHaveLength(3);
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
-    expect(tab.headerSummary).toBe('Root container · 1 of 6');
-    expect(tab.treeItems[0].badges[0].text).toBe('1');
+    expect(tab.headerSummary).toBe('Root container · 1 service shown, 5 hidden by the filters');
+    expect(tab.treeItems[0].badges[0].text).toBe('1 service');
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.emptyMessage).toBe('No services match "zzz".');
@@ -442,10 +451,12 @@ describe('ServicesTab rendering', () => {
     expect(root.querySelector('[role="tree"]')!.getAttribute('aria-label')).toBe('Containers');
     const selected = root.querySelector('[role="treeitem"][aria-selected="true"]')!;
     expect(selected.getAttribute('aria-label')).toBe('Root container, 3 services');
-    expect(root.querySelector('[role="treeitem"][aria-label="service-scope, 1 services"]')).not.toBeNull();
+    expect(root.querySelector('[role="treeitem"][aria-label="service-scope, 1 service"]')).not.toBeNull();
     expect(root.querySelector('[role="listbox"]')!.getAttribute('aria-label')).toBe('Registrations in Root container');
     const options = [...root.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('aria-label'));
     expect(options).toEqual(['ApiClient, transient, app', 'AuthService, singleton, app, not instantiated', 'IAppConfig, instance, app']);
+    expect([...root.querySelectorAll('.services-columns > span')].map((s) => s.textContent!.trim())).toEqual(['Service', 'Lifetime', 'Created']);
+    expect(root.querySelector('.services-row .services-origin')).toBeNull();
     const toolbar = root.querySelector('[role="toolbar"]')!;
     expect(toolbar.getAttribute('aria-label')).toBe('Service categories');
     const chips = [...toolbar.querySelectorAll('button')];

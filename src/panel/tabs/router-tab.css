@@ -210,19 +210,6 @@ router-tab {
   flex: 0 0 auto;
 }
 
-.router-options[hidden] {
-  display: none;
-}
-
-.full-path-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 4px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
 .route-open-error {
   flex: 0 0 auto;
   margin: 0;

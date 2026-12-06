@@ -463,11 +463,12 @@ describe('RouterTab rendered', () => {
     await stop(true);
   });
 
-  it('tests a path with Shift+Enter or the Test button without navigating and selects the matched route', async () => {
+  it('checks a path with Shift+Enter or the Check match button without navigating and selects the matched route', async () => {
     const host = Object.assign(makeHost(), { testRoute: mock(async (_path: string): Promise<unknown> => ({ route: 'about', params: {}, query: {} })) });
     const { root, stop } = await render(host);
     const input = root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
-    const test = root.querySelector('button[aria-label="Test path without navigating"]') as HTMLButtonElement;
+    const test = root.querySelector('button[aria-label="Check which route matches without navigating"]') as HTMLButtonElement;
+    expect(test.textContent!.trim()).toBe('Check match');
     expect(test.disabled).toBe(true);
     input.value = '/about';
     input.dispatchEvent(new Event('input'));
@@ -502,6 +503,7 @@ describe('RouterTab rendered', () => {
     const region = (name: string) => root.querySelector(`[role="region"][aria-label="${name}"]`)!;
     expect(region('Route').textContent).toContain('users/2');
     expect(region('Route').textContent).toContain('user-detail');
+    expect(region('Route').textContent).not.toContain('aui-17');
     expect(region('Params').textContent).toContain('id');
     expect(region('Query params').textContent).toContain('posts');
     expect(region('Data').textContent).toContain('section');
@@ -616,9 +618,8 @@ async function renderDetail(host = routeHost(), options: { withInspector?: boole
   const region = (name: string) => root.querySelector(`[role="region"][aria-label="${name}"]`) as HTMLElement;
   const button = (label: string) => root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
   const count = () => root.querySelector('#route-search-count')!.textContent!.replace(/\s+/g, ' ').trim();
-  const fullPaths = () => root.querySelector('.full-path-toggle input') as HTMLInputElement;
   const app = fixture.component as { componentsShown: boolean };
-  return Object.assign(fixture, { host, shell, announcer, root, search, item, selected, region, button, count, fullPaths, app });
+  return Object.assign(fixture, { host, shell, announcer, root, search, item, selected, region, button, count, app });
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -653,7 +654,8 @@ describe('RouterTab route search', () => {
     expect(item('users/:id').hidden).toBe(false);
     expect(item('about').hidden).toBe(true);
     expect(item('old-users').hidden).toBe(false);
-    expect(count()).toBe('2');
+    expect(item('users/:id/posts').hidden).toBe(false);
+    expect(count()).toBe('4');
     await typeInto(search(), 'not loaded');
     expect(item('reports').hidden).toBe(false);
     expect(root.querySelectorAll('[role="treeitem"]:not([hidden])').length).toBeGreaterThan(0);
@@ -666,11 +668,11 @@ describe('RouterTab route search', () => {
     key(search(), 'Enter');
     await settle();
     expect(selected()).toBe('users/:id');
-    expect(count()).toBe('1 / 2');
-    key(search(), 'Enter');
+    expect(count()).toBe('1 / 4');
+    key(search(), 'Enter', { shiftKey: true });
     await settle();
     expect(selected()).toBe('old-users');
-    expect(count()).toBe('2 / 2');
+    expect(count()).toBe('4 / 4');
     key(search(), 'Enter');
     await settle();
     expect(selected()).toBe('users/:id');
@@ -738,7 +740,7 @@ describe('RouterTab route search', () => {
   it('keeps the filter across a snapshot refresh and updates the count', async () => {
     const { search, shell, host, count, item, stop } = await renderDetail();
     await typeInto(search(), 'user');
-    expect(count()).toBe('2');
+    expect(count()).toBe('4');
     const next = detailSnapshot();
     next.tree!.children = next.tree!.children.filter((c) => c.path !== 'old-users');
     host.getRouterSnapshot.mockResolvedValue(next);
@@ -747,7 +749,7 @@ describe('RouterTab route search', () => {
     await settle();
     await settle();
     expect(search().value).toBe('user');
-    expect(count()).toBe('1');
+    expect(count()).toBe('3');
     expect(item('about').hidden).toBe(true);
     await stop(true);
   });
@@ -818,45 +820,26 @@ describe('RouterTab full path and badges', () => {
     const withQuery = detailSnapshot();
     withQuery.current = { ...withQuery.current!, url: '/users/2?tab=posts' };
     const query = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => withQuery) }));
-    expect(query.root.querySelector('.router-url')!.textContent).toBe('url /users/2?tab=posts');
+    expect(query.root.querySelector('.router-url')!.textContent).toBe('URL /users/2?tab=posts');
     await query.stop(true);
   });
 
-  it('toggles full path labels, keeps the selection and remembers the setting', async () => {
-    const first = await renderDetail();
-    const toggle = () => first.fullPaths();
-    expect(toggle().checked).toBe(false);
-    expect(first.item('posts')).toBeDefined();
-    toggle().click();
-    await settle();
-    expect(toggle().checked).toBe(true);
-    expect(first.item('users/:id/posts')).toBeDefined();
-    expect(first.item('users/:id (default)')).toBeDefined();
-    expect(first.item('(root)')).toBeDefined();
-    expect(first.item('about')).toBeDefined();
-    expect(first.selected()).toBe('users/:id');
-    await first.stop(true);
-
-    const second = await renderDetail();
-    expect(second.fullPaths().checked).toBe(true);
-    await second.stop(true);
+  it('always shows full path labels and has no Show full paths control', async () => {
+    const { item, root, stop } = await renderDetail();
+    expect(item('users/:id/posts')).toBeDefined();
+    expect(item('users/:id (default)')).toBeDefined();
+    expect(item('(root)')).toBeDefined();
+    expect(item('about')).toBeDefined();
+    expect(root.textContent).not.toContain('Show full paths');
+    expect(root.querySelector('.full-path-toggle')).toBeNull();
+    await stop(true);
   });
 
-  it('starts off and toggles in memory when localStorage throws', async () => {
-    const get = spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
-    const set = spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
-    const { fullPaths, root, stop } = await renderDetail();
-    expect(fullPaths().checked).toBe(false);
-    fullPaths().click();
-    await settle();
-    expect(fullPaths().checked).toBe(true);
-    expect(root.querySelector('[role="alert"]')).toBeNull();
-    get.mockRestore();
-    set.mockRestore();
+  it('leaves the right column of an Aurelia 1 root empty', async () => {
+    const v1 = { ...detailSnapshot(), version: 1 as const };
+    v1.tree = { ...v1.tree!, component: null, componentId: null, hooks: null } as any;
+    const { item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
+    expect(item('(root)').getAttribute('aria-label')).toBe('(root)');
     await stop(true);
   });
 
@@ -900,7 +883,7 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
-  it('lists hooks with owner and count, None for no hooks and the lazy text', async () => {
+  it('lists hooks with owner and count, No hooks for none and the lazy text', async () => {
     const { item, region, stop } = await renderDetail();
     const hooks = region('Hooks');
     expect(hooks.querySelector('.section-count')!.textContent).toBe('2');
@@ -910,7 +893,7 @@ describe('RouterTab Config and Hooks', () => {
     item('about').click();
     await settle();
     expect(region('Hooks').querySelector('.section-count')!.textContent).toBe('0');
-    expect(region('Hooks').textContent).toContain('None');
+    expect(region('Hooks').textContent).toContain('No hooks');
     item('reports').click();
     await settle();
     expect(region('Hooks').textContent).toContain('Hooks are known after the route loads.');

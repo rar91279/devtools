@@ -12,8 +12,8 @@
       <div class="router-header" title.bind="currentUrl">
         <span class="router-label">Current</span>
         <button type="button" class="router-path router-current" title="Select the current route" click.trigger="selectCurrentRoute()">${currentPath}</button>
-        <span if.bind="showCurrentUrl" class="router-url">url ${currentUrl}</span>
-        <span if.bind="currentTitle" class="router-title">title ${currentTitle}</span>
+        <span if.bind="showCurrentUrl" class="router-url">URL ${currentUrl}</span>
+        <span if.bind="currentTitle" class="router-title">Title ${currentTitle}</span>
         <span class="router-spacer"></span>
         <span if.bind="isNavigating" class="router-navigating"><span class="navigating-dot" aria-hidden="true"></span>navigating</span>
       </div>
@@ -37,11 +37,11 @@
                 click.trigger="go()">Go</button>
         <button type="button"
                 class="text-btn navigate-test"
-                aria-label="Test path without navigating"
+                aria-label="Check which route matches without navigating"
                 aria-keyshortcuts="Shift+Enter"
                 disabled.bind="goDisabled"
                 title.bind="testTitle"
-                click.trigger="test()">Test</button>
+                click.trigger="test()">Check match</button>
       </div>
       <p if.bind="result" id="router-navigate-result" class="navigate-result ${result.kind}" role.attr="resultRole">${result.text}</p>
 
@@ -81,12 +81,6 @@
                 <span aria-hidden="true">↓</span>
               </button>
             </template>
-          </div>
-          <div class="pane-toolbar router-options" hidden.bind="subTab === 'history'">
-            <label class="full-path-toggle">
-              <input type="checkbox" checked.to-view="fullPath" change.trigger="toggleFullPath()">
-              Show full paths
-            </label>
           </div>
           <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" hidden.bind="historyShown">
             <state-notice if.bind="error" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
@@ -155,7 +149,7 @@
                     click.trigger="openInEditor()">Open in editor</button>
           </div>
           <p if.bind="openError" class="notice-error route-open-error" role="alert">${openError}</p>
-          <p if.bind="!selected" class="empty">Select a route in the tree</p>
+          <p if.bind="!selected" class="empty">Select a route to see its config, params and hooks.</p>
           <div else class="${detailClass}">
             <section class="section" role="region" aria-label="Route">
               <button type="button" class="section-header" aria-expanded="${expanded.route}" click.trigger="toggleSection('route')">
@@ -208,7 +202,7 @@
               </button>
               <div if.bind="expanded[part.key]" class="section-body">
                 <property-list if.bind="part.properties.length" properties.bind="part.properties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
-                <p else class="empty small">None</p>
+                <p else class="empty small">${part.empty}</p>
               </div>
             </section>
           </div>
