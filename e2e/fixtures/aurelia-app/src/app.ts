@@ -60,6 +60,14 @@ export class App {
     this.counter++;
   }
 
+  slowClick() {
+    const until = performance.now() + 300;
+    while (performance.now() < until) {
+      // keeps the main thread busy, so the Profiler lists a slow interaction
+    }
+    this.counter++;
+  }
+
   login() {
     const auth = this.container.get(AuthService);
     auth.login();

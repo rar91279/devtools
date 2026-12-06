@@ -10,6 +10,34 @@ const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
 const waterfall = (panel: Page) => profilerTab(panel).getByRole('tree', { name: 'Waterfall' });
 
 test.describe('Profiler tab', () => {
+  test('lists a Slow click under Slow interactions with its phases', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
+    const tab = profilerTab(panel);
+    const record = tab.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.bringToFront();
+    const slow = app.locator('.slow-click-btn');
+    await slow.scrollIntoViewIfNeeded();
+    // trusted input: Event Timing ignores element.click()
+    await slow.click();
+    await app.waitForTimeout(500);
+    await panel.bringToFront();
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'false');
+
+    const option = tab.getByRole('listbox', { name: 'Activities' }).getByRole('option', { name: 'Slow interactions (1)' });
+    await option.click();
+    const rows = tab.getByRole('tree', { name: 'Slow interactions' }).getByRole('treeitem');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute('aria-label', /^click on button "Slow click", \d+ ms$/);
+    await expect(tab.locator('.profiler-detail-text').nth(1)).toHaveText(/^\d+ ms: input delay \d+ ms, processing \d+ ms, presentation \d+ ms$/);
+    await tab.getByRole('button', { name: 'Show activity' }).click();
+    await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → slowClick\(\)/);
+    await app.close();
+    await panel.close();
+  });
+
   test('links a recorded click both ways between the Profiler and the Timeline', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'timeline' });
     const timeline = panel.locator('#panel-timeline');

@@ -16,6 +16,8 @@
     <p class="hint">Inspect <b>Main Counter</b>: Watch (W) or Break (B) on <code>value</code>, then click + to log or pause. <code>note</code> is never bound, so its toggles stay disabled ("not observed yet"). Internals &rsaquo; Reactivity on Main Counter: <code>value</code> comes from <code>app &middot; counter</code> (twoWay), reacts with <code>valueChanged()</code>, <code>@watch logValue()</code> and <code>get doubled</code>, and goes to <code>counter-badge &middot; count</code>.</p>
     <counter value.two-way="counter" label="Main Counter"></counter>
     <counter value="10" label="Static Counter"></counter>
+    <p class="hint"><b>Slow click</b> keeps the page busy for 300 ms, then adds 1 to Main Counter. Record in the Profiler, click it, stop, and pick <b>Slow interactions</b>.</p>
+    <button type="button" class="slow-click-btn" click.trigger="slowClick()">Slow click</button>
   </section>
 
   <section class="users card">

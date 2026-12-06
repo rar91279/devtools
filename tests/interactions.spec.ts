@@ -182,3 +182,14 @@ describe('profiler with slow interactions', () => {
     expect('interactions' in (p.stop() as ProfileSnapshotV3)).toBe(false);
   });
 });
+
+describe('slow interactions ties', () => {
+  it('names the interaction after the later entry when durations tie', () => {
+    FakeObserver.all = [];
+    FakeObserver.supportedEntryTypes = ['event'];
+    const interactions = createInteractions({ PerformanceObserver: FakeObserver as any }, () => null);
+    interactions.start();
+    FakeObserver.of('event').emit([event({ name: 'pointerup' }), event()]);
+    expect(interactions.stop()!.map((i) => i.type)).toEqual(['click']);
+  });
+});

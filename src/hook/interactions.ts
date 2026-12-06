@@ -47,7 +47,7 @@ export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
     for (const entry of entries) {
       if (!(entry.interactionId > 0) || entry.duration < SLOW_MS) continue;
       const known = byId.get(entry.interactionId);
-      if (known && known.entry.duration >= entry.duration) continue;
+      if (known && known.entry.duration > entry.duration) continue;
       const target = entry.target as Element | null;
       const owner = target ? ownerOf(target) : null;
       byId.set(entry.interactionId, {
