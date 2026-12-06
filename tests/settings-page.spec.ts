@@ -728,9 +728,35 @@ describe('settings-page editor group', () => {
     };
     const scannedPorts = () => fetchMock.mock.calls.map(([url]) => Number(new URL(String(url)).port));
 
-    it('lists the IDEs found on 63342 to 63352 in port order and stores the chosen port', async () => {
+    const renderScanned = async (editor: object) => {
+      const fixture = await renderEditor(editor as any);
+      await settle();
+      searchAgain(fixture.appHost)!.click();
+      return fixture;
+    };
+
+    it('sends no request when Settings opens and shows the stored IDE by name', async () => {
+      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343, product: 'RustRover' } as any);
+      await settle();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(options(appHost)).toEqual(['RustRover (port 63343)']);
+      expect(selected(appHost)).toBe('RustRover (port 63343)');
+      expect(searchAgain(appHost)).toBeDefined();
+      await tearDown();
+    });
+
+    it('shows a stored port without a name as Port <p>', async () => {
+      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63342 } as any);
+      await settle();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(options(appHost)).toEqual(['Port 63342']);
+      await tearDown();
+    });
+
+    it('lists the IDEs found on 63342 to 63352 in port order and stores the chosen port and name', async () => {
       answering = { 63343: 'RustRover', 63342: 'WebStorm' };
-      const { appHost, onChange, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '' });
+      const { appHost, onChange, tearDown } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '' });
+      await tasksSettled();
       expect(options(appHost)).toEqual(['Searching for JetBrains IDEs…']);
       expect(ideSelect(appHost)!.disabled).toBe(true);
       await settle();
@@ -739,13 +765,13 @@ describe('settings-page editor group', () => {
       expect(ideSelect(appHost)!.disabled).toBe(false);
       expect([...new Set(scannedPorts())].sort()).toEqual(Array.from({ length: 11 }, (_, i) => 63342 + i));
       change(ideSelect(appHost) as unknown as HTMLInputElement, '63343');
-      expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:/a', preset: 'jetbrains', template: '', port: 63343 });
+      expect(onChange).toHaveBeenLastCalledWith('editor', { root: 'C:/a', preset: 'jetbrains', template: '', port: 63343, product: 'RustRover' });
       expect(searchAgain(appHost)!.getAttribute('title')).toBe('Look for running JetBrains IDEs on ports 63342 to 63352');
       await tearDown();
     });
 
     it('scans once more on Search again', async () => {
-      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '' });
+      const { appHost, tearDown } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '' });
       await settle();
       expect(options(appHost)).toEqual(['Port 63342 (no IDE found)']);
       answering = { 63345: 'PyCharm' };
@@ -759,7 +785,7 @@ describe('settings-page editor group', () => {
 
     it('keeps a stored port that does not answer selected', async () => {
       answering = { 63342: 'WebStorm' };
-      const { appHost, tearDown } = await renderEditor({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343 } as any);
+      const { appHost, tearDown } = await renderScanned({ root: 'C:/a', preset: 'jetbrains', template: '', port: 63343 });
       await settle();
       expect(options(appHost)).toEqual(['WebStorm (port 63342)', 'Port 63343 (not answering)']);
       expect(selected(appHost)).toBe('Port 63343 (not answering)');
@@ -777,6 +803,10 @@ describe('settings-page editor group', () => {
       await settle();
       expect(options(appHost)).toEqual(['Port 63342 (no IDE found)']);
       expect(fetchMock).toHaveBeenCalledTimes(11);
+      change(field(appHost, 'Open with')!, 'vscode');
+      change(field(appHost, 'Open with')!, 'jetbrains');
+      await settle();
+      expect(fetchMock).toHaveBeenCalledTimes(22);
       await tearDown();
     });
   });

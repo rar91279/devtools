@@ -71,8 +71,9 @@ export class SettingsPage {
   readonly scanningLabel = SCANNING_IDES;
   /** The ports the IDE scan asks; e2e points it at stub servers */
   jetbrainsPorts = JETBRAINS_PORTS;
-  /** The JetBrains IDEs the last scan found; null while scanning or before the first scan */
+  /** The JetBrains IDEs the last scan found; null before the first scan */
   ides: Array<{ port: number; product: string }> | null = null;
+  scanningIdes = false;
   private scans = 0;
   /** The Keyboard shortcuts view replaces the settings; `?` opens it straight, so its Back closes the page */
   showShortcuts = false;
@@ -86,25 +87,20 @@ export class SettingsPage {
 
   attached(): void {
     this.focusById(this.headingOrField(this.focusTarget));
-    if (this.isJetBrainsEditor) void this.searchIdes();
   }
 
   get isJetBrainsEditor(): boolean {
     return this.editor?.preset === 'jetbrains';
   }
 
-  get scanningIdes(): boolean {
-    return this.ides === null;
-  }
-
   get selectedPort(): string {
     return String(this.editor?.port ?? JETBRAINS_PORTS[0]);
   }
 
-  /** Found IDEs plus the port in use when it does not answer, in port order */
+  /** Found IDEs plus the port in use when it does not answer, in port order; before a scan only the stored IDE */
   get ideOptions(): Array<{ value: string; label: string; selected: true | null }> {
-    if (!this.ides) return [];
     const port = Number(this.selectedPort);
+    if (!this.ides) return [{ value: String(port), label: this.editor?.product ? `${this.editor.product} (port ${port})` : `Port ${port}`, selected: true }];
     const options = this.ides.map((ide) => ({ port: ide.port, label: `${ide.product} (port ${ide.port})` }));
     if (!this.ides.some((ide) => ide.port === port)) {
       options.push({ port, label: `Port ${port} (${this.ides.length || this.editor?.port ? 'not answering' : 'no IDE found'})` });
@@ -114,13 +110,18 @@ export class SettingsPage {
 
   async searchIdes(): Promise<void> {
     const scan = ++this.scans;
-    this.ides = null;
+    this.scanningIdes = true;
     const ides = await findJetBrainsIdes(this.jetbrainsPorts);
-    if (scan === this.scans) this.ides = ides;
+    if (scan !== this.scans) return;
+    this.ides = ides;
+    this.scanningIdes = false;
   }
 
   emitIdePort(event: Event): void {
-    this.emit('editor', { ...this.editor!, port: Number((event.target as HTMLSelectElement).value) });
+    const port = Number((event.target as HTMLSelectElement).value);
+    const product = this.ides?.find((ide) => ide.port === port)?.product;
+    const { product: _stored, ...editor } = this.editor!;
+    this.emit('editor', product ? { ...editor, port, product } : { ...editor, port });
   }
 
   get headingId(): string {
@@ -262,7 +263,7 @@ export class SettingsPage {
     const preset = (event.target as HTMLSelectElement).value as EditorPrefs['preset'];
     this.templateInvalid = false;
     this.emit('editor', { ...this.editor!, preset });
-    if (preset === 'jetbrains' && this.scans === 0) void this.searchIdes();
+    if (preset === 'jetbrains') void this.searchIdes();
     if (preset === 'custom') queueTask(() => this.host.querySelector<HTMLElement>(`#${TEMPLATE_FIELD_ID}`)?.focus());
   }
 

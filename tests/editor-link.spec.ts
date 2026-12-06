@@ -86,6 +86,11 @@ describe('editor prefs', () => {
     for (const port of [63341, 63353, '63343', 63343.5]) expect(parseEditorPrefs(JSON.stringify({ root: '', preset: 'jetbrains', template: '', port }))?.port).toBeUndefined();
   });
 
+  it('keeps a stored IDE name only as a string', () => {
+    expect(parseEditorPrefs('{"root":"","preset":"jetbrains","template":"","port":63343,"product":"RustRover"}')?.product).toBe('RustRover');
+    expect(parseEditorPrefs('{"root":"","preset":"jetbrains","template":"","port":63343,"product":5}')?.product).toBeUndefined();
+  });
+
   it('needs {path} or {relativePath} in a template', () => {
     expect(isValidTemplate('myeditor://open')).toBe(false);
     expect(isValidTemplate('myeditor://open?f={path}')).toBe(true);

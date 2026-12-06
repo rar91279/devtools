@@ -39,14 +39,15 @@ async function listenAwayFromIdePorts(server: http.Server): Promise<number> {
   }
 }
 
-type StubIde = { port: number; files: URL[]; headers: http.IncomingHttpHeaders[]; fileStatus: number; close: () => Promise<void> };
+type StubIde = { port: number; abouts: number; files: URL[]; headers: http.IncomingHttpHeaders[]; fileStatus: number; close: () => Promise<void> };
 
 /** A JetBrains built-in server: product null refuses /api/about like an IDE with "Allow unsigned requests" off */
 async function stubIde(product: string | null, fileStatus: number): Promise<StubIde> {
-  const stub = { files: [] as URL[], headers: [] as http.IncomingHttpHeaders[], fileStatus } as StubIde;
+  const stub = { abouts: 0, files: [] as URL[], headers: [] as http.IncomingHttpHeaders[], fileStatus } as StubIde;
   const server = http.createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://ide.test');
     if (url.pathname === '/api/about') {
+      stub.abouts++;
       response.statusCode = product ? 200 : 404;
       return void response.end(product ? JSON.stringify({ name: `${product} 2026.3`, productName: product }) : '');
     }
@@ -245,6 +246,11 @@ test.describe('Open in editor in real DevTools', () => {
     await choose('IDE', String(rustrover.port));
     await expect.poll(() => panel.eval<number>(`${VM}.editor.prefs.port`)).toBe(rustrover.port);
     expect(await panel.eval<string>(`${field('IDE')}.selectedOptions[0].textContent.trim()`)).toBe(`RustRover (port ${rustrover.port})`);
+    await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
+    const asked = webstorm.abouts + rustrover.abouts;
+    await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(`[...(${field('IDE')}?.options ?? [])].map((o) => o.textContent.trim())`)).toEqual([`RustRover (port ${rustrover.port})`]);
+    expect(webstorm.abouts + rustrover.abouts).toBe(asked);
     await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
 
     await selectComponent(panel, 'user-card');

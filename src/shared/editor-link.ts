@@ -8,6 +8,8 @@ export interface EditorPrefs {
   template: string;
   /** The JetBrains IDE's port, 63342 to 63352; only the JetBrains preset uses it */
   port?: number;
+  /** The IDE's name on that port when the user picked it, shown in Settings without a scan */
+  product?: string;
 }
 
 export const DEFAULT_EDITOR: EditorPrefs = { root: '', preset: 'jetbrains', template: '' };
@@ -39,6 +41,7 @@ export function parseEditorPrefs(raw: string): EditorPrefs | undefined {
     const preset = EDITOR_PRESETS.some((option) => option.value === value.preset) ? value.preset as EditorPreset : DEFAULT_EDITOR.preset;
     const prefs: EditorPrefs = { root: typeof value.root === 'string' ? value.root : '', preset, template: typeof value.template === 'string' ? value.template : '' };
     if (JETBRAINS_PORTS.includes(value.port)) prefs.port = value.port;
+    if (typeof value.product === 'string') prefs.product = value.product;
     return prefs;
   } catch {
     return undefined;
