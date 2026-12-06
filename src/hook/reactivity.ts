@@ -50,7 +50,7 @@ const MAX_MORE = 50;
 // Values of the runtimes' BindingMode enums: @aurelia/template-compiler BindingMode and aurelia-binding bindingMode
 const MODES: Record<1 | 2, Record<number, BindingModeName>> = {
   2: { 1: 'oneTime', 2: 'toView', 4: 'fromView', 6: 'twoWay' },
-  1: { 0: 'oneTime', 1: 'toView', 2: 'fromView', 3: 'twoWay' },
+  1: { 0: 'oneTime', 1: 'toView', 2: 'twoWay', 3: 'fromView' },
 };
 const COMMANDS: Record<BindingModeName, string> = { oneTime: 'one-time', toView: 'bind', fromView: 'from-view', twoWay: 'two-way' };
 
@@ -132,7 +132,9 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
   if (own && versionOf(controller) === 1) {
     for (let owner = Object.getPrototypeOf(vm); owner && owner !== Object.prototype; owner = Object.getPrototypeOf(owner)) {
       for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(owner))) {
-        const deps = (descriptor.get as Obj | undefined)?.dependencies;
+        const declared = (descriptor.get as Obj | undefined)?.dependencies;
+        // aurelia-binding swaps the @computedFrom list for a parsed ComputedExpression once the getter is observed
+        const deps = Array.isArray(declared) ? declared : declared?.dependencies;
         if (Array.isArray(deps) && deps.some((d) => (typeof d === 'string' ? d.split('.')[0] === key : rootsOf(d).has(key)))) out.push({ kind: 'getter', label: `get ${name}`, member: name });
       }
     }

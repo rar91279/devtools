@@ -82,7 +82,7 @@ describe('modeName', () => {
   });
 
   it('names Aurelia 1 modes by the runtime enum', () => {
-    expect([0, 1, 2, 3].map((m) => modeName(m, 1))).toEqual(['oneTime', 'toView', 'fromView', 'twoWay']);
+    expect([0, 1, 2, 3].map((m) => modeName(m, 1))).toEqual(['oneTime', 'toView', 'twoWay', 'fromView']);
   });
 });
 
@@ -240,7 +240,7 @@ describe('buildDataFlow on Aurelia 1', () => {
     (Object.getOwnPropertyDescriptor(CounterVm.prototype, 'doubled')!.get as any).dependencies = ['value'];
     const counter = v1('counter', new CounterVm(), ['value'], counterEl);
     counter.view.firstChild = badgeEl;
-    counter.boundProperties.push({ binding: { sourceExpression: new AccessScope('counter'), targetProperty: 'value', mode: 3, source: { bindingContext: app.viewModel } } });
+    counter.boundProperties.push({ binding: { sourceExpression: new AccessScope('counter'), targetProperty: 'value', mode: 2, source: { bindingContext: app.viewModel } } });
     const badge = v1('counter-badge', { count: 0, countChanged() {} }, ['count'], badgeEl);
     badge.boundProperties.push({ binding: { sourceExpression: new AccessScope('value'), targetProperty: 'count', mode: 1, source: { bindingContext: counter.viewModel } } });
     const span = counterEl.appendChild(document.createElement('span'));
@@ -257,6 +257,9 @@ describe('buildDataFlow on Aurelia 1', () => {
       ['counter-badge', 'count', 'toView', ['countChanged()']],
     ]);
     expect(parentBinding(counter, 'value', deps)?.owner).toBe(app);
+
+    (Object.getOwnPropertyDescriptor(CounterVm.prototype, 'doubled')!.get as any).dependencies = { name: 'doubled', dependencies: [new AccessScope('value')] };
+    expect(build(counter).chains[0].reacts.map((l) => l.label)).toEqual(['valueChanged()', 'get doubled']);
   });
 });
 
