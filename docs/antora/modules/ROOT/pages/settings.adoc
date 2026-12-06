@@ -187,7 +187,8 @@ The message names the IDE: "Opened src/components/user-card.ts:12 in WebStorm".
 If the IDE refuses the request, open its Settings, search for *Allow unsigned requests* and turn it on (the page has moved between IDE versions).
 Keep the project open in the IDE.
 Each running JetBrains IDE uses its own port, from 63342 up to 63352.
-When the Editor group shows JetBrains IDEs, the settings look for running IDEs on these ports once ("Searching for JetBrains IDEs…") and list them under *IDE*; pick the one that should open files.
+When you switch *Open with* to JetBrains IDEs, the settings look for running IDEs on these ports once ("Searching for JetBrains IDEs…") and list them under *IDE*; pick the one that should open files.
+Settings remembers the IDE by name, for example "RustRover (port 63343)", and does not look again when you open it.
 *Search again* looks once more, for example after you start another IDE.
 A chosen IDE that is not running stays selected as "Port 63343 (not answering)"; with no IDE running the list shows "Port 63342 (no IDE found)".
 * *VS Code* opens `+vscode://file/{path}:{line}:{column}+`.

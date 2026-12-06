@@ -264,6 +264,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await context.route(/:6334[23]\/api\/about$/, (route) => route.fulfill({ json: { productName: products[new URL(route.request().url()).port] } }));
     await panel.getByRole('button', { name: 'Settings' }).first().click();
     await expect(panel.getByRole('region', { name: 'Settings' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Search again' }).click();
     await expect(panel.getByRole('combobox', { name: 'IDE' })).toContainText('RustRover (port 63343)');
     await panel.waitForTimeout(300);
     await shot(panel, 'settings');

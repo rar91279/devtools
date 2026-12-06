@@ -18,7 +18,7 @@ With the JetBrains preset, the Editor group SHALL show a select "IDE" and a butt
 
 #### Scenario: Pick in real DevTools [e2e]
 - **GIVEN** two stub IDEs on test ports
-- **WHEN** the user presses "Search again", chooses the second one in Settings and presses Open in editor
+- **WHEN** the user switches the preset to JetBrains, chooses the second one in Settings and presses Open in editor
 - **THEN** the second stub receives the file request
 
 ## ADDED Requirements
