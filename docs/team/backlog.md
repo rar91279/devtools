@@ -585,7 +585,9 @@ Left out of round 10 on 2026-12-06 (sources: `ux-walkthrough-round-10.md` W<n>, 
 Left out of round 11 on 2026-12-06 (sources: `profiler-rethink.md` §7 and §9, spikes in `architecture.md` §17.6). The user put the Aurelia 1 parts in round 12. Each is a candidate, not a commitment.
 
 1. **Aurelia 1 waterfall** [rethink §7]. v1 view-model hooks `bind`, `attached`, `detached`, `unbind` and router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate` on view-model prototypes, with the round 11 wrap-and-restore helper; the Profiler tab then shows on Aurelia 1. L.
+   Done 2026-12-06 as round 13 item 4 `aurelia1-profiler`.
 2. **Aurelia 1 requests** [rethink §7]. The round 11 request wrappers are framework-agnostic; they need v1 owners (item 1) to say who started a request, and `aurelia-fetch-client`'s `HttpClient.prototype.fetch`. M, after 1.
+   Done 2026-12-06 with round 13 item 4 through the global `fetch`/XHR wrappers; `aurelia-fetch-client` capturing `fetch` early was not checked (the v1 fixture uses plain `fetch`).
 3. **Aurelia 1 component counts and leak check** [rethink §7]. Views, bindings and `EventAggregator` subscriptions from v1 controllers; `WeakRef` tracking on v1 `detached`/`unbind`. M-L.
 4. **Request, hook and router-hook spans in the Performance track** [rethink §9]. Chrome's Performance panel gets the waterfall's types as extra tracks. M.
 5. **Export, import and compare profiles** [rethink §9, backlog 34 leftovers]. Save a `ProfileSnapshotV3` as JSON, load it, and show two activities side by side. M.
@@ -627,3 +629,6 @@ Left out of round 13 on 2026-12-06 (sources: round 12 QA report, the candidate l
 12. **Real Chrome 158 and real WebStorm checks** [round 12 QA, not checked]. Manual, by the user; the Chrome ≥ 158 e2e (round-13 item 3) stays blocked.
 13. **Aurelia 1 Performance track words** [R13-3]. The v1 router marks in Chrome's Performance panel still read `pushState`/`replaceState`/`popstate`; use the Timeline's "Navigated to" words. S.
 14. The round-13 items 1, 4, 5 and 6 (Toolbox preset, data flow through repeat/`with`, Aurelia 1 getters, Plugins tab gaps) and the round-11 candidates 1-10.
+15. **Aurelia 1 click activities** [R13-4 left out]. On Aurelia 1 a click is not recorded as the activity's trigger ("click → increment()"): the v1 `Listener` binding is not wrapped, so such activities are named after their first span or "Activity". S.
+16. **Aurelia 1 startup in Reload and profile** [R13-4 left out]. The v1 controller is wrapped only on `aurelia-composed`, so the app's first activation is not in the profile. Needs a v1 first-controller trap in the hook (not the prehook). S-M.
+17. **Aurelia 1 router hooks before the controller** [R13-4 left out]. The first `canActivate`/`activate` of a routed view model runs before its controller exists, so the row has no component name and no Select in Components. Map view model to the coming controller via the router's `viewPortInstruction`. S.

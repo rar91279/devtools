@@ -52,7 +52,7 @@ Both surfaces use the same inspector and the same xref:settings.adoc[settings].
 The panel header holds the tab list, the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
-The tab list holds only the tabs the page can use: Components, Timeline, Profiler (not on Aurelia 1), Memory, Router, Services, Store, Messaging, and Plugins once a plugin has registered a panel.
+The tab list holds only the tabs the page can use: Components, Timeline, Profiler, Memory, Router, Services, Store, Messaging, and Plugins once a plugin has registered a panel.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
 Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), the filter or search, chips and view options, the count, and last *Refresh*.

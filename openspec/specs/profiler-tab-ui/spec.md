@@ -52,6 +52,17 @@ Above the waterfall and below the toolbar, one bar SHALL hold the `toolbar` "Row
 - **WHEN** the user presses "Requests"
 - **THEN** it has `aria-pressed="false"` and no request row is shown
 
+### Requirement: Legend lists the row types present
+The "Row types" toolbar SHALL show a type only when the selected activity has at least one span of that type; the "Waiting" key SHALL show only when a span has `waiting`.
+
+#### Scenario: Aurelia 1 profile [unit]
+- **WHEN** an activity without `compile`, `render` and `update` spans is shown
+- **THEN** the toolbar has no "Templates" and no "Updates" button
+
+#### Scenario: Aurelia 1 navigation [e2e]
+- **WHEN** the user records on the v1 fixture, clicks User 1 and stops
+- **THEN** the longest activity "Navigation to /users/1" is selected and has the rows `user-detail` activate, `activate` and `GET /api/users/1`
+
 ### Requirement: Waterfall zoom with buttons, keys and wheel
 "Zoom in", "Zoom out" and "Fit", and the keys `+`, `-` and `0` in the waterfall, SHALL zoom by 2 around the selected row, at most 64 times, and back to the whole activity. A `wheel` event with Ctrl (Cmd on macOS) SHALL zoom by `1.25 ** (-deltaY / 100)` around the time under the pointer and prevent scrolling; a wheel event without the modifier SHALL scroll and not zoom. The titles SHALL be "Zoom in (+, or Ctrl+wheel)", "Zoom out (-, or Ctrl+wheel)" and "Show the whole activity (0)".
 
@@ -130,13 +141,6 @@ Below 480px tab width the Activities list SHALL stack above the waterfall, the n
 #### Scenario: Click activity [e2e]
 - **WHEN** the user records, clicks `+` on Main Counter and stops
 - **THEN** an activity "click → increment()" is listed and the waterfall has a row "counter updates (3)" (value text, its doubled title and counter-badge's count)
-
-### Requirement: Aurelia 1 Profiler notice
-The panel leaves the Profiler tab out on Aurelia 1 (see `devtools-panel` "Tabs the page can use"). When the tab is shown anyway (the hook answers `unsupported`, or the version is learned while it is open) the Profiler SHALL show heading "The Profiler needs Aurelia 2", text "This page runs Aurelia 1. The Timeline shows its navigations, messages and errors." and a button "Show in Timeline" that switches to the Timeline tab, without the Record button.
-
-#### Scenario: v1 notice [unit]
-- **WHEN** the Profiler tab renders for a shell reporting Aurelia 1
-- **THEN** the heading and the "Show in Timeline" button are shown and there is no Record button
 
 ### Requirement: Profiler toolbar words at every width
 The Profiler toolbar SHALL show "Record" or "Stop" and "Clear" as visible words at every width and wrap below 480px instead of hiding them.

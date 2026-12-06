@@ -166,7 +166,7 @@ The Pick button SHALL be rendered in the panel and the Elements pane only while 
 - **THEN** no "Pick a component on the page" button exists in either shell
 
 ### Requirement: Tabs the page can use
-The panel SHALL render one `role=tablist` with Components, Timeline, Profiler, Memory, Router, Services, Store, Messaging and Plugins, in that order, leaving out Profiler on Aurelia 1 pages and Plugins while the page has no plugin panel.
+The panel SHALL render one `role=tablist` with Components, Timeline, Profiler, Memory, Router, Services, Store, Messaging and Plugins, in that order, leaving out Plugins while the page has no plugin panel.
 
 #### Scenario: v2 without plugins [unit]
 - **WHEN** the panel is detected on Aurelia 2 without plugin panels
@@ -174,7 +174,7 @@ The panel SHALL render one `role=tablist` with Components, Timeline, Profiler, M
 
 #### Scenario: v1 [e2e]
 - **WHEN** the panel is opened on the v1 fixture
-- **THEN** no tab is named Profiler
+- **THEN** the tab list has a tab named Profiler after Timeline
 
 #### Scenario: Plugin registers [e2e]
 - **WHEN** the `?plugins` fixture registers a plugin panel

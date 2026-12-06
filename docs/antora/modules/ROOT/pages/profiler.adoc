@@ -3,7 +3,7 @@
 
 The Profiler tab shows where the time went.
 Nothing is measured until you press *Record* or *Reload and profile*.
-Aurelia 2 only: an Aurelia 1 page has no Profiler tab; its xref:timeline.adoc[Timeline] shows navigations, messages and errors.
+It works on Aurelia 1 and 2; xref:aurelia-1.adoc[Aurelia 1] has no Templates and Updates rows.
 
 .Profiler after a navigation to /users/1, with the loading() hook selected
 image::profiler.png[Profiler tab with the Activities list, the waterfall of the navigation with loading() and its GET /users/1.json request, the row types and zoom buttons above it and the Selected row details of loading() under it]
@@ -23,7 +23,7 @@ It is disabled while there is no profile and while recording.
 
 An activity is what the app did after one thing happened.
 It starts with the first thing recorded and ends when nothing has waited and nothing new happened for 100 ms; one open for 30 s is cut and says "cut at 30 s".
-It is named after what started it: "Navigation to /users/1", "click → increment()", "user-card activate" or "Updates".
+It is named after what started it: "Navigation to /users/1", "click → increment()", "user-card activate" or "Updates" ("Activity" on Aurelia 1).
 
 The *Activities* list shows them in time order with their time.
 After Stop the longest activity is selected.
@@ -46,6 +46,7 @@ kbd:[↑] and kbd:[↓] move, kbd:[→] opens a row or goes to its first child, 
 At most 1,000 rows are drawn; *Show 500 more* draws more.
 
 The bar above the waterfall turns each row type on or off: Navigation, Components, Hooks, Router hooks, Requests, Templates and Updates.
+It lists only the types the selected activity has, and the "Waiting" key only when a row waited.
 The rows under a hidden one move up.
 "Waiting" shows the hatch.
 
@@ -93,6 +94,7 @@ image::profiler-dark.png[The same profile in the dark theme]
 == What is measured
 
 While recording, the Profiler times every custom element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`, `attaching`, `attached`, `detaching`, `unbinding`), its router hooks (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles, renders, navigations and binding updates.
+On Aurelia 1 it times every custom element's activate (`bind` to the end of `attached`) and deactivate (`detached` to the end of `unbind`), the hooks `bind`, `attached`, `detached` and `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate` and `deactivate`, navigations and requests.
 
 To time the hooks, the Profiler wraps them on your component classes while it records and puts the originals back at Stop, so `binding.toString()` shows the wrapper during a recording; *Open in Sources* still opens your code.
 A hook written as an instance field (`binding = async () => …`) is not wrapped: its time is part of the activation's own time.

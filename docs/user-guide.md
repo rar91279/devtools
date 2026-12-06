@@ -89,7 +89,7 @@ The panel header holds the tab list, the detected version (for example
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
 The tab list holds only the tabs the page can use: Components, Timeline,
-Profiler (not on Aurelia 1), Router, Services, Store, Messaging, and Plugins
+Profiler, Router, Services, Store, Messaging, and Plugins
 once a plugin has registered a panel. When the Plugins tab is open and the last
 plugin panel goes, the panel switches to Components and says "Plugins tab
 closed: no plugin panels on this page". Tabs that do not fit the width move,
@@ -678,8 +678,12 @@ the Timeline only.
 The Profiler tab shows where the time went after a click, a navigation or an
 update. Press **Record** (Ctrl/Cmd+E while the tab is shown), use the app,
 then press **Stop** (the same button while it records). Nothing is measured
-until you press Record. Aurelia 2 only: an Aurelia 1 page has no Profiler
-tab; its Timeline shows navigations, messages and errors.
+until you press Record. On Aurelia 1 the Profiler records navigations,
+component activations and deactivations, the hooks `bind`, `attached`,
+`detached` and `unbind`, the router hooks `canActivate`, `activate`,
+`canDeactivate` and `deactivate`, and requests; it has no Templates and
+Updates rows, and an activity no navigation or activation started is named
+"Activity".
 
 - **Reload and profile** reloads the page and records from the start, so
   the app's first activation, its first navigation and its first requests
@@ -709,7 +713,8 @@ tab; its Timeline shows navigations, messages and errors.
   **Show 500 more** draws more.
 - The bar above the waterfall turns each row type on or off
   (Navigation, Components, Hooks, Router hooks, Requests, Templates,
-  Updates); the rows under a hidden one move up. **Zoom in**, **Zoom out**
+  Updates); it lists only the types the selected activity has, and the
+  "Waiting" key only when a row waited. The rows under a hidden one move up. **Zoom in**, **Zoom out**
   and **Fit** (or +, - and 0 in the waterfall) zoom the time axis around the
   selected row. Ctrl+wheel (Cmd+wheel on macOS) or a trackpad pinch zooms
   around the mouse pointer; the wheel alone scrolls.
@@ -1614,7 +1619,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Track updates | Not available: Settings has no Track updates row and the Components toolbar no Clear counts; Alt+U says "Track updates needs Aurelia 2". The inspector has no Updates section; property changes show in the Timeline. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
 | Memory | DOM nodes, listeners and page memory; the component rows show `–`. |
-| Profiler | Not available: the tab is left out. If it shows anyway, it says "The Profiler needs Aurelia 2" with **Show in Timeline**. |
+| Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests. No Templates or Updates rows; activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |

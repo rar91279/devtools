@@ -58,8 +58,10 @@ The inspector has no Updates section; property changes show in the Timeline.
 |DOM nodes, listeners and page memory; the component rows show `–`.
 
 |Profiler
-|Not available: the tab is left out.
-If it shows anyway, it says "The Profiler needs Aurelia 2" with *Show in Timeline*.
+|Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests.
+No Templates or Updates rows; an activity no navigation or activation started is called "Activity".
+A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name.
+*Reload and profile* records components only once the app has started.
 
 |Plugins
 |The page API and the Plugins tab work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only.

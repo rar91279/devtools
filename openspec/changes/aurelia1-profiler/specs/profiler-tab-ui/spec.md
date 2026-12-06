@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
 ### Requirement: Legend lists the row types present
-The "Row types" toolbar SHALL show a type only when the shown profile has at least one span of that type; the "Waiting" key SHALL show only when a span has `waiting`.
+The "Row types" toolbar SHALL show a type only when the selected activity has at least one span of that type; the "Waiting" key SHALL show only when a span has `waiting`.
 
 #### Scenario: Aurelia 1 profile [unit]
-- **WHEN** a profile without `compile`, `render` and `update` spans is shown
+- **WHEN** an activity without `compile`, `render` and `update` spans is shown
 - **THEN** the toolbar has no "Templates" and no "Updates" button
 
 #### Scenario: Aurelia 1 navigation [e2e]
