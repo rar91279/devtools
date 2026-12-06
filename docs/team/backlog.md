@@ -608,3 +608,22 @@ Left out of round 12 on 2026-12-06 (sources: user feedback after round 11, `arch
 5. **Data flow for Aurelia 1 getters** [R12-5]. Getter dependencies on Aurelia 1 beyond `@computedFrom` (dirty-checked getters say "checked every 120 ms"). S.
 6. **Plugins tab content gaps** [R12-3]. Whatever the real-DevTools check of the i18n, validation and dialog sections finds and round 12 could not fix in the item. S each.
 7. **Aurelia 1 navigation rows in the same words** [R12-1]. Aurelia 1 still records `pushState`/`replaceState`/`popstate` rows and its `router:navigation:*` publishes as Messages. Turn `router:navigation:processing|success|canceled|error` into "Navigating to"/"Navigated to" rows with the routed view model from `router.currentInstruction` (deepest `viewPortInstructions[*].controller.viewModel`) and drop the history rows they duplicate; the v1 e2e that matches `pushState|…|router:navigation:` changes with it. S-M.
+
+## round-14 candidates
+
+Left out of round 13 on 2026-12-06 (sources: round 12 QA report, the candidate lists above). Round 13 took the QA defects, the JetBrains port picker (round-13 item 2), Aurelia 1 navigation rows (round-13 item 7), the Aurelia 1 waterfall, requests, counts and leak check (round-12 items 1-3) and export/import (round-12 item 5 without compare). Still open, each a candidate, not a commitment:
+
+1. **Compare two profiles** [round-12 item 5 rest]. Two loaded or recorded activities side by side, rows matched by component and hook. M, after `profile-export-import`.
+2. **Drag-to-zoom and re-layout on resize** [round-12 item 9]. S-M.
+3. **Performance track span types** [round-12 item 4]. M.
+4. **Fetch body time** [round-12 item 6]. S-M.
+5. **Long Animation Frames correlation** [round-12 item 8]. M.
+6. **Attribution across `await`** [round-12 item 7]. Blocked on `AsyncContext`.
+7. **Isolated page memory e2e** [round-12 item 10]. S.
+8. **Leak check retainer hints** [round-12 item 11]. S, user decision.
+9. **Router hooks in the inspector's lifecycle list** [round-12 item 12]. S.
+10. **Aurelia 1 Templates rows** [R13-4]. `ViewCompiler.prototype.compile` as Templates rows on Aurelia 1, if users ask. S.
+11. **Wheel zoom inside real DevTools** [round 12 QA, not checked]. The Ctrl+wheel e2e runs only on the standalone panel page; add one inside DevTools. S.
+12. **Real Chrome 158 and real WebStorm checks** [round 12 QA, not checked]. Manual, by the user; the Chrome ≥ 158 e2e (round-13 item 3) stays blocked.
+13. **Aurelia 1 Performance track words** [R13-3]. The v1 router marks in Chrome's Performance panel still read `pushState`/`replaceState`/`popstate`; use the Timeline's "Navigated to" words. S.
+14. The round-13 items 1, 4, 5 and 6 (Toolbox preset, data flow through repeat/`with`, Aurelia 1 getters, Plugins tab gaps) and the round-11 candidates 1-10.

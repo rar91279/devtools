@@ -710,6 +710,8 @@ Answered by the user on 2026-12-06 with the defaults of `profiler-rethink.md` §
 
 ## Next: round 12
 
+Status 2026-12-06: all six items are built (commits 06f77f0 to b8990ea) and QA-verified (round 12 QA: passed, no blocking defect). The open QA defects are round 13 items 1 and 2.
+
 Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. Input: the user's feedback after testing round 11 in real Chrome (seven points: Timeline duplicates and navigation rows without a target, no way to try the Plugins tab, a confusing Reactivity section, the Profiler detail at the bottom, wheel zoom, Open in editor with JetBrains, spacing). Investigation results and decisions: `architecture.md` §18 (R12-1 to R12-6). Six items in build order: bug fixes first (1, 2), then the plugins fixture (3), the Profiler layout (4), the Reactivity rethink (5) and the spacing pass with the round's screenshots last (6). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md` (exact copy), delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria. Each item is sized for one developer in one session.
 
 Rules per item, as in rounds 10 and 11: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture, `dist` and `dist-prod` for v2, before e2e); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; new UI copy follows `design-constraints.md` §10 (round 12 rows added in this plan) and the round 10 rule (hidden when it can never work on this page, visible words for every action, one place per action); no new dependency, permission or `chrome.debugger`; no pre-hook byte. Local only: no push, no PR, no publish.
@@ -779,3 +781,66 @@ Defaults used until the user answers (work does not wait):
 - "Reactivity: remove the Graph view and keep only the data flow list?" Default: yes, remove it; the chain list is the one view.
 - "Keep the section name 'Reactivity' or rename it 'Data flow'?" Default: keep "Reactivity"; the list inside is titled by property.
 - "Binding mode names replace the arrows (←, →, ⇄) in the Template section too?" Default: yes, the four Aurelia names everywhere, direction in the tooltip.
+
+## Next: round 13
+
+Decided 2026-12-06 by the Project Owner with the Architect and the UX designer. The user asked for the next round without naming items. Sources, in this order: the open defects of the round 12 QA report, the `backlog.md` round-13, round-12 and round-11 candidate lists, and what the user found confusing in rounds 10-12. Decisions: `architecture.md` §19 (R13-1 to R13-6). Six items in build order: the QA defects first (1, 2), then Aurelia 1 parity, which the user put in round 12 and which round 12's feedback items pushed out (3, 4, 5), and saving profiles last (6). Each item is one OpenSpec change under `openspec/changes/<id>/` with `proposal.md`, `design.md` (exact copy), delta specs and TDD `tasks.md`; the specs there are the binding acceptance criteria. Each item is sized for one developer in one session.
+
+Rules per item, as in rounds 10-12: TDD for product code; `bun test`, `bun run lint` (zero warnings) and `bun run build` green; e2e for the touched tab green (headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture, `dist` and `dist-prod` for v2, before e2e); `openspec/specs/*`, `docs/user-guide.md` and the Antora pages updated in the same commit group as the behaviour; the round 10 rule (hidden when it can never work on this page, visible words for every action, one place per action); binding modes only as toView, fromView, twoWay, oneTime; spacing only from `--space-1`..`--space-5`; no new dependency, permission or `chrome.debugger`; no pre-hook byte. Local only: no push, no PR, no publish.
+
+### 1. `round-12-leftovers` (S) - QA round 12 defects 1, 2 and 4
+
+Design: the Timeline Event section's "Show subscribers" becomes a `text-btn` and the first button of the links line, before "Show in Router" and "Show in Profiler", so it looks and sits like them. The positioned controls use the spacing scale: "Show <n> new" at `right: var(--space-4)`, `bottom: var(--space-3)`; waterfall bars inset `var(--space-2)`; the Regex toggle at `right: var(--space-1)`; `tests/spacing.spec.ts` also checks `top`, `right`, `bottom` and `left`, with the disclosure triangle (`.disclosure::before`, drawn geometry) as its one named exception. Below 480 px the Profiler's "Selected row" lines wrap instead of ending in an ellipsis.
+
+Acceptance: unit: the spacing check flags `right: 12px` and passes the whole tree; the Show subscribers button has class `text-btn` and is the first child of the links line. E2E: at 360 px the Selected row region has no element with `text-overflow: ellipsis` and `scrollWidth <= clientWidth`; Messages row → "Show subscribers" still opens Messaging.
+
+### 2. `jetbrains-ide-pick` (S-M) - QA round 12 defect 3, backlog round-13 item 2
+
+Design: a 404 from `/api/file` while `/api/about` (same request options) answers 200 is a missing file, not a refusal: "WebStorm could not find C:/dev/app/src/user-card.ts. Check that the project root in Settings is the folder WebStorm has open. The path is copied." Only a 403/404 with `/api/about` also refused keeps the "Allow unsigned requests" message. With the JetBrains preset, Settings shows a select "IDE" filled by one scan of 63342-63352 when the preset is shown: "WebStorm (port 63342)", "RustRover (port 63343)"; none found: one option "Port 63342 (no IDE found)" and the button "Search again". The choice is stored as `port` in `au-devtools.editor` and replaces the port of the JetBrains template; the no-answer message says "… Start the IDE, or choose another IDE in Settings." instead of "change the port in the URL".
+
+Acceptance: unit: file 404 + about 200 gives the missing-file message, file 404 + about 404 the refusal message; port 63343 stored gives `http://localhost:63343/api/file/…`; the select lists the stub IDEs in port order. E2E: two stub servers on free test ports answer `/api/about` as "WebStorm" and "RustRover" (scan range injectable for the test); choosing RustRover opens through its port; a missing file gives the missing-file message.
+
+### 3. `aurelia1-navigation-rows` (S-M) - backlog round-13 item 7
+
+Design: on Aurelia 1 the Timeline's Navigation rows come from the v1 router tap (`router-v1.ts`, already mapped to `au:router:navigation-*` for Router History) and use the same words as Aurelia 2: "Navigating to /users/1", "Navigated to /users/1", "Navigated to /users/1 (redirected from /old-users)", "Navigation to /users/9 cancelled", "Navigation to /fail failed: <error>". "Navigated to" rows name the routed view model (the deepest `viewPortInstructions[*].controller.viewModel` of `router.currentInstruction`) in the Component column. `pushState`/`replaceState`/`popstate` rows that a router navigation caused are no longer recorded; history changes without a router navigation stay as today. `router:navigation:*` publishes stay out of Messages (they are framework channels).
+
+Acceptance: unit: the v1 tap gives the five titles above; a `pushState` inside a running v1 navigation records no row. E2E (v1 fixture, real DevTools): clicking About then User 1 while recording gives exactly 2 "Navigating to" and 2 "Navigated to" rows and no `pushState` row, the second "Navigated to /users/1" row shows `user-detail`; the old v1 option regex in `aurelia1-devtools.spec.ts` changes with it.
+
+### 4. `aurelia1-profiler` (L, one long session) - backlog round-12 items 1 and 2
+
+Design: the Profiler tab shows on Aurelia 1. While recording, the hook wraps the v1 `Controller.prototype` `bind`, `attached`, `detached` and `unbind` (components: "activate" from `bind` to the end of `attached`, "deactivate" from `detached` to the end of `unbind`), the view-model prototype hooks `bind`, `attached`, `detached`, `unbind` (Hooks) and the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate` (Router hooks), with the round 11 wrap-and-restore helper; navigations come from the v1 router tap (item 3). The round 11 fetch and XHR wrappers record requests with the running v1 hook as owner (`aurelia-fetch-client` calls the global `fetch`). Rows that never exist on Aurelia 1 (Templates, Updates) are not in its legend. The notice "The Profiler needs Aurelia 2" goes; Ranked works from the activation spans. Activity names as on Aurelia 2 ("Navigation to /users/1", "user-card activate"); the fallback is "Activity" instead of "Updates", because Aurelia 1 has no Updates rows.
+
+Acceptance: unit (v1 doubles): `startProfiling` on a v1 page returns `recording: true`; a `bind`/`attached` pair gives one activate span with `bind` and `attached` hook spans under it; `activate` returning a promise gives a router-hook span with `waiting`; stopping restores every patched prototype. E2E (v1 fixture, real DevTools): the tab list has Profiler; Record, click User 1, Stop: the longest activity is "Navigation to /users/1" with rows `user-detail` activate, `activate` (router hook) and a request row from `user-detail`; Select in Components selects `user-detail`.
+
+### 5. `aurelia1-memory-and-leaks` (M-L) - backlog round-12 item 3
+
+Design: `getMemoryCounts` counts on Aurelia 1 too: components (bound v1 controllers with a custom element behavior), views (bound views of template controllers), bindings (`view.bindings` of bound views), message subscribers (`aurelia-event-aggregator` `eventLookup` handlers plus `messageHandlers`), signal subscribers (`BindingSignaler.signals`). The Aurelia 1 line under the table goes. The leak check runs on Aurelia 1: while armed the v1 `Controller.prototype.unbind` wrapper keeps `WeakRef`s of removed components; listener and interval attribution and the event aggregator subscription reason use the v1 owner stack from item 4. A removed component is "kept for reuse by Aurelia" when its view is still held by a bound `if`/`else` or by the router's view cache, checked once at Check. Fixture: the v1 fixture gets the same `leaky-panel` as v2 (a `resize` listener added in `attached` and a `leaky:ping` subscription added in `bind`, never removed), shown with `?leak` on Home with the button "Toggle leaky panel" (`if` with `cache: false`).
+
+Acceptance: unit: v1 doubles give the five counts; a removed v1 component alive after the fake GC is listed with "Still listening on window for "resize" (added in attached())". E2E (v1 fixture, real DevTools): two snapshots around opening User 1 show "+1" on Components on the page; the leak check with two "Toggle leaky panel" round trips lists `leaky-panel ×1` with the resize and `leaky:ping` reasons.
+
+### 6. `profile-export-import` (M) - backlog round-12 item 5 (without compare)
+
+Design: with a profile shown the Profiler toolbar gets "Save" (title "Save this profile as a JSON file. It contains this page's component names and request URLs."); "Load" is always there (title "Load a profile saved with Save"). Save downloads `aurelia-profile-<host>-<yyyy-mm-dd-hhmm>.json` holding `{ format: 'aurelia-devtools-profile', version: 1, savedAt, page: { url, aureliaVersion }, profile: ProfileSnapshotV3 }`. Load reads one file through a hidden file input, validates the shape and the version, and shows it like a recorded profile with a line above the activities: "Loaded from aurelia-profile-localhost-2026-12-06-1412.json (saved 2026-12-06 14:12 from http://localhost:4173/users/1)." and "Close" to return to the live profile. Actions that need the live page (Select in Components, Open in Sources, Open in editor, Show in Timeline) are disabled with the title "Not available for a loaded profile"; Copy URL works. A wrong file: "This file is not an Aurelia DevTools profile." or "This profile was saved by a newer version of the extension." Compare side by side stays in the backlog.
+
+Acceptance: unit: Save → Load round-trips a snapshot equal by `JSON.stringify`; a JSON without `format` or with `version: 2` gives the two errors exactly; the loaded line text exactly; the four actions are disabled with the title. E2E: Record, Stop, Save (Playwright download), Clear, Load the file: the same activity names are listed and the loaded line is shown.
+
+### Why these
+
+- Items 1 and 2 are the open QA defects; item 2 also takes the port picker because it touches the same code and Settings field.
+- Items 3, 4 and 5 are the Aurelia 1 parity the user asked for in round 12 (waterfall, requests, counts and leak check) and the v1 half of round 12's navigation rows; 3 comes first because 4 builds its navigation spans on it, and 4 before 5 because the leak reasons reuse its v1 owner stack.
+- Item 6 lets a user keep and share a profile, the most asked-for Profiler gap after Aurelia 1; it is panel-only and does not touch the hook.
+
+### Left out
+
+Round 14 candidates in `backlog.md` "## round-14 candidates": compare two profiles, drag-to-zoom and re-layout on resize, Performance track span types, fetch body time, Long Animation Frames, `AsyncContext`, isolated page memory e2e, retainer hints, router hooks in the inspector's lifecycle list, data flow through repeat/`with` and for Aurelia 1 getters, JetBrains Toolbox preset, the Chrome ≥ 158 e2e (blocked), the round-11 candidates (inspector merges, Record origins in place, Show it, hiding Store/Router tabs, double-click meanings, dependency name links, Performance help sentence, Messaging `unsupported` notice, walkthrough gaps, activation wording).
+
+### ASK USER
+
+Defaults used until the user answers (work does not wait):
+
+- "Open in editor: when WebStorm answers but cannot find the file, say 'could not find <path>, check the project root' instead of the 'Allow unsigned requests' hint?" Default: yes.
+- "JetBrains: choose the IDE in Settings from a list of the IDEs found on ports 63342-63352, scanned when you open Settings with the JetBrains preset?" Default: yes, one scan per Settings visit plus "Search again".
+- "Aurelia 1: drop the `pushState`/`replaceState`/`popstate` Timeline rows that a router navigation caused, keeping only 'Navigating to'/'Navigated to'?" Default: yes; history changes without a router navigation stay.
+- "Aurelia 1 Profiler without Templates and Updates rows (Aurelia 1 has no hook for them)?" Default: yes, the legend shows only the row types that exist.
+- "Saved profiles contain request URLs (with query strings) and component names: save them as they are?" Default: yes, as they are; the Save title says so.
+- "Compare two profiles side by side in this round?" Default: no, round 14; Load shows one profile at a time.

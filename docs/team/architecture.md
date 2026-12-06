@@ -892,3 +892,62 @@ export type EditorOpenOutcome = { kind: 'opened'; product: string | null } | { k
 | Upstream chains through repeat scopes or `with` contexts have no single parent property | The hop shows the expression and stops; documented |
 | Removing the Graph removes a shipped view | User decision (ASK USER default yes); the list carries the same data |
 | Spacing changes shift row heights e2e asserts on | Dense list row heights stay; e2e runs per tab after the pass |
+
+## 19. Round 13 decisions (2026-12-06)
+
+Owner: Architect with the Project Owner and the UX designer. Binding for the six changes of roadmap "Next: round 13"; each change's `design.md` holds the detail. Principles §1, the round 10 rule (§16) and the round 12 mode names (§18) hold unchanged. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no pre-hook change.** Saving a profile uses an `<a download>` with a `blob:` URL and loading uses `<input type="file">`, both plain extension-page features (no `downloads` permission).
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R13-1 | `round-12-leftovers` | "Show subscribers" is a `text-btn` in the Event section's links line; positioned controls use `--space-*`; the spacing check also reads `top`/`right`/`bottom`/`left` with `.disclosure::before` as the one named exception; the narrow Selected row wraps. | Round 12 QA defects 1, 2, 4. |
+| R13-2 | `jetbrains-ide-pick` | `openEditorUrl` reads `/api/about` with the same options as the file request (it already does for the name). File 403/404 and about 2xx: `{ kind: 'missing' }`; file 403/404 and about 403/404: `refused`; otherwise as round 12. `EditorPrefs` gains optional `port` (63342-63352, default 63342), used only by the JetBrains preset. Settings scans with the existing `otherIdes` probe (all 11 ports, 3 s) when the JetBrains preset is shown. | Round 12 QA defect 3 (a 404 for a missing file told the user to enable a setting that was on); backlog round-13 item 2. |
+| R13-3 | `aurelia1-navigation-rows` | `timeline.ts` subscribes to the v1 navigation events through `router-v1.ts`'s tap and titles them with the v2 `navigationTitle`; while a v1 navigation is between `processing` and its end, `pushState`/`replaceState`/`popstate` are not recorded. Routed view model from `router.currentInstruction` (deepest `viewPortInstructions[*].controller.viewModel`), its component id through the v1 registry. | Backlog round-13 item 7; one vocabulary for both versions. |
+| R13-4 | `aurelia1-profiler` | `profiler.ts` gets a v1 source: `Controller.prototype` of `aurelia-templating` (reached through a live controller's `__proto__`, as `v1.ts` does) for activate/deactivate spans; view-model prototype hooks through the round 11 wrap-and-restore helper; v1 navigation spans from R13-3's tap. The owner stack and request wrappers are reused unchanged. `startProfiling` no longer answers `unsupported` on v1; the panel stops leaving the Profiler out on v1. Legend entries come from the kinds present in the profile. | Backlog round-12 items 1, 2; the user put Aurelia 1 in round 12. |
+| R13-5 | `aurelia1-memory-and-leaks` | `memory.ts` and `leaks.ts` take a v1 walker next to the v2 one (records with `version === 1`). Weak tracking from the v1 `Controller.prototype.unbind` wrapper; "kept for reuse" when a bound `If`/`Else` view-model's `view` or the router's cached view holds the component's view. Owner attribution reuses R13-4's owner stack. | Backlog round-12 item 3. |
+| R13-6 | `profile-export-import` | Panel only. File `{ format: 'aurelia-devtools-profile', version: 1, savedAt, page: { url, aureliaVersion }, profile }`; Load accepts `version <= 1` and `profile.version === 3`; at most 20 MB read. A loaded profile is a view state of the Profiler (`source: 'file'`), never sent to the page. | Backlog round-12 item 5; compare is round 14. |
+
+### 19.1 Contract additions (`src/shared/types.ts`)
+
+```ts
+export type EditorOpenOutcome = /* round 12 */ | { kind: 'missing'; product: string | null };
+export interface EditorPrefs { /* existing */ port?: number }
+export interface SavedProfile { format: 'aurelia-devtools-profile'; version: 1; savedAt: string; page: { url: string; aureliaVersion: 1 | 2 | null }; profile: ProfileSnapshotV3 }
+```
+
+`MemoryCounts` and `LeakReport` keep their shapes; on Aurelia 1 the component fields become numbers instead of `null`.
+
+### 19.2 Hook methods (changes to §4.1)
+
+| Method | Item | Change |
+|---|---|---|
+| `startProfiling()` | R13-4 | works on Aurelia 1 |
+| `getMemoryCounts()` | R13-5 | counts components, views, bindings, message and signal subscribers on Aurelia 1 |
+| `startLeakCheck()` | R13-5 | works on Aurelia 1 |
+| `getTimeline(sinceSeq)` | R13-3 | v1 navigation rows with `navigationTitle` words and `componentId` |
+
+### 19.3 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| IDE scan in Settings | one scan per Settings visit with the JetBrains preset (11 `/api/about`, 3 s total), plus one per "Search again" |
+| v1 profiling, off | no wrapper installed; recording: as round 11 per hook call |
+| v1 memory counts | one walk of the v1 controller tree; at most 50 ms on the v1 fixture |
+| Load a profile | ≤ 20 MB file; parse and show ≤ 500 ms for a 4 MB file |
+
+### 19.4 Drift checklist additions (§10)
+
+- [ ] No editor message tells the user to turn on "Allow unsigned requests" when `/api/about` answered 2xx.
+- [ ] Aurelia 1 and 2 navigation rows use the same words.
+- [ ] Every v1 prototype patched for profiling or a leak check is restored when it ends (if still ours).
+- [ ] A loaded profile never calls the page.
+- [ ] No pre-hook byte; no permission, dependency or `chrome.debugger`.
+
+### 19.5 Risks
+
+| Risk | Mitigation / owner |
+|---|---|
+| A JetBrains IDE answers 404 on `/api/file` for a reason other than a missing file while `/api/about` is 200 | The missing-file message names the path and the project root, which is the next thing to check either way |
+| `aurelia-templating`'s `Controller` shape differs across v1 releases (`isBound`, `view`, `behavior`) | Reach it through live instances, check by shape, fall back to "unsupported" for that part; the v1 fixture pins the version used in e2e |
+| v1 views cached by `if` or the router counted as leaks | "Kept for reuse" check at Check time; documented in the user guide |
+| Downloads from a DevTools extension page blocked by a Chrome policy | Save then says "Chrome did not save the file." and the user can still copy (no fallback beyond that) |
+| A loaded profile from another app version has unknown span kinds | Unknown kinds render as "Other" rows; the version check refuses only newer file formats |
