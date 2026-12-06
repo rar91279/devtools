@@ -1,0 +1,325 @@
+import { describe, it, expect, afterEach } from 'bun:test';
+import { DI, EventAggregator, IEventAggregator, Registration } from '@aurelia/kernel';
+import { ISignaler } from '@aurelia/runtime-html';
+import { createLeakCheck, type LeakCheckDeps } from '@/hook/leaks';
+import type { AppRecord } from '@/hook/apps';
+import type { LeakReport, MemoryCounts } from '@/shared/types';
+
+const DISPOSED = 0b100000;
+let ids = 0;
+const instanceIds = new WeakMap<object, string>();
+const getInstanceId = (c: object) => instanceIds.get(c) ?? (instanceIds.set(c, `aui-${++ids}`), instanceIds.get(c)!);
+
+class Controller {
+  static $el(_container: unknown, viewModel: any, _host: unknown, definition: any) {
+    return new Controller(viewModel, definition);
+  }
+  state = 0;
+  isActive = false;
+  vmKind = 'customElement';
+  children: any[] = [];
+  bindings: Array<{ isBound: boolean }> = [];
+  constructor(public viewModel: any, public definition: any) {
+    viewModel.$controller = this;
+  }
+  activate() {
+    this.isActive = true;
+    this.viewModel?.binding?.();
+    this.viewModel?.attached?.();
+  }
+  deactivate() {
+    this.viewModel?.detaching?.();
+    this.viewModel?.unbinding?.();
+    this.isActive = false;
+  }
+  dispose() {
+    this.state |= DISPOSED;
+    this.viewModel = null;
+  }
+}
+
+class Signaler {
+  signals: Record<string, Set<unknown>> = {};
+  addSignalListener(name: string, listener: unknown) {
+    (this.signals[name] ??= new Set()).add(listener);
+  }
+  removeSignalListener(name: string, listener: unknown) {
+    this.signals[name]?.delete(listener);
+  }
+}
+
+const counts = (extra: Partial<MemoryCounts> = {}): MemoryCounts => ({
+  takenAt: 0, components: 3, views: 1, bindings: 10, messageSubscribers: 9, signalSubscribers: 0, domNodes: 20, listeners: 4, pageMemory: { state: 'not-isolated' }, ...extra,
+});
+
+function page(options: { collected?: Set<object>; v1?: boolean } = {}) {
+  const ea = new EventAggregator();
+  const signaler = new Signaler();
+  const container = DI.createContainer().register(Registration.instance(IEventAggregator, ea), Registration.instance(ISignaler, signaler));
+  const root = new Controller({}, { name: 'my-app' });
+  root.isActive = true;
+  const ifAttr: any = { vmKind: 'customAttribute', isActive: true, definition: { isTemplateController: true }, children: [], bindings: [] };
+  ifAttr.viewModel = { $controller: ifAttr, ifView: null as any };
+  root.children = [ifAttr];
+  let time = 1000;
+  const collected = options.collected ?? new Set<object>();
+  const record: AppRecord = options.v1 ? ({ version: 1, host: document.body } as any) : ({ aurelia: { root: { controller: root } }, container, host: document.body, version: 2 } as any);
+  let countsQueue = [counts(), counts({ messageSubscribers: 10 })];
+  const deps: LeakCheckDeps = {
+    records: () => [record],
+    win: window,
+    getInstanceId,
+    counts: () => countsQueue.shift() ?? counts(),
+    now: () => time,
+    pageLog: () => {},
+    weakRef: (value) => ({ deref: () => (collected.has(value) ? undefined : value) }),
+  };
+  const leaks = createLeakCheck(deps);
+
+  /** Shows a new instance of type in a fresh if view, like `if` with `cache: false`. */
+  const show = (Type: new () => any, name: string) => {
+    const controller = (Controller as any).$el(container, new Type(), null, { name, Type });
+    ifAttr.viewModel.ifView = { vmKind: 'synthetic', isActive: true, children: [controller], bindings: [] };
+    controller.activate();
+    return controller as Controller;
+  };
+  const hide = (controller: Controller, { dispose = false, keepView = false } = {}) => {
+    controller.deactivate();
+    if (dispose) controller.dispose();
+    if (!keepView) ifAttr.viewModel.ifView = null;
+    time += 1000;
+  };
+  return { leaks, ea, signaler, show, hide, collected, deps, tick: (ms: number) => (time += ms), setCounts: (q: MemoryCounts[]) => (countsQueue = q) };
+}
+
+const report = (result: unknown) => result as LeakReport;
+
+class Leaky {
+  onResize = () => {};
+  sub: any;
+  binding() {
+    this.sub = (Leaky as any).ea.subscribe('leaky:ping', () => {});
+  }
+  attached() {
+    window.addEventListener('resize', this.onResize);
+  }
+}
+
+class Tidy {
+  onResize = () => {};
+  sub: any;
+  attached() {
+    window.addEventListener('resize', this.onResize);
+    this.sub = (Tidy as any).ea.subscribe('tidy:ping', () => {});
+  }
+  detaching() {
+    window.removeEventListener('resize', this.onResize);
+    this.sub.dispose();
+  }
+}
+
+const originalAdd = EventTarget.prototype.addEventListener;
+const originalSetInterval = window.setInterval;
+
+describe('hook leak check', () => {
+  afterEach(() => {
+    expect(EventTarget.prototype.addEventListener).toBe(originalAdd);
+    expect(window.setInterval).toBe(originalSetInterval);
+  });
+
+  it('refuses on Aurelia 1', () => {
+    const { leaks } = page({ v1: true });
+    expect(leaks.start()).toEqual({ error: 'unsupported' });
+  });
+
+  it('walks the steps and reports a disposed component that is still alive with its reasons', () => {
+    const p = page();
+    (Leaky as any).ea = p.ea;
+    expect(p.leaks.start()).toEqual({ step: 'first-trip' });
+    p.hide(p.show(Leaky, 'leaky-panel'), { dispose: true });
+    expect(p.leaks.next()).toEqual({ step: 'second-trip' });
+    expect(p.leaks.status()).toEqual({ step: 'second-trip' });
+    const second = p.show(Leaky, 'leaky-panel');
+    p.hide(second, { dispose: true });
+    p.show(Leaky, 'leaky-panel');
+    p.tick(11000);
+    const result = report(p.leaks.finish(true));
+    expect(result.gc).toBe('full');
+    expect(result.leaked).toEqual([
+      {
+        name: 'leaky-panel',
+        count: 1,
+        removedSecondsAgo: 12,
+        reasons: [
+          { kind: 'listener', target: 'window', type: 'resize', hook: 'attached' },
+          { kind: 'message', channel: 'leaky:ping', hook: 'binding' },
+        ],
+      },
+    ]);
+    expect(result.kept).toEqual([]);
+    expect(result.before?.messageSubscribers).toBe(9);
+    expect(result.after?.messageSubscribers).toBe(10);
+    expect(p.leaks.status()).toEqual({ step: 'off' });
+  });
+
+  it('ignores first-trip removals, freed components and components active again', () => {
+    const p = page();
+    (Leaky as any).ea = p.ea;
+    p.leaks.start();
+    const first = p.show(Leaky, 'leaky-panel');
+    p.hide(first, { dispose: true });
+    p.leaks.next();
+    const freed = p.show(Leaky, 'leaky-panel');
+    p.hide(freed, { dispose: true });
+    p.collected.add(freed);
+    const again = p.show(Leaky, 'leaky-panel');
+    p.hide(again, { keepView: true });
+    again.activate();
+    expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [] });
+  });
+
+  it('keeps a removed component the app still holds for reuse out of the leaks', () => {
+    const p = page();
+    p.leaks.start();
+    p.leaks.next();
+    p.hide(p.show(class {}, 'cached-panel'), { keepView: true });
+    expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [{ name: 'cached-panel', count: 1 }] });
+  });
+
+  it('reports a component nothing in the app holds that is still alive, with no reason when it removed everything', () => {
+    const p = page();
+    (Tidy as any).ea = p.ea;
+    p.leaks.start();
+    p.leaks.next();
+    p.hide(p.show(Tidy, 'tidy-panel'));
+    expect(report(p.leaks.finish(false))).toMatchObject({ gc: 'none', leaked: [{ name: 'tidy-panel', count: 1, reasons: [] }] });
+  });
+
+  it('names intervals, signal listeners, document listeners and bound bindings', () => {
+    const p = page();
+    class Busy {
+      timer = 0;
+      onKey = () => {};
+      onRefresh = { handleSignal() {} };
+      binding() {
+        this.timer = window.setInterval(() => {}, 100000);
+        (p.signaler as any).addSignalListener('refresh', this.onRefresh);
+        document.addEventListener('keydown', this.onKey, { capture: true });
+        document.body.addEventListener('click', this.onKey);
+      }
+      attached() {
+        (this as any).$controller.bindings = [{ isBound: true }, { isBound: true }, { isBound: false }];
+      }
+    }
+    p.leaks.start();
+    p.leaks.next();
+    const busy = p.show(Busy, 'busy-panel');
+    p.hide(busy);
+    const result = report(p.leaks.finish(true));
+    window.clearInterval((busy.viewModel as Busy).timer);
+    document.removeEventListener('keydown', (busy.viewModel as Busy).onKey, true);
+    document.body.removeEventListener('click', (busy.viewModel as Busy).onKey);
+    expect(result.leaked[0].reasons).toEqual([
+      { kind: 'listener', target: 'document', type: 'keydown', hook: 'binding' },
+      { kind: 'interval', hook: 'binding' },
+      { kind: 'signal', name: 'refresh', hook: 'binding' },
+      { kind: 'bindings', count: 2 },
+    ]);
+  });
+
+  it('drops a cleared interval and a removed signal listener', () => {
+    const p = page();
+    class Clean {
+      timer = 0;
+      listener = {};
+      attached() {
+        this.timer = window.setInterval(() => {}, 100000);
+        (p.signaler as any).addSignalListener('refresh', this.listener);
+      }
+      detaching() {
+        window.clearInterval(this.timer);
+        (p.signaler as any).removeSignalListener('refresh', this.listener);
+      }
+    }
+    p.leaks.start();
+    p.leaks.next();
+    p.hide(p.show(Clean, 'clean-panel'), { dispose: true });
+    expect(report(p.leaks.finish(true)).leaked[0].reasons).toEqual([]);
+  });
+
+  it('does not attribute calls made outside a wrapped hook', () => {
+    const p = page();
+    const outside = () => {};
+    class Ctor {
+      constructor() {
+        window.addEventListener('resize', outside);
+      }
+    }
+    p.leaks.start();
+    p.leaks.next();
+    p.hide(p.show(Ctor, 'ctor-panel'), { dispose: true });
+    window.removeEventListener('resize', outside);
+    expect(report(p.leaks.finish(true)).leaked[0].reasons).toEqual([]);
+  });
+
+  it('restores every wrapper on cancel, only where still ours, and drops the records', () => {
+    const p = page();
+    (Leaky as any).ea = p.ea;
+    const subscribe = EventAggregator.prototype.subscribe;
+    p.leaks.start();
+    expect(EventTarget.prototype.addEventListener).not.toBe(originalAdd);
+    const ours = window.clearInterval;
+    const later = function (this: unknown, ...args: any[]) {
+      return ours.apply(this, args as any);
+    };
+    window.clearInterval = later as any;
+    p.leaks.next();
+    p.hide(p.show(Leaky, 'leaky-panel'), { dispose: true });
+    expect(p.leaks.cancel()).toEqual({ step: 'off' });
+    expect(EventAggregator.prototype.subscribe).toBe(subscribe);
+    expect(window.clearInterval).toBe(later as any);
+    window.clearInterval = Object.getPrototypeOf(window).clearInterval ?? globalThis.clearInterval;
+    expect(p.leaks.finish(true)).toEqual({ error: 'No leak check is running.' });
+    expect(p.leaks.status()).toEqual({ step: 'off' });
+  });
+
+  it('keeps no strong reference to a tracked controller', async () => {
+    const realRefs: Array<WeakRef<object>> = [];
+    const p = page();
+    p.deps.weakRef = (value) => {
+      const ref = new WeakRef(value);
+      realRefs.push(ref);
+      return ref;
+    };
+    const checker = createLeakCheck(p.deps);
+    checker.start();
+    checker.next();
+    (() => p.hide(p.show(class {}, 'gone-panel'), { dispose: true }))();
+    for (let i = 0; i < 5 && realRefs.some((ref) => ref.deref()); i++) {
+      Bun.gc(true);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    expect(realRefs.length).toBeGreaterThan(0);
+    expect(realRefs.every((ref) => ref.deref() === undefined)).toBe(true);
+    expect(report(checker.finish(true)).leaked).toEqual([]);
+  });
+
+  it('logs a leaked component and returns its class after the check', () => {
+    const logged: unknown[][] = [];
+    const p = page();
+    p.deps.pageLog = (label, ...values) => logged.push([label, ...values]);
+    const checker = createLeakCheck(p.deps);
+    class Kept {}
+    checker.start();
+    checker.next();
+    const kept = p.show(Kept, 'kept-panel');
+    const viewModel = kept.viewModel;
+    p.hide(kept, { dispose: true });
+    checker.finish(true);
+    expect(checker.source('kept-panel')).toBe(Kept);
+    expect(checker.log('kept-panel')).toEqual({ ok: true, found: true });
+    expect(logged[0][0]).toBe('kept-panel (still in memory)');
+    expect(logged[0][1] === viewModel).toBe(true);
+    expect(checker.source('other')).toEqual({ error: 'Component not found' });
+  });
+});

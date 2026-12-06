@@ -740,3 +740,17 @@ export interface MemoryCounts {
   listeners: number | null;
   pageMemory: PageMemory;
 }
+
+// leak-check
+
+export type LeakStep = 'off' | 'first-trip' | 'second-trip';
+export interface LeakCheckStatus { step: LeakStep }
+/** Why a removed component is still in memory; hook is the wrapped lifecycle hook that added the item, when there was one. */
+export type LeakReason =
+  | { kind: 'listener'; target: 'window' | 'document'; type: string; hook?: string }
+  | { kind: 'message'; channel: string; hook?: string }
+  | { kind: 'interval'; hook?: string }
+  | { kind: 'signal'; name: string; hook?: string }
+  | { kind: 'bindings'; count: number };
+export interface LeakedComponent { name: string; count: number; removedSecondsAgo: number; reasons: LeakReason[] }
+export interface LeakReport { gc: 'full' | 'none'; leaked: LeakedComponent[]; kept: Array<{ name: string; count: number }>; before: MemoryCounts | null; after: MemoryCounts | null }

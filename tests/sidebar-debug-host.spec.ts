@@ -1167,6 +1167,40 @@ describe('SidebarDebugHost', () => {
         expect(queried).toEqual(['AureliaDevtoolsGc']);
       });
 
+      it('finishLeakCheck runs queryObjects before finishLeakCheck(true) and passes false without it', async () => {
+        ChromeTest.setEvalToReturn([{ result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
+        expect(await host.finishLeakCheck()).toMatchObject({ gc: 'full' });
+        const calls: unknown[] = [];
+        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { finishLeakCheck: (gc: boolean, l: unknown) => (calls.push(['finish', gc, l]), 'report') };
+        expect(eval(lastCode())).toBe('report');
+        expect(calls).toEqual([['finish', false, undefined]]);
+        calls.length = 0;
+        g.queryObjects = (fn: Function) => calls.push(fn.name);
+        g.getEventListeners = (target: unknown) => (target === window ? 'win' : 'doc');
+        eval(lastCode());
+        expect(calls).toEqual(['AureliaDevtoolsGc', ['finish', true, { window: 'win', document: 'doc' }]]);
+      });
+
+      it('nextLeakCheck passes the listeners and the other leak calls reach the hook', async () => {
+        ChromeTest.setEvalToReturn([{ result: { step: 'second-trip' } }]);
+        expect(await host.nextLeakCheck()).toEqual({ step: 'second-trip' });
+        const calls: unknown[] = [];
+        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { nextLeakCheck: (l: unknown) => (calls.push(l), 'next') };
+        g.getEventListeners = () => 'list';
+        expect(eval(lastCode())).toBe('next');
+        expect(calls).toEqual([{ window: 'list', document: 'list' }]);
+        for (const [method, code] of [['startLeakCheck', 'hook.startLeakCheck()'], ['cancelLeakCheck', 'hook.cancelLeakCheck()'], ['getLeakCheckStatus', 'hook.getLeakCheckStatus()']] as const) {
+          ChromeTest.setEvalToReturn([{ result: { step: 'off' } }]);
+          expect(await host[method]()).toEqual({ step: 'off' });
+          expect(lastCode()).toContain(code);
+        }
+        ChromeTest.setEvalToReturn([{ result: { ok: true, found: true } }]);
+        expect(await host.logLeak('leaky-panel')).toEqual({ ok: true, found: true });
+        expect(lastCode()).toContain('hook.logLeak("leaky-panel")');
+        ChromeTest.setEvalToReturn([{ result: null }]);
+        expect(await host.startLeakCheck()).toEqual({ error: 'DevTools hook not available' });
+      });
+
       it('hasCommandLineApi checks queryObjects and getEventListeners', async () => {
         ChromeTest.setEvalToReturn([{ result: false }]);
         expect(await host.hasCommandLineApi()).toBe(false);
@@ -1302,6 +1336,13 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('inspect(');
       ChromeTest.setEvalToReturn([{ result: { error: 'Hook not implemented' } }]);
       expect(await host.openLifecycleHook('aui-4', 'bound')).toEqual({ error: 'Hook not implemented' });
+    });
+
+    it('openLeakSource inspects getLeakSource with the component name', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openLeakSource('leaky-panel')).toBe(true);
+      expect(lastCode()).toContain('getLeakSource("leaky-panel")');
+      expect(lastCode()).toContain('inspect(');
     });
 
     it('openMessagingSource passes false and { error } through', async () => {

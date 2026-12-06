@@ -64,6 +64,8 @@ import {
   FrameSurface,
   InspectedFrame,
   MemoryCounts,
+  LeakCheckStatus,
+  LeakReport,
 } from '../shared/types';
 import { editorName, editorTemplate, editorUrl, fetchText, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
@@ -170,7 +172,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getConnectedAncestor' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
@@ -182,7 +184,12 @@ const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessa
 const MEMORY_COUNTS = (measure: boolean) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.getMemoryCounts !== 'function') return null; if (${measure} && typeof h.measurePageMemory === 'function') h.measurePageMemory(); const l = typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined; return h.getMemoryCounts(l); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
-export const COLLECT_GARBAGE = "typeof queryObjects === 'function' ? (queryObjects(function AureliaDevtoolsGc() {}), true) : false";
+const LISTENERS = "typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined";
+const LEAK_NEXT = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.nextLeakCheck !== 'function') return null; return h.nextLeakCheck(${LISTENERS}); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+// The full garbage collection runs first, so the hook reads its weak references after it
+const LEAK_FINISH = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.finishLeakCheck !== 'function') return null; const gc = typeof queryObjects === 'function'; if (gc) queryObjects(function AureliaDevtoolsGc() {}); return h.finishLeakCheck(gc, ${LISTENERS}); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+
+export const COLLECT_GARBAGE ="typeof queryObjects === 'function' ? (queryObjects(function AureliaDevtoolsGc() {}), true) : false";
 
 // The runtime Resource carries `type`; @types/chrome leaves it out
 type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
@@ -1485,6 +1492,35 @@ export class SidebarDebugHost {
   /** queryObjects() forces a full garbage collection; false where the Command Line API is missing */
   collectGarbage(): Promise<boolean> {
     return this.evalCode<boolean>(COLLECT_GARBAGE).then((result) => result === true);
+  }
+
+  startLeakCheck(): Promise<LeakCheckStatus | HookCallError> {
+    return this.evalHook<LeakCheckStatus>('startLeakCheck').then(orUnavailable);
+  }
+
+  nextLeakCheck(): Promise<LeakCheckStatus | HookCallError> {
+    return this.evalCode<LeakCheckStatus>(LEAK_NEXT).then(orUnavailable);
+  }
+
+  /** Runs a full garbage collection when the Command Line API has queryObjects, then classifies what the second round trip removed */
+  finishLeakCheck(): Promise<LeakReport | HookCallError> {
+    return this.evalCode<LeakReport>(LEAK_FINISH).then(orUnavailable);
+  }
+
+  cancelLeakCheck(): Promise<LeakCheckStatus | HookCallError> {
+    return this.evalHook<LeakCheckStatus>('cancelLeakCheck').then(orUnavailable);
+  }
+
+  getLeakCheckStatus(): Promise<LeakCheckStatus | HookCallError> {
+    return this.evalHook<LeakCheckStatus>('getLeakCheckStatus').then(orUnavailable);
+  }
+
+  openLeakSource(name: string): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getLeakSource', name));
+  }
+
+  logLeak(name: string): Promise<ConsoleLogResult> {
+    return this.evalHook<ConsoleLogResult>('logLeak', name).then(orUnavailable);
   }
 
   hasCommandLineApi(): Promise<boolean> {

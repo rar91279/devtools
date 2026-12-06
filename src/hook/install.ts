@@ -31,6 +31,7 @@ import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
 import { createProfiler } from './profiler';
 import { createMemory } from './memory';
+import { createLeakCheck } from './leaks';
 import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
@@ -343,6 +344,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     updates.onDevtoolsClosed();
     origins.set(false);
     profiler.drop();
+    leakCheck.cancel();
   });
   const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
     const result = timeline.configurePerformanceTrack(cfg);
@@ -375,6 +377,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     records: () => getAppRecords(window, pre),
     win: window,
     preHookTypes: pre?.__au_devtools_prehook__ ? ['au-started', 'au-stopped', 'aurelia-composed', 'DOMContentLoaded'] : undefined,
+  });
+  const leakCheck = createLeakCheck({
+    records: () => getAppRecords(window, pre),
+    win: window,
+    getInstanceId,
+    counts: memory.getMemoryCounts,
+    now: Date.now,
+    pageLog,
   });
 
   const routerDeps: router.SnapshotDeps = {
@@ -438,6 +448,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getProfilingStatus: profiler.status,
     getMemoryCounts: memory.getMemoryCounts,
     measurePageMemory: memory.measurePageMemory,
+    startLeakCheck: leakCheck.start,
+    nextLeakCheck: leakCheck.next,
+    finishLeakCheck: leakCheck.finish,
+    cancelLeakCheck: leakCheck.cancel,
+    getLeakCheckStatus: leakCheck.status,
+    getLeakSource: leakCheck.source,
+    logLeak: leakCheck.log,
     getErrors: errors.list,
     getErrorCounts: errors.counts,
     clearErrors: errors.clear,
