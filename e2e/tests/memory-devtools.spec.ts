@@ -73,12 +73,17 @@ test.describe('Memory tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1 counts DOM nodes and says what needs Aurelia 2', async () => {
-    const { panel } = await openMemory(V1_URL);
+  test('Aurelia 1 counts one more user-card as +1 with no Aurelia 2 line', async () => {
+    const { app, panel } = await openMemory(V1_URL);
+    await expect(app.locator('user-card').first()).toBeVisible();
     await takeSnapshot(panel, 1);
-    expect((await row(panel, 'DOM nodes in the app'))![0]).toMatch(/^[1-9][\d,]*$/);
-    expect((await row(panel, 'Components on the page'))![0]).toBe('–');
-    expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-v1').textContent.trim()`)).toBe('Component counts and the leak check need Aurelia 2.');
+    await app.click('.add-user-btn');
+    await takeSnapshot(panel, 2);
+    expect((await row(panel, 'Components on the page'))![2]).toBe('+1');
+    for (const label of ['Views', 'Bindings', 'Message subscribers', 'Signal subscribers', 'DOM nodes in the app']) {
+      expect((await row(panel, label))![1]).toMatch(/^[1-9][\d,]*$/);
+    }
+    expect(await panel.eval<string>(`document.querySelector('#panel-memory').textContent`)).not.toContain('Aurelia 2');
     panel.close();
   });
 });

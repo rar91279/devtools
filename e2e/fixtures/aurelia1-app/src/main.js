@@ -13,6 +13,7 @@ export function configure(aurelia) {
       PLATFORM.moduleName('components/user-card'),
       PLATFORM.moduleName('components/plain-note'),
       PLATFORM.moduleName('components/toggled-panel'),
+      PLATFORM.moduleName('components/leaky-panel'),
       PLATFORM.moduleName('components/service-scope'),
       PLATFORM.moduleName('components/static-badge'),
       PLATFORM.moduleName('components/nav-bar'),

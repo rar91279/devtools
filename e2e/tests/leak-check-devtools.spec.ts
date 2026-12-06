@@ -72,6 +72,38 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
+  test('finds the Aurelia 1 leaky panel with its listener and subscription', async () => {
+    const { app, panel } = await openMemory('http://localhost:4175/?leak');
+    await expect(app.locator('.leaky-panel')).toBeVisible();
+    await runCheck(panel, async () => {
+      await app.click('.toggle-leaky');
+      await expect(app.locator('.leaky-panel')).toHaveCount(0);
+      await app.click('.toggle-leaky');
+      await expect(app.locator('.leaky-panel')).toBeVisible();
+    });
+    expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
+    expect(await text(panel, '.leak-row-line')).toMatch(/^leaky-panel ×1 · removed \d+ s ago · still in memory after garbage collection$/);
+    expect(await texts(panel, '.leak-reasons li')).toEqual([
+      'Still listening on window for "resize" (added in attached())',
+      'Message subscription to "leaky:ping" was not disposed (added in bind())',
+    ]);
+    expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString().includes('[native code]'))).toBe(true);
+    panel.close();
+  });
+
+  test('reports no leak for the Aurelia 1 toggled panel', async () => {
+    const { app, panel } = await openMemory('http://localhost:4175/');
+    await expect(app.locator('toggled-panel')).toBeVisible();
+    await runCheck(panel, async () => {
+      await app.click('.toggle-panel-btn');
+      await expect(app.locator('toggled-panel')).toHaveCount(0);
+      await app.click('.toggle-panel-btn');
+      await expect(app.locator('toggled-panel')).toBeVisible();
+    });
+    expect(await text(panel, '.leak-result-heading')).toBe('No leaks found. Everything the second round trip removed was freed.');
+    panel.close();
+  });
+
   test('reports no leak for the cached toggled panel', async ({ baseURL }) => {
     const { app, panel } = await openMemory(`${baseURL}/`);
     await expect(app.locator('toggled-panel')).toBeVisible();

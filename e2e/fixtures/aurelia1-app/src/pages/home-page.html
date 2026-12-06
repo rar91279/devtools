@@ -2,4 +2,8 @@
   <p class="home-page">${heading}</p>
   <p class="signal-tick" title="t ${msg & signal:'refresh'}">${tick() & signal:'refresh'}</p>
   <p class="signal-locale">${msg | probeLocale & signal:'locale'}</p>
+  <template if.bind="leak">
+    <button type="button" class="toggle-leaky" click.trigger="showLeaky = !showLeaky">Toggle leaky panel</button>
+    <leaky-panel if="condition.bind: showLeaky; cache: false"></leaky-panel>
+  </template>
 </template>
