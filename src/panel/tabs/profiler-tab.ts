@@ -4,7 +4,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { ComponentNode, ProfileFrame, ProfileSnapshot, ProfileSpan, isHookCallError } from '../../shared/types';
-import { FlameBar, FlameSpan, RankedComponent, formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime } from '../../shared/profile';
+import { FlameBar, FlameSpan, RankedComponent, formatMs, frameSummary, layoutFlame, longestFrame, rankFrame, selfTime, toFrameProfile } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
 const ROW_PX = 18;
@@ -272,7 +272,7 @@ export class ProfilerTab {
       else this.fail(result.error, () => this.stop());
       return;
     }
-    this.show(result);
+    this.show(toFrameProfile(result));
     await this.refreshPresent();
   }
 

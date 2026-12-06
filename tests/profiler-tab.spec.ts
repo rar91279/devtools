@@ -6,14 +6,24 @@ import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, NOTHING_RECORDED, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
-import type { ProfileFrame, ProfileSnapshot, ProfileSpan, ProfilingStatus } from '@/shared/types';
+import type { Activity, ProfileFrame, ProfileSnapshotV3, ProfileSpan, ProfilingStatus, WaterfallSpan } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 
 const TabElement = await defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html');
 
 const span = (componentId: string, name: string, start: number, end: number, parentId: string | null = null): ProfileSpan => ({ componentId, name, hook: 'activate', start, end, parentId });
 const frame = (index: number, start: number, ms: number, spans: ProfileSpan[] = [], updates: ProfileFrame['updates'] = []): ProfileFrame => ({ index, start, end: start + ms, spans, updates });
-const snapshot = (frames: ProfileFrame[], truncated = false): ProfileSnapshot => ({ version: 2, startedAt: 0, stoppedAt: 100, truncated, frames });
+// The hook answers with activities; the tab turns them back into these frames until the waterfall view
+const snapshot = (frames: ProfileFrame[], truncated = false): ProfileSnapshotV3 => {
+  let id = 0;
+  const activity = (f: ProfileFrame): Activity => {
+    const spans: WaterfallSpan[] = f.spans.map((s) => ({ id: ++id, parent: null, kind: s.hook, label: s.hook, componentId: s.componentId, name: s.name, start: s.start, end: s.end, ...(s.awaited ? { waiting: s.awaited } : {}) }));
+    spans.forEach((w, i) => (w.parent = spans.find((p) => p.componentId === f.spans[i].parentId)?.id ?? null));
+    const updates: WaterfallSpan[] = f.updates.map((u) => ({ id: ++id, parent: null, kind: 'update', label: 'updates', componentId: u.componentId, name: u.name, start: u.start, end: u.start + u.time, count: u.count }));
+    return { index: f.index, start: f.start, end: f.end, trigger: { kind: 'updates', text: 'Updates' }, spans: [...spans, ...updates] };
+  };
+  return { version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 100, truncated: truncated ? 'activities' : false, activities: frames.map(activity), otherRequests: [] };
+};
 
 const PROFILE = snapshot([
   frame(0, 0, 2, [span('aui-1', 'app-root', 0, 1)]),
@@ -23,7 +33,7 @@ const PROFILE = snapshot([
 
 const status = (extra: Partial<ProfilingStatus> = {}): ProfilingStatus => ({ recording: true, activities: 0, spans: 0, truncated: false, ...extra });
 
-function makeHost(profile: ProfileSnapshot | { error: string } = PROFILE) {
+function makeHost(profile: ProfileSnapshotV3 | { error: string } = PROFILE) {
   return {
     startProfiling: mock(async (): Promise<ProfilingStatus | { error: string }> => status()),
     stopProfiling: mock(async () => profile),
