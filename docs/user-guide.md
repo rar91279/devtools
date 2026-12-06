@@ -1129,9 +1129,10 @@ store (Aurelia 1).
   shows the path and value as its payload; the tab says "Page state changed:
   user.name". To undo it, select the row before it and use Jump to state.
   Objects and arrays cannot be edited here, and items or properties cannot be
-  added or deleted; use Import… for that. Past rows are read-only: their values
-  say "Jump to this row to edit its state." Editing needs time travel, and a
-  state over 1 MB is not editable.
+  added or deleted; use Import… for that. Past rows are read-only: hovering a
+  string, number, boolean or null value shows it in full with "Jump to this row
+  to edit its state." below. Editing needs time travel, and a state over 1 MB
+  is not editable.
 - **Show in Timeline** opens the Timeline tab at the row nearest to the
   selected action's time, usually the click that dispatched it. The Timeline
   must have been recording: with no row within one second it says "The

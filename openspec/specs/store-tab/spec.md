@@ -99,7 +99,7 @@ The state pane SHALL show the state after the selected row as an expandable tree
 
 #### Scenario: Read only
 - **WHEN** a row that is not current is selected
-- **THEN** no value has an edit control and a value's title is "Jump to this row to edit its state."
+- **THEN** no value has an edit control, a string, number, boolean or null value's title is the value followed by "Jump to this row to edit its state." on a second line, and an object or array value's title is only the value
 
 #### Scenario: State not sent with the event
 - **WHEN** a row whose record has `stateOmitted: true` is selected
