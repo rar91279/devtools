@@ -14,7 +14,6 @@ import { defineElement } from './helpers';
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
-    updateValues: mock(),
     revealInElements: mock(),
     scrollIntoView: mock().mockResolvedValue(true),
     highlight: mock().mockResolvedValue(true),

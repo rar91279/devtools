@@ -214,19 +214,6 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('updateValues', () => {
-    it('calls inspectedWindow.eval with correct arguments', () => {
-      const componentInfo = { name: 'test', key: 'test-key' };
-      const property = { name: 'value', value: 42 };
-
-      host.updateValues(componentInfo, property);
-
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const call = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(call).toContain('updateValues');
-    });
-  });
-
   describe('picker and highlight', () => {
     const evalMock = () => (global as any).chrome.devtools.inspectedWindow.eval;
     const codes = () => evalMock().mock.calls.map((call: any[]) => String(call[0]));
@@ -1936,6 +1923,9 @@ describe('SidebarDebugHost', () => {
       ['watchComponent', ['aui-"1'], 'hook.watchComponent("aui-\\"1")'],
       ['unwatchComponent', ['aui-2'], 'hook.unwatchComponent("aui-2")'],
       ['setPropertyById', ['aui-3', 'value', { n: "4'" }], 'hook.setPropertyById("aui-3", "value", {"n":"4\'"})'],
+      ['setPropertyPath', ['aui-3', ['users', 0, 'name'], 'Ann'], 'hook.setPropertyPath("aui-3", ["users",0,"name"], "Ann")'],
+      ['addPropertyEntry', ['aui-3', ['tags'], null, 42], 'hook.addPropertyEntry("aui-3", ["tags"], null, 42)'],
+      ['deletePropertyEntry', ['aui-3', ['users', 1]], 'hook.deletePropertyEntry("aui-3", ["users",1])'],
     ])('%s embeds its arguments with JSON.stringify', async (method, args, call) => {
       reply({ ok: true });
       await host[method](...args);
@@ -2062,7 +2052,7 @@ describe('SidebarDebugHost', () => {
       await host.getComponentTreeV2();
       await host.evaluateExpression('aui-1', 'x');
       await host.getDetectionState();
-      host.updateValues({ name: 'x' }, undefined);
+      await host.setPropertyPath('aui-1', ['a', 0], 1);
       await host.revealInElements('aui-1');
       expect(evalMock().mock.calls.map(optionsOf)).toEqual(Array(5).fill({ frameURL: IFRAME }));
       await host.selectFrame(null, 'panel');

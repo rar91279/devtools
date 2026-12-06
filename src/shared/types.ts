@@ -76,10 +76,6 @@ export interface AureliaHooks {
   getApps?: () => AppSummary[];
   getCustomElementInfo?: (e: Element, traverse: boolean) => AureliaInfo;
   getAllInfo: (e: Element) => AureliaInfo[];
-  updateValues: (
-    obj: IControllerInfo,
-    property: Property
-  ) => IControllerInfo;
   copyValueForId?: (id: number) => string | null;
   getExpandedDebugValueForId?: (
     id: string
@@ -94,6 +90,9 @@ export interface AureliaHooks {
   watchComponent?: (componentId: string) => boolean;
   unwatchComponent?: (componentId: string) => boolean;
   setPropertyById?: (componentId: string, name: string, value: unknown) => SetPropertyResult;
+  setPropertyPath?(componentId: string, path: ConsolePathSegment[], value: unknown): SetPropertyResult;
+  addPropertyEntry?(componentId: string, path: ConsolePathSegment[], key: string | null, value: unknown): SetPropertyResult;
+  deletePropertyEntry?(componentId: string, path: ConsolePathSegment[]): SetPropertyResult;
   highlight?: (req: HighlightRequest) => boolean;
   startPicker?: () => boolean;
   stopPicker?: () => void;

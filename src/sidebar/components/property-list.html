@@ -27,13 +27,13 @@
            value.one-time="editorText(row.property)"
            focus.bind="true"
            focus.trigger="onEditorFocus($event)"
-           keydown.trigger="onEditorKeydown($event, row.property)"
-           blur.trigger="commitEdit(row.property, $event.target.value, row.depth)">
+           keydown.trigger="onEditorKeydown($event, row.property, row.path)"
+           blur.trigger="commitEdit(row.property, $event.target.value, row.path)">
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
           title="${row.editable ? 'Click to edit' : displayValue(row.property.value, row.property.type)}"
           click.trigger="onValueClick(row)"
-          dblclick.trigger="beginEdit(row.property)">${displayValue(row.property.value, row.property.type)}</span>
+          dblclick.trigger="editRow(row)">${displayValue(row.property.value, row.property.type)}</span>
 
     <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>
     <button if.bind="copyable"
@@ -51,7 +51,7 @@
         <path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </button>
-    <button if.bind="row.editable || loggable || row.canWatch"
+    <button if.bind="row.hasMenu"
             type="button"
             tabindex="${$index === focusIndex ? 0 : -1}"
             class="row-action row-more"
@@ -72,6 +72,9 @@
          keydown.trigger="onMenuKeydown($event)"
          focusout.trigger="onMenuFocusout($event)">
       <button if.bind="row.editable" type="button" role="menuitem" class="more-item" tabindex="-1" aria-keyshortcuts="Enter" click.trigger="editFromMenu(row.property)">Edit value</button>
+      <button if.bind="row.addKind === 'item'" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="addFromMenu(row)">Add item</button>
+      <button if.bind="row.addKind === 'property'" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="addFromMenu(row)">Add property</button>
+      <button if.bind="row.canDelete" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="deleteFromMenu(row)">Delete</button>
       <button if.bind="loggable" type="button" role="menuitem" class="more-item" tabindex="-1" aria-keyshortcuts="Alt+L" click.trigger="logFromMenu(row)">Log to console</button>
       <template if.bind="row.canWatch">
         <button type="button" role="menuitemcheckbox" class="more-item" tabindex="-1" aria-keyshortcuts="W" aria-checked="${watchOn(row.property.watch, 'log', detached)}" click.trigger="watchFromMenu(row.property, 'log')">Log changes to console</button>
@@ -80,6 +83,10 @@
     </div>
   </div>
   <div if.bind="row.property.editError" class="property-error" role="alert">${row.property.editError}</div>
+  <div if.bind="adding && adding.anchor === row.property" class="property-add" style="padding-left: ${adding.indent}px" keydown.trigger="onAddKeydown($event)">
+    <input if.bind="adding.kind === 'property'" type="text" class="property-editor" aria-label="New property name" value.bind="adding.name" focus.bind="true">
+    <input type="text" class="property-editor" aria-label.bind="adding.valueLabel" placeholder="Number, true, false, null, text or JSON" value.bind="adding.value" focus.bind="adding.kind === 'item'">
+  </div>
   <div if.bind="row.property.watchError" class="property-error" role="alert">
     ${row.property.watchError}
     <button type="button" class="text-btn" click.trigger="retryWatch(row.property)">Retry</button>

@@ -20,11 +20,17 @@ const watchKeyKind = (event: KeyboardEvent): WatchKind | null => {
   return key === 'w' ? 'log' : key === 'b' ? 'break' : null;
 };
 
+export type AddKind = 'item' | 'property';
+
 export interface PropertyListRow {
   property: Property;
   depth: number;
   path: ConsolePathSegment[];
+  parent?: Property;
   editable: boolean;
+  addKind: AddKind | null;
+  canDelete: boolean;
+  hasMenu: boolean;
   showWatch: boolean;
   canWatch: boolean;
 }
@@ -33,6 +39,17 @@ export const CONSOLE_DETACHED_EVENT = 'console-detached';
 
 export const isLogShortcut = (event: KeyboardEvent): boolean =>
   event.code === 'KeyL' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+
+export interface AddDraft {
+  parent: Property;
+  path: ConsolePathSegment[];
+  anchor: Property;
+  kind: AddKind;
+  valueLabel: string;
+  indent: number;
+  name: string;
+  value: string;
+}
 
 export interface CommitResult {
   applied: boolean;
@@ -58,6 +75,7 @@ export class PropertyList implements ICustomElementViewModel {
   copiedProperty: Property | null = null;
   copiedTitle = 'Copied';
   menuProperty: Property | null = null;
+  adding: AddDraft | null = null;
   focusIndex = 0;
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -78,9 +96,14 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   get rows(): PropertyListRow[] {
+    const byPath = this.pathEditable;
     return flattenProperties(this.properties).map((row) => {
       const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
-      return { ...row, editable: this.canEdit(row.property), showWatch, canWatch: showWatch && row.property.watchable === true && !this.detached };
+      const addKind = !byPath ? null : row.property.type === 'array' ? 'item' : row.property.type === 'object' ? 'property' : null;
+      const editable = this.canEdit(row.property) && (byPath || (!!this.setValue && row.depth === 0));
+      const canDelete = byPath && row.depth > 0;
+      const canWatch = showWatch && row.property.watchable === true && !this.detached;
+      return { ...row, editable, addKind, canDelete, showWatch, canWatch, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
     });
   }
 
@@ -103,6 +126,10 @@ export class PropertyList implements ICustomElementViewModel {
     return typeClass(type);
   }
 
+  get pathEditable(): boolean {
+    return this.editable && !this.detached && !this.setValue && !!this.owner?.instanceId;
+  }
+
   canEdit(property: Property): boolean {
     return this.editable && (property.canEdit === true || EDITABLE_TYPES.has(property.type));
   }
@@ -121,6 +148,10 @@ export class PropertyList implements ICustomElementViewModel {
   beginEdit(property: Property): void {
     if (!this.canEdit(property)) return;
     property.isEditing = true;
+  }
+
+  editRow(row: PropertyListRow): void {
+    if (row.editable) this.beginEdit(row.property);
   }
 
   onValueClick(row: PropertyListRow): void {
@@ -197,6 +228,57 @@ export class PropertyList implements ICustomElementViewModel {
     this.beginEdit(property);
   }
 
+  async addFromMenu(row: PropertyListRow): Promise<void> {
+    this.closeMenu();
+    const parent = row.property;
+    if (!parent.isExpanded) await this.refresh(parent);
+    const children = this.rows.filter((r) => r.path.length > row.path.length && row.path.every((key, i) => r.path[i] === key));
+    const kind = row.addKind!;
+    this.adding = { parent, path: row.path, anchor: children.at(-1)?.property ?? parent, kind, valueLabel: kind === 'item' ? 'New item value' : 'New property value', indent: (row.depth + 1) * 12 + 16, name: '', value: '' };
+  }
+
+  onAddKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Enter') void this.submitAdd();
+    else if (event.key === 'Escape') this.cancelAdd();
+    else return true;
+    event.preventDefault();
+    return false;
+  }
+
+  cancelAdd(): void {
+    if (this.adding) this.focusRowOf(this.adding.parent);
+    this.adding = null;
+  }
+
+  submitAdd(): Promise<void> {
+    const draft = this.adding;
+    if (!draft) return Promise.resolve();
+    this.cancelAdd();
+    const key = draft.kind === 'property' ? draft.name.trim() : null;
+    return this.change(draft.parent, this.debugHost.addPropertyEntry(this.owner!.instanceId!, draft.path, key, parseNewValue(draft.value)));
+  }
+
+  deleteFromMenu(row: PropertyListRow): Promise<void> {
+    this.closeMenu();
+    this.focusRowOf(row.parent!);
+    return this.change(row.parent!, this.debugHost.deletePropertyEntry(this.owner!.instanceId!, row.path));
+  }
+
+  private async change(parent: Property, request: Promise<SetPropertyResult>): Promise<void> {
+    parent.editError = null;
+    const result = await request;
+    if (isHookCallError(result)) parent.editError = `Couldn't set value: ${result.error}`;
+    else await this.refresh(parent);
+  }
+
+  private async refresh(parent: Property): Promise<void> {
+    if (parent.debugId === undefined) return;
+    const expanded = await this.debugHost.getExpandedValue(parent.debugId);
+    if (!expanded) return;
+    parent.expandedValue = expanded;
+    parent.isExpanded = true;
+  }
+
   logFromMenu(row: PropertyListRow): Promise<void> {
     this.closeMenu();
     this.focusRowOf(row.property);
@@ -220,8 +302,8 @@ export class PropertyList implements ICustomElementViewModel {
       const sibling = event.key === 'ArrowDown' ? current.nextElementSibling : current.previousElementSibling;
       if (sibling instanceof HTMLElement && sibling.classList.contains('property-row')) sibling.focus();
     } else if (event.key === 'Enter' || event.key === 'F2') {
-      this.beginEdit(row.property);
-    } else if (((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') && (row.editable || this.loggable || row.canWatch)) {
+      this.editRow(row);
+    } else if (((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') && row.hasMenu) {
       this.openMenu(row.property);
     } else if (row.showWatch && watchKeyKind(event) && this.canWatch(row.property)) {
       void this.toggleWatch(row.property, watchKeyKind(event)!);
@@ -235,17 +317,17 @@ export class PropertyList implements ICustomElementViewModel {
     (event.target as HTMLInputElement).select();
   }
 
-  onEditorKeydown(event: KeyboardEvent, property: Property): void {
+  onEditorKeydown(event: KeyboardEvent, property: Property, path?: ConsolePathSegment[]): void {
     if (event.key === 'Enter') {
       event.preventDefault();
-      this.commitEdit(property, (event.target as HTMLInputElement).value);
+      this.commitEdit(property, (event.target as HTMLInputElement).value, path);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       this.cancelEdit(property, event);
     }
   }
 
-  commitEdit(property: Property, rawValue: string, depth = 0): CommitResult {
+  commitEdit(property: Property, rawValue: string, path: ConsolePathSegment[] = [property.name]): CommitResult {
     if (!property.isEditing) return { applied: false };
     property.isEditing = false;
 
@@ -261,13 +343,10 @@ export class PropertyList implements ICustomElementViewModel {
     property.type = converted.type;
     property.editError = null;
 
-    const instanceId = this.owner?.instanceId;
-    const setValue =
-      this.setValue ??
-      (instanceId && typeof this.debugHost.setPropertyById === 'function' ? (name: string, value: unknown) => this.debugHost.setPropertyById(instanceId, name, value) : null);
-    if (setValue && depth === 0) {
+    const write = this.writer(path);
+    if (write) {
       property.isPending = true;
-      setValue(property.name, converted.value).then((result) => {
+      write(converted.value).then((result) => {
         property.isPending = false;
         if (isHookCallError(result)) {
           property.value = previous.value;
@@ -275,10 +354,15 @@ export class PropertyList implements ICustomElementViewModel {
           property.editError = `Couldn't set value: ${result.error}`;
         }
       });
-    } else if (this.owner) {
-      this.debugHost.updateValues(this.owner, property);
     }
     return { applied: true, value: converted.value };
+  }
+
+  private writer(path: ConsolePathSegment[]): ((value: unknown) => Promise<SetPropertyResult>) | null {
+    const instanceId = this.owner?.instanceId;
+    if (this.setValue) return path.length === 1 ? (value) => this.setValue!(String(path[0]), value) : null;
+    if (!instanceId) return null;
+    return path.length === 1 ? (value) => this.debugHost.setPropertyById(instanceId, String(path[0]), value) : (value) => this.debugHost.setPropertyPath(instanceId, path, value);
   }
 
   watchOn(watch: PropertyWatchState | null | undefined, kind: WatchKind, detached: boolean): boolean {
@@ -381,6 +465,15 @@ export class PropertyList implements ICustomElementViewModel {
       this.copiedProperty = null;
       this.copiedTimer = null;
     }, COPIED_FEEDBACK_MS);
+  }
+}
+
+/** A new item or property value: JSON (numbers, true, false, null, objects, arrays, quoted strings), else the text itself. */
+export function parseNewValue(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
   }
 }
 

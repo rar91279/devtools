@@ -42,7 +42,6 @@ const appFlow = (): DataFlowSnapshot => ({
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
-    updateValues: mock(),
     revealInElements: mock(),
     highlight: mock().mockResolvedValue(true),
     openInSources: mock().mockResolvedValue(true),

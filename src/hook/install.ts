@@ -18,6 +18,7 @@ import { RECORD_ON_START_KEY, type ContentToPageMessage, type HookBatchMessage, 
 import { trapFirstController } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
+import { createPropertyPaths } from './property-path';
 import { createOverlay } from './overlay';
 import { definitionInfo } from './definition';
 import { lifecycleHookSource, V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
@@ -213,6 +214,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     ...timers,
   });
   const watcher = createWatcher({ getController: getControllerByInstanceId, emit: stream.emit, sanitize: (value) => sanitizeForTransport(value) });
+  const propertyPaths = createPropertyPaths({ getController: getControllerByInstanceId, setPropertyById: watcher.setPropertyById });
   const pageLog = createPageLog();
   const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog });
   const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, parentOf: (c) => c.parent ?? knownParents.get(c) ?? null, getInstanceId, emit: stream.emit });
@@ -412,6 +414,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     watchComponent: (componentId: string) => watcher.watchComponent(componentId),
     unwatchComponent: (componentId: string) => watcher.unwatchComponent(componentId),
     setPropertyById: (componentId: string, name: string, value: unknown) => watcher.setPropertyById(componentId, name, value),
+    ...propertyPaths,
     setPropertyWatch: propertyWatch.setPropertyWatch,
     highlight: overlay.highlight,
     startPicker: overlay.startPicker,
@@ -573,23 +576,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       } catch (e) {
         return { error: errorMessage(e) };
       }
-    },
-    updateValues: (info, property) => {
-      if (property && property.debugId && debugValueLookup[property.debugId]) {
-        const debugItem = debugValueLookup[property.debugId];
-        const instance = debugItem.instance;
-        const propertyName = property.name;
-
-        if (instance && propertyName) {
-          try {
-            instance[propertyName] = property.value;
-            return true;
-          } catch {
-            return false;
-          }
-        }
-      }
-      return false;
     },
     getCustomElementInfo: (element, traverse = true) => {
       let customElement;

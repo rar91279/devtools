@@ -5,7 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { PropertyList, convertEditedValue, applyPushedValue, CHANGED_MARK_MS } from '@/sidebar/components/property-list';
+import { PropertyList, convertEditedValue, applyPushedValue, parseNewValue, CHANGED_MARK_MS } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { toProperties as stateProperties } from '@/sidebar/store-format';
@@ -16,8 +16,11 @@ const PropertyListElement = CustomElement.define({ name: 'property-list', templa
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
-    updateValues: mock(),
     getExpandedValue: mock().mockResolvedValue(null),
+    setPropertyById: mock().mockResolvedValue({ ok: true }),
+    setPropertyPath: mock().mockResolvedValue({ ok: true }),
+    addPropertyEntry: mock().mockResolvedValue({ ok: true }),
+    deletePropertyEntry: mock().mockResolvedValue({ ok: true }),
     ...overrides,
   } as unknown as SidebarDebugHost;
 }
@@ -109,6 +112,7 @@ describe('PropertyList view model', () => {
   });
 
   it('exposes flattened rows', () => {
+    list.owner = { instanceId: 'aui-1' } as any;
     list.properties = [
       prop({ name: 'a' }),
       prop({ name: 'b', isExpanded: true, expandedValue: { properties: [prop({ name: 'child' })] } }),
@@ -142,17 +146,17 @@ describe('PropertyList view model', () => {
     expect(list.editorText(prop({ value: undefined, type: 'undefined' }))).toBe('undefined');
   });
 
-  it('commitEdit applies the converted value and notifies the page', () => {
-    const owner = { name: 'comp', key: 'comp', aliases: [], bindables: [], properties: [] };
-    list.owner = owner;
-    const property = prop({ isEditing: true });
+  it('commitEdit applies the converted value and sends a nested edit by path', () => {
+    list.owner = { instanceId: 'aui-4' } as any;
+    const property = prop({ name: 'name', type: 'string', value: 'A', isEditing: true });
 
-    const result = list.commitEdit(property, '7');
+    const result = list.commitEdit(property, 'Ann', ['users', 0, 'name']);
 
-    expect(result).toEqual({ applied: true, value: 7 });
-    expect(property.value).toBe(7);
+    expect(result).toEqual({ applied: true, value: 'Ann' });
+    expect(property.value).toBe('Ann');
     expect(property.isEditing).toBe(false);
-    expect(debugHost.updateValues).toHaveBeenCalledWith(owner, property);
+    expect((debugHost as any).setPropertyPath.mock.calls).toEqual([['aui-4', ['users', 0, 'name'], 'Ann']]);
+    expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
   });
 
   it('commitEdit keeps the old value when conversion fails', () => {
@@ -163,7 +167,7 @@ describe('PropertyList view model', () => {
     expect(result.applied).toBe(false);
     expect(property.value).toBe(5);
     expect(property.isEditing).toBe(false);
-    expect(debugHost.updateValues).not.toHaveBeenCalled();
+    expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
   });
 
   it('commitEdit is a no-op after the edit was cancelled', () => {
@@ -287,7 +291,6 @@ describe('PropertyList rendering', () => {
     await tasksSettled();
     expect(appHost.querySelectorAll('.property-row')).toHaveLength(3);
     expect(host.getExpandedValue).not.toHaveBeenCalled();
-    expect(host.updateValues).not.toHaveBeenCalled();
     await tearDown();
   });
 
@@ -296,7 +299,7 @@ describe('PropertyList rendering', () => {
     class App {
       properties = properties;
       editable = editable;
-      owner = { name: 'comp', key: 'comp', aliases: [], bindables: [], properties: [] };
+      owner = { name: 'comp', key: 'comp', instanceId: 'aui-9', aliases: [], bindables: [], properties: [] };
     }
     return createFixture(
       '<property-list properties.bind="properties" owner.bind="owner" editable.bind="editable"></property-list>',
@@ -408,7 +411,7 @@ describe('PropertyList rendering', () => {
     await tasksSettled();
 
     expect(property.value).toBe(5);
-    expect(host.updateValues).toHaveBeenCalled();
+    expect((host as any).setPropertyById.mock.calls).toEqual([['aui-9', 'count', 5]]);
     expect(appHost.querySelector('.property-editor')).toBeNull();
     expect(appHost.querySelector('.property-value')?.textContent?.trim()).toBe('5');
 
@@ -550,7 +553,7 @@ describe('PropertyList live state', () => {
     await key(editor, 'Enter');
 
     expect((host as any).setPropertyById.mock.calls).toEqual([['aui-4', 'value', 42]]);
-    expect(host.updateValues).not.toHaveBeenCalled();
+    expect((host as any).setPropertyPath).not.toHaveBeenCalled();
     expect(rowsOf(appHost)[0].classList.contains('pending')).toBe(true);
     resolveSet({ ok: true });
     await tasksSettled();
@@ -755,12 +758,12 @@ describe('PropertyList log to console', () => {
       await tearDown();
     });
 
-    it('leaves out Edit value on rows that cannot be edited', async () => {
+    it('leaves out Edit value on rows that cannot be edited and offers Add property on an object', async () => {
       const obj = prop({ name: 'obj', type: 'object', value: {}, canExpand: true });
       const { appHost, startPromise, tearDown } = render(stubDebugHost(), [obj], 'loggable.bind="true" editable.bind="true"');
       await startPromise;
       await openMenu(appHost);
-      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Log to console']);
+      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Add property', 'Log to console']);
       await tearDown();
     });
   });
@@ -906,7 +909,7 @@ describe('PropertyList watch and break', () => {
       await tasksSettled();
 
       await openMenu(appHost, 2);
-      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Edit value', 'Log to console']);
+      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Edit value', 'Delete', 'Log to console']);
       await tearDown();
     });
 
@@ -1171,5 +1174,158 @@ describe('PropertyList watch and break', () => {
       expect(focusedLabel()).toBe('More actions for value');
       await tearDown();
     });
+  });
+});
+
+describe('parseNewValue', () => {
+  it('reads numbers, true, false, null and JSON, else keeps the text', () => {
+    expect(parseNewValue('42')).toBe(42);
+    expect(parseNewValue('true')).toBe(true);
+    expect(parseNewValue('false')).toBe(false);
+    expect(parseNewValue('null')).toBeNull();
+    expect(parseNewValue('{"a":[1]}')).toEqual({ a: [1] });
+    expect(parseNewValue('"7"')).toBe('7');
+    expect(parseNewValue('Ann')).toBe('Ann');
+    expect(parseNewValue('')).toBe('');
+  });
+});
+
+describe('PropertyList deep editing', () => {
+  const owner = { name: 'app', key: 'app', instanceId: 'aui-1', aliases: [], bindables: [], properties: [] };
+
+  function users(): Property {
+    return prop({
+      name: 'users', type: 'array', value: 'Array(2)', canExpand: true, debugId: 1, isExpanded: true,
+      expandedValue: {
+        properties: [
+          prop({ name: '0', type: 'object', value: '{…}', canExpand: true, debugId: 2, isExpanded: true, expandedValue: { properties: [prop({ name: 'name', type: 'string', value: 'A' })] } }),
+          prop({ name: '1', type: 'object', value: '{…}', canExpand: true, debugId: 3 }),
+        ],
+      } as any,
+    });
+  }
+
+  function render(host: any, properties: Property[], attrs = '') {
+    class App {
+      properties = properties;
+      owner = owner;
+      setValue = async () => ({ ok: true });
+    }
+    return createFixture(
+      `<property-list properties.bind="properties" owner.bind="owner" editable.bind="true" ${attrs}></property-list>`,
+      App,
+      [PropertyListElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+  }
+
+  const rowsOf = (root: Element) => [...root.querySelectorAll('.property-row')] as HTMLElement[];
+  const rowName = (el: Element | null) => (el as HTMLElement | null)?.querySelector('.property-name')?.textContent ?? null;
+  async function key(target: Element, k: string) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    await tasksSettled();
+  }
+  async function type(input: HTMLInputElement, text: string) {
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await tasksSettled();
+  }
+  const field = (root: Element, label: string) => root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+
+  it('sends a nested Enter edit through setPropertyPath with the row path', async () => {
+    const host: any = stubDebugHost();
+    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    await startPromise;
+    await key(rowsOf(appHost)[2], 'Enter');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    editor.value = 'Ann';
+    await key(editor, 'Enter');
+    expect(host.setPropertyPath.mock.calls).toEqual([['aui-1', ['users', 0, 'name'], 'Ann']]);
+    expect(host.setPropertyById).not.toHaveBeenCalled();
+    await tearDown();
+  });
+
+  it('offers Add item on an array, Add property and Delete on a nested object, Delete on a leaf', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [users()]);
+    await startPromise;
+    const labels = async (i: number) => {
+      await openMenu(appHost, i);
+      const names = menuItems(appHost).map((item) => item.textContent!.trim());
+      menuButton(appHost, i)!.click();
+      await tasksSettled();
+      return names;
+    };
+    expect(await labels(0)).toEqual(['Add item']);
+    expect(await labels(1)).toEqual(['Add property', 'Delete']);
+    expect(await labels(2)).toEqual(['Edit value', 'Delete']);
+    await tearDown();
+  });
+
+  it('keeps nested rows read-only and offers no Add or Delete when the list writes through setValue', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [users()], 'set-value.bind="setValue"');
+    await startPromise;
+    expect(menuButton(appHost, 0)).toBeNull();
+    expect(appHost.querySelectorAll('.property-value.editable')).toHaveLength(0);
+    await tearDown();
+  });
+
+  it('adds an item on Enter, refreshes the array and returns focus to its row', async () => {
+    const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: '0' }), prop({ name: '1' }), prop({ name: '2', value: 42 })] }) });
+    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    await startPromise;
+    await chooseFromMenu(appHost, 'Add item', 0);
+    const input = field(appHost, 'New item value')!;
+    expect(input.getAttribute('placeholder')).toBe('Number, true, false, null, text or JSON');
+    expect(rowName(input.parentElement!.previousElementSibling)).toBe('1');
+    await type(input, '42');
+    await key(input, 'Enter');
+    await tasksSettled();
+    expect(host.addPropertyEntry.mock.calls).toEqual([['aui-1', ['users'], null, 42]]);
+    expect(host.getExpandedValue.mock.calls).toEqual([[1]]);
+    expect(field(appHost, 'New item value')).toBeNull();
+    expect(rowsOf(appHost)).toHaveLength(4);
+    expect(rowName(document.activeElement)).toBe('users');
+    await tearDown();
+  });
+
+  it('cancels Add property on Escape and focuses the parent row', async () => {
+    const host: any = stubDebugHost();
+    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    await startPromise;
+    await chooseFromMenu(appHost, 'Add property', 1);
+    expect(field(appHost, 'New property name')).not.toBeNull();
+    expect(field(appHost, 'New property value')).not.toBeNull();
+    await key(field(appHost, 'New property name')!, 'Escape');
+    expect(field(appHost, 'New property name')).toBeNull();
+    expect(host.addPropertyEntry).not.toHaveBeenCalled();
+    expect(rowName(document.activeElement)).toBe('0');
+    await tearDown();
+  });
+
+  it('shows the hook error of Add property on the parent row', async () => {
+    const host: any = stubDebugHost({ addPropertyEntry: mock().mockResolvedValue({ error: 'A property named role already exists' }) });
+    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    await startPromise;
+    await chooseFromMenu(appHost, 'Add property', 1);
+    await type(field(appHost, 'New property name')!, 'role');
+    await type(field(appHost, 'New property value')!, 'admin');
+    await key(field(appHost, 'New property value')!, 'Enter');
+    await tasksSettled();
+    expect(host.addPropertyEntry.mock.calls).toEqual([['aui-1', ['users', 0], 'role', 'admin']]);
+    const alert = appHost.querySelector('[role="alert"]')!;
+    expect(alert.textContent!.trim()).toBe("Couldn't set value: A property named role already exists");
+    expect(rowName(alert.previousElementSibling)).toBe('0');
+    await tearDown();
+  });
+
+  it('deletes an item without confirmation and refreshes its array', async () => {
+    const host: any = stubDebugHost({ getExpandedValue: mock().mockResolvedValue({ properties: [prop({ name: '0', type: 'object', value: '{…}' })] }) });
+    const { appHost, startPromise, tearDown } = render(host, [users()]);
+    await startPromise;
+    await chooseFromMenu(appHost, 'Delete', 3);
+    await tasksSettled();
+    expect(host.deletePropertyEntry.mock.calls).toEqual([['aui-1', ['users', 1]]]);
+    expect(rowsOf(appHost).map(rowName)).toEqual(['users', '0']);
+    await tearDown();
   });
 });

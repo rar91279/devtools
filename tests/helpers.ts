@@ -19,7 +19,6 @@ export function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     configureTimeline: mock().mockResolvedValue({ recording: false, layers: ['events', 'event-bus', 'navigation'], bufferSize: 500 }),
     getTimeline: mock().mockResolvedValue({ rows: [], dropped: 0, config: { recording: false, layers: ['events', 'event-bus', 'navigation'], bufferSize: 500 } }),
     clearTimeline: mock().mockResolvedValue(true),
-    updateValues: mock(),
     highlightComponent: mock(),
     unhighlightComponent: mock(),
     startPicker: mock().mockResolvedValue(true),

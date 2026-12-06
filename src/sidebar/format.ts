@@ -79,6 +79,7 @@ export interface PropertyRow {
   property: Property;
   depth: number;
   path: ConsolePathSegment[];
+  parent?: Property;
 }
 
 export function flattenProperties(properties: Property[] | undefined, depth = 0, parent?: Property, parentPath: ConsolePathSegment[] = []): PropertyRow[] {
@@ -86,7 +87,7 @@ export function flattenProperties(properties: Property[] | undefined, depth = 0,
   for (const property of properties ?? []) {
     if (!property) continue;
     const path = [...parentPath, parent?.type === 'array' ? Number(property.name) : property.name];
-    rows.push({ property, depth, path });
+    rows.push({ property, depth, path, parent });
     if (property.isExpanded && property.expandedValue?.properties?.length) {
       rows.push(...flattenProperties(property.expandedValue.properties, depth + 1, property, path));
     }

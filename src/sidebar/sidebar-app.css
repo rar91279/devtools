@@ -981,6 +981,14 @@ inspector-view {
   outline: none;
 }
 
+.property-add {
+  display: flex;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+  padding-right: var(--space-3);
+  padding-bottom: var(--space-1);
+}
+
 .row-action {
   width: 18px;
   height: 18px;

@@ -33,7 +33,6 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getPropertySnapshot: mock().mockResolvedValue(null),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     stopPropertyWatching: mock(),
-    updateValues: mock(),
     revealInElements: mock().mockResolvedValue(true),
     searchComponents: mock().mockResolvedValue([]),
     selectComponentByKey: mock(),

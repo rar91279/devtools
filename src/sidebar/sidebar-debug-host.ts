@@ -17,7 +17,6 @@ import {
   HookEvent,
   RuntimeHookBatch,
   SetPropertyResult,
-  IControllerInfo,
   LifecycleHooksSnapshot,
   OpenPanelMessage,
   Property,
@@ -611,6 +610,18 @@ export class SidebarDebugHost {
     );
   }
 
+  setPropertyPath(componentId: string, path: ConsolePathSegment[], value: unknown): Promise<SetPropertyResult> {
+    return this.evalHook<SetPropertyResult>('setPropertyPath', componentId, path, value).then((r) => r ?? { error: 'DevTools hook not available' });
+  }
+
+  addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: string | null, value: unknown): Promise<SetPropertyResult> {
+    return this.evalHook<SetPropertyResult>('addPropertyEntry', componentId, path, key, value).then((r) => r ?? { error: 'DevTools hook not available' });
+  }
+
+  deletePropertyEntry(componentId: string, path: ConsolePathSegment[]): Promise<SetPropertyResult> {
+    return this.evalHook<SetPropertyResult>('deletePropertyEntry', componentId, path).then((r) => r ?? { error: 'DevTools hook not available' });
+  }
+
   copyValue(debugId: number): Promise<string | null> {
     return this.evalHook<string | null>('copyValueForId', debugId).then((r) => (typeof r === 'string' ? r : null));
   }
@@ -798,16 +809,6 @@ export class SidebarDebugHost {
         this.consumer.onElementPicked(info);
       }
     });
-  }
-
-  updateValues(componentInfo: IControllerInfo, property?: Property) {
-    if (!chrome?.devtools) return;
-
-    this.evalIn(
-      `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.updateValues(${JSON.stringify(
-        componentInfo
-      )}, ${JSON.stringify(property)})`
-    );
   }
 
   // Picker and highlight: the page-side overlay owns drawing; picks arrive as pushed 'picked' events
