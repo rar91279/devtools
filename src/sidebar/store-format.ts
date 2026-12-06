@@ -5,7 +5,8 @@ const MAX_ITEMS = 100;
 
 // shortcut: label rule is a heuristic, upgrade when stores with custom action shapes show {…} labels
 export function actionLabel(action: unknown): string {
-  const a = action as { type?: unknown; name?: unknown } | null;
+  const a = action as { type?: unknown; name?: unknown; path?: unknown } | null;
+  if (a?.type === '@edit' && typeof a.path === 'string') return `@edit ${a.path}`;
   if (typeof a?.type === 'string') return a.type;
   if (typeof a?.name === 'string') return a.name;
   if (typeof action === 'string') return action;
@@ -31,7 +32,7 @@ export function toProperties(value: unknown, expanded: ReadonlySet<string> = new
       ...(v && typeof v === 'object' ? { expandedValue: { key, properties: children } } : {}),
     };
   });
-  if (shown.length < entries.length) rows.push({ name: '…', value: `${entries.length - shown.length} more`, type: 'string', canExpand: false });
+  if (shown.length < entries.length) rows.push({ name: '…', value: `${entries.length - shown.length} more`, type: 'string', canExpand: false, canEdit: false });
   return rows;
 }
 

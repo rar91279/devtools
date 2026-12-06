@@ -63,6 +63,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable editable = false;
   @bindable copyable = true;
   @bindable setValue: ((name: string, value: unknown) => Promise<SetPropertyResult>) | null = null;
+  @bindable setPath: ((path: ConsolePathSegment[], value: unknown) => Promise<SetPropertyResult>) | null = null;
+  @bindable readOnlyTitle = '';
   @bindable loggable = false;
   @bindable logTarget: ConsoleLogTarget | null = null;
   @bindable logLabel = '';
@@ -100,7 +102,7 @@ export class PropertyList implements ICustomElementViewModel {
     return flattenProperties(this.properties).map((row) => {
       const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
       const addKind = !byPath ? null : row.property.type === 'array' ? 'item' : row.property.type === 'object' ? 'property' : null;
-      const editable = this.canEdit(row.property) && (byPath || (!!this.setValue && row.depth === 0));
+      const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
       const canDelete = byPath && row.depth > 0;
       const canWatch = showWatch && row.property.watchable === true && !this.detached;
       return { ...row, editable, addKind, canDelete, showWatch, canWatch, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
@@ -131,7 +133,7 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   canEdit(property: Property): boolean {
-    return this.editable && (property.canEdit === true || EDITABLE_TYPES.has(property.type));
+    return this.editable && property.canEdit !== false && (property.canEdit === true || EDITABLE_TYPES.has(property.type));
   }
 
   isCopied(property: Property): boolean {
@@ -361,6 +363,7 @@ export class PropertyList implements ICustomElementViewModel {
 
   private writer(path: ConsolePathSegment[]): ((value: unknown) => Promise<SetPropertyResult>) | null {
     const instanceId = this.owner?.instanceId;
+    if (this.setPath) return (value) => this.setPath!(path, value);
     if (this.setValue) return path.length === 1 ? (value) => this.setValue!(String(path[0]), value) : null;
     if (!instanceId) return null;
     return path.length === 1 ? (value) => this.debugHost.setPropertyById(instanceId, String(path[0]), value) : (value) => this.debugHost.setPropertyPath(instanceId, path, value);

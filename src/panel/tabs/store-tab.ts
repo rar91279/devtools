@@ -5,13 +5,14 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
-import { diffStates, type StateChange } from '../../shared/state-diff';
+import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
 import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import {
   ConsoleLogTarget,
+  ConsolePathSegment,
   HookEvent,
   PANEL_VISIBILITY_EVENT,
   PanelVisibilityDetail,
@@ -298,8 +299,29 @@ export class StoreTab {
   }
 
   get showPayload(): boolean {
+    return this.showOrigin || this.selectedLabel.startsWith('@edit ');
+  }
+
+  get showOrigin(): boolean {
     return !!this.selected && !this.selectedLabel.startsWith('@');
   }
+
+  get stateEditable(): boolean {
+    return this.timeTravel && this.selectedIndex === this.currentIndex && !!this.selected && !this.selected.tooLarge;
+  }
+
+  get stateReadOnlyTitle(): string {
+    return this.timeTravel && this.selectedIndex !== this.currentIndex ? 'Jump to this row to edit its state.' : '';
+  }
+
+  readonly editState = async (path: ConsolePathSegment[], value: unknown): Promise<StoreCommandResult> => {
+    const result = await this.debugHost.storeEditState(this.storeName!, path, value);
+    if (isHookCallError(result)) return result;
+    this.announcer.announce(`Page state changed: ${statePath(path)}`);
+    await this.refresh(false);
+    this.select(this.currentIndex);
+    return result;
+  };
 
   get showChanges(): boolean {
     return this.selected?.prev !== undefined;

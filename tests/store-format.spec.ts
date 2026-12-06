@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import { actionLabel, expandedPaths, toProperties } from '@/sidebar/store-format';
 import { flattenProperties } from '@/sidebar/format';
+import { statePath } from '@/shared/state-diff';
 
 describe('actionLabel', () => {
   it('prefers type, then name, then a string action, then the formatted value', () => {
@@ -55,5 +56,13 @@ describe('toProperties (store state)', () => {
 
   it('returns no rows for a primitive state', () => {
     expect(toProperties(5)).toEqual([]);
+  });
+});
+
+describe('state edits', () => {
+  it('labels an edit row with its path and keeps the more row read only', () => {
+    expect(actionLabel({ type: '@edit', path: 'user.name', value: 'Ann' })).toBe('@edit user.name');
+    expect(toProperties(Array.from({ length: 101 }, (_, i) => i)).at(-1)).toMatchObject({ name: '…', canEdit: false });
+    expect(statePath(['items', 0, 'done'])).toBe('items[0].done');
   });
 });

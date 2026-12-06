@@ -49,6 +49,7 @@ function makeHost() {
     storeDispatch: mock(async (_name: string, _json: string, _action?: string): Promise<unknown> => ({ ok: true })),
     storeImport: mock(async (_name: string, _json: string): Promise<unknown> => ({ ok: true })),
     configureStoreLog: mock(async (_config: { recording: boolean }): Promise<unknown> => ({ ok: true })),
+    storeEditState: mock(async (_name: string, _path: unknown[], _value: unknown): Promise<unknown> => ({ ok: true })),
   };
 }
 
@@ -1065,6 +1066,100 @@ describe('StoreTab Dispatched from', () => {
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
     expect(region(root)).toBeNull();
+    await stop(true);
+  });
+});
+
+describe('StoreTab state editing', () => {
+  const editableNames = (root: Element) =>
+    [...root.querySelectorAll('.property-row')].filter((row) => row.querySelector('.property-value.editable')).map((row) => row.querySelector('.property-name')!.textContent);
+  const menuItems = async (root: Element, name: string) => {
+    root.querySelector<HTMLButtonElement>(`button[aria-label="More actions for ${name}"]`)!.click();
+    await settle();
+    const items = [...root.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent!.trim());
+    root.querySelector<HTMLButtonElement>(`button[aria-label="More actions for ${name}"]`)!.click();
+    await settle();
+    return items;
+  };
+  const edited = () =>
+    snapshot({
+      actions: [...snapshot().actions, rec(3, '@edit', { count: 5, todos: [{ id: 1 }] }, { action: { type: '@edit', path: 'count', value: 5 }, prev: 2, changes: 1 })],
+      currentIndex: 3,
+    });
+
+  it('offers edit on primitive values of the current row only, without add or delete', async () => {
+    const { root, stop } = await render();
+    expect(editableNames(root)).toEqual(['count']);
+    expect(await menuItems(root, 'count')).toEqual(['Edit value', 'Log to console']);
+    expect(await menuItems(root, 'todos')).toEqual(['Log to console']);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Toggle todos"]')!.click();
+    await settle();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Toggle 0"]')!.click();
+    await settle();
+    expect(editableNames(root)).toEqual(['count', 'id']);
+    expect(await menuItems(root, '0')).toEqual(['Log to console']);
+    await stop(true);
+  });
+
+  it('keeps a past row read only and says to jump first', async () => {
+    const { root, stop } = await render();
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
+    await settle();
+    expect(editableNames(root)).toEqual([]);
+    expect(root.querySelector('.property-value')!.getAttribute('title')).toBe('Jump to this row to edit its state.');
+    await stop(true);
+  });
+
+  it('keeps every row read only without time travel or with a too large state', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false }));
+    const off = await render(host);
+    expect(editableNames(off.root)).toEqual([]);
+    expect(off.root.querySelector('.property-value')!.getAttribute('title')).not.toBe('Jump to this row to edit its state.');
+    await off.stop(true);
+    const big = makeHost();
+    big.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'big', { count: 1 }, { prev: 0, tooLarge: true })], currentIndex: 1 }));
+    const large = await render(big);
+    expect(editableNames(large.root)).toEqual([]);
+    await large.stop(true);
+  });
+
+  it('commits through storeEditState, selects the new @edit row and announces', async () => {
+    const host = makeHost();
+    const announce = spyOn(Announcer.prototype, 'announce');
+    const { root, stop } = await render(host);
+    host.getStoreSnapshot.mockResolvedValue(edited());
+    root.querySelector<HTMLElement>('.property-value.editable')!.click();
+    await settle();
+    const input = root.querySelector<HTMLInputElement>('.property-editor')!;
+    input.value = '5';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle();
+    await settle();
+    expect(host.storeEditState.mock.calls).toEqual([['default', ['count'], 5]]);
+    const selected = root.querySelector('[role="option"][aria-selected="true"]')!;
+    expect(selected.getAttribute('aria-current')).toBe('true');
+    expect(selected.querySelector('.store-label')!.textContent).toBe('@edit count');
+    expect(announce.mock.calls).toContainEqual(['Page state changed: count']);
+    expect(root.querySelector('[aria-label="Action payload"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Dispatched from"]')).toBeNull();
+    announce.mockRestore();
+    await stop(true);
+  });
+
+  it('shows the hook error under the value', async () => {
+    const host = makeHost();
+    host.storeEditState.mockResolvedValue({ error: 'The value at count is no longer there' });
+    const { root, stop } = await render(host);
+    root.querySelector<HTMLElement>('.property-value.editable')!.click();
+    await settle();
+    const input = root.querySelector<HTMLInputElement>('.property-editor')!;
+    input.value = '7';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle();
+    await settle();
+    expect(root.querySelector('.property-error')!.textContent!.trim()).toBe("Couldn't set value: The value at count is no longer there");
+    expect(host.getStoreSnapshot).toHaveBeenCalledTimes(1);
     await stop(true);
   });
 });

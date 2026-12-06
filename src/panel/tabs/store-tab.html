@@ -178,7 +178,7 @@
           </div>
         </section>
         <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
-        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
+        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
           <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">
             <span class="disclosure ${payloadOpen ? 'open' : ''}"></span>
@@ -188,7 +188,7 @@
             <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
           </div>
         </section>
-        <section if.bind="showPayload" class="section" role="region" aria-label="Dispatched from">
+        <section if.bind="showOrigin" class="section" role="region" aria-label="Dispatched from">
           <button type="button" class="section-header" aria-expanded="${originOpen}" click.trigger="toggleOrigin()">
             <span class="disclosure ${originOpen ? 'open' : ''}"></span>
             <span class="section-title">Dispatched from</span>
