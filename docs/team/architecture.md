@@ -771,3 +771,10 @@ Run on `feat/aurelia-panel` with Chrome for Testing (Playwright), headless real 
 - One wrapper helper (`src/hook/vm-hooks.ts`, `createPatches`) installs and restores every R11-1 wrapper; `originalOf` unwraps for `lifecycleHookSource` and the Router tab's route hook sources. A wrapper someone replaced after ours stays as a pass-through behind its own flag.
 - An activity opened by a DOM event with no span or update in it is dropped when it closes, so `mousemove` handlers that change nothing make no rows.
 - The frame adapter runs in the Profiler tab, not the debug host, so the bridged e2e panel and real DevTools read the same format. An activation with no open parent span (a component an `if` shows after its parent finished) has `parent: null`, so the interim detail line no longer says "parent <name>" for it.
+
+### 17.8 Implementation notes (R11-2, 2026-12-06)
+
+- The request wrappers (`src/hook/requests.ts`) go through the same `createPatches` helper as R11-1, so Stop restores `window.fetch`, `XMLHttpRequest.prototype.open/send` and `HttpClient.prototype.fetch` when still ours, and a captured `fetch` (the fetch client's `IFetchFn`) becomes a pass-through.
+- The `HttpClient` class is looked for at Record and again after each `Controller.$el` while recording: apps resolve the client in a component constructor, which runs during the recording before the hook that fetches. The class is the `HttpClient` resolver key, or the class `IHttpClient` aliases to when bundling renamed it; nothing is resolved.
+- "Probably" ignores a waiting span that is an ancestor of another waiting span, so an `activate` waiting for its own `binding` is not a second candidate.
+- A captured `fetch` call merges into the pending `HttpClient` record for the same URL and moves its join anchor to the real fetch time (5 ms window); without one, the client record takes the first unclaimed entry after its call.

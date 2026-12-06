@@ -12,7 +12,7 @@ While profiling, each `fetch` call, each `XMLHttpRequest` send and each `HttpCli
 - **THEN** exactly one span for `/api/users/1.json` is recorded
 
 ### Requirement: Request attribution
-A request SHALL carry `by: { spanId, how: 'in' }` when it was started synchronously inside a wrapped hook (top of the owner stack). Otherwise, when exactly one hook or activation span was waiting at its start, it SHALL carry `how: 'probably'` with that span; otherwise no `by`.
+A request SHALL carry `by: { spanId, how: 'in' }` when it was started synchronously inside a wrapped hook (top of the owner stack). Otherwise, when exactly one hook or activation span was waiting at its start, it SHALL carry `how: 'probably'` with that span; otherwise no `by`. A waiting span that is an ancestor of another waiting span (an `activate` waiting for its `binding`) SHALL not count as a second candidate.
 
 #### Scenario: Probably [unit]
 - **WHEN** a request starts after the first `await` in `loading()` while only that hook is waiting

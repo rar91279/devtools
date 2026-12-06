@@ -716,6 +716,22 @@ recording; **Open in Sources** still opens your code. A hook written as an
 instance field (`binding = async () => …`) is not wrapped: its time is part of
 the activation's own time.
 
+**Requests.** While recording, the Profiler also records every `fetch` call,
+every `XMLHttpRequest` and every `HttpClient.fetch` call from
+`@aurelia/fetch-client`, with method, path, status and time. A request that
+a component hook started directly is "started in" that hook. A request that
+starts after an `await`, while exactly one hook was waiting, is "probably
+started by" that hook: it is a guess, because the browser does not say who
+started a request. The time comes from the browser's Resource Timing, split
+into connecting, waiting for the server and download; a request to another
+origin that does not send `Timing-Allow-Origin` shows its total time only,
+with the details hidden. Requests no hook started (polling, for example) do
+not start an activity and are listed as "Other requests". While recording,
+`window.fetch` and `XMLHttpRequest` are wrapped, so `fetch.toString()`
+shows the wrapper; Stop puts the originals back. An app that resolved its
+`HttpClient` during a recording keeps the wrapper, which then does nothing.
+The Profiler tab shows requests in a later release.
+
 ## Router tab
 
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`
