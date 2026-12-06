@@ -1,0 +1,84 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// getEventListeners and queryObjects are DevTools Command Line API functions, so only real DevTools has them
+
+const V1_URL = 'http://localhost:4175/';
+const js = JSON.stringify;
+const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
+const button = (panel: Cdp, name: string) => panel.eval(`([...document.querySelectorAll('#panel-memory .memory-toolbar button')].find((b) => b.textContent.trim() === ${js(name)}).click(), true)`);
+const headers = (panel: Cdp) => panel.eval<string[]>(`[...document.querySelectorAll('#panel-memory thead th')].map((th) => th.textContent.trim())`);
+const row = (panel: Cdp, label: string) => panel.eval<string[] | null>(`(() => {
+  const tr = [...document.querySelectorAll('#panel-memory tbody tr')].find((r) => r.querySelector('th').textContent.trim() === ${js(label)});
+  return tr ? [...tr.querySelectorAll('td')].map((td) => td.textContent.trim()) : null;
+})()`);
+const announced = (panel: Cdp) => panel.eval<string>(`document.querySelector('[role=status][aria-live]').textContent.trim()`);
+const consoleCount = (devtools: Cdp) => devtools.eval<number>(`(async () => (await import('./core/sdk/sdk.js')).ConsoleModel.ConsoleModel.allMessagesUnordered().length)()`);
+
+test.describe('Memory tab in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  async function openMemory(url: string): Promise<{ app: Page; panel: Cdp }> {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Memory')`), { timeout: 15000 }).toBe(true);
+    await showTab(panel, 'Memory');
+    return { app, panel };
+  }
+
+  async function takeSnapshot(panel: Cdp, n: number) {
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-toolbar button:not([disabled])')`)).toBe(true);
+    await button(panel, 'Take snapshot');
+    await expect.poll(() => announced(panel)).toBe(`Snapshot ${n} taken`);
+  }
+
+  test('one more user-card and one more window listener show +1', async ({ baseURL }) => {
+    const { app, panel } = await openMemory(`${baseURL}/`);
+    await expect(app.locator('user-card').first()).toBeVisible();
+    await takeSnapshot(panel, 1);
+    await app.click('.add-user-btn');
+    await app.evaluate(() => window.addEventListener('resize', () => {}));
+    await takeSnapshot(panel, 2);
+    expect(await headers(panel)).toEqual(['Measure', 'Snapshot 1', 'Snapshot 2', 'Change']);
+    expect((await row(panel, 'Components on the page'))![2]).toBe('+1');
+    expect((await row(panel, 'Window and document listeners'))![2]).toBe('+1');
+    expect((await row(panel, 'DOM nodes in the app'))![0]).toMatch(/^[\d,]+$/);
+    expect(await row(panel, 'Page memory')).toBeNull();
+    expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-not-isolated').textContent.trim()`)).toMatch(/^Page memory is only reported on cross-origin isolated pages/);
+    panel.close();
+  });
+
+  test('Collect garbage adds one Console message and keeps the Aurelia panel shown', async ({ baseURL }) => {
+    const { panel } = await openMemory(`${baseURL}/`);
+    const devtools = await frontend(port);
+    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-memory .memory-toolbar button')].find((b) => b.textContent.trim() === 'Collect garbage').title`)).toBe(
+      'Runs a full garbage collection. It may print an empty list in the Console.'
+    );
+    const before = await consoleCount(devtools);
+    await button(panel, 'Collect garbage');
+    await expect.poll(() => announced(panel)).toBe('Garbage collected');
+    await expect.poll(() => consoleCount(devtools)).toBe(before + 1);
+    expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
+    devtools.close();
+    panel.close();
+  });
+
+  test('Aurelia 1 counts DOM nodes and says what needs Aurelia 2', async () => {
+    const { panel } = await openMemory(V1_URL);
+    await takeSnapshot(panel, 1);
+    expect((await row(panel, 'DOM nodes in the app'))![0]).toMatch(/^[1-9][\d,]*$/);
+    expect((await row(panel, 'Components on the page'))![0]).toBe('–');
+    expect(await panel.eval<string>(`document.querySelector('#panel-memory .memory-v1').textContent.trim()`)).toBe('Component counts and the leak check need Aurelia 2.');
+    panel.close();
+  });
+});
