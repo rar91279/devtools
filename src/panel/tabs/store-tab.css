@@ -91,7 +91,7 @@ store-tab {
 }
 
 .store-index { min-width: 2.5em; text-align: right; }
-.store-row.current .store-index,
+.store-row.current .store-index { color: var(--accent-text); }
 
 .store-label {
   flex: 1 1 auto;
