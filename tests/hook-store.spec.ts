@@ -963,3 +963,65 @@ describe('pause recording actions', () => {
     expect(snapshot().actions).toHaveLength(2);
   });
 });
+
+describe('edit the current state', () => {
+  const userStore = () => new Store({ count: 0, user: { name: 'Bo', tags: ['a'] }, items: [{ done: false }] }, reducer);
+
+  it('sets the leaf through the jump handler and logs an @edit row that becomes current', () => {
+    const { inspector, store, snapshot, shim } = setup({ stores: { default: userStore() } });
+    snapshot();
+    const listener = mock(shim!.connections[0].listeners[0] as (message: any) => void);
+    shim!.connections[0].listeners[0] = listener;
+    expect(inspector.storeEditState('default', ['user', 'name'], 'Ann')).toEqual({ ok: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(listener.mock.calls[0][0].state).user.name).toBe('Ann');
+    expect(listener.mock.calls[0][0].payload).toEqual({ type: 'JUMP_TO_STATE' });
+    expect(store.getState().user.name).toBe('Ann');
+    const snap = snapshot();
+    expect(snap.actions.at(-1)).toMatchObject({ action: { type: '@edit', path: 'user.name', value: 'Ann' }, changes: 1 });
+    expect(snap.currentIndex).toBe(snap.actions.at(-1)!.index);
+  });
+
+  it('names array steps with brackets and still records while paused', () => {
+    const { inspector, store, snapshot } = setup({ stores: { default: userStore() } });
+    snapshot();
+    inspector.configureStoreLog({ recording: false });
+    expect(inspector.storeEditState('default', ['items', 0, 'done'], true)).toEqual({ ok: true });
+    expect(store.getState().items[0].done).toBe(true);
+    expect(snapshot().actions.at(-1)!.action).toEqual({ type: '@edit', path: 'items[0].done', value: true });
+  });
+
+  it('refuses a missing step, an object target and a store without time travel, and changes nothing', () => {
+    const { inspector, store, snapshot, shim } = setup({ stores: { default: userStore() } });
+    snapshot();
+    const listener = mock();
+    shim!.connections[0].listeners[0] = listener;
+    expect(inspector.storeEditState('default', ['user', 'age'], 1)).toEqual({ error: 'The value at user.age is no longer there' });
+    expect(inspector.storeEditState('default', ['nope', 'x'], 1)).toEqual({ error: 'The value at nope.x is no longer there' });
+    expect(inspector.storeEditState('default', ['user'], 1)).toEqual({ error: 'This value cannot be changed here' });
+    expect(inspector.storeEditState('default', ['user', 'tags'], 1)).toEqual({ error: 'This value cannot be changed here' });
+    expect(listener).not.toHaveBeenCalled();
+    expect(store.getState().user).toEqual({ name: 'Bo', tags: ['a'] });
+    expect(types(snapshot())).toEqual(['@init']);
+    const off = setup({ shim: false });
+    off.snapshot();
+    expect(off.inspector.storeEditState('default', ['count'], 1)).toEqual({ error: 'time-travel-unavailable' });
+  });
+
+  it('never throws', () => {
+    const { inspector, snapshot, shim } = setup();
+    snapshot();
+    shim!.connections[0].listeners[0] = () => {
+      throw new Error('boom');
+    };
+    expect(inspector.storeEditState('default', ['count'], 1)).toEqual({ error: 'boom' });
+    expect(inspector.storeEditState('default', null as any, 1)).toMatchObject({ error: expect.any(String) });
+  });
+
+  it('edits aurelia-store through its own connection', () => {
+    const { inspector, store, snapshot } = setupV1();
+    snapshot();
+    expect(inspector.storeEditState('default', ['count'], 7)).toEqual({ ok: true });
+    expect(store.current()).toEqual({ count: 7 });
+  });
+});

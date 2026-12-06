@@ -15,6 +15,10 @@ export const DIFF_LIMIT = 200;
 const isBranch = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const childPath = (path: string, key: string, array: boolean): string => (array ? `${path}[${key}]` : path ? `${path}.${key}` : key);
 
+/** ['items', 0, 'done'] -> items[0].done, the form Changes lists. */
+export const statePath = (path: ReadonlyArray<string | number>): string =>
+  path.reduce<string>((text, key) => childPath(text, String(key), typeof key === 'number'), '');
+
 /** Paths that differ between two JSON states: objects by key, arrays by index. */
 export function diffStates(before: unknown, after: unknown, limit = DIFF_LIMIT): StateDiff {
   const result: StateDiff = { changes: [], total: 0 };

@@ -131,6 +131,7 @@ export interface AureliaHooks {
   storeReset?(name: string): StoreCommandResult;
   storeDispatch?(name: string, json: string, action?: string): StoreCommandResult;
   storeImport?(name: string, json: string): StoreCommandResult;
+  storeEditState?(name: string, path: ConsolePathSegment[], value: unknown): StoreCommandResult;
   configureStoreLog?(config: { recording?: boolean }): StoreCommandResult;
   selectConsoleReference?(componentId: string): ConsoleSlots;
   getConsoleReferences?(): ConsoleSlots;

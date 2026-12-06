@@ -496,6 +496,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     storeReset: stores.storeReset,
     storeDispatch: stores.storeDispatch,
     storeImport: stores.storeImport,
+    storeEditState: stores.storeEditState,
     configureStoreLog: stores.configureStoreLog,
     selectConsoleReference: (componentId: string) => consoleRefs.select(componentId),
     getConsoleReferences: () => consoleRefs.slots(),

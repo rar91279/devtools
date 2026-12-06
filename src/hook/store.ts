@@ -1,9 +1,9 @@
-import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
+import type { ConsolePathSegment, HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { storeLabel, type PerformanceTrack } from './performance-track';
 import { timelineClock, type Timeline } from './timeline';
 import { v1Instance } from './v1';
-import { diffStates } from '../shared/state-diff';
+import { diffStates, statePath } from '../shared/state-diff';
 import type { OriginCapture, OriginFields } from './origins';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
@@ -30,6 +30,7 @@ export interface StoreInspector {
   storeReset(name: string): StoreCommandResult;
   storeDispatch(name: string, json: string, action?: string): StoreCommandResult;
   storeImport(name: string, json: string): StoreCommandResult;
+  storeEditState(name: string, path: ConsolePathSegment[], value: unknown): StoreCommandResult;
   configureStoreLog(config: { recording?: boolean }): StoreCommandResult;
   attachAll(): void;
 }
@@ -362,6 +363,21 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       return command(name, (entry, listener) => {
         listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify(state) });
         push(entry, { type: '@import' }, state);
+        return { ok: true };
+      });
+    },
+    storeEditState(name, path, value) {
+      return command(name, (entry, listener) => {
+        const text = statePath(path);
+        const state = copy(stateOf(entry.store)).value;
+        let target: any = state;
+        for (const key of path.slice(0, -1)) target = isObject(target) && Object.hasOwn(target, key) ? (target as any)[key] : undefined;
+        const leaf = path.at(-1)!;
+        if (!path.length || !isObject(target) || !Object.hasOwn(target, leaf)) return { error: `The value at ${text} is no longer there` };
+        if (isObject(target[leaf])) return { error: 'This value cannot be changed here' };
+        target[leaf] = value;
+        listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify(state) });
+        push(entry, { type: '@edit', path: text, value }, state);
         return { ok: true };
       });
     },
