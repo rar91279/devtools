@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MemoryTab, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, V1_LINE, MEASURE_POLL_MS } from '@/panel/tabs/memory-tab';
+import { MemoryTab, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS } from '@/panel/tabs/memory-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { MemoryCounts } from '@/shared/types';
@@ -133,14 +133,14 @@ describe('MemoryTab', () => {
     expect(host.getMemoryCounts).toHaveBeenCalledTimes(2);
   });
 
-  it('shows – in component rows and the Aurelia 1 line', async () => {
+  it('shows – in component rows the hook could not count, with no version line', async () => {
     const v1 = counts({ components: null, views: null, bindings: null, messageSubscribers: null, signalSubscribers: null });
     const t = await render(makeHost([v1, v1]));
     await t.take();
     await t.take();
     expect(t.row('Components on the page')).toEqual(['–', '–', '–']);
     expect(t.row('DOM nodes in the app')).toEqual(['1,604', '1,604', 'same']);
-    expect(t.text('.memory-v1')).toBe(V1_LINE);
+    expect(t.el.textContent).not.toContain('Aurelia 2');
   });
 
   it('shows a hook error with Retry', async () => {

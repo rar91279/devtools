@@ -55,7 +55,7 @@ async function settle() {
   await tasksSettled();
 }
 
-async function render(host: ReturnType<typeof makeHost>, version: number | null = 2) {
+async function render(host: ReturnType<typeof makeHost>) {
   const announcer = new Announcer();
   const fixture = createFixture('<memory-tab component.ref="tab"></memory-tab>', class { tab!: MemoryTab; }, [
     TabElement,
@@ -65,7 +65,6 @@ async function render(host: ReturnType<typeof makeHost>, version: number | null 
     Registration.instance(IAnnouncer, announcer),
   ]);
   await fixture.startPromise;
-  fixture.component.tab.activate({ aureliaVersion: version });
   await settle();
   const el = fixture.appHost;
   const text = (selector: string) => el.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
@@ -221,10 +220,5 @@ describe('leak check', () => {
     expect(t.text('.leak-check .notice-title')).toBe('Could not check: No leak check is running.');
     await t.press('Start again');
     expect(t.text('.leak-step-heading')).toBe('Step 1 of 3');
-  });
-
-  it('has no Check for leaks on Aurelia 1', async () => {
-    const t = await render(makeHost(), 1);
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Take snapshot', 'Collect garbage', 'Clear snapshots']);
   });
 });

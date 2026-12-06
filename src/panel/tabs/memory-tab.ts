@@ -5,7 +5,6 @@ import { MemoryCounts, PageMemory, isHookCallError } from '../../shared/types';
 
 export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed.';
 export const NOT_ISOLATED = "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel.";
-export const V1_LINE = 'Component counts and the leak check need Aurelia 2.';
 export const MEASURING = 'Measuring… Chrome measures at its next garbage collection, up to 20 s.';
 export const GC_TITLE = 'Runs a full garbage collection. It may print an empty list in the Console.';
 export const MAX_SNAPSHOTS = 10;
@@ -62,7 +61,6 @@ function pageMemoryText(memory: PageMemory): string {
 
 export class MemoryTab {
   snapshots: Snapshot[] = [];
-  shell: { aureliaVersion: number | null } | null = null;
   leakOpen = false;
   error: string | null = null;
   /** Collect garbage needs the DevTools Command Line API, which a bridged panel does not have */
@@ -76,12 +74,7 @@ export class MemoryTab {
 
   readonly gcTitle = GC_TITLE;
   readonly notIsolatedText = NOT_ISOLATED;
-  readonly v1Text = V1_LINE;
   readonly emptyText = EMPTY_TEXT;
-
-  activate(shell: { aureliaVersion: number | null }): void {
-    this.shell = shell;
-  }
 
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
@@ -89,10 +82,6 @@ export class MemoryTab {
 
   detaching(): void {
     this.stopPolling();
-  }
-
-  get canCheckLeaks(): boolean {
-    return this.shell?.aureliaVersion !== 1;
   }
 
   openLeakCheck(): void {
@@ -117,10 +106,6 @@ export class MemoryTab {
 
   get showNotIsolated(): boolean {
     return this.latest?.pageMemory.state === 'not-isolated';
-  }
-
-  get showV1Line(): boolean {
-    return !!this.latest && this.latest.components === null;
   }
 
   get columns(): Array<{ n: number; older: boolean }> {

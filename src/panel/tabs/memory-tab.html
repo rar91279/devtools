@@ -7,7 +7,7 @@
         <span class="clear-icon" aria-hidden="true">⊘</span>
         <span class="btn-text">Clear</span>
       </button>
-      <button if.bind="canCheckLeaks" type="button" class="text-btn memory-leak-btn" disabled.bind="leakOpen" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button" class="text-btn memory-leak-btn" disabled.bind="leakOpen" click.trigger="openLeakCheck()">Check for leaks</button>
     </div>
 
     <leak-check if.bind="leakOpen" can-collect-garbage.bind="canCollectGarbage" close.trigger="closeLeakCheck()"></leak-check>
@@ -36,7 +36,6 @@
             </tr>
           </tbody>
         </table>
-        <p if.bind="showV1Line" class="empty small memory-note memory-v1">${v1Text}</p>
         <p if.bind="showNotIsolated" class="empty small memory-note memory-not-isolated">${notIsolatedText}</p>
       </div>
     </template>
