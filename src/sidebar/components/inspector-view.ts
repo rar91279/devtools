@@ -632,7 +632,7 @@ export class InspectorView {
     }, RECENT_UPDATES_THROTTLE_MS);
   }
 
-  // Activation pending: pulled on selection and on activation events; a ticker counts the seconds while shown
+  // Still activating: pulled on selection and on activation events; a ticker counts the seconds while shown
 
   private async loadPendingActivation(): Promise<void> {
     const componentKey = this.componentKey;
@@ -657,7 +657,7 @@ export class InspectorView {
 
   get pendingText(): string {
     const since = this.pendingActivation?.since;
-    return since == null ? 'Activation pending.' : `Activation pending for ${(Math.max(0, this.pendingNow - since) / 1000).toFixed(1)} s.`;
+    return since == null ? 'Still activating.' : `Still activating (${(Math.max(0, this.pendingNow - since) / 1000).toFixed(1)} s).`;
   }
 
   notifyActivations(pendingIds: string[], settled: ActivationSettledPayload[]): void {

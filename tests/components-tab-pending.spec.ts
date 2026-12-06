@@ -35,23 +35,23 @@ describe('toTreeItems with pending activations', () => {
   it('shows the wait in seconds with word and title, before counts', () => {
     const items = toTreeItems([node('a4', 'slow-panel')], { counts: { a4: 2 }, recent: {} }, {}, { starts: { a4: 1000 }, now: 3300 });
     const badges = find(items, 'a4')!.badges!;
-    expect(badges.map((b) => b.text)).toEqual(['pending 2.3 s', '×2']);
+    expect(badges.map((b) => b.text)).toEqual(['activating 2.3 s', '×2']);
     expect(badges[0]).toMatchObject({
-      word: 'activation pending for 2.3 seconds',
+      word: 'activating 2.3 seconds',
       className: 'pending',
-      title: 'Activation has not finished for 2.3 s. A lifecycle hook (binding, attaching, loading …) is still waiting.',
+      title: 'Still activating after 2.3 s. A lifecycle hook (binding, attaching, loading …) is waiting.',
     });
   });
 
   it('shows plain pending when the start is unknown', () => {
     const badge = find(toTreeItems([node('a4', 'slow-panel')], null, {}, { starts: { a4: null }, now: 0 }), 'a4')!.badges![0];
-    expect(badge).toMatchObject({ text: 'pending', word: 'activation pending', className: 'pending', title: 'Activation has not finished.' });
+    expect(badge).toMatchObject({ text: 'activating', word: 'activating', className: 'pending', title: 'Still activating.' });
   });
 
   it('shows the promise branch', () => {
     const badges = find(toTreeItems(tree().apps), 'a5')!.badges!;
-    expect(badges.map((b) => b.text)).toEqual(['template', 'pending']);
-    expect(badges[1]).toMatchObject({ word: 'promise pending', title: 'Promise state as shown by promise.bind' });
+    expect(badges.map((b) => b.text)).toEqual(['pending']);
+    expect(badges[0]).toMatchObject({ word: 'promise pending', title: 'Promise state as shown by promise.bind' });
   });
 });
 
@@ -107,9 +107,9 @@ describe('ComponentsTab pending activations', () => {
     await mount();
     const calls = debugHost.getComponentTreeV2.mock.calls.length;
     activations([{ componentId: 'a4', since: 8_000 }], []);
-    expect(badgeTexts('a4')).toEqual(['pending 2.0 s']);
+    expect(badgeTexts('a4')).toEqual(['activating 2.0 s']);
     jest.advanceTimersByTime(PENDING_TICK_MS);
-    expect(badgeTexts('a4')).toEqual(['pending 3.0 s']);
+    expect(badgeTexts('a4')).toEqual(['activating 3.0 s']);
     activations([], [{ componentId: 'a4', after: 3000 }]);
     expect(badgeTexts('a4')).toEqual([]);
     const items = tab.items;
@@ -131,33 +131,35 @@ describe('ComponentsTab pending activations', () => {
     snapshot.apps[0].children[1].children[0].pendingSince = 9_000;
     snapshot.apps[0].children[0].pending = true;
     await mount(snapshot);
-    expect(badgeTexts('a4')).toEqual(['pending 1.0 s']);
-    expect(badgeTexts('a2')).toEqual(['pending']);
+    expect(badgeTexts('a4')).toEqual(['activating 1.0 s']);
+    expect(badgeTexts('a2')).toEqual(['activating']);
   });
 
-  it('Pending only keeps pending rows and their ancestors', async () => {
+  it('shows Still activating (n) only while something is activating', async () => {
+    await mount();
+    expect(tab.activatingToggleShown).toBe(false);
+    activations([{ componentId: 'a4', since: 9_000 }, { componentId: 'a2', since: 9_500 }], []);
+    expect(tab.activatingToggleShown).toBe(true);
+    expect(tab.activatingToggleText).toBe('Still activating (2)');
+  });
+
+  it('Still activating keeps activating rows and their ancestors, and turns off when the last settles', async () => {
     await mount();
     activations([{ componentId: 'a4', since: 9_000 }], []);
     tab.togglePendingOnly();
     expect(tab.pendingOnly).toBe(true);
     expect(ids(tab.shownItems)).toEqual(['a1', 'a3', 'a4']);
-    expect(tab.noPending).toBe(false);
-    tab.togglePendingOnly();
+    activations([], [{ componentId: 'a4', after: 1000 }]);
+    expect(tab.pendingOnly).toBe(false);
+    expect(tab.activatingToggleShown).toBe(false);
     expect(ids(tab.shownItems)).toEqual(['a1', 'a2', 'a3', 'a4', 'a5']);
   });
 
-  it('Pending only says so when nothing is pending', async () => {
-    await mount();
-    tab.togglePendingOnly();
-    expect(tab.shownItems).toEqual([]);
-    expect(tab.noPending).toBe(true);
-    expect(tab.pendingOnlyTitle).toBe('Show only components with pending activations');
-  });
-
-  it('Pending only is disabled on Aurelia 1', async () => {
-    await mount(tree(1));
-    expect(tab.pendingOnlyDisabled).toBe('true');
-    expect(tab.pendingOnlyTitle).toBe('Pending activations need Aurelia 2.');
+  it('never shows Still activating on Aurelia 1', async () => {
+    const snapshot = tree(1);
+    snapshot.apps[0].children[0].pending = true;
+    await mount(snapshot);
+    expect(tab.activatingToggleShown).toBe(false);
     tab.togglePendingOnly();
     expect(tab.pendingOnly).toBe(false);
   });

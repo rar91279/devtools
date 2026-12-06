@@ -18,7 +18,7 @@ function fixtureTree(extraUsers: TreeItem[] = []): TreeItem[] {
       leaf('c2', 'counter'),
       { id: 'if', label: 'if', badges: [{ text: 'template', word: 'template controller' }], children: [leaf('panel', 'toggled-panel')] },
       { id: 'repeat', label: 'repeat', badges: [{ text: 'template', word: 'template controller' }], children: [leaf('u1', 'user-card'), leaf('u2', 'user-card'), ...extraUsers] },
-      leaf('note', 'plain-note', [{ text: 'containerless', word: 'containerless' }]),
+      leaf('note', 'plain-note', [{ text: 'no host element', word: 'no host element', alias: 'containerless' }]),
       { id: 'card', label: 'shadow-card', children: [leaf('child', 'shadow-child', [{ text: 'shadow', word: 'shadow' }])] },
     ],
   }];
@@ -97,7 +97,7 @@ describe('tree-view', () => {
     expect(row(appHost, 'c1').hasAttribute('aria-expanded')).toBe(false);
     expect(rows(appHost).every((r) => r.getAttribute('aria-selected') === 'false')).toBe(true);
     expect(row(appHost, 'child').getAttribute('aria-label')).toContain('shadow');
-    expect(row(appHost, 'note').getAttribute('aria-label')).toContain('containerless');
+    expect(row(appHost, 'note').getAttribute('aria-label')).toContain('no host element');
     expect(row(appHost, 'if').getAttribute('aria-label')).toContain('template controller');
     await tearDown();
   });
@@ -342,6 +342,9 @@ describe('tree-view', () => {
     app.filter = 'template';
     await tasksSettled();
     expect(tree.matchIds).toEqual(['if', 'repeat']);
+    app.filter = 'containerless';
+    await tasksSettled();
+    expect(tree.matchIds).toEqual(['note']);
     app.filter = 'c';
     await tasksSettled();
     expect(tree.matchCount).toBe(tree.matchIds.length);

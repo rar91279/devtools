@@ -33,9 +33,8 @@ export interface PendingStarts {
 export type ComponentsShell = DevtoolsShell & { componentsTab?: ComponentsTab | null; pendingComponentId?: string | null };
 
 const BADGE_WORDS: Record<string, TreeBadge> = {
-  tc: { text: 'template', word: 'template controller', title: 'Template controller: adds, removes or repeats views (if, repeat.for, with, promise …)' },
-  containerless: { text: 'containerless', word: 'containerless', title: 'Renders without a host element' },
-  shadow: { text: 'shadow', word: 'shadow', title: 'Rendered inside a shadow root' },
+  containerless: { text: 'no host element', word: 'no host element', alias: 'containerless', title: 'Renders without a host element' },
+  shadow: { text: 'shadow DOM', word: 'shadow DOM', title: 'Rendered inside a shadow root' },
   attr: { text: 'attribute', word: 'attribute', title: 'Custom attribute' },
 };
 
@@ -51,13 +50,14 @@ function countBadge(count: number, recent: boolean, last?: LastUpdates[string]):
 }
 
 function pendingBadge(since: number | null, now: number): TreeBadge {
-  if (since === null) return { text: 'pending', word: 'activation pending', className: 'pending', title: 'Activation has not finished.' };
+  if (since === null) return { text: 'activating', word: 'activating', alias: 'pending', className: 'pending', title: 'Still activating.' };
   const s = (Math.max(0, now - since) / 1000).toFixed(1);
   return {
-    text: `pending ${s} s`,
-    word: `activation pending for ${s} seconds`,
+    text: `activating ${s} s`,
+    word: `activating ${s} seconds`,
+    alias: 'pending',
     className: 'pending',
-    title: `Activation has not finished for ${s} s. A lifecycle hook (binding, attaching, loading …) is still waiting.`,
+    title: `Still activating after ${s} s. A lifecycle hook (binding, attaching, loading …) is waiting.`,
   };
 }
 
@@ -68,11 +68,10 @@ function errorBadge(count: number): TreeBadge {
 
 export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null): TreeBadge[] {
   const badges: TreeBadge[] = [];
-  if (node.kind === 'template-controller') badges.push(BADGE_WORDS.tc);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
-  if (node.name === 'repeat') badges.push({ text: `×${node.children.length}`, word: `${node.children.length} items` });
+  if (node.name === 'repeat') badges.push({ text: `${node.children.length} items`, word: `${node.children.length} items` });
   const since = pending?.starts[node.componentId];
   if (since !== undefined) badges.push(pendingBadge(since, pending!.now));
   if (node.branch) badges.push({ text: node.branch, word: `promise ${node.branch}`, title: 'Promise state as shown by promise.bind' });
@@ -295,8 +294,10 @@ export class ComponentsTab {
   private setPendingStarts(starts: Record<string, number | null>): void {
     this.pendingStarts = starts;
     this.rebuildItems();
-    if (!Object.keys(starts).length) this.stopPendingTicker();
-    else this.pendingTicker ??= setInterval(() => this.rebuildItems(), PENDING_TICK_MS);
+    if (!Object.keys(starts).length) {
+      this.stopPendingTicker();
+      this.pendingOnly = false;
+    } else this.pendingTicker ??= setInterval(() => this.rebuildItems(), PENDING_TICK_MS);
   }
 
   private stopPendingTicker(): void {
@@ -304,20 +305,16 @@ export class ComponentsTab {
     this.pendingTicker = null;
   }
 
-  get pendingOnlyDisabled(): 'true' | null {
-    return this.snapshot?.version === 1 ? 'true' : null;
+  get activatingToggleShown(): boolean {
+    return this.snapshot?.version !== 1 && Object.keys(this.pendingStarts).length > 0;
   }
 
-  get pendingOnlyTitle(): string {
-    return this.pendingOnlyDisabled ? 'Pending activations need Aurelia 2.' : 'Show only components with pending activations';
-  }
-
-  get noPending(): boolean {
-    return this.pendingOnly && this.hasComponentTree && !Object.keys(this.pendingStarts).length;
+  get activatingToggleText(): string {
+    return `Still activating (${Object.keys(this.pendingStarts).length})`;
   }
 
   togglePendingOnly(): void {
-    if (!this.pendingOnlyDisabled) this.pendingOnly = !this.pendingOnly;
+    if (this.activatingToggleShown) this.pendingOnly = !this.pendingOnly;
   }
 
   private onErrors(entries: ErrorEntry[]): void {
@@ -452,6 +449,10 @@ export class ComponentsTab {
 
   get componentTreeCount(): number {
     return this.parents.size;
+  }
+
+  get componentCountText(): string {
+    return this.componentTreeCount === 1 ? '1 component' : `${this.componentTreeCount} components`;
   }
 
   private get hiddenIds(): Set<string> {

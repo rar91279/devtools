@@ -531,10 +531,7 @@ describe('PanelApp (rendered)', () => {
     expect(panels()).toHaveLength(8);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
-    vm.updateHighlight = true;
-    await tasksSettled();
-    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Search components', 'Show only components with pending activations', 'Refresh components']);
-    vm.updateHighlight = false;
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Refresh components']);
 
     vm.activeTab = 'store';
     await tasksSettled();

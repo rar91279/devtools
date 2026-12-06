@@ -30,7 +30,7 @@ describe('toTreeItems with update counts', () => {
   it('appends the count badge last, with recent modifier, word and exact title', () => {
     const items = toTreeItems(tree().apps, { counts: { a2: 2 }, recent: { a2: true } });
     const badges = find(items, 'a2')!.badges!;
-    expect(badges.map((b) => b.text)).toEqual(['containerless', '×2']);
+    expect(badges.map((b) => b.text)).toEqual(['no host element', '×2']);
     expect(badges[1]).toMatchObject({ word: 'updated 2 times', count: true, className: 'count recent', title: 'Updated 2 times.' });
     expect(find(items, 'a1')!.badges).toEqual([]);
   });

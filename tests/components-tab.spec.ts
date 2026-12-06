@@ -30,8 +30,8 @@ describe('toTreeItems', () => {
       node('e', 'shadow-child', [], { inShadowRoot: true }),
       node('f', 'tooltip', [], { kind: 'custom-attribute' }),
     ]);
-    expect(items.map((i) => i.badges!.map((b) => b.text))).toEqual([['template', '×2'], ['containerless'], ['shadow'], ['attribute']]);
-    expect(items[0].badges!.map((b) => b.word)).toEqual(['template controller', '2 items']);
+    expect(items.map((i) => i.badges!.map((b) => b.text))).toEqual([['2 items'], ['no host element'], ['shadow DOM'], ['attribute']]);
+    expect(items[0].badges!.map((b) => b.word)).toEqual(['2 items']);
     expect(items[0].children.map((c) => c.id)).toEqual(['b', 'c']);
   });
 
@@ -39,14 +39,17 @@ describe('toTreeItems', () => {
     const badges = badgesOf(node('t', 'tooltip', [], { kind: 'custom-attribute', inShadowRoot: true }));
     expect(badges.map((b) => [b.text, b.title])).toEqual([
       ['attribute', 'Custom attribute'],
-      ['shadow', 'Rendered inside a shadow root'],
+      ['shadow DOM', 'Rendered inside a shadow root'],
     ]);
-    expect(badgesOf(node('i', 'if', [], { kind: 'template-controller' }))[0]).toMatchObject({
-      text: 'template',
-      word: 'template controller',
-      title: 'Template controller: adds, removes or repeats views (if, repeat.for, with, promise …)',
-    });
-    expect(badgesOf(node('n', 'plain-note', [], { containerless: true }))[0].title).toBe('Renders without a host element');
+    expect(badgesOf(node('i', 'if', [], { kind: 'template-controller' }))).toEqual([]);
+    expect(badgesOf(node('n', 'plain-note', [], { containerless: true }))[0]).toMatchObject({ text: 'no host element', word: 'no host element', title: 'Renders without a host element' });
+  });
+
+  it('keeps the old badge words searchable', () => {
+    const [containerless] = badgesOf(node('n', 'plain-note', [], { containerless: true }));
+    const [activating] = badgesOf(node('s', 'slow-panel'), null, {}, { starts: { s: null }, now: 0 });
+    expect(containerless.alias).toBe('containerless');
+    expect(activating.alias).toBe('pending');
   });
 });
 
@@ -135,6 +138,7 @@ describe('ComponentsTab', () => {
     await flush();
     expect(tab.items[0].id).toBe('app');
     expect(tab.componentTreeCount).toBe(6);
+    expect(tab.componentCountText).toBe('6 components');
     expect(shell.componentsTab).toBe(tab);
   });
 

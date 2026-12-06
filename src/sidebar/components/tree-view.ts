@@ -6,11 +6,13 @@ export interface TreeBadge {
   word: string;
   /** A live counter: shown and read out, but never matched by search */
   count?: boolean;
+  /** An older word for the same badge, still matched by search */
+  alias?: string;
   className?: string;
   title?: string;
 }
 
-const searchable = (badges: TreeBadge[], matcher: TextMatcher) => badges.some((b) => !b.count && (matcher.test(b.word) || matcher.test(b.text)));
+const searchable = (badges: TreeBadge[], matcher: TextMatcher) => badges.some((b) => !b.count && (matcher.test(b.word) || matcher.test(b.text) || (!!b.alias && matcher.test(b.alias))));
 
 export interface TreeItem {
   id: string;
