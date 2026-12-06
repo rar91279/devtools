@@ -64,7 +64,7 @@ A leaked component without a listener, message, interval, signal or selected rea
 - **THEN** the path is `service UserStore.pages.get("home")`
 
 ### Requirement: Collection by allocation
-The panel's Check SHALL call the hook's `collectLeakGarbage()` up to 10 times while it returns a number above 0. Each call SHALL allocate short-lived arrays in the page (about 40 MB) before it reads any weak reference, then return how many second-trip components would still be reported.
+The panel's Check SHALL call the hook's `collectLeakGarbage()` up to 5 times while it returns a number above 0. Each call SHALL allocate short-lived arrays in the page (about 400 MB in 40 MB steps) before it reads any weak reference, then return how many second-trip components would still be reported.
 
 #### Scenario: Pressure stops early [unit]
 - **WHEN** `collectLeakGarbage()` returns 2 and then 0

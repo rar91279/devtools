@@ -5,7 +5,7 @@ The Memory tab counts what the app keeps in memory, so you can see what grows wh
 It sits after the xref:profiler.adoc[Profiler].
 
 .Two snapshots before and after Add User
-image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear and Check for leaks; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, and the note that page memory is only reported on cross-origin isolated pages]
+image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear and Check for leaks; a table with Snapshot 1, Snapshot 2 and Change, where Components on the page shows +1, the line Since snapshot 1: +1 component (user-card +1), and the note that page memory is only reported on cross-origin isolated pages]
 
 == Snapshots
 
@@ -13,6 +13,8 @@ image::memory.png[Memory tab with Take snapshot, Collect garbage, Clear and Chec
 Each snapshot adds a column; the tab keeps the last 10.
 * *Change* compares the last two snapshots: `+1`, `−3`, `same`, or `–` when a value is unknown.
 * *Clear* removes all snapshots.
+* A line above the table says it in words. After the first snapshot it says what is on the page, for example "On the page: 32 components, 212 bindings. Most used: user-card ×3, counter ×2, …".
+After the next one it says what changed and which components came or went, for example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or "Nothing changed since snapshot 1."
 
 == What is counted
 
@@ -75,17 +77,21 @@ Press *Next*.
 . Do the same round trip once more and press *Check*.
 
 *Cancel* ends the check at any step.
-Check runs a full garbage collection and lists each component the second round trip removed that is still in memory, with the reasons it found:
+Check first makes Chrome collect garbage: it allocates short-lived memory in the page for a few hundred milliseconds, because the DevTools command `queryObjects` alone leaves removed components in memory.
+Then it runs `queryObjects` and lists each component the second round trip removed that is still in memory, with the reasons it found:
 
 * Still listening on window for "resize" (added in attached())
 * Message subscription to "user:changed" was not disposed (added in binding())
 * Interval still running (started in attached())
 * Still listening to signal "refresh" (added in bound())
+* Selected in the Elements panel ($0). Select another element to free it.
 * 3 bindings are still bound
+* Still referenced from window.pageCache.pages[0]
 
 A reason names the lifecycle hook that added the listener, subscription or interval; something added in a constructor or an arrow-function hook gives no reason.
-"No reason found" means something else holds the component; Chrome's *Memory* panel can show what.
-*Open in Sources* opens the component class; *Log to console* logs it, which keeps it in memory until you clear the Console.
+"Still referenced from" is the first path the extension finds from the page's own `window` properties or the app's services (for example `service UserStore.pages.get("home")`); it does not look into closures.
+Without any reason the row says how to find the holder in Chrome's *Memory* panel: take a heap snapshot, type the class name it gives (for example `HomePage`) into the Class filter, select a row and read *Retainers*; the first entry that is not Aurelia's keeps it.
+*Open in Sources* opens the component class; *Log to console* logs a weak reference (`WeakRef`), so logging does not keep the component in memory.
 
 .The leaky panel of the test app, found after two round trips
 image::memory-leak-check.png[Check for leaks result: 1 removed component is still in memory; leaky-panel ×1 still in memory after garbage collection, with a resize listener added in attached() and a message subscription added in binding(); then the counts that grew on the second round trip]
@@ -93,6 +99,7 @@ image::memory-leak-check.png[Check for leaks result: 1 removed component is stil
 Under the rows, the counts that grew on the second round trip are listed.
 *Kept for reuse by Aurelia* lists removed components Aurelia still holds on purpose, such as cached `if` views; they are not leaks.
 Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element.
+The extension itself keeps no removed component: the Messages log holds message payloads weakly, so a router navigation message does not keep its pages.
 
 Where the extension cannot collect garbage, step 3 asks you to press *Collect garbage* in Chrome's Memory panel first, and rows say how long after removal the component is still in memory.
 *Start again* runs a new check; *Close* brings the table back.

@@ -852,7 +852,14 @@ grows while you use it. It sits after the Profiler.
 Press **Take snapshot**, use the app, then press **Take snapshot** again.
 Each snapshot adds a column (at most 10; the oldest goes first), and the
 last column, **Change**, compares the last two snapshots: `+1`, `−3`,
-`same`, or `–` when a value is unknown. The rows are:
+`same`, or `–` when a value is unknown.
+
+A line above the table answers the first question in plain words. After
+the first snapshot it says what is on the page, for example "On the page: 32
+components, 212 bindings. Most used: user-card ×3, counter ×2, …". After
+the next one it says what changed and which components came or went, for
+example "Since snapshot 1: +1 component (user-card +1), +12 bindings.", or
+"Nothing changed since snapshot 1." The rows are:
 
 | Row | What is counted |
 | --- | --- |
@@ -898,8 +905,11 @@ but that stay in memory. It replaces the table with three steps:
    Aurelia's caches, so it does not count. Press **Next**.
 3. Do the same round trip once more and press **Check**.
 
-**Cancel** at any step ends the check. Check runs a full garbage collection
-(the Console may show an empty list) and lists each component the second
+**Cancel** at any step ends the check. Check first makes Chrome collect
+garbage: it allocates short-lived memory in the page for a moment (a few
+hundred milliseconds), because the DevTools command `queryObjects` alone
+leaves removed components in memory. Then it runs `queryObjects` (the Console
+may show an empty list) and lists each component the second
 round trip removed that is still in memory, for example "leaky-panel ×1 ·
 removed 12 s ago · still in memory after garbage collection", with the
 reasons it found:
@@ -908,21 +918,30 @@ reasons it found:
 - Message subscription to "user:changed" was not disposed (added in binding())
 - Interval still running (started in attached())
 - Still listening to signal "refresh" (added in bound())
+- Selected in the Elements panel ($0). Select another element to free it.
 - 3 bindings are still bound
+- Still referenced from window.pageCache.pages[0]
 
 A reason names the lifecycle hook that added the listener, subscription or
 interval; something added in a constructor or an arrow-function hook gives no
-reason. "No reason found" means something else holds the component; Chrome's
-**Memory** panel can show what. Each row has **Open in Sources** and **Log to
-console** (logging keeps the component in memory until you clear the
-Console).
+reason. "Still referenced from" is the first path the extension finds from
+the page's own `window` properties or the app's services (for example
+`service UserStore.pages.get("home")`); it does not look into closures.
+Without any reason the row says how to find the holder in Chrome's **Memory**
+panel: take a heap snapshot, type the class name it gives (for example
+`HomePage`) into the Class filter, select a row and read **Retainers**; the
+first entry that is not Aurelia's keeps it. Each row has **Open in Sources**
+and **Log to console**, which logs a weak reference (`WeakRef`), so logging
+does not keep the component in memory.
 
 Under the rows, the counts that grew on the second round trip are listed, for
 example "Message subscribers: 9 → 10 on the second round trip." **Kept for
 reuse by Aurelia** lists removed components that Aurelia still holds on
 purpose, such as cached `if` views; they are not leaks. Objects you logged to
 the Console or selected in Elements stay in memory until you clear the
-Console or select another element, so they can show up as leaks.
+Console or select another element, so they can show up as leaks. The
+extension itself keeps no removed component: the Messages log holds message
+payloads weakly, so a router navigation message does not keep its pages.
 
 On Aurelia 1 a component counts as removed once it is unbound, and reasons
 name the hooks `bind`, `attached`, `detached` and `unbind` ("added in
@@ -1179,7 +1198,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   the Components tab) and **Received by**: each subscriber's name, where it
   subscribed (`file:line`) and whether it was a `subscribeOnce` or a bound
   function. **Log payload** (Alt+L) logs the payload to the console and
-  **Copy JSON** copies it as JSON.
+  **Copy JSON** copies it as JSON. The log holds object payloads weakly, so
+  once the app drops a payload both say it is no longer in memory; the
+  payload shown in the tab stays.
 - **Published from** (after Payload) lists the code that published the
   message, the same way as the Store tab's Dispatched from: each frame has a
   Sources link and an **Editor** button. It needs

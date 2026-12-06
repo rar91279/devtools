@@ -965,6 +965,7 @@ Owner: Architect with the Project Owner and the UX designer. Binding for the six
 | R14-4 | `store-budget-and-pause` | `STATE_BUDGET = 8 MiB` of JSON string length per store, oldest states after row 0 dropped (`stateDropped`); `DIFF_LIMIT = 1 MiB` (`tooLarge`, no diff); hook `configureStoreLog({ recording })`, reset by a new document. | Comparison proposal 2; the Store tap was the one buffer without a byte cap. |
 | R14-5 | `deep-editing` | New `src/hook/property-path.ts`: `setPropertyPath`, `addPropertyEntry`, `deletePropertyEntry`; arrays through `splice`/`push` so v1 and v2 array observers fire; Maps, Sets, getter-only and frozen refused. The legacy `updateValues` (hook and host) is removed. Store state stays read-only. | Comparison proposal 5, backlog next #9; nested writes were silent and missed array observers. |
 | R14-6 | `slow-interactions` | New `src/hook/interactions.ts`, created and disconnected with profiling: `PerformanceObserver` `event` (`durationThreshold: 200`) and `long-animation-frame`, feature-checked through `supportedEntryTypes`; at most 100 per recording. `ProfileSnapshotV3.interactions` optional; save format stays version 1. Script positions map to line/column through `inspectedWindow.getResources`. | Comparison proposal 6, backlog round-14 #5. |
+| R14-7 | `useful-leak-check` | Heap snapshots (CDP, test only) showed two causes of false leaks, both ours: the message log kept raw payloads (v1 router instructions hold the page view-models), and `queryObjects` from an inspected-window eval does not free detached components. Payloads are held through `WeakRef`; Check runs hook `collectLeakGarbage()` (about 400 MB of short-lived arrays, at most 5 calls, stops at 0) before `queryObjects`. New reasons `selected` (`$0`) and `path` (bounded breadth-first search from own `window` data properties and root service instances, depth 8, 20 000 objects, no getters). Log to console logs a `WeakRef`. `MemoryCounts.componentNames` feeds the Memory tab summary line. No `chrome.debugger`, no new permission. | User feedback on the Memory tab (2026-12-06). |
 
 ### 20.1 Contract additions (`src/shared/types.ts`)
 
@@ -986,6 +987,8 @@ export type PropertyPath = ConsolePathSegment[];
 | `updateValues(info, property)` | R14-5 | removed |
 | `configureStoreLog({ recording })` | R14-4 | new |
 | `stopProfiling()` | R14-6 | snapshot may hold `interactions` |
+| `collectLeakGarbage()` | R14-7 | new; number of removed components still reported |
+| `finishLeakCheck(gc, listeners, selected?)` | R14-7 | third argument `$0` |
 
 ### 20.3 Budgets (additions to §6)
 
