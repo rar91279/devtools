@@ -383,8 +383,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (!gate.busOrNav && !profiler?.on) return orig.apply(this, arguments as any);
       try {
         publishTap?.(this, channel, message);
+        recordPublish(this, channel, message);
       } catch {}
-      recordPublish(this, channel, message);
       return orig.apply(this, arguments as any);
     });
     return true;

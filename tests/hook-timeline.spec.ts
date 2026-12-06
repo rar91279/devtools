@@ -1214,3 +1214,41 @@ describe('timeline recorder: event targets', () => {
     s.button.remove();
   });
 });
+
+describe('timeline recorder: publish wrapper never throws for the page', () => {
+  const failWith = (output: unknown) => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    const delivered = mock();
+    s.ea.subscribe('router:navigation:error', delivered);
+    const requested = s.instruction('fail');
+    s.ea.publish('router:navigation:processing', { instruction: requested });
+    let returned: unknown;
+    expect(() => (returned = s.ea.publish('router:navigation:error', { instruction: requested, result: { completed: false, output } }))).not.toThrow();
+    return { s, delivered, returned };
+  };
+
+  it('records "Navigation failed" for a reason without a prototype and publishes once', () => {
+    const { s, delivered, returned } = failWith(Object.create(null));
+    expect(returned).toBe('published');
+    expect(delivered).toHaveBeenCalledTimes(1);
+    expect(s.rows().at(-1)!.detail).toMatchObject({ error: 'Navigation failed' });
+  });
+
+  it('publishes once for a symbol reason', () => {
+    const { delivered } = failWith(Symbol('x'));
+    expect(delivered).toHaveBeenCalledTimes(1);
+  });
+
+  it('publishes once when building our row throws', () => {
+    const s = setup();
+    s.record(['event-bus']);
+    (s.deps.sanitize as any).mockImplementation(() => {
+      throw new Error('row');
+    });
+    const delivered = mock();
+    s.ea.subscribe('orders', delivered);
+    expect(s.ea.publish('orders', { id: 1 })).toBe('published');
+    expect(delivered).toHaveBeenCalledTimes(1);
+  });
+});

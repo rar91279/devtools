@@ -96,6 +96,14 @@ const idOf = (instruction: unknown): number | null => {
   return ids.get(instruction)!;
 };
 
+function errorText(output: any): string {
+  try {
+    return typeof output?.message === 'string' ? output.message : String(output);
+  } catch {
+    return 'Navigation failed';
+  }
+}
+
 /** The au:router:navigation-* event for a v1 router publish; null for complete and child:complete. */
 export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEvent | null {
   const kind = KINDS[v1Kind];
@@ -110,7 +118,7 @@ export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEv
   }
   if (kind === 'error') {
     const output = args?.result?.output;
-    event.error = typeof output?.message === 'string' ? output.message : String(output);
+    event.error = errorText(output);
   }
   return event;
 }
