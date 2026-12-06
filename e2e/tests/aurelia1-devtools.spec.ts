@@ -421,11 +421,37 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('has no Profiler tab and no Plugins tab without plugin panels', async () => {
+  test('has a Profiler tab and no Plugins tab without plugin panels', async () => {
     await openV1(context);
     const panel = await openPanel(port);
     const tabs = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
-    await expect.poll(() => panel.eval<string[]>(tabs)).toEqual(['Components', 'Timeline', 'Memory', 'Router', 'Services', 'Store', 'Messaging']);
+    await expect.poll(() => panel.eval<string[]>(tabs)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging']);
+    panel.close();
+  });
+
+  test('Profiler records the User 1 navigation with user-detail, its activate hook and its request', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Profiler');
+    const record = `document.querySelector('#panel-profiler .record-btn')`;
+    await panel.eval(`(${record}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
+    await app.locator('a.nav-user').click();
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    await app.waitForTimeout(300);
+    await panel.eval(`(${record}.click(), true)`);
+
+    const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
+    await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, [\d.]+ ms$/);
+    const rows = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`);
+    for (const name of ['user-detail activate', 'activate()', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
+    const legend = `[...document.querySelectorAll('#panel-profiler [role="toolbar"][aria-label="Row types"] button .btn-text')].map((b) => b.textContent.trim())`;
+    expect(await panel.eval<string[]>(legend)).not.toContain('Templates');
+
+    const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail activate, '))`;
+    await panel.eval(`(${row}.click(), true)`);
+    await panel.eval(`([...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Select in Components').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"] .node-name')?.textContent.trim() ?? ''`)).toBe('user-detail');
     panel.close();
   });
 

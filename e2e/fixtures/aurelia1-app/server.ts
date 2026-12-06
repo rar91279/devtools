@@ -8,6 +8,9 @@ Bun.serve({
   port,
   async fetch(request) {
     if (new URL(request.url).pathname === '/.well-known/appspecific/com.chrome.devtools.json') return Response.json(devtoolsJson);
+    // The request user-detail's activate makes, for the Profiler's Requests rows
+    const user = /^\/api\/users\/([^/]+)$/.exec(new URL(request.url).pathname);
+    if (user) return Response.json({ id: user[1], name: `User ${user[1]}` });
     const relative = decodeURIComponent(new URL(request.url).pathname).replace(/^\/+/, '');
     if (relative.includes('..')) return new Response('Not found', { status: 404 });
     const file = Bun.file(`${root}/${relative || 'index.html'}`);
