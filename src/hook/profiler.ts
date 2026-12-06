@@ -488,9 +488,9 @@ export function createProfiler(deps: ProfilerDeps) {
 
     status,
 
-    /** The first controller of an app that starts while profiling from a reload; its container gives the wrappers. */
+    /** The first controller of an app that starts while profiling from a reload (an Aurelia 1 root once composed); its container gives the wrappers. */
     adopt(root: Controller): void {
-      if (profiler.on) wrapTemplates(root);
+      if (profiler.on) (root?.behavior ? wrapV1(root) : wrapTemplates(root));
     },
 
     drop(): void {

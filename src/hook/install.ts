@@ -339,6 +339,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         stores.attachAll();
       }, true);
     }
+    // Aurelia 1 has no first-controller trap: its components are recorded from the composed root on
+    listen(document, 'aurelia-composed', () => getAppRecords(window, pre).forEach((record) => record.version === 1 && profiler.adopt(record.aurelia?.root)), true);
   }
   listen(window, 'message', (event: MessageEvent) => {
     const data = event.data as Partial<ContentToPageMessage> | null;

@@ -628,3 +628,17 @@ describe('profiler on Aurelia 1', () => {
     expect(Card.prototype.activate).toBe(theirs);
   });
 });
+
+describe('profiler on Aurelia 1 from a reload', () => {
+  it('wraps the v1 controller once the app root is adopted', () => {
+    const s = setupV1();
+    const original = s.V1Controller.prototype.bind;
+    const profiler = createProfiler({ now: () => 0, setTimeout: () => 0, isV1: () => true, getInstanceId: () => 'aui-1', componentOf: () => null, v1Roots: () => [] });
+    profiler.start();
+    expect(s.V1Controller.prototype.bind).toBe(original);
+    profiler.adopt(s.app);
+    expect(s.V1Controller.prototype.bind).not.toBe(original);
+    profiler.stop();
+    expect(s.V1Controller.prototype.bind).toBe(original);
+  });
+});
