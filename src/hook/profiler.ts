@@ -293,8 +293,11 @@ export function createProfiler(deps: ProfilerDeps) {
     enter(kind: WaterfallKind, label: string, controller?: Controller, name = nameOf(controller), owns = true): Span | null {
       if (!profiler.on) return null;
       const t = deps.now();
-      const act = activityAt(t, triggerOf(kind, label, name));
+      const trigger = triggerOf(kind, label, name);
+      const act = activityAt(t, trigger);
       if (!act) return null;
+      // A compile or render can open the activity of an app start; the activation or navigation after it names it better
+      if (act.trigger === UPDATES) act.trigger = trigger();
       const span: Span = { id: ++ids, parent: parentOf(kind, controller), kind, label, start: t, end: t, act };
       if (controller) {
         span.componentId = deps.getInstanceId(controller);

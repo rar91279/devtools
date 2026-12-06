@@ -183,6 +183,15 @@ describe('profiler activities', () => {
     expect(snap.activities[0].index).toBe(0);
   });
 
+  it('renames an activity opened by a compile after the activation that follows it', () => {
+    const s = setup();
+    s.profiler.start();
+    s.compiler.compile({ name: 'app' });
+    s.activate(s.app);
+    s.profiler.navigation('navigation-start', 1, '/');
+    expect(s.stop().activities.map((a) => a.trigger)).toEqual([{ kind: 'activation', text: 'app activate' }]);
+  });
+
   it('names an activity of plain updates Updates', () => {
     const s = setup();
     s.profiler.start();
