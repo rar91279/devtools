@@ -11,7 +11,7 @@
                   title="${recordLabel} (Ctrl+E)"
                   click.trigger="toggleRecording()">
             <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
-            <span class="btn-text">Record</span>
+            <span class="btn-text">${recording ? 'Stop' : 'Record'}</span>
           </button>
           <button type="button"
                   class="text-btn"
@@ -43,18 +43,15 @@
                    value.bind="filterText">
             <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
           </span>
-          <span class="timeline-count">${countText}</span>
         </div>
         <div class="timeline-layers" role="toolbar" aria-label="Layers">
           <button repeat.for="chip of chips"
                   type="button"
                   class="layer-chip layer-${chip.layer}"
                   aria-pressed="${chip.pressed}"
-                  aria-disabled="${chip.disabled}"
                   title.bind="chip.title"
-                  click.trigger="toggleLayer(chip.layer)">${chip.text}</button>
+                  click.trigger="toggleLayer(chip.layer)"><span if.bind="chip.pressed" class="chip-check" aria-hidden="true">✓ </span>${chip.text}</button>
         </div>
-        <p if.bind="isV1" class="empty small">Aurelia 1: only Event bus, Navigation and Errors are recorded.</p>
         <div if.bind="loading" class="timeline-progress" aria-hidden="true"></div>
         <div if.bind="error" class="notice notice-error" role="alert">
           <p class="notice-title">${error}</p>
@@ -63,11 +60,11 @@
         <div class="timeline-list ${loading ? 'loading' : ''}" ref="list" scroll.trigger="onListScroll()">
           <div if.bind="dropped" class="empty small timeline-dropped">
             ${droppedText}
-            <button type="button" class="text-btn" click.trigger="openBufferSettings()">Change buffer size</button>
+            <button type="button" class="text-btn" click.trigger="openBufferSettings()">Change limit</button>
           </div>
           <div class="timeline-header" aria-hidden="true">
             <span class="timeline-time">Time</span>
-            <span class="timeline-tag">Layer</span>
+            <span class="timeline-tag">Type</span>
             <span class="timeline-title">Event</span>
             <span class="timeline-component">Component</span>
           </div>
@@ -84,7 +81,7 @@
                  dblclick.trigger="goToComponent(item)">
               <span class="timeline-time" title.bind="item.time"><span class="timeline-time-full">${item.time}</span><span class="timeline-time-short">${item.shortTime}</span></span>
               <span class="timeline-tag">${item.tag}</span>
-              <span class="timeline-title ${item.isError ? 'error' : ''}"><span if.bind="item.isError" aria-hidden="true">! </span>${item.row.title}</span>
+              <span class="timeline-title ${item.isError ? 'error' : ''}">${item.title}</span>
               <span if.bind="item.durationText" class="timeline-duration ${item.slow ? 'slow' : ''}">${item.durationText}</span>
               <span class="timeline-component" title.bind="item.component">${item.componentText}</span>
             </div>

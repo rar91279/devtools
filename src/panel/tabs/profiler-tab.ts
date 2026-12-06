@@ -113,6 +113,10 @@ export class ProfilerTab {
     return this.recording ? 'Stop recording (Ctrl+E)' : 'Record component activity (Ctrl+E)';
   }
 
+  get canClear(): boolean {
+    return !!this.profile && !this.recording;
+  }
+
   get hasFrames(): boolean {
     return !!this.profile?.frames.length;
   }

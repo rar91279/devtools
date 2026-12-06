@@ -15,17 +15,17 @@
                 title.bind="recordTitle"
                 click.trigger="toggleRecording()">
           <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
-          <span class="btn-text">Record</span>
+          <span class="btn-text">${recording ? 'Stop' : 'Record'}</span>
         </button>
         <button type="button"
                 class="text-btn"
                 title="Clear the profile (Ctrl+L)"
-                disabled.bind="recording"
+                disabled.bind="!canClear"
                 click.trigger="clear()">
           <span class="clear-icon" aria-hidden="true">⊘</span>
           <span class="btn-text">Clear</span>
         </button>
-        <span class="profiler-views" role="group" aria-label="View">
+        <span if.bind="hasFrames" class="profiler-views" role="group" aria-label="View">
           <button type="button" class="text-btn" aria-pressed="${view === 'flame'}" click.trigger="setView('flame')">Flame graph</button>
           <button type="button" class="text-btn" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
         </span>

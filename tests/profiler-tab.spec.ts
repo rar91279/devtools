@@ -67,7 +67,7 @@ async function settle() {
 
 const text = (root: Element) => root.textContent!.replace(/\s+/g, ' ');
 const button = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => (b.querySelector('.btn-text') ?? b).textContent!.trim() === name) as HTMLButtonElement;
-const recordBtn = (root: Element) => button(root, 'Record');
+const recordBtn = (root: Element) => root.querySelector('button.record-btn') as HTMLButtonElement;
 const frames = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Frames"] [role="option"]')] as HTMLElement[];
 const bars = (root: Element) => [...root.querySelectorAll('[role="list"][aria-label="Flame graph"] [role="listitem"]')] as HTMLElement[];
 const ranked = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Ranked components"] [role="option"]')] as HTMLElement[];
@@ -87,10 +87,18 @@ afterEach(() => {
 });
 
 describe('profiler-tab states', () => {
-  it('orders the toolbar as Record, Clear, views', async () => {
-    const { appHost, tearDown } = await render();
-    expect(controlNames(appHost, '.profiler-toolbar')).toEqual(['Record', '⊘ Clear', 'Flame graph', 'Ranked']);
-    await tearDown();
+  it('orders the toolbar as Record, Clear, views once there is a profile', async () => {
+    const f = await render();
+    await recordAndStop(f);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', '⊘ Clear', 'Flame graph', 'Ranked']);
+    await f.tearDown();
+  });
+
+  it('has a disabled Clear and no view switch before the first profile', async () => {
+    const f = await render();
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', '⊘ Clear']);
+    expect(button(f.appHost, 'Clear').disabled).toBe(true);
+    await f.tearDown();
   });
 
   it('shows the toolbar and the first empty text', async () => {
@@ -100,6 +108,8 @@ describe('profiler-tab states', () => {
     expect(recordBtn(f.appHost).title).toBe('Record component activity (Ctrl+E)');
     expect(recordBtn(f.appHost).getAttribute('aria-keyshortcuts')).toBe('Control+E');
     expect(button(f.appHost, 'Clear').title).toBe('Clear the profile (Ctrl+L)');
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
+    await recordAndStop(f);
     expect(button(f.appHost, 'Flame graph').getAttribute('aria-pressed')).toBe('true');
     expect(button(f.appHost, 'Ranked').getAttribute('aria-pressed')).toBe('false');
     await f.tearDown();
@@ -113,6 +123,7 @@ describe('profiler-tab states', () => {
     await settle();
     expect(recordBtn(f.appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(f.appHost).title).toBe('Stop recording (Ctrl+E)');
+    expect(recordBtn(f.appHost).textContent!.trim()).toBe('Stop');
     expect(button(f.appHost, 'Clear').disabled).toBe(true);
     jest.setSystemTime(now + 2000);
     jest.advanceTimersByTime(STATUS_POLL_MS);
@@ -168,7 +179,7 @@ describe('profiler-tab states', () => {
     const f = await render({ shell });
     expect(f.appHost.querySelector('.notice-title')!.textContent).toBe('The Profiler needs Aurelia 2');
     expect(text(f.appHost)).toContain('This page runs Aurelia 1. The Timeline shows its navigations, event bus messages and errors.');
-    expect(recordBtn(f.appHost)).toBeUndefined();
+    expect(recordBtn(f.appHost)).toBeNull();
     button(f.appHost, 'Open Timeline').click();
     expect(shell.showTab).toHaveBeenCalledWith('timeline');
     await f.tearDown();

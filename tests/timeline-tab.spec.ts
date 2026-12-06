@@ -129,22 +129,23 @@ describe('timeline-tab controls', () => {
     const { appHost, tearDown } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
       'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression',
-      'Events', 'Event bus', 'Lifecycle', 'Navigation', 'Errors',
+      '✓ Events', '✓ Messages', '✓ Lifecycle', '✓ Navigation', '✓ Errors',
     ]);
     await tearDown();
   });
 
-  it('shows the controls, the empty text and a 0/500 count on first open', async () => {
+  it('shows the controls with checked chips and the empty text on first open', async () => {
     const { appHost, tearDown } = await render();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Start recording');
     expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
     expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
-      ['Events', 'true'], ['Event bus', 'true'], ['Lifecycle', 'true'], ['Navigation', 'true'], ['Errors', 'true'],
+      ['✓ Events', 'true'], ['✓ Messages', 'true'], ['✓ Lifecycle', 'true'], ['✓ Navigation', 'true'], ['✓ Errors', 'true'],
     ]);
-    expect(q(appHost, '.timeline-count')!.textContent!.trim()).toBe('0/500');
-    expect(appHost.textContent).toContain('Press Record (Ctrl+E) to capture events, event bus messages, lifecycle and navigation.');
+    expect(q(appHost, '.timeline-count')).toBeNull();
+    expect(recordBtn(appHost).textContent!.trim()).toBe('Record');
+    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages, lifecycle hooks and navigations show up here.');
     expect(appHost.textContent).toContain('Select an event to see its details.');
     expect(q(appHost, '[role="listbox"]')!.getAttribute('aria-label')).toBe('Timeline events');
     await tearDown();
@@ -157,6 +158,7 @@ describe('timeline-tab controls', () => {
     expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
+    expect(recordBtn(appHost).textContent!.trim()).toBe('Stop');
     expect(shell.setTimelineRecording).toHaveBeenLastCalledWith(true);
     expect(announcer.message).toBe('Recording started');
     expect(appHost.textContent).toContain('Recording. Interact with the page.');
@@ -172,12 +174,12 @@ describe('timeline-tab controls', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(appHost.textContent).toContain('10 older events dropped (buffer 50).');
+    expect(appHost.textContent).toContain('Showing the last 50 events. Older ones were dropped.');
     byLabel(appHost, 'Clear timeline').click();
     await settle();
     expect(host.clearTimeline).toHaveBeenCalled();
     expect(options(appHost)).toHaveLength(0);
-    expect(appHost.textContent).not.toContain('older events dropped');
+    expect(appHost.textContent).not.toContain('Older ones were dropped');
     expect(appHost.textContent).toContain('Select an event to see its details.');
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     expect(announcer.message).toBe('Timeline cleared');
@@ -188,8 +190,8 @@ describe('timeline-tab controls', () => {
     const { appHost, shell, tearDown } = await render();
     shell.push(...Array.from({ length: 42 }, () => row()));
     await settle();
-    expect(chips(appHost)[0].textContent!.trim()).toBe('Events 42');
-    expect(chips(appHost)[1].textContent!.trim()).toBe('Event bus');
+    expect(chips(appHost)[0].textContent!.trim()).toBe('✓ Events 42');
+    expect(chips(appHost)[1].textContent!.trim()).toBe('✓ Messages');
     expect(chips(appHost)[1].title).toBe('Show or hide event aggregator messages');
     await tearDown();
   });
@@ -203,6 +205,7 @@ describe('timeline-tab controls', () => {
     expect(host.configureTimeline).toHaveBeenLastCalledWith({ layers: ['events', 'lifecycle', 'navigation', 'errors'] });
     expect(options(appHost)).toHaveLength(1);
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
+    expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
     expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'lifecycle', 'navigation', 'errors']);
     await tearDown();
   });
@@ -310,7 +313,6 @@ describe('timeline-tab list', () => {
     jest.advanceTimersByTime(1);
     await settle();
     expect(options(appHost).map((o) => o.getAttribute('aria-label')!.split(', ')[2])).toEqual(['counter:changed']);
-    expect(q(appHost, '.timeline-count')!.textContent!.trim()).toBe('1/500');
     tab.filterText = 'INCREMENT';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     await settle();
@@ -359,14 +361,25 @@ describe('timeline-tab list', () => {
     await again.tearDown();
   });
 
-  it('names options "time, Layer, title, component" with a text tag', async () => {
+  it('names options "time, Type, title, component" with a type word', async () => {
     const { appHost, shell, tearDown } = await render();
     shell.push(row(), row({ layer: 'navigation', title: 'navigation-end', componentId: undefined, componentName: undefined }));
     await settle();
     const time = formatTimestamp(T0);
     expect(options(appHost).map((o) => o.getAttribute('aria-label'))).toEqual([`${time}, Events, click, counter`, `${time}, Navigation, navigation-end, -`]);
-    expect(q(appHost, '[role="option"] .timeline-tag')!.textContent!.trim()).toBe('EVT');
+    expect([...appHost.querySelectorAll('[role="option"] .timeline-tag')].map((t) => t.textContent!.trim())).toEqual(['Event', 'Navigation']);
+    expect(q(appHost, '.timeline-header .timeline-tag')!.textContent!.trim()).toBe('Type');
     expect(q(appHost, '[role="option"] .timeline-time-short')!.textContent!.trim()).toBe(time.slice(6));
+    await tearDown();
+  });
+
+  it('says "click: handler threw" for an event whose handler threw', async () => {
+    const { appHost, shell, tearDown } = await render();
+    shell.push(row({ detail: { error: 'boom' } }));
+    await settle();
+    const title = q(appHost, '[role="option"] .timeline-title')!;
+    expect(title.textContent!.trim()).toBe('click: handler threw');
+    expect(title.classList.contains('error')).toBe(true);
     await tearDown();
   });
 
@@ -382,15 +395,14 @@ describe('timeline-tab list', () => {
 });
 
 describe('timeline-tab buffer and catch-up', () => {
-  it('caps the UI buffer, shows the banner and the count, and announces drops', async () => {
+  it('caps the UI buffer, shows the drop notice and announces drops', async () => {
     const { appHost, shell, tab, announcer, tearDown } = await render();
     tab.onBufferSizeChanged(50);
     shell.push(...Array.from({ length: 60 }, () => row()));
     await settle();
     expect(options(appHost)).toHaveLength(50);
     expect(options(appHost)[0].id).toBe('timeline-row-tl-11');
-    expect(q(appHost, '.timeline-count')!.textContent!.trim()).toBe('50/50');
-    expect(appHost.textContent).toContain('10 older events dropped (buffer 50).');
+    expect(appHost.textContent).toContain('Showing the last 50 events. Older ones were dropped.');
     expect(announcer.message).toBe('10 events dropped');
     await tearDown();
   });
@@ -407,7 +419,7 @@ describe('timeline-tab buffer and catch-up', () => {
     tab.onBufferSizeChanged(50);
     shell.push(...Array.from({ length: 51 }, () => row()));
     await settle();
-    [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Change buffer size')!.click();
+    [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Change limit')!.click();
     expect(shell.openSettings).toHaveBeenCalledWith('timeline-buffer-size');
     await tearDown();
   });
@@ -428,7 +440,7 @@ describe('timeline-tab buffer and catch-up', () => {
     const host = makeHost();
     host.getTimeline.mockResolvedValue({ rows: [row()], dropped: 7, config: config() });
     const { appHost, tearDown } = await render({ host });
-    expect(appHost.textContent).toContain('7 older events dropped (buffer 500).');
+    expect(appHost.textContent).toContain('Showing the last 500 events. Older ones were dropped.');
     await tearDown();
   });
 
@@ -584,11 +596,11 @@ describe('timeline-tab detail', () => {
     await tearDown();
   });
 
-  it('disables Events and Lifecycle on Aurelia 1', async () => {
+  it('shows only the Messages, Navigation and Errors chips on Aurelia 1', async () => {
     const { appHost, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
-    expect(chips(appHost).map((c) => c.getAttribute('aria-disabled'))).toEqual(['true', 'false', 'true', 'false', 'false']);
-    expect(chips(appHost)[0].getAttribute('title')).toBe('Not supported in Aurelia 1');
-    expect(appHost.textContent).toContain('Aurelia 1: only Event bus, Navigation and Errors are recorded.');
+    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Messages', '✓ Navigation', '✓ Errors']);
+    expect(appHost.textContent).not.toContain('Aurelia 1:');
+    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Messages, navigations and errors show up here.');
     await tearDown();
   });
 });
@@ -731,11 +743,10 @@ describe('timeline-tab errors layer', () => {
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
     shell.push(errorRow(), errorRow());
     await settle();
-    const chip = chips(appHost)[4];
-    expect(chip.textContent!.trim()).toBe('Errors 2');
+    const chip = chips(appHost)[2];
+    expect(chip.textContent!.trim()).toBe('✓ Errors 2');
     expect(chip.title).toBe('Show or hide uncaught errors, failed lifecycle hooks and navigations');
-    expect(chip.getAttribute('aria-disabled')).toBe('false');
-    expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('ERR');
+    expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Error');
     expect(options(appHost)[0].classList.contains('layer-errors')).toBe(true);
     await tearDown();
   });

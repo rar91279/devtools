@@ -19,11 +19,11 @@ const MOMENT_MS = 1000;
 const NO_MOMENT = 'The Timeline has no events from this moment. Record in the Timeline, then dispatch again.';
 
 const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
-  { layer: 'events', label: 'Events', tag: 'EVT', hint: 'DOM events handled by event bindings' },
-  { layer: 'event-bus', label: 'Event bus', tag: 'BUS', hint: 'event aggregator messages' },
-  { layer: 'lifecycle', label: 'Lifecycle', tag: 'LIFE', hint: 'component lifecycle hooks' },
-  { layer: 'navigation', label: 'Navigation', tag: 'NAV', hint: 'router navigations' },
-  { layer: 'errors', label: 'Errors', tag: 'ERR', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
+  { layer: 'events', label: 'Events', tag: 'Event', hint: 'DOM events handled by event bindings' },
+  { layer: 'event-bus', label: 'Messages', tag: 'Message', hint: 'event aggregator messages' },
+  { layer: 'lifecycle', label: 'Lifecycle', tag: 'Lifecycle', hint: 'component lifecycle hooks' },
+  { layer: 'navigation', label: 'Navigation', tag: 'Navigation', hint: 'router navigations' },
+  { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
 ];
 const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors'];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
@@ -72,6 +72,7 @@ export interface TimelineItem {
   tag: string;
   component: string;
   componentText: string;
+  title: string;
   durationText: string;
   slow: boolean;
   isError: boolean;
@@ -83,7 +84,6 @@ interface Chip {
   layer: TimelineLayer;
   text: string;
   pressed: boolean;
-  disabled: boolean;
   title: string;
 }
 
@@ -91,6 +91,7 @@ function toItem(row: TimelineRow): TimelineItem {
   const time = formatTimestamp(row.t);
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
   const component = row.componentName ?? '';
+  const isError = row.detail?.error != null;
   return {
     row,
     domId: `timeline-row-${row.id}`,
@@ -100,9 +101,10 @@ function toItem(row: TimelineRow): TimelineItem {
     tag: info.tag,
     component,
     componentText: component || '-',
+    title: isError && row.layer === 'events' ? `${row.title}: handler threw` : row.title,
     durationText: row.duration === undefined ? '' : formatDuration(row.duration),
     slow: (row.duration ?? 0) >= SLOW_MS,
-    isError: row.detail?.error != null,
+    isError,
     label: `${time}, ${info.label}, ${row.title}, ${component || '-'}`,
     search: [row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
   };
@@ -182,12 +184,11 @@ export class TimelineTab {
   get chips(): Chip[] {
     const counts: Partial<Record<TimelineLayer, number>> = {};
     for (const item of this.items) counts[item.row.layer] = (counts[item.row.layer] ?? 0) + 1;
-    return LAYERS.map(({ layer, label, hint }) => ({
+    return LAYERS.filter(({ layer }) => !this.isV1 || V1_LAYERS.includes(layer)).map(({ layer, label, hint }) => ({
       layer,
       text: counts[layer] ? `${label} ${counts[layer]}` : label,
       pressed: this.layerOn[layer],
-      disabled: this.isV1 && !V1_LAYERS.includes(layer),
-      title: this.isV1 && !V1_LAYERS.includes(layer) ? 'Not supported in Aurelia 1' : `Show or hide ${hint}`,
+      title: `Show or hide ${hint}`,
     }));
   }
 
@@ -202,10 +203,6 @@ export class TimelineTab {
   get visibleItems(): TimelineItem[] {
     const matcher = this.matcher;
     return this.items.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search));
-  }
-
-  get countText(): string {
-    return `${this.visibleItems.length}/${this.bufferSize}`;
   }
 
   get recordLabel(): string {
@@ -234,11 +231,12 @@ export class TimelineTab {
 
   get emptyText(): string | null {
     if (this.items.length || this.allLayersOff) return null;
-    return this.recording ? 'Recording. Interact with the page.' : 'Press Record (Ctrl+E) to capture events, event bus messages, lifecycle and navigation.';
+    if (this.recording) return 'Recording. Interact with the page.';
+    return `Press Record, use the app, then press Stop. ${this.isV1 ? 'Messages, navigations and errors' : 'Events, messages, lifecycle hooks and navigations'} show up here.`;
   }
 
   get droppedText(): string {
-    return `${this.dropped} older events dropped (buffer ${this.bufferSize}).`;
+    return `Showing the last ${this.bufferSize} events. Older ones were dropped.`;
   }
 
   get newText(): string {
