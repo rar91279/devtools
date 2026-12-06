@@ -367,7 +367,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const instance = (name: string) => containers.map((container) => registeredInstance(container, name)).find(Boolean);
       return [
         i18nPlugin(instance('I18N')),
-        dialogPlugin(instance('IDialogService')),
+        dialogPlugin(instance('IDialogService'), containers.some((container) => findResolver(container, 'IDialogService'))),
         containers.some((container) => findResolver(container, 'IValidator')) ? validationPlugin() : null,
       ].filter((plugin) => plugin !== null);
     },

@@ -3,7 +3,9 @@ import type { PluginRegistration } from '../plugins';
 const componentName = (dialog: any): string =>
   String(dialog?.controller?.definition?.name ?? dialog?.settings?.component?.name ?? 'anonymous');
 
-export function dialogPlugin(service: any): PluginRegistration | null {
+// registered: IDialogService is registered but its singleton is not created yet, so no dialog can be open
+export function dialogPlugin(found: any, registered = false): PluginRegistration | null {
+  const service = found ?? (registered ? { controllers: [] } : undefined);
   if (!service || !Array.isArray(service.controllers)) return null;
   return {
     id: 'au:dialog',

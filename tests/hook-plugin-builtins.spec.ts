@@ -73,6 +73,12 @@ describe('dialog built-in', () => {
     });
   });
 
+  it('says no dialog is open while the registered service is not created yet', () => {
+    expect(dialogPlugin(undefined, true)!.panel!()).toEqual({
+      sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }],
+    });
+  });
+
   it('is skipped without a controllers list', () => {
     expect(dialogPlugin({})).toBeNull();
     expect(dialogPlugin(undefined)).toBeNull();
