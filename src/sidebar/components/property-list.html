@@ -37,6 +37,7 @@
           dblclick.trigger="editRow(row)">${row.markedValue.before}<mark if.bind="row.markedValue.match">${row.markedValue.match}</mark>${row.markedValue.after}</span>
     </template>
 
+    <span if.bind="row.property.tag" class="row-tag" title.bind="row.property.tag.title">${row.property.tag.text}</span>
     <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>
     <button if.bind="copyable && !row.isGroup"
             type="button"

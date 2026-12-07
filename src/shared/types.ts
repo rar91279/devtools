@@ -18,6 +18,8 @@ export interface Property {
   /** Set on a `group` row: the kind of collection whose range of entries it holds */
   groupOf?: 'array' | 'map' | 'set';
   watchable?: boolean;
+  /** A short word after the name, such as `hidden` on a shadowed scope row */
+  tag?: { text: string; title: string };
   watchReason?: string;
   watch?: PropertyWatchState | null;
   watchPending?: boolean;

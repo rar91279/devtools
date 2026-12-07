@@ -966,9 +966,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         if (target && 'nodeId' in target) return nodeScopeChain(String(target.nodeId));
         const { componentId } = target as { componentId: string };
-        const controller = getControllerByInstanceId(componentId);
+        const controller = findControllerByKey(componentId);
         if (!controller) return { error: `Unknown component ${componentId}` };
-        return scopeChain.getScopeChain(controller, componentId);
+        return scopeChain.getScopeChain(controller, getInstanceId(controller));
       } catch (error) {
         return { error: errorMessage(error) };
       }

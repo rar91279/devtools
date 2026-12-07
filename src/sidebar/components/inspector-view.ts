@@ -33,6 +33,9 @@ import {
   DataFlowListener,
   DataFlowSnapshot,
   RecentUpdate,
+  type ScopeChain,
+  type ScopeChainTarget,
+  type ScopeFrame,
   type ActivationSettledPayload,
   type PendingActivation,
   isHookCallError,
@@ -52,6 +55,7 @@ export type SectionId =
   | 'lifecycle'
   | 'computed'
   | 'reactivity'
+  | 'scope'
   | 'dependencies'
   | 'route'
   | 'slots'
@@ -59,7 +63,7 @@ export type SectionId =
   | 'definition'
   | 'internals'
   | 'expression';
-export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'dependencies' | 'route' | 'slots' | 'template' | 'definition';
+export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'scope' | 'dependencies' | 'route' | 'slots' | 'template' | 'definition';
 
 export interface SnapshotRow {
   key: string;
@@ -103,6 +107,7 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   lifecycle: false,
   computed: false,
   reactivity: false,
+  scope: false,
   dependencies: false,
   route: false,
   slots: false,
@@ -112,12 +117,21 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   expression: false,
 };
 
-const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'dependencies', 'route', 'slots', 'template', 'definition'];
+const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'scope', 'dependencies', 'route', 'slots', 'template', 'definition'];
 
-const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string) => Promise<unknown>> = {
+const BINDING_CONTEXT_KEY = '__binding_context__';
+const domPathOf = (info: IControllerInfo | null): string | undefined => (info as { __auDevtoolsDomPath?: string } | null)?.__auDevtoolsDomPath;
+// An Elements selection that is not a component reads the chain from the selected node
+const scopeTarget = (key: string, info: IControllerInfo | null): ScopeChainTarget => {
+  const nodeId = key === BINDING_CONTEXT_KEY ? domPathOf(info) : undefined;
+  return nodeId ? { nodeId } : { componentId: key };
+};
+
+const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string, info: IControllerInfo | null) => Promise<unknown>> = {
   lifecycle: (host, key) => host.getLifecycleHooks(key),
   computed: (host, key) => host.getComputedProperties(key),
   reactivity: (host, key) => host.getDataFlow(key),
+  scope: (host, key, info) => host.getScopeChain(scopeTarget(key, info)),
   dependencies: (host, key) => host.getEnhancedDISnapshot(key),
   route: (host, key) => host.getRouteInfo(key),
   slots: (host, key) => host.getSlotInfo(key),
@@ -127,6 +141,37 @@ const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string) => Pr
 
 const MISSING = '–';
 const yesNo = (value: boolean | null): string => (value === null ? MISSING : value ? 'Yes' : 'No');
+
+export interface ScopeFrameView {
+  key: number;
+  kind: ScopeFrame['kind'];
+  label: string;
+  tag: string | null;
+  tagTitle: string | null;
+  canExpand: boolean;
+  componentId: string | null;
+  canSelect: boolean;
+  beyond: boolean;
+  dividerBefore: boolean;
+  rows: Property[];
+}
+
+function scopeFrameView(frame: ScopeFrame, index: number, previous: ScopeFrame | undefined, own: boolean, canSelect: boolean): ScopeFrameView {
+  const boundary = frame.kind === 'component' && !own;
+  return {
+    key: index,
+    kind: frame.kind,
+    label: frame.label,
+    tag: own ? 'this component' : boundary ? 'boundary' : null,
+    tagTitle: own ? 'Its values are under Properties' : null,
+    canExpand: !own,
+    componentId: frame.componentId ?? null,
+    canSelect: boundary && canSelect && !!frame.componentId,
+    beyond: frame.beyondBoundary,
+    dividerBefore: frame.beyondBoundary && !previous?.beyondBoundary,
+    rows: frame.rows.map((row) => (frame.hidden.includes(row.name) ? { ...row, tag: { text: 'hidden', title: `A nearer scope also has ${row.name}; bindings read that one.` } } : row)),
+  };
+}
 
 export interface DefinitionRow {
   label: string;
@@ -198,7 +243,7 @@ function restorePluginSections(): Record<string, boolean> {
 }
 
 function emptyErrors(): Record<LoadedSection, string | null> {
-  return { lifecycle: null, computed: null, reactivity: null, dependencies: null, route: null, slots: null, template: null, definition: null };
+  return { lifecycle: null, computed: null, reactivity: null, scope: null, dependencies: null, route: null, slots: null, template: null, definition: null };
 }
 
 export const REACTIVITY_DEBOUNCE_MS = 150;
@@ -309,6 +354,8 @@ export class InspectorView {
   templateSnapshot: TemplateSnapshot | null = null;
   definition: DefinitionInfo | null = null;
   dataFlow: DataFlowSnapshot | null = null;
+  scopeChain: ScopeChain | null = null;
+  scopeExpanded: Record<number, boolean> = {};
   flowExpanded: Record<string, boolean> = {};
   errors: ErrorEntry[] = [];
   recentUpdates: RecentUpdate[] = [];
@@ -446,7 +493,7 @@ export class InspectorView {
 
     this.isLoading = true;
     try {
-      const results = await Promise.all(LOADED_SECTIONS.map((section) => LOADERS[section](this.debugHost, componentKey)));
+      const results = await Promise.all(LOADED_SECTIONS.map((section) => LOADERS[section](this.debugHost, componentKey, this.component)));
       if (componentKey !== this.componentKey) return;
 
       this.expandedBindingIds = {};
@@ -462,7 +509,7 @@ export class InspectorView {
   async retry(section: LoadedSection): Promise<void> {
     const componentKey = this.componentKey;
     if (!componentKey) return;
-    const result = await LOADERS[section](this.debugHost, componentKey);
+    const result = await LOADERS[section](this.debugHost, componentKey, this.component);
     if (componentKey !== this.componentKey) return;
     this.apply(section, result);
     if (!this.sectionErrors[section]) {
@@ -500,6 +547,10 @@ export class InspectorView {
       case 'definition':
         this.definition = data as DefinitionInfo | null;
         break;
+      case 'scope':
+        this.scopeChain = data as ScopeChain | null;
+        this.scopeExpanded = this.initialScopeExpansion();
+        break;
     }
   }
 
@@ -514,7 +565,7 @@ export class InspectorView {
     if (!componentKey || !this.canLoadReactivity) return;
     this.isReactivityLoading = true;
     try {
-      const result = await LOADERS.reactivity(this.debugHost, componentKey);
+      const result = await LOADERS.reactivity(this.debugHost, componentKey, this.component);
       if (componentKey === this.componentKey) this.apply('reactivity', result);
     } finally {
       if (componentKey === this.componentKey) this.isReactivityLoading = false;
@@ -760,6 +811,7 @@ export class InspectorView {
     this.slotInfo = null;
     this.templateSnapshot = null;
     this.definition = null;
+    this.scopeChain = null;
     this.expandedBindingIds = {};
     this.expandedControllerIds = {};
   }
@@ -953,6 +1005,42 @@ export class InspectorView {
 
   get hasSlots(): boolean {
     return (this.slotInfo?.slots?.length ?? 0) > 0;
+  }
+
+  // Scope chain
+
+  get showScopeChain(): boolean {
+    return (this.scopeChain?.frames.length ?? 0) > 1 || !!this.sectionErrors.scope;
+  }
+
+  get scopeIntro(): string {
+    const node = this.componentKey === BINDING_CONTEXT_KEY ? domPathOf(this.component)?.split(' > ').pop()?.split(':')[0] : undefined;
+    if (node) return `Bindings on <${node}> look up names in these scopes, nearest first.`;
+    return `Bindings on <${this.component?.name ?? ''}> look up names in these scopes, nearest first. The component's own template sees only its view-model.`;
+  }
+
+  get scopeFrames(): ScopeFrameView[] {
+    const frames = this.scopeChain?.frames ?? [];
+    return frames.map((frame, index) => scopeFrameView(frame, index, frames[index - 1], this.isOwnFrame(frame, index), !this.readonly));
+  }
+
+  toggleScopeFrame(key: number): void {
+    this.scopeExpanded[key] = !this.scopeExpanded[key];
+  }
+
+  async selectFrame(frame: ScopeFrameView): Promise<void> {
+    if (frame.componentId) await this.selectById(frame.componentId);
+  }
+
+  private isOwnFrame(frame: ScopeFrame, index: number): boolean {
+    return index === 0 && !!frame.componentId && frame.componentId === this.componentKey;
+  }
+
+  // Every frame starts open but the own one and the nearest item frame, whose values Repeat context shows
+  private initialScopeExpansion(): Record<number, boolean> {
+    const frames = this.scopeChain?.frames ?? [];
+    const item = frames.findIndex((frame) => frame.kind === 'repeat' || frame.kind === 'with');
+    return Object.fromEntries(frames.map((frame, index) => [index, index !== item && !this.isOwnFrame(frame, index)]));
   }
 
   get showSlots(): boolean {

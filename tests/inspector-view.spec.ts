@@ -24,6 +24,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getEnhancedDISnapshot: mock().mockResolvedValue(null),
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
+    getScopeChain: mock().mockResolvedValue(null),
     getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
@@ -783,7 +784,7 @@ describe('InspectorView (rendered)', () => {
       const { appHost, internals, tearDown } = await renderFull(null);
       expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Internals', 'Evaluate']);
       expect(internals().getAttribute('aria-expanded')).toBe('false');
-      expect(internals().querySelector('.section-subtitle')!.textContent!.trim()).toBe('Controller, lifecycle hooks, computed, reactivity, dependency injection, definition, template');
+      expect(internals().querySelector('.section-subtitle')!.textContent!.trim()).toBe('Controller, lifecycle hooks, computed, reactivity, scope chain, dependency injection, definition, template');
       await tearDown();
     });
 
@@ -2090,6 +2091,98 @@ describe('InspectorView links to other tabs (rendered)', () => {
     reveal.click();
     await settle();
     expect(announcer.message).toBe('Could not reveal the slot content in Elements: boom');
+    await tearDown();
+  });
+});
+
+describe('InspectorView Scope chain (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const frame = (over: Record<string, unknown>) => ({ kind: 'context', label: 'Context object', boundary: false, beyondBoundary: false, rows: [], hidden: [], ...over });
+  const chain = {
+    frames: [
+      frame({ kind: 'component', label: 'user-card view-model', componentId: 'aui-4', boundary: true, rows: [{ name: 'name', value: 'Bob', type: 'string' }] }),
+      frame({ kind: 'repeat', label: 'repeat.for="user of users" · item 2 of 4', rows: [{ name: 'user', value: 'Object', type: 'object' }, { name: '$index', value: 1, type: 'number' }] }),
+      frame({ kind: 'component', label: 'app view-model', componentId: 'aui-1', boundary: true, rows: [{ name: 'user', value: 'x', type: 'string' }], hidden: ['user'] }),
+      frame({ label: 'Context object', beyondBoundary: true, rows: [{ name: 'outer', value: 1, type: 'number' }] }),
+    ],
+  };
+
+  async function render(host: ReturnType<typeof stubDebugHost>, component: IControllerInfo = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' }) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, scope: true }));
+    const selectComponent = mock().mockReturnValue(true);
+    const App = class { component = component; selectComponent = selectComponent; };
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="2" select-component.bind="selectComponent"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+    await fixture.startPromise;
+    await settle();
+    const section = () => fixture.appHost.querySelector('.scope-chain');
+    return Object.assign(fixture, { section, selectComponent });
+  }
+
+  it('is hidden when the chain has only the component\'s own frame', async () => {
+    const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ frames: [chain.frames[0]] }) });
+    const { section, tearDown } = await render(host);
+    expect(host.getScopeChain).toHaveBeenCalledWith({ componentId: 'aui-4' });
+    expect(section()).toBeNull();
+    await tearDown();
+  });
+
+  it('lists the frames nearest first with tags, the divider and hidden names, and selects a component frame', async () => {
+    const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue(chain) });
+    const { section, selectComponent, tearDown } = await render(host);
+    const root = section()!;
+    expect(root.querySelector('.section-title')!.textContent).toBe('Scope chain');
+    expect(root.querySelector('.section-count')!.textContent).toBe('4');
+    expect(root.querySelector('.scope-intro')!.textContent!.trim()).toBe("Bindings on <user-card> look up names in these scopes, nearest first. The component's own template sees only its view-model.");
+    const frames = [...root.querySelectorAll('.scope-frame')];
+    expect(frames.map((f) => f.querySelector('.scope-label')!.textContent)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 4', 'app view-model', 'Context object']);
+    expect(frames.map((f) => f.querySelector('.scope-tag')?.textContent ?? null)).toEqual(['this component', null, 'boundary', null]);
+    expect(frames[0].querySelector('.scope-tag')!.getAttribute('title')).toBe('Its values are under Properties');
+    expect(frames[0].querySelector('button[aria-expanded]')).toBeNull();
+    expect(frames.map((f) => !!f.querySelector('.scope-divider'))).toEqual([false, false, false, true]);
+    expect(root.querySelector('.scope-divider')!.textContent!.trim()).toBe('Reached only with $parent');
+    expect(frames[3].classList.contains('beyond')).toBe(true);
+    expect(frames[1].querySelector('button[aria-expanded]')!.getAttribute('aria-expanded')).toBe('false');
+    expect(frames[2].querySelector('button[aria-expanded]')!.getAttribute('aria-expanded')).toBe('true');
+    const hidden = frames[2].querySelector('.row-tag')!;
+    expect(hidden.textContent).toBe('hidden');
+    expect(hidden.getAttribute('title')).toBe('A nearer scope also has user; bindings read that one.');
+    expect(frames[2].querySelector('[aria-label="More actions for user"]')).toBeNull();
+    frames[2].querySelector<HTMLButtonElement>('.scope-select')!.click();
+    expect(selectComponent.mock.calls).toEqual([['aui-1']]);
+    await tearDown();
+  });
+
+  it('asks for a node chain for an Elements selection that is not a component', async () => {
+    const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ frames: chain.frames.slice(1) }) });
+    const component = { ...ci('binding context', '__binding_context__'), __auDevtoolsDomPath: 'html > body:nth-of-type(1) > li:nth-of-type(2)' } as IControllerInfo;
+    const { section, tearDown } = await render(host, component);
+    expect(host.getScopeChain).toHaveBeenCalledWith({ nodeId: 'html > body:nth-of-type(1) > li:nth-of-type(2)' });
+    expect(section()!.querySelector('.scope-intro')!.textContent!.trim()).toBe('Bindings on <li> look up names in these scopes, nearest first.');
+    await tearDown();
+  });
+
+  it('shows the error with Retry and loads again', async () => {
+    const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ error: 'boom' }) });
+    const { section, tearDown } = await render(host);
+    const retry = [...section()!.querySelectorAll('button')].find((b) => b.textContent!.includes('Retry'))!;
+    host.getScopeChain.mockResolvedValue(chain);
+    retry.click();
+    await settle();
+    expect(host.getScopeChain).toHaveBeenCalledTimes(2);
+    expect(section()!.querySelectorAll('.scope-frame')).toHaveLength(4);
     await tearDown();
   });
 });

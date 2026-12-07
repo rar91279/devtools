@@ -257,7 +257,7 @@
         <button type="button" class="section-header" data-section="internals" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
           <span class="disclosure ${internalsOpen ? 'open' : ''}"></span>
           <span class="section-title">Internals</span>
-          <span class="section-subtitle">Controller, lifecycle hooks, computed, reactivity, dependency injection, definition, template</span>
+          <span class="section-subtitle">Controller, lifecycle hooks, computed, reactivity, scope chain, dependency injection, definition, template</span>
         </button>
         <div if.bind="internalsOpen" class="internals-body">
         <section if.bind="filtered.controller.shown" class="section">
@@ -376,6 +376,35 @@
               </li>
             </ul>
             <div if.bind="flowV1Note" class="empty small flow-note">@watch and getter dependencies need Aurelia 2.</div>
+          </div>
+        </section>
+
+        <section if.bind="showScopeChain" class="section extra scope-chain">
+          <button type="button" class="section-header" data-section="scope" aria-expanded="${expandedSections.scope}" click.trigger="toggleSection('scope')">
+            <span class="disclosure ${expandedSections.scope ? 'open' : ''}"></span>
+            <span class="section-title">Scope chain</span>
+            <span if.bind="scopeChain" class="section-count">${scopeFrames.length}</span>
+          </button>
+          <state-notice if.bind="sectionErrors.scope" state="error" retry-label="Scope chain" message.bind="sectionErrors.scope" retry.bind="() => retry('scope')"></state-notice>
+          <div if.bind="expandedSections.scope && scopeChain" class="section-body">
+            <p class="scope-intro">${scopeIntro}</p>
+            <ul class="scope-frames" aria-label="Scope chain">
+              <li repeat.for="frame of scopeFrames" class="scope-frame ${frame.beyond ? 'beyond' : ''}" data-frame-kind="${frame.kind}">
+                <div if.bind="frame.dividerBefore" class="scope-divider" role="separator">Reached only with $parent</div>
+                <div class="scope-head">
+                  <button if.bind="frame.canExpand" type="button" class="scope-toggle" aria-expanded="${!!scopeExpanded[frame.key]}" click.trigger="toggleScopeFrame(frame.key)">
+                    <span class="disclosure ${scopeExpanded[frame.key] ? 'open' : ''}" aria-hidden="true"></span>
+                    <code class="scope-label">${frame.label}</code>
+                  </button>
+                  <span else class="scope-toggle"><span class="disclosure-spacer" aria-hidden="true"></span><code class="scope-label">${frame.label}</code></span>
+                  <span if.bind="frame.tag" class="scope-tag" title.bind="frame.tagTitle">${frame.tag}</span>
+                  <button if.bind="frame.canSelect" type="button" class="link-btn scope-select" aria-label="Select ${frame.label} in Components" click.trigger="selectFrame(frame)">Select</button>
+                </div>
+                <div if.bind="frame.canExpand && scopeExpanded[frame.key]" class="scope-rows">
+                  <property-list properties.bind="frame.rows" copyable.bind="false"></property-list>
+                </div>
+              </li>
+            </ul>
           </div>
         </section>
 

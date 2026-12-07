@@ -52,6 +52,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getEnhancedDISnapshot: mock().mockResolvedValue({ version: 2, dependencies: [{ name: 'A' }], availableServices: [] }),
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
+    getScopeChain: mock().mockResolvedValue(null),
     getDefinition: mock().mockResolvedValue(null),
     getTemplateSnapshot: mock().mockResolvedValue(null),
     getErrors: mock().mockResolvedValue([]),

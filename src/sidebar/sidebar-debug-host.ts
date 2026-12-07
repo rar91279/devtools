@@ -65,6 +65,8 @@ import {
   MemoryCounts,
   LeakCheckStatus,
   LeakReport,
+  ScopeChain,
+  ScopeChainTarget,
 } from '../shared/types';
 import { fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
@@ -1385,6 +1387,10 @@ export class SidebarDebugHost {
 
   getTemplateSnapshot(componentKey: string): Promise<TemplateSnapshot | HookCallError | null> {
     return this.evalHook('getTemplateSnapshot', componentKey);
+  }
+
+  getScopeChain(target: ScopeChainTarget): Promise<ScopeChain | HookCallError> {
+    return this.evalHook<ScopeChain>('getScopeChain', target).then(orUnavailable);
   }
 
   getDataFlow(componentId: string): Promise<DataFlowSnapshot | HookCallError> {
