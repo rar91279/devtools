@@ -63,14 +63,16 @@ function viewHolds(view: Controller, target: Node): boolean {
 function innermostTemplateController(owner: Controller, target: Node): Controller {
   let current = owner;
   let children: Controller[] = owner.children ?? [];
-  for (;;) {
-    const next = children
-      .filter((c) => c?.vmKind === 'customAttribute' && c.definition?.isTemplateController && c.isActive !== false)
-      .map((tc) => ({ tc, view: viewsOf(tc).find((view) => view.isActive !== false && viewHolds(view, target)) }))
-      .find((hit) => hit.view);
-    if (!next) return current;
-    current = next.tc;
-    children = next.view.children ?? [];
+  descend: for (;;) {
+    for (const tc of children) {
+      if (tc?.vmKind !== 'customAttribute' || !tc.definition?.isTemplateController || tc.isActive === false) continue;
+      const view = viewsOf(tc).find((v) => v.isActive !== false && viewHolds(v, target));
+      if (!view) continue;
+      current = tc;
+      children = view.children ?? [];
+      continue descend;
+    }
+    return current;
   }
 }
 
@@ -116,6 +118,8 @@ export function createOverlay({ getController, getStoredController = getControll
   let listening = false;
   let picked: string | null = null;
   let hovered: string | null | undefined;
+  let lastStart: Element | undefined;
+  let lastHit: { controller: Controller; id: string } | null = null;
 
   function v1Id(el: Element, controller: Controller = (el as any).au.controller): string {
     v1Hosts.set(controller, el);
@@ -293,7 +297,12 @@ export function createOverlay({ getController, getStoredController = getControll
   }
 
   const onMove = (event: MouseEvent) => {
-    const hit = controllerAt(event.clientX, event.clientY);
+    const start = document.elementsFromPoint(event.clientX, event.clientY).find((element) => element !== host);
+    if (start !== lastStart) {
+      lastStart = start;
+      lastHit = start ? nearest(start) : null;
+    }
+    const hit = lastHit;
     if (hit) show(hit.controller);
     else if (current) hide();
     const id = hit?.id ?? null;
@@ -326,7 +335,7 @@ export function createOverlay({ getController, getStoredController = getControll
 
   function startPicker(): boolean {
     if (catcher) return true;
-    hovered = undefined;
+    hovered = lastStart = undefined;
     ensureHost();
     if (!current) setHostStyle({ left: 0, top: 0, width: 0, height: 0 });
     box.hidden = true;
@@ -390,6 +399,9 @@ export function createOverlay({ getController, getStoredController = getControll
     },
     v1Id,
     nearest,
+    onTreeChanged(): void {
+      lastStart = undefined;
+    },
     /** Test seam: the closed shadow root is otherwise unreachable. */
     root: () => root,
   };

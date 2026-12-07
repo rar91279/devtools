@@ -234,6 +234,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       stream.emit(kind, payload);
       timeline.onTreeChanged();
       updates.onTreeChanged();
+      overlay.onTreeChanged();
     },
     ...timers,
   });

@@ -529,6 +529,36 @@ describe('hook overlay', () => {
       expect(pick(app.host.firstElementChild!)).toBe(getInstanceId(app));
     });
 
+    it('scans template controller views lazily and once while the pointer stays on the same element', () => {
+      let rowReads = 0;
+      let scans = 0;
+      const view = (nodes: Node[], onRead = () => {}): Fake => {
+        const v: Fake = { vmKind: 'synthetic', isActive: true, children: [] };
+        Object.defineProperty(v, 'nodes', { get: () => (onRead(), { firstChild: nodes[0], lastChild: nodes[nodes.length - 1] }) });
+        return v;
+      };
+      const tc = (name: string, views: Fake[]): Fake => ({ vmKind: 'customAttribute', definition: { name, isTemplateController: true }, isActive: true, viewModel: { views }, host: document.createComment('au-end') });
+      const app = ce('app');
+      const inside = document.createElement('section');
+      const other = document.createElement('p');
+      app.host.append(inside, other);
+      const rows = Array.from({ length: 1000 }, () => view([document.createElement('li')], () => rowReads++));
+      const children = [tc('if', [view([inside])]), tc('repeat', rows)];
+      Object.defineProperty(app, 'children', { get: () => (scans++, children) });
+      (document as any).elementsFromPoint = () => [inside];
+      overlay.startPicker();
+      for (let i = 0; i < 100; i++) move();
+      expect([scans, rowReads]).toEqual([1, 0]);
+      expect(overlayHost()!.dataset.component).toBe('if');
+      (document as any).elementsFromPoint = () => [other];
+      move();
+      expect(scans).toBe(2);
+      overlay.onTreeChanged();
+      move();
+      expect(scans).toBe(3);
+      expect(emit.mock.calls.at(-1)).toEqual(['picker-hover', { componentId: getInstanceId(app) }]);
+    });
+
     it('click emits picked, stops, and returns the id once', () => {
       overlay.startPicker();
       move();
