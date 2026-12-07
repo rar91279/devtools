@@ -53,7 +53,7 @@ The **Services** tab shows the app's dependency injection containers: the root c
 - Selecting an instantiated singleton or an instance shows its **State** with the usual property list; values can be edited. The tool never resolves or creates a service: a singleton nobody used yet says "Not instantiated yet".
 - **Show container** (Alt+S) in the Components inspector, or **Open in Services** under its available services, jumps to the component's nearest container.
 - Origin is a heuristic: `au:` keys, non-Resolver registrations, names in `src/hook/framework-names.ts` and classes linked to those are framework; everything else is app. Regenerate the name list after an Aurelia upgrade with `bun scripts/gen-framework-names.ts` (needs the Aurelia sources in `tmp/aurelia`). Production bundles minify class names, so class keys show their minified names; interface keys keep their `friendlyName`.
-- Aurelia 1 is supported: the root container and custom-element containers with app registrations.
+- Aurelia 1 is supported: the root container and the containers of custom elements with app registrations, routed and containerless ones included.
 
 ### Store tab
 

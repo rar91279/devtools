@@ -139,7 +139,7 @@ When the snapshot status is `unsupported` (`router-direct`), the tab SHALL show 
 - **THEN** the Hooks region is shown and Open in Sources is enabled
 
 ### Requirement: Aurelia 1 hooks section
-For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipeline entry's owner SHALL read "<owner> (pipeline)". For a route with `hooks: null` the section SHALL say "Hooks are shown while this route is active." and Open in Sources SHALL be `aria-disabled` with the title "Open the route first: Aurelia 1 keeps only the active route's component". On the root `/`, which has no component, the title SHALL be "The root route has no component". "Not supported in Aurelia 1" SHALL NOT appear.
+For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipeline entry's owner SHALL read "<owner> (pipeline)". For a route with `hooks: null` the section SHALL say "Hooks are shown while this route is active." and Open in Sources SHALL be `aria-disabled` with the title "Open the route first: Aurelia 1 keeps only the active route's component". "Not supported in Aurelia 1" SHALL NOT appear.
 
 #### Scenario: Inactive route [unit]
 - **WHEN** the host returns a `version: 1` snapshot and an inactive route is selected
@@ -154,8 +154,8 @@ For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipe
 - **THEN** the row reads `authorize` with "AuthorizeStep (pipeline)"
 
 #### Scenario: Fixture [e2e]
-- **WHEN** on the v1 fixture the Router tab navigates to `/users/1` and selects `users/:id`
-- **THEN** Hooks lists `canActivate` and `activate` of `UserDetail`, Open in Sources is enabled, `/` lists `authorize` with "AuthorizeStep (pipeline)", and `reports` says "Hooks are shown while this route is active."
+- **WHEN** on the v1 fixture the Router tab navigates to `/users/1` and selects `users/:id`, then `/`
+- **THEN** Hooks lists `canActivate` and `activate` of `UserDetail` and Open in Sources is enabled; `/` shows `app`, lists `authorize` with "AuthorizeStep (pipeline)" and its Open in Sources is enabled; `reports` says "Hooks are shown while this route is active."
 
 ### Requirement: Per-pane error with Retry
 When a snapshot call returns `{ error }`, the tab SHALL show an error notice with `role=alert` and a Retry button in the affected pane, and keep the last good header. Retry SHALL request the snapshot again.
@@ -383,3 +383,10 @@ Route detail values SHALL not show internal component ids (" (aui-N)"); the curr
 #### Scenario: Component value [unit]
 - **WHEN** the detail shows a route whose component is `home-page` with id `aui-32`
 - **THEN** the value reads `home-page`
+
+### Requirement: Aurelia 1 root route source
+On Aurelia 1 the root `/` SHALL offer Open in Sources and Open in editor as on Aurelia 2 when it has a component (the app root, router-inspection "Aurelia 1 root route component"); without a component both SHALL be `aria-disabled` with the title "The root route has no component".
+
+#### Scenario: Root route with the app component [unit]
+- **WHEN** the host returns a `version: 1` snapshot whose root has component `app` and `/` is selected
+- **THEN** Open in Sources is enabled with the label "Open app in Sources"

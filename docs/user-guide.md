@@ -1064,7 +1064,8 @@ state (Aurelia 1).
   one. A single click only selects a route; it never navigates the page.
   Rows are marked `lazy` for routes whose component is imported on demand,
   `(not loaded)` while that import has not run, and `→ <target>` for
-  redirect routes. On Aurelia 1 the root row has nothing on the right.
+  redirect routes. On Aurelia 1 the root row shows the component whose
+  `configureRouter` set up the app router, usually `app`.
 - **Find route** (Ctrl/Cmd+F from anywhere in the tab) filters the tree by
   path, component name and the row markers. While it has text it shows the
   number of matches and the **Previous match** / **Next match** buttons.
@@ -1124,8 +1125,8 @@ History shows `router:navigation:processing`, `success`, `canceled` and
 `canDeactivate` and `deactivate` its view-model implements. Aurelia 1 keeps
 only the active route's component, so another route says "Hooks are shown
 while this route is active." and Open in Sources opens only the active
-route's class, its hooks and the steps' `run`; the root
-row has no component to open. Navigate calls
+route's class, its hooks and the steps' `run`; on the root row it opens
+the class of the component that configured the router (`app`). Navigate calls
 `router.navigate`.
 
 ## Services tab
@@ -1185,10 +1186,12 @@ or fewer; a resource class shows its resource name instead (`debounce`,
 
 On Aurelia 1, the tree lists the root container and the containers of custom
 elements that hold app registrations (for example through
-`NewInstance.of`), nested by the page structure. Aurelia 1 turns a singleton
+`NewInstance.of`), including routed and containerless components, nested like
+the component tree. Aurelia 1 turns a singleton
 into an instance once it is resolved, so an instance of its own class key
 shows as a resolved singleton. A row named after what it holds, such as
-`instance of PipelineSlot`, takes the origin of that class. Show in Services works on Aurelia 1 too: it finds the component's container through the page structure.
+`instance of PipelineSlot`, takes the origin of that class. Show in Services works on Aurelia 1 too: it selects the component's own
+container or the nearest one above it in the component tree.
 
 ## Store tab
 
@@ -1862,8 +1865,8 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests. No Templates or Updates rows; an activity a DOM event started is named after it ("click → increment()"), and activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
-| Services | Supported: the root container and custom-element containers with app registrations. |
-| Router | Supported: routes, the current route, Navigate, Check match (app router only, not child routers) and History, including "redirected from" on an in-app redirect. Hooks (the app router's pipeline steps on `/`, the view-model hooks on the active route) and Open in Sources for the active route. |
+| Services | Supported: the root container and the containers of custom elements with app registrations, routed and containerless ones included, nested like the component tree. |
+| Router | Supported: routes, the current route, Navigate, Check match (app router only, not child routers) and History, including "redirected from" on an in-app redirect. Hooks (the app router's pipeline steps on `/`, the view-model hooks on the active route) and Open in Sources for the active route and for `/`, which shows the component that configured the router (`app`). |
 | Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state. See [Store tab](#store-tab). |
 
 The Router tab also shows "Not supported in this version" for

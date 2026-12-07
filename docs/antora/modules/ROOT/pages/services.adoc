@@ -48,7 +48,7 @@ A long lifetime such as `alias → IAppConfig` is cut with an ellipsis; its tool
 
 == Aurelia 1
 
-The tree lists the root container and the containers of custom elements that hold app registrations (for example through `NewInstance.of`), nested by the page structure.
+The tree lists the root container and the containers of custom elements that hold app registrations (for example through `NewInstance.of`), including routed and containerless components, nested like the component tree.
 Aurelia 1 turns a singleton into an instance once it is resolved, so an instance of its own class key shows as a resolved singleton.
 A row named after what it holds, such as `instance of PipelineSlot`, takes the origin of that class.
-*Show in Services* works on Aurelia 1 too: it finds the component's container through the page structure.
+*Show in Services* works on Aurelia 1 too: it selects the component's own container or the nearest one above it in the component tree.

@@ -19,7 +19,7 @@ The matched route is selected in Routes.
 Active routes are marked, and the deepest active route is selected after each navigation unless you chose one.
 A single click only selects a route; it never navigates the page.
 Rows are marked `lazy` for routes whose component is imported on demand, `(not loaded)` while that import has not run, and `→ <target>` for redirect routes.
-On Aurelia 1 the root row has nothing on the right.
+On Aurelia 1 the root row shows the component whose `configureRouter` set up the app router, usually `app`.
 
 Find route:: kbd:[Ctrl+F] (kbd:[Cmd+F]) from anywhere in the tab focuses it.
 It filters the tree by path, component name and the row markers.
@@ -79,7 +79,7 @@ The tree lists the configured routes of the app router (and of the child router 
 History shows `router:navigation:processing`, `success`, `canceled` and `error` as `start`, `end`, `cancel` and `error`.
 A redirect route shows `→ <target>`.
 *Hooks* on the root row lists the app router's pipeline steps (`authorize`, `preActivate`, `preRender`, `postRender`), marked `(pipeline)`; on the active route it lists the `canActivate`, `activate`, `canDeactivate` and `deactivate` its view-model implements.
-Aurelia 1 keeps only the active route's component, so another route says "Hooks are shown while this route is active." and Open in Sources opens only the active route's class, its hooks and the steps' `run`; the root row has no component to open.
+Aurelia 1 keeps only the active route's component, so another route says "Hooks are shown while this route is active." and Open in Sources opens only the active route's class, its hooks and the steps' `run`; on the root row it opens the class of the component that configured the router (`app`).
 Navigate calls `router.navigate`.
 
 The Router tab shows "Not supported in this version" for `@aurelia/router-direct` apps.
