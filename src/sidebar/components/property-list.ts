@@ -11,7 +11,6 @@ const COPIED_FEEDBACK_MS = 1500;
 export const CHANGED_MARK_MS = 600;
 const changedTimers = new WeakMap<Property, ReturnType<typeof setTimeout>>();
 const WATCH_OFF: PropertyWatchState = { log: false, break: false };
-export const DETACHED_REASON = 'Component was detached';
 let listSeq = 0;
 
 export type WatchKind = keyof PropertyWatchState;

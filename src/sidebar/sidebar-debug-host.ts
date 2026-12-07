@@ -1110,20 +1110,6 @@ export class SidebarDebugHost {
               walkV2(v2.apps);
             } else if (hook.getComponentTree) {
               processTree(hook.getComponentTree() || []);
-            } else if (hook.getAllInfo) {
-              const flat = hook.getAllInfo() || [];
-              for (const item of flat) {
-                if (item.customElementInfo) {
-                  const name = item.customElementInfo.name || '';
-                  if (name.toLowerCase().includes(query)) {
-                    results.push({
-                      key: item.customElementInfo.instanceId || item.customElementInfo.key || name,
-                      name: name,
-                      type: 'custom-element'
-                    });
-                  }
-                }
-              }
             }
 
             return results.slice(0, 20);
