@@ -20,9 +20,9 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 4. Performance track
 
-- [ ] 4.1 Unit (`tests/hook-timeline.spec.ts`, "performance track: Aurelia 1"): one span per processing/success pair; cancel and error; no Messages measure for any `router:navigation:*` channel including `complete` and `child:complete`; no Router measure for `pushState`; `counter:changed` still on Messages; track off emits nothing. Replace the pushState mark case.
-- [ ] 4.2 Rewrite `tests/hook-instance-registry.spec.ts` (the v1 patch-after-composed case) to publish v1 router events.
-- [ ] 4.3 Implement D6.
+- [x] 4.1 Unit (`tests/hook-timeline.spec.ts`, "performance track: Aurelia 1"): one span per processing/success pair; cancel and error; no Messages measure for any `router:navigation:*` channel including `complete` and `child:complete`; no Router measure for `pushState`; `counter:changed` still on Messages; track off emits nothing. Replace the pushState mark case.
+- [x] 4.2 Rewrite `tests/hook-instance-registry.spec.ts` (the v1 patch-after-composed case) to publish v1 router events.
+- [x] 4.3 Implement D6.
 
 ## 5. Fixture, e2e, docs
 

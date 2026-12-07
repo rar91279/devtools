@@ -188,21 +188,28 @@ describe('hook timeline surface', () => {
     expect(hooks.configureTimeline()).toEqual({ recording: false, layers: ['events', 'event-bus', 'navigation', 'errors', 'warnings'], bufferSize: 500 });
   });
 
-  it('installs the v1 navigation patch when an Aurelia 1 app composes after the track was turned on', () => {
+  it('installs the v1 router patch when an Aurelia 1 app composes after the track was turned on', () => {
     const hooks = install(undefined as any).hooks as any;
     const measure = spyOn(performance, 'measure').mockImplementation(() => undefined as any);
     try {
       expect(hooks.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: null });
-      (document.body as any).aurelia = { root: {} };
+      const ea = new (class EventAggregator {
+        eventLookup = {};
+        messageHandlers = [];
+        publish(_channel: string, _data: unknown) {}
+        subscribe() {}
+      })();
+      (document.body as any).aurelia = { root: {}, container: { _resolvers: new Map([['ea', { strategy: 0, state: ea }]]) } };
       document.dispatchEvent(new CustomEvent('aurelia-composed', { bubbles: true }));
-      history.pushState({}, '', '/v1-composed');
+      const instruction = { fragment: 'v1-composed', queryString: '' };
+      ea.publish('router:navigation:processing', { instruction });
+      ea.publish('router:navigation:success', { instruction, result: { completed: true } });
       const tracks = measure.mock.calls.map((call: any[]) => call[1]?.detail?.devtools?.track);
       expect(tracks).toContain('Router');
     } finally {
       hooks.configurePerformanceTrack({ enabled: false });
       measure.mockRestore();
       delete (document.body as any).aurelia;
-      history.replaceState({}, '', '/');
     }
   });
 });

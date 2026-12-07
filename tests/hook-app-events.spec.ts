@@ -78,14 +78,16 @@ describe('hook app events', () => {
     }
     const bind = V1Controller.prototype.bind;
     w[RECORD_ON_START_KEY] = { profile: true };
+    const { hooks } = install({}, { apps: [] });
     try {
-      install({}, { apps: [] });
       (document.body as any).aurelia = { root: new V1Controller() };
 
       document.dispatchEvent(new CustomEvent('aurelia-composed', { bubbles: true }));
 
       expect(V1Controller.prototype.bind).not.toBe(bind);
     } finally {
+      // A profiling hook left running would patch the next test's event aggregator first
+      hooks.stopProfiling?.();
       delete w[RECORD_ON_START_KEY];
       delete (document.body as any).aurelia;
     }

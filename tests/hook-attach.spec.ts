@@ -15,6 +15,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // A hook left recording keeps its document listeners and would patch the next file's event aggregator first
+  const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+  hook?.configureTimeline?.({ recording: false });
+  hook?.stopProfiling?.();
+  hook?.configureMessageLog?.({ recording: false });
   jest.clearAllTimers();
   jest.useRealTimers();
   delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;

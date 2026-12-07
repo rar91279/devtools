@@ -117,14 +117,6 @@ function instructionsText(instructions: any): string {
   return String(instructions);
 }
 
-const pathOf = (href: string): string => {
-  try {
-    return new URL(href).pathname;
-  } catch {
-    return href;
-  }
-};
-
 type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; warnings: boolean; tap?: boolean };
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
@@ -132,7 +124,7 @@ const gateFor = (rec: Flags, tracking: boolean): Gate => ({
   events: rec.events || tracking,
   busOrNav: rec.bus || rec.nav || !!rec.tap || tracking,
   lifecycle: tracking,
-  nav: rec.nav || tracking,
+  nav: rec.nav,
 });
 
 export function createTimeline(deps: TimelineDeps): Timeline {
@@ -329,6 +321,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     if (!event) return;
     const kind = event.channel.slice(ROUTER_PREFIX.length);
     if (profiler?.on) profiler.navigation(kind, event.id, routerLabel(event.instructions, false), event.error);
+    if (track.on) spanNavigation(kind, event);
     if (!rec.nav) return;
     pageLoadPushed = true;
     const detail: Record<string, string | number | null> = { instructions: event.instructions };
@@ -354,7 +347,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const isString = typeof channel === 'string';
     if (isString && channel.startsWith(V1_NAVIGATION_PREFIX)) {
       recordV1Navigation(channel.slice(V1_NAVIGATION_PREFIX.length), message);
-      if (track.on) spanMessage(ea, channel);
       return;
     }
     if (isString && channel.startsWith(ROUTER_PREFIX)) {
@@ -565,15 +557,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (rec.nav && !v1Navigating) {
         if (!historyRows.length) deps.setTimeout(flushHistory, 0);
         historyRows.push({ layer: 'navigation', t: deps.now(), title: source, detail: { from, to } });
-      }
-      if (track.on) {
-        const path = pathOf(to);
-        const t = track.now();
-        track.span('Router', routerLabel(path, false), t, t, {
-          color: 'secondary',
-          tooltip: `navigation ${routerLabel(path, false)} (${source})`,
-          properties: { trigger: source, instructions: path, result: 'end' },
-        });
       }
     };
     for (const method of ['pushState', 'replaceState']) {

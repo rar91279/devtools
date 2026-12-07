@@ -934,13 +934,53 @@ describe('performance track: router and messages', () => {
 });
 
 describe('performance track: Aurelia 1', () => {
-  it('emits only a zero-width Router entry for pushState', () => {
+  it('emits no Router entry for pushState', () => {
     const s = setup({ version: 1 });
     expect(s.timeline.configurePerformanceTrack({ enabled: true })).toEqual({ enabled: true, version: 1 });
     s.win.history.pushState({}, '', '/about');
-    expect(s.measures()).toEqual([expect.objectContaining({ name: '/about', track: 'Router', color: 'secondary' })]);
-    expect(s.measures()[0].start).toBe(s.measures()[0].end);
+    expect(s.measures()).toEqual([]);
     expect(s.rows()).toHaveLength(0);
+  });
+
+  const v1Publish = (s: ReturnType<typeof setupV1Router>, outcome: 'success' | 'canceled' | 'error') => {
+    const requested = s.instruction('users/1');
+    s.ea.publish('router:navigation:processing', { instruction: requested });
+    s.tick(15);
+    const result = outcome === 'error' ? { completed: false, output: new Error('boom') } : { completed: outcome === 'success', output: undefined };
+    s.ea.publish(`router:navigation:${outcome}`, { instruction: requested, result });
+    s.ea.publish('router:navigation:complete', { instruction: requested, result });
+    s.ea.publish('router:navigation:child:complete', { instruction: requested, result });
+  };
+
+  it('spans an aurelia-router navigation on the Router track without Messages entries', () => {
+    const s = setupV1Router();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    v1Publish(s, 'success');
+    expect(s.measures()).toEqual([
+      expect.objectContaining({ name: '/users/1', track: 'Router', color: 'secondary', start: 1000, end: 1015, properties: [['instructions', 'users/1'], ['result', 'end']] }),
+    ]);
+  });
+
+  it('marks cancelled and failed aurelia-router navigations', () => {
+    const s = setupV1Router();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    v1Publish(s, 'canceled');
+    v1Publish(s, 'error');
+    expect(s.measures().map((m) => [m.name, m.color, m.properties.at(-1)])).toEqual([
+      ['/users/1 ✕', 'error', ['result', 'cancel']],
+      ['/users/1 ✕', 'error', ['result', 'error']],
+    ]);
+  });
+
+  it('keeps other Aurelia 1 publishes on the Messages track and emits nothing with the track off', () => {
+    const s = setupV1Router();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.ea.publish('counter:changed', 1);
+    expect(s.measures().map((m) => [m.name, m.track])).toEqual([['counter:changed', 'Messages']]);
+    s.timeline.configurePerformanceTrack({ enabled: false });
+    v1Publish(s, 'success');
+    s.win.history.pushState({}, '', '/about');
+    expect(s.measures()).toHaveLength(1);
   });
 
   const v1ControllerClass = () => class V1Controller {
