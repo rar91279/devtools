@@ -1194,7 +1194,7 @@ button.container-owner:hover {
 /* Route */
 
 .route {
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3) calc(var(--space-3) + var(--space-4));
 }
 
 .route-path {
@@ -1404,7 +1404,7 @@ button.container-owner:hover {
 /* Evaluate */
 
 .evaluate {
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + var(--space-4));
 }
 
 .evaluate-form {
