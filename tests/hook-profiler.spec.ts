@@ -466,9 +466,43 @@ function setupV1() {
     createController() {}
   }
   const engine = new CompositionEngine();
+  // aurelia-templating's ViewFactory, BoundViewFactory, HtmlBehaviorResource and ViewCompiler
+  class ViewFactory {
+    constructor(public build: () => void = () => {}) {}
+    create(_container?: unknown, _instruction?: unknown, _element?: unknown) {
+      t += 1;
+      this.build();
+      return { bindings: [] };
+    }
+  }
+  class BoundViewFactory {
+    constructor(public viewFactory: ViewFactory) {}
+    create() {
+      return this.viewFactory.create();
+    }
+  }
+  class HtmlBehaviorResource {
+    liftsContent = false;
+    constructor(public elementName: string | null = null, public target: new () => unknown = class {}, public viewFactory: ViewFactory | null = null) {}
+    create(container: unknown, instruction?: unknown, element?: unknown) {
+      const controller = new V1Controller(this as never, new this.target());
+      if (this.elementName && !this.liftsContent && this.viewFactory) controller.view = this.viewFactory.create(container, instruction, element);
+      return controller;
+    }
+  }
+  class ViewCompiler {
+    bindingLanguage = {};
+    compile(source: { parts?: unknown[] }, resources?: { viewUrl?: string }): ViewFactory {
+      t += 2;
+      for (const part of source.parts ?? []) this.compile(part as never, resources);
+      return new ViewFactory();
+    }
+  }
+  const compiler = new ViewCompiler();
   class App {}
-  const app = new V1Controller({ elementName: 'app' }, new App());
-  app.container = { parent: null, _resolvers: new Map([[CompositionEngine, { strategy: 0, state: engine }]]) };
+  const app = new V1Controller(new HtmlBehaviorResource('app') as never, new App());
+  app.view = { viewFactory: new ViewFactory() } as never;
+  app.container = { parent: null, _resolvers: new Map<unknown, unknown>([[CompositionEngine, { strategy: 0, state: engine }], [ViewCompiler, { strategy: 0, state: compiler }]]) };
   const ids = new Map<unknown, string>([[app, 'aui-1']]);
   let nextId = 2;
   const page: RequestPage = {
@@ -500,7 +534,7 @@ function setupV1() {
     }
     t = until;
   };
-  return { profiler, app, engine, page, fetches, advance, V1Controller, CompositionEngine, tick: (ms: number) => (t += ms), stop: () => profiler.stop() as ProfileSnapshotV3 };
+  return { profiler, app, engine, page, fetches, advance, V1Controller, CompositionEngine, ViewFactory, BoundViewFactory, HtmlBehaviorResource, ViewCompiler, compiler, tick: (ms: number) => (t += ms), stop: () => profiler.stop() as ProfileSnapshotV3 };
 }
 
 describe('profiler on Aurelia 1', () => {
@@ -649,6 +683,81 @@ describe('profiler on Aurelia 1', () => {
     expect(s.CompositionEngine.prototype.ensureViewModel).toBe(original.ensure);
     expect(Card.prototype.bind).toBe(original.vmBind);
     expect(Card.prototype.activate).toBe(theirs);
+  });
+});
+
+describe('profiler templates on Aurelia 1', () => {
+  it('records one compile span for the outermost compile, named from the view url', () => {
+    const s = setupV1();
+    s.profiler.start();
+    s.compiler.compile({ parts: [{}] }, { viewUrl: 'pages/report-page.html' });
+    expect(s.stop().activities[0].spans).toMatchObject([{ kind: 'compile', label: 'report-page template compiled', name: 'report-page', start: 100, end: 104 }]);
+  });
+
+  it('records a render span for a custom element view with the id of the controller created, the view-model constructor outside it', () => {
+    const s = setupV1();
+    let ownerInConstructor: unknown = 'not run';
+    class UserDetail {
+      constructor() {
+        ownerInConstructor = s.profiler.owner();
+      }
+    }
+    const behavior = new s.HtmlBehaviorResource('user-detail', UserDetail, new s.ViewFactory());
+    s.profiler.start();
+    const controller = behavior.create({});
+    const spans = s.stop().activities[0].spans;
+    expect(ownerInConstructor).toBeUndefined();
+    expect(spans).toHaveLength(1);
+    expect(spans[0]).toMatchObject({ kind: 'render', label: 'user-detail rendered', name: 'user-detail', start: 100, end: 101 });
+    expect(spans[0].componentId).toBe('aui-2');
+    expect(controller.behavior.elementName).toBe('user-detail');
+  });
+
+  it('nests a child element render in its parent render', () => {
+    const s = setupV1();
+    const child = new s.HtmlBehaviorResource('user-card', class {}, new s.ViewFactory());
+    const parent = new s.HtmlBehaviorResource('user-list', class {}, new s.ViewFactory(() => void child.create({})));
+    s.profiler.start();
+    parent.create({});
+    const [outer, inner] = s.stop().activities[0].spans;
+    expect([outer.label, inner.label, inner.parent]).toEqual(['user-list rendered', 'user-card rendered', outer.id]);
+  });
+
+  it('records no span for a template-controller view or a view created without an element', () => {
+    const s = setupV1();
+    const repeat = new s.HtmlBehaviorResource('', class {}, new s.ViewFactory());
+    repeat.liftsContent = true;
+    s.profiler.start();
+    repeat.create({});
+    new s.BoundViewFactory(new s.ViewFactory()).create();
+    new s.ViewFactory().create();
+    expect(s.stop().activities).toEqual([]);
+  });
+
+  it('fails the render span and rethrows the same error', () => {
+    const s = setupV1();
+    const boom = new Error('view broke');
+    const behavior = new s.HtmlBehaviorResource('user-detail', class {}, new s.ViewFactory(() => { throw boom; }));
+    s.profiler.start();
+    let caught: unknown;
+    try {
+      behavior.create({});
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught === boom).toBe(true);
+    expect(s.stop().activities[0].spans[0]).toMatchObject({ kind: 'render', error: 'view broke' });
+  });
+
+  it('restores compile and both create methods on stop', () => {
+    const s = setupV1();
+    const original = [s.ViewCompiler.prototype.compile, s.HtmlBehaviorResource.prototype.create, s.ViewFactory.prototype.create];
+    s.profiler.start();
+    expect(s.ViewCompiler.prototype.compile).not.toBe(original[0]);
+    expect(s.HtmlBehaviorResource.prototype.create).not.toBe(original[1]);
+    expect(s.ViewFactory.prototype.create).not.toBe(original[2]);
+    s.stop();
+    expect([s.ViewCompiler.prototype.compile, s.HtmlBehaviorResource.prototype.create, s.ViewFactory.prototype.create]).toEqual(original);
   });
 });
 

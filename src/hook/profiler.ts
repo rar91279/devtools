@@ -216,6 +216,58 @@ export function createProfiler(deps: ProfilerDeps) {
     return profiler.leave(span, result);
   };
 
+  /** ViewCompiler.compile gives a compile span (outermost call only); HtmlBehaviorResource.create marks the custom element whose view ViewFactory.create renders next. */
+  const wrapV1Templates = (root: Controller): void => {
+    const compiler = v1Instance(root.container, (value) => typeof value.compile === 'function' && !!value.bindingLanguage);
+    const compilerProto = compiler && methodOwner(compiler, 'compile');
+    let depth = 0;
+    if (compilerProto) {
+      patches.wrap(compilerProto, 'compile', (orig, self, args) => {
+        if (depth) return orig.apply(self, args);
+        const name = String(args[1]?.viewUrl ?? '').replace(/^.*\//, '').replace(/\.[^.]*$/, '');
+        depth++;
+        try {
+          return profiler.run('compile', `${name} template compiled`.trim(), undefined, orig, self, args, name);
+        } finally {
+          depth--;
+        }
+      });
+    }
+    let mark: { name: string; span?: Span | null } | null = null;
+    const behaviorProto = methodOwner(root.behavior, 'create');
+    if (behaviorProto) {
+      patches.wrap(behaviorProto, 'create', (orig, self, args) => {
+        if (!self?.elementName || self.liftsContent) return orig.apply(self, args);
+        const own: NonNullable<typeof mark> = (mark = { name: String(self.elementName) });
+        try {
+          const controller = orig.apply(self, args);
+          if (own.span && controller) own.span.componentId = deps.getInstanceId(controller);
+          return controller;
+        } finally {
+          mark = null;
+        }
+      });
+    }
+    const factoryProto = methodOwner(root.view?.viewFactory, 'create');
+    if (factoryProto) {
+      patches.wrap(factoryProto, 'create', (orig, self, args) => {
+        const own = mark;
+        mark = null;
+        if (!own) return orig.apply(self, args);
+        own.span = profiler.enter('render', `${own.name} rendered`, undefined, own.name);
+        if (!own.span) return orig.apply(self, args);
+        let result: any;
+        try {
+          result = orig.apply(self, args);
+        } catch (error) {
+          profiler.fail(own.span, error);
+          throw error;
+        }
+        return profiler.leave(own.span, result);
+      });
+    }
+  };
+
   const wrapV1 = (root: Controller): void => {
     const proto = methodOwner(root, 'bind');
     if (!proto || !root.viewModel || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return;
@@ -223,6 +275,7 @@ export function createProfiler(deps: ProfilerDeps) {
     patches.wrap(proto, 'attached', v1End('activate'));
     patches.wrap(proto, 'detached', v1Start('deactivate'));
     patches.wrap(proto, 'unbind', v1End('deactivate'));
+    wrapV1Templates(root);
     // The router creates a routed view model through the engine and calls canActivate and activate before its controller binds
     const engine = v1Instance(root.container, (value) => typeof value.ensureViewModel === 'function' && typeof value.createController === 'function');
     const engineProto = engine && methodOwner(engine, 'ensureViewModel');
