@@ -1121,7 +1121,8 @@ History shows `router:navigation:processing`, `success`, `canceled` and
 `canDeactivate` and `deactivate` its view-model implements. Aurelia 1 keeps
 only the active route's component, so another route says "Hooks are shown
 while this route is active." and Open in Sources opens only the active
-route's class, its hooks and the steps' `run`. Navigate calls
+route's class, its hooks and the steps' `run`; the root
+row has no component to open. Navigate calls
 `router.navigate`.
 
 ## Services tab

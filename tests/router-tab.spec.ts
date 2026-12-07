@@ -837,7 +837,7 @@ describe('RouterTab full path and badges', () => {
 
   it('leaves the right column of an Aurelia 1 root empty', async () => {
     const v1 = { ...detailSnapshot(), version: 1 as const };
-    v1.tree = { ...v1.tree!, component: null, componentId: null, hooks: null } as any;
+    v1.tree = { ...v1.tree!, component: null, componentId: null, hooks: [] } as any;
     const { item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
     expect(item('(root)').getAttribute('aria-label')).toBe('(root)');
     await stop(true);
@@ -930,6 +930,18 @@ describe('RouterTab Config and Hooks', () => {
       await settle();
       const row = region('Hooks').querySelector('.route-hook')!;
       expect([row.querySelector('.property-name')!.textContent, row.querySelector('.route-hook-owner')!.textContent]).toEqual(['authorize', 'AuthorizeStep (pipeline)']);
+      await stop(true);
+    });
+
+    it('explains why the root route cannot open in Sources', async () => {
+      const v1 = v1Snapshot();
+      v1.tree = { ...v1.tree!, component: null, componentId: null };
+      const { root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
+      item('(root)').click();
+      await settle();
+      const open = root.querySelector('button.open-source') as HTMLButtonElement;
+      expect(open.getAttribute('aria-disabled')).toBe('true');
+      expect(open.title).toBe('The root route has no component');
       await stop(true);
     });
 

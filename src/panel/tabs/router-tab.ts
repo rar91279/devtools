@@ -378,6 +378,7 @@ export class RouterTab {
     const node = this.selected;
     if (!node) return 'Select a route';
     if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
+    if (this.isV1Router && node.id === this.snapshot?.tree?.id && !node.component) return 'The root route has no component';
     if (isUnloaded(node) && this.isV1Router) return "Open the route first: Aurelia 1 keeps only the active route's component";
     if (isUnloaded(node) || !node.component) return NOT_LOADED;
     return null;

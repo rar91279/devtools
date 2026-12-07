@@ -14,11 +14,15 @@ When the snapshot status is `unsupported` (`router-direct`), the tab SHALL show 
 ## ADDED Requirements
 
 ### Requirement: Aurelia 1 hooks section
-For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipeline entry's owner SHALL read "<owner> (pipeline)". For a route with `hooks: null` the section SHALL say "Hooks are shown while this route is active." and Open in Sources SHALL be `aria-disabled` with the title "Open the route first: Aurelia 1 keeps only the active route's component". "Not supported in Aurelia 1" SHALL NOT appear.
+For a snapshot with `version: 1` the detail SHALL show the Hooks section. A pipeline entry's owner SHALL read "<owner> (pipeline)". For a route with `hooks: null` the section SHALL say "Hooks are shown while this route is active." and Open in Sources SHALL be `aria-disabled` with the title "Open the route first: Aurelia 1 keeps only the active route's component". On the root `/`, which has no component, the title SHALL be "The root route has no component". "Not supported in Aurelia 1" SHALL NOT appear.
 
 #### Scenario: Inactive route [unit]
 - **WHEN** the host returns a `version: 1` snapshot and an inactive route is selected
 - **THEN** the Hooks region says "Hooks are shown while this route is active." and Open in Sources has that title
+
+#### Scenario: Root route [unit]
+- **WHEN** the host returns a `version: 1` snapshot whose root has no component and `/` is selected
+- **THEN** Open in Sources is `aria-disabled` with the title "The root route has no component"
 
 #### Scenario: Pipeline owner [unit]
 - **WHEN** `/` is selected and its hooks hold `authorize` owned by `AuthorizeStep` with `source: 'pipeline'`

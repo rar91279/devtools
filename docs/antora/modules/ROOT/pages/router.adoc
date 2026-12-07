@@ -79,7 +79,7 @@ The tree lists the configured routes of the app router (and of the child router 
 History shows `router:navigation:processing`, `success`, `canceled` and `error` as `start`, `end`, `cancel` and `error`.
 A redirect route shows `→ <target>`.
 *Hooks* on the root row lists the app router's pipeline steps (`authorize`, `preActivate`, `preRender`, `postRender`), marked `(pipeline)`; on the active route it lists the `canActivate`, `activate`, `canDeactivate` and `deactivate` its view-model implements.
-Aurelia 1 keeps only the active route's component, so another route says "Hooks are shown while this route is active." and Open in Sources opens only the active route's class, its hooks and the steps' `run`.
+Aurelia 1 keeps only the active route's component, so another route says "Hooks are shown while this route is active." and Open in Sources opens only the active route's class, its hooks and the steps' `run`; the root row has no component to open.
 Navigate calls `router.navigate`.
 
 The Router tab shows "Not supported in this version" for `@aurelia/router-direct` apps.

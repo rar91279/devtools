@@ -488,6 +488,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await select('(root)');
     await expect.poll(() => panel.eval<string[]>(hookRows)).toEqual(['authorize AuthorizeStep (pipeline)']);
+    expect(await panel.eval<string>(`${open}.title`)).toBe('The root route has no component');
 
     await select('reports');
     await expect.poll(() => visiblePanelText(panel, 'panel-router')).toContain('Hooks are shown while this route is active.');
