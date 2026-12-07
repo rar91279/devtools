@@ -134,7 +134,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       await start(cards('a'));
       tab.selectTreeNode('a4');
       await reload(snapshot([node('b1', 'app')]));
-      expect([tab.isStale, tab.inspectorNote]).toEqual([false, finding]);
+      expect([tab.isStale, tab.inspectorReadonly, tab.inspectorNote]).toEqual([false, true, finding]);
       expect(announced(finding)).toBe(1);
       expect(announced('Selected component was detached.')).toBe(0);
     });
@@ -145,7 +145,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       await reload(snapshot([node('b1', 'app')]));
       debugHost.getComponentTreeV2.mockResolvedValue(cards('c'));
       await tab.loadComponentTree();
-      expect([tab.selectedKey, tab.isStale, tab.inspectorNote]).toEqual(['c4', false, null]);
+      expect([tab.selectedKey, tab.isStale, tab.inspectorReadonly, tab.inspectorNote]).toEqual(['c4', false, false, null]);
     });
 
     it('drops the note and shows the notices of today when the time runs out', async () => {
@@ -153,7 +153,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       tab.selectTreeNode('a4');
       await reload(snapshot([node('b1', 'other-app')]));
       jest.advanceTimersByTime(RESTORE_MS);
-      expect([tab.selectedKey, tab.isStale, tab.inspectorNote]).toEqual(['a4', true, null]);
+      expect([tab.selectedKey, tab.isStale, tab.inspectorReadonly, tab.inspectorNote]).toEqual(['a4', true, true, null]);
       expect(announced('Selected component was detached.')).toBe(1);
     });
   });

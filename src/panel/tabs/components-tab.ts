@@ -498,6 +498,10 @@ export class ComponentsTab {
     return !this.restore && !!this.snapshot && !!id && this.knownParents.has(id) && !this.parents.has(id);
   }
 
+  get inspectorReadonly(): boolean {
+    return this.isStale || !!this.restore;
+  }
+
   get findingNote(): string | null {
     const path = this.restore?.path;
     return path ? `Finding ${path[path.length - 1].name} on the reloaded page…` : null;
