@@ -327,11 +327,41 @@ describe('v1 controller walk', () => {
     expect(tree.apps).toEqual([
       row('aui-1', 'app', {}, [
         row('aui-2', 'plain-note', { containerless: true }),
-        row('aui-3', 'user-card'),
-        row('aui-4', 'highlight', { kind: 'custom-attribute' }),
-        row('aui-5', 'router-view', {}, [row('aui-6', 'home-page')]),
+        row('aui-3', 'repeat', { kind: 'template-controller' }, [row('aui-4', 'user-card')]),
+        row('aui-5', 'highlight', { kind: 'custom-attribute' }),
+        row('aui-6', 'router-view', {}, [row('aui-7', 'home-page')]),
       ]),
     ]);
+  });
+
+  it('lists template controllers as rows named after their attribute, with their views under them', () => {
+    const tc = (name: string, views: Fake[]) => v1({ attributeName: name, liftsContent: true }, { container: { element: document.createComment('anchor'), viewSlot: { children: views } } });
+    const cards = [el('user-card', { children: [] }), el('user-card', { children: [] })];
+    const panel = el('toggled-panel', { children: [] });
+    const root = el('app', { dynamic: true, children: [tc('repeat', cards.map((card) => view([card]))), tc('if', [view([panel])]), tc('else', []), tc('with', [])] });
+
+    const names = (nodes: ComponentNode[]): unknown[] => nodes.map((node) => [node.name, node.kind, names(node.children)]);
+    expect(names(buildV1Tree([root], getId)!.apps[0].children)).toEqual([
+      ['repeat', 'template-controller', [['user-card', 'custom-element', []], ['user-card', 'custom-element', []]]],
+      ['if', 'template-controller', [['toggled-panel', 'custom-element', []]]],
+      ['else', 'template-controller', []],
+      ['with', 'template-controller', []],
+    ]);
+  });
+
+  it('marks components whose element sits in a shadow root', () => {
+    const cardHost = document.createElement('shadow-card');
+    const shadow = cardHost.attachShadow({ mode: 'open' });
+    const childHost = document.createElement('shadow-child');
+    shadow.appendChild(childHost);
+    document.body.appendChild(cardHost);
+    const child = el('shadow-child', { container: { element: childHost }, children: [] });
+    const card = el('shadow-card', { container: { element: cardHost }, children: [child] });
+    const root = el('app', { dynamic: true, children: [card] });
+
+    const [cardRow] = buildV1Tree([root], getId)!.apps[0].children;
+    expect([cardRow.name, cardRow.inShadowRoot, cardRow.children[0].name, cardRow.children[0].inShadowRoot]).toEqual(['shadow-card', false, 'shadow-child', true]);
+    cardHost.remove();
   });
 
   it('keeps ids stable across walks', () => {

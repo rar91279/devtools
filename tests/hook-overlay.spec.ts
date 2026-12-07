@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
-import { createOverlay, type Overlay } from '@/hook/overlay';
+import { controllerRect, createOverlay, type Overlay } from '@/hook/overlay';
 import { install } from '@/hook/install';
 
 type Fake = Record<string, any>;
@@ -274,6 +274,28 @@ describe('hook overlay', () => {
       expect(label()).toContain('plain-note');
       expect(label()).toContain('no host element');
       expect(overlay.getComponentHost(getInstanceId(c))).toBe(p);
+    });
+
+    it('spans the views of a v1 template controller', () => {
+      const anchor = document.createComment('anchor');
+      const first = document.createElement('user-card');
+      const last = document.createElement('user-card');
+      document.body.append(first, last, anchor);
+      const viewOf = (node: Node) => ({ firstChild: node, lastChild: node, controllers: [] });
+      const c = { behavior: { attributeName: 'repeat', liftsContent: true }, instruction: {}, container: { element: anchor, viewSlot: { children: [viewOf(first), viewOf(last)] } }, viewModel: {}, view: null };
+      const setStart = spyOn(Range.prototype, 'setStartBefore');
+      const setEnd = spyOn(Range.prototype, 'setEndAfter');
+      overlay.highlight({ componentId: getInstanceId(c) });
+      expect(setStart).toHaveBeenCalledWith(first);
+      expect(setEnd).toHaveBeenCalledWith(last);
+      expect(box()).toEqual(['10px', '20px', '30px', '40px']);
+    });
+
+    it('draws no outline for a v1 template controller without a view', () => {
+      const anchor = document.createComment('anchor');
+      document.body.append(anchor);
+      const c = { behavior: { attributeName: 'if', liftsContent: true }, instruction: {}, container: { element: anchor, viewSlot: { children: [] } }, viewModel: {}, view: null };
+      expect(controllerRect(c)).toBeNull();
     });
 
     it('outlines the element a v1 controller was created on, labelling attributes (attr)', () => {

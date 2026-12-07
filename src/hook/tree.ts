@@ -158,35 +158,36 @@ export const isV1Containerless = (c: Controller): boolean => !!c.behavior?.eleme
 function* walkV1(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>): Generator<WalkedController> {
   if (!controller?.behavior || seen.has(controller)) return;
   seen.add(controller);
-  const lifts = !!controller.behavior.liftsContent;
-  if (!lifts) yield { controller, parent, appIndex };
-  const owner = lifts ? parent : controller;
+  yield { controller, parent, appIndex };
   for (const view of v1Views(controller)) {
     const children = view.controller && view.controller !== controller ? [view.controller] : view.controllers;
-    for (const child of children) yield* walkV1(child, owner, appIndex, seen);
+    for (const child of children) yield* walkV1(child, controller, appIndex, seen);
   }
 }
 
-// Template controllers are skipped: a child's parent is the nearest custom element or attribute
 export function* walkV1Controllers(roots: Controller[]): Generator<WalkedController> {
   const seen = new Set<Controller>();
   const live = roots.filter((root) => root?.behavior);
   for (let appIndex = 0; appIndex < live.length; appIndex++) yield* walkV1(live[appIndex], null, appIndex, seen);
 }
 
-// Template controllers stay hidden, as in the v1 DOM scan; null when no root is a v1 controller
+const v1KindOf = (behavior: any): ComponentNode['kind'] => {
+  if (behavior.liftsContent) return 'template-controller';
+  return behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element';
+};
+
+// null when no root is a v1 controller
 export function buildV1Tree(roots: Controller[], getId: (c: Controller) => string): ComponentTreeSnapshot | null {
   if (!roots.some((root) => root?.behavior)) return null;
   const nodes = new Map<Controller, ComponentNode>();
   const apps: ComponentNode[] = [];
   for (const { controller, parent, appIndex } of walkV1Controllers(roots)) {
-    const behavior = controller.behavior;
     const node: ComponentNode = {
       componentId: getId(controller),
       name: componentName(controller),
-      kind: behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element',
+      kind: v1KindOf(controller.behavior),
       containerless: isV1Containerless(controller),
-      inShadowRoot: false,
+      inShadowRoot: controller.container?.element?.getRootNode?.() instanceof ShadowRoot,
       appIndex,
       children: [],
     };

@@ -1,6 +1,6 @@
 import { listen as addListener } from './listen';
 import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
-import { isV1Containerless, viewsOf } from './tree';
+import { isV1Containerless, v1Views, viewsOf } from './tree';
 import { componentName, v1ComponentType } from './v1';
 
 // Public Aurelia controller members only (capabilities §1): host, nodes, location, definition, vmKind, viewModel
@@ -77,7 +77,10 @@ function innermostTemplateController(owner: Controller, target: Node): Controlle
 // [first, last] rendered nodes for hostless controllers: own nodes (v1: own view), else the template controller's views
 function nodeBounds(c: Controller): [Node, Node] | null {
   if (c.nodes?.firstChild) return [c.nodes.firstChild, c.nodes.lastChild];
-  if (c.behavior && c.view?.firstChild) return [c.view.firstChild, c.view.lastChild];
+  if (c.behavior) {
+    const v1 = v1Views(c).filter((view) => view.firstChild);
+    return v1.length ? [v1[0].firstChild, v1[v1.length - 1].lastChild] : null;
+  }
   const views = viewsOf(c).filter((view) => view.nodes?.firstChild);
   if (views.length) return [views[0].nodes.firstChild, views[views.length - 1].nodes.lastChild];
   return null;
