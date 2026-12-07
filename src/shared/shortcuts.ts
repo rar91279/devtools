@@ -26,7 +26,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+L', where: 'Inspector, Services, Store', action: 'Log the focused value, or the component, to the console' },
   { keys: 'Alt+Enter', where: 'Any tree (Components, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements)' },
   { keys: 'W / B', where: 'Focused property row', action: 'Log changes to console / Pause when it changes' },
-  { keys: 'Ctrl+F / Cmd+F', where: 'Components, Timeline, Services, Router, Messaging, inspector', action: 'Focus the search or filter (inside the inspector: Filter properties)' },
+  { keys: 'Ctrl+F / Cmd+F', where: 'Components, Timeline, Services, Router, Messaging, Profiler (Ranked), inspector', action: 'Focus the search or filter (inside the inspector: Filter properties)' },
   { keys: 'Ctrl+E / Cmd+E', where: 'Timeline', action: 'Start or stop recording' },
   { keys: 'Ctrl+E / Cmd+E', where: 'Profiler', action: 'Start or stop recording' },
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Timeline', action: 'Reload the page and record from the start' },

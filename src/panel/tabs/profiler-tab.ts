@@ -7,7 +7,8 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { MAX_PROFILE_BYTES, parseProfileFile, profileFileName, saveProfileFile, savedAtText } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
-import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
+import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
 
@@ -35,6 +36,7 @@ export interface ActivityItem {
 
 export interface RankedItem extends RankedComponent {
   domId: string;
+  countText: string;
   ownText: string;
   waitingText: string;
   requestsText: string;
@@ -49,6 +51,8 @@ export interface Detail {
   hook?: string;
   code?: boolean;
   url?: string;
+  /** A grouped Ranked row: the component name whose instances Show instances lists. */
+  instancesOf?: string;
   /** A slow interaction: the activity it overlaps and its longest script. */
   activity?: number;
   script?: InteractionScript;
@@ -108,6 +112,9 @@ export class ProfilerTab {
   selectedActivity = 0;
   selectedSpanId: number | null = null;
   selectedRankedKey: string | null = null;
+  grouped = readPref(PREF_PROFILER_GROUP, parseBoolean, false);
+  filterText = '';
+  filterInput: HTMLInputElement | null = null;
   selectedInteraction = 0;
   presentNames: Record<string, string> = {};
   page: SavedProfile['page'] = { url: '', aureliaVersion: null };
@@ -262,14 +269,24 @@ export class ProfilerTab {
   }
 
   get rankedItems(): RankedItem[] {
-    return rankActivity(this.currentSpans).map((item) => ({
-      ...item,
-      domId: `profiler-ranked-${item.key}`,
-      ownText: item.own ? ms(item.own) : '–',
-      waitingText: item.waiting ? ms(item.waiting) : '–',
-      requestsText: item.requests ? String(item.requests) : '–',
-      ariaLabel: [item.name, ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request'))].join(', '),
-    }));
+    const query = this.filterText.trim().toLowerCase();
+    const grouped = this.grouped;
+    return (grouped ? groupRanked : rankActivity)(this.currentSpans)
+      .filter((item) => item.name.toLowerCase().includes(query))
+      .map((item) => ({
+        ...item,
+        domId: `profiler-ranked-${item.key}`,
+        countText: String(item.count),
+        ownText: item.own ? ms(item.own) : '–',
+        waitingText: item.waiting ? ms(item.waiting) : '–',
+        requestsText: item.requests ? String(item.requests) : '–',
+        ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request'))].join(', '),
+      }));
+  }
+
+  get rankedEmptyText(): string | null {
+    const query = this.filterText.trim();
+    return query && !this.rankedItems.length ? `No component matches "${query}".` : null;
   }
 
   get rankedTabStop(): string | null {
@@ -283,6 +300,7 @@ export class ProfilerTab {
     if (this.view === 'ranked') {
       const item = this.rankedItems.find((r) => r.key === this.selectedRankedKey);
       if (!item) return null;
+      if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this activity.`], instancesOf: item.name };
       const activation = spans.find((s) => isActivation(s) && s.componentId === item.componentId);
       if (activation) return this.spanDetail(activation, spans);
       return { lines: [[item.name, ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request'))].join(' · ')], componentId: item.componentId, name: item.name, code: true };
@@ -409,6 +427,7 @@ export class ProfilerTab {
     this.closeComparison();
     this.profile = null;
     this.error = null;
+    this.filterText = '';
     this.selectedSpanId = this.selectedRankedKey = null;
   }
 
@@ -511,6 +530,26 @@ export class ProfilerTab {
 
   selectRanked(key: string): void {
     this.selectedRankedKey = key;
+  }
+
+  setGrouped(grouped: boolean): void {
+    this.grouped = grouped;
+    writePref(PREF_PROFILER_GROUP, String(grouped));
+  }
+
+  showInstances(): void {
+    const name = this.detail?.instancesOf;
+    if (!name) return;
+    this.setGrouped(false);
+    this.filterText = name;
+    this.selectedRankedKey = null;
+  }
+
+  onFilterKey(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape' || !this.filterText) return true;
+    this.filterText = '';
+    event.preventDefault();
+    return false;
   }
 
   async openInSources(): Promise<void> {
@@ -739,6 +778,11 @@ export class ProfilerTab {
     if (isClearShortcut(event) && !this.recording) {
       event.preventDefault();
       this.clear();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'f' && this.showRanked && this.hasResults) {
+      event.preventDefault();
+      this.filterInput?.focus();
       return;
     }
     if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'e') return;

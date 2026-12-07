@@ -158,27 +158,47 @@
                               selected-id.two-way="selectedSpanId"></profiler-waterfall>
 
           <div if.bind="showRanked" class="profiler-ranked-view">
-            <div class="ranked-row ranked-head" aria-hidden="true">
+            <div class="pane-toolbar profiler-ranked-tools">
+              <label class="toolbar-check" title="Add up all instances of each component">
+                <input type="checkbox" class="profiler-group" checked.to-view="grouped" change.trigger="setGrouped($event.target.checked)">
+                Group by component
+              </label>
+              <span class="filter-field profiler-ranked-filter">
+                <input type="search"
+                       class="search-input filter-input"
+                       placeholder="Filter components"
+                       aria-label="Filter components"
+                       aria-controls="profiler-ranked-list"
+                       aria-keyshortcuts="Control+F"
+                       ref="filterInput"
+                       value.bind="filterText"
+                       keydown.trigger="onFilterKey($event)">
+              </span>
+            </div>
+            <div class="ranked-row ranked-head ${grouped ? 'ranked-grouped' : ''}" aria-hidden="true">
               <span>Component</span>
+              <span if.bind="grouped" class="ranked-num">Count</span>
               <span class="ranked-num">Own time</span>
               <span class="ranked-num" title="Time the component's hooks waited for promises; not part of Own time">Waiting</span>
               <span class="ranked-num">Requests</span>
             </div>
-            <div class="profiler-ranked" role="listbox" aria-label="Ranked components" keydown.trigger="onRankedKey($event)">
+            <div class="profiler-ranked" id="profiler-ranked-list" role="listbox" aria-label="Ranked components" keydown.trigger="onRankedKey($event)">
               <div repeat.for="item of rankedItems"
                    role="option"
                    id.bind="item.domId"
-                   class="ranked-row ${item.key === selectedRankedKey ? 'selected' : ''}"
+                   class="ranked-row ${grouped ? 'ranked-grouped' : ''} ${item.key === selectedRankedKey ? 'selected' : ''}"
                    aria-selected="${item.key === selectedRankedKey}"
                    aria-label.bind="item.ariaLabel"
                    tabindex="${item.key === rankedTabStop ? 0 : -1}"
                    click.trigger="selectRanked(item.key)">
                 <span class="ranked-name">${item.name}</span>
+                <span if.bind="grouped" class="ranked-num ranked-count">${item.countText}</span>
                 <span class="ranked-num ranked-own">${item.ownText}</span>
                 <span class="ranked-num ranked-waiting">${item.waitingText}</span>
                 <span class="ranked-num ranked-requests">${item.requestsText}</span>
               </div>
             </div>
+            <p if.bind="rankedEmptyText" class="empty small profiler-ranked-empty">${rankedEmptyText}</p>
           </div>
 
           <section if.bind="!showComparison" class="profiler-detail" role="region" aria-label="Selected row">
@@ -195,6 +215,7 @@
                         aria-disabled="${liveDisabled}"
                         title.bind="showInComponentsTitle"
                         click.trigger="showInComponents()">Select in Components</button>
+                <button if.bind="detail.instancesOf" type="button" class="text-btn" title="List each instance of ${detail.instancesOf}" click.trigger="showInstances()">Show instances</button>
                 <button if.bind="canShowActivity" type="button" class="text-btn" title="Select the activity this interaction started" click.trigger="showActivity()">Show activity</button>
                 <button if.bind="timelineTarget" type="button" class="text-btn" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" click.trigger="copyUrl()">Copy URL</button>

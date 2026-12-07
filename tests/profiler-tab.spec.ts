@@ -608,6 +608,138 @@ describe('profiler-tab ranked', () => {
   });
 });
 
+
+describe('profiler-tab ranked by component', () => {
+  const by = (spanId: number) => ({ label: 'GET /x', request: request({ by: { spanId, how: 'in' } }) });
+  const CARDS = snapshot([
+    activity(0, 0, 20, 'app activate', [
+      span(1, 'activate', 0, 20, null, { componentId: 'aui-1', name: 'app' }),
+      span(2, 'activate', 1, 11, 1, { componentId: 'aui-2', name: 'user-list' }),
+      span(3, 'activate', 2, 5, 2, { componentId: 'aui-3', name: 'user-card' }),
+      span(4, 'activate', 5, 10, 2, { componentId: 'aui-4', name: 'user-card' }),
+      span(5, 'request', 2, 4, 3, by(3)),
+      span(6, 'request', 5, 6, 4, by(4)),
+      span(7, 'request', 6, 7, 4, by(4)),
+    ]),
+    activity(1, 100, 101, 'click → increment()', [span(30, 'update', 100, 101, null, { componentId: 'aui-5', name: 'counter', count: 1, label: 'updates' })]),
+  ]);
+  const groupBox = (root: Element) => root.querySelector<HTMLInputElement>('input[type="checkbox"].profiler-group')!;
+  const filter = (root: Element) => root.querySelector<HTMLInputElement>('input[aria-label="Filter components"]')!;
+  const labels = (root: Element) => ranked(root).map((o) => o.getAttribute('aria-label'));
+  const type = async (input: HTMLInputElement, value: string) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+  };
+  async function rankedShown() {
+    const f = await shown(CARDS);
+    await click(button(f.appHost, 'Ranked'));
+    return f;
+  }
+  async function grouped() {
+    const f = await rankedShown();
+    await click(groupBox(f.appHost));
+    return f;
+  }
+
+  it('shows Group by component and Filter components only in Ranked', async () => {
+    const f = await shown(CARDS);
+    expect(groupBox(f.appHost)).toBeNull();
+    expect(filter(f.appHost)).toBeNull();
+    await click(button(f.appHost, 'Ranked'));
+    expect(groupBox(f.appHost).checked).toBe(false);
+    expect(groupBox(f.appHost).closest('label')!.textContent!.trim()).toBe('Group by component');
+    expect(groupBox(f.appHost).closest('label')!.getAttribute('title')).toBe('Add up all instances of each component');
+    expect(filter(f.appHost).placeholder).toBe('Filter components');
+    expect(labels(f.appHost)).toEqual(['app, own 10 ms', 'user-card, own 5.0 ms, 2 requests', 'user-card, own 3.0 ms, 1 request', 'user-list, own 2.0 ms']);
+    await f.tearDown();
+  });
+
+  it('adds up the instances of each component with a Count column', async () => {
+    const f = await grouped();
+    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Count Own time Waiting Requests');
+    expect(labels(f.appHost)).toEqual(['app, 1 instance, own 10 ms', 'user-card, 2 instances, own 8.0 ms, 3 requests', 'user-list, 1 instance, own 2.0 ms']);
+    expect([...ranked(f.appHost)[1].querySelectorAll('.ranked-num')].map((c) => c.textContent)).toEqual(['2', '8.0 ms', '–', '3']);
+    await f.tearDown();
+  });
+
+  it('remembers Group by component', async () => {
+    const f = await grouped();
+    await f.tearDown();
+    const again = await rankedShown();
+    expect(groupBox(again.appHost).checked).toBe(true);
+    expect(labels(again.appHost)).toHaveLength(3);
+    await click(groupBox(again.appHost));
+    expect(localStorage.getItem('au-devtools.profiler.group')).toBe('false');
+    await again.tearDown();
+  });
+
+  it('says how many instances a grouped row holds and lists them with Show instances', async () => {
+    const f = await grouped();
+    await click(ranked(f.appHost)[1]);
+    expect(detail(f.appHost)).toEqual(['2 instances of user-card in this activity.']);
+    const show = button(f.appHost, 'Show instances');
+    expect(show.getAttribute('title')).toBe('List each instance of user-card');
+    expect(f.appHost.querySelector('.profiler-detail [aria-label^="Open "]')).toBeNull();
+    await click(show);
+    expect(groupBox(f.appHost).checked).toBe(false);
+    expect(filter(f.appHost).value).toBe('user-card');
+    expect(labels(f.appHost)).toEqual(['user-card, own 5.0 ms, 2 requests', 'user-card, own 3.0 ms, 1 request']);
+    expect(localStorage.getItem('au-devtools.profiler.group')).toBe('false');
+    await f.tearDown();
+  });
+
+  it('names a single instance in the singular', async () => {
+    const f = await grouped();
+    await click(ranked(f.appHost)[0]);
+    expect(detail(f.appHost)).toEqual(['1 instance of app in this activity.']);
+    await f.tearDown();
+  });
+
+  it('filters by name in both modes, ignoring case, and says when nothing matches', async () => {
+    const f = await rankedShown();
+    await type(filter(f.appHost), 'USER');
+    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-card', 'user-list']);
+    await click(groupBox(f.appHost));
+    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-list']);
+    await type(filter(f.appHost), 'zzz');
+    expect(ranked(f.appHost)).toHaveLength(0);
+    expect(f.appHost.querySelector('.profiler-ranked-empty')!.textContent!.trim()).toBe('No component matches "zzz".');
+    await f.tearDown();
+  });
+
+  it('focuses the filter with Ctrl+F or Cmd+F while Ranked is shown and clears it with Escape', async () => {
+    const f = await rankedShown();
+    key(document.body, 'f', { ctrlKey: true });
+    await settle();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter components');
+    filter(f.appHost).blur();
+    expect(key(document.body, 'f', { metaKey: true })).toBe(false);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter components');
+    await type(filter(f.appHost), 'card');
+    key(filter(f.appHost), 'Escape');
+    await settle();
+    expect(filter(f.appHost).value).toBe('');
+    expect(labels(f.appHost)).toHaveLength(4);
+    await click(button(f.appHost, 'Waterfall'));
+    expect(key(document.body, 'f', { ctrlKey: true })).toBe(true);
+    await f.tearDown();
+  });
+
+  it('keeps the filter when another activity is selected and empties it on Clear', async () => {
+    const f = await rankedShown();
+    await type(filter(f.appHost), 'counter');
+    expect(ranked(f.appHost)).toHaveLength(0);
+    await click(activities(f.appHost)[1]);
+    expect(labels(f.appHost)).toEqual(['counter']);
+    await click(button(f.appHost, 'Clear'));
+    await recordAndStop(f);
+    await click(button(f.appHost, 'Ranked'));
+    expect(filter(f.appHost).value).toBe('');
+    await f.tearDown();
+  });
+});
+
 describe('profiler-tab reload and profile', () => {
   it('reloads with the profile flag and shows the recording state until Stop', async () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
