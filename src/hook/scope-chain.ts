@@ -85,8 +85,8 @@ export interface ScopeChainDeps {
   rowsOf: (values: Record<string, unknown>) => Property[];
   unparse: (ast: unknown) => string;
   getInstanceId: (controller: any) => string;
-  /** The Aurelia 1 controller whose view-model is `viewModel`, if any */
-  v1ControllerOf: (viewModel: unknown) => any;
+  /** The Aurelia 1 controller whose view-model is `viewModel`, searched upward from the start controller's host */
+  v1ControllerOf: (viewModel: unknown, start: any) => any;
 }
 
 export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerOf }: ScopeChainDeps) {
@@ -98,7 +98,8 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
   }
 
   function describeV2(frame: Frame, owners: any[]): Described {
-    const owner = owners.find((c) => c.scope === frame && c.vmKind !== 'customAttribute');
+    // if, else, switch, promise and au-slot views share their host's scope, so the component owning it wins
+    const owner = owners.find((c) => c.scope === frame && c.vmKind === 'customElement') ?? owners.find((c) => c.scope === frame && c.vmKind === 'synthetic');
     if (owner?.vmKind === 'customElement') return { kind: 'component', label: `${owner.definition?.name} view-model`, componentId: getInstanceId(owner) };
     const controller = owner?.vmKind === 'synthetic' ? owner.parent : null;
     const name = controller?.definition?.name;
@@ -117,7 +118,7 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
   function describeV1(frame: Frame, start: any): Described {
     // shortcut: v1 repeat frames say "repeat item n"; the repeat.for text needs the comment anchor (round 21 data-flow-scopes finds it)
     if (Object.prototype.hasOwnProperty.call(frame, '$index')) return { kind: 'repeat', label: `repeat item ${Number(frame.$index) + 1}` };
-    const controller = start?.viewModel === frame.bindingContext ? start : v1ControllerOf(frame.bindingContext);
+    const controller = start?.viewModel === frame.bindingContext ? start : v1ControllerOf(frame.bindingContext, start);
     if (controller?.behavior?.elementName) return { kind: 'component', label: `${controller.behavior.elementName} view-model`, componentId: getInstanceId(controller) };
     return { kind: 'context', label: 'Context object' };
   }
@@ -140,13 +141,29 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     return values;
   }
 
+  function ownersOf(controller: any): any[] {
+    const owners: any[] = [];
+    for (let c = controller; c && !owners.includes(c); c = c.parent) owners.push(c);
+    return owners;
+  }
+
   function describe(start: Frame, controller: any): { frames: Frame[]; described: Described[]; v2: boolean } {
     const frames = framesOf(start);
     const v2 = isV2(start);
-    const owners: any[] = [];
-    for (let c = controller; c && !owners.includes(c); c = c.parent) owners.push(c);
+    const owners = ownersOf(controller);
     const described = frames.map((frame) => (v2 ? describeV2(frame, owners) : describeV1(frame, controller)));
     return { frames, described, v2 };
+  }
+
+  /** The nearest repeat or `with` frame, without labelling the component frames on the way */
+  function itemFrameOf(start: Frame, controller: any): { frame: Frame; kind: ScopeFrameKind; v2: boolean } | null {
+    const v2 = isV2(start);
+    const owners = ownersOf(controller);
+    for (const frame of framesOf(start)) {
+      const kind = v2 ? describeV2(frame, owners).kind : Object.prototype.hasOwnProperty.call(frame, '$index') ? 'repeat' : null;
+      if (kind === 'repeat' || kind === 'with') return { frame, kind, v2 };
+    }
+    return null;
   }
 
   function chainFrom(start: Frame, controller: any, ownId: string | null): ScopeChain {
@@ -183,20 +200,17 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
   /** The nearest repeat or `with` frame above the component's own scope, as a plain object of its values */
   function itemContextOf(controller: any): Record<string, unknown> | null {
     const start = startOf(controller);
-    if (!start) return null;
-    const { frames, described, v2 } = describe(start, controller);
-    const index = described.findIndex((d) => d.kind === 'repeat' || d.kind === 'with');
-    return index === -1 ? null : valuesOf(frames[index], described[index].kind, v2);
+    const item = start ? itemFrameOf(start, controller) : null;
+    return item ? valuesOf(item.frame, item.kind, item.v2) : null;
   }
 
   /** The same for a binding's scope (an Elements selection that is not a component) */
   function itemContextOfScope(scope: Frame): Record<string, unknown> | null {
-    const { frames, described, v2 } = describe(scope, null);
-    const index = described.findIndex((d) => d.kind === 'repeat' || d.kind === 'with');
-    if (index !== -1) return valuesOf(frames[index], described[index].kind, v2);
+    const found = itemFrameOf(scope, null);
+    if (found) return valuesOf(found.frame, found.kind, found.v2);
     // Without controllers a v2 item scope reads as Context object; the nearest non-boundary frame is the item
-    const item = v2 ? frames.findIndex((frame) => !frame.isBoundary) : -1;
-    return item === -1 ? null : valuesOf(frames[item], 'context', v2);
+    const item = isV2(scope) ? framesOf(scope).find((frame) => !frame.isBoundary) : undefined;
+    return item ? valuesOf(item, 'context', true) : null;
   }
 
   return { getScopeChain, chainFrom, itemContextOf, itemContextOfScope };

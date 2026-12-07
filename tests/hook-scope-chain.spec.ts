@@ -151,6 +151,21 @@ describe('getScopeChain', () => {
     expect(frames[1].rows.map((r) => r.name)).toEqual(['city']);
   });
 
+  it('names the component above an if view that shares its scope', () => {
+    const appVm = { showPanel: true };
+    const app: any = { vmKind: 'customElement', definition: { name: 'app' }, viewModel: appVm, scope: Scope.create(appVm, null, true), parent: null, bindings: [] };
+    const ifCtrl: any = { vmKind: 'customAttribute', definition: { name: 'if' }, scope: app.scope, parent: app, viewModel: {} };
+    const ifView: any = { vmKind: 'synthetic', parent: ifCtrl, scope: app.scope };
+    const panelVm = {};
+    const panel: any = { vmKind: 'customElement', definition: { name: 'toggled-panel' }, viewModel: panelVm, scope: Scope.create(panelVm, null, true), parent: ifView };
+    panel.scope.parent = app.scope;
+    const { frames } = chain(panel);
+    expect(frames.map((f) => [f.kind, f.label, f.componentId])).toEqual([
+      ['component', 'toggled-panel view-model', 'id-toggled-panel'],
+      ['component', 'app view-model', 'id-app'],
+    ]);
+  });
+
   it('reads Aurelia 1 contexts', () => {
     const appVm = { users: [] };
     const appCtx = { bindingContext: appVm, parentOverrideContext: null };
@@ -159,7 +174,7 @@ describe('getScopeChain', () => {
     const own = { bindingContext: cardVm, parentOverrideContext: null, __parentOverrideContext: item };
     const card = { behavior: { elementName: 'user-card' }, viewModel: cardVm, view: { overrideContext: own } };
     const appCtrl = { behavior: { elementName: 'app' }, viewModel: appVm };
-    const scopeChain = createScopeChain({ ...deps, v1ControllerOf: (vm) => (vm === appVm ? appCtrl : null) });
+    const scopeChain = createScopeChain({ ...deps, v1ControllerOf: (vm, from) => (vm === appVm && from === card ? appCtrl : null) });
     const { frames } = scopeChain.getScopeChain(card, 'id-user-card') as ScopeChain;
     expect(frames.map((f) => [f.kind, f.label, f.boundary])).toEqual([
       ['component', 'user-card view-model', true],
@@ -168,6 +183,11 @@ describe('getScopeChain', () => {
     ]);
     expect(frames[1].rows.map((r) => r.name)).toEqual(['user', '$index', '$first']);
     expect(scopeChain.itemContextOf(card)).toEqual({ user: 'u', $index: 1, $first: false });
+    const lookups: unknown[] = [];
+    const counting = createScopeChain({ ...deps, v1ControllerOf: (vm) => (lookups.push(vm), null) });
+    expect(counting.itemContextOf(card)).toEqual({ user: 'u', $index: 1, $first: false });
+    expect(counting.itemContextOfScope({ bindingContext: item.bindingContext, overrideContext: item })).toEqual({ user: 'u', $index: 1, $first: false });
+    expect(lookups).toEqual([]);
   });
 
   it('calls a frame without a known owner a Context object', () => {

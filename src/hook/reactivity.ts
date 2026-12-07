@@ -143,11 +143,12 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
   return out;
 }
 
-function hostOf(controller: Obj): Node | null {
+export function hostOf(controller: Obj): Node | null {
   return controller.host ?? controller.view?.firstChild?.parentNode ?? null;
 }
 
-function v1ControllerOf(vm: unknown, from: Node | null, deps: DataFlowDeps): Obj | null {
+/** Walks up from `from` to the Aurelia 1 controller whose view-model is `vm` */
+export function v1ControllerOf(vm: unknown, from: Node | null, deps: DataFlowDeps): Obj | null {
   for (let node = from; node; node = node.parentNode) {
     const controller = node.nodeType === 1 ? deps.refs(node as Element)?.controller : null;
     if (controller?.viewModel === vm) return controller;

@@ -10,7 +10,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, viewsOf, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { buildDataFlow, memberSource, modeName, type DataFlowDeps } from './reactivity';
+import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
 import { trapFirstController } from './startup';
@@ -271,13 +271,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     rowsOf: (values) => convertObjectToDebugInfo(values).properties,
     unparse: (ast) => unparseExpression(ast),
     getInstanceId,
-    v1ControllerOf: (viewModel) => {
-      for (const element of document.querySelectorAll('*')) {
-        const controller = v1Refs(element)?.controller;
-        if (controller?.viewModel === viewModel) return controller;
-      }
-      return null;
-    },
+    v1ControllerOf: (viewModel, start) => (start ? v1ControllerOf(viewModel, hostOf(start), dataFlowDeps) : null),
   });
   // An Elements selection that is not a component: v2 starts in the innermost synthetic view holding the node
   function nodeScopeChain(nodeId: string) {
