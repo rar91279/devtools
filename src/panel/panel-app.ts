@@ -13,7 +13,8 @@ import type { SettingKey, SettingValue } from '../sidebar/components/settings-pa
 import { InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
-import { ProfilerTab } from './tabs/profiler-tab';
+import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
+import { readProfileFile } from './profile-file';
 import { MemoryTab } from './tabs/memory-tab';
 import { RouterTab, type NavigationTarget } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
@@ -64,6 +65,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   selectedFrame: string | null = null;
   /** false while switching frames, so every tab mounts again against the new frame */
   tabsShown = true;
+  /** A saved profile is shown while no app is detected: only the Profiler tab */
+  fileOnly = false;
+  openedProfile: OpenedProfile | null = null;
   private visible = true;
 
   private readonly onOpenRequest = () => {
@@ -94,8 +98,35 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     return this.frames.some((frame) => frame.url !== null && frame.apps > 0);
   }
 
+  get hasTabs(): boolean {
+    return this.isDetected || this.fileOnly;
+  }
+
   get showTabs(): boolean {
-    return this.isDetected && this.tabsShown;
+    return this.hasTabs && this.tabsShown;
+  }
+
+  get showNotice(): boolean {
+    return !!this.status.notice && !this.fileOnly;
+  }
+
+  /** The tabs that are mounted: every tab with an app, the Profiler alone for a file */
+  get mountedTabs(): PanelTab[] {
+    return this.fileOnly ? this.tabs.filter((tab) => tab.id === 'profiler') : this.tabs;
+  }
+
+  /** From the no-app notice: opens a saved profile in the Profiler; resolves to Load's error text, or null */
+  readonly openProfile = async (file: File): Promise<string | null> => {
+    const saved = await readProfileFile(file);
+    if ('error' in saved) return saved.error;
+    this.openedProfile = { name: file.name, saved };
+    this.activeTab = 'profiler';
+    this.fileOnly = true;
+    return null;
+  };
+
+  closeFileOnly(): void {
+    this.fileOnly = false;
   }
 
   async refreshFrames(): Promise<void> {
@@ -147,6 +178,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   protected override onDetected(): void {
+    this.fileOnly = false;
     this.pluginsTab?.onTabActive();
     this.showAvailableTab();
     void this.refreshPluginPanels();
@@ -188,6 +220,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   /** The tabs this page can use: Plugins only with a plugin panel (kept while unknown and open) */
   get barTabs(): PanelTab[] {
+    if (this.fileOnly) return this.mountedTabs;
     const plugins = this.hasPluginPanels ?? this.activeTab === 'plugins';
     return this.tabs.filter((tab) => tab.id !== 'plugins' || plugins);
   }

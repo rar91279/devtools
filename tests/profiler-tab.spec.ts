@@ -64,7 +64,7 @@ function makeHost(profile: ProfileSnapshotV3 | { error: string } = PROFILE) {
   };
 }
 
-function makeShell(overrides: Record<string, unknown> = {}) {
+function makeShell<T extends object>(overrides: T = {} as T) {
   return { aureliaVersion: 2 as number | null, profilerTab: null as unknown, selectComponent: mock(), showTab: mock(), ...overrides };
 }
 
@@ -974,6 +974,41 @@ describe('profiler-tab save and load', () => {
     await settle();
     expect(f.appHost.querySelector('.profiler-loaded')).toBeNull();
     expect(f.tab.recording).toBe(true);
+    await f.tearDown();
+  });
+
+  it('shows a profile opened without an app with Load, Compare… and Close profile only', async () => {
+    const opened = { name: NAME, saved: { format: 'aurelia-devtools-profile' as const, version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const }, profile: PROFILE } };
+    const shell = makeShell({ aureliaVersion: null, fileOnly: true, openedProfile: opened, closeFileOnly: mock() });
+    const f = await render({ shell });
+    expect(shell.openedProfile).toBeNull();
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
+    expect(button(f.appHost, 'Close profile').title).toBe('Close the profile and go back');
+    expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toBe(`Loaded from ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
+    expect(f.appHost.querySelector('.profiler-loaded button')).toBeNull();
+    expect(activities(f.appHost)).toHaveLength(4);
+    key(f.appHost.querySelector('.profiler-tab')!, 'e', { ctrlKey: true });
+    key(f.appHost.querySelector('.profiler-tab')!, 'l', { ctrlKey: true });
+    await settle();
+    expect(f.host.startProfiling).not.toHaveBeenCalled();
+    expect(activities(f.appHost)).toHaveLength(4);
+    await click(button(f.appHost, 'Close profile'));
+    expect(shell.closeFileOnly).toHaveBeenCalledTimes(1);
+    expect(f.tab.loaded).toBeNull();
+    await f.tearDown();
+  });
+
+  it('switches to the normal toolbar when the app is detected and keeps the file', async () => {
+    const opened = { name: NAME, saved: { format: 'aurelia-devtools-profile' as const, version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const }, profile: PROFILE } };
+    const shell = makeShell({ fileOnly: true, openedProfile: opened, closeFileOnly: mock() });
+    const f = await render({ shell });
+    shell.fileOnly = false;
+    await settle();
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Load', 'Compare…', 'Save', '⊘ Clear', 'Waterfall', 'Ranked']);
+    expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from');
+    await click(button(f.appHost, 'Close'));
+    expect(text(f.appHost)).toContain(EMPTY_TEXT);
+    expect(shell.closeFileOnly).not.toHaveBeenCalled();
     await f.tearDown();
   });
 

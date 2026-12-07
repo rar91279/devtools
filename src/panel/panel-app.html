@@ -3,7 +3,7 @@
 
   <header class="panel-bar">
     <img class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
-    <tab-bar if.bind="isDetected" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
+    <tab-bar if.bind="hasTabs" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
     <span class="panel-spacer"></span>
     <span if.bind="isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     <select if.bind="showFrameSelect"
@@ -53,11 +53,11 @@
     <p class="notice-title">${pickerError}</p>
   </div>
 
-  <state-notice if.bind="status.notice" state.bind="status.notice" reload.bind="() => reloadPage()"></state-notice>
+  <state-notice if.bind="showNotice" state.bind="status.notice" reload.bind="() => reloadPage()" open-profile.bind="openProfile"></state-notice>
 
   <div class="panel-content">
     <main if.bind="showTabs" class="panel-tabs" hidden.bind="settingsOpen">
-      <div repeat.for="tab of tabs"
+      <div repeat.for="tab of mountedTabs"
            class="tab-panel"
            role="tabpanel"
            id="panel-${tab.id}"

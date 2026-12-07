@@ -1,23 +1,25 @@
 <template>
   <div class="profiler-tab" ref="root">
     <div class="pane-toolbar toolbar-wrap profiler-toolbar">
-      <button type="button"
-              class="text-btn record-btn ${recording ? 'recording' : ''}"
-              aria-pressed="${recording}"
-              aria-keyshortcuts="Control+E"
-              title.bind="recordTitle"
-              click.trigger="toggleRecording()">
-        <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
-        <span class="btn-text">${recording ? 'Stop' : 'Record'}</span>
-      </button>
-      <button type="button"
-              class="text-btn"
-              aria-label="Reload and profile"
-              title="Reload the page and record from the start"
-              click.trigger="reloadAndProfile()">
-        <span class="reload-icon" aria-hidden="true">↻</span>
-        <span class="btn-text">Reload and profile</span>
-      </button>
+      <template if.bind="!fileOnly">
+        <button type="button"
+                class="text-btn record-btn ${recording ? 'recording' : ''}"
+                aria-pressed="${recording}"
+                aria-keyshortcuts="Control+E"
+                title.bind="recordTitle"
+                click.trigger="toggleRecording()">
+          <span class="${recording ? 'recording-dot' : 'record-ring'}" aria-hidden="true"></span>
+          <span class="btn-text">${recording ? 'Stop' : 'Record'}</span>
+        </button>
+        <button type="button"
+                class="text-btn"
+                aria-label="Reload and profile"
+                title="Reload the page and record from the start"
+                click.trigger="reloadAndProfile()">
+          <span class="reload-icon" aria-hidden="true">↻</span>
+          <span class="btn-text">Reload and profile</span>
+        </button>
+      </template>
       <button type="button"
               class="text-btn"
               title="Load a profile saved with Save"
@@ -33,14 +35,18 @@
               click.trigger="openCompare()">
         <span class="btn-text">Compare…</span>
       </button>
-      <button if.bind="hasResults"
+      <button if.bind="hasResults && !fileOnly"
               type="button"
               class="text-btn"
               title="Save this profile as a JSON file. It contains this page's component names and request URLs."
               click.trigger="save()">
         <span class="btn-text">Save</span>
       </button>
-      <button type="button"
+      <button if.bind="fileOnly" type="button" class="text-btn" title="Close the profile and go back" click.trigger="closeProfile()">
+        <span class="btn-text">Close profile</span>
+      </button>
+      <button else
+              type="button"
               class="text-btn"
               title="Clear the profile (Ctrl+L)"
               disabled.bind="!canClear"
@@ -66,7 +72,7 @@
     </div>
     <div if.bind="loaded" class="profiler-loaded">
       <span role="status">${loaded.line}</span>
-      <button type="button" class="text-btn" click.trigger="closeLoaded()">Close</button>
+      <button if.bind="!fileOnly" type="button" class="text-btn" click.trigger="closeLoaded()">Close</button>
     </div>
     <div if.bind="comparison && hasResults" class="profiler-loaded profiler-comparing">
       <span role="status">${comparison.line}</span>

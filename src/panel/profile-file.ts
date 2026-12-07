@@ -67,6 +67,9 @@ function isInteraction(item: unknown): boolean {
   return script === undefined || (isRecord(script) && typeof script.name === 'string' && typeof script.url === 'string' && isTime(script.duration));
 }
 
+export const readProfileFile = async (file: File): Promise<SavedProfile | { error: string }> =>
+  parseProfileFile(file.size > MAX_PROFILE_BYTES ? '' : await file.text(), file.size);
+
 export function parseProfileFile(text: string, bytes = 0): SavedProfile | { error: string } {
   if (bytes > MAX_PROFILE_BYTES) return { error: TOO_LARGE };
   let saved: Partial<SavedProfile> | null;

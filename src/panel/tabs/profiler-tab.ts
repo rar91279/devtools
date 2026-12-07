@@ -5,7 +5,7 @@ import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
-import { MAX_PROFILE_BYTES, parseProfileFile, profileFileName, saveProfileFile, savedAtText } from '../profile-file';
+import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
@@ -18,9 +18,18 @@ export const GONE_TITLE = 'This component is no longer on the page.';
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 export const LOADED_TITLE = 'Not available for a loaded profile';
 
+export interface OpenedProfile {
+  name: string;
+  saved: SavedProfile;
+}
+
 export interface ProfilerShell {
   aureliaVersion: number | null;
   profilerTab?: unknown;
+  /** A profile opened from the no-app notice: only Load, Compare… and Close profile can work */
+  fileOnly?: boolean;
+  openedProfile?: OpenedProfile | null;
+  closeFileOnly?(): void;
   selectComponent(componentId: string): void;
   showTab?(id: string): void;
   showTimelineAt?(t: number): void;
@@ -139,6 +148,14 @@ export class ProfilerTab {
   activate(shell: ProfilerShell): void {
     this.shell = shell;
     shell.profilerTab = this;
+    const opened = shell.openedProfile;
+    if (!opened) return;
+    shell.openedProfile = null;
+    this.showSaved(opened.name, opened.saved);
+  }
+
+  get fileOnly(): boolean {
+    return !!this.shell?.fileOnly;
   }
 
   attaching(): void {
@@ -472,12 +489,20 @@ export class ProfilerTab {
   async loadFile(file: File): Promise<void> {
     if (this.recording) return;
     const parsed = await this.readFile(file);
-    if (!parsed) return;
+    if (parsed) this.showSaved(file.name, parsed);
+  }
+
+  private showSaved(name: string, parsed: SavedProfile): void {
     if (!this.loaded) this.recorded = { profile: this.profile, page: this.page };
     this.fileError = this.error = null;
-    this.loaded = { name: file.name, line: `Loaded from ${file.name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).` };
+    this.loaded = { name, line: `Loaded from ${name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).` };
     this.page = parsed.page;
-    this.show(parsed.profile, `Loaded ${file.name}`);
+    this.show(parsed.profile, `Loaded ${name}`);
+  }
+
+  closeProfile(): void {
+    this.closeLoaded();
+    this.shell?.closeFileOnly?.();
   }
 
   closeLoaded(): void {
@@ -622,7 +647,7 @@ export class ProfilerTab {
   }
 
   private async readFile(file: File): Promise<SavedProfile | null> {
-    const parsed = parseProfileFile(file.size > MAX_PROFILE_BYTES ? '' : await file.text(), file.size);
+    const parsed = await readProfileFile(file);
     if ('error' in parsed) {
       this.fileError = parsed.error;
       return null;
@@ -775,7 +800,7 @@ export class ProfilerTab {
 
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
-    if (isClearShortcut(event) && !this.recording) {
+    if (isClearShortcut(event) && !this.recording && !this.fileOnly) {
       event.preventDefault();
       this.clear();
       return;
@@ -785,7 +810,7 @@ export class ProfilerTab {
       this.filterInput?.focus();
       return;
     }
-    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'e') return;
+    if (this.fileOnly || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'e') return;
     event.preventDefault();
     void this.toggleRecording();
   };

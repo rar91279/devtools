@@ -17,6 +17,8 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { SettingsPage } from '@/sidebar/components/settings-page';
 import { TimelineTab } from '@/panel/tabs/timeline-tab';
+import { ProfilerTab } from '@/panel/tabs/profiler-tab';
+import { ProfilerWaterfall } from '@/panel/tabs/profiler-waterfall';
 import { OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
 
@@ -659,6 +661,81 @@ describe('PanelApp (rendered)', () => {
     expect(host.getComponentTreeV2.mock.calls.length).toBe(reads + 2);
     expect(appHost.querySelector('#tree-aui-9')!.getAttribute('aria-selected')).toBe('true');
     expect(host.selectComponentByKey.mock.calls.at(-1)).toEqual(['aui-9']);
+    await tearDown();
+  });
+});
+
+describe('PanelApp saved profile without an app', () => {
+  const PROFILE = { version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 10, truncated: false, otherRequests: [], activities: [{ index: 0, start: 0, end: 9, trigger: { kind: 'event', text: 'click → increment()' }, spans: [] }] };
+  const savedFile = () =>
+    new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '2026-12-06T14:12:00.000Z', page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, profile: PROFILE })], 'p.json');
+
+  async function renderPanel() {
+    const elements = await Promise.all([
+      defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html'),
+      defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
+      defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      defineElement('refresh-button', RefreshButton, 'src/sidebar/components/refresh-button.html'),
+      defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
+      defineElement('tab-bar', TabBar, 'src/sidebar/components/tab-bar.html'),
+      defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+      defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
+      defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
+    ]);
+    localStorage.clear();
+    const notFound = { state: 'not-found', version: null, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } };
+    const host = stubDebugHost({ getDetectionState: mock().mockResolvedValue(notFound), getPageUrl: mock().mockResolvedValue('http://localhost:4173/') });
+    const fixture = createFixture('<panel-app></panel-app>', class {}, [...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]);
+    await fixture.startPromise;
+    const vm = CustomElement.for(fixture.appHost.querySelector('panel-app')!).viewModel as any;
+    await vm.refreshDetectionState();
+    await tasksSettled();
+    return Object.assign(fixture, { vm, host });
+  }
+
+  const settle = async () => {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await tasksSettled();
+  };
+  const tabNames = (root: Element) => [...root.querySelectorAll('.panel-bar tab-bar [role="tab"]')].map((tab) => tab.textContent!.trim());
+  const buttonNamed = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === name) as HTMLButtonElement | undefined;
+
+  it('shows only the Profiler with the file, closes back to the notice, and keeps the file when an app is detected', async () => {
+    const { appHost, vm, host, tearDown } = await renderPanel();
+    expect(appHost.querySelector('state-notice .notice-title')!.textContent).toBe('No Aurelia app on this page yet');
+    expect(buttonNamed(appHost, 'Open a saved profile')).toBeDefined();
+    expect(appHost.querySelector('.panel-bar tab-bar')).toBeNull();
+
+    expect(await vm.openProfile(new File(['nope'], 'x.json'))).toBe('This file is not an Aurelia DevTools profile.');
+    expect(vm.fileOnly).toBe(false);
+
+    expect(await vm.openProfile(savedFile())).toBeNull();
+    await settle();
+    expect(appHost.querySelector('state-notice')).toBeNull();
+    expect(tabNames(appHost)).toEqual(['Profiler']);
+    expect([...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')].map((panel) => panel.id)).toEqual(['panel-profiler']);
+    expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
+    for (const name of ['Record', 'Reload and profile', 'Save', 'Clear']) expect([name, buttonNamed(appHost, name)]).toEqual([name, undefined]);
+    expect(appHost.querySelector('button[aria-keyshortcuts="Alt+P"]')).toBeNull();
+
+    buttonNamed(appHost, 'Close profile')!.click();
+    await settle();
+    expect(appHost.querySelector('.panel-bar tab-bar')).toBeNull();
+    expect(appHost.querySelector('state-notice .notice-title')!.textContent).toBe('No Aurelia app on this page yet');
+
+    await vm.openProfile(savedFile());
+    await settle();
+    host.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+    await vm.refreshDetectionState();
+    await settle();
+    expect(tabNames(appHost)).toEqual(['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging']);
+    expect(vm.activeTab).toBe('profiler');
+    expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
+    expect(buttonNamed(appHost, 'Record')).toBeDefined();
     await tearDown();
   });
 });
