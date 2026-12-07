@@ -254,6 +254,13 @@ function openResource(url: string, line: number, column: number): Promise<boolea
 
 const pathLabel = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
 
+const argumentSource = (arg: unknown): string => {
+  if (typeof arg === 'bigint') return `${arg}n`;
+  if (Object.is(arg, -0)) return '-0';
+  if (typeof arg === 'number' && !Number.isFinite(arg)) return String(arg);
+  return JSON.stringify(arg);
+};
+
 export class SidebarDebugHost {
   consumer: DebugHostConsumer | null = null;
   private pickedPullTimer: ReturnType<typeof setInterval> | null = null;
@@ -1686,7 +1693,7 @@ export class SidebarDebugHost {
           try {
             const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
             if (!hook || typeof hook.${method} !== 'function') return null;
-            return hook.${method}(${args.map((arg) => JSON.stringify(arg)).join(', ')});
+            return hook.${method}(${args.map(argumentSource).join(', ')});
           } catch (e) { return { error: String(e) }; }
         })();
       `);

@@ -1129,6 +1129,32 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('argument encoding', () => {
+    const lastCode = () => {
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      return calls[calls.length - 1][0] as string;
+    };
+
+    it.each([
+      [Infinity, 'Infinity'],
+      [-Infinity, '-Infinity'],
+      [NaN, 'NaN'],
+      [-0, '-0'],
+      [10n, '10n'],
+      [42, '42'],
+    ])('sends %p as source', async (value, source) => {
+      ChromeTest.setEvalToReturn([{ result: { success: true } }]);
+      await host.setPropertyById('aui-1', 'x', value);
+      expect(lastCode()).toContain(`hook.setPropertyById("aui-1", "x", ${source})`);
+    });
+
+    it('still JSON-encodes an object argument', async () => {
+      ChromeTest.setEvalToReturn([{ result: { success: true } }]);
+      await host.setPropertyById('aui-1', 'x', { n: 1, s: 'a' });
+      expect(lastCode()).toContain(`hook.setPropertyById("aui-1", "x", ${JSON.stringify({ n: 1, s: 'a' })})`);
+    });
+  });
+
   describe('timeline', () => {
     const lastCode = () => {
       const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
