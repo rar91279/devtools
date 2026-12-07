@@ -9,12 +9,12 @@
 
 #### Scenario: Repeat hop [e2e]
 - **WHEN** the second user-card's `name` row is expanded on the v2 fixture (default and production builds)
-- **THEN** Comes from shows "app · users" with "item 2 of 4", and activating it selects app with the `users` row focused
+- **THEN** Comes from shows "app · users" with "item 2 of 2" (the fixture has two users), and activating it selects app with the `users` row focused
 
 #### Scenario: Map and with chips [e2e]
 - **WHEN** a role-chip in the teams repeat and the role-chip in the `with` are inspected
 - **THEN** the first shows a `key "…"` note and a `teams` hop, the second "read through with"
 
 #### Scenario: Aurelia 1 [e2e]
-- **WHEN** the second user-card's `name` row is expanded on the v1 fixture
-- **THEN** Comes from shows "app · users" and no "?"
+- **WHEN** `getDataFlow` is called for the second user-card on the v1 fixture
+- **THEN** its `name` chain is `app · user.name` then `app · users` with "item 2 of <n>", and no "?"

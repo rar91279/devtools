@@ -49,3 +49,12 @@ v2 only, no new user-card (e2e counts cards and tree rows): `role-chip` (bindabl
 - Shadowing (`repeat.for="users of groups"` while app has `users`) is right only because every check uses `whereIs`.
 - v1 anchors: containerless or `<template>`-wrapped repeats put the anchor elsewhere; the chain ends, never with a wrong owner.
 - Budget: Comes from adds O(depth) work only; the 50 ms test stays.
+
+## As built
+
+- Fixture: the role-chip card is behind `?scopes` (like `?stress` and `?many`), so default tree counts, card counts and docs screenshots stay the same; no screenshot was retaken. The v2 fixture has two users, so the e2e checks "item 2 of 2".
+- Aurelia 1: a template controller's comment anchor comes after the views it renders (ViewSlot inserts before its anchor), so the anchor search scans the following siblings of the host and its ancestors, not the earlier ones.
+- An owner the hook cannot find is left out of the hop text (`user.name` instead of `? · user.name`).
+- Contextual names (`$index` and the others) end at the nearest repeat even with `contextual: false`, where Aurelia's lookup finds nothing.
+- The UI test is in `tests/inspector-reactivity.spec.ts`; the Aurelia 1 check is hook level in `e2e/tests/aurelia1-hook.spec.ts` (the rendering is shared with Aurelia 2 and covered there).
+- The drift check (task 6.2) also needed `src/hook/template-snapshot.ts` to stop reading `_normalizedItems`; it now normalises the public `items`.

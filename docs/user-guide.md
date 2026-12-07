@@ -380,6 +380,18 @@ An open row has three groups:
   a bindable, the next line shows where it comes from, up to 8 levels, then
   "and n more". A literal or an expression ends the chain. A bindable with no
   binding reads "not bound (default value or a plain attribute)".
+
+  Inside a `repeat` or a `with`, the chain goes through it. For the second
+  `<user-card repeat.for="user of users" name.bind="user.name">`, `name`
+  comes from `app · user.name`, then `app · users`
+  `repeat.for="user of users"` `toView` with the note "item 2 of 2", and
+  goes on from where `users` comes from. The note names the item by its
+  position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when
+  the key is read, "name of item 2 of 4" for a destructured name. A `with`
+  hop reads "read through with: selected.name". `$index` and the other
+  contextual values end the chain ("$index of item 3 of 50"), and so does a
+  literal list, shown as plain text (`repeat · 5`). Nested repeats are
+  followed one after another.
 - **Reacts here**: what runs in this component when the value changes:
   `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such
   as `get doubled`, or "none". Each opens in Sources.
