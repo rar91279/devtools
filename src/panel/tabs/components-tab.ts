@@ -294,7 +294,7 @@ export class ComponentsTab {
 
     if (this.restore) this.continueRestore(snapshot.apps);
     else if (this.selectedKey) this.selectedPath = selectionPath(snapshot.apps, this.selectedKey) ?? this.selectedPath;
-    this.trackStale();
+    if (!this.restore) this.trackStale();
     const id = this.pendingSelection;
     if (!id) return;
     if (id !== this.retryId || this.parents.has(id)) {
@@ -311,6 +311,7 @@ export class ComponentsTab {
     if (!this.selectedPath) return;
     this.restore = { path: this.selectedPath, found: null };
     this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
+    this.announcer.announce(this.findingNote!);
   }
 
   private continueRestore(apps: ComponentNode[]): void {
@@ -322,7 +323,7 @@ export class ComponentsTab {
   private finishRestore(): void {
     const { path, found } = this.restore!;
     this.endRestore();
-    if (!found) return;
+    if (!found) return this.trackStale();
     this.treeView?.reveal(found.id);
     this.selectTreeNode(found.id);
     const name = path[path.length - 1].name;
@@ -494,7 +495,16 @@ export class ComponentsTab {
 
   get isStale(): boolean {
     const id = this.selectedKey;
-    return !!this.snapshot && !!id && this.knownParents.has(id) && !this.parents.has(id);
+    return !this.restore && !!this.snapshot && !!id && this.knownParents.has(id) && !this.parents.has(id);
+  }
+
+  get findingNote(): string | null {
+    const path = this.restore?.path;
+    return path ? `Finding ${path[path.length - 1].name} on the reloaded page…` : null;
+  }
+
+  get inspectorNote(): string | null {
+    return this.restoreNote ?? this.findingNote;
   }
 
   get consoleHints(): Record<string, string> {

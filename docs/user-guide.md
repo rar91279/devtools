@@ -192,8 +192,9 @@ button.
 
 After a page reload (F5 or a full navigation) the Components tab selects the
 same component again, found by its path of names, for example the second
-`user-card` under `app`. Screen readers hear "Selected user-card again after the
-page reloaded." When the component is not on the reloaded page within 5 seconds,
+`user-card` under `app`. While it looks, a line above the inspector reads
+"Finding user-card on the reloaded page…" instead of **Component was detached**.
+Screen readers hear "Selected user-card again after the page reloaded." When the component is not on the reloaded page within 5 seconds,
 its closest ancestor is selected and a line above the inspector says so, for
 example "counter is not on the reloaded page. Selected its parent app." or
 "user-detail is not on the reloaded page. Selected its closest ancestor app.".

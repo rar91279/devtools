@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
-import { ComponentsTab } from '@/panel/tabs/components-tab';
+import { ComponentsTab, RESTORE_MS } from '@/panel/tabs/components-tab';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -122,9 +122,40 @@ describe('ComponentsTab keeps the selection on reload', () => {
 
   it('leaves the announcing to the shared live region, so the note is no live region itself', async () => {
     const template = await Bun.file('src/panel/tabs/components-tab.html').text();
-    const note = template.split('\n').find((line) => line.includes('if.bind="restoreNote"'));
+    const note = template.split('\n').find((line) => line.includes('if.bind="inspectorNote"'));
     expect(note).toContain('class="inspector-note"');
     expect(note).not.toContain('role=');
+  });
+
+  describe('while the restore looks for the component', () => {
+    const finding = 'Finding user-card on the reloaded page…';
+
+    it('shows the finding note and no detached notice', async () => {
+      await start(cards('a'));
+      tab.selectTreeNode('a4');
+      await reload(snapshot([node('b1', 'app')]));
+      expect([tab.isStale, tab.inspectorNote]).toEqual([false, finding]);
+      expect(announced(finding)).toBe(1);
+      expect(announced('Selected component was detached.')).toBe(0);
+    });
+
+    it('drops the note when a later tree has the component', async () => {
+      await start(cards('a'));
+      tab.selectTreeNode('a4');
+      await reload(snapshot([node('b1', 'app')]));
+      debugHost.getComponentTreeV2.mockResolvedValue(cards('c'));
+      await tab.loadComponentTree();
+      expect([tab.selectedKey, tab.isStale, tab.inspectorNote]).toEqual(['c4', false, null]);
+    });
+
+    it('drops the note and shows the notices of today when the time runs out', async () => {
+      await start(cards('a'));
+      tab.selectTreeNode('a4');
+      await reload(snapshot([node('b1', 'other-app')]));
+      jest.advanceTimersByTime(RESTORE_MS);
+      expect([tab.selectedKey, tab.isStale, tab.inspectorNote]).toEqual(['a4', true, null]);
+      expect(announced('Selected component was detached.')).toBe(1);
+    });
   });
 
   it('selects nothing and says nothing when no tree arrives', async () => {
