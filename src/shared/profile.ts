@@ -41,6 +41,8 @@ export interface RankedComponent {
   update: number;
   waiting: number;
   requests: number;
+  /** Instances summed into this row: 1 unless grouped by name */
+  count: number;
 }
 
 /** One decimal under 10 ms, whole milliseconds above. */
@@ -139,7 +141,12 @@ export function waterfallRows(spans: WaterfallSpan[], hidden: Partial<Record<Row
   return rows;
 }
 
-export function rankActivity(spans: WaterfallSpan[]): RankedComponent[] {
+export const rankActivity = (spans: WaterfallSpan[]): RankedComponent[] => rank(spans, false);
+
+/** One row per component name: own, update and requests summed, waiting as the union of all instances' waits. */
+export const groupRanked = (spans: WaterfallSpan[]): RankedComponent[] => rank(spans, true);
+
+function rank(spans: WaterfallSpan[], byName: boolean): RankedComponent[] {
   const children = childrenOf(spans);
   const byId = new Map(spans.map((span) => [span.id, span]));
   const idByName = new Map<string, string>();
@@ -150,21 +157,27 @@ export function rankActivity(spans: WaterfallSpan[]): RankedComponent[] {
   };
   const items = new Map<string, RankedComponent>();
   const waits = new Map<string, Array<[number, number]>>();
-  const entry = (key: string, span: WaterfallSpan): RankedComponent => {
+  const instances = new Map<string, Set<string>>();
+  const entry = (instance: string, span: WaterfallSpan): [string, RankedComponent] => {
+    const name = span.name ?? instance;
+    const key = byName ? `name:${name}` : instance;
     let item = items.get(key);
-    if (!item) items.set(key, (item = { key, name: span.name ?? key, own: 0, update: 0, waiting: 0, requests: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
-    return item;
+    if (!item) items.set(key, (item = { key, name, own: 0, update: 0, waiting: 0, requests: 0, count: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
+    const seen = instances.get(key) ?? new Set<string>();
+    instances.set(key, seen.add(instance));
+    item.count = seen.size;
+    return [key, item];
   };
   for (const span of spans) {
     if (span.kind === 'request') {
       const owner = span.request?.by ? byId.get(span.request.by.spanId) : undefined;
       const key = owner && keyOf(owner);
-      if (key) entry(key, owner).requests++;
+      if (key) entry(key, owner)[1].requests++;
       continue;
     }
-    const key = keyOf(span);
-    if (!key) continue;
-    const item = entry(key, span);
+    const instance = keyOf(span);
+    if (!instance) continue;
+    const [key, item] = entry(instance, span);
     if (span.kind === 'update') item.update += duration(span);
     else item.own += aureliaTime(span, children);
     if (span.waiting) waits.set(key, [...(waits.get(key) ?? []), [span.end - span.waiting, span.end]]);

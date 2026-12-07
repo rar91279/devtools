@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
+import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, ownTime, rankActivity, rowName, rowType, rulerTicks, waterfallRows } from '@/shared/profile';
 import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 let ids = 0;
@@ -100,6 +100,37 @@ describe('rankActivity', () => {
       ['app', 10 - 5 - 1, 0, 0, 0],
     ]);
     expect(ranked[0].componentId).toBe('aui-2');
+  });
+});
+
+
+describe('groupRanked', () => {
+  const card = (id: string, start: number, end: number, extra: Partial<WaterfallSpan> = {}) => s('activate', start, end, null, { componentId: id, name: 'user-card', ...extra });
+
+  it('sums own, update and requests per name, counts instances and sorts by own plus update', () => {
+    const a = card('aui-1', 0, 3);
+    const b = card('aui-2', 10, 15);
+    const reqA = s('request', 1, 2, a.id, { request: { method: 'GET', url: 'a', via: 'fetch', endsAt: 'headers', by: { spanId: a.id, how: 'in' } } });
+    const reqB = s('request', 11, 12, b.id, { request: { method: 'GET', url: 'b', via: 'fetch', endsAt: 'headers', by: { spanId: b.id, how: 'in' } } });
+    const reqB2 = s('request', 12, 13, b.id, { request: { method: 'GET', url: 'c', via: 'fetch', endsAt: 'headers', by: { spanId: b.id, how: 'in' } } });
+    const list = s('activate', 20, 40, null, { componentId: 'aui-3', name: 'user-list' });
+    const update = s('update', 40, 41, null, { componentId: 'aui-1', name: 'user-card', count: 1 });
+    const grouped = groupRanked([a, b, reqA, reqB, reqB2, list, update]);
+    expect(grouped.map((r) => [r.name, r.count, r.own, r.update, r.requests])).toEqual([
+      ['user-list', 1, 20, 0, 0],
+      ['user-card', 2, 8, 1, 3],
+    ]);
+    expect(grouped[1].componentId).toBeUndefined();
+  });
+
+  it('counts overlapping waits of different instances once', () => {
+    const a = card('aui-1', 0, 10, { waiting: 10 });
+    const b = card('aui-2', 5, 15, { waiting: 10 });
+    expect(groupRanked([a, b])[0].waiting).toBe(15);
+    expect(rankActivity([a, b]).map((r) => [r.waiting, r.count])).toEqual([
+      [10, 1],
+      [10, 1],
+    ]);
   });
 });
 
