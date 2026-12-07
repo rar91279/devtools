@@ -159,7 +159,7 @@ test.describe('Components inspector in real DevTools', () => {
     await app.goto('http://localhost:4175/');
     await expect(app.locator('counter').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Has slots: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
+    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Native <slot>: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
     panel.close();
   });
 
