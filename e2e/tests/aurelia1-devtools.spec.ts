@@ -567,6 +567,46 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Router keeps reports active under /reports/q1 with its child route, and Check match names the nested match', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Router');
+    const input = `document.querySelector('#panel-router .navigate-input')`;
+    const type = (path: string) => panel.eval(`(() => { const input = ${input}; input.value = ${js(path)}; input.dispatchEvent(new Event('input')); return true; })()`);
+    const check = async (path: string) => {
+      await type(path);
+      await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check which route matches without navigating"]').click(), true)`);
+      return expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`));
+    };
+    const rows = `[...document.querySelectorAll('#panel-router [role="treeitem"]')]`;
+    const row = (label: string) => `${rows}.find((el) => el.getAttribute('aria-label').split(',')[0] === ${js(label)})`;
+    const active = (label: string) => panel.eval<boolean>(`!!${row(label)}?.getAttribute('aria-describedby')`);
+
+    await type('/reports/q1');
+    await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
+    await expect(app).toHaveURL(/\/reports\/q1$/);
+    await expect(app.locator('p.report-quarter')).toHaveText('Quarter q1');
+    await expect.poll(() => active('reports'), { timeout: 10000 }).toBe(true);
+    await expect.poll(() => active('reports/:quarter')).toBe(true);
+    await panel.eval(`(${row('reports/:quarter')}.click(), true)`);
+    const params = () => panel.eval<string>(`document.querySelector('#panel-router section[aria-label="Params"]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
+    await expect.poll(params).toBe('Params 1 quarter : "q1"');
+    await panel.eval(`(${row('reports')}.click(), true)`);
+    await expect.poll(params).toContain('No params');
+
+    await (await check('/reports/q2')).toBe('Matches reports/:quarter · quarter = q2');
+    await expect.poll(() => panel.eval<string>(`${row('reports/:quarter')}.getAttribute('aria-selected')`)).toBe('true');
+
+    await type('/about');
+    await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
+    await expect(app).toHaveURL(/\/about$/);
+    await expect.poll(() => active('about'), { timeout: 10000 }).toBe(true);
+    await (await check('/reports/q2')).toBe('Matches reports · open reports to check q2');
+    await (await check('/about/x')).toBe('Matches about · x is ignored: about has no child routes');
+    await expect(app).toHaveURL(/\/about$/);
+    panel.close();
+  });
+
   test('Services shows the v1 registrations with lifetimes and the di-modes container', async () => {
     await openV1(context);
     const panel = await openPanel(port);
@@ -791,11 +831,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     w.__auPerf = [];
     new PerformanceObserver((list) => {
       for (const e of list.getEntries() as PerformanceMeasure[]) {
-        if ((e.detail as any)?.devtools?.trackGroup === 'Aurelia') w.__auPerf.push({ name: e.name, track: (e.detail as any).devtools.track });
+        if ((e.detail as any)?.devtools?.trackGroup === 'Aurelia') w.__auPerf.push({ name: e.name, track: (e.detail as any).devtools.track, duration: e.duration });
       }
     }).observe({ type: 'measure' });
   });
-  const measures = (app: Page): Promise<Array<{ name: string; track: string }>> => app.evaluate(() => (window as any).__auPerf);
+  const measures = (app: Page): Promise<Array<{ name: string; track: string }>> => app.evaluate(() => (window as any).__auPerf.map(({ name, track }: any) => ({ name, track })));
+  const durations = (app: Page, track: string): Promise<Record<string, number>> =>
+    app.evaluate((track) => Object.fromEntries((window as any).__auPerf.filter((e: any) => e.track === track).map((e: any) => [e.name, e.duration])), track);
   const trackState = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.configurePerformanceTrack?.() ?? null);
 
   async function turnTrackOn(panel: Cdp, app: Page) {
@@ -826,6 +868,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const all = await stable(() => measures(app));
     expect(new Set(all.map((e) => e.track))).toEqual(new Set(['Events', 'Messages', 'Components', 'Router']));
     expect(all.map((e) => e.name)).toEqual(expect.arrayContaining(['/users/1', '/about']));
+    expect(all.filter((e) => e.track === 'Messages' && e.name.startsWith('router:navigation:'))).toEqual([]);
+    expect((await durations(app, 'Router'))['/users/1']).toBeGreaterThan(0);
     panel.close();
   });
 
