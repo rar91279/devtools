@@ -1,0 +1,98 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// The Profiler inside real DevTools: Open in Sources goes through the page's scripts and a source map, and Ctrl+wheel
+// arrives as trusted input in the extension panel, where DevTools must not zoom itself instead.
+
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const RECORD = `document.querySelector('#panel-profiler .record-btn')`;
+const button = (name: string) => `[...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === ${JSON.stringify(name)})`;
+/** Event Timing and the long animation frame report a click after its next paint: waits until the page has both entries, which the recording takes on Stop */
+const clickTimed = (app: Page) =>
+  app.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const seen = new Set<string>();
+        const observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) if (entry.name === 'click' || (entry as any).scripts?.some((s: any) => s.duration >= 250)) seen.add(entry.entryType);
+          if (seen.size === 2) resolve(true);
+        });
+        observer.observe({ type: 'event', buffered: true, durationThreshold: 104 } as PerformanceObserverInit);
+        observer.observe({ type: 'long-animation-frame', buffered: true });
+        setTimeout(() => resolve(false), 100);
+      }),
+  );
+
+test.describe('Profiler tab in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  async function record(url: string, act: (app: Page) => Promise<void>): Promise<{ app: Page; panel: Cdp }> {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${RECORD}`)).toBe(true);
+    await panel.eval(`(${RECORD}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
+    await act(app);
+    await panel.eval(`(${RECORD}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('false');
+    return { app, panel };
+  }
+
+  test('Open in Sources on a slow interaction opens the app.ts line of its longest script', async ({ baseURL }) => {
+    const { panel } = await record(`${baseURL}/?slowscript`, async (app) => {
+      const slow = app.locator('.slow-script-btn');
+      await slow.scrollIntoViewIfNeeded();
+      // trusted input: Event Timing ignores element.click()
+      await slow.click();
+      await expect.poll(() => clickTimed(app)).toBe(true);
+    });
+    const option = `[...document.querySelectorAll('#panel-profiler [role=listbox][aria-label=Activities] [role=option]')].find((o) => o.getAttribute('aria-label') === 'Slow interactions (1)')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${option}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(${option}.click(), true)`);
+    const row = `document.querySelector('#panel-profiler [role=tree][aria-label="Slow interactions"] [role=treeitem]')`;
+    await expect.poll(() => panel.eval<string | null>(`${row}?.getAttribute('aria-label') ?? null`)).toMatch(/^click on button "Slow script click", \d+ ms$/);
+    await panel.eval(`(${row}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ in index-[\w-]+\.js \(\d+ ms\)\n/);
+    const open = `document.querySelector('#panel-profiler .profiler-detail .open-actions button')`;
+    await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in Sources$/);
+    await panel.eval(`(${open}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
+    await expectAppSource(devtools, /\/src\/app\.ts function busyScript\(\) \{$/);
+    devtools.close();
+    panel.close();
+  });
+
+  test('Ctrl+wheel over the waterfall zooms the waterfall, not DevTools', async ({ baseURL }) => {
+    const { panel } = await record(`${baseURL}/`, async (app) => {
+      await app.locator('counter button.increment').first().click();
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
+    });
+    const scroller = `document.querySelector('#panel-profiler .wf-scroll')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${scroller} && ${button('Fit')}?.disabled === true`), { timeout: 10000 }).toBe(true);
+    const devtools = await frontend(port);
+    const zoomBefore = await devtools.eval<number>('window.devicePixelRatio');
+    const at = await panel.eval<{ x: number; y: number }>(`(() => { const r = ${scroller}.getBoundingClientRect(); return { x: r.x + r.width * 0.75, y: r.y + 10 }; })()`);
+    await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+    await panel.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: -400, modifiers: 2 });
+    await expect.poll(() => panel.eval<boolean>(`${button('Fit')}.disabled`)).toBe(false);
+    expect(await panel.eval<number>(`Number(getComputedStyle(document.querySelector('#panel-profiler .wf-grid')).getPropertyValue('--wf-zoom'))`)).toBeGreaterThan(1);
+    expect(await devtools.eval<number>('window.devicePixelRatio')).toBe(zoomBefore);
+    devtools.close();
+    panel.close();
+  });
+});

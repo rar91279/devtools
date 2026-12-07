@@ -50,5 +50,33 @@ for (const [version, url] of [['Aurelia 2', ''], ['Aurelia 1', 'http://localhost
       expect(await panel.eval<string[]>('window.__notices')).toEqual(['Finding user-card on the reloaded page…']);
       panel.close();
     });
+
+    test('a reload without the added third user-card selects its parent and says so', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || `${baseURL}/`);
+      await expect(app.locator('user-card').nth(1)).toBeVisible();
+      await app.click('.add-user-btn');
+      await expect(app.locator('user-card').nth(2)).toBeVisible();
+      const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<number>(`${CARDS}.length`), { timeout: 15000 }).toBe(3);
+      const parent = await panel.eval<string>(`(() => {
+        const rows = [...document.querySelectorAll('#panel-components [role=treeitem]')];
+        const card = ${CARDS}[2];
+        const level = Number(card.getAttribute('aria-level'));
+        return rows.slice(0, rows.indexOf(card)).reverse().find((r) => Number(r.getAttribute('aria-level')) === level - 1).querySelector('.node-name').textContent.trim();
+      })()`);
+      await panel.eval(`(${CARDS}[2].querySelector('.node-name').click(), true)`);
+      await expect.poll(() => panel.eval<number>(SELECTED)).toBe(2);
+
+      await panel.eval(WATCH_NOTICES);
+      await app.reload();
+      await expect(app.locator('user-card').nth(1)).toBeVisible();
+      const note = `user-card is not on the reloaded page. Selected its parent ${parent}.`;
+      await expect.poll(() => panel.eval<string | null>(`document.querySelector('#panel-components .inspector-note')?.textContent.trim() ?? null`), { timeout: 10000 }).toBe(note);
+      expect(await panel.eval<string>(ANNOUNCED)).toBe(note);
+      expect(await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected=true] .node-name').textContent.trim()`)).toBe(parent);
+      expect(await panel.eval<string[]>('window.__notices')).toEqual(['Finding user-card on the reloaded page…', note]);
+      panel.close();
+    });
   });
 }

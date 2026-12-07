@@ -346,6 +346,23 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('hovering the repeat row outlines its repeated user-cards from the first one on', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    const overlay = app.locator('au-devtools-overlay');
+    await expect(app.locator('user-card').nth(1)).toBeVisible();
+    const at = await panel.eval<{ x: number; y: number }>(`(() => { ${ROW('repeat')}.scrollIntoView({ block: 'center' }); const r = ${ROW('repeat')}.querySelector('.node-name').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+    await expect(overlay).toHaveAttribute('data-component', 'repeat');
+    const outline = (await overlay.boundingBox())!;
+    const cards = await app.locator('user-card').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    expect(Math.abs(outline.x - Math.min(...cards.map((c) => c.x)))).toBeLessThanOrEqual(1);
+    expect(Math.abs(outline.y - cards[0].y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(outline.y + outline.height - cards[cards.length - 1].bottom)).toBeLessThanOrEqual(1);
+    await panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+    panel.close();
+  });
+
   test('Timeline shows every chip and records clicks with their component; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
     const app = await openV1(context);
     const errors: string[] = [];

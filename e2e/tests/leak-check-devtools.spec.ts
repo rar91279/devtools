@@ -121,6 +121,23 @@ test.describe('Leak check in real DevTools', () => {
     });
   }
 
+  test('names the window path that keeps a removed route component', async ({ baseURL }) => {
+    const { app, panel } = await openMemory(`${baseURL}/`);
+    await expect(app.locator('.nav-about')).toBeVisible();
+    await runCheck(panel, async () => {
+      await app.click('.nav-about');
+      await expect(app.locator('.about-page')).toBeVisible();
+      // An app-side page cache: the only thing that keeps the about page after it is removed
+      await app.evaluate(() => ((window as any).pageCache = { pages: [(document.querySelector('about-page') as any).$au['au:resource:custom-element'].viewModel] }));
+      await app.click('.nav-home');
+      await expect(app.locator('.home-page')).toBeVisible();
+    });
+    expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
+    expect(await text(panel, '.leak-row-line')).toMatch(/^about-page ×1 · removed \d+ s ago · still in memory after garbage collection$/);
+    expect(await texts(panel, '.leak-reasons li')).toEqual(['Still referenced from window.pageCache.pages[0]']);
+    panel.close();
+  });
+
   test('does not report a route component that was inspected and had a value expanded', async () => {
     const { app, panel } = await openMemory('http://localhost:4173/');
     await expect(app.locator('.nav-user')).toBeVisible();
