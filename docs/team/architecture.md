@@ -1198,3 +1198,39 @@ None. v1 template controllers use the existing `ComponentNode.kind: 'template-co
 - [ ] `grep -rn "PERFORMANCE_TRACK_V1_NOTE\|only navigation and messages" src` finds nothing.
 - [ ] `grep -n "container.get" src/hook/install.ts` finds no call in `extractEnhancedDependencies`.
 - [ ] `grep -c private-registry e2e/fixtures/aurelia1-app/bun.lock` is 0.
+
+## 26. Round 20 decisions (2026-12-07)
+
+Owner: Architect with the Project Owner and the Senior Engineer. Binding for the changes of roadmap "Next: round 20"; each change's `design.md` holds the detail. Source: `code-review-rounds-13-14.md` (hot spots, cleanups 1, 2 and 4, nit 5), `backlog.md` "round-16 candidates" 2-6, the round 19 "Left out" notes. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no new hook method, no pre-hook bytes, no visible text change.** Every item is behaviour-neutral except R20-3's catch. Measured at `af4f624`; written against the code as round 19 leaves it (roadmap "Assumed about round 19").
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R20-1 | `hook-value-modules` | Expression code (unparse, evaluate, referenced names, binding expression and details) lives in `src/hook/expression.ts`; the expandable value registry and value-to-row conversion in `src/hook/debug-values.ts` (`createDebugValues(deps)`). Moved, bodies unchanged; the registry object stays the one `install()` receives. | Review cleanup 1; the two largest self-contained blocks, testable without `install()`. |
+| R20-2 | `hook-snapshot-modules` | DI snapshot of both versions in `src/hook/di-snapshot.ts`, Template snapshot in `src/hook/template-snapshot.ts`, lifecycle, computed and route readers in `src/hook/component-extras.ts`. Only `src/hook/v1.ts` names `_resolvers` (code and comments); spec `di-introspection` says so, matching `prehook.spec.ts`. | Review cleanup 1; the DI block changed in rounds 18 and 19, and a comment in `install.ts` failed round 18 QA. |
+| R20-3 | `hook-install-wiring` | Component info readers in `src/hook/component-info.ts`, property watchers in `src/hook/property-watchers.ts`. `install.ts` registers `au-started` and `aurelia-composed` once each through one dispatcher (`onAppEvent`), handlers in today's order, each inside its own `try`; `appRecords()` is the only app-record call. `detachAllPropertyWatchers` and `findElementByComponentInfo` are removed from the hook. `install.ts` holds only module creation, wiring and the hook API object. | Review cleanup 1 and nit 5; §21 M1 (our throw never reaches the page); dead methods. |
+| R20-4 | `editor-open-module` | `src/sidebar/editor-open.ts` (no `chrome.*`, no DI) owns the editor link, the open call, the clipboard fallback, every "did not open" text and the editor types; `SidebarDebugHost` only locates the source (`locateForEditor`); `EditorOpener` joins the two. | Review cleanup 2; the host stays the only `chrome.*` module in `src/sidebar` and loses the part that is not. |
+| R20-5 | `styles-per-area` | Shared component styles live in `src/sidebar/styles/*.css`, contiguous runs of the old sections, imported once each in cascade order by `src/sidebar/sidebar-app.css`, which holds no rule. No stylesheet is paired with a component both surfaces register; panel-only components keep their `foo.css`. | Review cleanup 4; the Vite pairing would emit a shared component's stylesheet with `build/devtools-shell-*.js`, which neither page links (`710ae99`). |
+| R20-6 | `round-19-leftovers` | Slot, filled from the round 19 QA report; built first. | As R19-6. |
+
+Not taken (roadmap "Left out"): one guard helper for page-facing patches (the wraps are outside `install.ts`, one is in the pre-hook bundle, each has a rethrow test); the v1 navigation adapter move (superseded by a round-21 candidate: the whole v1 Timeline branch into `src/hook/v1-timeline.ts`).
+
+### 26.1 Contract changes
+
+- Hook methods (§4.1) removed: `detachAllPropertyWatchers`, `findElementByComponentInfo`. No other hook method and no `src/shared/types.ts` change.
+
+### 26.2 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| `src/hook/install.ts` | ≤ 1400 lines after R20-3 |
+| Shared style files | each `src/sidebar/styles/*.css` ≤ 400 lines |
+| Behaviour-neutral proof | `dist/build/prehook.js` byte-identical per item; `dist/build/sidebar.css` and `panel.css` byte-identical across R20-5; unit and e2e suites green, docs screenshots unchanged beyond timestamp and bundle-hash noise |
+
+### 26.3 Drift checklist additions (§10)
+
+- [ ] `grep -rln "_resolvers\?\b" src/hook` lists only `src/hook/v1.ts`.
+- [ ] `grep -c "'aurelia-composed'" src/hook/install.ts` is 1, and `'au-started'` is 1.
+- [ ] `grep -c "getAppRecords(window, pre)" src/hook/install.ts` is 1.
+- [ ] `grep -rn "detachAllPropertyWatchers\|findElementByComponentInfo" src` is empty.
+- [ ] `grep -n "clipboard\|openEditorUrl\|editorUrl" src/sidebar/sidebar-debug-host.ts` is empty.
+- [ ] No `.css` next to the `.html` of a component registered in both `src/sidebar/main.ts` and `src/panel/main.ts`; `sidebar-app.css` has only `@import`s after its header comment.
