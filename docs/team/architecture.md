@@ -264,7 +264,7 @@ Page-bound direction (DevTools lifetime): `devtools.ts` holds `chrome.runtime.co
 
 | Item | Budget | Check |
 |---|---|---|
-| Pre-hook size / startup | ≤ 4 KB min; < 0.5 ms; 0 patches | Build size assert in a unit test on `dist/build/prehook.js`; e2e timing via `performance.now()` around the script is optional |
+| Pre-hook size / startup | ≤ 3840 bytes built (round 16; 3940 is the hard rule); < 0.5 ms; 0 patches | Build size assert in `e2e/tests/prehook.spec.ts` on `dist/build/prehook.js`; e2e timing via `performance.now()` around the script is optional |
 | Hook with DevTools closed | Not installed | e2e: `__au_devtools_installed__` is undefined before the hook is injected |
 | Patched functions when not recording | One boolean check, no allocation | Unit: call the patched fn N times with recording off and assert the buffer is empty and the original was called once per call |
 | Tree snapshot | ≤ 50 ms page time for 1,000 controllers; payload ≤ 1 MB | Unit perf smoke on a synthetic tree (loose bound, ≤ 200 ms in CI) |
@@ -1095,7 +1095,7 @@ Owner: Architect with the Project Owner and the UX designer. Binding for the fou
 
 ### 22.2 Drift checklist additions (§10)
 
-- [ ] `grep __AURELIA_DEVTOOLS_VERSION__ src` is empty.
+- [x] `grep __AURELIA_DEVTOOLS_VERSION__ src` is empty.
 - [ ] `grep V1_CONTROLLER src/hook` finds only `vm-hooks.ts`; no `record.version === 1 && record.aurelia?.root` outside `v1.ts`.
 - [ ] `grep -n setTimeout src/hook/timeline.ts` finds only `deps.setTimeout`.
 - [ ] No new `waitForTimeout` in `e2e/` without a comment that says why.
