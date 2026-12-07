@@ -163,7 +163,7 @@ test.describe('Profiler tab', () => {
     await expect(names).toHaveText(recorded);
     const line = (await tab.locator('.profiler-loaded [role="status"]').textContent())!;
     expect(line.startsWith(`Loaded from ${name} (saved `)).toBe(true);
-    expect(line).toMatch(/\(saved \d{4}-\d{2}-\d{2} \d{2}:\d{2} from http:\/\/localhost:4173\/users\/1\)\.$/);
+    expect(line).toMatch(/\(saved \d{4}-\d{2}-\d{2} \d{2}:\d{2} from http:\/\/localhost:4173\/\)\.$/);
     await waterfall(panel).getByRole('treeitem', { name: /^loading\(\), / }).click();
     await expect(tab.getByRole('button', { name: 'Select in Components' })).toHaveAttribute('title', 'Not available for a loaded profile');
     await tab.getByRole('button', { name: 'Close' }).click();
@@ -201,7 +201,7 @@ test.describe('Profiler tab', () => {
 
     const line = tab.locator('.profiler-comparing [role="status"]');
     await expect(line).toContainText(`Comparing with ${name} (saved `);
-    await expect(line).toContainText(' from http://localhost:4173/users/1).');
+    await expect(line).toContainText(' from http://localhost:4173/).');
     const compared = tab.locator('select.profiler-compared-with');
     expect(await compared.evaluate((s: HTMLSelectElement) => s.options[s.selectedIndex].text)).toMatch(/^Navigation to \/users\/1/);
     await expect(waterfall(panel)).toHaveCount(0);
