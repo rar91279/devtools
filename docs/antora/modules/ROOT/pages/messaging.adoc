@@ -75,5 +75,6 @@ Aurelia's own `au:` channels show the note "This channel belongs to Aurelia. Pub
 * A single click selects a name and loads its subscribers; double click or kbd:[Alt+Enter] on a name also moves focus to its first subscriber.
 In the subscriber list, the arrow keys, kbd:[Home] and kbd:[End] move between rows.
 * The view reads a new snapshot when it is shown, on Refresh, after the page navigates and after router navigations while it is visible.
+While recording, the published count and last time follow new messages.
 After a page reload it waits until the reloaded app answers (up to 10 seconds) and keeps the old list until then.
 * A Message row in the xref:timeline.adoc[Timeline tab] has a *Show subscribers* link that opens Subscribers filtered to that channel and selects it.

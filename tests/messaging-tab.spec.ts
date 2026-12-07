@@ -733,6 +733,38 @@ describe('MessagingTab freshness', () => {
     expect(host.getMessageLog).not.toHaveBeenCalled();
   });
 
+  it('reads the snapshot once per poll with new messages while Subscribers is shown and recording', async () => {
+    tab.subTab = 'subscribers';
+    await flush();
+    let seq = 0;
+    host.getMessageLog.mockImplementation(async (since?: number) => ({ entries: seq > (since ?? 0) ? [entry(seq, 'counter:changed')] : [], recording: true, dropped: 0 }));
+    host.getMessagingSnapshot.mockClear();
+    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    await flush();
+    expect(host.getMessagingSnapshot).not.toHaveBeenCalled();
+    seq = 1;
+    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    await flush();
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(MESSAGE_POLL_MS);
+    await flush();
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(1);
+
+    tab.togglePause();
+    host.getMessageLog.mockClear();
+    jest.advanceTimersByTime(MESSAGE_POLL_MS * 4);
+    await flush();
+    expect(host.getMessageLog).not.toHaveBeenCalled();
+
+    tab.togglePause();
+    shell.activeTab = 'timeline';
+    tab.onTabActive();
+    host.getMessageLog.mockClear();
+    jest.advanceTimersByTime(MESSAGE_POLL_MS * 4);
+    await flush();
+    expect(host.getMessageLog).not.toHaveBeenCalled();
+  });
+
   it('adds each message once when two reads overlap', async () => {
     host.getMessageLog.mockImplementation(async () => ({ entries: [entry(1, 'a')], recording: true, dropped: 0 }));
     await Promise.all([tab.pollMessages(), tab.pollMessages()]);

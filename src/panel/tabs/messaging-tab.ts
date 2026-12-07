@@ -230,7 +230,7 @@ export class MessagingTab {
   private syncVisibility(): void {
     if (this.isVisible) {
       void this.refresh();
-      if (this.subTab === 'messages') void this.pollMessages();
+      if (this.pollsLog) void this.pollMessages();
     } else {
       this.clearTimers();
       this.stopPolling();
@@ -258,8 +258,13 @@ export class MessagingTab {
   }
 
   subTabChanged(): void {
-    if (this.subTab === 'subscribers') this.stopPolling();
+    this.stopPolling();
     this.syncVisibility();
+  }
+
+  // Messages reads the log always; Subscribers only while recording, to keep its counts current
+  private get pollsLog(): boolean {
+    return this.subTab === 'messages' || !this.paused;
   }
 
   get messagesShown(): boolean {
@@ -300,6 +305,7 @@ export class MessagingTab {
         if (fresh.length) {
           this.sinceSeq = fresh[fresh.length - 1].seq;
           this.messages = [...fresh.reverse(), ...this.messages].slice(0, MESSAGE_CAP);
+          if (this.subTab === 'subscribers' && !this.busy && !this.navigationTimer) void this.refresh();
         }
       }
     } catch {
@@ -307,7 +313,7 @@ export class MessagingTab {
     } finally {
       this.polling = false;
     }
-    if (this.live && this.isVisible && this.subTab === 'messages' && !this.pollTimer) {
+    if (this.live && this.isVisible && this.pollsLog && !this.pollTimer) {
       this.pollTimer = setTimeout(() => void this.pollMessages(), MESSAGE_POLL_MS);
     }
   }
@@ -436,6 +442,8 @@ export class MessagingTab {
   togglePause(): void {
     this.paused = !this.paused;
     void this.debugHost.configureMessageLog({ recording: !this.paused });
+    if (!this.pollsLog) this.stopPolling();
+    else if (this.isVisible) void this.pollMessages();
     this.announcer.announce(this.paused ? 'Message recording paused' : 'Message recording resumed');
   }
 

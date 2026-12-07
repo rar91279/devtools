@@ -1447,7 +1447,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - Router channels (`au:router:*`) only show a count: their subscribers are the
   router's event wrapper and cannot be named or opened.
 - The view reads a new snapshot when it is shown, on Refresh, after the page
-  navigates and after router navigations while it is visible. After a page
+  navigates and after router navigations while it is visible. While
+  recording, the published count and last time follow new messages. After a page
   reload it waits until the reloaded app answers (up to 10 seconds) and keeps
   the old list until then.
 - A Message row in the [Timeline tab](#timeline-tab) has a **Show
