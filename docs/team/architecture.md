@@ -1234,3 +1234,38 @@ Not taken (roadmap "Left out"): one guard helper for page-facing patches (the wr
 - [ ] `grep -rn "detachAllPropertyWatchers\|findElementByComponentInfo" src` is empty.
 - [ ] `grep -n "clipboard\|openEditorUrl\|editorUrl" src/sidebar/sidebar-debug-host.ts` is empty.
 - [ ] No `.css` next to the `.html` of a component registered in both `src/sidebar/main.ts` and `src/panel/main.ts`; `sidebar-app.css` has only `@import`s after its header comment.
+
+## 27. Round 21 decisions (2026-12-07)
+
+Owner: Architect with the Project Owner. Binding for the changes of roadmap "Next: round 21"; each change's `design.md` holds the detail. Source: `explore-round-21.md` (framework file:line per topic). **No new manifest permission, no new extension dependency, no `chrome.debugger`, no pre-hook bytes.** Written against the code as round 20 leaves it: the inspector readers are in `src/hook/component-info.ts`, `expression.ts` and `debug-values.ts` (R20-1 to R20-3); function names are binding, line numbers are not.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R21-1 | `scope-chain` | One module `src/hook/scope-chain.ts` owns scope reading for every feature: `scopeOf(binding)` (v2 `binding._scope ?? binding.s`, §1.4; v1 `binding.source`), `whereIs(scope, name, ancestor)` (a copy of v2 `Scope.getContext`, runtime scope.ts:21-67, override context before binding context, stops at `isBoundary`; v1 `getContextFor`, aurelia-binding.js:45-67), `framesOf(start)`. Frames are labelled by matching `controller.scope === frame` along `controller.parent`; repeat via `definition.name === 'repeat'` and public `forOf`/`views`, `with` via public `value`. Repeat context reads the nearest repeat or `with` frame (v2 from `scope.parent`, v1 with the item). `getFromScope` uses `whereIs`. New hook method `getScopeChain`. Scope chain rows are read-only and not loggable. | Only public Scope and Controller fields plus the namecache field; one lookup rule so the inspector, Template section and data flow agree; fixes the empty v2 and item-less v1 Repeat context. |
+| R21-2 | `data-flow-scopes` | `upstream` adds a template-controller hop when the parent binding's root resolves (`whereIs`) to a repeat item or a `with` context, then follows that controller's `items`/`value` binding. Item position is the index in `Repeat.views` (`v.scope === S.scope`), never `$index`; a `with` is matched by `context === with.value` (its `view.scope` goes stale, with.ts:27-41). Map keys by `[...items.keys()][i]`. `DataFlowHop` gains `note?: string`; `mode` stays non-null (a contextual hop carries the repeat binding's mode). Aurelia 1 finds the controller through the comment anchor (`au.repeat`/`au.with`, aurelia-templating.js:3132-3193); no anchor ends the chain, never a guessed owner. | Fixes the misleading "app · user" and the v1 "?" owner with no mangled field (`_forOfBinding`, `_normalizedItems`, `_scopeMap`, `_localNames` are out). |
+| R21-3 | `editing-gaps` | `evalHook` writes top-level number and bigint arguments as JS source (`Infinity`, `-Infinity`, `NaN`, `-0`, `<n>n`) and every other argument with `JSON.stringify`, unchanged. `null` and `undefined` rows are `canEdit: true`; their input is parsed with `parseNewValue`, the only type-changing edit. Custom attribute bindables are editable through `setPropertyById` (same observer path). Never: whole-object replace, key rename, string-to-number switch, Store Add/Delete, scope value edits. | One real bug (non-finite numbers became `null`), the most common missing edit, no new write path. |
+| R21-4 | `aurelia1-router-details` | v1 snapshot: a route is active when `currentInstruction.config` is it or its `/*childRoute` clone (aurelia-router.js:716-728, 868), never by navModel; the wildcard param is dropped. `testRoute` result gains `child?: RouteTestResult` (v1, the active route's first viewport `childRouter`, recognizers only, never `_createNavigationInstruction`) and `rest?: string` (v1 without a child router, v2 from `residue`). v1 Performance track: `recordV1Navigation` feeds `spanNavigation`; router channels never reach the Messages track; `patchHistory` emits no Router mark (it stays for the Timeline). | Fixes the missing active route under child URLs; v1 Router entries match v2 and spec "Messages track". |
+| R21-5 | `soak-check` | One opt-in Playwright spec (`SOAK=1`, `bun run e2e:soak`, default ten minutes) on the v2 fixture's `?soak` ticker; it checks every minute that the panel answers within 2 s and that each named buffer is at or under its cap, and fails with the buffer's name and size. Not in the default suite; run at each round's QA. | The caps are unit-tested one by one; nothing tests them together over time. |
+| R21-6 | `round-20-leftovers` | Slot, filled from the round 20 QA report; built first. If room: the Messaging unsupported notice in design-constraints §10 words, and the popup text "Open DevTools and select the Aurelia panel." | As R20-6; the two copy faults found in the Overview exploration. |
+| R21-7 | (none) | Overview page (#19) is not built: versions are not readable at runtime on either framework, and every other fact has one place (Settings footer, header, Memory, tab empty states). Copy as Markdown is deferred long-term (user). Resources view, data flow into views and the v1 Timeline move are round 22. | Design-constraints "one place per action" and §10; the user's deferral. |
+
+### 27.1 Contract changes
+
+- Hook methods (§4.1) added: `getScopeChain(target: { componentId: string } | { nodeId: string }): ScopeChain | { error: string }`.
+- `src/shared/types.ts`: new `ScopeChain`, `ScopeFrame` (`kind: 'component' | 'repeat' | 'with' | 'context'`, `label`, `componentId?`, `boundary`, `beyondBoundary`, `rows: Property[]`, `hidden: string[]`); `DataFlowHop.note?: string`; `RouteTestResult.child?: RouteTestResult` and `rest?: string`.
+- Sidebar debug host: `evalHook` argument encoding (R21-3), byte-identical for every non-number, non-bigint argument.
+
+### 27.2 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| `getScopeChain` | under 20 ms per call on the fixture, rows through the existing value caps; `__items__` never read |
+| `getDataFlow` | unchanged: under 50 ms per component with stressItems on (`e2e/tests/reactivity.spec.ts`) |
+| Soak run | panel answers within 2 s each minute; Timeline buffer ≤ its setting, Messaging log ≤ 500, profiler activities ≤ 500, interactions ≤ 100; page and panel heap within 2x of minute one |
+
+### 27.3 Drift checklist additions (§10)
+
+- [ ] `grep -rn "binding.scope\b\|\$scope" src/hook` finds no binding-scope read outside `scope-chain.ts`.
+- [ ] `grep -rn "_forOfBinding\|_normalizedItems\|_scopeMap\|_localNames" src/hook` is empty.
+- [ ] `grep -n "spanMessage" src/hook/timeline.ts` has no call in the v1 router branch; `patchHistory` has no `track.on` branch.
+- [ ] `soak.spec.ts` is skipped without `SOAK=1`.

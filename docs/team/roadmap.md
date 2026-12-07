@@ -1502,3 +1502,119 @@ Also decided by the Project Owner (no user choice left): pure moves carry no del
 Proposed default, not answered yet (the item is built with the default unless the user says otherwise):
 
 - "Item 5 changes where component styles live. Update `CLAUDE.md` (the styling line and the Key Files list) to say shared component styles are in `src/sidebar/styles/*.css`, imported in order by `sidebar-app.css`, and panel-only components pair their own `foo.css`?" Default: yes, in item 5's docs commit.
+
+## Next: round 21
+
+Decided 2026-12-07 by the Project Owner with the Architect. User request 2026-12-07: "deffer Copy as Markdown, for the inspector, a Profiler activity and a Timeline row for a long time; Explore Data flow through repeat and with scopes; Explore Overview page, Resources view, deeper editing, a Scope chain section; Explore Aurelia 1 router details: child-router matching, and Router entries on the Performance track; for 21". Include or backlog under the user's "let project owner decide about including or backlog". Sources: `explore-round-21.md` (one section per topic, with framework file:line), `backlog.md` "round-21 candidates". Decisions: `architecture.md` §27 (R21-1 to R21-7). Starts after round 20 (its QA included); planned while round 20 was being built, so every item says what it assumes about round 20.
+
+Six one-session items. Items 1-5 are each one OpenSpec change under `openspec/changes/<id>/` (`proposal.md`, `design.md`, delta specs, TDD `tasks.md`, validated `--strict`). Item 6 is the slot `round-20-leftovers`, filled from the round 20 QA report. Rules per item as in rounds 15-20: TDD where there is new logic, `bun test`, `bun run lint` zero warnings, `bun run build`, headless e2e (never `HEADED`, never ports 4180/4181), page-facing code inside `try`, Aurelia 1 specs three times when an item touches v1 code, `dist/build/prehook.js` byte-identical (no item touches `src/prehook`), a Senior Engineer review after each item, local only. No new dependency, no new permission, no `chrome.debugger`, no pre-hook growth; design-constraints UI rules (plain words, one place per action, hidden when it can never work, one 12px indent step per nesting level).
+
+Copy as Markdown (inspector, Profiler activity, Timeline row) is deferred long-term at the user's request: `backlog.md` "Deferred long-term". It is in no list below.
+
+### Premises checked (2026-12-07, HEAD `4533b10`, round 20 not built yet)
+
+- Round 20 has not landed: `src/hook/install.ts` is 3288 lines and `expression.ts`, `debug-values.ts`, `component-info.ts` do not exist yet. Every round 21 item that touches the inspector readers edits the round 20 modules: `overrideContextOf`, `extractOverrideContext`, `resolveOverrideContextFromNode` in `component-info.ts`; `getFromScope` in `expression.ts`; `setValueOnDebugInfo` and the `canEdit` rule in `debug-values.ts`. Function names in each `design.md` are binding, line numbers are not.
+- `src/hook/timeline.ts` (736 lines) is untouched by round 20; `recordV1Navigation` (316-341), `recordPublish` (353-387) and `patchHistory` (557-588) are where item 4 edits.
+- `src/hook/reactivity.ts` (335 lines), `router.ts` (469), `router-v1.ts` (185) are untouched by round 20.
+- Fixtures: the v1 fixture has no child router (only `app.js` has `configureRouter`); neither fixture uses `with.bind`; the v2 `highlight` attribute has no visible effect; neither fixture has a ticking mode for a soak run.
+- Defects found while exploring, not reproduced (read-only): empty v2 Repeat context for a CE in a repeat; v1 Repeat context without the item; binding scope read without the mangled `s`; `getFromScope` checks bindingContext first; v1 data flow hop "? · user.name" (visible on the fixture); `Infinity`/`NaN` edits arrive as `null`; v1 child-route URLs leave no active route in the Router tab. Each item's first test confirms its defect before the fix.
+
+### 1. `scope-chain` (S-M) - deferred-round-3 #8, fixes Repeat context
+
+Why: no view shows which scope supplies a name, and Repeat context is wrong on both versions today (empty for a v2 component in a repeat, the item missing on v1). Item 2 needs the same scope walk.
+Design: new `src/hook/scope-chain.ts`: `scopeOf(binding)` (v2 `binding._scope ?? binding.s`, v1 `binding.source`), `whereIs(scope, name, ancestor)` (a copy of v2 `Scope.getContext`, v1 `getContextFor`), `framesOf(start)`; hook method `getScopeChain({ componentId } | { nodeId })`. Frames nearest first: component view-model, repeat item, `with` context, v1 "Context object"; each with `boundary`, `beyondBoundary`, rows (bindingContext and override context own keys, the repeat getters `$first $last $middle $even $odd` read explicitly, never `__items__`) and names hidden by a nearer frame. Repeat context reads the nearest repeat or `with` frame. `getFromScope` uses `whereIs`. Internals subsection "Scope chain" after Reactivity, hidden when the chain has only the component's own frame; Internals subtitle gains "scope chain".
+Copy: header `Scope chain` with the frame count; intro `Bindings on <user-card> look up names in these scopes, nearest first. The component's own template sees only its view-model.` (component) or `Bindings on <li> look up names in these scopes, nearest first.` (node); frames `user-card view-model` with tag `this component` (title `Its values are under Properties`, not expandable), `repeat.for="user of users" · item 3 of 10`, `with.bind="address"`, `app view-model` with tag `boundary` and a `Select` text button, v1 `Context object`; divider `Reached only with $parent`, frames below it dimmed; shadowed row tag `hidden` (title `A nearer scope also has user; bindings read that one.`); error state-notice with retry-label `Scope chain`. Rows read-only, no Log (Repeat context logs the nearest frame).
+Files: new `src/hook/scope-chain.ts`, `src/hook/component-info.ts`, `src/hook/expression.ts`, `src/hook/install.ts` (one method), `src/shared/types.ts`, `src/sidebar/sidebar-debug-host.ts`, `src/sidebar/components/inspector-view.ts|html`, `src/sidebar/styles/inspector-internals.css`; new `tests/hook-scope-chain.spec.ts`, `tests/inspector-view.spec.ts`; e2e v2 and v1; user guide.
+Acceptance (binding: `openspec/changes/scope-chain`): unit with the real `Scope` from `@aurelia/runtime` and plain v1 objects (frame kinds, getters, hidden names, `whereIs` agreeing with `Scope.getContext` and `getContextFor`, `scopeOf` for `_scope`, `s`, `source`); e2e: v2 user-card #2 Repeat context shows `user` and `$index 1` and Scope chain shows `repeat.for="user of users" · item 2 of 4` and `app view-model`; same on v1 with `user` in Repeat context; default and production builds.
+
+### 2. `data-flow-scopes` (S-M) - round-13 candidate 4 (R12-5), slice A
+
+Why: inside a repeat, Comes from names a repeat local as the owner's property ("app · user") and stops; on Aurelia 1 it shows "? · user.name". The user guide's limit is the most visible gap of the Reactivity section.
+Design: in `upstream`, when the parent binding's root name resolves (`whereIs` from item 1) to a repeat item or a `with` context, add one hop for the template controller's `items` or `value` binding and continue with that binding's source; nested repeats and `with` in a repeat follow. Item position by the view's index in `Repeat.views`, never `$index`; `with` matched by `context === with.value`. Aurelia 1: the template controller through the comment anchor's `au.repeat`/`au.with`, items through `viewSlot.children`, owner `repeat.scope.bindingContext`; no anchor found ends the chain. `DataFlowHop` gains `note?: string`; `mode` stays non-null (R21-2). Goes to is unchanged (round 22).
+Copy (Comes from, user-card #2 `name`): `app · user.name` `name.bind="user.name"` `toView`, then `app · users` `repeat.for="user of users"` `toView` `item 2 of 4` (a button that selects app and focuses `users`). Notes: Map `item 2 of 4, key "admin"`, reading the key `key of item 2 of 4`; keyed repeat `item 2 of 4, key 7`; destructuring `name of item 2 of 4`; contextual `$index of item 3 of 50` (chain ends); `with`: `app · selected` `with.bind="selected"` `read through with: selected.name`; literal iterable: plain text `repeat · 5` (chain ends). User guide: the Comes from limit sentence changes; the Goes to limit stays until round 22.
+Files: `src/hook/reactivity.ts`, `src/hook/scope-chain.ts` (reuse), `src/shared/types.ts`, `src/sidebar/components/inspector-view.ts|html`; `tests/hook-data-flow.spec.ts` (the line 107 case becomes two hops); fixture `role-chip` (v2); `e2e/tests/reactivity.spec.ts`, `aurelia1-devtools.spec.ts`; user guide.
+Acceptance (binding: `openspec/changes/data-flow-scopes`): unit for plain, bindable-continued, nested, Map, Set, number, literal, destructuring, `$index` with `contextual: false`, `with` after a value change, shadowing, Aurelia 1 owner; e2e: user-card #2 shows `app · users` with `item 2 of 4` and the button selects app; the role-chip chain shows the Map key note and the teams hop; the `with` chip shows `read through with`; v1 user-card shows `app · users`, no `?`; the 50 ms budget test stays green with stressItems on.
+
+### 3. `editing-gaps` (S-M) - deferred-round-3 #9, slice A
+
+Why: the most common "I want to set this" case (a `null` field) cannot be edited; non-finite numbers are silently turned into `null`; a bad number is reverted without a word; custom attribute bindables are read-only though the same write path works.
+Design: `evalHook` encodes top-level number and bigint arguments as JS source (`Infinity`, `-Infinity`, `NaN`, `-0`, `10n`) and everything else with `JSON.stringify`; `convertEditedValue('number')` accepts `NaN`. The hook marks `null` and `undefined` rows `canEdit: true`; property-list reads their input with the existing `parseNewValue`; empty input keeps the value. Invalid typed input shows the existing edit error line. The Custom attributes property-list is editable unless the component is detached.
+Copy: editor placeholder on a null/undefined row `Number, true, false, null, text or JSON`; errors `Couldn't set value: Enter a number`, `Couldn't set value: Enter true or false`. No new menu item or button.
+Files: `src/sidebar/sidebar-debug-host.ts` (`evalHook`), `src/hook/debug-values.ts` (canEdit rule), `src/sidebar/components/property-list.ts`, `inspector-view.html`; tests for each; fixture: `highlight` `colorChanged` sets the host's `style.outlineColor`, one v2 and one v1 component with a `null` field rendered as text (on a page the docs screenshots do not show); e2e v2 and v1; user guide.
+Acceptance (binding: `openspec/changes/editing-gaps`): unit for each encoded value and an unchanged object argument, the typed-input conversions and both error lines, `canEdit` for null/undefined (bigint, Date, RegExp, URL stay read-only), the attribute list editable/read-only by detached state; e2e: edit `highlight.color` to `red` changes the host outline; a null field set to `{"name":"Ann"}` shows Ann within 500 ms on v2 and v1.
+
+### 4. `aurelia1-router-details` (S-M) - round 19 "Candidates after round 19" (child-router Check match on v1, v1 Router spans)
+
+Why: on any v1 URL with a child segment the Router tab shows no active route and no child rows (snapshot bug); Check match drops the rest of a path on both versions without a word; v1 Router entries on the Performance track are zero-width marks and the v1 router channels clutter the Messages track against spec "Messages track".
+Design: (a) `routeNodes` marks a route active also when `currentInstruction.config` is the `/*childRoute` clone of it (`hasChildRouter` and `route === trimSlash(cfg.route) + '/*childRoute'`), never by navModel; params drop the wildcard name. (b) `testV1` recurses into the active route's first `viewPortInstructions[*].childRouter` and returns `child`; with no child router it returns `rest`; `testV2` returns `rest` from `residue`. (c) `recordV1Navigation` feeds `spanNavigation` while the track is on; the v1 branch of `recordPublish` no longer emits Messages entries for router channels; `patchHistory` no longer emits Router marks (it stays for the Timeline). (d) v1 fixture: `report-page` gets a child router (`''` summary, `:quarter`) and a `<router-view>`.
+Copy (Check match result line): `Matches reports/:quarter · quarter = q1`; `Matches reports · open reports to check q1`; `Matches about · x is ignored: about has no child routes`; `Matches reports · no route in reports matches q1`; child redirect `Redirects to /reports/<redirect>`. Check match selects the deepest matching row. Performance track: no new words (`/users/1`, `/users/1 ✕`).
+Files: `src/hook/router.ts`, `src/hook/router-v1.ts`, `src/hook/timeline.ts`, `src/shared/types.ts` (`RouteTestResult`), `src/panel/tabs/router-tab.ts`; `tests/hook-router.spec.ts`, `tests/router-tab.spec.ts`, `tests/hook-timeline.spec.ts`, `tests/hook-instance-registry.spec.ts` (the pushState mark case publishes v1 router events instead); v1 fixture; `e2e/tests/aurelia1-devtools.spec.ts`; user guide and the roadmap parity table.
+Acceptance (binding: `openspec/changes/aurelia1-router-details`): unit for the clone-config snapshot, the four Check match shapes, v2 `rest`, one v1 Router span per navigation with ` ✕`/`error` on cancel, no Messages entry for any `router:navigation:*` channel, no Router entry for `pushState`; e2e on the v1 fixture: `/reports/q1` shows `reports` active with an active `:quarter` row, Check match `/reports/q2` reads `Matches reports/:quarter · quarter = q2` and selects `:quarter`, from `/about` it reads `Matches reports · open reports to check q2`; Performance: the `/users/1` Router measure has a duration and no Messages measure starts with `router:navigation:`.
+
+### 5. `soak-check` (S) - round-21 candidate 1 (round-18 candidate 4, critique P10)
+
+Why: no test proves the panel stays usable and the buffers stay at their caps over a long session; it was deferred until round 20 moved the code, so it checks the final shape.
+Design: v2 fixture `?soak`: every 50 ms the counter publishes `counter:changed`, the Store dispatches `increment` and a bound value changes (no visible change without `?soak`). One Playwright spec, `e2e/tests/soak.spec.ts`, skipped unless `SOAK=1` (`SOAK_MINUTES`, default 10): panel open with Timeline recording, Track updates and the Performance track on, Messaging and Store tabs visited; every minute it checks the panel answers a tree refresh within 2 s and reads the buffer sizes: Timeline events ≤ the Timeline buffer setting, Messaging log ≤ `MESSAGE_CAP` (500), profiler activities ≤ `MAX_ACTIVITIES` (500), interactions ≤ `MAX_INTERACTIONS` (100), page `performance.getEntriesByType('measure')` count bounded (cleared), JS heap of the page and the panel within 2x of the first-minute reading. A new package script `e2e:soak`. Not in the default suite; run at each round's QA.
+Files: v2 fixture (`app.ts` or a small `soak.ts`), new `e2e/tests/soak.spec.ts`, `package.json` (one script), `docs/team/backlog.md`.
+Acceptance (binding: `openspec/changes/soak-check`): `SOAK=1 SOAK_MINUTES=10` passes once on the default build; the default suite skips it; a cap breach or a missing answer fails with the buffer's name and size.
+
+### 6. `round-20-leftovers` (slot) - filled from the round 20 QA report
+
+Planned with no content, as round 20 item 6 was for round 19. Filled after round 20 QA from its defects and the Senior Engineer leftovers of round 20, within one session; anything larger goes to `backlog.md` "round-22 candidates". It gets its OpenSpec change when it is filled and is built first. If the QA report leaves room, the Project Owner adds, in this order: the Messaging unsupported notice in design-constraints §10 words (feedback round 3 #8 and #14), and the popup text `Open DevTools and select the Aurelia panel.` in `src/popups/enabled-v2.html` (and v1 to match).
+
+### Build order
+
+6, 5, 1, 2, 3, 4. Item 6 first: it fixes what round 20 just shipped. Item 5 next: test only, it checks round 20's final shape before features land and is rerun at QA. Item 1 before item 2: item 2 calls `whereIs` and `scopeOf` from item 1's module. Item 3 touches `debug-values.ts`, `property-list.ts` and the debug host, none of items 1-2's hook files; it shares `inspector-view.html` with items 1 and 2 (sequential). Item 4 touches only router and timeline files and the v1 fixture, so it can go last or swap with 3. Shared files: `inspector-view.ts|html` (1, 2, 3), `src/shared/types.ts` (1, 2, 4), `src/hook/scope-chain.ts` (1, 2), v1 fixture (2, 3, 4: different pages), user guide (1-4).
+
+### Why these
+
+- Items 1 and 2: two of the user's explore topics, sharing one module; item 1 also repairs two shipped Repeat context defects and the mangled scope read, item 2 the v1 "?" owner and the misleading "app · user" hop.
+- Item 3: the user's deeper editing topic, reduced to the gaps users hit (null fields) and one real bug (non-finite numbers), all through existing write paths.
+- Item 4: the user's v1 router topic, plus a snapshot bug the exploration found; small because `v1NavigationEvent` and `spanNavigation` exist.
+- Item 5: the soak check was promised for after round 20 and needs no product change.
+
+### Left out
+
+- Data flow slice B (Goes to into repeat, `with` and `if` views, grouped and capped): round 22 Draft item 1. Needs item 1-2's module and its own budget check.
+- Resources view: round 22 Draft items 2-3. Low-medium value; a tenth tab; round 21 is full with fixes to shipped defects.
+- Overview page: not built, backlog #19 closed (`explore-round-21.md` §4). Its two copy fixes go to the slot if room.
+- Deeper editing slices B and C (Map/Set entries, setters in Computed) and nested Services State editing: candidates. Never: whole-object JSON replace, key rename, string-to-number switching, Store Add/Delete, scope value editing.
+- Aurelia 2 descent into child route contexts for Check match: not verified; v2 gains only `rest`.
+- v1 Timeline branch into `v1-timeline.ts`: round 22 Draft item 4, after item 4 changes that branch.
+- Guard helper, review nits 1, 2, 3, 6, 7, 9: candidates; no item touches their lines.
+
+### Include or backlog (Project Owner decision, 2026-12-07)
+
+User decision 2026-12-07: "let project owner decide about including or backlog". The leftovers slot is fixed, so five items are open.
+
+- In (item 1): Scope chain section, whole.
+- In (item 2): Data flow through repeat and `with`, slice A.
+- In (item 3): Deeper editing, slice A.
+- In (item 4): Aurelia 1 router details, both halves, with the snapshot fix.
+- In (item 5): round-21 candidate 1, soak check.
+- Round 22: data flow slice B; Resources view (both slices); round-21 candidate 2 (v1 Timeline move).
+- Closed: backlog #19 Overview page.
+- Deferred long-term (user): Copy as Markdown.
+- Backlog: round-21 candidates 3 (guard helper), 4 (nits), 5 and 6 (unchanged); deeper editing slices B and C.
+
+Also decided by the Project Owner with the Architect (no user choice left): one shared scope module for items 1 and 2 (R21-1); `DataFlowHop.mode` stays non-null (R21-2); Scope chain rows are read-only and not loggable; Scope chain and Repeat context both show the nearest repeat frame, with the Scope chain frame collapsed by default (read-only views of the same data, not two places for one action); the soak spec is opt-in.
+
+### ASK USER (round 21)
+
+Proposed defaults, not answered yet (the items are built with the default unless the user says otherwise):
+
+- "Item 4: on Aurelia 1, Router entries on Chrome's Performance track become spans per aurelia-router navigation, and the `pushState`/`replaceState`/`popstate` marks go away (as on Aurelia 2). A v1 app without aurelia-router then has no Router entries there. OK?" Default: yes.
+- "Item 3: a `null` or `undefined` field becomes editable and its text is read as a number, `true`/`false`, `null`, JSON or else text, so a null field can become an object. OK?" Default: yes.
+- "Item 5: the soak check takes ten minutes, so it runs only with `SOAK=1` (`bun run e2e:soak`) and at each round's QA, not in the default suite. OK?" Default: yes.
+- "Round 22 Resources view: remove the Resources chip from the Services tab, so resources have one place?" Default: yes, with the saved filter migrated.
+
+## Draft: round 22
+
+Not decided; reviewed when round 21 QA is in. Six one-session items at most, slot included.
+
+1. `data-flow-into-views` (M): data flow slice B. Goes to follows the template-controller children (`repeat`, `with`, `if`, `else`, `switch`, `promise`, `portal`) through `viewsOf` (`src/hook/tree.ts:17-28`); a binding counts when its root name resolves (`whereIs`) to a carried context; identical hops grouped (same definition, target property, expression; ASTs are shared); cap 200 views then "and n more"; `DataFlowHop.depth` for the 12px indent. Copy: `repeat · user of users` (plain text), then `user-card · name` `in each of 4 items` `toView` `reacts: none` one step in; Goes to count counts leaf hops. Aurelia 1 through `v1Children`. The user guide's last limit sentence goes. Acceptance includes the 50 ms budget with stressItems on.
+2. `resources-view` (S-M): Resources slice A. New panel tab after Services: groups "Custom elements (n)", "Custom attributes (n)" (`tc` badge), "Value converters (n)", "Binding behaviors (n)"; rows with use counts or "unused", "local to <owner>"; Framework toggle; detail with Class, Registered in, Aliases, Open in Sources. Hook `listResources`, `getResourceSource`; never `get` on a resource key. Aurelia 1 through `aurelia.resources` and each view's `ViewResources`. Services "Resources" chip removed (ASK USER round 21).
+3. `resources-used-in` (S): Resources slice B. "Used in" list per resource that selects the component; the note "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."; fixture local resources (v2 `dependencies`, v1 `<require>`); e2e on both fixtures.
+4. `v1-timeline-module` (S-M): round-21 candidate 2. The whole v1 branch of `timeline.ts` into `src/hook/v1-timeline.ts`, moved after round 21 item 4 changed it; behaviour-neutral.
+5. Open: one of deeper editing slice B (`map-set-editing`, M), the guard helper (S-M) or review nits; chosen at planning from user feedback.
+6. `round-21-leftovers` (slot).

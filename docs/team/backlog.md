@@ -369,9 +369,11 @@ new extension dependency or the `chrome.debugger` permission.
 7. **Open in Sources for getters, methods and `@watch` callbacks.** Med, S.
 8. **Scope chain section**: binding context, override context and parent
    scopes, and which scope wins for a name. Med, S-M.
+   Planned for round 21 (2026-12-07) as item 1 `scope-chain` (also fixes Repeat context on Aurelia 1 and 2).
 9. **Deep editing**: nested keys, array items, add and delete, through the
    parent object and array methods; also edit a leaf in the Store state as a
    jump. Med-high, M.
+   Nested paths done in round 14 (`deep-editing`), Store leaves in round 15. Round 21 item 3 `editing-gaps` (2026-12-07): null/undefined rows, non-finite numbers, invalid-input messages, custom attribute bindables. Map/Set entries and setters in Computed stay candidates (`explore-round-21.md` §6).
 10. **Select from the Console**: `inspectAurelia(elementOrViewModel)`; bare
     `$au` stays unused. Med, S.
     Planned for round 9 (2026-12-05) in item 3 `console-interop`.
@@ -391,8 +393,10 @@ new extension dependency or the `chrome.debugger` permission.
 18. **Pin** a Store state path, or property names per definition. Med, S-M.
 19. **Overview page**: versions, counts, detected plugins, Not supported
     cases in one place (extends round 3 `about-menu`). Med, S-M.
+    Closed 2026-12-07 (round 21 exploration, `explore-round-21.md` §4): covered by the Settings footer, the header, Memory and each tab's empty state; framework versions are not readable at runtime.
 20. **Resources view**: registered elements, attributes, converters and
     behaviours with instance counts. Low-med, M.
+    Explored for round 21 (`explore-round-21.md` §5); planned as roadmap "Draft: round 22" items 2-3.
 21. **Compiled template view.** Low-med, S.
 22. **Timeline duration threshold** (`≥ N ms`). Low-med, S.
 23. **`/` focuses the current Find or Filter field** (check de-DE, Shift+7).
@@ -615,7 +619,7 @@ Left out of round 12 on 2026-12-06 (sources: user feedback after round 11, `arch
 1. **JetBrains Toolbox preset** [§18.2]. `jetbrains://<tool>/navigate/reference?project=<name>&path=<relative>:<line>` as a second JetBrains way that needs no "Allow unsigned requests"; needs Toolbox and the project name (a new Settings field). S-M, user decision.
 2. **Pick the JetBrains IDE by port** [§18.2]. When several IDEs answer on 63342-63352, a choice in Settings ("WebStorm on 63342", "RustRover on 63343") instead of editing the URL. S.
 3. **E2E on Chrome ≥ 158** [§18.1, §18.8]. When Playwright's Chrome for Testing reaches 158, an e2e that follows router navigations without mocking `onNavigated` and asserts no duplicates and no Messaging reset. S, blocked.
-4. **Data flow through repeat and `with` scopes** [R12-5]. Follow a chain through a repeat item or a `with` context to the collection and its owner, instead of stopping with the expression. M.
+4. **Data flow through repeat and `with` scopes** [R12-5]. Follow a chain through a repeat item or a `with` context to the collection and its owner, instead of stopping with the expression. M. Round 21 item 2 `data-flow-scopes` (Comes from, slice A); Goes to into views is roadmap "Draft: round 22" item 1.
 5. **Data flow for Aurelia 1 getters** [R12-5]. Getter dependencies on Aurelia 1 beyond `@computedFrom` (dirty-checked getters say "checked every 120 ms"). S.
 6. **Plugins tab content gaps** [R12-3]. Whatever the real-DevTools check of the i18n, validation and dialog sections finds and round 12 could not fix in the item. S each.
 7. **Aurelia 1 navigation rows in the same words** [R12-1]. Aurelia 1 still records `pushState`/`replaceState`/`popstate` rows and its `router:navigation:*` publishes as Messages. Turn `router:navigation:processing|success|canceled|error` into "Navigating to"/"Navigated to" rows with the routed view model from `router.currentInstruction` (deepest `viewPortInstructions[*].controller.viewModel`) and drop the history rows they duplicate; the v1 e2e that matches `pushState|…|router:navigation:` changes with it. S-M. Done in round 13 (`aurelia1-navigation-rows`); a router link's `pushState` comes before `processing` and Back's `popstate` after the navigation, so history rows are held one task and suppressed until the task after `complete`.
@@ -652,7 +656,7 @@ Left out of round 14 on 2026-12-06 (sources: `tool-comparison-round-14.md`, the 
 3. **Compare two profiles** [round-14 candidate 1]. M, after round 14 item 6.
 4. **In-place switches** [comparison "Next in line", round-11 candidates 2 and 3]. "Components only" switch, visible Expand all / Collapse all, "Track updates is off." with a button in Updates, Record origins in place, Show it for a hidden selection. S-M.
 5. **Aurelia warnings** [comparison]. `[DEV:aurelia]`/AUR warnings and v1 aurelia-logging WARN collected while DevTools is open, grouped with counts, Timeline layer and badge. M.
-6. **Show in Network and Copy as Markdown** [comparison]. Spike on `panels.openResource` for the Network panel first. S.
+6. **Show in Network and Copy as Markdown** [comparison]. Spike on `panels.openResource` for the Network panel first. S. Show in Network dropped (round 15); Copy as Markdown deferred long-term (2026-12-07, "Deferred long-term").
 7. **Update outline coloured by rate, "Most updated" sort** [comparison]. S, v2.
 8. **Popup says where the panel is** [comparison]. "Open DevTools (F12) > Aurelia tab (may be under >>) or Elements > Aurelia pane"; while open "Inspecting: Aurelia 2, 3 frames". S.
 9. **What an activating component waits for** [comparison, extends deferred #1]. "loading() waits for GET /users/1.json (1.9 s)" from the Profiler's request attribution. M, v2 first.
@@ -670,7 +674,7 @@ Left out of round 14 on 2026-12-06 (sources: `tool-comparison-round-14.md`, the 
 
 Left out of round 15 on 2026-12-06 (sources: the round 14 QA report, `code-review-rounds-13-14.md`, the round-15 candidates above). Round 15 took the round 14 QA defects with review M1 (`round-14-leftovers`), `in-place-switches`, `store-leaf-editing`, `compare-profiles`, `aurelia-warnings` and `compat-checks`. The review's should-fixes S1-S8 are the roadmap "Draft: round 16". Still open, each a candidate, not a commitment:
 
-1. **Copy as Markdown** [round 15 draft item 6, `network-and-markdown`]. "Copy as Markdown" for the inspector, a Profiler activity (slow interactions included) and a Timeline selection. S. "Show in Network" is dropped: `chrome.devtools.panels.openResource` opens Sources only and `chrome.devtools.network` cannot reveal a request (checked 2026-12-06).
+1. **Copy as Markdown**: deferred long-term at the user's request (2026-12-07); see "Deferred long-term" at the end of this file.
 2. **Split `src/hook/install.ts`** [review cleanup 1]. Per-feature `installX(deps)`, one `aurelia-composed`/`au-started` dispatcher, one guard helper for page-facing patches. M, round 17 first (ASK USER round 16 default).
 3. **Editor-open out of `sidebar-debug-host.ts`** [review cleanup 2]. `src/sidebar/editor-open.ts` behind `IEditorOpener`. S-M.
 4. **CSS per component** [review cleanup 4]. Split `sidebar-app.css` into `foo.css` files with the existing Vite pairing, most-touched sections first. S-M per batch.
@@ -695,7 +699,7 @@ Project Owner decision 2026-12-07 (user: "let project owner decide about includi
 6. **Regex in Find in state** [round 17 ASK USER]. Same switch as Filter actions, if users ask. S.
 7. **More built-in values** [round 17 item 1 left out]. `Temporal` objects, typed arrays (`Uint8Array(1024)`), `WeakMap`/`WeakSet` (not enumerable: say so), Promise state is not readable synchronously (stays `Promise {…}`). S.
 8. **Does DevTools zoom scale the panel** [critique complaint 20, not verified]. Check Ctrl + / Ctrl − in DevTools with the panel open; if it does not scale, say so in the guide. S, manual.
-9. The round-16 candidates 1-10 (Copy as Markdown, the review cleanups now planned for round 20, the v1 navigation adapter move, review nits, round 14 known limits, Store overhead benchmark, the round-15 candidates 7-17 and their carry-overs, the Store recheck on the next 2.1 build).
+9. The round-16 candidates 2-10 (Copy as Markdown is deferred long-term, see the end of this file; the review cleanups now planned for round 20, the v1 navigation adapter move, review nits, round 14 known limits, Store overhead benchmark, the round-15 candidates 7-17 and their carry-overs, the Store recheck on the next 2.1 build).
 10. **JetBrains refusal split (S2)** [round 16 `save-page-and-ide-refusal` group 2]. Waits for the user's manual JetBrains check (roadmap round 16 item 4, twelve results); then outcome A (record the statuses in the spec and e2e stub comment) or B (split "could not find" and the "Allow unsigned requests" message by the `/api/file` status). The change `openspec/changes/save-page-and-ide-refusal` stays open with tasks 2.1 and 2.2 until then. S.
 
 ## round-19 candidates
@@ -717,3 +721,20 @@ Left out of round 20 on 2026-12-07 (roadmap "Next: round 20", "Left out" and "In
 4. **Review nits 1, 2, 3, 6, 7, 9** [`code-review-rounds-13-14.md`; round-16 candidate 6]. 8 and 11 went into round 20's `round-19-leftovers`. S each.
 5. Everything else of the round-16, round-18 and round-19 candidates and round 19's "Candidates after round 19", unchanged; round-16 candidate 10 and round-18 candidate 10 still wait.
 6. **Round 19 QA known limits left out of `round-19-leftovers`**: e2e hovering an Aurelia 1 template-controller row (overlay code, untouched in round 20; the rows have v1 e2e); an Aurelia 1 view bound but never attached keeps its Performance track start time until its next bind (rare, one span); the v1 plugin shape tests could match a look-alike app object (theoretical, an extra panel at worst). Known limit 1 (v1 compile rows before Record) is the existing candidate "app-start compile rows on v1". S each.
+
+Project Owner decision 2026-12-07 (roadmap "Next: round 21", "Include or backlog"; `explore-round-21.md`): candidate 1 is round 21 item 5 (`soak-check`); candidate 2 is roadmap "Draft: round 22" item 4 (after round 21 item 4 changes the v1 navigation code); candidates 3-6 stay. Round 21 also took the user's explore topics: Scope chain (item 1), data flow through repeat and `with` slice A (item 2), deeper editing slice A (item 3), Aurelia 1 router details (item 4, which covers round 19's "Candidates after round 19" child-router Check match on v1 and v1 Router spans). Round 20 QA findings that do not fit `round-20-leftovers` go to "round-22 candidates".
+
+7. **Deeper editing slice B: Map and Set entries** [`explore-round-21.md` §6]. Edit a Map entry value with `map.set(key, v)` on the live key, delete Map and Set entries, Add to a Set, "Add entry" on a Map; a key-preview guard against stale `[i]` paths; Set item edit refused. M. Pairs with deferred-round-3 #13.
+8. **Deeper editing slice C: setters in Computed** [`explore-round-21.md` §6]. Computed rows with a setter become property-list rows editable through `setPropertyById`. S-M.
+9. **Nested Services State editing** [`explore-round-21.md` §6]. `setServicePropertyPath` through a generalised `createPropertyPaths`. S-M, only if the Services tab becomes an editing place.
+10. **Overview in the empty inspector** [`explore-round-21.md` §4, `tool-comparison-round-14.md:83`]. A muted list under "Select a component…" with links to the tabs that own each fact. S, only if users ask.
+
+## round-22 candidates
+
+Round 20 QA findings that do not fit round 21's `round-20-leftovers` slot are added here. Empty on 2026-12-07.
+
+## Deferred long-term
+
+Not offered in a round plan unless the user asks for it again.
+
+1. **Copy as Markdown** [round 15 draft item 6 `network-and-markdown`, round-16 candidate 1]. "Copy as Markdown" for the inspector, a Profiler activity (slow interactions included) and a Timeline row. S. Deferred "for a long time" by the user on 2026-12-07. "Show in Network" was dropped earlier: `chrome.devtools.panels.openResource` opens Sources only and `chrome.devtools.network` cannot reveal a request (checked 2026-12-06).
