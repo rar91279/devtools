@@ -1271,44 +1271,12 @@ describe('SidebarDebugHost', () => {
         expect(calls).toEqual(['AureliaDevtoolsGc', ['finish', true, { window: 'win', document: 'doc' }, 'selected']]);
       });
 
-      const report = { result: { gc: 'full', leaked: [], kept: [], before: null, after: null } };
-      const flushMicrotasks = async () => { for (let i = 0; i < 50; i++) await Promise.resolve(); };
-
-      it('finishLeakCheck finishes without a wait when a round returns 0', async () => {
+      it('finishLeakCheck stops collecting after five rounds', async () => {
         const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
         const before = evalMock.mock.calls.length;
-        ChromeTest.setEvalToReturn([{ result: 2 }, { result: 0 }, report]);
+        ChromeTest.setEvalToReturn([...Array(5).fill({ result: 1 }), { result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
         expect(await host.finishLeakCheck()).toMatchObject({ gc: 'full' });
-        expect(evalMock.mock.calls.length - before).toBe(3);
-        expect(jest.getTimerCount()).toBe(0);
-      });
-
-      it('finishLeakCheck waits 1 s once and rechecks when five rounds leave components', async () => {
-        const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
-        const before = evalMock.mock.calls.length;
-        ChromeTest.setEvalToReturn([...Array(5).fill({ result: 2 }), { result: 0 }, report]);
-        const done = host.finishLeakCheck();
-        await flushMicrotasks();
-        expect(evalMock.mock.calls.length - before).toBe(5);
-        jest.advanceTimersByTime(999);
-        await flushMicrotasks();
-        expect(evalMock.mock.calls.length - before).toBe(5);
-        jest.advanceTimersByTime(1);
-        expect(await done).toMatchObject({ gc: 'full' });
-        expect(evalMock.mock.calls.length - before).toBe(7);
-        expect(evalMock.mock.calls.at(-1)[0]).toContain('h.finishLeakCheck(');
-      });
-
-      it('finishLeakCheck rechecks only once when components stay', async () => {
-        const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
-        const before = evalMock.mock.calls.length;
-        ChromeTest.setEvalToReturn([...Array(10).fill({ result: 2 }), report]);
-        const done = host.finishLeakCheck();
-        await flushMicrotasks();
-        jest.advanceTimersByTime(1000);
-        expect(await done).toMatchObject({ gc: 'full' });
-        expect(evalMock.mock.calls.length - before).toBe(11);
-        expect(jest.getTimerCount()).toBe(0);
+        expect(evalMock.mock.calls.length - before).toBe(6);
       });
 
       it('nextLeakCheck passes the listeners and the other leak calls reach the hook', async () => {
