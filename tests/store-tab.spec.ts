@@ -3,7 +3,8 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { StoreTab, LOADING_DELAY_MS } from '@/panel/tabs/store-tab';
+import { StoreTab, LOADING_DELAY_MS, FIND_DEBOUNCE_MS } from '@/panel/tabs/store-tab';
+import { flattenProperties } from '@/sidebar/format';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -354,6 +355,76 @@ describe('StoreTab view model', () => {
       expect(tab.paneTitle).toBe('Current state');
       tab.select(1);
       expect(tab.paneTitle).toBe('State after #1 increment');
+    });
+  });
+
+  describe('find in state', () => {
+    const users = { users: [{ name: 'Ada' }, { name: 'Bob' }], todos: [{ id: 1 }], count: 3 };
+    const names = () => flattenProperties(tab.stateProperties).map((r) => r.property.name);
+    const type = (text: string) => {
+      tab.findText = text;
+      jest.advanceTimersByTime(FIND_DEBOUNCE_MS);
+    };
+
+    beforeEach(() => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', users)], currentIndex: 0 }));
+    });
+
+    it('shows only matches and their ancestors after the debounce, and counts them', async () => {
+      await start();
+      tab.findText = 'ada';
+      expect(names()).toEqual(['users', 'todos', 'count']);
+      jest.advanceTimersByTime(FIND_DEBOUNCE_MS);
+      expect(names()).toEqual(['users', '0', 'name']);
+      expect(tab.findNote).toBe('1 match');
+      type('o');
+      expect(tab.findNote).toBe('3 matches');
+      type('zzz');
+      expect(names()).toEqual([]);
+      expect(tab.findNote).toBe('No key or value matches "zzz".');
+    });
+
+    it('keeps a key match and says when it stopped at 200', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 3, items: Array.from({ length: 250 }, () => 'hit') })], currentIndex: 0 }));
+      await start();
+      type('count');
+      expect(names()).toEqual(['count']);
+      type('hit');
+      expect(tab.findNote).toBe('Showing the first 200 matches.');
+    });
+
+    it('Escape clears the field and restores the expansion from before', async () => {
+      await start();
+      tab.stateProperties.find((p) => p.name === 'todos')!.isExpanded = true;
+      type('ada');
+      const event = key('Escape');
+      expect(tab.onFindKeydown(event)).toBe(false);
+      expect(tab.findText).toBe('');
+      expect(tab.findNote).toBe('');
+      expect(names()).toEqual(['users', 'todos', '0', 'count']);
+      expect(tab.stateProperties.find((p) => p.name === 'users')!.isExpanded).toBe(false);
+      expect(tab.onFindKeydown(key('a'))).toBe(true);
+    });
+
+    it('follows the selected row', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot());
+      await start();
+      type('count');
+      tab.select(0);
+      expect(names()).toEqual(['count']);
+      expect(tab.stateProperties[0].value).toBe(0);
+    });
+  });
+
+  describe('state size', () => {
+    it('describes the selected state and hides while the state is not kept', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true })], currentIndex: 1 }));
+      await start();
+      expect(tab.sizeText).toBe('');
+      expect(tab.showFind).toBe(false);
+      tab.select(0);
+      expect(tab.sizeText).toBe('State size: 7 B. Largest: a 1 B.');
+      expect(tab.showFind).toBe(true);
     });
   });
 
@@ -776,6 +847,24 @@ async function render(host = makeHost(), shell = makeShell()) {
 }
 
 describe('StoreTab rendered', () => {
+  it('finds in state with a labelled field, marks the match and shows the size line', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { users: [{ name: 'Ada' }], count: 3 })], currentIndex: 0 }));
+    const { root, stop } = await render(host);
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Find in state"]')!;
+    expect([input.placeholder, input.title]).toEqual(['Find in state', 'Find keys and values in this state']);
+    expect(root.querySelector('.store-size')!.textContent!.trim()).toMatch(/^State size: \d+ B\. Largest: users \d+ B, count 1 B\.$/);
+    input.value = 'ada';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((r) => setTimeout(r, 200));
+    await settle();
+    expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['users', '0', 'name']);
+    expect([...root.querySelectorAll('.property-row mark')].map((m) => m.textContent)).toEqual(['Ada']);
+    const note = root.querySelector('.store-find-note')!;
+    expect([note.textContent!.trim(), note.getAttribute('aria-live')]).toEqual(['1 match', 'polite']);
+    await stop(true);
+  });
+
   it('renders the listbox with roles, one tab stop and the word current', async () => {
     const { root, stop } = await render();
     const listbox = root.querySelector('[role="listbox"]')!;

@@ -16,7 +16,7 @@
             click.trigger="toggleExpand(row.property)"></button>
     <span else class="disclosure-spacer"></span>
 
-    <span class="property-name" title.bind="row.nameTitle">${row.property.name}</span>
+    <span class="property-name" title.bind="row.nameTitle">${row.markedName.before}<mark if.bind="row.markedName.match">${row.markedName.match}</mark>${row.markedName.after}</span>
     <template if.bind="!row.isGroup">
     <span if.bind="row.property.bindingMode" class="binding-mode" title.bind="modeTitle(row.property.bindingMode)">${row.property.bindingMode}</span>
     <span class="property-colon">:</span>
@@ -34,7 +34,7 @@
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
           title.bind="row.title"
           click.trigger="onValueClick(row)"
-          dblclick.trigger="editRow(row)">${displayValue(row.property.value, row.property.type)}</span>
+          dblclick.trigger="editRow(row)">${row.markedValue.before}<mark if.bind="row.markedValue.match">${row.markedValue.match}</mark>${row.markedValue.after}</span>
     </template>
 
     <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>

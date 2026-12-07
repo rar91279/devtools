@@ -1709,7 +1709,8 @@ settings-page {
 
 /* tree-view */
 
-.tree-node mark {
+.tree-node mark,
+.property-row mark {
   background: var(--bg-selected);
   color: inherit;
   font-weight: 600;

@@ -153,6 +153,16 @@ store-tab {
 
 .store-changes-note { margin: 0; }
 
+.store-find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--divider-soft);
+}
+
+.store-find p { margin: 0; }
+
 .store-note {
   border-bottom: 1px solid var(--divider-soft);
 }

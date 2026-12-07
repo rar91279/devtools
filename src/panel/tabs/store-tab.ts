@@ -1,12 +1,12 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { queueTask, resolve } from 'aurelia';
+import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
-import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
+import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, toProperties } from '../../sidebar/store-format';
 import { downloadJson } from '../download';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
@@ -26,6 +26,7 @@ import {
 } from '../../shared/types';
 
 export const LOADING_DELAY_MS = 300;
+export const FIND_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
 const TIME_TRAVEL_OFF = 'Time travel is off: this store does not keep past states.';
 const ROW_HEIGHT = 20;
@@ -128,6 +129,10 @@ export class StoreTab {
   importText = '';
   importError: string | null = null;
   filterText = '';
+  @observable findText = '';
+  findNote = '';
+  findQuery = '';
+  sizeText = '';
   regex = readPref(regexPrefKey('store'), parseBoolean, false);
 
   log: HTMLElement | null = null;
@@ -146,6 +151,7 @@ export class StoreTab {
   private stopNavigation: (() => void) | null = null;
   private retriesLeft = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private findTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
@@ -166,6 +172,7 @@ export class StoreTab {
     this.stopNavigation?.();
     this.stopNavigation = null;
     this.clearRetry();
+    if (this.findTimer) clearTimeout(this.findTimer);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     this.clearLoadingTimer();
   }
@@ -493,14 +500,56 @@ export class StoreTab {
   // Selection and state
 
   select(index: number): void {
-    expandedPaths(this.stateProperties, this.expanded);
+    if (!this.findQuery) expandedPaths(this.stateProperties, this.expanded);
     this.selectedIndex = index;
     this.commandError = null;
     const record = this.selected;
     this.stateNotKept = !!record && !hasState(record) && !record.stateOmitted;
     if (record && !hasState(record) && record.stateOmitted) void this.fetchState(record);
-    this.stateProperties = toProperties(record?.state, this.expanded);
+    this.sizeText = hasState(record) ? stateSizeText(record!.state) : '';
+    this.showState();
     this.loadChanges(record);
+  }
+
+  get showFind(): boolean {
+    return hasState(this.selected);
+  }
+
+  findTextChanged(): void {
+    if (this.findTimer) clearTimeout(this.findTimer);
+    this.findTimer = setTimeout(() => this.applyFind(), FIND_DEBOUNCE_MS);
+  }
+
+  onFindKeydown(event: KeyboardEvent): boolean {
+    if (event.key !== 'Escape' || !this.findText) return true;
+    this.findText = '';
+    this.applyFind();
+    event.preventDefault();
+    event.stopPropagation();
+    return false;
+  }
+
+  // The expansion from before the first character is kept in `expanded` and comes back when the field is emptied
+  private applyFind(): void {
+    if (this.findTimer) clearTimeout(this.findTimer);
+    this.findTimer = null;
+    const query = this.findText.trim();
+    if (!this.findQuery && query) expandedPaths(this.stateProperties, this.expanded);
+    this.findQuery = query;
+    this.showState();
+  }
+
+  private showState(): void {
+    const rows = toProperties(this.selected?.state, this.expanded);
+    this.findNote = '';
+    if (!this.findQuery) {
+      this.stateProperties = rows;
+      return;
+    }
+    const found = findInState(rows, this.findQuery);
+    this.stateProperties = found.rows;
+    if (found.capped) this.findNote = `Showing the first ${FIND_LIMIT} matches.`;
+    else this.findNote = found.count ? plural(found.count, 'match', 'matches') : `No key or value matches "${this.findQuery}".`;
   }
 
   private loadChanges(record: StoreActionRecord | undefined): void {

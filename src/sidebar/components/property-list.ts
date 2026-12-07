@@ -38,6 +38,14 @@ export interface PropertyListRow {
   title: string;
   isGroup: boolean;
   nameTitle: string;
+  markedName: MarkedText;
+  markedValue: MarkedText;
+}
+
+export interface MarkedText {
+  before: string;
+  match: string;
+  after: string;
 }
 
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
@@ -75,6 +83,7 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable logLabel = '';
   @bindable watchable = false;
   @bindable detached = false;
+  @bindable mark = '';
 
   readonly descriptionPrefix = `watch-desc-${++listSeq}`;
   private readonly retryPairs = new WeakMap<Property, PropertyWatchState>();
@@ -112,14 +121,22 @@ export class PropertyList implements ICustomElementViewModel {
       const canDelete = byPath && row.depth > 0;
       const canWatch = showWatch && row.property.watchable === true && !this.detached;
       const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
-      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, isGroup: false, nameTitle: row.property.name, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
+      const value = row.property.value;
+      const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
+      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
     });
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {
     const [first, last] = row.property.name.slice(1, -1).split(' … ');
     const title = `Items ${first} to ${last}`;
-    return { ...row, editable: false, addKind: null, canDelete: false, showWatch: false, canWatch: false, hasMenu: false, isGroup: true, title, nameTitle: title };
+    return { ...row, editable: false, addKind: null, canDelete: false, showWatch: false, canWatch: false, hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
+  }
+
+  private marked(text: string, markable = true): MarkedText {
+    const at = markable && this.mark ? text.toLowerCase().indexOf(this.mark.toLowerCase()) : -1;
+    if (at < 0) return { before: text, match: '', after: '' };
+    return { before: text.slice(0, at), match: text.slice(at, at + this.mark.length), after: text.slice(at + this.mark.length) };
   }
 
   detaching(): void {

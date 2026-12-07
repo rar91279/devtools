@@ -177,8 +177,21 @@
             <p if.bind="changesNote" class="empty small store-changes-note">${changesNote}</p>
           </div>
         </section>
+        <div if.bind="showFind" class="store-find">
+          <span class="filter-field store-find-field">
+            <input type="search"
+                   class="search-input filter-input"
+                   placeholder="Find in state"
+                   aria-label="Find in state"
+                   title="Find keys and values in this state"
+                   value.bind="findText"
+                   keydown.trigger="onFindKeydown($event)">
+          </span>
+          <p class="empty small store-find-note" aria-live="polite">${findNote}</p>
+          <p class="empty small store-size">${sizeText}</p>
+        </div>
         <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
-        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
+        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
           <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">
             <span class="disclosure ${payloadOpen ? 'open' : ''}"></span>
