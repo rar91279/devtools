@@ -41,7 +41,7 @@ Checked at `606a37f` (round 21 built and QA-verified, not archived) and against 
 
 **D10 Live subscriber counts.** While Subscribers is visible and recording is on, the tab keeps the existing message poll (`MESSAGE_POLL_MS`, one read in flight, no second timer); when a poll returns new entries, it reads the messaging snapshot once (coalesced with the navigation-end read, at most one read per poll). Hidden or paused: no poll, as today. The Messages view is unchanged.
 
-**D11 Scope chain e2e.** In `scope-chain-devtools.spec.ts`, on `?scopes`, select the `role-chip` inside `with.bind="selectedTeam"`: the Scope chain has a frame labelled `with.bind="selectedTeam"`, a separator "Reached only with $parent", and the frames after it carry `beyond`. Assertions read text and attributes, never whole elements.
+**D11 Scope chain e2e.** In `scope-chain-devtools.spec.ts`, on `?scopes`, select the `role-chip` inside `with.bind="selectedTeam"`: the Scope chain has a frame labelled `with.bind="selectedTeam"`. Its parent component is `app`, the root, so it has no frame past a boundary; the divider and the dimmed frames are checked on the same page with `counter-badge` (inside `counter`): one separator "Reached only with $parent" and only the `app view-model` frame carries `beyond`. Assertions read text and attributes, never whole elements. (Adjusted while building: the `with` chip alone shows no divider.)
 
 ## Copy
 

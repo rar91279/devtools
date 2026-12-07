@@ -69,6 +69,26 @@ test.describe('Scope chain in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2 role-chip in a with: the with frame is named; counter-badge: frames past the parent component are dimmed after the divider', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/?scopes');
+    await expect(app.locator('.selected-team role-chip')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<number>(`${ROWS('role-chip')}.length`), { timeout: 15000 }).toBeGreaterThan(1);
+    await panel.eval(`(${ROWS('role-chip')}.at(-1).querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('role-chip');
+    await expandScopeChain(panel);
+    await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['role-chip view-model', 'with.bind="selectedTeam"', 'app view-model']);
+
+    await panel.eval(`(${ROWS('counter-badge')}[0].querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('counter-badge');
+    await expandScopeChain(panel);
+    await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['counter-badge view-model', 'counter view-model', 'app view-model']);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll(${js(`${INSPECTOR} .scope-chain .scope-divider`)})].map((d) => d.textContent.trim() + '|' + d.getAttribute('role'))`)).toEqual(['Reached only with $parent|separator']);
+    expect(await panel.eval<boolean[]>(`[...document.querySelectorAll(${js(`${INSPECTOR} .scope-chain .scope-frame`)})].map((f) => f.classList.contains('beyond'))`)).toEqual([false, false, true]);
+    panel.close();
+  });
+
   test('Aurelia 1 user-card #2: Repeat context has the item', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
