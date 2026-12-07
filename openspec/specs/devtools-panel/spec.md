@@ -235,3 +235,10 @@ The detail sections of the Services, Router, Store, Plugins, Timeline and Leak c
 - **GIVEN** a panel tab shows a detail section with an open nested section
 - **WHEN** its first row and the nested header's disclosure are measured
 - **THEN** the row is not left of the disclosure and at most 14 px right of it
+
+### Requirement: Timeline tab title names every layer
+The Timeline tab's title SHALL be "Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)".
+
+#### Scenario: Title text [unit]
+- **WHEN** the panel tab list is read
+- **THEN** the Timeline entry's title is "Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)"

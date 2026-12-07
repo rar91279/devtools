@@ -322,7 +322,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
-| Updates | Aurelia 2 only; collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which works like Alt+U. Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
+| Updates | Aurelia 2 only; collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which turns it on (Alt+U toggles it). Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. |
@@ -616,7 +616,8 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - **Layers** choose what is captured and shown. A chip that is on is filled
   and starts with a check mark (✓ Messages); a chip that is off is outlined.
   Each chip shows its row count. Keys 1 to 5 toggle them while the list has
-  focus. The choice is remembered. On Aurelia 1 only Messages, Navigation,
+  focus. The layers you turn off are remembered, so a layer added in a later
+  version starts on. On Aurelia 1 only Messages, Navigation,
   Errors and Warnings are shown, because Aurelia 1 records nothing else.
 - With no rows, the list says "Press Record, use the app, then press Stop.
   Events, messages and navigations show up here."
@@ -665,7 +666,7 @@ Each row's **Type** column uses the chip's name in the singular:
   Rows outside every shown activity have no such button.
 - Component activation times are in the Profiler, not in the Timeline. A
   layer setting saved by an older version that still has Lifecycle loads
-  without it.
+  without it, and Warnings is on after the update.
 - Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in
   [Settings](#settings) as "Keep the last [500] Timeline events"). Only after
   older rows were dropped, the end of the list says "Showing the last 500

@@ -18,6 +18,7 @@ Recording state does not change.
 * *Layers* choose what is captured and shown.
 A chip that is on is filled and starts with a check mark (✓ Messages); a chip that is off is outlined.
 Each chip shows its row count.
+The layers you turn off are remembered, so a layer added in a later version starts on.
 Keys kbd:[1] to kbd:[5] toggle them while the list has focus.
 The choice is remembered.
 On Aurelia 1 only Messages, Navigation, Errors and Warnings are shown, because Aurelia 1 records nothing else.
@@ -81,7 +82,7 @@ The xref:profiler.adoc[Profiler]'s *Show in Timeline* does the same for an activ
 It opens the Profiler with that activity and the row that was running at that moment selected (for a Navigation row, the navigation).
 Rows outside every shown activity have no such button.
 * Component activation times are in the Profiler, not in the Timeline.
-A layer setting saved by an older version that still has Lifecycle loads without it.
+A layer setting saved by an older version that still has Lifecycle loads without it, and Warnings is on after the update.
 * Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in xref:settings.adoc[Settings]).
 Only after older rows were dropped, the end of the list says "Showing the last 500 events. Older ones were dropped." with a *Change limit* button that opens that setting.
 * When you scroll down, the rows you see stay put and a "Show 3 new" button at the top of the list jumps back to the newest row on top (Home does the same).

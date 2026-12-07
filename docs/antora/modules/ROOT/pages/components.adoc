@@ -147,7 +147,7 @@ In the panel, *Show in Router* opens the xref:router.adoc[Router tab] with this 
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Updates
-|Aurelia 2 only; collapsed by default. While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on*, which works like kbd:[Alt+U].
+|Aurelia 2 only; collapsed by default. While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on*, which turns it on (kbd:[Alt+U] toggles it).
 Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
 No values are kept.
 Refreshed when the component's count changes.
