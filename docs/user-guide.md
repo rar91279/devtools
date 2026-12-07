@@ -439,8 +439,8 @@ editor open with "Couldn't set value: Enter a number" or "Couldn't set
 value: Enter true or false". A `null` or `undefined` field, such as
 `selectedUser = null`, can be set too: its text is read as a number,
 `true`, `false`, `null` or JSON (an object, an array or a quoted string),
-anything else as text, so its type can change. Leaving it empty keeps the
-value. Bindables of custom attributes, in **Custom attributes**, are edited
+anything else as text, so its type can change. Its editor opens empty and shows what it
+accepts; leaving it empty keeps the value. Bindables of custom attributes, in **Custom attributes**, are edited
 the same way. The edit goes through Aurelia's
 observers, so bindings update. Until the page confirms the new value, it shows
 dimmed. If the write fails, the old value comes back with "Couldn't set value:

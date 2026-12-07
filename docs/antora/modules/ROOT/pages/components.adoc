@@ -259,7 +259,7 @@ kbd:[Enter] commits, kbd:[Esc] cancels.
 The text is converted to the property's current type: a number field accepts a number, `NaN`, `Infinity` or `-Infinity`, and a boolean only `true` or `false`.
 Other text keeps the editor open with "Couldn't set value: Enter a number" or "Couldn't set value: Enter true or false".
 A `null` or `undefined` field, such as `selectedUser = null`, can be set too: its text is read as a number, `true`, `false`, `null` or JSON (an object, an array or a quoted string), anything else as text, so its type can change.
-Leaving it empty keeps the value.
+Its editor opens empty and shows what it accepts; leaving it empty keeps the value.
 Bindables of custom attributes, in *Custom attributes*, are edited the same way.
 The edit goes through Aurelia's observers, so bindings update.
 Until the page confirms the new value, it shows dimmed.

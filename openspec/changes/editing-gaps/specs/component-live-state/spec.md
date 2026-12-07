@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Null and undefined values are editable
-Rows whose value is `null` or `undefined` SHALL be editable. Their input SHALL be read as a number, `true`, `false`, `null`, a JSON object or array, a quoted string, or else text, with the placeholder "Number, true, false, null, text or JSON"; empty input SHALL keep the value. bigint, Date, RegExp and URL rows SHALL stay read-only.
+Rows whose value is `null` or `undefined` SHALL be editable. Their input SHALL be read as a number, `true`, `false`, `null`, a JSON object or array, a quoted string, or else text, with the placeholder "Number, true, false, null, text or JSON". Their editor SHALL open empty so the placeholder shows; empty input SHALL keep the value. bigint, Date, RegExp and URL rows SHALL stay read-only.
 
 #### Scenario: Hook marks null editable [unit]
 - **WHEN** a view-model has `user = null`, `x = undefined` and `big = 10n`
