@@ -1,0 +1,15 @@
+/* tree-view */
+
+.tree-node mark,
+.property-row mark {
+  background: var(--bg-selected);
+  color: inherit;
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .tree-node.selected {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

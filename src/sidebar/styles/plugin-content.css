@@ -1,0 +1,63 @@
+/* Plugin content */
+
+.plugin-content {
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.plugin-summary,
+.plugin-note {
+  margin: var(--space-1) var(--space-3);
+  color: var(--text-muted);
+}
+
+.plugin-section-title {
+  margin: var(--space-3) var(--space-3) var(--space-1);
+  font-size: var(--size-ui);
+  font-weight: 600;
+}
+
+.plugin-table {
+  margin: var(--space-1) var(--space-3);
+  border-collapse: collapse;
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.plugin-table th,
+.plugin-table td {
+  padding: 1px var(--space-3) 1px 0;
+  border-bottom: 1px solid var(--divider-soft);
+  text-align: left;
+  font-weight: normal;
+}
+
+.plugin-table th {
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+}
+
+.plugin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) var(--space-3);
+}
+
+.plugin-action {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.plugin-action select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+}
+
+.plugin-action-error {
+  margin: var(--space-1) var(--space-3);
+  color: var(--danger);
+}

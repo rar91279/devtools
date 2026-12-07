@@ -1,0 +1,209 @@
+/* Settings */
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+/* The page replaces the content below the header; the views it covers stay mounted and hidden */
+.sidebar-body {
+  display: contents;
+}
+
+.sidebar-body[hidden],
+tab-bar[hidden] {
+  display: none;
+}
+
+/* The panel's tabs keep their layout under the page, so scroll positions and virtual lists survive */
+.panel-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.panel-content > * {
+  grid-area: 1 / 1;
+}
+
+.panel-tabs[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+settings-page {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg);
+  container: settings / inline-size;
+}
+
+.settings-page {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 960px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.settings-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.settings-top h2 {
+  margin: 0;
+  font-size: var(--size-ui);
+  font-weight: 600;
+}
+
+.settings-groups {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@container settings (min-width: 640px) {
+  .settings-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--space-5);
+  }
+
+}
+
+.settings-page .setting-group {
+  gap: var(--space-2);
+}
+
+.settings-page .setting-group legend {
+  margin: 0 0 var(--space-2);
+  font-size: var(--size-ui);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-code);
+}
+
+.shortcut-table caption {
+  padding: var(--space-3) 0 var(--space-1);
+  text-align: left;
+  color: var(--text-muted);
+}
+
+.shortcut-table th,
+.shortcut-table td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--divider-soft);
+}
+
+.shortcut-table th {
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.shortcut-table td:first-child {
+  width: 40%;
+}
+
+.shortcut-table kbd {
+  font-family: var(--font-code);
+  white-space: normal;
+}
+
+/* The heading takes focus so screen readers start there; it is not a control, so it shows no ring */
+.settings-top h2:focus {
+  outline: none;
+}
+
+.settings-shortcuts-link {
+  margin: 0;
+}
+
+.setting-number {
+  flex-wrap: wrap;
+}
+
+.setting-number input {
+  width: 7ch;
+  font: inherit;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.setting-hint {
+  margin: calc(-1 * var(--space-1)) 0 0;
+  padding-left: calc(var(--space-5) + var(--space-3));
+  font-size: var(--size-code);
+  color: var(--text-muted);
+}
+
+.setting-hint.notice-error {
+  color: var(--danger);
+}
+
+.settings-about {
+  display: grid;
+  justify-items: start;
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider-soft);
+  font-size: var(--size-code);
+  color: var(--text-muted);
+}
+
+.setting-group {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.setting-group legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  color: var(--text-muted);
+}
+
+.setting-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.setting-field input,
+.setting-field select {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+
+.setting-ide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.setting-ide .setting-field {
+  flex: 1 1 12em;
+}
+
+.setting-field ~ .setting-hint {
+  padding-left: 0;
+}
+
+.setting-field input[aria-invalid="true"] {
+  outline: 1px solid var(--danger);
+}

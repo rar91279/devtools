@@ -1,0 +1,159 @@
+/* Component tree */
+
+.tree {
+  border-bottom: 1px solid var(--divider);
+}
+
+.tree-header {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  background: var(--bg-inset);
+}
+
+.tree-toggle {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.tree-title {
+  font-weight: 500;
+}
+
+.tree-body {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: var(--space-1) 0;
+  /* scroll anchoring would undo the scroll position a large tree sets while its window changes */
+  overflow-anchor: none;
+}
+
+/* A virtual tree keeps its full height in one spacer and positions the rendered rows over it,
+   so re-rendering the window never shrinks the scroll height for a moment */
+.tree-body.virtual {
+  position: relative;
+}
+
+.tree-body.virtual > .tree-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--row);
+  padding-right: var(--space-3);
+  cursor: default;
+  user-select: none;
+}
+
+.tree-node:hover,
+.tree-node.picker-hover {
+  background: var(--bg-hover);
+}
+
+.tree-node.selected {
+  background: var(--bg-selected);
+}
+
+.tree-node .disclosure {
+  border-radius: var(--radius);
+}
+
+.tree-node .disclosure:hover {
+  color: var(--text);
+}
+
+.node-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--syntax-tag);
+}
+
+.node-name.custom-attribute {
+  color: var(--syntax-attr);
+}
+
+.tree-node.selected .node-name {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.node-kind {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  font-size: var(--size-small);
+}
+
+.tree-node.selected .node-kind,
+.search-result.active .result-kind {
+  color: var(--text);
+}
+
+.console-hint {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.tree-node:not(.selected):not(:hover):not(:focus-visible) .console-hint {
+  display: none;
+}
+
+@container tree-pane (max-width: 239.98px) {
+  .console-hint { display: none; }
+}
+
+.node-kind.count {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.node-kind.recent,
+.tree-node.selected .node-kind.recent {
+  color: var(--accent-text);
+}
+
+.node-kind.pending,
+.tree-node.selected .node-kind.pending {
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.node-kind.errors,
+.tree-node.selected .node-kind.errors {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.tool-btn.clear-counts,
+.tool-btn.tree-expand {
+  width: auto;
+  flex: none;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.pending-only {
+  flex: none;
+  white-space: nowrap;
+}
+
+@container tree-pane (max-width: 319.98px) {
+  .tree-node:has(.count) .node-kind:not(.count) { display: none; }
+  .tree-pane .count-rest { display: none; }
+}

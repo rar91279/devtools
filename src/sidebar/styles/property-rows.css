@@ -1,0 +1,94 @@
+/* Property rows */
+
+.property-list {
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+
+.property-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row);
+}
+
+.property-row:hover {
+  background: var(--bg-hover);
+}
+
+.property-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--syntax-name);
+}
+
+.property-colon {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  margin-right: var(--space-1);
+}
+
+.property-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.property-value.editable {
+  cursor: text;
+}
+
+.property-value.editable:hover {
+  border-color: var(--divider);
+}
+
+.property-editor {
+  flex: 1 1 auto;
+  min-width: 40px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+
+.property-add {
+  display: flex;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+  padding-right: var(--space-3);
+  padding-bottom: var(--space-1);
+}
+
+.row-action {
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+}
+
+.property-row:hover .row-action,
+.computed-row:hover .row-action,
+.row-action:focus-visible,
+.row-action.copied,
+.row-action.confirmed {
+  opacity: 1;
+}
+
+.attribute-group + .attribute-group {
+  margin-top: var(--space-2);
+}
+
+.attribute-name {
+  padding: var(--space-1) var(--space-3);
+  color: var(--syntax-attr);
+  font-weight: 600;
+}
