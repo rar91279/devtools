@@ -25,30 +25,30 @@ Source keys: `D3-n` deferred-round-3 #n; `R8-n`, `R11-n` … `R21-n` the "round-
 | 6 | N-6, R16-6, R21-4 | Operator precedence in the IDE port reason | L | S | R22-3 `review-nits` |
 | 7 | N-7, R16-6, R21-4 | Public mutable `jetbrainsPorts` test seam in product code | L | S | R22-3 `review-nits` |
 | 8 | N-9, R16-6, R21-4 | `stick` duplicates `atTop` in the Timeline | L | S | R22-3 `review-nits` |
-| 9 | R16-7 (c) | "Component was detached" shown for up to 5 s while a reload restore is still looking | M | S | R22-4 `rc1-small-fixes` |
-| 10 | QA19-3, R21-6 | v1 view bound but never attached keeps its Performance track start time | L | S | R22-4 `rc1-small-fixes` |
-| 11 | R8-4 (left) | An `au-slot` showing its fallback content counts as projected | M | S | R22-4 `rc1-small-fixes` |
-| 12 | R8-14, R11-8, F #8/#14, E21 §4 | Messaging "Not supported in this version" notice (also says "supports Aurelia 2", wrong since round 13) | H | S | R22-5 `plain-notices` |
-| 13 | R8-14 | Router tab "Not supported in this version" for `@aurelia/router-direct` | M | S | R22-5 `plain-notices` |
-| 14 | R15-8 (first half), E21 §4 | Popup text "look for the Aurelia tab under the Elements tab side pane" (stale), v1/v2 wording differs | H | S | R22-5 `plain-notices` |
-| 15 | R11-10 | "pending" wording outside promise branches (Timeline, Profiler) | L | S | R22-5 `plain-notices` |
-| 16 | R16-7 (d) | e2e for Store budget and too-large states, reload-to-ancestor, retaining-path search, slow-interaction Open in Sources (unit-only today) | M | M | R22-6 `e2e-gaps` |
-| 17 | R12-10, R14-7 | Isolated page memory e2e (COOP/COEP route) | L | S | R22-6 `e2e-gaps` |
-| 18 | R14-11 | Ctrl+wheel zoom e2e inside real DevTools | L | S | R22-6 `e2e-gaps` |
-| 19 | QA19-2 (first half), R21-6 | e2e hovering an Aurelia 1 template-controller row | L | S | R22-6 `e2e-gaps` |
-| 20 | RC1 | Version string for RC1 (package 2.0.0, manifest 2.0.0); release script and workflow reject a pre-release tag | H | S | R22-7 `rc1-version` |
-| 21 | RC1 | Store listing text and screenshots (none in the repo) | H | S | R22-8 `store-listing-and-privacy` |
-| 22 | RC1, TODO "proper permissions model" | Permission justification; `activeTab` declared but no code uses it | H | S | R22-8 `store-listing-and-privacy` |
-| 23 | RC1 | `PRIVACY_POLICY.md` names a `scripting` permission the manifest does not have, says nothing is persisted (settings are in `localStorage`) and omits the local IDE requests | H | S | R22-8 `store-listing-and-privacy` |
-| 24 | RC1 | README: "WIP" block, "six tabs" (nine), feature list without Profiler, Memory, Plugins | H | S | R22-9 `readme-and-guide` |
-| 25 | RC1 | User guide and Antora pages checked against rounds 20-22 (known limitations, every tab) | H | M | R22-9 `readme-and-guide` |
-| 26 | TODO.md | Upstream to-do list, stale (Vitest, CI, virtual scrolling, profiling marked open) | M | S | R22-9 `readme-and-guide` (deleted; its open lines: CI exists, virtual scrolling and profiling shipped, Vitest won't do: `bun test` is the runner, coverage percent won't do: no metric is kept) |
-| 27 | RC1 | No CHANGELOG or release notes | H | S | R22-10 `changelog` |
-| 28 | OS `workspace-editor-root` 5.2 | Optional CDP check of the DevTools file system manager | L | S | Won't do: depends on DevTools internals; the 5.1 e2e already proves the file is served. Closed and archived in R22-11 |
-| 29 | RC1 | Main specs valid, finished changes archived | H | S | R22-11 `openspec-closeout` |
-| 30 | RC1, R21-5 result | Final full QA: unit, lint, build, dist-prod, Playwright, Aurelia 1 x3, screenshots, soak 10 min, package check | H | M | R22-12 `rc1-qa` |
-| 31 | R16-8 | Store overhead benchmark on a 1 MiB state | M | S | R22-12 `rc1-qa` (measured once) |
-| 32 | R11-9 | Walkthrough gaps: popup, Store and Messaging with traffic, Plugins `?plugins`, 200 px pane | M | S | R22-12 `rc1-qa` |
+| 9 | R16-7 (c) | "Component was detached" shown for up to 5 s while a reload restore is still looking | M | S | R22-3 `review-nits` (with the restore notice) |
+| 10 | QA19-3, R21-6 | v1 view bound but never attached keeps its Performance track start time | L | S | Won't do: rare (a cached v1 view), one span only, the next bind resets it; the comment in `timeline.ts` documents it |
+| 11 | R8-4 (left) | An `au-slot` showing its fallback content counts as projected | M | S | Won't do: telling fallback from projection needs the private `_hasProjection` (mangled in production); the `shortcut:` note in `src/hook/slots.ts` says so |
+| 12 | R8-14, R11-8, F #8/#14, E21 §4 | Messaging "Not supported in this version" notice (also says "supports Aurelia 2", wrong since round 13) | H | S | R22-4 `plain-notices` |
+| 13 | R8-14 | Router tab "Not supported in this version" for `@aurelia/router-direct` | M | S | R22-4 `plain-notices` |
+| 14 | R15-8 (first half), E21 §4 | Popup text "look for the Aurelia tab under the Elements tab side pane" (stale), v1/v2 wording differs | H | S | R22-4 `plain-notices` |
+| 15 | R11-10 | "pending" wording outside promise branches (Timeline, Profiler) | L | S | R22-4 `plain-notices` |
+| 16 | R16-7 (d) | e2e for Store budget and too-large states, reload-to-ancestor, retaining-path search, slow-interaction Open in Sources (unit-only today) | M | M | R22-5 `e2e-gaps` |
+| 17 | R12-10, R14-7 | Isolated page memory e2e (COOP/COEP route) | L | S | R22-5 `e2e-gaps` |
+| 18 | R14-11 | Ctrl+wheel zoom e2e inside real DevTools | L | S | R22-5 `e2e-gaps` |
+| 19 | QA19-2 (first half), R21-6 | e2e hovering an Aurelia 1 template-controller row | L | S | R22-5 `e2e-gaps` |
+| 20 | RC1 | Version string for RC1 (package 2.0.0, manifest 2.0.0); release script and workflow reject a pre-release tag | H | S | R22-6 `rc1-version` |
+| 21 | RC1 | Store listing text and screenshots (none in the repo) | H | S | R22-7 `store-listing-and-privacy` |
+| 22 | RC1, TODO "proper permissions model" | Permission justification; `activeTab` declared but no code uses it | H | S | R22-7 `store-listing-and-privacy` |
+| 23 | RC1 | `PRIVACY_POLICY.md` names a `scripting` permission the manifest does not have, says nothing is persisted (settings are in `localStorage`) and omits the local IDE requests | H | S | R22-7 `store-listing-and-privacy` |
+| 24 | RC1 | README: "WIP" block, "six tabs" (nine), feature list without Profiler, Memory, Plugins | H | S | R22-8 `readme-and-guide` |
+| 25 | RC1 | User guide and Antora pages checked against rounds 20-22 (known limitations, every tab) | H | M | R22-8 `readme-and-guide` |
+| 26 | TODO.md | Upstream to-do list, stale (Vitest, CI, virtual scrolling, profiling marked open) | M | S | R22-8 `readme-and-guide` (deleted; its open lines: CI exists, virtual scrolling and profiling shipped, Vitest won't do: `bun test` is the runner, coverage percent won't do: no metric is kept) |
+| 27 | RC1 | No CHANGELOG or release notes | H | S | R22-9 `changelog` |
+| 28 | OS `workspace-editor-root` 5.2 | Optional CDP check of the DevTools file system manager | L | S | Won't do: depends on DevTools internals; the 5.1 e2e already proves the file is served. Closed and archived in R22-10 |
+| 29 | RC1 | Main specs valid, finished changes archived | H | S | R22-10 `openspec-closeout` |
+| 30 | RC1, R21-5 result | Final full QA: unit, lint, build, dist-prod, Playwright, Aurelia 1 x3, screenshots, soak 10 min, package check | H | M | R22-11 `rc1-qa` |
+| 31 | R16-8 | Store overhead benchmark on a 1 MiB state | M | S | R22-11 `rc1-qa` (measured once) |
+| 32 | R11-9 | Walkthrough gaps: popup, Store and Messaging with traffic, Plugins `?plugins`, 200 px pane | M | S | R22-11 `rc1-qa` |
 | 33 | R11-9 (screen reader) | Screen-reader pass | M | S | Waiting on the user (needs a person with a screen reader). RC1 can ship: yes; announcer paths are unit-tested |
 | 34 | R18-10, S2, OS `save-page-and-ide-refusal` 2.1-2.2 | JetBrains refusal split | M | S | Waiting on the user's manual JetBrains check. RC1 can ship: yes; worst case a refused request says "could not find" without the setting hint |
 | 35 | R8-1, OS `devtools-link-handler` 1.1 | VS Code link from the DevTools link handler | M | S | Waiting on the user's manual VS Code check. RC1 can ship: yes; the handler is opt-in in DevTools settings |
@@ -99,7 +99,7 @@ Source keys: `D3-n` deferred-round-3 #n; `R8-n`, `R11-n` … `R21-n` the "round-
 | 80 | D3-33 (left), R8-9 | Open template (HTML view) | M | S-M | Post-RC1 |
 | 81 | D3-34 (left) | Per-binding Profiler detail; recording dot on the tab label | L | S | Post-RC1 |
 | 82 | D3-34 (left), R12-9, R14-2 | Drag-to-zoom and re-layout on panel resize in the Profiler | M | S-M | Post-RC1 |
-| 83 | D3-34 (left) | Update time inside a component's own activate counted in own and update time | L | S | Post-RC1 (R22-9 states it in the guide's Profiler limits) |
+| 83 | D3-34 (left) | Update time inside a component's own activate counted in own and update time | L | S | Post-RC1 (R22-8 states it in the guide's Profiler limits) |
 | 84 | D3-35 (left) | Reactivity graph zoom and pan, graph across components, fewer crossings | L | M | Post-RC1 |
 | 85 | D3-36 (left) | Plugin row hints, plugin Timeline layers, npm helper, editing plugin values, i18n missing keys, closing dialogs | L-M | M | Post-RC1 |
 | 86 | D3-36 (left) | Hook-ready event instead of the panel's five retries for the plugin list | L | S | Won't do: the retries work and are invisible |
@@ -145,14 +145,14 @@ Source keys: `D3-n` deferred-round-3 #n; `R8-n`, `R11-n` … `R21-n` the "round-
 
 | Decision | Items |
 |---|---:|
-| Round 22 (RC1 blockers, 12 items) | 31 (#1-#27, #29-#32) |
+| Round 22 (RC1 blockers, 11 items) | 29 (#1-#9, #12-#27, #29-#32) |
 | Post-RC1 | 55 |
-| Won't do | 26 |
+| Won't do | 28 |
 | Waiting | 10 (#33-#42; RC1 can ship without each) |
 | Resolved into others | 1 (#48) |
 | Total | 123 |
 
-No item is left as an undecided candidate. Post-RC1: #43-#47, #49, #50, #54-#61, #63, #65, #66, #68, #69, #71-#74, #76-#85, #87-#89, #93, #94, #96-#98, #100, #101, #104-#107, #109-#111, #114, #117, #118, #121. Won't do: #28, #51-#53, #62, #64, #67, #70, #75, #86, #90-#92, #95, #99, #102, #103, #108, #112, #113, #115, #116, #119, #120, #122, #123. The round 21 never-list (whole-object JSON replace, key rename, string-to-number switch, Store Add/Delete, scope value edits; `explore-round-21.md` §6) stays closed and is not recounted.
+No item is left as an undecided candidate. Post-RC1: #43-#47, #49, #50, #54-#61, #63, #65, #66, #68, #69, #71-#74, #76-#85, #87-#89, #93, #94, #96-#98, #100, #101, #104-#107, #109-#111, #114, #117, #118, #121. Won't do: #10, #11, #28, #51-#53, #62, #64, #67, #70, #75, #86, #90-#92, #95, #99, #102, #103, #108, #112, #113, #115, #116, #119, #120, #122, #123. The round 21 never-list (whole-object JSON replace, key rename, string-to-number switch, Store Add/Delete, scope value edits; `explore-round-21.md` §6) stays closed and is not recounted.
 
 ## Found done or superseded (not counted)
 
@@ -165,4 +165,4 @@ No item is left as an undecided candidate. Post-RC1: #43-#47, #49, #50, #54-#61,
 
 ## RC1 is ready when
 
-All twelve round 22 items are built and reviewed, and the round 22 QA (item 12) passes on the RC1 build: zero failing unit, lint, Playwright, Aurelia 1 (three runs) and soak checks, every main spec valid `--strict`, every finished change archived, the docs, changelog, privacy policy and store listing match the build, and the waiting list holds only items marked "RC1 can ship: yes".
+All eleven round 22 items are built and reviewed, and the round 22 QA (item 11) passes on the RC1 build: zero failing unit, lint, Playwright, Aurelia 1 (three runs) and soak checks, every main spec valid `--strict`, every finished change archived, the docs, changelog, privacy policy and store listing match the build, and the waiting list holds only items marked "RC1 can ship: yes".
