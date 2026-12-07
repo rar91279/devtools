@@ -89,10 +89,13 @@ function describeTest(result: RouteTestResult, path: string, open: boolean): str
   const levels = levelsOf(result);
   const last = levels[levels.length - 1];
   const parents = levels.slice(0, -1);
-  // shortcut: counts pattern segments to split the path, so optional or star params in a parent route misplace the split
-  const segments = path.split(/[?#]/)[0].replace(/^\/+/, '').split('/');
+  const bare = path.split(/[?#]/)[0].replace(/^\/+|\/+$/g, '');
+  // The rest the last parent passed down is what its child saw; without one, pattern segments are counted
+  const parentRest = parents.at(-1)?.rest?.replace(/^\/+|\/+$/g, '');
   const parentLength = parents.reduce((sum, level) => sum + segmentCount(level.route), 0);
-  const consumed = segments.slice(0, parentLength).join('/');
+  const byRest = parentRest != null && bare.endsWith(parentRest);
+  const consumed = byRest ? bare.slice(0, bare.length - parentRest.length).replace(/\/+$/, '') : bare.split('/').slice(0, parentLength).join('/');
+  const unmatched = byRest ? parentRest : bare.split('/').slice(parentLength).join('/');
   if (last.redirectTo != null) return `Redirects to /${consumed ? `${consumed}/` : ''}${last.redirectTo.replace(/^\/+/, '')}`;
   if (result.route === null) return [`No route matches ${path.split('?')[0]}`, ...(result.fallback != null ? [`Falls back to ${result.fallback}`] : [])].join(' · ');
   const matched = last.route === null ? parents : levels;
@@ -100,7 +103,7 @@ function describeTest(result: RouteTestResult, path: string, open: boolean): str
   const params = matched.flatMap((level) => Object.entries(level.params).map(([key, value]) => `${key} = ${value}`));
   const query = Object.entries(result.query).map(([key, value]) => `query ${key} = ${value}`);
   const note =
-    last.route === null ? `no route in ${name} matches ${segments.slice(parentLength).join('/')}`
+    last.route === null ? `no route in ${name} matches ${unmatched}`
     : last.rest == null ? null
     : open ? `${last.rest} is ignored: ${name} has no child routes`
     : `open ${name} to check ${last.rest}`;

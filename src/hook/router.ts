@@ -450,7 +450,7 @@ function testV1(router: Router, path: string, query: Record<string, string>): Ro
   const instruction = router.currentInstruction;
   const open = !!instruction && String(instruction.config?.route ?? '').replace(/^\/+/, '').replace(/\/\*childRoute$/, '') === route;
   const childRouter = open ? Object.values(instruction.viewPortInstructions ?? {}).map((vpi: any) => vpi?.childRouter).find(isV1Router) : undefined;
-  return childRouter ? { ...result, child: testV1(childRouter, String(rest), {}) } : { ...result, rest: String(rest) };
+  return { ...result, rest: String(rest), ...(childRouter ? { child: testV1(childRouter, String(rest), {}) } : {}) };
 }
 
 export function testRoute(records: AppRecord[], path: unknown): RouteTestResult | HookCallError {

@@ -975,8 +975,8 @@ describe('testRoute', () => {
 
   it('asks the open child router for the rest of a v1 path without navigating', () => {
     const { record, router, child } = v1Nested();
-    expect(testRoute([record], '/reports/q1')).toEqual({ route: 'reports', params: {}, query: {}, child: { route: ':quarter', params: { quarter: 'q1' }, query: {} } });
-    expect(testRoute([record], '/reports/q9')).toEqual({ route: 'reports', params: {}, query: {}, child: { route: null, params: {}, query: {} } });
+    expect(testRoute([record], '/reports/q1')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q1', child: { route: ':quarter', params: { quarter: 'q1' }, query: {} } });
+    expect(testRoute([record], '/reports/q9')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q9', child: { route: null, params: {}, query: {} } });
     expect(router.navigate).not.toHaveBeenCalled();
     expect(child.navigate).not.toHaveBeenCalled();
   });
@@ -989,7 +989,7 @@ describe('testRoute', () => {
 
   it('reports a redirect of the v1 child router', () => {
     const { record } = v1Nested({ old: { handler: { route: 'old', redirect: 'q4' }, params: {} } });
-    expect(testRoute([record], 'reports/old')).toEqual({ route: 'reports', params: {}, query: {}, child: { route: 'old', params: {}, query: {}, redirectTo: 'q4' } });
+    expect(testRoute([record], 'reports/old')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'old', child: { route: 'old', params: {}, query: {}, redirectTo: 'q4' } });
   });
 
   it('leaves the rest unchecked when the v1 route is open without a child router', () => {
