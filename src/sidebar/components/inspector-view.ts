@@ -255,6 +255,7 @@ export interface FlowHopView {
   property: string;
   text: string;
   detail: string;
+  note: string;
   mode: string;
   modeTitle: string;
   reacts: string | null;
@@ -282,8 +283,9 @@ function hopView(hop: DataFlowHop, index: number, downstream: boolean): FlowHopV
     key: `${index}:${hop.componentId ?? hop.componentName}:${hop.property}`,
     componentId: hop.componentId,
     property: hop.property,
-    text: `${hop.componentName} · ${hop.property || hop.expression}`,
+    text: [hop.componentName, hop.property || hop.expression].filter(Boolean).join(' · '),
     detail: hop.binding ?? '',
+    note: hop.note ?? '',
     mode: hop.mode,
     modeTitle: modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element'),
     reacts,

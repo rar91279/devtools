@@ -232,6 +232,44 @@ describe('Reactivity section (rendered)', () => {
     await tearDown();
   });
 
+  it('shows the item note after the mode, a literal repeat as plain text, and selects the owner of a repeat hop', async () => {
+    const repeatFlow = (): DataFlowSnapshot => ({
+      chains: [
+        {
+          property: 'value',
+          bindable: true,
+          mode: 'toView',
+          expression: 'user.name',
+          from: [
+            { componentId: 'aui-1', componentName: 'app', property: '', expression: 'user.name', mode: 'toView', binding: 'value.bind="user.name"', listeners: [] },
+            { componentId: 'aui-1', componentName: 'app', property: 'counter', expression: 'counter', mode: 'toView', binding: 'repeat.for="user of counter"', note: 'item 2 of 4', listeners: [] },
+            { componentId: null, componentName: 'repeat', property: '', expression: '5', mode: 'toView', binding: 'repeat.for="i of 5"', note: 'item 3 of 5', listeners: [] },
+            { componentId: null, componentName: '', property: '', expression: 'row.label', mode: 'toView', binding: 'label.bind="row.label"', listeners: [] },
+          ],
+          reacts: [],
+          to: [],
+        },
+      ],
+    });
+    const host = stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : repeatFlow())) });
+    const { appHost, app, tearDown } = await render({ expanded: true, panel: true, host });
+    const comesFrom = group(appHost, 'value', 'Comes from')!;
+    expect(lines(comesFrom)).toEqual([
+      'app · user.name value.bind="user.name" toView',
+      'app · counter repeat.for="user of counter" toView item 2 of 4',
+      'repeat · 5 repeat.for="i of 5" toView item 3 of 5',
+      'row.label label.bind="row.label" toView',
+    ]);
+    const note = comesFrom.querySelectorAll('dd')[1].querySelector('.flow-note-item')!;
+    expect(note.previousElementSibling!.classList.contains('binding-mode')).toBe(true);
+    expect(comesFrom.querySelectorAll('dd')[2].querySelector('button')).toBeNull();
+    comesFrom.querySelectorAll<HTMLButtonElement>('button.flow-link')[1].click();
+    await settle();
+    expect(app.component?.instanceId).toBe('aui-1');
+    expect(document.activeElement === head(appHost, 'counter')).toBe(true);
+    await tearDown();
+  });
+
   it('opens the panel from the Elements pane and keeps element targets as plain text', async () => {
     const { appHost, host, tearDown } = await render({ expanded: true });
     expect(group(appHost, 'value', 'Goes to')!.querySelectorAll('button.flow-link')).toHaveLength(1);

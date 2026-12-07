@@ -352,6 +352,7 @@
                       <span else class="flow-target">${hop.text}</span>
                       <code if.bind="hop.detail" class="flow-binding">${hop.detail}</code>
                       <span class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
+                      <span if.bind="hop.note" class="flow-note-item">${hop.note}</span>
                     </dd>
                     <dd if.bind="row.more" class="flow-none">${row.more}</dd>
                   </div>

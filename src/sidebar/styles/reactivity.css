@@ -89,7 +89,8 @@
 }
 
 .flow-none,
-.flow-reacts-note {
+.flow-reacts-note,
+.flow-note-item {
   color: var(--text-muted);
 }
 
