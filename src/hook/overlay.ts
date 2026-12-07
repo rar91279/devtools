@@ -355,6 +355,8 @@ export function createOverlay({ getController, getStoredController = getControll
     catcher.remove();
     catcher = null;
     window.removeEventListener('keydown', onKeydown, true);
+    lastStart = undefined;
+    lastHit = null;
     hide();
   }
 
@@ -401,6 +403,7 @@ export function createOverlay({ getController, getStoredController = getControll
     nearest,
     onTreeChanged(): void {
       lastStart = undefined;
+      lastHit = null;
     },
     /** Test seam: the closed shadow root is otherwise unreachable. */
     root: () => root,

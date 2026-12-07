@@ -559,6 +559,26 @@ describe('hook overlay', () => {
       expect(emit.mock.calls.at(-1)).toEqual(['picker-hover', { componentId: getInstanceId(app) }]);
     });
 
+    it('lets go of the hovered component when the picker stops', () => {
+      const picker = createOverlay({ getController: () => null, getInstanceId: () => 'aui-weak', emit });
+      let under: Element[] = [];
+      (document as any).elementsFromPoint = () => under;
+      const hover = () => {
+        const el = document.createElement('route-page');
+        const c: Fake = { vmKind: 'customElement', definition: { name: 'route-page', Type: class {} }, viewModel: {}, host: el, isActive: true };
+        (el as any).$au = { 'au:resource:custom-element': c };
+        under = [el];
+        picker.startPicker();
+        picker.root()!.querySelector('.catcher')!.dispatchEvent(new MouseEvent('mousemove', { clientX: 5, clientY: 5 }));
+        under = [];
+        return new WeakRef(c);
+      };
+      const hovered = hover();
+      picker.stopPicker();
+      Bun.gc(true);
+      expect(hovered.deref() === undefined).toBe(true);
+    });
+
     it('click emits picked, stops, and returns the id once', () => {
       overlay.startPicker();
       move();
