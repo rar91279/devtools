@@ -255,6 +255,21 @@ export function createServices(deps: ServicesDeps) {
     return listed;
   }
 
+  // Same DOM nesting as collectV1: the host element and its ancestors, nearest listed container first
+  function v1ContainerId(controller: Controller, listed: Map<Controller, string>, componentId: string): ContainerLookup {
+    const records = deps.getAppRecords();
+    for (let index = 0; index < records.length; index++) {
+      const host = Array.from(records[index].host?.querySelectorAll('*') ?? []).find((el: any) => el.au?.controller === controller);
+      if (!host) continue;
+      for (let up: any = host; up; up = up.parentElement) {
+        const id = up.au?.controller && listed.get(up.au.controller);
+        if (id) return { containerId: id, own: id === componentId };
+      }
+      return { containerId: `root:${index}`, own: false };
+    }
+    return { containerId: 'root:0', own: false };
+  }
+
   function resolveContainer(containerId: string): unknown {
     const root = /^root:(\d+)$/.exec(containerId);
     if (root) {
@@ -353,6 +368,7 @@ export function createServices(deps: ServicesDeps) {
         const controller = deps.getControllerByInstanceId(componentId);
         if (!controller) return { error: 'component-not-found' };
         const listed = new Map(collect().filter((entry) => entry.controller).map((entry) => [entry.controller, entry.info.containerId]));
+        if (controller.behavior) return v1ContainerId(controller, listed, componentId);
         let top = controller;
         for (let c = controller; c; c = c.parent) {
           const id = listed.get(c);

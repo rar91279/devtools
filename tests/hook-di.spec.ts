@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, jest, mock } from 'bun:test';
 import { resolverMap, getByName, listRegistrations, resolverInstance, protoOf } from '@/hook/di';
 import { install } from '@/hook/install';
 
@@ -142,11 +142,101 @@ describe('enhanced DI unavailable reason', () => {
     expect((hooks.getEnhancedDISnapshot('my-app') as any).unavailableReason).toBe('build');
   });
 
-  it('reports v1 for an Aurelia 1 controller', () => {
-    const el = document.createElement('div');
-    (el as any).au = { controller: { behavior: { elementName: 'v1-thing' }, viewModel: {} } };
-    document.body.appendChild(el);
-    expect((hooks.getEnhancedDISnapshot('v1-thing') as any).unavailableReason).toBe('v1');
+  describe('Aurelia 1', () => {
+    // aurelia-dependency-injection: Container {_resolvers, parent}, StrategyResolver {strategy, state}
+    const v1 = (strategy: number, state: unknown) => ({ strategy, state, get() {} });
+    function v1Container(entries: Array<[unknown, unknown]>, parent: any = null) {
+      return { _resolvers: new Map(entries), parent, get: mock(() => { throw new Error('never call get'); }) };
+    }
+    class EventAggregator {
+      subscribers = 2;
+    }
+    class ScopedCounter {}
+    class ApiClient {}
+    class NewInstance {
+      constructor(public key: unknown) {}
+      get() {}
+    }
+
+    function mountV1(name: string, Type: unknown, container: any, parent: Element = document.body) {
+      const el = document.createElement(name);
+      const controller: any = { behavior: { elementName: name, target: Type }, viewModel: {}, container };
+      container.element = el;
+      (el as any).au = { controller };
+      parent.appendChild(el);
+      return controller;
+    }
+
+    it('lists array inject keys with their providing container and existing instance, never calling get', () => {
+      const ea = new EventAggregator();
+      const root = v1Container([[EventAggregator, v1(0, ea)], [ApiClient, v1(2, ApiClient)]]);
+      const own = v1Container([], root);
+      class Counter {
+        static inject = [EventAggregator, ApiClient];
+      }
+      mountV1('counter', Counter, own);
+      const di = hooks.getEnhancedDISnapshot('counter') as any;
+      expect(di.version).toBe(1);
+      expect('unavailableReason' in di).toBe(false);
+      expect(di.dependencies.map((d: any) => [d.name, d.instanceName ?? null, d.instancePreview ?? null, d.containerDepth, d.containerInfo?.isRoot])).toEqual([
+        ['EventAggregator', 'EventAggregator', { subscribers: 2 }, 1, true],
+        ['ApiClient', null, null, 1, true],
+      ]);
+      expect(root.get).not.toHaveBeenCalled();
+      expect(own.get).not.toHaveBeenCalled();
+      expect(di.availableServices.map((s: any) => s.name)).toEqual(['EventAggregator', 'ApiClient']);
+    });
+
+    it('calls a static inject() and walks base classes', () => {
+      const root = v1Container([[EventAggregator, v1(0, new EventAggregator())], [ApiClient, v1(2, ApiClient)]]);
+      class Base {
+        static inject() {
+          return [ApiClient];
+        }
+      }
+      class Child extends Base {
+        static override inject() {
+          return [EventAggregator];
+        }
+      }
+      class Broken {
+        static inject() {
+          throw new Error('boom');
+        }
+      }
+      mountV1('child-el', Child, v1Container([], root));
+      mountV1('broken-el', Broken, v1Container([], root));
+      expect((hooks.getEnhancedDISnapshot('child-el') as any).dependencies.map((d: any) => d.name)).toEqual(['EventAggregator', 'ApiClient']);
+      expect((hooks.getEnhancedDISnapshot('broken-el') as any).dependencies).toEqual([]);
+    });
+
+    it('names a resolver key Kind.of(key) and finds the instance it registered', () => {
+      const root = v1Container([]);
+      const scoped = new ScopedCounter();
+      class ServiceScope {
+        static inject = [new NewInstance(ScopedCounter)];
+      }
+      mountV1('service-scope', ServiceScope, v1Container([[ScopedCounter, v1(0, scoped)]], root));
+      const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
+      expect([dep.name, dep.instanceName, dep.containerDepth]).toEqual(['NewInstance.of(ScopedCounter)', 'ScopedCounter', 0]);
+    });
+
+    it('follows the DOM for the container hierarchy', () => {
+      const root = v1Container([]);
+      const app = mountV1('my-app', class App {}, v1Container([], root));
+      const scopeContainer = v1Container([[ScopedCounter, v1(0, new ScopedCounter())]], app.container);
+      const scope = mountV1('service-scope', class Scope {}, scopeContainer, app.container.element);
+      const plain = document.createElement('div');
+      scope.container.element.appendChild(plain);
+      mountV1('leaf-el', class Leaf {}, v1Container([], scopeContainer), plain);
+      const { current, ancestors } = (hooks.getEnhancedDISnapshot('leaf-el') as any).containerHierarchy;
+      expect([current.ownerName, current.ownerId, current.isRoot]).toEqual(['leaf-el', undefined, false]);
+      expect(ancestors.map((a: any) => [a.ownerName, (hooks.getComponentHost(a.ownerId) as Element | null)?.localName ?? null, a.isRoot])).toEqual([
+        ['service-scope', 'service-scope', false],
+        ['my-app', 'my-app', false],
+        ['Root', null, true],
+      ]);
+    });
   });
 
   it('returns an error object when reading throws', () => {

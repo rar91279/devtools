@@ -7,7 +7,7 @@ import { createPlugins } from './plugins';
 import { i18nPlugin } from './plugins/i18n';
 import { dialogPlugin } from './plugins/dialog';
 import { validationPlugin } from './plugins/validation';
-import { componentName, v1Roots } from './v1';
+import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey, v1Roots } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
@@ -1615,6 +1615,92 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
   }
 
+  function describeResolved(dep, resolved) {
+    dep.resolvedType = getValueType(resolved);
+    if (resolved && typeof resolved === 'object') {
+      const ctorName = resolved.constructor ? resolved.constructor.name : null;
+      if (ctorName && ctorName !== 'Object' && ctorName.length > 1) {
+        dep.instanceName = ctorName;
+      }
+      dep.instancePreview = getInstancePreview(resolved, 4);
+    } else {
+      dep.resolvedValue = resolved;
+    }
+  }
+
+  const v1ContainerDepth = (container) => {
+    let depth = 0;
+    for (let c = container.parent; c; c = c.parent) depth++;
+    return depth;
+  };
+
+  const v1ContainerInfo = (container, extra = {}) => ({
+    id: v1ContainerDepth(container),
+    depth: v1ContainerDepth(container),
+    isRoot: !container.parent,
+    registrationCount: v1Resolvers(container)?.size ?? -1,
+    ...extra
+  });
+
+  // Reads only _resolvers and the state a StrategyResolver already holds: container.get would create instances
+  function v1Dependency(container, key) {
+    const resolverKey = v1ResolverKey(key);
+    const lookup = resolverKey ? resolverKey.inner : key;
+    const keyName = extractKeyName(lookup) || 'unknown';
+    const dep = {
+      name: resolverKey && resolverKey.kind.length > 1 ? `${resolverKey.kind}.of(${keyName})` : keyName,
+      key: String(lookup),
+      type: inferDependencyType(lookup),
+      containerDepth: -1,
+      containerInfo: null,
+      resolvedValue: null,
+      resolvedType: null,
+      instanceName: null,
+      instancePreview: null
+    };
+    let depth = 0;
+    for (let c = container; c; c = c.parent, depth++) {
+      const resolver = v1Resolvers(c)?.get(lookup);
+      if (!resolver) continue;
+      dep.containerDepth = depth;
+      dep.containerInfo = v1ContainerInfo(c);
+      const instance = resolverInstance(resolver);
+      if (instance !== undefined) describeResolved(dep, instance);
+      break;
+    }
+    return dep;
+  }
+
+  // Aurelia 1 controllers have no parent link, so the chain follows the DOM: own container, each ancestor element's, then the root
+  function v1ContainerHierarchy(controller) {
+    const own = controller.container;
+    if (!own) return null;
+    const chain = [{ container: own, owner: controller }];
+    const host = overlay.getComponentHost(getInstanceId(controller));
+    for (let up = host?.parentElement; up; up = up.parentElement) {
+      const owner = (up as any).au?.controller;
+      if (owner?.container && !chain.some((entry) => entry.container === owner.container)) chain.push({ container: owner.container, owner });
+    }
+    let root = own;
+    while (root.parent) root = root.parent;
+    if (!chain.some((entry) => entry.container === root)) chain.push({ container: root, owner: null });
+    const infos = chain.map(({ container, owner }, index) => v1ContainerInfo(container, {
+      ownerName: owner ? componentName(owner) : 'Root',
+      ...(index > 0 && owner ? { ownerId: getInstanceId(owner) } : {})
+    }));
+    return { current: infos[0], ancestors: infos.slice(1) };
+  }
+
+  function extractV1DISnapshot(controller) {
+    const container = controller.container;
+    return {
+      version: 1,
+      dependencies: container ? v1InjectKeys(v1ComponentType(controller)).map((key) => v1Dependency(container, key)) : [],
+      containerHierarchy: v1ContainerHierarchy(controller),
+      availableServices: container ? services.availableServices(container) : []
+    };
+  }
+
   function extractEnhancedDependencies(controller) {
     const version = detectControllerVersion(controller);
     if (version !== 2) return null;
@@ -1641,18 +1727,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         };
 
         try {
-          const resolved = container.get(key);
-          dep.resolvedType = getValueType(resolved);
-
-          if (resolved && typeof resolved === 'object') {
-            const ctorName = resolved.constructor ? resolved.constructor.name : null;
-            if (ctorName && ctorName !== 'Object' && ctorName.length > 1) {
-              dep.instanceName = ctorName;
-            }
-            dep.instancePreview = getInstancePreview(resolved, 4);
-          } else {
-            dep.resolvedValue = resolved;
-          }
+          describeResolved(dep, container.get(key));
         } catch {}
 
         deps.push(dep);
@@ -1673,11 +1748,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (!controller) return null;
 
     const version = detectControllerVersion(controller);
-    if (version !== 2) {
-      return { ...extractDependencies(controller), unavailableReason: 'v1' };
-    }
-
     try {
+      if (version === 1) return extractV1DISnapshot(controller);
+
       const result = {
         version: 2,
         dependencies: [],

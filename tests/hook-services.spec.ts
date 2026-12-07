@@ -585,4 +585,18 @@ describe('services: Aurelia 1', () => {
       ['RequestId', 'transient', 'app'],
     ]);
   });
+
+  it('finds a v1 component container through the DOM', () => {
+    const app = v1App();
+    const leaf = document.createElement('leaf-el') as any;
+    leaf.au = { controller: { behavior: { elementName: 'leaf-el' }, container: v1Container([], app.modes.au.controller.container) } };
+    app.modes.appendChild(leaf);
+    const outer = app.host.querySelector('counter') as any;
+    const { services, getInstanceId } = setup(() => [v1Record(app)]);
+    const modesId = getInstanceId(app.modes.au.controller);
+    const innerId = getInstanceId(app.inner.au.controller);
+    expect(services.findContainerId(innerId)).toEqual({ containerId: innerId, own: true });
+    expect(services.findContainerId(getInstanceId(leaf.au.controller))).toEqual({ containerId: modesId, own: false });
+    expect(services.findContainerId(getInstanceId(outer.au.controller))).toEqual({ containerId: 'root:0', own: false });
+  });
 });

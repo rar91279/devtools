@@ -74,3 +74,25 @@ export function v1ComponentType(controller: any): Function | null {
 
 export const componentName = (controller: any): string =>
   String(controller?.definition?.name ?? controller?.behavior?.elementName ?? controller?.behavior?.attributeName ?? '');
+
+// Same walk as aurelia-dependency-injection's _createInvocationHandler: own `inject` (array or function) of the class and each base class
+export function v1InjectKeys(Type: unknown): unknown[] {
+  const keys: unknown[] = [];
+  for (let ctor: any = Type; typeof ctor === 'function'; ctor = Object.getPrototypeOf(ctor)) {
+    if (!Object.prototype.hasOwnProperty.call(ctor, 'inject')) continue;
+    try {
+      const own = typeof ctor.inject === 'function' ? ctor.inject() : ctor.inject;
+      if (Array.isArray(own)) keys.push(...own);
+    } catch {
+      // a throwing inject() lists nothing, as Aurelia would fail to create the component
+    }
+  }
+  return keys;
+}
+
+// Lazy, All, Optional, Parent, Factory keep `_key`; NewInstance keeps `key`
+export function v1ResolverKey(key: any): { kind: string; inner: unknown } | null {
+  if (!key || typeof key !== 'object' || typeof key.get !== 'function') return null;
+  const inner = 'key' in key ? key.key : '_key' in key ? key._key : undefined;
+  return inner === undefined ? null : { kind: String(key.constructor?.name ?? ''), inner };
+}
