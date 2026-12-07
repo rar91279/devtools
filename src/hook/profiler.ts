@@ -5,7 +5,7 @@ import { eventLabel } from './performance-track';
 import { createInteractions, type InteractionPage, type OwnerOf } from './interactions';
 import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName } from './v1';
-import { createPatches, ROUTER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
+import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 
 type Controller = any;
 
@@ -63,7 +63,6 @@ export interface Span extends WaterfallSpan {
 const UPDATES: Trigger = { kind: 'updates', text: 'Updates' };
 const ACTIVITY: Trigger = { kind: 'updates', text: 'Activity' };
 const nameOf = (controller: Controller): string => componentName(controller);
-const V1_CONTROLLER = ['bind', 'attached', 'detached', 'unbind'];
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const isLifecycle = (kind: WaterfallKind): boolean => kind === 'activate' || kind === 'deactivate';
 const CAN_OWN: WaterfallKind[] = ['hook', 'router-hook', 'activate', 'deactivate'];
@@ -182,8 +181,7 @@ export function createProfiler(deps: ProfilerDeps) {
 
   /** bind opens a v1 activation and attached ends it; detached opens a deactivation and unbind ends it. */
   const v1Start = (kind: 'activate' | 'deactivate'): Around => (orig, self, args) => {
-    const idle = kind === 'activate' ? self.isBound : !self.isAttached;
-    if (!self?.behavior?.elementName || idle) return orig.apply(self, args);
+    if (!self?.behavior?.elementName || (kind === 'activate' ? self.isBound : !self.isAttached)) return orig.apply(self, args);
     v1Controllers.set(self.viewModel, self);
     patches.wrapHooks(self.viewModel, hookAround, V1_HOOKS);
     const span = profiler.enter(kind, kind, self);
@@ -220,7 +218,7 @@ export function createProfiler(deps: ProfilerDeps) {
 
   const wrapV1 = (root: Controller): void => {
     const proto = methodOwner(root, 'bind');
-    if (!proto || !root.viewModel || !V1_CONTROLLER.every((key) => typeof proto[key] === 'function')) return;
+    if (!proto || !root.viewModel || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return;
     patches.wrap(proto, 'bind', v1Start('activate'));
     patches.wrap(proto, 'attached', v1End('activate'));
     patches.wrap(proto, 'detached', v1Start('deactivate'));

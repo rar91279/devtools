@@ -1,5 +1,8 @@
 import type { AppRecord } from './apps';
 
+export const v1Records = (records: AppRecord[]): AppRecord[] => records.filter((record) => record.version === 1 && record.aurelia?.root?.behavior);
+export const v1Roots = (records: AppRecord[]): any[] => v1Records(records).map((record) => record.aurelia.root);
+
 // aurelia-dependency-injection keeps a public `_resolvers` Map of StrategyResolver {strategy, state}; services are found by shape, so renamed classes still match
 export const v1Resolvers = (container: any): Map<unknown, any> | undefined => (container?._resolvers instanceof Map ? container._resolvers : undefined);
 

@@ -523,6 +523,27 @@ describe('profiler on Aurelia 1', () => {
     expect(attached).toMatchObject({ kind: 'hook', label: 'attached', parent: activate.id });
   });
 
+  it('passes a call on something that is not a controller straight through without reading its state', () => {
+    const s = setupV1();
+    s.profiler.start();
+    let reads = 0;
+    let bound = false;
+    const plain = {
+      viewModel: {},
+      children: [],
+      get isBound() {
+        reads++;
+        return bound;
+      },
+      set isBound(value: boolean) {
+        bound = value;
+      },
+    };
+    s.V1Controller.prototype.bind.call(plain as never, {});
+    expect([reads, bound]).toEqual([0, true]);
+    expect(s.stop().activities).toEqual([]);
+  });
+
   it('nests a child activation in its parent and records detached to unbind as deactivate', () => {
     const s = setupV1();
     const child = new s.V1Controller({ elementName: 'counter' }, {});

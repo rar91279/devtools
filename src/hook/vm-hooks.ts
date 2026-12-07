@@ -2,7 +2,8 @@ export const VM_HOOKS = ['binding', 'bound', 'attaching', 'attached', 'detaching
 export const ROUTER_HOOKS = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
 const ALL_HOOKS = [...VM_HOOKS, ...ROUTER_HOOKS];
 export const V1_ROUTER_HOOKS = ['canActivate', 'activate', 'canDeactivate', 'deactivate'];
-export const V1_HOOKS = ['bind', 'attached', 'detached', 'unbind', ...V1_ROUTER_HOOKS];
+export const V1_CONTROLLER_HOOKS = ['bind', 'attached', 'detached', 'unbind'];
+export const V1_HOOKS = [...V1_CONTROLLER_HOOKS, ...V1_ROUTER_HOOKS];
 
 export type Around = (orig: (...args: any[]) => any, self: any, args: any[], key: string) => any;
 

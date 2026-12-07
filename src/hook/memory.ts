@@ -3,7 +3,7 @@ import type { AppRecord } from './apps';
 import { registeredInstance } from './di';
 import { isOwnListener } from './listen';
 import { v1Views, viewsOf } from './tree';
-import { componentName, eventAggregatorOf, signalerOf } from './v1';
+import { componentName, eventAggregatorOf, signalerOf, v1Records } from './v1';
 
 export interface MemoryDeps {
   records: () => AppRecord[];
@@ -141,7 +141,7 @@ export function createMemory(deps: MemoryDeps) {
     try {
       const records = deps.records();
       const v2 = records.filter((record) => record.version === 2);
-      const v1 = records.filter((record) => record.version === 1 && record.aurelia?.root?.behavior);
+      const v1 = v1Records(records);
       const tree = sum(v2.length ? countTree(v2.map((record) => record.aurelia?.root?.controller)) : null, v1.length ? countV1Tree(v1.map((record) => record.aurelia.root)) : null);
       const counted = [...v2, ...v1].filter((record) => record.container);
       const subscribers = v2.length || v1.length ? countSubscribers(counted) : null;

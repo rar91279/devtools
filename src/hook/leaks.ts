@@ -4,8 +4,8 @@ import { listRegistrations, registeredInstance, resolverInstance } from './di';
 import type { PageLog } from './page-console';
 import { methodOwner } from './patch';
 import { v1Views, viewsOf } from './tree';
-import { componentName, eventAggregatorOf, signalerOf } from './v1';
-import { createPatches, type Around } from './vm-hooks';
+import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots } from './v1';
+import { createPatches, V1_CONTROLLER_HOOKS, type Around } from './vm-hooks';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -44,7 +44,6 @@ interface Item {
 }
 
 const DISPOSED = 0b100000;
-const V1_CONTROLLER = ['bind', 'attached', 'detached', 'unbind'];
 const ORDER: LeakReason['kind'][] = ['listener', 'message', 'interval', 'signal', 'selected', 'bindings', 'path'];
 const STRONG = new Set<LeakReason['kind']>(['listener', 'message', 'interval', 'signal', 'selected']);
 const MAX_DEPTH = 8;
@@ -123,8 +122,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
   const v2 = () => deps.records().filter((record) => record.version === 2);
   const roots = (): Controller[] => v2().map((record) => record.aurelia?.root?.controller).filter(Boolean);
-  const v1Roots = (): Controller[] => deps.records().filter((record) => record.version === 1 && record.aurelia?.root?.behavior).map((record) => record.aurelia.root);
-  const withRoot = (): AppRecord[] => [...v2(), ...deps.records().filter((record) => record.version === 1 && record.aurelia?.root?.behavior)];
+  const withRoot = (): AppRecord[] => [...v2(), ...v1Records(deps.records())];
   const status = (): LeakCheckStatus => ({ step });
 
   const add = (reason: LeakReason, match: unknown[]): Item | null => {
@@ -219,10 +217,10 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       }
       wrapTree(root, seen);
     }
-    for (const root of v1Roots()) {
+    for (const root of v1Roots(deps.records())) {
       const proto = methodOwner(root, 'unbind');
-      if (!proto || !V1_CONTROLLER.every((key) => typeof proto[key] === 'function')) continue;
-      for (const key of V1_CONTROLLER) patches.wrap(proto, key, v1Around);
+      if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) continue;
+      for (const key of V1_CONTROLLER_HOOKS) patches.wrap(proto, key, v1Around);
     }
     const target = (self: unknown): 'window' | 'document' | null => (self === win ? 'window' : self === doc ? 'document' : null);
     // window and document normally share EventTarget.prototype; the wrap is per method owner, so a page that overrides one is covered too
@@ -318,7 +316,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         for (const child of view.controller && view.controller !== controller ? [view.controller] : view.controllers) visitV1(child);
       }
     };
-    v1Roots().forEach(visitV1);
+    v1Roots(deps.records()).forEach(visitV1);
     return seen;
   };
 

@@ -7,7 +7,7 @@ import { createPlugins } from './plugins';
 import { i18nPlugin } from './plugins/i18n';
 import { dialogPlugin } from './plugins/dialog';
 import { validationPlugin } from './plugins/validation';
-import { componentName } from './v1';
+import { componentName, v1Roots } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
@@ -145,11 +145,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     timeOrigin: performance.timeOrigin,
     setTimeout: timers.setTimeout,
     roots: v2Roots,
-    v1Roots: () =>
-      getAppRecords(window, pre)
-        .filter((record) => record.version === 1)
-        .map((record) => record.aurelia?.root)
-        .filter(Boolean),
+    v1Roots: () => v1Roots(getAppRecords(window, pre)),
     page: window,
     ownerOf: (node) => {
       const found = overlay.nearest(node);
