@@ -37,3 +37,13 @@ with today's `openInEditor` body after the `locateForEditor` call. It imports fr
 ## Risks
 
 - A message drifting during the move. Mitigation: D4 keeps every expected string; `grep -c` of "could not find", "Allow unsigned requests", "did not answer", "is outside the project folder", "Opened " in `src/sidebar` is the same before and after.
+
+## Outcome
+
+- D1 as designed: `src/sidebar/editor-open.ts` (64 lines, no `chrome.*`, no DI) holds the three types, `editorChoice`, `notOpened`, `noServiceClass`, `openLocated` and `openEditorAt`, moved unchanged (dedented by 2 for the two methods).
+- D2/D3 deviation: the host keeps `openInEditor(target, prefs)` and `openFileInEditor(choice, prefs)` as one-line delegates (`locateForEditor` then `openLocated`, and `openEditorAt`), and `EditorOpener` is unchanged apart from its type import. Following D3 would have changed the stubs in seven specs (`editor-opener`, `inspector-view`, Router, Services, Messaging, Profiler, Timeline), against this round's rule that the unit suite stays unchanged. `locateForEditor` is public. The host has no `clipboard`, `editorUrl` or `openEditorUrl` and went from 1777 to 1705 lines.
+- D4 deviation: `tests/editor-open.spec.ts` already exists (it tests `openEditorUrl` in `shared/editor-link`), so the moved spec is `tests/editor-open-located.spec.ts`, with all 17 cases calling `openLocated(await host.locateForEditor(…), prefs)` and the same expected texts. The `openInEditor` cases in `tests/sidebar-debug-host.spec.ts` stay, since they now cover the delegate.
+- D5 as designed.
+- `bun test` 2681 pass, the baseline. Message `grep -c` in `src/sidebar`: could not find 1, Allow unsigned requests 2, did not answer 2, is outside the project folder 1, "Opened " 5, before and after. `dist/build/prehook.js` byte-identical (sha256 `ee722e82...9424`).
+- E2E: full suite 535 of 536 in one run, headless. The failure, "Select parent in the Elements pane reveals the nearest ancestor still on the page" (Reveal in Elements, a path this item does not touch), passed 4 of 4 rerun alone. Docs screenshots 18 of 18; the 25 rewritten PNGs were byte noise and reverted.
+- Senior Engineer review (self): no `chrome.*` in `editor-open.ts`, no message changed, every moved line unchanged apart from the dedent and the two function headers.
