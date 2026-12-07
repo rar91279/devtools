@@ -715,27 +715,30 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     const track = `[...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.includes('Show Aurelia in the Performance panel'))?.querySelector('input')`;
     await expect.poll(() => panel.eval<boolean>(`!!${track}`)).toBe(true);
-    expect(await panel.eval<string>(`document.getElementById('performance-track-help').textContent`)).toContain('Aurelia 1: only navigation and messages are shown.');
+    expect(await panel.eval<string>(`document.getElementById('performance-track-help').textContent`)).not.toContain('Aurelia 1:');
     await panel.eval(`(${track}.click(), true)`);
     await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 1 });
   }
 
-  test('Performance track: the Aurelia 1 note, and a publish and a route change give Messages and Router measures only', async () => {
+  test('Performance track: a click, a publish and route changes give Events, Messages, Components and Router measures', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await turnTrackOn(panel, app);
     await observeMeasures(app);
 
     await app.locator('counter button.increment').first().click();
-    await expect.poll(() => measures(app)).toEqual([{ name: 'counter:changed', track: 'Messages' }]);
+    await expect.poll(() => measures(app)).toEqual(
+      expect.arrayContaining([{ name: 'click → increment()', track: 'Events' }, { name: 'counter:changed', track: 'Messages' }]),
+    );
+    await app.locator('a.nav-user').click();
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    await expect.poll(() => measures(app)).toEqual(expect.arrayContaining([{ name: 'user-detail activate', track: 'Components' }]));
     await app.locator('a.nav-about').click();
     await expect(app).toHaveURL(/\/about$/);
-    await expect.poll(async () => (await measures(app)).map((e) => e.track)).toContain('Router');
-    await app.locator('counter button.increment').first().click();
-    await expect.poll(async () => (await measures(app)).filter((e) => e.name === 'counter:changed').length).toBe(2);
+    await expect.poll(() => measures(app)).toEqual(expect.arrayContaining([{ name: 'user-detail deactivate', track: 'Components' }]));
     const all = await stable(() => measures(app));
-    expect(new Set(all.map((e) => e.track))).toEqual(new Set(['Router', 'Messages']));
-    expect(all.map((e) => e.name)).toContain('/about');
+    expect(new Set(all.map((e) => e.track))).toEqual(new Set(['Events', 'Messages', 'Components', 'Router']));
+    expect(all.map((e) => e.name)).toEqual(expect.arrayContaining(['/users/1', '/about']));
     panel.close();
   });
 
