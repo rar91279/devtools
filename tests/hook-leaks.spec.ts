@@ -164,6 +164,21 @@ describe('hook leak check', () => {
     expect(p.leaks.status()).toEqual({ step: 'off' });
   });
 
+  it('lists the ids of the components removed during the check, without reading them', () => {
+    const p = page();
+    (Leaky as any).ea = p.ea;
+    p.leaks.start();
+    const first = p.show(Leaky, 'leaky-panel');
+    p.hide(first, { dispose: true });
+    p.leaks.next();
+    const second = p.show(Leaky, 'leaky-panel');
+    p.hide(second);
+    p.collected.add(first).add(second);
+    expect(p.leaks.removedIds()).toEqual([getInstanceId(first), getInstanceId(second)]);
+    p.leaks.cancel();
+    expect(p.leaks.removedIds()).toEqual([]);
+  });
+
   it('ignores first-trip removals, freed components and components active again', () => {
     const p = page();
     (Leaky as any).ea = p.ea;

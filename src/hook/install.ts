@@ -134,7 +134,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     clearTimeout: (handle: number) => window.clearTimeout(handle),
   };
   const { readRoot, expandId, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
-  const dropGoneValues = () => dropDeadRoots((root) => !!getControllerByInstanceId(root.split('#')[0]));
+  // Reading a removed controller through its WeakRef would keep it alive for the garbage collection that follows, so the check's own ids are used
+  // shortcut: a removed component that is shown again (cached view) loses its stored values and live watch until it is read again; fine for one check
+  const dropRemovedValues = () => {
+    const removed = new Set(leakCheck.removedIds());
+    dropDeadRoots((root) => !removed.has(root.split('#')[0]));
+    removed.forEach((id) => watcher.unwatchComponent(id));
+  };
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
   const track = createPerformanceTrack({ perf: performance });
   const errors = createErrorLog({
@@ -494,8 +500,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getConnectedAncestor: overlay.getConnectedAncestor,
     scrollComponentIntoView: overlay.scrollIntoView,
     getComponentType: overlay.getComponentType,
-    currentElement: undefined,
-    currentAttributes: [],
     getPlugins: plugins.list,
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
@@ -531,12 +535,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     measurePageMemory: memory.measurePageMemory,
     startLeakCheck: leakCheck.start,
     nextLeakCheck: leakCheck.next,
-    finishLeakCheck: (gc, listeners, selected) => {
-      dropGoneValues();
-      return leakCheck.finish(gc, listeners, selected);
-    },
+    finishLeakCheck: leakCheck.finish,
     collectLeakGarbage: () => {
-      dropGoneValues();
+      dropRemovedValues();
       return leakCheck.collectGarbage();
     },
     cancelLeakCheck: leakCheck.cancel,
@@ -729,9 +730,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
 
       if (!customElement && !customAttributes.length) return;
-
-      hooks.currentElement = customElement;
-      hooks.currentAttributes = customAttributes;
 
       const customElementInfo = customElement ? extractControllerInfo(customElement) : null;
       const customAttributesInfo = customAttributes.length > 0 ?

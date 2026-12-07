@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
 import { install } from '@/hook/install';
+import { createDebugValues } from '@/hook/debug-values';
 
 function component(name: string, vmProps: Record<string, unknown>) {
   const el = document.createElement(name);
@@ -59,15 +60,27 @@ describe('hook debug value lookup', () => {
     expect(hooks.getExpandedDebugValueForId(address.debugId)!.properties.map((p: any) => p.name)).toEqual(['city']);
   });
 
-  it('drops the entries of a removed component when Check collects', () => {
-    const { el, controller } = component('gone-soon', { user: { name: 'Ann' } });
-    const { el: kept } = component('stays', { user: { name: 'Bo' } });
-    const goneId = row(el, 'user').debugId;
-    const keptId = row(kept, 'user').debugId;
-    controller.isActive = false;
-    hooks.collectLeakGarbage();
-    expect(lookup[goneId]).toBeUndefined();
-    expect(lookup[keptId]).toBeDefined();
+  it('drops the entries of the roots that are gone, also their expanded children', () => {
+    const values = createDebugValues({ debugValueLookup: lookup, denyListProps: [] });
+    const gone = { user: { name: 'Ann' } };
+    const kept = { user: { name: 'Bo' } };
+    const [goneRow] = values.readRoot('aui-1', () => values.convertObjectToDebugInfo(gone).properties);
+    const [keptRow] = values.readRoot('aui-2', () => values.convertObjectToDebugInfo(kept).properties);
+    const [child] = values.expandId(goneRow.debugId)!.properties;
+    values.readRoot('aui-1#scope', () => values.convertObjectToDebugInfo({ item: gone }));
+
+    values.dropDeadRoots((root) => root.split('#')[0] !== 'aui-1');
+
+    expect(Object.values(lookup).map((entry: any) => entry.root)).toEqual(['aui-2']);
+    expect(lookup[goneRow.debugId] ?? lookup[child.debugId]).toBeUndefined();
+    expect(lookup[keptRow.debugId]).toBeDefined();
+  });
+
+  it('keeps no reference to the last component read on the hook', () => {
+    const { el, controller } = component('last-read', { a: 1 });
+    read(el);
+    expect(Object.values(hooks).some((value) => value === controller)).toBe(false);
+    expect('currentElement' in hooks).toBe(false);
   });
 
   it('expands and copies an unknown id to null', () => {

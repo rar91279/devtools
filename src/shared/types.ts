@@ -77,8 +77,6 @@ export type PluginActionResult = { ok: true } | { error: string };
 export interface PluginsChangedPayload { ids: string[] }
 
 export interface AureliaHooks {
-  currentAttributes: unknown[];
-  currentElement: unknown;
   getApps?: () => AppSummary[];
   getCustomElementInfo?: (e: Element, traverse: boolean) => AureliaInfo;
   getAllInfo: (e: Element) => AureliaInfo[];

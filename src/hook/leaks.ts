@@ -436,6 +436,11 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       }
     },
 
+    /** Ids of every component removed since Start, read from the records without touching the components. */
+    removedIds(): string[] {
+      return records.map((record) => record.componentId);
+    },
+
     /** The second round trip starts: only what it removes counts, against the counts taken now. */
     next(listeners?: Listeners): LeakCheckStatus | HookCallError {
       if (step !== 'first-trip') return NOT_RUNNING;
