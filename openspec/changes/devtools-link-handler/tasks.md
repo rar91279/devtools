@@ -4,7 +4,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 1. Spikes (record the outcome under "Notes from the build")
 
-- [ ] 1.1 Custom-scheme editor URL from the handler: in headed Chrome (manual, local only) register the handler, choose AureliaDevTools in Link handling, click a Console link with the VS Code preset. Does `window.open('vscode://…')` from the devtools page launch it? If not, use the background `chrome.tabs.update(inspectedTabId, { url })` path (design D4). No permission either way.
+- [x] 1.1 Custom-scheme editor URL from the handler: in headed Chrome (manual, local only) register the handler, choose AureliaDevTools in Link handling, click a Console link with the VS Code preset. Does `window.open('vscode://…')` from the devtools page launch it? If not, use the background `chrome.tabs.update(inspectedTabId, { url })` path (design D4). No permission either way. Checked by the user on 2026-12-07 in headed Chrome: Chrome shows the "Open Visual Studio Code?" dialog and VS Code opens the file.
 - [x] 1.2 Which URL does a Console stack link pass when a workspace folder is connected (seeded `devtools.file_system_paths`, as `workspace-devtools.spec.ts`)? Expected: the network or source-map URL, not `file:///…`. If it is `file:` the click does nothing; write that in the user guide's limits.
 - [x] 1.3 Confirm 1-based line and column and `undefined` for line 1 by logging the handler arguments for a link to line 1 and to line 12.
 
