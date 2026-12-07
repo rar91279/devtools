@@ -83,7 +83,7 @@ When the project folder is connected in Sources > Workspace, DevTools shows the 
 * *Editor* (kbd:[Alt+Shift+O]) opens the component class in your editor.
 See xref:settings.adoc#editor[Open in editor].
 
-Sources and Editor are not shown on Aurelia 1, or when the page's Aurelia version does not report the component class, because there is nothing to open.
+Sources and Editor work on Aurelia 1 and 2. They are not shown when the page's Aurelia version does not report the component class, because there is nothing to open.
 
 *More actions* (`⋯`) holds the rest, with each item's shortcut on the right:
 

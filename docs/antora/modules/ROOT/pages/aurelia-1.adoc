@@ -17,11 +17,8 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Highlight, picker, Reveal in Elements
 |Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element.
 
-|Open in Sources
-|Not available: the inspector header shows only *Elements*.
-
-|Open in editor
-|Messaging subscribers and the Timeline; not in the inspector. See xref:settings.adoc#editor[Open in editor].
+|Open in Sources, Open in editor
+|Supported for the component class in the inspector (Alt+O, Alt+Shift+O), Messaging subscribers and the Timeline. See xref:settings.adoc#editor[Open in editor].
 
 |Live values
 |Pushed through the observers aurelia-binding created (`+__observers__+`); the 500 ms poll runs only for a component without any.

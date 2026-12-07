@@ -258,8 +258,9 @@ three buttons, the same in the panel and the Elements pane:
 - **Editor** (Alt+Shift+O) opens the component class in your editor. See
   [Open in editor](#open-in-editor).
 
-Sources and Editor are not shown on Aurelia 1, or when the page's Aurelia
-version does not report the component class, because there is nothing to open.
+Sources and Editor work on Aurelia 1 and 2. They are not shown when the page's
+Aurelia version does not report the component class, because there is nothing
+to open.
 
 **More actions** (`⋯`) holds the rest, with each item's shortcut on the right:
 
@@ -1836,8 +1837,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | --- | --- |
 | Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan. |
 | Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
-| Open in Sources | Not available: the inspector header shows only **Elements**. |
-| Open in editor | Messaging subscribers and the Timeline; not in the inspector. |
+| Open in Sources, Open in editor | Supported for the component class in the inspector (Alt+O, Alt+Shift+O), Messaging subscribers and the Timeline. |
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
 | Dependency injection | Container details are not available ("Not available for Aurelia 1."). |
 | Show in Services | Not available. |
