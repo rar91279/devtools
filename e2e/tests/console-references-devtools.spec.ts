@@ -240,7 +240,9 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => logs.length).toBe(6);
     expect(logs[5].text()).toContain(`[Aurelia DevTools]%c Services › ${auth}.user`);
     expect(await lastArg().jsonValue()).toEqual({ name: 'Ana' });
-    await panel.eval(`(${row('#panel-services', 'loggedIn')}.focus(), true)`);
+    // The log opens the Console drawer after the page has printed, which takes focus from the panel
+    await expect.poll(live).toBe('Logged user to console');
+    await expect.poll(() => panel.eval<boolean>(`(() => { const r = ${row('#panel-services', 'loggedIn')}; r.focus(); return document.hasFocus() && document.activeElement === r; })()`)).toBe(true);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(7);
     expect(logs[6].text()).toContain(`[Aurelia DevTools]%c Services › ${auth}.loggedIn`);
