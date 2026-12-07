@@ -2,7 +2,7 @@ import type { HookCallError, PageLoad, RouteConfigInfo, RouteHookInfo, RouteHook
 import type { AppRecord } from './apps';
 import { getByName } from './di';
 import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
-import { eventAggregatorOf, v1Instance } from './v1';
+import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
@@ -273,7 +273,7 @@ export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId
     const found = findRouter(records);
     if ('status' in found) return { error: 'No router found' };
     const sources: Sources = new Map();
-    if (isV1Router(found.router)) buildV1Snapshot(found.router, deps, sources);
+    if (isV1Router(found.router)) buildV1Snapshot(found.router, v1Roots(records), deps, sources);
     else buildTree(found.router, deps, sources);
     const source = sources.get(String(routeId));
     if (!source) return { error: `Route ${String(routeId)} not found` };
@@ -293,7 +293,7 @@ export function getRouterSnapshot(records: AppRecord[], deps: SnapshotDeps): Rou
   try {
     const found = findRouter(records);
     if ('status' in found) return { status: found.status, current: null, tree: null, isNavigating: false };
-    return isV1Router(found.router) ? buildV1Snapshot(found.router, deps) : buildSnapshot(found.router, found.container, deps);
+    return isV1Router(found.router) ? buildV1Snapshot(found.router, v1Roots(records), deps) : buildSnapshot(found.router, found.container, deps);
   } catch (error) {
     return { error: errorOf(error) };
   }

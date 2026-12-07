@@ -85,10 +85,20 @@ function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1So
   });
 }
 
-export function buildV1Snapshot(router: Router, deps: Deps, sources?: V1Sources): RouterSnapshot {
+// aurelia-templating-router sets router.container.viewModel to the view-model whose configureRouter ran
+function rootComponent(router: Router, roots: any[]): { name: string; Type: Function } | null {
+  const viewModel = router.container?.viewModel;
+  const Type = viewModel && typeof viewModel === 'object' ? v1ComponentType({ viewModel }) : null;
+  if (!Type) return null;
+  const root = roots.find((controller) => controller?.viewModel === viewModel);
+  return { name: (root && componentName(root)) || Type.name, Type };
+}
+
+export function buildV1Snapshot(router: Router, roots: any[], deps: Deps, sources?: V1Sources): RouterSnapshot {
   const win = deps.win ?? globalThis.window;
   const steps = pipelineSlots(router);
-  sources?.set('/', { loaded: true, redirect: false, Type: null, slots: steps, fallback: null });
+  const root = rootComponent(router, roots);
+  sources?.set('/', { loaded: true, redirect: false, Type: root?.Type ?? null, slots: steps, fallback: null });
   const instruction = router.currentInstruction;
   const { pathname, search, hash } = win.location;
   return {
@@ -99,7 +109,7 @@ export function buildV1Snapshot(router: Router, deps: Deps, sources?: V1Sources)
       id: '/',
       path: '',
       finalPath: '',
-      component: null,
+      component: root?.name ?? null,
       params: {},
       queryParams: {},
       data: {},

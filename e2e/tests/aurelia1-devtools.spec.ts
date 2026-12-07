@@ -483,7 +483,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Router shows the v1 pipeline step, the active route hooks and opens UserDetail in Sources', async () => {
+  test('Router shows the v1 pipeline step, the active route hooks, the app root on / and opens UserDetail in Sources', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Router');
@@ -504,7 +504,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await select('(root)');
     await expect.poll(() => panel.eval<string[]>(hookRows)).toEqual(['authorize AuthorizeStep (pipeline)']);
-    expect(await panel.eval<string>(`${open}.title`)).toBe('The root route has no component');
+    expect(await panel.eval<[string | null, string | null]>(`[${open}.getAttribute('aria-disabled'), ${open}.getAttribute('aria-label')]`)).toEqual(['false', 'Open app in Sources']);
 
     await select('reports');
     await expect.poll(() => visiblePanelText(panel, 'panel-router')).toContain('Hooks are shown while this route is active.');

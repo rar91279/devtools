@@ -945,6 +945,17 @@ describe('RouterTab Config and Hooks', () => {
       await stop(true);
     });
 
+    it('opens the app component of the root route in Sources', async () => {
+      const v1 = v1Snapshot();
+      v1.tree = { ...v1.tree!, component: 'app' };
+      const { root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
+      item('(root)').click();
+      await settle();
+      const open = root.querySelector('button.open-source') as HTMLButtonElement;
+      expect([open.getAttribute('aria-disabled'), open.getAttribute('aria-label')]).toEqual(['false', 'Open app in Sources']);
+      await stop(true);
+    });
+
     it('explains an inactive route in Hooks and on Open in Sources', async () => {
       const { region, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1Snapshot()) }));
       item('about').click();

@@ -799,6 +799,35 @@ describe('Aurelia 1 router', () => {
       expect(getRouteSource([record], deps, '//nope')).toEqual({ error: 'Route //nope not found' });
       expect(getRouteSource([record], deps, '//users/:id', 9)).toEqual({ error: 'Hook 9 not found' });
     });
+
+    describe('root route component', () => {
+      class App {}
+      class Shell {}
+
+      it('names the root after the app root controller that holds the router view-model', () => {
+        const { record, deps, router } = withHooks();
+        const app = new App();
+        router.container.viewModel = app;
+        (record.aurelia as any).root = { behavior: { elementName: 'app' }, viewModel: app };
+        expect((getRouterSnapshot([record], deps) as RouterSnapshot).tree!.component).toBe('app');
+        expect(getRouteSource([record], deps, '/')).toBe(App);
+        expect(getRouteSource([record], deps, '/', 0)).toBe(AuthorizeStep.prototype.run);
+      });
+
+      it('names the root after the view-model class when no app root holds it', () => {
+        const { record, deps, router } = withHooks();
+        router.container.viewModel = new Shell();
+        (record.aurelia as any).root = { behavior: { elementName: 'app' }, viewModel: new App() };
+        expect((getRouterSnapshot([record], deps) as RouterSnapshot).tree!.component).toBe('Shell');
+        expect(getRouteSource([record], deps, '/')).toBe(Shell);
+      });
+
+      it('keeps the root without a component when the router has no view-model', () => {
+        const { record, deps } = withHooks();
+        expect((getRouterSnapshot([record], deps) as RouterSnapshot).tree!.component).toBeNull();
+        expect(getRouteSource([record], deps, '/')).toEqual({ error: 'Component class not found' });
+      });
+    });
   });
 
   it('navigates with router.navigate', () => {
