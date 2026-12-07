@@ -1,9 +1,33 @@
-import { componentName } from './v1';
-import type { RouteConfigInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
+import { componentName, v1ComponentType } from './v1';
+import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
 type Router = any;
 type Deps = { sanitize: (value: unknown) => unknown; win?: any };
+type HookSlot = { info: RouteHookInfo; holder: any };
+// The same entry shape as router.ts's Sources, so getRouteSource answers v1 and v2 alike
+export type V1Sources = Map<string, { loaded: boolean; redirect: boolean; Type: Function | null; slots: HookSlot[] | null; fallback: unknown }>;
+
+const ROUTE_HOOKS: RouteHookName[] = ['canActivate', 'activate', 'canDeactivate', 'deactivate'];
+const PIPELINE_SLOTS = new Set<string>(['authorize', 'preActivate', 'preRender', 'postRender']);
+const classOf = (value: any): Function | null => (typeof value === 'function' ? value : typeof value?.constructor === 'function' ? value.constructor : null);
+
+// The app router's pipeline slots hold step classes or instances; aurelia-router calls each step's run
+function pipelineSlots(router: Router): HookSlot[] {
+  const slots = (router.pipelineProvider?.steps ?? []).filter((slot: any) => PIPELINE_SLOTS.has(slot?.slotName));
+  return slots.flatMap((slot: any) =>
+    (slot.steps as any[]).map((step) => {
+      const Type = classOf(step);
+      const run = typeof step === 'function' ? step.prototype?.run : step?.run;
+      return { info: { name: slot.slotName, owner: Type?.name || '?', source: 'pipeline' as const }, holder: { [slot.slotName]: run } };
+    }),
+  );
+}
+
+// Only the active route has a view-model; the hook never loads a route module for the others
+function viewModelSlots(viewModel: any, owner: string): HookSlot[] {
+  return ROUTE_HOOKS.filter((name) => typeof viewModel?.[name] === 'function').map((name) => ({ info: { name, owner, source: 'component' as const }, holder: viewModel }));
+}
 
 export const isV1Router = (value: any): boolean =>
   Array.isArray(value?.routes) && typeof value.navigate === 'function' && 'currentInstruction' in value && !!value.viewPorts;
@@ -32,12 +56,16 @@ function configInfo(cfg: any): RouteConfigInfo {
   return info;
 }
 
-function routeNodes(router: Router, parentId: string, deps: Deps): RouteNodeInfo[] {
+function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1Sources): RouteNodeInfo[] {
   const instruction = router.currentInstruction;
   return (router.routes as any[]).map((cfg) => {
     const path = String(cfg.route ?? '');
     const id = `${parentId}/${path}`;
     const active = !!instruction && instruction.config === cfg;
+    const viewModel = active ? (Object.values(instruction.viewPortInstructions ?? {})[0] as any)?.component?.viewModel : undefined;
+    const Type = viewModel ? v1ComponentType({ viewModel }) : null;
+    const slots = viewModel ? viewModelSlots(viewModel, Type?.name || '?') : null;
+    sources?.set(id, { loaded: !!viewModel, redirect: cfg.redirect != null, Type, slots, fallback: null });
     return {
       id,
       path,
@@ -49,16 +77,18 @@ function routeNodes(router: Router, parentId: string, deps: Deps): RouteNodeInfo
       title: typeof cfg.title === 'string' ? cfg.title : null,
       active,
       // A component with configureRouter gets a child router on its viewport instruction
-      children: active ? Object.values(instruction.viewPortInstructions ?? {}).flatMap((vpi: any) => (isV1Router(vpi?.childRouter) ? routeNodes(vpi.childRouter, id, deps) : [])) : [],
+      children: active ? Object.values(instruction.viewPortInstructions ?? {}).flatMap((vpi: any) => (isV1Router(vpi?.childRouter) ? routeNodes(vpi.childRouter, id, deps, sources) : [])) : [],
       config: configInfo(cfg),
       lazy: false,
-      hooks: null,
+      hooks: slots && slots.map((slot) => slot.info),
     };
   });
 }
 
-export function buildV1Snapshot(router: Router, deps: Deps): RouterSnapshot {
+export function buildV1Snapshot(router: Router, deps: Deps, sources?: V1Sources): RouterSnapshot {
   const win = deps.win ?? globalThis.window;
+  const steps = pipelineSlots(router);
+  sources?.set('/', { loaded: true, redirect: false, Type: null, slots: steps, fallback: null });
   const instruction = router.currentInstruction;
   const { pathname, search, hash } = win.location;
   return {
@@ -75,10 +105,10 @@ export function buildV1Snapshot(router: Router, deps: Deps): RouterSnapshot {
       data: {},
       title: typeof router.title === 'string' ? router.title : null,
       active: true,
-      children: routeNodes(router, '/', deps),
+      children: routeNodes(router, '/', deps, sources),
       config: configInfo({}),
       lazy: false,
-      hooks: null,
+      hooks: steps.map((slot) => slot.info),
     },
     isNavigating: !!router.isNavigating,
   };

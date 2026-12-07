@@ -727,6 +727,80 @@ describe('Aurelia 1 router', () => {
     expect(tree.children[3].children.map((n) => [n.id, n.active, n.finalPath])).toEqual([['//users/:id/profile', true, 'profile']]);
   });
 
+  describe('hooks and sources', () => {
+    class AuthorizeStep {
+      run(_: unknown, next: () => unknown) {
+        return next();
+      }
+    }
+    class ScrollStep {
+      run(_: unknown, next: () => unknown) {
+        return next();
+      }
+    }
+    class UserDetail {
+      canActivate() {
+        return true;
+      }
+      activate() {}
+    }
+    const slot = (slotName: string, steps: unknown[]) => ({ slotName, steps });
+
+    function withHooks() {
+      const f = v1RouterFixture();
+      const loadModule = mock();
+      f.router.container = { get: mock() };
+      f.router.loader = { loadModule };
+      f.router.pipelineProvider = {
+        steps: [class BuildNavigationPlan {}, slot('authorize', [AuthorizeStep]), slot('preActivate', []), slot('preRender', []), slot('postRender', [new ScrollStep()])],
+      };
+      f.router.currentInstruction.viewPortInstructions.default.component = { viewModel: new UserDetail() };
+      return { ...f, loadModule };
+    }
+
+    it('lists the pipeline steps on the root in pipeline order', () => {
+      const { record, deps } = withHooks();
+      const tree = (getRouterSnapshot([record], deps) as RouterSnapshot).tree!;
+      expect(tree.hooks).toEqual([
+        { name: 'authorize', owner: 'AuthorizeStep', source: 'pipeline' },
+        { name: 'postRender', owner: 'ScrollStep', source: 'pipeline' },
+      ]);
+    });
+
+    it('lists no hooks on the root when the router has no steps', () => {
+      const { record, deps } = v1RouterFixture();
+      expect((getRouterSnapshot([record], deps) as RouterSnapshot).tree!.hooks).toEqual([]);
+    });
+
+    it('lists the implemented hooks of the active view-model and leaves inactive routes without hooks', () => {
+      const { record, deps, router, loadModule } = withHooks();
+      const tree = (getRouterSnapshot([record], deps) as RouterSnapshot).tree!;
+      expect(tree.children[3].hooks).toEqual([
+        { name: 'canActivate', owner: 'UserDetail', source: 'component' },
+        { name: 'activate', owner: 'UserDetail', source: 'component' },
+      ]);
+      expect(tree.children.filter((n) => !n.active).map((n) => n.hooks)).toEqual([null, null, null, null]);
+      expect(loadModule).not.toHaveBeenCalled();
+      expect(router.container.get).not.toHaveBeenCalled();
+    });
+
+    it('serves the active class, a hook and a step run as sources', () => {
+      const { record, deps } = withHooks();
+      expect(getRouteSource([record], deps, '//users/:id')).toBe(UserDetail);
+      expect(getRouteSource([record], deps, '//users/:id', 1)).toBe(UserDetail.prototype.activate);
+      expect(getRouteSource([record], deps, '/', 0)).toBe(AuthorizeStep.prototype.run);
+      expect(getRouteSource([record], deps, '/', 1)).toBe(ScrollStep.prototype.run);
+    });
+
+    it('refuses inactive, redirect and unknown routes', () => {
+      const { record, deps } = withHooks();
+      expect(getRouteSource([record], deps, '//about')).toEqual({ error: 'Component is not loaded yet' });
+      expect(getRouteSource([record], deps, '//old-users')).toEqual({ error: 'Redirect routes have no component' });
+      expect(getRouteSource([record], deps, '//nope')).toEqual({ error: 'Route //nope not found' });
+      expect(getRouteSource([record], deps, '//users/:id', 9)).toEqual({ error: 'Hook 9 not found' });
+    });
+  });
+
   it('navigates with router.navigate', () => {
     const { record, router } = v1RouterFixture();
     expect(routerLoad([record], '/about')).toBe(true);

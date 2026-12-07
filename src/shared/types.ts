@@ -643,8 +643,11 @@ export interface RouterSnapshot {
 }
 // router-route-details
 export interface RouteConfigInfo { viewport: string; transitionPlan: string; caseSensitive: boolean; nav: boolean; id?: string; redirectTo?: string; fallback?: string }
-export type RouteHookName = 'canLoad' | 'loading' | 'loaded' | 'canUnload' | 'unloading';
-export interface RouteHookInfo { name: RouteHookName; owner: string; source: 'component' | 'lifecycle' }
+export type RouteHookName =
+  | 'canLoad' | 'loading' | 'loaded' | 'canUnload' | 'unloading'
+  | 'canActivate' | 'activate' | 'canDeactivate' | 'deactivate'
+  | 'authorize' | 'preActivate' | 'preRender' | 'postRender';
+export interface RouteHookInfo { name: RouteHookName; owner: string; source: 'component' | 'lifecycle' | 'pipeline' }
 export type RouteSourceTarget = number | 'fallback';
 export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string; redirectedFrom?: string }
 

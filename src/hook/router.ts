@@ -272,9 +272,9 @@ export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId
   try {
     const found = findRouter(records);
     if ('status' in found) return { error: 'No router found' };
-    if (isV1Router(found.router)) return { error: 'Not available for Aurelia 1' };
     const sources: Sources = new Map();
-    buildTree(found.router, deps, sources);
+    if (isV1Router(found.router)) buildV1Snapshot(found.router, deps, sources);
+    else buildTree(found.router, deps, sources);
     const source = sources.get(String(routeId));
     if (!source) return { error: `Route ${String(routeId)} not found` };
     if (source.redirect) return { error: 'Redirect routes have no component' };
