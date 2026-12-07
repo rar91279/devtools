@@ -14,6 +14,7 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 
 interface Reading {
   minute: number;
+  staleRows: number;
   refreshMs: number;
   treeRows: number;
   hookTimeline: number;
@@ -48,16 +49,26 @@ const panelState = (panel: Cdp) => panel.eval<{ panelTimeline: number; panelBuff
   panelHeap: performance.memory?.usedJSHeapSize ?? null,
 })`);
 
-// Times the same load the Components Refresh button runs, until the tree rows are on screen
-const refresh = (panel: Cdp) => panel.eval<{ refreshMs: number; treeRows: number }>(`(async () => {
+// Clears the tree, then times the same load the Components Refresh button runs until its rows are back on screen.
+// Only a new snapshot brings rows back: update-count ticks rebuild the rows from the cleared snapshot.
+const refresh = (panel: Cdp) => panel.eval<{ staleRows: number; refreshMs: number; treeRows: number }>(`(async () => {
+  const tab = ${VM}.componentsTab;
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const rows = () => document.querySelectorAll('#panel-components [role=treeitem]').length;
   ${VM}.activeTab = 'components';
+  tab.snapshot = null;
+  tab.items = [];
+  const cleared = performance.now();
+  while (rows() > 0 && performance.now() - cleared < 5000) await frame();
+  const staleRows = rows();
   const start = performance.now();
-  await ${VM}.componentsTab.loadComponentTree();
-  while (!document.querySelector('#panel-components [role=treeitem]') && performance.now() - start < 5000) await new Promise((r) => requestAnimationFrame(r));
-  return { refreshMs: Math.round(performance.now() - start), treeRows: document.querySelectorAll('#panel-components [role=treeitem]').length };
+  await tab.loadComponentTree();
+  while (rows() === 0 && performance.now() - start < 5000) await frame();
+  return { staleRows, refreshMs: Math.round(performance.now() - start), treeRows: rows() };
 })()`);
 
 function check(r: Reading, first: Reading) {
+  expect(r.staleRows, `minute ${r.minute}: rows left after clearing the tree`).toBe(0);
   expect(r.treeRows, `minute ${r.minute}: tree rows after Refresh`).toBeGreaterThan(0);
   expect(r.refreshMs, `minute ${r.minute}: Components refresh ms`).toBeLessThanOrEqual(2000);
   expect(r.hookTimeline, `minute ${r.minute}: Timeline buffer (page)`).toBeLessThanOrEqual(r.hookBuffer);
