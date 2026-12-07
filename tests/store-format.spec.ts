@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { actionLabel, expandedPaths, toProperties } from '@/sidebar/store-format';
+import { actionLabel, expandedPaths, findInState, formatSize, stateSizeText, toProperties } from '@/sidebar/store-format';
 import { flattenProperties } from '@/sidebar/format';
 import { statePath } from '@/shared/state-diff';
 
@@ -76,5 +76,67 @@ describe('state edits', () => {
   it('labels an edit row with its path', () => {
     expect(actionLabel({ type: '@edit', path: 'user.name', value: 'Ann' })).toBe('@edit user.name');
     expect(statePath(['items', 0, 'done'])).toBe('items[0].done');
+  });
+});
+
+describe('findInState', () => {
+  const names = (rows: ReturnType<typeof toProperties>) => flattenProperties(rows).map((r) => r.property.name);
+
+  it('keeps a value match with its ancestors, expanded', () => {
+    const found = findInState(toProperties({ users: [{ name: 'Ada' }, { name: 'Bob' }], count: 3 }), 'ada');
+    expect(names(found.rows)).toEqual(['users', '0', 'name']);
+    expect([found.count, found.capped]).toEqual([1, false]);
+  });
+
+  it('keeps a key match with its full value, closed', () => {
+    const found = findInState(toProperties({ count: { a: 1 }, todos: [] }), 'COUNT');
+    expect(names(found.rows)).toEqual(['count']);
+    expect(found.rows[0].isExpanded).toBe(false);
+    expect(found.rows[0].expandedValue!.properties.map((p) => p.name)).toEqual(['a']);
+  });
+
+  it('matches numbers as written, booleans and null', () => {
+    expect(names(findInState(toProperties({ a: 1.5, b: true, c: null, d: 'x' }), '1.5').rows)).toEqual(['a']);
+    expect(names(findInState(toProperties({ a: 1.5, b: true, c: null, d: 'x' }), 'true').rows)).toEqual(['b']);
+    expect(names(findInState(toProperties({ a: 1.5, b: true, c: null, d: 'x' }), 'null').rows)).toEqual(['c']);
+  });
+
+  it('opens the groups that hold a match', () => {
+    const items = Array.from({ length: 250 }, (_, i) => (i === 150 ? 'needle' : 'hay'));
+    const found = findInState(toProperties({ items }), 'needle');
+    expect(names(found.rows)).toEqual(['items', '[100 … 199]', '150']);
+  });
+
+  it('stops at 200 matches and says it was capped', () => {
+    const found = findInState(toProperties({ items: Array.from({ length: 250 }, () => 'hit') }), 'hit');
+    expect([found.count, found.capped]).toEqual([200, true]);
+    expect(names(found.rows).filter((n) => /^\d+$/.test(n))).toHaveLength(200);
+  });
+
+  it('finds nothing and leaves the source rows untouched', () => {
+    const rows = toProperties({ a: { b: 1 } });
+    expect(findInState(rows, 'zzz')).toEqual({ rows: [], count: 0, capped: false });
+    expect(rows[0].isExpanded).toBe(false);
+  });
+});
+
+describe('state sizes', () => {
+  it('formats B, whole KB and MB with one decimal', () => {
+    expect([formatSize(1023), formatSize(1500), formatSize(2048), formatSize(1024 * 1024 * 1.25)]).toEqual(['1023 B', '1 KB', '2 KB', '1.3 MB']);
+  });
+
+  it('names the three largest top-level keys of an object state', () => {
+    const state = { ui: 'x'.repeat(298), entities: 'y'.repeat(1498), tiny: 1, users: 'z'.repeat(98) };
+    expect(stateSizeText(state)).toBe(`State size: ${formatSize(JSON.stringify(state).length)}. Largest: entities 1 KB, ui 300 B, users 100 B.`);
+  });
+
+  it('names fewer keys when the state has fewer', () => {
+    expect(stateSizeText({ a: 1 })).toBe('State size: 7 B. Largest: a 1 B.');
+  });
+
+  it('gives only the size for an array or primitive state', () => {
+    const state = ['x'.repeat(496)];
+    expect(stateSizeText(state)).toBe('State size: 500 B.');
+    expect(stateSizeText(5)).toBe('State size: 1 B.');
   });
 });

@@ -56,3 +56,57 @@ export function expandedPaths(properties: Property[], into = new Set<string>()):
   }
   return into;
 }
+
+export const FIND_LIMIT = 200;
+
+export interface FindResult {
+  rows: Property[];
+  count: number;
+  capped: boolean;
+}
+
+const scalarText = (value: unknown): string | null =>
+  value === null ? 'null' : typeof value === 'object' || value === undefined ? null : String(value);
+
+/** Rows whose key or scalar value contains the text, with their ancestors expanded; copies rows and stops after FIND_LIMIT matches. */
+export function findInState(properties: Property[], text: string): FindResult {
+  const needle = text.toLowerCase();
+  const result: FindResult = { rows: [], count: 0, capped: false };
+  const prune = (rows: Property[]): Property[] => {
+    const kept: Property[] = [];
+    for (const row of rows) {
+      if (result.capped) break;
+      const hit = row.type !== 'group' && (row.name.toLowerCase().includes(needle) || !!scalarText(row.value)?.toLowerCase().includes(needle));
+      if (hit && result.count === FIND_LIMIT) {
+        result.capped = true;
+        break;
+      }
+      if (hit) result.count++;
+      const children = row.expandedValue ? prune(row.expandedValue.properties) : [];
+      if (children.length) kept.push({ ...row, isExpanded: true, expandedValue: { ...row.expandedValue!, properties: children } });
+      else if (hit) kept.push({ ...row, isExpanded: false });
+    }
+    return kept;
+  };
+  result.rows = prune(properties);
+  return result;
+}
+
+export function formatSize(length: number): string {
+  if (length < 1024) return `${length} B`;
+  if (length < 1024 * 1024) return `${Math.floor(length / 1024)} KB`;
+  return `${(length / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const jsonLength = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
+
+/** The state's JSON length (the measure of the 1 MB budget) and its three largest top-level keys. */
+export function stateSizeText(state: unknown): string {
+  const total = `State size: ${formatSize(jsonLength(state))}.`;
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return total;
+  const largest = Object.entries(state)
+    .map(([key, value]) => [key, jsonLength(value)] as const)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+  return largest.length ? `${total} Largest: ${largest.map(([key, size]) => `${key} ${formatSize(size)}`).join(', ')}.` : total;
+}
