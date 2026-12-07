@@ -147,11 +147,15 @@ export function unparseExpression(expr: any): string {
         case 'CallFunction':
           return `${visit(node.func)}${node.optional ? '?.' : ''}(${(node.args || []).map(visit).join(', ')})`;
         case 'PrimitiveLiteral':
+        case 'LiteralPrimitive':
+        case 'LiteralString':
           if (typeof node.value === 'string') return `'${String(node.value).replace(/'/g, "\\'")}'`;
           return String(node.value);
         case 'ArrayLiteral':
+        case 'LiteralArray':
           return `[${(node.elements || []).map(visit).join(', ')}]`;
         case 'ObjectLiteral':
+        case 'LiteralObject':
           return `{${(node.keys || []).map((k, i) => `'${k}':${visit(node.values[i])}`).join(',')}}`;
         case 'Binary':
           return `(${visit(node.left)}${node.operation.charCodeAt && node.operation.charCodeAt(0) === 105 ? ' ' + node.operation + ' ' : node.operation}${visit(node.right)})`;

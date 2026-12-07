@@ -204,14 +204,15 @@ export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps, 
 }
 
 const CONTEXTUAL = new Set(['$index', '$first', '$last', '$middle', '$even', '$odd', '$length']);
-const LITERALS = new Set(['PrimitiveLiteral', 'ArrayLiteral', 'ObjectLiteral']);
+const PRIMITIVES = new Set(['PrimitiveLiteral', 'LiteralPrimitive', 'LiteralString']);
+const LITERALS = new Set([...PRIMITIVES, 'ArrayLiteral', 'ObjectLiteral', 'LiteralArray', 'LiteralObject']);
 const unwrapItems = (ast: Obj | undefined): Obj | undefined => (ast && (kindOf(ast) === 'BindingBehavior' || kindOf(ast) === 'ValueConverter') ? unwrapItems(ast.expression) : ast);
 
 /** The root name of an `AccessScope`, `AccessMember` or literal-keyed `AccessKeyed` chain */
 function rootOf(ast: Obj | undefined): string | null {
   const kind = ast && kindOf(ast);
   if (kind === 'AccessScope') return ast!.ancestor ? null : ast!.name;
-  if (kind === 'AccessMember' || (kind === 'AccessKeyed' && kindOf(ast!.key ?? {}) === 'PrimitiveLiteral')) return rootOf(ast!.object);
+  if (kind === 'AccessMember' || (kind === 'AccessKeyed' && PRIMITIVES.has(kindOf(ast!.key ?? {}) ?? ''))) return rootOf(ast!.object);
   return null;
 }
 

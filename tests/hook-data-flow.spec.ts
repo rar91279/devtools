@@ -317,6 +317,31 @@ describe('buildDataFlow on Aurelia 1', () => {
       expect(from(cards[0]).map(say)).toEqual(['app · name  name.bind="name"', 'app · selected  with.bind="selected"  read through with: selected.name']);
     });
 
+    it('ends at a literal iterable with a hop without a component', () => {
+      class LiteralPrimitive {
+        constructor(public value: unknown) {}
+      }
+      const { cards } = tree('repeat', 5, [0, 1, 2, 3, 4].map((i) => ({ i })), { local: 'i' });
+      (document.querySelector('app')!.lastChild as any).au.controller.boundProperties[0].binding.sourceExpression = new LiteralPrimitive(5);
+      cards[2].bind('name', new AccessScope('i'));
+      const hops = from(cards[2]);
+      expect(hops.map(say)).toEqual(['app · i  name.bind="i"', 'repeat · 5  repeat.for="i of 5"  item 3 of 5']);
+      expect(hops[1].componentId).toBeNull();
+    });
+
+    it('follows a literal-keyed read to the repeat', () => {
+      class LiteralString {
+        constructor(public value: unknown) {}
+      }
+      class AccessKeyed {
+        constructor(public object: unknown, public key: unknown) {}
+      }
+      const users = [{ name: 'a' }];
+      const { cards } = tree('repeat', users, users.map((user) => ({ user })));
+      cards[0].bind('name', new AccessKeyed(new AccessScope('user'), new LiteralString('name')));
+      expect(from(cards[0]).map(say)).toEqual(['app · user[\'name\']  name.bind="user[\'name\']"', 'app · users  repeat.for="user of users"  item 1 of 1']);
+    });
+
     it('ends without "?" when no anchor holds the item', () => {
       const users = [{ name: 'a' }];
       const { cards } = tree('repeat', users, users.map((user) => ({ user })));
