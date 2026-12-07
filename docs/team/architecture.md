@@ -1165,3 +1165,36 @@ Owner: Architect with the Project Owner. Binding for the six changes of roadmap 
 - [ ] `grep -n "V1_LAYERS" src` finds nothing.
 - [ ] `grep -n "aureliaVersion !== 1" src/sidebar/components/inspector-view.ts` finds no open-action or container check.
 - [ ] The v1 DI path has no `container.get` (unit spy).
+
+## 25. Round 19 decisions (2026-12-07)
+
+Owner: Architect with the Project Owner. Binding for the changes of roadmap "Next: round 19"; each change's `design.md` holds the detail. Source: the round 19 draft (R16-5 "C: full parity", part 2), `backlog.md` "round-19 candidates" 1, and the slot for the round 18 QA report. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no new hook method, no pre-hook bytes.** New v1 logic lives in `src/hook/v1.ts` or a sibling `v1-*.ts` (R16-5); every page patch keeps our code inside `try` and rethrows the page's error unchanged (§21 M1). Items 1 and 3 extend wraps that round 18 adds (R18-4, R18-5); item 5 follows R18-2.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R19-1 | `aurelia1-profiler-rows` | Profiling on v1 wraps the v1 `updateTarget` prototypes (round 17 index) and `ownerComponent` answers the `holderOf` owner. While recording, `wrapV1` also wraps `ViewCompiler.prototype.compile` (outermost call, named from `resources.viewUrl`) and names `render` spans by marking `elementName` in `HtmlBehaviorResource.prototype.create` and timing `ViewFactory.prototype.create` under the mark; restored on stop. Template-controller views give no row. | Parity; `ViewFactory.create` alone gets no element for routed components (`aurelia-templating.js:3789`), and timing it rather than `HtmlBehaviorResource.create` keeps "rendered" free of the view-model constructor, as on v2. |
+| R19-2 | `aurelia1-tree-rows` | `walkV1` yields `liftsContent` controllers as `template-controller` rows named by `attributeName`; v1 `inShadowRoot` from the root node of `container.element`; `controllerRect` outlines a v1 template controller from its first view's `firstChild` to its last view's `lastChild`. Hide settings and defaults as on v2. | Parity; `compose` and `router-view` are v1 custom elements, already rows; the v2 "shadow DOM" badge means "rendered inside a shadow root". |
+| R19-3 | `aurelia1-performance-track` | The R18-4 lifecycle wrap emits Components measures (`bind` to end of `attached`: activate; `detached` to end of `unbind`: deactivate) for custom elements while the track is on; the R18-5 `handleEvent` wrap calls `spanEvent`. `PERFORMANCE_TRACK_V1_NOTE` is removed. | Parity with one wrap per concern; no second patch of `Controller.prototype` or `Listener.prototype`. |
+| R19-4 | `aurelia1-plugin-panels` | `builtIns` reads v1 records by shape through `v1Instance` (`I18N`, `DialogService`, `Validator`); the three providers are reused, the v1 Dialogs table is Component, Lock, Order. Plugin packages go into the v1 fixture only, from the public registry, behind `?plugin`. | Parity; all state is in public fields of aurelia-i18n 4.0.4, aurelia-dialog 2.0.0, aurelia-validation 2.0.0. |
+| R19-5 | `inspector-di-no-create` | `existingInstance(container, key)` in `di.ts` (resolver along `parent`, one alias, instance only when the resolver already holds one; a resolver key gives none) replaces `container.get` in `extractEnhancedDependencies`; `strategyOf` moves to `di.ts`. | Reading must never construct a transient or run a callback in the user's app; R18-2 already reads v1 this way. |
+| R19-6 | `round-18-leftovers` | Slot, filled from the round 18 QA report; built first. | As round 16 item 5. |
+
+### 25.1 Contract additions (`src/shared/types.ts`)
+
+None. v1 template controllers use the existing `ComponentNode.kind: 'template-controller'`; v1 profiler spans use the existing `compile`, `render` and `update` kinds.
+
+### 25.2 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| v1 template wraps | only while profiling; restored on stop |
+| v1 update wrap for the profiler | one flag check per `updateTarget` while neither tracking nor profiling, as on v2 |
+| v1 Performance track | one `track.on` check per wrapped hook and `handleEvent` while off |
+| DI section read | no `container.get`, no instance created, on v1 and v2 |
+
+### 25.3 Drift checklist additions (§10)
+
+- [ ] `grep -n "isV1()" src/hook/updates.ts` finds no profiler guard.
+- [ ] `grep -rn "PERFORMANCE_TRACK_V1_NOTE\|only navigation and messages" src` finds nothing.
+- [ ] `grep -n "container.get" src/hook/install.ts` finds no call in `extractEnhancedDependencies`.
+- [ ] `grep -c private-registry e2e/fixtures/aurelia1-app/bun.lock` is 0.
