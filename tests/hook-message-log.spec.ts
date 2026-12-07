@@ -304,6 +304,33 @@ describe('message log', () => {
   });
 });
 
+describe('message log subscriber rows', () => {
+  it('parses each subscription stack once over many publishes', () => {
+    const subscriptions: Subscriptions = new WeakMap();
+    const { ea, log, entries } = setup(APP_STACK, 2, subscriptions);
+    const callbacks = [onCounterChanged, () => undefined, () => undefined, onCounterChanged.bind(null), () => undefined];
+    let reads = 0;
+    for (const fn of callbacks) {
+      ea.subscribe('tick', fn);
+      Object.defineProperty(subscriptions.get(fn)!, 'stack', { get: () => (reads++, APP_STACK) });
+    }
+    log.configure({ recording: true });
+    for (let i = 0; i < 100; i++) ea.publish('tick', i);
+    expect(reads).toBe(5);
+    const rows = entries().map((entry) => entry.delivered);
+    expect(rows.length).toBe(100);
+    expect(rows[99]).toEqual(rows[0]);
+    expect(rows[0]).toEqual([
+      { label: 'onCounterChanged', site: 'about-page.ts:10' },
+      { label: 'about-page.ts:10', site: 'about-page.ts:10' },
+      { label: 'about-page.ts:10', site: 'about-page.ts:10' },
+      { label: 'onCounterChanged', bound: true, site: 'about-page.ts:10' },
+      { label: 'about-page.ts:10', site: 'about-page.ts:10' },
+    ]);
+    expect(rows[1][0] === rows[0][0]).toBe(false);
+  });
+});
+
 describe('message log on Aurelia 1', () => {
   it('patches the v1 event aggregator and logs channel and class messages with named subscribers', () => {
     const { ea, log, entries, records, messagingDeps } = setup(APP_STACK, 1);

@@ -93,6 +93,18 @@ export function createMessageLog(deps: MessageLogDeps) {
     return row;
   };
 
+  // A subscription's row never changes, so its stack is parsed once, not on every publish
+  const deliveredRows = new WeakMap<object, MessagingListener>();
+  const delivered = (fn: unknown): MessagingListener => {
+    let row = typeof fn === 'function' ? deliveredRows.get(fn) : undefined;
+    if (!row) {
+      const { sourceless: _, ...described } = describe(fn);
+      row = described;
+      if (typeof fn === 'function') deliveredRows.set(fn, row);
+    }
+    return { ...row };
+  };
+
   /** What Open in Sources should reveal: the real callback, the subscribe site of a bound one, or why neither works. */
   const source = (fn: unknown): Function | SourceSite | HookCallError => {
     const info = typeof fn === 'function' ? subscriptions.get(fn) : undefined;
@@ -133,10 +145,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       framework: isString && isFramework(name),
       preview: previewValue(payload),
       payload: deps.sanitize(payload),
-      delivered: handlers.map((fn) => {
-        const { sourceless: _, ...row } = describe(fn);
-        return row;
-      }),
+      delivered: handlers.map(delivered),
       ...deps.origins?.take(),
     };
     entries.push(entry);
