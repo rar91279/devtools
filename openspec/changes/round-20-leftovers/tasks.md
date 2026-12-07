@@ -4,7 +4,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 1. Bookkeeping
 
-- [ ] 1.1 Tick `round-19-leftovers` task 6.4 (D3).
+- [x] 1.1 Tick `round-19-leftovers` task 6.4 (D3).
 
 ## 2. Unit tests open no connection
 
