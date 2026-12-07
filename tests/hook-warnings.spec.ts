@@ -157,7 +157,7 @@ describe('aurelia warnings: timeline rows', () => {
   it('keeps the warnings layer on Aurelia 1', () => {
     const s = setup(1);
     expect(s.timeline.configure({ recording: true, layers: ['events', 'event-bus', 'navigation', 'errors', 'warnings'], bufferSize: 500 })).toMatchObject({
-      layers: ['event-bus', 'navigation', 'errors', 'warnings'],
+      layers: ['events', 'event-bus', 'navigation', 'errors', 'warnings'],
     });
     s.warn('WARN [fixture] Fixture warning');
     expect(s.snapshot().rows[0]).toMatchObject({ layer: 'warnings', title: 'WARN [fixture] Fixture warning' });

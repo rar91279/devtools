@@ -165,11 +165,6 @@ describe('timeline recorder: config and buffer', () => {
     expect(timeline.configure()).toMatchObject({ recording: true });
   });
 
-  it('reduces layers to event bus and navigation on a v1 page', () => {
-    const { record } = setup({ version: 1 });
-    expect(record()).toEqual({ recording: true, layers: ['event-bus', 'navigation', 'errors'], bufferSize: 500 });
-  });
-
   it('records publishes on the Aurelia 1 event aggregator found in the v1 container', () => {
     const s = setup({ version: 1 });
     (s.ea as any).messageHandlers = [];
@@ -1411,5 +1406,146 @@ describe('timeline recorder: publish wrapper never throws for the page', () => {
     expect(s.ea.publish('orders', { id: 1 })).toBe('published');
     expect(delivered).toHaveBeenCalledTimes(1);
     expect(s.rows().map((row) => [row.layer, row.title])).toEqual([['event-bus', 'orders']]);
+  });
+});
+
+describe('timeline recorder: Aurelia 1 event rows', () => {
+  function setupV1Events(options: { profiler?: TimelineDeps['profiler'] } = {}) {
+    class V1Listener {
+      handler: (event: any) => unknown = () => 'handled';
+      constructor(public target: any, public targetEvent: string, public delegationStrategy: number, public sourceExpression: any) {}
+      handleEvent(event: any) {
+        return this.callSource(event);
+      }
+      callSource(event: any) {
+        return this.handler(event);
+      }
+    }
+    class V1Call {
+      constructor(public targetProperty: string, public sourceExpression: any) {}
+      callSource() {
+        return 'called';
+      }
+    }
+    const expression = (text: string) => ({ toString: () => text });
+    const s = setup({ version: 1, profiler: options.profiler });
+    const plus = document.createElement('button');
+    plus.className = 'plus';
+    const trigger = new V1Listener(plus, 'click', 0, expression('increment()'));
+    const delegate = new V1Listener(document.createElement('button'), 'click', 1, expression('increment()'));
+    const call = new V1Call('onSave', expression('save()'));
+    const counter = { behavior: { elementName: 'counter' }, view: { bindings: [trigger, call], controllers: [] } };
+    const app = { behavior: { elementName: 'app' }, view: { bindings: [delegate], controllers: [counter] } };
+    s.v1.aurelia = { root: app };
+    s.ids.set(counter, 'aui-5');
+    s.ids.set(app, 'aui-4');
+    return { ...s, V1Listener, V1Call, trigger, delegate, call, counter, app, plus, original: V1Listener.prototype.handleEvent };
+  }
+
+  it('records all five layers on a v1 page', () => {
+    const s = setup({ version: 1 });
+    expect(s.record([...ALL, 'warnings'])).toEqual({ recording: true, layers: ['events', 'event-bus', 'navigation', 'errors', 'warnings'], bufferSize: 500 });
+  });
+
+  it('wraps the listener prototype found by shape once and leaves the call binding alone', () => {
+    const s = setupV1Events();
+    s.record();
+    const wrapped = s.V1Listener.prototype.handleEvent;
+    expect(wrapped).not.toBe(s.original);
+    s.record(['events']);
+    s.timeline.onTreeChanged();
+    expect(s.V1Listener.prototype.handleEvent).toBe(wrapped);
+    expect(Object.getOwnPropertySymbols(s.V1Call.prototype)).toEqual([]);
+    expect(s.call.callSource()).toBe('called');
+  });
+
+  it('records a click with type, target, handler and owner component', () => {
+    const s = setupV1Events();
+    s.record(['events']);
+    expect(s.trigger.handleEvent(click(s.plus))).toBe('handled');
+    s.delegate.handleEvent(click());
+    expect(s.rows().map((row) => [row.layer, row.title, row.detail?.handler, row.componentName, row.componentId])).toEqual([
+      ['events', 'click', 'increment()', 'counter', 'aui-5'],
+      ['events', 'click', 'increment()', 'app', 'aui-4'],
+    ]);
+    expect(s.rows()[0].detail!.target).toBe('button.plus');
+  });
+
+  it('cuts a long handler at 120 characters', () => {
+    const s = setupV1Events();
+    s.trigger.sourceExpression = { toString: () => 'x'.repeat(300) };
+    s.record(['events']);
+    s.trigger.handleEvent(click());
+    expect(s.rows()[0].detail!.handler).toHaveLength(120);
+  });
+
+  it('records no component for a listener outside every view', () => {
+    const s = setupV1Events();
+    s.record(['events']);
+    const stray = new s.V1Listener(document.createElement('div'), 'keyup', 0, { toString: () => 'go()' });
+    stray.handleEvent({ type: 'keyup' });
+    expect(s.rows()[0]).toMatchObject({ title: 'keyup', detail: { handler: 'go()' } });
+    expect(s.rows()[0].componentName).toBeUndefined();
+  });
+
+  it('finds the owner of a listener added after the first row', () => {
+    const s = setupV1Events();
+    s.record(['events']);
+    s.trigger.handleEvent(click());
+    const later = new s.V1Listener(document.createElement('a'), 'click', 0, { toString: () => 'open()' });
+    s.counter.view.bindings.push(later);
+    later.handleEvent(click());
+    expect(s.rows()[1]).toMatchObject({ componentName: 'counter', detail: { handler: 'open()' } });
+  });
+
+  it('sets detail.error and rethrows the same error object', () => {
+    const s = setupV1Events();
+    s.record(['events']);
+    const error = new Error('handler failed');
+    s.trigger.handler = () => {
+      throw error;
+    };
+    let thrown: unknown;
+    try {
+      s.trigger.handleEvent(click());
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown === error).toBe(true);
+    expect(s.rows()[0].detail!.error).toBe('handler failed');
+  });
+
+  it('passes calls through without reading the clock while recording is off', () => {
+    const s = setupV1Events();
+    s.record(['events']);
+    s.timeline.configure({ recording: false });
+    (s.deps.now as any).mockClear();
+    for (let i = 0; i < 1000; i++) expect(s.trigger.handleEvent(click())).toBe('handled');
+    expect(s.rows()).toHaveLength(0);
+    expect(s.deps.now).not.toHaveBeenCalled();
+  });
+
+  it('patches once a listener exists after a tree change', () => {
+    const s = setupV1Events();
+    s.counter.view.bindings = [];
+    s.app.view.bindings = [];
+    s.record(['events']);
+    expect(s.V1Listener.prototype.handleEvent).toBe(s.original);
+    s.counter.view.bindings = [s.trigger];
+    s.timeline.onTreeChanged();
+    expect(s.V1Listener.prototype.handleEvent).not.toBe(s.original);
+  });
+
+  it('names a profiled activity after the click on Aurelia 1', () => {
+    let clock = 0;
+    const profiler = createProfiler({ now: () => clock, setTimeout: () => 0, isV1: () => true, getInstanceId: () => 'aui-5', componentOf: () => null });
+    const s = setupV1Events({ profiler });
+    profiler.start();
+    s.timeline.onTreeChanged();
+    s.trigger.handler = () => profiler.update({}, clock++);
+    s.trigger.handleEvent(click(s.plus));
+    const [activity] = (profiler.stop() as ProfileSnapshotV3).activities;
+    expect(activity.trigger).toEqual({ kind: 'event', text: 'click → increment()' });
+    expect(s.rows()).toHaveLength(0);
   });
 });
