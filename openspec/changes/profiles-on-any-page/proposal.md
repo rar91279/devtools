@@ -23,4 +23,4 @@ None.
 
 ## Impact
 
-`src/panel/panel-app.ts|html` (file-only Profiler state, tab list), `src/sidebar/components/state-notice.ts|html` (bindable action for the panel), `src/panel/tabs/profiler-tab.ts|html` (file-only toolbar), unit tests for the panel and the notice, one e2e with a saved profile under `e2e/fixtures/`. User guide "Profiler tab", "Troubleshooting"; Antora `profiler.adoc`.
+`src/panel/panel-app.ts|html` (file-only Profiler state, tab list), `src/sidebar/components/state-notice.ts|html` (bindable action for the panel), `src/panel/tabs/profiler-tab.ts|html` (file-only toolbar), `src/panel/profile-file.ts` (`readProfileFile`, shared by Load and the notice), unit tests for the panel and the notice, one real-DevTools e2e (`e2e/tests/saved-profile-devtools.spec.ts`) with `e2e/fixtures/saved-profile.json` on the fixture's `non-aurelia.html`. User guide "Profiler tab", "Troubleshooting"; Antora `profiler.adoc`.

@@ -869,6 +869,17 @@ settling, so other work the page did meanwhile counts as waiting. The
 Profiler does not record anything before you press Record or Reload and
 profile.
 
+**Open a profile without an app.** A saved profile opens on any page, also
+one without Aurelia. On the panel's notices "No Aurelia app on this page yet"
+and "No Aurelia application detected", **Open a saved profile** opens a file
+with the same checks and messages as Load; a wrong file's message appears
+under the button. The panel then shows only the Profiler tab with the
+"Loaded from …" line and a toolbar of Load, Compare… and **Close profile**.
+Record, Reload and profile, Save and Clear are not shown, because they need an
+app. Close profile goes back to the notice. If an app starts meanwhile, all
+tabs appear and the Profiler keeps showing the file until you close it. The
+Elements pane has no such button.
+
 **Compare two profiles.** With a profile shown, **Compare…** (after Load)
 opens a file saved with Save, with the same checks and messages as Load. The
 file is "Before" and the shown profile is "After". The tab then says
@@ -1884,6 +1895,10 @@ choose that frame in the Aurelia panel's **Frame** select (the Elements pane
 links to it). A production build may
 remove what DevTools needs to find the app. If you installed the extension
 after opening the page, reload the page.
+
+**I want to look at a saved profile, but the page has no Aurelia app.** Use
+**Open a saved profile** on the Aurelia panel's notice (see
+[Profiler tab](#profiler-tab)).
 
 **"Extension was reloaded".** Close and reopen DevTools.
 

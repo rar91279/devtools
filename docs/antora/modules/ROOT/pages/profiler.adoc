@@ -27,6 +27,16 @@ A wrong file keeps the shown profile and says "This file is not an Aurelia DevTo
 It is disabled while there is no profile and while recording.
 * *Waterfall* and *Ranked* appear in the toolbar once there is a profile.
 
+== Open a profile without an app
+
+A saved profile opens on any page, also one without Aurelia.
+On the panel's notices "No Aurelia app on this page yet" and "No Aurelia application detected", *Open a saved profile* opens a file with the same checks and messages as Load; a wrong file's message appears under the button.
+The panel then shows only the Profiler tab with the "Loaded from …" line and a toolbar of Load, Compare… and *Close profile*.
+Record, Reload and profile, Save and Clear are not shown, because they need an app.
+*Close profile* goes back to the notice.
+If an app starts meanwhile, all tabs appear and the Profiler keeps showing the file until you close it.
+The Elements pane has no such button.
+
 == Activities
 
 An activity is what the app did after one thing happened.

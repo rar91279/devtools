@@ -20,6 +20,9 @@ If the app runs in an iframe, choose that frame in the Aurelia panel's *Frame* s
 A production build may remove what DevTools needs to find the app.
 If you installed the extension after opening the page, reload the page.
 
+I want to look at a saved profile, but the page has no Aurelia app::
+Use *Open a saved profile* on the Aurelia panel's notice (see xref:profiler.adoc#_open_a_profile_without_an_app[Open a profile without an app]).
+
 "Extension was reloaded"::
 Close and reopen DevTools.
 
