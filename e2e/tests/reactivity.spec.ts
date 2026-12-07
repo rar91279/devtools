@@ -31,6 +31,14 @@ async function idOf(app: Page, name: string): Promise<string> {
   return find(tree.apps)!;
 }
 
+async function idsOf(app: Page, name: string): Promise<string[]> {
+  const tree = (await hook(app, 'getComponentTreeV2')) as any;
+  const ids: string[] = [];
+  const walk = (nodes: any[]) => nodes.forEach((node) => (node.name === name && ids.push(node.componentId), walk(node.children)));
+  walk(tree.apps);
+  return ids;
+}
+
 const chainOf = (result: any, property: string) => result.chains.find((c: any) => c.property === property);
 
 test.describe('Data flow hook contract', () => {
@@ -62,8 +70,28 @@ test.describe('Data flow hook contract', () => {
     await app.close();
   });
 
+  for (const [build, url] of [['default build', 'http://localhost:4173/?scopes'], ['production build', `${PROD_URL}?scopes`]]) test(`Comes from follows repeat and with (${build})`, async ({ context }) => {
+    const app = await openApp(context, url);
+    const say = (hop: any) => [`${hop.componentName} · ${hop.property || hop.expression}`, hop.binding, hop.note].filter(Boolean).join('  ');
+    const from = async (id: string, property: string) => chainOf(await hook(app, 'getDataFlow', id), property).from.map(say);
+
+    const cards = await idsOf(app, 'user-card');
+    expect(await from(cards[1], 'name')).toEqual(['app · user.name  name.bind="user.name"', 'app · users  repeat.for="user of users"  item 2 of 2']);
+
+    const chips = await idsOf(app, 'role-chip');
+    expect(chips).toHaveLength(6);
+    expect(await from(chips[3], 'label')).toEqual([
+      'app · role  label.bind="role"',
+      'app · team.roleCounts  repeat.for="[role, n] of team.roleCounts"  key of item 2 of 3',
+      'app · teams  repeat.for="team of teams"  item 2 of 2',
+    ]);
+    expect((await from(chips[3], 'count'))[1]).toBe('app · team.roleCounts  repeat.for="[role, n] of team.roleCounts"  item 2 of 3, key "admin"');
+    expect(await from(chips[5], 'label')).toEqual(['app · name  label.bind="name"', 'app · selectedTeam  with.bind="selectedTeam"  read through with: selectedTeam.name']);
+    await app.close();
+  });
+
   test('getDataFlow stays within 50 ms for every fixture component', async ({ context }) => {
-    const app = await openApp(context);
+    const app = await openApp(context, `${PROD_URL}?stress&scopes`);
     const slowest = await app.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
       const ids: string[] = [];
@@ -175,6 +203,24 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expect(panel.locator('inspector-view .component-name')).toHaveText('app');
     await expect(flowRow(panel, 'counter').locator('.flow-head')).toHaveAttribute('aria-expanded', 'true');
     await expect(flowRow(panel, 'counter').locator('.flow-head')).toBeFocused();
+    await app.close();
+    await panel.close();
+  });
+
+  test("the second user-card's name comes from app's users, item 2 of 2, and the hop selects app with users focused", async ({ context, extensionId }) => {
+    const { app, panel } = await openPanelOn(context, extensionId);
+    await panel.locator('#panel-components [role="treeitem"][aria-label^="user-card"]').nth(1).click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
+    await expandReactivity(panel);
+    const head = flowRow(panel, 'name').locator('.flow-head');
+    if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    const hop = group(panel, 'name', 'Comes from').locator('dd').nth(1);
+    await expect(hop.locator('.flow-link')).toHaveText('app · users');
+    await expect(hop.locator('.flow-binding')).toHaveText('repeat.for="user of users"');
+    await expect(hop.locator('.flow-note-item')).toHaveText('item 2 of 2');
+    await hop.locator('.flow-link').click();
+    await expect(panel.locator('inspector-view .component-name')).toHaveText('app');
+    await expect(flowRow(panel, 'users').locator('.flow-head')).toBeFocused();
     await app.close();
     await panel.close();
   });

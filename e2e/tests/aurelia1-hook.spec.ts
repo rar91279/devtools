@@ -81,6 +81,18 @@ test.describe('Aurelia 1 hook', () => {
     expect(await idOf(page, 'plain-note')).toBe(id);
   });
 
+  test("Comes from of the second user-card's name names app and adds the users repeat hop, never ?", async ({ context }) => {
+    const page = await context.newPage();
+    await openV1(page);
+    const cards = (await tree(page)).filter((n) => n.name === 'user-card');
+    const flow = (await hook(page, 'getDataFlow', cards[1].componentId)) as any;
+    const from = flow.chains.find((c: any) => c.property === 'name').from;
+    expect(from.map((h: any) => [h.componentName, h.property || h.expression, h.binding, h.note ?? null])).toEqual([
+      ['app', 'user.name', 'name.bind="user.name"', null],
+      ['app', 'users', 'repeat.for="user of users"', `item 2 of ${cards.length}`],
+    ]);
+  });
+
   test('tree ids stay stable across snapshots', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);
