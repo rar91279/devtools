@@ -661,11 +661,11 @@ describe('timeline-tab detail', () => {
     await tearDown();
   });
 
-  it('shows only the Messages, Navigation, Errors and Warnings chips on Aurelia 1', async () => {
+  it('shows every chip, Events included, and the one empty text on Aurelia 1', async () => {
     const { appHost, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
-    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
+    expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
     expect(appHost.textContent).not.toContain('Aurelia 1:');
-    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Messages, navigations and errors show up here.');
+    expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
     await tearDown();
   });
 });
@@ -838,7 +838,7 @@ describe('timeline-tab errors layer', () => {
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
     shell.push(errorRow(), errorRow());
     await settle();
-    const chip = chips(appHost)[2];
+    const chip = chips(appHost)[3];
     expect(chip.textContent!.trim()).toBe('✓ Errors 2');
     expect(chip.title).toBe('Show or hide uncaught errors, failed lifecycle hooks and navigations');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Error');
@@ -947,7 +947,7 @@ describe('timeline-tab warnings layer', () => {
     const { appHost, shell, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
     shell.push(warningRow());
     await settle();
-    const chip = chips(appHost)[3];
+    const chip = chips(appHost)[4];
     expect(chip.textContent!.trim()).toBe('✓ Warnings 1');
     expect(chip.title).toBe('Show or hide Aurelia warnings printed by development builds');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Warning');

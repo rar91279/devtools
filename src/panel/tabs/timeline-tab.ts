@@ -25,7 +25,6 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: st
   { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
   { layer: 'warnings', label: 'Warnings', tag: 'Warning', hint: 'Aurelia warnings printed by development builds' },
 ];
-const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors', 'warnings'];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
 const LEGACY_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
@@ -201,10 +200,6 @@ export class TimelineTab {
 
   // Derived view state
 
-  get isV1(): boolean {
-    return this.shell?.aureliaVersion === 1;
-  }
-
   get activeLayers(): TimelineLayer[] {
     return ALL_LAYERS.filter((layer) => this.layerOn[layer]);
   }
@@ -212,7 +207,7 @@ export class TimelineTab {
   get chips(): Chip[] {
     const counts: Partial<Record<TimelineLayer, number>> = {};
     for (const item of this.items) counts[item.row.layer] = (counts[item.row.layer] ?? 0) + 1;
-    return LAYERS.filter(({ layer }) => !this.isV1 || V1_LAYERS.includes(layer)).map(({ layer, label, hint }) => ({
+    return LAYERS.map(({ layer, label, hint }) => ({
       layer,
       text: counts[layer] ? `${label} ${counts[layer]}` : label,
       pressed: this.layerOn[layer],
@@ -260,7 +255,7 @@ export class TimelineTab {
   get emptyText(): string | null {
     if (this.items.length || this.allLayersOff) return null;
     if (this.recording) return 'Recording. Interact with the page.';
-    return `Press Record, use the app, then press Stop. ${this.isV1 ? 'Messages, navigations and errors' : 'Events, messages and navigations'} show up here.`;
+    return 'Press Record, use the app, then press Stop. Events, messages and navigations show up here.';
   }
 
   get droppedText(): string {
@@ -483,7 +478,7 @@ export class TimelineTab {
   private adopt(config: TimelineConfig): void {
     this.recording = config.recording;
     this.shell?.setTimelineRecording(config.recording);
-    if (!this.isV1) for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
+    for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
   }
 
   private fail(message: string, retry: () => void): void {
@@ -551,7 +546,6 @@ export class TimelineTab {
   }
 
   toggleLayer(layer: TimelineLayer): void {
-    if (this.isV1 && !V1_LAYERS.includes(layer)) return;
     this.layerOn[layer] = !this.layerOn[layer];
     void this.sendLayers();
   }
