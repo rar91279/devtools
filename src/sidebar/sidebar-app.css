@@ -872,8 +872,9 @@ inspector-view {
   font-weight: 500;
 }
 
+/* Every nesting level is one step: a body's rows start one --space-4 right of their header's disclosure */
 .section-body {
-  padding: var(--space-2) 0 var(--space-4);
+  padding: var(--space-2) 0 var(--space-4) var(--space-4);
 }
 
 .internals > .section-header .section-title {
@@ -1981,7 +1982,7 @@ settings-page {
 }
 
 .errors-section .section-body > .text-btn {
-  margin: var(--space-1) var(--space-3) var(--space-2);
+  margin: var(--space-1) 0 var(--space-2);
 }
 
 /* Plugin content */

@@ -34,9 +34,9 @@ export const sectionIndents = (scope: string) => `(() => {
   });
 })()`;
 
-/** Children that start left of their header's disclosure or more than one indent step (plus 2 px) right of it */
+/** Children that do not start one indent step (± 2 px) right of their header's disclosure */
 export function misplaced(sections: SectionIndent[]): string[] {
   return sections.flatMap((s) => s.children
-    .filter((c) => c.left < s.disclosure - 0.5 || c.left > s.disclosure + INDENT_STEP + 2)
+    .filter((c) => Math.abs(c.left - s.disclosure - INDENT_STEP) > 2)
     .map((c) => `${s.title}: ${c.label} at ${Math.round(c.left - s.disclosure)}px`));
 }

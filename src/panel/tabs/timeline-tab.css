@@ -208,7 +208,7 @@ timeline-tab {
 }
 
 .section-body.timeline-component-body {
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-3) + var(--space-4));
 }
 
 .timeline-detached { color: var(--text-muted); }
@@ -230,7 +230,7 @@ timeline-tab {
   display: flex;
   gap: var(--space-3);
   margin: var(--space-2) 0;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-4) 0 0;
 }
 
 .timeline-printed {
