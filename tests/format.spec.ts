@@ -103,6 +103,17 @@ describe('format helpers', () => {
       expect(flattenProperties([])).toEqual([]);
     });
 
+    it('adds no path segment for group rows and numbers items inside an array group', () => {
+      const group = (name: string, properties: any[]) => ({ name, value: '', type: 'group', groupOf: 'array' as const, isExpanded: true, expandedValue: { properties } });
+      const rows = flattenProperties([
+        {
+          name: 'items', value: 'Array(25000)', type: 'array', isExpanded: true,
+          expandedValue: { properties: [group('[0 … 9999]', [group('[100 … 199]', [{ name: '150', value: 150, type: 'number' }])])] },
+        },
+      ]);
+      expect(rows.map((r) => r.path)).toEqual([['items'], ['items'], ['items'], ['items', 150]]);
+    });
+
     it('keeps top-level rows at depth zero', () => {
       const rows = flattenProperties([
         { name: 'a', value: 1, type: 'number' },

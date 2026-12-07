@@ -86,7 +86,8 @@ export function flattenProperties(properties: Property[] | undefined, depth = 0,
   const rows: PropertyRow[] = [];
   for (const property of properties ?? []) {
     if (!property) continue;
-    const path = [...parentPath, parent?.type === 'array' ? Number(property.name) : property.name];
+    const inArray = parent?.type === 'array' || parent?.groupOf === 'array';
+    const path = property.type === 'group' ? parentPath : [...parentPath, inArray ? Number(property.name) : property.name];
     rows.push({ property, depth, path, parent });
     if (property.isExpanded && property.expandedValue?.properties?.length) {
       rows.push(...flattenProperties(property.expandedValue.properties, depth + 1, property, path));

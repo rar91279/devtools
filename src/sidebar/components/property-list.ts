@@ -2,7 +2,7 @@ import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'au
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
-import { flattenProperties, formatForClipboard, formatPath, formatValue, modeTitle, typeClass } from '../format';
+import { flattenProperties, type PropertyRow, formatForClipboard, formatPath, formatValue, modeTitle, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const isEditableType = (property: Property): boolean =>
@@ -36,6 +36,8 @@ export interface PropertyListRow {
   showWatch: boolean;
   canWatch: boolean;
   title: string;
+  isGroup: boolean;
+  nameTitle: string;
 }
 
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
@@ -103,14 +105,21 @@ export class PropertyList implements ICustomElementViewModel {
   get rows(): PropertyListRow[] {
     const byPath = this.pathEditable;
     return flattenProperties(this.properties).map((row) => {
+      if (row.property.type === 'group') return this.groupRow(row);
       const showWatch = this.watchable && row.depth === 0 && row.property.watchable !== undefined;
       const addKind = !byPath ? null : row.property.type === 'array' ? 'item' : row.property.type === 'object' ? 'property' : null;
       const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
       const canDelete = byPath && row.depth > 0;
       const canWatch = showWatch && row.property.watchable === true && !this.detached;
       const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
-      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
+      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, isGroup: false, nameTitle: row.property.name, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
     });
+  }
+
+  private groupRow(row: PropertyRow): PropertyListRow {
+    const [first, last] = row.property.name.slice(1, -1).split(' … ');
+    const title = `Items ${first} to ${last}`;
+    return { ...row, editable: false, addKind: null, canDelete: false, showWatch: false, canWatch: false, hasMenu: false, isGroup: true, title, nameTitle: title };
   }
 
   detaching(): void {

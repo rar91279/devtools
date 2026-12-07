@@ -1353,4 +1353,43 @@ describe('PropertyList deep editing', () => {
     expect(host.getExpandedValue).not.toHaveBeenCalled();
     await tearDown();
   });
+
+  function bigList(): Property {
+    const items = Array.from({ length: 100 }, (_, i) => prop({ name: String(100 + i), value: 100 + i }));
+    return prop({
+      name: 'items', type: 'array', value: 'Array(250)', canExpand: true, debugId: 1, isExpanded: true,
+      expandedValue: {
+        properties: [
+          prop({ name: '[0 … 99]', type: 'group', groupOf: 'array', value: '', canExpand: true, canEdit: false, debugId: 2 }),
+          prop({ name: '[100 … 199]', type: 'group', groupOf: 'array', value: '', canExpand: true, canEdit: false, debugId: 3, isExpanded: true, expandedValue: { properties: items } }),
+        ],
+      },
+    });
+  }
+
+  it('shows a group row with its name and title only', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [bigList()], 'loggable.bind="true"');
+    await startPromise;
+    const group = rowsOf(appHost)[1];
+    expect(rowName(group)).toBe('[0 … 99]');
+    expect(group.querySelector('.property-name')!.getAttribute('title')).toBe('Items 0 to 99');
+    expect(group.querySelector('.property-value')).toBeNull();
+    expect(group.querySelector('.property-colon')).toBeNull();
+    expect(group.querySelector('.row-action')).toBeNull();
+    expect(group.querySelector('.disclosure')!.getAttribute('aria-label')).toBe('Toggle [0 … 99]');
+    await tearDown();
+  });
+
+  it('edits an item inside a group with the path of the array item', async () => {
+    const host: any = stubDebugHost();
+    const { appHost, startPromise, tearDown } = render(host, [bigList()]);
+    await startPromise;
+    const row = rowsOf(appHost).find((el) => rowName(el) === '150')!;
+    await key(row, 'Enter');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    editor.value = '7';
+    await key(editor, 'Enter');
+    expect(host.setPropertyPath.mock.calls).toEqual([['aui-1', ['items', 150], 7]]);
+    await tearDown();
+  });
 });
