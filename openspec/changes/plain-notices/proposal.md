@@ -18,9 +18,7 @@ Roadmap feature id: `plain-notices` (roadmap "Next: round 22", item 4; architect
 None.
 
 ### Modified Capabilities
-- `messaging-tab`: ADDED "No stale version notice".
-- `panel-router-tab`: ADDED "Unsupported router notice".
-- `detection-status-ui`: ADDED "Popup points to the panel".
+- `panel-router-tab`: MODIFIED "Unsupported state". The Messaging and popup parts were done by `round-20-leftovers` (see design, Build notes).
 
 ## Impact
 

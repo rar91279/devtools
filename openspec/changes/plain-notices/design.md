@@ -24,3 +24,9 @@ As in D1-D4. No other text changes.
 
 - Deleting the Messaging branch removes a safety net for a hook that fails to read; D1 keeps it when a real path exists.
 - Popup width: the lines use `white-space: nowrap`; the new sentence must fit the popup (checked in the popup e2e screenshot-free assertion of width, or the `nowrap` dropped for the second line).
+
+## Build notes
+
+- D0: `round-20-leftovers` already did D1 (`1d99a82` deleted the Messaging notice and its flag; any hook error shows the error state with Retry, main spec "No stale version notice") and D3 (`063594e`, both popups). Their deltas are removed from this change; the main specs already hold them.
+- D2: the router delta is a MODIFIED "Unsupported state" instead of a new requirement, so the main spec keeps one requirement for the notice. The v1 Timeline hint went with the old text, because `unsupported` only comes from router-direct on Aurelia 2.
+- D4: no visible "pending" was left in `src/panel` or `src/sidebar`.

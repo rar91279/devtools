@@ -1678,6 +1678,7 @@ Design: (a) Messaging: the first test checks whether the hook of this build can 
 Copy: (a) if kept: title `Messaging could not read this page`, text `Reload the page to read its messages.`; (b) title `This router is not supported`, text `The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual.`; (c) `enabled-v2.html`: `Aurelia 2 detected on this page.` / `Open DevTools (F12) and select the Aurelia panel. The Elements panel also has an Aurelia pane.`; `enabled-v1.html`: `Aurelia 1 detected on this page.` and the same sentence.
 Files: `src/panel/tabs/messaging-tab.html|ts`, `src/panel/tabs/router-tab.ts`, `src/popups/enabled-v1.html`, `enabled-v2.html`; specs `messaging-tab`, `panel-router-tab`, `detection-status-ui`; tests; user guide (Router, Messaging, Install), Antora pages; design-constraints §10 unchanged (the copy follows it).
 Acceptance (binding: `openspec/changes/plain-notices`): unit: the router-direct snapshot shows the new title and text; the Messaging branch deleted (no "Not supported in this version" in `src`) or reworded; `grep -rn "Not supported in this version\|side pane" src` empty; e2e: the popup e2e reads the new sentence on both fixtures.
+Status: built (`5226855`). Only part (b) was left: (a) and (c) were done by `round-20-leftovers` (`1d99a82`, `063594e`) and (d) found no visible "pending".
 
 ### 5. `e2e-gaps` (M) - round-16 candidate 7 (d), round-12 candidate 10, round-14 candidate 11, round 19 QA known limit 2
 
