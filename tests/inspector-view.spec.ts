@@ -1486,7 +1486,8 @@ describe('InspectorView services links (rendered)', () => {
       version: 1,
       dependencies: [
         { name: 'EventAggregator', key: 'EventAggregator', type: 'service', containerDepth: 1, containerInfo: null, instanceName: 'EventAggregator' },
-        { name: 'NewInstance.of(ScopedCounter)', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null },
+        { name: 'NewInstance.of(ScopedCounter)', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null },
+        { name: 'Lazy.of(Cache)', key: 'Cache', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null },
       ],
       containerHierarchy: { current: { id: 1, depth: 1, isRoot: false, registrationCount: 3, ownerName: 'service-scope' }, ancestors: [{ id: 0, depth: 0, isRoot: true, registrationCount: 40, ownerName: 'Root' }] },
       availableServices: [],
@@ -1494,11 +1495,13 @@ describe('InspectorView services links (rendered)', () => {
     const show = mock();
     const showRegistration = mock();
     const { appHost, tearDown } = await render(show, showRegistration, 1, v1Snapshot);
-    expect([...appHost.querySelectorAll('.dep-row .dep-name, .dep-row .dep-key')].map((el) => el.textContent!.trim())).toEqual(['EventAggregator', 'NewInstance.of(ScopedCounter)']);
+    expect([...appHost.querySelectorAll('.dep-row .dep-name, .dep-row .dep-key')].map((el) => el.textContent!.trim())).toEqual(['EventAggregator', 'NewInstance.of(ScopedCounter)', 'Lazy.of(Cache)']);
     expect(appHost.querySelector('.container-node.current')!.textContent!.trim()).toBe('service-scope');
     expect(appHost.textContent).not.toContain('Not available');
     appHost.querySelector<HTMLButtonElement>('button[aria-label="Show NewInstance.of(ScopedCounter) in Services"]')!.click();
-    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter']]);
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="Show Lazy.of(Cache) in Services"]')!.click();
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="Show EventAggregator in Services"]')!.click();
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter'], ['aui-1', 'app', 'Lazy.of(Cache)'], ['aui-1', 'app', 'EventAggregator']]);
     expect((await openMenu(appHost)).map((el) => el.textContent!.trim())).toContain('Show in Services');
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
     expect(show.mock.calls).toEqual([['aui-1', 'app']]);

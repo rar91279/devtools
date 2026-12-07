@@ -6,7 +6,7 @@ import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut } from './property-list';
 import type { EditorFileChoice, SidebarDebugHost } from '../sidebar-debug-host';
-import type { PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
+import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, serializeProperties, siteLabel } from '../format';
 import { PREF_SECTIONS, readPref, writePref } from '../preferences';
 import {
@@ -864,11 +864,9 @@ export class InspectorView {
     return !!this.showRegistration && this.canShowContainer;
   }
 
-  showDependency(key: string): void {
+  showDependency(dep: EnhancedDependencyInfo): void {
     const id = this.componentKey;
-    // Aurelia 1 names a resolver key NewInstance.of(ScopedCounter); Services lists the registration under its inner key
-    const name = /^\w+\.of\((.+)\)$/.exec(key)?.[1] ?? key;
-    if (id && this.canShowRegistration) this.showRegistration!(id, this.component?.name ?? id, name);
+    if (id && this.canShowRegistration) this.showRegistration!(id, this.component?.name ?? id, dep.registrationName ?? dep.name);
   }
 
   showOwnContainer(): void {
@@ -1210,7 +1208,7 @@ export class InspectorView {
     return this.readonly;
   }
 
-  /** Aurelia 1 and hooks that do not report the class can never open it, so the actions are not shown */
+  /** Hooks that do not report the class can never open it, so the actions are not shown */
   get showOpenActions(): boolean {
     return this.definition?.hasType !== false;
   }

@@ -1649,6 +1649,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     const keyName = extractKeyName(lookup) || 'unknown';
     const dep = {
       name: resolverKey && resolverKey.kind.length > 1 ? `${resolverKey.kind}.of(${keyName})` : keyName,
+      registrationName: keyName,
       key: String(lookup),
       type: inferDependencyType(lookup),
       containerDepth: -1,

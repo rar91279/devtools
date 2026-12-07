@@ -137,7 +137,7 @@ The hook SHALL expose `getComponentHost(id)` returning the component's host elem
 - **THEN** it returns `null` and does not throw
 
 ### Requirement: Component type lookup
-The hook SHALL expose `getComponentType(id)` returning `controller.definition.Type` for Aurelia 2 components, and `null` for unknown or detached ids and for Aurelia 1.
+The hook SHALL expose `getComponentType(id)` returning `controller.definition.Type` for Aurelia 2 components, the class from "Aurelia 1 component class" (component-source-navigation) for Aurelia 1 components, and `null` for unknown or detached ids.
 
 #### Scenario: Type is the view-model class
 - **WHEN** `getComponentType(id)` is called for a v2 component in a unit test with a fake controller
@@ -148,7 +148,7 @@ The hook SHALL expose `getComponentType(id)` returning `controller.definition.Ty
 - **THEN** it returns `null` and does not throw
 
 ### Requirement: Aurelia 1 custom elements
-For Aurelia 1 the hook SHALL support highlight and host lookup for every v1 tree row, by the id `getInstanceId(controller)` the v1 tree reports. The host SHALL be `controller.container.element` (for the root, the app host registered when the tree reads it). A containerless element SHALL use a Range over its view's nodes, and `getComponentHost` SHALL return the first element in it. The picker walks up to the first element with `el.au.controller`. `getComponentType` returns `null` for v1.
+For Aurelia 1 the hook SHALL support highlight and host lookup for every v1 tree row, by the id `getInstanceId(controller)` the v1 tree reports. The host SHALL be `controller.container.element` (for the root, the app host registered when the tree reads it). A containerless element SHALL use a Range over its view's nodes, and `getComponentHost` SHALL return the first element in it. The picker walks up to the first element with `el.au.controller`.
 
 #### Scenario: v1 containerless range
 - **WHEN** a unit test highlights a fake v1 controller whose container element is a comment anchor and whose view spans a text node and a `<p>`
@@ -171,5 +171,5 @@ For Aurelia 1 the hook SHALL support highlight and host lookup for every v1 tree
 - **THEN** the injected `emit` is called with `'picked'` and `{ componentId }` equal to `getInstanceId(el.au.controller)`
 
 #### Scenario: v1 type
-- **WHEN** `getComponentType(id)` is called for a v1 id
-- **THEN** it returns `null`
+- **WHEN** `getComponentType(id)` is called for the id of a v1 controller whose `behavior.target` is `Counter`
+- **THEN** it returns `Counter`

@@ -218,7 +218,7 @@ describe('enhanced DI unavailable reason', () => {
       }
       mountV1('service-scope', ServiceScope, v1Container([[ScopedCounter, v1(0, scoped)]], root));
       const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
-      expect([dep.name, dep.instanceName, dep.containerDepth]).toEqual(['NewInstance.of(ScopedCounter)', 'ScopedCounter', 0]);
+      expect([dep.name, dep.registrationName, dep.instanceName, dep.containerDepth]).toEqual(['NewInstance.of(ScopedCounter)', 'ScopedCounter', 'ScopedCounter', 0]);
     });
 
     it('follows the DOM for the container hierarchy', () => {

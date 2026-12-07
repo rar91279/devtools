@@ -241,6 +241,7 @@ export interface ContainerInfo {
 
 export interface EnhancedDependencyInfo {
   name: string;
+  registrationName?: string;
   key: string;
   type: 'service' | 'token' | 'interface' | 'unknown';
   containerDepth: number;
