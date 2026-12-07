@@ -6,9 +6,13 @@
       "name": "aurelia1-e2e-fixture",
       "devDependencies": {
         "aurelia-bootstrapper": "^2.4.0",
+        "aurelia-dialog": "^2.0.0",
+        "aurelia-i18n": "^4.0.4",
         "aurelia-loader-webpack": "^2.2.5",
         "aurelia-store": "^2.0.1",
+        "aurelia-validation": "^2.0.0",
         "aurelia-webpack-plugin": "^5.0.6",
+        "i18next": "^21.8.9",
         "rxjs": "^7.8.2",
         "webpack": "^5.101.0",
       },
@@ -83,6 +87,8 @@
 
     "aurelia-dependency-injection": ["aurelia-dependency-injection@1.6.1", "", { "dependencies": { "aurelia-metadata": "^1.0.0", "aurelia-pal": "^1.0.0" } }, "sha512-UDSPjyqHlJ6Sx751m+c50LzImMm7grVS4Z7R46JeJHXFD4Mdu63zsRTNfIbsE+G5UgQIVDpg0IDGwQEm6145ZA=="],
 
+    "aurelia-dialog": ["aurelia-dialog@2.0.0", "", { "dependencies": { "aurelia-binding": "^2.1.4", "aurelia-dependency-injection": "^1.0.0", "aurelia-framework": "^1.0.0", "aurelia-metadata": "^1.0.0", "aurelia-pal": "^1.0.0", "aurelia-templating": "^1.8.2" } }, "sha512-udjvkIihIhZS5YzIvDSww5eVTiJ8/FH5bM2ehz37EfE0eOrlHEpXkq6KlrOsb9+C3EqqDZ+CyH0TT0oUbcX3oA=="],
+
     "aurelia-event-aggregator": ["aurelia-event-aggregator@1.0.3", "", { "dependencies": { "aurelia-logging": "^1.0.0" } }, "sha512-8fSWNCgh3gIsq/MgE+njVnUlYS05D6acyC8aJECekNWYecdBz46ckEblywP1ZNHLIt3u/Ws0oMqiOp1Jjw+0hw=="],
 
     "aurelia-framework": ["aurelia-framework@1.4.1", "", { "dependencies": { "aurelia-binding": "^2.0.0", "aurelia-dependency-injection": "^1.0.0", "aurelia-loader": "^1.0.0", "aurelia-logging": "^1.0.0", "aurelia-metadata": "^1.0.0", "aurelia-pal": "^1.0.0", "aurelia-path": "^1.1.7", "aurelia-task-queue": "^1.0.0", "aurelia-templating": "^1.11.1" } }, "sha512-oFnJyqqIDk2Kk7iSy2YNm2MNQMbTVEiPpa9q0oGfDLclqUgv+L05rnkEW9vEpVTUMV8gmOTxIrDidNICrDT7HA=="],
@@ -92,6 +98,8 @@
     "aurelia-history-browser": ["aurelia-history-browser@1.4.0", "", { "dependencies": { "aurelia-history": "^1.0.0", "aurelia-pal": "^1.0.0" } }, "sha512-cJdQmHHFMbv3U+xV1FwQVwBQZoJvCxKUh/sbSjwfBbguAqtwWQaj4TFkVe7kYcJaSXzbebbpnTUkSwOfRAojpw=="],
 
     "aurelia-hot-module-reload": ["aurelia-hot-module-reload@0.3.0", "", { "peerDependencies": { "aurelia-dependency-injection": ">=1.2.0", "aurelia-loader": ">=1.0.0", "aurelia-metadata": ">=1.0.2", "aurelia-pal": ">=1.1.1", "aurelia-path": ">=1.1.1", "aurelia-templating": ">=1.1.4" } }, "sha512-XBmELgRQ6qeVgjokRRhCuKjcaDjB2974g8PWKU1/3ZY/GoNl5SSeN6tqlsY1xQDcnWbyji/8UBSTtj4NSPKXPA=="],
+
+    "aurelia-i18n": ["aurelia-i18n@4.0.4", "", { "dependencies": { "aurelia-binding": "^2.5.4", "aurelia-dependency-injection": "^1.5.2", "aurelia-event-aggregator": "^1.0.3", "aurelia-loader": "^1.0.2", "aurelia-logging": "^1.5.2", "aurelia-metadata": "^1.0.7", "aurelia-pal": "^1.8.2", "aurelia-templating": "^1.11.1", "aurelia-templating-resources": "^1.14.3" }, "peerDependencies": { "i18next": ">=21.8.9" } }, "sha512-9v2AGbAbXPzhtdc+Qvh+ygazqHzM912+MTz2Txad3GereX4jCI/2nCa878YExDDlvYX+fu8efuTjCqu3/3fcxg=="],
 
     "aurelia-loader": ["aurelia-loader@1.0.2", "", { "dependencies": { "aurelia-metadata": "^1.0.0", "aurelia-path": "^1.0.0" } }, "sha512-3owEe5Zsk8cIJG+zcxN6gzqUr2z2c+FKhtrL49e1j8vE4ccQQjXg+tvKFnfBVf3pwma6A474WsdK8poYhoVZyA=="],
 
@@ -128,6 +136,8 @@
     "aurelia-templating-resources": ["aurelia-templating-resources@1.15.1", "", { "dependencies": { "aurelia-binding": "^2.0.0", "aurelia-dependency-injection": "^1.0.0", "aurelia-loader": "^1.0.0", "aurelia-logging": "^1.0.0", "aurelia-metadata": "^1.0.0", "aurelia-pal": "^1.3.0", "aurelia-path": "^1.1.7", "aurelia-task-queue": "^1.0.0", "aurelia-templating": "^1.11.1" } }, "sha512-lmgP1LrXOSMxlxxb/L/RoxYVAOwKPMm7HKbUes6rdpbgN8VAVWn9/1OqRtlidkUvlX520MagzdcFAwnKMopBYw=="],
 
     "aurelia-templating-router": ["aurelia-templating-router@1.5.0", "", { "dependencies": { "aurelia-binding": "^2.0.0", "aurelia-dependency-injection": "^1.3.0", "aurelia-logging": "^1.0.0", "aurelia-metadata": "^1.0.0", "aurelia-pal": "^1.3.0", "aurelia-path": "^1.1.7", "aurelia-templating": "^1.11.1" }, "peerDependencies": { "aurelia-router": "^1.5.0" } }, "sha512-UixnQzi6BHL20F5V7euk8b4y6/PLS9etEbmXdicnAPU9gLKDTMB6+SOCKNPRlTb5C00aQlCSbmkDrrdIdN6Vxg=="],
+
+    "aurelia-validation": ["aurelia-validation@2.0.0", "", { "dependencies": { "aurelia-binding": "^2.5.2", "aurelia-dependency-injection": "^1.5.0", "aurelia-logging": "^1.5.0", "aurelia-pal": "^1.8.0", "aurelia-task-queue": "^1.3.1", "aurelia-templating": "^1.11.1" } }, "sha512-acPlbhLX2Hdq5EyE5ze/mOy8jSn+NwzcIWiYgEbxTF1HDZ7Dv5ZMXJhjJ4xGMTicy7rOaF4XIyL0bXHzrKDD3A=="],
 
     "aurelia-webpack-plugin": ["aurelia-webpack-plugin@5.0.6", "", { "dependencies": { "aurelia-loader-webpack": "^2.2.4", "loader-utils": "^1.1.0", "minimatch": "^3.0.4", "parse5": "^5.1.1" }, "peerDependencies": { "webpack": ">= 5.0.0" } }, "sha512-nTT6cLIY7KbElG2vBE3+oHLNaGgJsC+Dxz781+Zj+HInQyXknXbyo+3BGHl5I+mN6QcPYb7+BGB2cMl3xo9FLQ=="],
 
@@ -168,6 +178,8 @@
     "graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
 
     "has-flag": ["has-flag@4.0.0", "", {}, "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="],
+
+    "i18next": ["i18next@21.10.0", "", { "dependencies": { "@babel/runtime": "^7.17.2" } }, "sha512-YeuIBmFsGjUfO3qBmMOc0rQaun4mIpGKET5WDwvu8lU7gvwpcariZLNtL0Fzj+zazcHUrlXHiptcFhBMFaxzfg=="],
 
     "immutable": ["immutable@4.3.9", "", {}, "sha512-ObHy4YN7ycwZOUCLI1/6svfyAFu7vL8RhAvVu/bh/RZW9EPlOyDaQ9jDQWCtdqzaXUjgXZCW1migtHE7YI7UGQ=="],
 

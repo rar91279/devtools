@@ -30,7 +30,14 @@ export function configure(aurelia) {
   aurelia.container.registerTransient(ApiClient);
   aurelia.container.registerInstance(IAppConfig, { apiUrl: '/api' });
   registerServices(aurelia.container);
-  if (pluginOn) registerFixturePlugin();
+  if (pluginOn) {
+    registerFixturePlugin();
+    aurelia.use
+      .plugin(PLATFORM.moduleName('aurelia-i18n'), (i18n) =>
+        i18n.setup({ lng: 'en', fallbackLng: 'en', resources: { en: { translation: { greeting: 'Hello' } }, de: { translation: { greeting: 'Hallo' } } } }))
+      .plugin(PLATFORM.moduleName('aurelia-dialog'))
+      .plugin(PLATFORM.moduleName('aurelia-validation'));
+  }
 
   return aurelia.start().then(() => aurelia.setRoot(PLATFORM.moduleName('app')));
 }

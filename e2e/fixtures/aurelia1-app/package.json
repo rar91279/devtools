@@ -8,9 +8,13 @@
   },
   "devDependencies": {
     "aurelia-bootstrapper": "^2.4.0",
+    "aurelia-dialog": "^2.0.0",
+    "aurelia-i18n": "^4.0.4",
     "aurelia-loader-webpack": "^2.2.5",
     "aurelia-store": "^2.0.1",
+    "aurelia-validation": "^2.0.0",
     "aurelia-webpack-plugin": "^5.0.6",
+    "i18next": "^21.8.9",
     "rxjs": "^7.8.2",
     "webpack": "^5.101.0"
   }
