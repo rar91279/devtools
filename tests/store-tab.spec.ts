@@ -526,7 +526,7 @@ describe('StoreTab view model', () => {
       expect(tab.pauseText).toBe('Pause');
       expect(tab.pauseTitle).toBe('Pause recording actions');
       tab.togglePause();
-      expect(host.configureStoreLog.mock.calls).toEqual([[{ recording: false }]]);
+      expect(host.configureStoreLog.mock.calls.at(-1)).toEqual([{ recording: false }]);
       expect(tab.paused).toBe(true);
       expect(tab.pauseText).toBe('Resume');
       expect(tab.pauseTitle).toBe('Resume recording actions');
@@ -535,6 +535,15 @@ describe('StoreTab view model', () => {
       tab.togglePause();
       expect(host.configureStoreLog.mock.calls.at(-1)).toEqual([{ recording: true }]);
       expect(announcer.message).toBe('Action recording resumed');
+    });
+
+    it('turns recording back on after a snapshot read, and keeps it off while paused', async () => {
+      await start();
+      expect(host.configureStoreLog.mock.calls).toEqual([[{ recording: true }]]);
+      tab.togglePause();
+      host.configureStoreLog.mockClear();
+      await tab.refresh(false);
+      expect(host.configureStoreLog.mock.calls).toEqual([[{ recording: false }]]);
     });
 
     it('shows Pause again after a page load', async () => {

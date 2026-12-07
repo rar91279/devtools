@@ -425,6 +425,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     origins.set(false);
     profiler.drop();
     leakCheck.cancel();
+    try {
+      messageLog.configure({ recording: false });
+    } catch {}
+    try {
+      stores.configureStoreLog({ recording: false });
+    } catch {}
   });
   const configurePerformanceTrack = (cfg?: { enabled?: boolean }) => {
     const result = timeline.configurePerformanceTrack(cfg);

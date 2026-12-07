@@ -423,6 +423,8 @@ export class StoreTab {
     }
     this.error = null;
     this.apply(result);
+    // Closing DevTools turns the page's log off; reopening resumes it unless the user paused
+    if (result.status === 'ok') void this.debugHost.configureStoreLog({ recording: !this.paused });
     if (announce && result.status === 'ok') this.announcer.announce(`${this.records.length - 1} actions`);
   }
 

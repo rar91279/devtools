@@ -269,6 +269,47 @@ describe('update highlighting on the hook', () => {
   });
 });
 
+describe('closing DevTools stops message and store recording', () => {
+  it('turns the message log and the store log off', async () => {
+    class Store {
+      readonly middlewares = new Map<(state: any, action: unknown) => unknown, string>();
+      state: any = { count: 0 };
+      registerMiddleware(fn: (state: any, action: unknown) => unknown, placement: string) {
+        this.middlewares.set(fn, placement);
+      }
+      getState() {
+        return this.state;
+      }
+      dispatch(action: unknown) {
+        const next = { count: this.state.count + 1 };
+        for (const [fn, where] of this.middlewares) if (where === 'after') fn(next, action);
+        this.state = next;
+      }
+    }
+    const store = new Store();
+    const registry = { storesByName: new Map([['default', store]]), getStore: () => store };
+    const map = new Map<unknown, any>([
+      [{ friendlyName: 'IContainer' }, { $isResolver: true }],
+      [{ friendlyName: 'IStoreRegistry' }, { $isResolver: true, _state: registry }],
+    ]);
+    const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
+    const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [{ aurelia: { container, root }, host: null, startedAt: 1 }], version: 2 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    hook.configureMessageLog({ recording: true });
+    expect(hook.getStoreSnapshot().status).toBe('ok');
+    store.dispatch({ type: 'increment' });
+    expect(hook.getStoreSnapshot().actions.length).toBe(2);
+
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+    store.dispatch({ type: 'increment' });
+
+    expect(hook.getMessageLog().recording).toBe(false);
+    expect(hook.getStoreSnapshot().actions.length).toBe(2);
+  });
+});
+
 describe('errors on the hook', () => {
   function v2App(fail: unknown) {
     class Controller {
