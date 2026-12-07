@@ -160,7 +160,8 @@ p {
   outline-offset: -1px;
 }
 
-.notice-error .notice-title {
+.notice-error .notice-title,
+.notice-profile-error {
   color: var(--danger);
 }
 

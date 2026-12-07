@@ -48,6 +48,11 @@ export class StateNotice {
   @bindable iframeHint = true;
   /** Elements pane only: opens the Aurelia panel at its Frame select */
   @bindable openFrames: (() => void) | null = null;
+  /** Aurelia panel only: opens a saved profile file and resolves to Load's error text, or null */
+  @bindable openProfile: ((file: File) => Promise<string | null>) | null = null;
+
+  profileInput: HTMLInputElement | null = null;
+  profileError: string | null = null;
 
   readonly iframeCheck = IFRAME_CHECK;
 
@@ -94,6 +99,10 @@ export class StateNotice {
     return this.state === 'not-found-reload';
   }
 
+  get canOpenProfile(): boolean {
+    return !!this.openProfile && (this.state === 'not-found' || this.state === 'not-found-reload');
+  }
+
   get canRetry(): boolean {
     return this.state === 'error';
   }
@@ -104,6 +113,17 @@ export class StateNotice {
 
   onOpenFrames(): void {
     this.openFrames?.();
+  }
+
+  chooseProfile(): void {
+    this.profileInput?.click();
+  }
+
+  async onProfileChosen(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file && this.openProfile) this.profileError = await this.openProfile(file);
   }
 
   onRetry(): void {

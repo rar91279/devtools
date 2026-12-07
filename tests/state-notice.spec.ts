@@ -128,6 +128,42 @@ describe('state-notice', () => {
     await fixture.tearDown();
   });
 
+  it('offers Open a saved profile only with an openProfile action and only on the two not-found notices', async () => {
+    const openProfile = mock(async () => null);
+    for (const state of ['not-found', 'not-found-reload']) {
+      const { appHost, tearDown } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
+      const button = [...appHost.querySelectorAll('button')].find((b) => b.textContent === 'Open a saved profile')!;
+      expect(button.getAttribute('title')).toBe("Open a profile saved with the Profiler's Save");
+      expect(appHost.querySelector('input[type="file"]')!.getAttribute('accept')).toBe('application/json,.json');
+      await tearDown();
+    }
+    for (const state of ['detecting', 'disabled', 'invalidated']) {
+      const { appHost, tearDown } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
+      expect(text(appHost)).not.toContain('Open a saved profile');
+      await tearDown();
+    }
+    const { appHost, tearDown } = await render('<state-notice state="not-found"></state-notice>', {});
+    expect(text(appHost)).not.toContain('Open a saved profile');
+    await tearDown();
+  });
+
+  it('hands the chosen file to openProfile and shows its error as an alert under the button', async () => {
+    const openProfile = mock(async () => 'This file is not an Aurelia DevTools profile.');
+    const { appHost, tearDown } = await render('<state-notice state="not-found" open-profile.bind="openProfile"></state-notice>', { openProfile });
+    const input = appHost.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File(['nope'], 'x.json');
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await Promise.resolve();
+    await tasksSettled();
+    expect(openProfile).toHaveBeenCalledTimes(1);
+    expect((openProfile.mock.calls[0] as unknown[])[0]).toBe(file);
+    const alert = appHost.querySelector('.notice-profile-error')!;
+    expect([alert.getAttribute('role'), alert.textContent]).toEqual(['alert', 'This file is not an Aurelia DevTools profile.']);
+    expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia app on this page yet');
+    await tearDown();
+  });
+
   it('never carries its own aria-live', async () => {
     const { appHost, tearDown } = await render('<state-notice state="not-found-reload"></state-notice>', {});
     expect(appHost.querySelector('[aria-live]')).toBeNull();
