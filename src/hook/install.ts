@@ -42,6 +42,14 @@ import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
 import { builtinKind, previewValue, toJson } from '../shared/value-preview';
 import { sanitizeForTransport } from './sanitize';
+import { groupName, valueGroups } from '../shared/value-groups';
+
+type GroupOf = 'array' | 'map' | 'set';
+
+/** The entries `start` to `end - 1` of a collection, registered as the expandable value of a group row */
+class ValueRange {
+  constructor(readonly source: any, readonly groupOf: GroupOf, readonly start: number, readonly end: number) {}
+}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -688,7 +696,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getExpandedDebugValueForId(id) {
       const value = debugValueLookup[id]?.expandableValue;
       const expanded: ExpandedValue | null = expandDebugValue(value);
-      if (expanded && value && typeof value === 'object' && !(value instanceof Node)) expanded.preview = previewValue(value);
+      if (expanded && value && typeof value === 'object' && !(value instanceof Node) && !(value instanceof ValueRange)) expanded.preview = previewValue(value);
       return expanded;
     },
 
@@ -2382,71 +2390,59 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return previewValue(value);
   }
 
-  function convertMapToDebugInfo(mapValue) {
-    const properties = [];
-
-    const sizeInfo = setValueOnDebugInfo(
-      { name: "size" },
-      mapValue.size,
-      mapValue,
-      { canEdit: false }
-    );
-    properties.push(sizeInfo);
-
-    let index = 0;
-    mapValue.forEach((entryValue, entryKey) => {
-      const entryObject = { key: entryKey, value: entryValue };
-      try {
-        Object.defineProperty(entryObject, MAP_ENTRY_METADATA_KEY, {
-          value: { key: entryKey },
-          enumerable: false,
-          configurable: false,
-        });
-      } catch {}
-      const preview = `${formatPreview(entryKey)} => ${formatPreview(entryValue)}`;
-      const entryInfo = setValueOnDebugInfo(
-        { name: `[${index}]` },
-        entryObject,
-        mapValue,
-        {
-          displayValue: preview,
-          expandableValue: entryObject,
-          canEdit: false,
-        }
-      );
-      properties.push(entryInfo);
-      index += 1;
-    });
-
-    return { properties };
+  function collectionToDebugInfo(collection, groupOf: GroupOf) {
+    const sizeInfo = setValueOnDebugInfo({ name: "size" }, collection.size, collection, { canEdit: false });
+    return { properties: [sizeInfo, ...rangeRows(collection, groupOf, 0, collection.size)] };
   }
 
-  function convertSetToDebugInfo(setValue) {
+  function rangeRows(source, groupOf: GroupOf, start: number, end: number) {
+    const groups = valueGroups(start, end);
+    if (groups) {
+      return groups.map(([first, last]) => setValueOnDebugInfo(
+        { name: groupName(first, last), groupOf },
+        null,
+        source,
+        { type: "group", value: "", canEdit: false, expandableValue: new ValueRange(source, groupOf, first, last + 1) }
+      ));
+    }
+    if (groupOf === "array") {
+      const items: Record<number, unknown> = {};
+      for (let index = start; index < end; index++) {
+        if (index in source) items[index] = source[index];
+      }
+      return convertObjectToDebugInfo(items).properties;
+    }
     const properties = [];
-
-    const sizeInfo = setValueOnDebugInfo(
-      { name: "size" },
-      setValue.size,
-      setValue,
-      { canEdit: false }
-    );
-    properties.push(sizeInfo);
-
     let index = 0;
-    setValue.forEach((item) => {
-      const entryInfo = setValueOnDebugInfo(
-        { name: `[${index}]` },
-        item,
-        setValue,
-        {
-          canEdit: false,
-        }
-      );
-      properties.push(entryInfo);
+    source.forEach((item, key) => {
+      if (index >= start && index < end) {
+        properties.push(groupOf === "map" ? mapEntryToDebugInfo(source, key, item, index) : setValueOnDebugInfo({ name: `[${index}]` }, item, source, { canEdit: false }));
+      }
       index += 1;
     });
+    return properties;
+  }
 
-    return { properties };
+  function mapEntryToDebugInfo(mapValue, entryKey, entryValue, index: number) {
+    const entryObject = { key: entryKey, value: entryValue };
+    try {
+      Object.defineProperty(entryObject, MAP_ENTRY_METADATA_KEY, {
+        value: { key: entryKey },
+        enumerable: false,
+        configurable: false,
+      });
+    } catch {}
+    const preview = `${formatPreview(entryKey)} => ${formatPreview(entryValue)}`;
+    return setValueOnDebugInfo(
+      { name: `[${index}]` },
+      entryObject,
+      mapValue,
+      {
+        displayValue: preview,
+        expandableValue: entryObject,
+        canEdit: false,
+      }
+    );
   }
 
   function convertMapEntryToDebugInfo(entryObject) {
@@ -2836,20 +2832,21 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   }
 
   function expandDebugValue(value: any) {
+    if (value instanceof ValueRange) {
+      const size = value.groupOf === "array" ? value.source.length : value.source.size;
+      return { properties: rangeRows(value.source, value.groupOf, value.start, Math.min(value.end, size)) };
+    }
+
     if (Array.isArray(value)) {
-      const arrayValue: Record<number, unknown> = {};
-      value.forEach((item, index) => {
-        arrayValue[index] = item;
-      });
-      return convertObjectToDebugInfo(arrayValue);
+      return { properties: rangeRows(value, "array", 0, value.length) };
     }
 
     if (isMapLike(value)) {
-      return convertMapToDebugInfo(value);
+      return collectionToDebugInfo(value, "map");
     }
 
     if (isSetLike(value)) {
-      return convertSetToDebugInfo(value);
+      return collectionToDebugInfo(value, "set");
     }
 
     if (isMapEntryLike(value)) {

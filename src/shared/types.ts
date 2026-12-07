@@ -15,6 +15,8 @@ export interface Property {
   /** Bindables: the mode of the parent binding into it */
   bindingMode?: BindingModeName;
   expandedValue?: ExpandedValue;
+  /** Set on a `group` row: the kind of collection whose range of entries it holds */
+  groupOf?: 'array' | 'map' | 'set';
   watchable?: boolean;
   watchReason?: string;
   watch?: PropertyWatchState | null;
