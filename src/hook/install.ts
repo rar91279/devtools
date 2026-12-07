@@ -179,6 +179,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     protoOf,
     getByName,
     now: timelineClock,
+    setTimeout: timers.setTimeout,
     track,
     pageLoad: () => pre?.pageLoad,
     onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: String(controller?.definition?.name ?? '') }),

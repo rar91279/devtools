@@ -312,6 +312,7 @@ describe('bounded store log', () => {
       protoOf: () => undefined,
       getByName: () => undefined,
       now: () => 0,
+      setTimeout: () => undefined,
     });
   }
 

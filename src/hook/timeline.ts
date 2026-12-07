@@ -23,6 +23,7 @@ export interface TimelineDeps {
   protoOf: (obj: unknown, ctorName: string) => any;
   getByName: (container: unknown, name: string) => any;
   now: () => number;
+  setTimeout: (fn: () => void, ms: number) => unknown;
   win?: any;
   track?: PerformanceTrack;
   pageLoad?: () => PageLoad | undefined;
@@ -292,7 +293,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     } else if (v1Kind === 'complete') {
       // Until the next task: Back's popstate can reach the hook after the router finished handling it
       const navigation = v1Navigation;
-      setTimeout(() => {
+      deps.setTimeout(() => {
         if (navigation === v1Navigation) v1Navigating = false;
       }, 0);
     }
@@ -482,7 +483,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       lastHref = to;
       // Held for one task: a router link pushes before the router publishes processing, which drops it
       if (rec.nav && !v1Navigating) {
-        if (!historyRows.length) setTimeout(flushHistory, 0);
+        if (!historyRows.length) deps.setTimeout(flushHistory, 0);
         historyRows.push({ layer: 'navigation', t: deps.now(), title: source, detail: { from, to } });
       }
       if (track.on) {

@@ -82,6 +82,7 @@ describe('aurelia warnings: timeline rows', () => {
       protoOf: () => undefined,
       getByName: () => undefined,
       now: () => clock,
+      setTimeout: () => undefined,
       win: {},
     });
     const stack = 'Error\n    at warn (http://localhost/node_modules/@aurelia/runtime-html/dist/esm/index.dev.mjs:10:5)\n    at App.warnTwice (http://localhost/src/app.ts:90:13)';

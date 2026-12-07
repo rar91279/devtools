@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { describe, it, expect, mock, spyOn } from 'bun:test';
 import { createTimeline, TimelineDeps } from '@/hook/timeline';
 import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
@@ -62,6 +62,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
   const v1: any = { aurelia: null, container: null, host: null, version: 1 as const };
   const records: any[] = options.noApps ? [] : options.version === 1 ? [v1] : [v2];
   let clock = 1000;
+  const timers: (() => void)[] = [];
   const history = {
     pushState: mock((_s: unknown, _t: string, url: string) => {
       win.location.href = `http://x${url}`;
@@ -83,6 +84,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     protoOf,
     getByName: (container: any, name: string) => container?.[name],
     now: mock(() => clock),
+    setTimeout: mock((fn: () => void) => timers.push(fn)),
     win,
     track,
     pageLoad: () => options.pageLoad,
@@ -96,6 +98,9 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     measures: () => perf.measure.mock.calls.map(([name, options]: any[]) => ({ name, start: options.start, end: options.end, ...options.detail.devtools })),
     ListenerBinding, EventAggregator, Controller,
     tick: (ms: number) => (clock += ms),
+    run: () => {
+      for (const fn of timers.splice(0)) fn();
+    },
     rows: () => (timeline.get() as TimelineSnapshot).rows,
     record: (layers: TimelineLayer[] = ALL, bufferSize = 500) => timeline.configure({ recording: true, layers, bufferSize }),
   };
@@ -466,16 +471,14 @@ describe('timeline recorder: event bus and navigation rows', () => {
     expect(s.rows()[0]).toMatchObject({ title: 'Navigated to /users/1', componentId: 'aui-9', componentName: 'user-detail', detail: { components: 'app > user-detail' } });
   });
 
-  it('records v1 pushState with from and to', async () => {
+  it('records v1 pushState with from and to', () => {
     const s = setup({ version: 1 });
     s.record();
     s.win.history.pushState({}, '', '/next');
-    await macrotask();
+    s.run();
     expect(s.rows()[0]).toMatchObject({ layer: 'navigation', title: 'pushState', detail: { from: 'http://x/', to: 'http://x/next' } });
   });
 });
-
-const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function setupV1Router() {
   const s = setup({ version: 1 });
@@ -537,35 +540,65 @@ describe('timeline recorder: Aurelia 1 navigation rows', () => {
     expect(s.rows()[1]).toMatchObject({ componentId: 'aui-7', componentName: 'user-detail', detail: { components: 'app > user-detail' } });
   });
 
-  it('records no history row for a router link, whose pushState comes before processing, nor during the navigation', async () => {
+  it('records no history row for a router link, whose pushState comes before processing, nor during the navigation', () => {
     const s = setupV1Router();
     s.record(['navigation']);
     s.win.history.pushState({}, '', '/users/1');
     s.ea.publish('router:navigation:processing', { instruction: s.instruction('users/1') });
     s.win.history.pushState({}, '', '/users/2');
     s.ea.publish('router:navigation:complete', { instruction: s.instruction('users/1'), result: { completed: true } });
-    await macrotask();
+    s.run();
     expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /users/1']);
   });
 
-  it('records no popstate row when the router handled Back before the hook saw the popstate', async () => {
+  it('records no popstate row when the router handled Back before the hook saw the popstate', () => {
     const s = setupV1Router();
     s.record(['navigation']);
     s.navigate('about');
     s.win.location.href = 'http://x/about';
     const onPopstate = s.win.addEventListener.mock.calls.find(([type]: [string]) => type === 'popstate')[1];
     onPopstate();
-    await macrotask();
+    s.run();
     expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /about', 'Navigated to /about']);
   });
 
-  it('still records a pushState made outside a router navigation', async () => {
+  it('ends the navigation only when the injected timer runs', () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    s.navigate('about');
+    s.win.location.href = 'http://x/about';
+    const onPopstate = s.win.addEventListener.mock.calls.find(([type]: [string]) => type === 'popstate')[1];
+    onPopstate();
+    s.run();
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /about', 'Navigated to /about']);
+    s.win.history.pushState({}, '', '/next');
+    s.run();
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /about', 'Navigated to /about', 'pushState']);
+  });
+
+  it('never calls the global setTimeout', () => {
+    const global = spyOn(globalThis, 'setTimeout');
+    try {
+      const s = setupV1Router();
+      s.record(['navigation']);
+      s.navigate('users/1');
+      s.run();
+      s.win.history.pushState({}, '', '/next');
+      s.run();
+      expect(global).not.toHaveBeenCalled();
+      expect(s.deps.setTimeout).toHaveBeenCalledTimes(2);
+    } finally {
+      global.mockRestore();
+    }
+  });
+
+  it('still records a pushState made outside a router navigation', () => {
     const s = setupV1Router();
     s.record(['navigation']);
     s.navigate('users/1');
-    await macrotask();
+    s.run();
     s.win.history.pushState({}, '', '/next');
-    await macrotask();
+    s.run();
     expect(s.rows().map((row) => row.title)).toEqual(['Navigating to /users/1', 'Navigated to /users/1', 'pushState']);
   });
 });
@@ -1033,6 +1066,7 @@ describe('timeline recorder: lifecycle errors', () => {
       protoOf: () => Throwing.prototype,
       getByName: () => undefined,
       now: () => 0,
+      setTimeout: () => undefined,
       onError,
     });
     timeline.onTreeChanged();

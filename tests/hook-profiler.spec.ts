@@ -574,9 +574,10 @@ describe('profiler on Aurelia 1', () => {
 
   it('wraps the router hooks of a view model the composition engine creates, before the router calls them', async () => {
     const s = setupV1();
+    let resolve!: () => void;
     class UserDetail {
       activate() {
-        return new Promise((resolve) => setTimeout(resolve, 30));
+        return new Promise<void>((done) => (resolve = done));
       }
     }
     s.profiler.start();
@@ -585,6 +586,7 @@ describe('profiler on Aurelia 1', () => {
     await s.engine.ensureViewModel({ viewModel: vm });
     const done = vm.activate();
     s.tick(30);
+    resolve();
     await done;
     s.profiler.navigation('navigation-end', 1, '/users/1');
     const snap = s.stop();
