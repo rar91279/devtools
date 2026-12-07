@@ -50,7 +50,6 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getPlugins: mock().mockResolvedValue([]),
     getPluginSections: mock().mockResolvedValue([]),
     runPluginAction: mock().mockResolvedValue({ ok: true }),
-    getComponentTree: mock().mockResolvedValue([]),
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     getExpandedValue: mock().mockResolvedValue(null),
     configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
@@ -104,7 +103,6 @@ describe('SidebarApp', () => {
       expect(debugHost.attach).toHaveBeenCalledWith(app);
       expect(app.followChromeSelection).toBe(false);
       expect(debugHost.onRuntimeMessage).toHaveBeenCalledTimes(1);
-      expect(debugHost.getComponentTree).not.toHaveBeenCalled();
 
       jest.advanceTimersByTime(2000);
       expect(debugHost.getDetectionState).toHaveBeenCalledTimes(2);
@@ -238,7 +236,6 @@ describe('SidebarApp', () => {
 
       await app.refreshDetectionState();
       expect(debugHost.refreshSelection).toHaveBeenCalledTimes(1);
-      expect(debugHost.getComponentTree).not.toHaveBeenCalled();
     });
 
     it('exposes the detection status through view-model accessors', () => {

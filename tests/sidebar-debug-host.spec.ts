@@ -613,6 +613,27 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('selectComponentByKey on a miss', () => {
+    beforeEach(() => {
+      host.attach(consumer);
+    });
+
+    it('answers not found without reading the whole page', () => {
+      const w = window as any;
+      const hook = { getComponentByKey: mock(() => null), getComponentTree: mock(() => []), getAllInfo: mock(() => []) };
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hook;
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+      try {
+        host.selectComponentByKey('aui-404');
+        expect(hook.getComponentByKey).toHaveBeenCalledWith('aui-404');
+        expect([hook.getComponentTree.mock.calls.length, hook.getAllInfo.mock.calls.length]).toEqual([0, 0]);
+        expect(consumer.onElementPicked).not.toHaveBeenCalled();
+      } finally {
+        delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      }
+    });
+  });
+
   describe('source navigation', () => {
     const code = () => String((global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0]);
 
@@ -1090,42 +1111,6 @@ describe('SidebarDebugHost', () => {
     it('handles null values', () => {
       expect(host.valuesEqual(null, null)).toBe(true);
       expect(host.valuesEqual(null, 1)).toBe(false);
-    });
-  });
-
-  describe('getComponentTree', () => {
-    it('returns component tree from hook', async () => {
-      const mockTree = [
-        { key: 'app', name: 'App', tagName: 'app', type: 'custom-element', hasChildren: true },
-        { key: 'header', name: 'Header', tagName: 'header', type: 'custom-element', hasChildren: false },
-      ];
-      ChromeTest.setEvalToReturn([{ result: mockTree }]);
-
-      const result = await host.getComponentTree();
-
-      expect((global as any).chrome.devtools.inspectedWindow.eval).toHaveBeenCalled();
-      const code = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls[0][0];
-      expect(code).toContain('getSimplifiedComponentTree');
-      expect(result).toEqual(mockTree);
-    });
-
-    it('returns empty array when result is not array', async () => {
-      ChromeTest.setEvalToReturn([{ result: null }]);
-
-      const result = await host.getComponentTree();
-
-      expect(result).toEqual([]);
-    });
-
-    it('returns empty array when chrome.devtools unavailable', async () => {
-      const original = (global as any).chrome.devtools;
-      delete (global as any).chrome.devtools;
-
-      const result = await host.getComponentTree();
-
-      expect(result).toEqual([]);
-
-      (global as any).chrome.devtools = original;
     });
   });
 

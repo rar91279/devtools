@@ -315,26 +315,6 @@ export interface SlotSnapshot {
   hasDefaultSlot: boolean;
 }
 
-export interface ComponentTreeNode {
-  key: string;
-  name: string;
-  tagName: string;
-  type: 'custom-element' | 'custom-attribute';
-  hasChildren: boolean;
-  childCount: number;
-  isExpanded?: boolean;
-  isChanged?: boolean;
-  isPending?: boolean;
-  editError?: string | null;
-  heldValue?: { value: unknown } | null;
-  children?: ComponentTreeNode[];
-}
-
-export interface ComponentTreeRow {
-  node: ComponentTreeNode;
-  depth: number;
-}
-
 // Template Debugger Types
 export type BindingModeName = 'oneTime' | 'toView' | 'fromView' | 'twoWay';
 

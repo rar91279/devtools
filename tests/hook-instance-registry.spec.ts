@@ -151,8 +151,7 @@ describe('hook instance registry', () => {
     makeV2Component('my-item', { label: 'one' });
     makeV2Component('my-item', { label: 'two' });
 
-    const tree = hooks.getSimplifiedComponentTree();
-    const keys = tree.map((node: any) => node.key);
+    const keys = hooks.getComponentTree().map((node: any) => node.customElementInfo.instanceId);
 
     expect(keys).toHaveLength(2);
     expect(new Set(keys).size).toBe(2);

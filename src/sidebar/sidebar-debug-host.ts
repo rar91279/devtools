@@ -3,7 +3,6 @@ import {
   PluginActionResult,
   PluginInfo,
   PluginResult,
-  ComponentTreeNode,
   ComponentTreeSnapshot,
   ComputedPropertyInfo,
   ConsoleLogResult,
@@ -1148,7 +1147,6 @@ export class SidebarDebugHost {
           const targetKey = ${JSON.stringify(key)};
           let result = null;
 
-          // Try getComponentByKey first if available
           if (hook.getComponentByKey) {
             const info = hook.getComponentByKey(targetKey);
             if (info) {
@@ -1156,61 +1154,6 @@ export class SidebarDebugHost {
               const onHost = hostNode && hook.getCustomElementInfo?.(hostNode, false);
               const sameElement = onHost?.customElementInfo?.instanceId === info.instanceId;
               result = { customElementInfo: info, customAttributesInfo: sameElement ? onHost.customAttributesInfo : [] };
-            }
-          }
-
-          // Otherwise search through the tree
-          if (!result) {
-            const findInTree = (nodes) => {
-              if (!nodes) return null;
-              for (const node of nodes) {
-                if (node.customElementInfo) {
-                  const nodeKey = node.customElementInfo.instanceId || node.customElementInfo.key || node.customElementInfo.name;
-                  if (nodeKey === targetKey) {
-                    return {
-                      customElementInfo: node.customElementInfo,
-                      customAttributesInfo: node.customAttributesInfo || []
-                    };
-                  }
-                }
-                if (node.customAttributesInfo) {
-                  for (const attr of node.customAttributesInfo) {
-                    const attrKey = attr.instanceId || attr.key || attr.name;
-                    if (attrKey === targetKey) {
-                      return {
-                        customElementInfo: null,
-                        customAttributesInfo: [attr]
-                      };
-                    }
-                  }
-                }
-                if (node.children) {
-                  const found = findInTree(node.children);
-                  if (found) return found;
-                }
-              }
-              return null;
-            };
-
-            if (hook.getComponentTree) {
-              result = findInTree(hook.getComponentTree() || []);
-            }
-          }
-
-          // Fallback to flat list
-          if (!result && hook.getAllInfo) {
-            const flat = hook.getAllInfo() || [];
-            for (const item of flat) {
-              if (item.customElementInfo) {
-                const nodeKey = item.customElementInfo.instanceId || item.customElementInfo.key || item.customElementInfo.name;
-                if (nodeKey === targetKey) {
-                  result = {
-                    customElementInfo: item.customElementInfo,
-                    customAttributesInfo: item.customAttributesInfo || []
-                  };
-                  break;
-                }
-              }
             }
           }
 
@@ -1402,29 +1345,6 @@ export class SidebarDebugHost {
 
   getDataFlow(componentId: string): Promise<DataFlowSnapshot | HookCallError> {
     return this.evalHook<DataFlowSnapshot>('getDataFlow', componentId).then(orUnavailable);
-  }
-
-  getComponentTree(): Promise<ComponentTreeNode[]> {
-    return new Promise(resolve => {
-      if (!chrome?.devtools) {
-        resolve([]);
-        return;
-      }
-
-      const expr = `
-        (function() {
-          try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (!hook || typeof hook.getSimplifiedComponentTree !== 'function') return [];
-            return hook.getSimplifiedComponentTree();
-          } catch { return []; }
-        })();
-      `;
-
-      this.evalIn(expr, (result: ComponentTreeNode[]) => {
-        resolve(Array.isArray(result) ? result : []);
-      });
-    });
   }
 
   configureTimeline(config?: Partial<TimelineConfig>): Promise<TimelineConfig | HookCallError> {

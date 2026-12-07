@@ -1000,58 +1000,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!controller) return null;
       return extractControllerInfo(controller);
     },
-
-    getSimplifiedComponentTree: () => {
-      try {
-        const fullTree = hooks.getComponentTree();
-        const simplifyNode = (node) => {
-          const simplified = [];
-
-          if (node.customElementInfo && node.customElementInfo.name) {
-            simplified.push({
-              key: node.customElementInfo.instanceId || node.customElementInfo.key || node.customElementInfo.name,
-              name: node.customElementInfo.name,
-              tagName: node.tagName || node.customElementInfo.name,
-              type: 'custom-element',
-              hasChildren: (node.children && node.children.length > 0) ||
-                           (node.customAttributesInfo && node.customAttributesInfo.length > 0),
-              childCount: (node.children ? node.children.length : 0) +
-                          (node.customAttributesInfo ? node.customAttributesInfo.length : 0),
-              children: [
-                ...(node.customAttributesInfo || []).map(attr => ({
-                  key: attr.instanceId || attr.key || attr.name,
-                  name: attr.name,
-                  tagName: node.tagName || '',
-                  type: 'custom-attribute',
-                  hasChildren: false,
-                  childCount: 0,
-                  children: []
-                })),
-                ...(node.children || []).flatMap(child => simplifyNode(child))
-              ]
-            });
-          } else if (node.customAttributesInfo && node.customAttributesInfo.length > 0) {
-            for (const attr of node.customAttributesInfo) {
-              simplified.push({
-                key: attr.instanceId || attr.key || attr.name,
-                name: attr.name,
-                tagName: node.tagName || '',
-                type: 'custom-attribute',
-                hasChildren: node.children && node.children.length > 0,
-                childCount: node.children ? node.children.length : 0,
-                children: (node.children || []).flatMap(child => simplifyNode(child))
-              });
-            }
-          }
-
-          return simplified;
-        };
-
-        return fullTree.flatMap(root => simplifyNode(root));
-      } catch {
-        return [];
-      }
-    },
   };
 
   return { hooks, debugValueLookup };
