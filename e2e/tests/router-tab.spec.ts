@@ -124,7 +124,8 @@ test.describe('Router tab', () => {
       const tab = (document.querySelector('router-tab') as any).$au['au:resource:custom-element'].viewModel;
       await tab.refresh();
     });
-    await expect(routerTab(panel)).toContainText('Not supported in this version');
+    await expect(routerTab(panel)).toContainText('This router is not supported');
+    await expect(routerTab(panel)).toContainText('The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual.');
     await expect(panel.locator('#tab-router')).toBeAttached();
     await app.close();
     await panel.close();
