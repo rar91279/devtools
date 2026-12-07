@@ -26,6 +26,28 @@ const sectionText = (cdp: Cdp, scope: string, title: string) => cdp.eval<string>
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)} || t.id === ${js(`tab-${tab.toLowerCase()}`)}).click(), true)`);
 const visiblePanelText = (panel: Cdp, id: string) => panel.eval<string>(`document.getElementById(${js(id)})?.innerText ?? ''`);
 
+const PROFILER_ROWS = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`;
+const PROFILER_SELECTED = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
+const PROFILER_LEGEND = `[...document.querySelectorAll('#panel-profiler [role="toolbar"][aria-label="Row types"] button .btn-text')].map((b) => b.textContent.trim())`;
+
+async function recordProfile(panel: Cdp, app: Page, act: () => Promise<void>) {
+  await showTab(panel, 'Profiler');
+  const record = `document.querySelector('#panel-profiler .record-btn')`;
+  await panel.eval(`(${record}.click(), true)`);
+  await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
+  await act();
+  await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
+  await panel.eval(`(${record}.click(), true)`);
+  await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('false');
+}
+
+async function profilerRowDetail(panel: Cdp, rowName: string): Promise<string> {
+  await panel.eval(`([...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(`${rowName}, `)})).click(), true)`);
+  const detail = `document.querySelector('#panel-profiler .profiler-detail-text')?.textContent.trim() ?? ''`;
+  await expect.poll(() => panel.eval<string>(detail)).toContain(rowName);
+  return panel.eval<string>(detail);
+}
+
 async function openV1(context: BrowserContext): Promise<Page> {
   const app = context.pages()[0] ?? (await context.newPage());
   await app.goto(V1_URL);
@@ -543,7 +565,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Profiler records the User 1 navigation with user-detail, its activate hook and its request', async () => {
+  test('Profiler records the User 1 navigation with user-detail, its activate hook, its render and its request', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Profiler');
@@ -558,14 +580,42 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
     await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, [\d.]+ ms$/);
     const rows = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`);
-    for (const name of ['user-detail activate', 'activate()', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
-    const legend = `[...document.querySelectorAll('#panel-profiler [role="toolbar"][aria-label="Row types"] button .btn-text')].map((b) => b.textContent.trim())`;
-    expect(await panel.eval<string[]>(legend)).not.toContain('Templates');
+    for (const name of ['user-detail activate', 'activate()', 'rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
+    expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Templates');
+    expect(await profilerRowDetail(panel, 'rendered')).toMatch(/^user-detail rendered · [\d.]+ ms$/);
 
     const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail activate, '))`;
     await panel.eval(`(${row}.click(), true)`);
     await panel.eval(`([...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Select in Components').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"] .node-name')?.textContent.trim() ?? ''`)).toBe('user-detail');
+    panel.close();
+  });
+
+  test('Profiler shows an Updates row for counter after a click on +', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await recordProfile(panel, app, async () => {
+      await app.locator('counter button.increment').first().scrollIntoViewIfNeeded();
+      await app.locator('counter button.increment').first().click();
+    });
+    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^click → increment\(\), [\d.]+ ms$/);
+    expect((await panel.eval<string[]>(PROFILER_ROWS)).some((label) => /^counter updates \(\d+\), /.test(label))).toBe(true);
+    expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Updates');
+    panel.close();
+  });
+
+  test('Profiler shows report-page template compiled, first use only, when /reports opens for the first time', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await recordProfile(panel, app, async () => {
+      await app.evaluate(() => {
+        history.pushState({}, '', '/reports');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await expect(app.locator('p.report-page')).toBeVisible();
+    });
+    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^Navigation to \/reports, [\d.]+ ms$/);
+    expect(await profilerRowDetail(panel, 'template compiled')).toMatch(/^report-page template compiled · [\d.]+ ms · first use only$/);
     panel.close();
   });
 
