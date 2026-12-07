@@ -32,6 +32,7 @@ export interface PropertyListRow {
   addKind: AddKind | null;
   canDelete: boolean;
   hasMenu: boolean;
+  placeholder: string | null;
   showWatch: boolean;
   canWatch: boolean;
   title: string;
@@ -66,7 +67,11 @@ export interface AddDraft {
 export interface CommitResult {
   applied: boolean;
   value?: unknown;
+  error?: string;
 }
+
+const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
+const TYPE_CHANGING = new Set(['null', 'undefined']);
 
 export class PropertyList implements ICustomElementViewModel {
   readonly modeTitle = modeTitle;
@@ -122,14 +127,15 @@ export class PropertyList implements ICustomElementViewModel {
       const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
       const value = row.property.value;
       const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
-      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
+      const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
+      return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, placeholder, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
     });
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {
     const [first, last] = row.property.name.slice(1, -1).split(' … ');
     const title = `Items ${first} to ${last}`;
-    return { ...row, editable: false, addKind: null, canDelete: false, showWatch: false, canWatch: false, hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
+    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
   }
 
   private marked(text: string, markable = true): MarkedText {
@@ -198,6 +204,7 @@ ${this.readOnlyTitle}` : value;
 
   cancelEdit(property: Property, event?: Event): void {
     property.isEditing = false;
+    property.editError = null;
     applyHeldValue(property);
     if (event) this.focusRowOf(property);
   }
@@ -367,12 +374,21 @@ ${this.readOnlyTitle}` : value;
 
   commitEdit(property: Property, rawValue: string, path: ConsolePathSegment[] = [property.name]): CommitResult {
     if (!property.isEditing) return { applied: false };
-    property.isEditing = false;
 
     const converted = convertEditedValue(property.type, rawValue);
+    if (converted.error) {
+      property.editError = `Couldn't set value: ${converted.error}`;
+      return converted;
+    }
+    property.isEditing = false;
     if (!converted.applied) {
       applyHeldValue(property);
       return converted;
+    }
+    if (TYPE_CHANGING.has(property.type) && converted.type === property.type) {
+      property.editError = null;
+      applyHeldValue(property);
+      return { applied: false };
     }
 
     const previous = { value: property.value, type: property.type };
@@ -519,8 +535,9 @@ export function parseNewValue(text: string): unknown {
 export function convertEditedValue(type: string, rawValue: string): CommitResult & { type: string } {
   switch (type) {
     case 'number': {
-      const numeric = rawValue.trim() === '' ? NaN : Number(rawValue);
-      return Number.isNaN(numeric) ? { applied: false, type } : { applied: true, value: numeric, type };
+      const text = rawValue.trim();
+      const numeric = text === '' ? NaN : Number(text);
+      return Number.isNaN(numeric) && text !== 'NaN' ? { applied: false, type, error: 'Enter a number' } : { applied: true, value: numeric, type };
     }
     case 'bigint': {
       try {
@@ -531,17 +548,15 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
     }
     case 'boolean': {
       const lower = rawValue.trim().toLowerCase();
-      if (lower !== 'true' && lower !== 'false') return { applied: false, type };
+      if (lower !== 'true' && lower !== 'false') return { applied: false, type, error: 'Enter true or false' };
       return { applied: true, value: lower === 'true', type };
     }
     case 'null':
-      return rawValue === '' || rawValue === 'null'
-        ? { applied: true, value: null, type }
-        : { applied: true, value: rawValue, type: 'string' };
-    case 'undefined':
-      return rawValue === '' || rawValue === 'undefined'
-        ? { applied: true, value: undefined, type }
-        : { applied: true, value: rawValue, type: 'string' };
+    case 'undefined': {
+      if (rawValue === '' || rawValue === type) return { applied: true, value: type === 'null' ? null : undefined, type };
+      const value = parseNewValue(rawValue);
+      return { applied: true, value, type: value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value };
+    }
     default:
       return { applied: true, value: rawValue, type: 'string' };
   }

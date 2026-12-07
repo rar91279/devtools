@@ -26,6 +26,7 @@
            class="property-editor"
            aria-label="Edit ${row.property.name}"
            value.one-time="editorText(row.property)"
+           placeholder.bind="row.placeholder"
            focus.bind="true"
            focus.trigger="onEditorFocus($event)"
            keydown.trigger="onEditorKeydown($event, row.property, row.path)"

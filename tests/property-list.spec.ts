@@ -32,14 +32,20 @@ function prop(overrides: Partial<Property>): Property {
 describe('convertEditedValue', () => {
   it('parses numbers and rejects garbage', () => {
     expect(convertEditedValue('number', '42')).toEqual({ applied: true, value: 42, type: 'number' });
-    expect(convertEditedValue('number', '  ')).toEqual({ applied: false, type: 'number' });
-    expect(convertEditedValue('number', 'abc')).toEqual({ applied: false, type: 'number' });
+    expect(convertEditedValue('number', '  ')).toEqual({ applied: false, type: 'number', error: 'Enter a number' });
+    expect(convertEditedValue('number', 'abc')).toEqual({ applied: false, type: 'number', error: 'Enter a number' });
+  });
+
+  it('accepts NaN and the infinities as numbers', () => {
+    expect(convertEditedValue('number', 'NaN')).toEqual({ applied: true, value: NaN, type: 'number' });
+    expect(convertEditedValue('number', 'Infinity')).toEqual({ applied: true, value: Infinity, type: 'number' });
+    expect(convertEditedValue('number', '-Infinity')).toEqual({ applied: true, value: -Infinity, type: 'number' });
   });
 
   it('parses booleans case-insensitively', () => {
     expect(convertEditedValue('boolean', 'TRUE')).toEqual({ applied: true, value: true, type: 'boolean' });
     expect(convertEditedValue('boolean', 'false')).toEqual({ applied: true, value: false, type: 'boolean' });
-    expect(convertEditedValue('boolean', 'yes')).toEqual({ applied: false, type: 'boolean' });
+    expect(convertEditedValue('boolean', 'yes')).toEqual({ applied: false, type: 'boolean', error: 'Enter true or false' });
   });
 
   it('parses bigints', () => {
@@ -51,11 +57,16 @@ describe('convertEditedValue', () => {
     expect(convertEditedValue('bigint', '1.5')).toEqual({ applied: false, type: 'bigint' });
   });
 
-  it('keeps null and undefined unless text is entered', () => {
+  it('keeps null and undefined on empty input and reads other text as a new value', () => {
     expect(convertEditedValue('null', '')).toEqual({ applied: true, value: null, type: 'null' });
-    expect(convertEditedValue('null', 'text')).toEqual({ applied: true, value: 'text', type: 'string' });
+    expect(convertEditedValue('undefined', '')).toEqual({ applied: true, value: undefined, type: 'undefined' });
     expect(convertEditedValue('undefined', 'undefined')).toEqual({ applied: true, value: undefined, type: 'undefined' });
-    expect(convertEditedValue('undefined', 'x')).toEqual({ applied: true, value: 'x', type: 'string' });
+    expect(convertEditedValue('null', 'text')).toEqual({ applied: true, value: 'text', type: 'string' });
+    expect(convertEditedValue('null', '42')).toEqual({ applied: true, value: 42, type: 'number' });
+    expect(convertEditedValue('undefined', 'true')).toEqual({ applied: true, value: true, type: 'boolean' });
+    expect(convertEditedValue('null', '{"name":"Ann"}')).toEqual({ applied: true, value: { name: 'Ann' }, type: 'object' });
+    expect(convertEditedValue('null', '[1]')).toEqual({ applied: true, value: [1], type: 'array' });
+    expect(convertEditedValue('undefined', 'null')).toEqual({ applied: true, value: null, type: 'null' });
   });
 
   it('treats everything else as a string', () => {
@@ -159,15 +170,39 @@ describe('PropertyList view model', () => {
     expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
   });
 
-  it('commitEdit keeps the old value when conversion fails', () => {
+  it('commitEdit keeps the row in edit with a message when conversion fails', () => {
     const property = prop({ value: 5, isEditing: true });
 
     const result = list.commitEdit(property, 'nope');
 
     expect(result.applied).toBe(false);
     expect(property.value).toBe(5);
-    expect(property.isEditing).toBe(false);
+    expect(property.isEditing).toBe(true);
+    expect(property.editError).toBe("Couldn't set value: Enter a number");
     expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
+  });
+
+  it('cancelEdit clears an input message', () => {
+    const property = prop({ value: 5, isEditing: true });
+    list.commitEdit(property, 'nope');
+    list.cancelEdit(property);
+    expect(property.isEditing).toBe(false);
+    expect(property.editError).toBeNull();
+  });
+
+  it('writes the parsed value of an edited null row', () => {
+    list.owner = { instanceId: 'aui-4' } as any;
+    const property = prop({ name: 'selectedUser', value: 'null', type: 'null', isEditing: true });
+    list.commitEdit(property, '{"name":"Ann"}');
+    expect((debugHost as any).setPropertyById.mock.calls).toEqual([['aui-4', 'selectedUser', { name: 'Ann' }]]);
+  });
+
+  it('does not write when a null row is left empty', () => {
+    list.owner = { instanceId: 'aui-4' } as any;
+    const property = prop({ name: 'selectedUser', value: 'null', type: 'null', isEditing: true });
+    list.commitEdit(property, '');
+    expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
+    expect(property.isEditing).toBe(false);
   });
 
   it('commitEdit is a no-op after the edit was cancelled', () => {
@@ -560,6 +595,47 @@ describe('PropertyList live state', () => {
     await tasksSettled();
     expect(rowsOf(appHost)[0].classList.contains('pending')).toBe(false);
     expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('42');
+    await tearDown();
+  });
+
+  it('keeps the editor open and shows an alert for text that is not a number', async () => {
+    const host = stubDebugHost();
+    const { appHost, startPromise, tearDown } = render(host, [prop({ name: 'value', value: 3 })]);
+    await startPromise;
+
+    await key(rowsOf(appHost)[0], 'Enter');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    editor.value = 'abc';
+    await key(editor, 'Enter');
+
+    expect(host.setPropertyById).not.toHaveBeenCalled();
+    expect((appHost.querySelector('.property-editor') as HTMLInputElement).value).toBe('abc');
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter a number");
+    await tearDown();
+  });
+
+  it('shows an alert for a boolean row edited to text other than true or false', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'flag', value: true, type: 'boolean' })]);
+    await startPromise;
+
+    await key(rowsOf(appHost)[0], 'Enter');
+    const editor = appHost.querySelector('.property-editor') as HTMLInputElement;
+    editor.value = 'yes';
+    await key(editor, 'Enter');
+
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter true or false");
+    await tearDown();
+  });
+
+  it('shows what a null row accepts as its editor placeholder', async () => {
+    const { appHost, startPromise, tearDown } = render(stubDebugHost(), [prop({ name: 'user', value: 'null', type: 'null' }), prop({ name: 'count', value: 3 })]);
+    await startPromise;
+
+    await key(rowsOf(appHost)[0], 'Enter');
+    expect(appHost.querySelector('.property-editor')!.getAttribute('placeholder')).toBe('Number, true, false, null, text or JSON');
+    await key(appHost.querySelector('.property-editor')!, 'Escape');
+    await key(rowsOf(appHost)[1], 'Enter');
+    expect(appHost.querySelector('.property-editor')!.hasAttribute('placeholder')).toBe(false);
     await tearDown();
   });
 
