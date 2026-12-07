@@ -24,10 +24,10 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Pushed through the observers aurelia-binding created (`+__observers__+`); the 500 ms poll runs only for a component without any.
 
 |Dependency injection
-|Container details are not available ("Not available for Aurelia 1.").
+|Supported: the injected keys (`inject` array or static `inject()`), the container that provides each, an instance the app already created, and the container hierarchy, which follows the page structure.
 
 |Show in Services
-|Not available.
+|Supported, per dependency and with kbd:[Alt+S].
 
 |Log changes and pause on change
 |Supported on properties that have an observer.
@@ -79,4 +79,3 @@ A router hook that runs before its component is created (the first `canActivate`
 == Not supported yet
 
 * Route hooks and Open in Sources in the Router tab.
-* Show in Services from the inspector.

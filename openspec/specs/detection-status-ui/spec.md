@@ -63,15 +63,15 @@ Detection changes SHALL be announced through the single shell-owned `role="statu
 - **THEN** `document.activeElement` is unchanged
 
 ### Requirement: DI section shows why it is empty
-The DI section SHALL replace the generic "No dependency information available." with one of three messages: "No dependencies." when the lookup worked and found none, "Not available for this build." when the registration map could not be found, and "Not available for Aurelia 1." on v1 pages. The section SHALL never be hidden silently.
+The DI section SHALL replace the generic "No dependency information available." with one of two messages: "No dependencies." when the lookup worked and found none, and "Not available for this build." when the registration map could not be found. Aurelia 1 components SHALL show their dependencies like Aurelia 2 ones. The section SHALL never be hidden silently.
 
 #### Scenario: Each reason maps to its copy
-- **WHEN** the DI data reason is none, `build` or `v1`
-- **THEN** the section text is "No dependencies.", "Not available for this build." or "Not available for Aurelia 1." respectively
+- **WHEN** the DI data reason is none or `build`
+- **THEN** the section text is "No dependencies." or "Not available for this build." respectively
 
 #### Scenario: Old copy removed
-- **WHEN** the sidebar template is searched
-- **THEN** "No dependency information available." does not appear
+- **WHEN** the sidebar template and `src` are searched
+- **THEN** "No dependency information available." and "Not available for Aurelia 1." do not appear
 
 ### Requirement: DI read failure shows a section error with Retry
 When reading DI data returns an error, the DI section SHALL show "Could not read dependencies." with `role="alert"`, and a `Retry` button that requests the data again. After a retry, focus SHALL stay in the DI section.

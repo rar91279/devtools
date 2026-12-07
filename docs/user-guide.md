@@ -269,8 +269,8 @@ to open.
   controller renders. Aurelia 1 and 2.
 - **Log to console** (Alt+L) logs the live view-model in the page console.
 - **Copy as JSON** copies the inspected data to the clipboard.
-- **Show in Services** (Alt+S, panel only, Aurelia 2 custom elements) opens
-  the Services tab on the component's nearest DI container.
+- **Show in Services** (Alt+S, panel only, custom elements, Aurelia 1 and 2)
+  opens the Services tab on the component's nearest DI container.
 
 When the inspector is narrower than 260 px, Elements, Sources and Editor move
 to the top of the More actions menu.
@@ -328,7 +328,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. |
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
-| Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. |
+| Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its Show in Services selects `ScopedCounter`. The container hierarchy follows the page structure. An instance shows only once the app has created it: inspecting never creates one. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
 | Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
@@ -1178,7 +1178,7 @@ elements that hold app registrations (for example through
 `NewInstance.of`), nested by the page structure. Aurelia 1 turns a singleton
 into an instance once it is resolved, so an instance of its own class key
 shows as a resolved singleton. A row named after what it holds, such as
-`instance of PipelineSlot`, takes the origin of that class. The inspector does not offer Show in Services for Aurelia 1.
+`instance of PipelineSlot`, takes the origin of that class. Show in Services works on Aurelia 1 too: it finds the component's container through the page structure.
 
 ## Store tab
 
@@ -1839,8 +1839,8 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
 | Open in Sources, Open in editor | Supported for the component class in the inspector (Alt+O, Alt+Shift+O), Messaging subscribers and the Timeline. |
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
-| Dependency injection | Container details are not available ("Not available for Aurelia 1."). |
-| Show in Services | Not available. |
+| Dependency injection | Supported: the injected keys (`inject` array or static `inject()`), the container that provides each, an instance the app already created, and the container hierarchy, which follows the page structure. |
+| Show in Services | Supported, per dependency and with Alt+S. |
 | Log changes and pause on change | Supported on properties that have an observer. |
 | Reactivity | Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
