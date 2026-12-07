@@ -159,6 +159,27 @@ test.describe('Store tab in real DevTools', () => {
     });
   }
 
+  test('past the 8 MB budget the oldest state is not kept, and a change over 1 MB is not compared', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/?bigstate`);
+    await expect(app.locator('.store-big-btn')).toBeVisible();
+    const panel = await showAureliaPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    // Three dispatches in one page task, so no panel read in between holds the first big state the page then drops
+    await app.evaluate(() => { for (let n = 0; n < 3; n++) document.querySelector<HTMLButtonElement>('.store-big-btn')!.click(); });
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel), { timeout: 10000 }).toHaveLength(4);
+    expect(await labels(panel)).toEqual(['addBlob', 'addBlob', 'addBlob', '@init']);
+
+    await panel.eval(`(document.querySelectorAll('#panel-store [role=option]')[2].click(), true)`);
+    await expect.poll(() => panel.eval<string | null>(`document.querySelector('#panel-store .store-state-not-kept')?.textContent.trim() ?? null`)).toBe(
+      'State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.'
+    );
+    await panel.eval(`(() => { const h = document.querySelector('#panel-store [aria-label=Changes] .section-header'); if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
+    await expect.poll(() => panel.eval<string | null>(`document.querySelector('#panel-store .store-changes-note')?.textContent.trim() ?? null`)).toBe('Too large to compare (over 1 MB).');
+    panel.close();
+  });
+
   const PAUSE = `document.querySelector('#panel-store .store-pause')`;
   /** The panel's page evals run in order, so once this no-op answers, the Pause setting it sent before has reached the page */
   const pageEvalsDone = (panel: Cdp) => panel.eval<boolean>(`new Promise((resolve) => chrome.devtools.inspectedWindow.eval('0', () => resolve(true)))`);

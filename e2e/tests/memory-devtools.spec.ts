@@ -59,6 +59,15 @@ test.describe('Memory tab in real DevTools', () => {
     panel.close();
   });
 
+  test('a cross-origin isolated page shows the Page memory row measured by Chrome', async ({ baseURL }) => {
+    const { app, panel } = await openMemory(`${baseURL}/?isolated`);
+    expect(await app.evaluate(() => crossOriginIsolated)).toBe(true);
+    await takeSnapshot(panel, 1);
+    await expect.poll(async () => (await row(panel, 'Page memory'))?.[0], { timeout: 25000 }).toMatch(/^\d+\.\d MB \(measured by Chrome\)$/);
+    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-not-isolated')`)).toBe(false);
+    panel.close();
+  });
+
   test('Collect garbage adds one Console message and keeps the Aurelia panel shown', async ({ baseURL }) => {
     const { panel } = await openMemory(`${baseURL}/`);
     const devtools = await frontend(port);
