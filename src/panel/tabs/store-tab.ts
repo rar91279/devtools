@@ -7,6 +7,7 @@ import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
 import { actionLabel, expandedPaths, toProperties } from '../../sidebar/store-format';
+import { downloadJson } from '../download';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
@@ -642,12 +643,7 @@ export class StoreTab {
 
   exportState(): void {
     if (this.exportDisabled || !this.storeName) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(this.shownState, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${this.storeName}-state.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url));
+    downloadJson(`${this.storeName}-state.json`, JSON.stringify(this.shownState, null, 2));
   }
 
   openImport(): void {

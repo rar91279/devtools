@@ -716,16 +716,17 @@ describe('profiler-tab save and load', () => {
     await f.tearDown();
   });
 
-  it('tells the user when Chrome did not save the file', async () => {
+  it('clears an earlier file error when it saves', async () => {
     spyOn(URL, 'createObjectURL').mockReturnValue('blob:profile');
     spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-    spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
-      throw new Error('blocked');
-    });
+    spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const f = await shown();
+    f.tab.fileError = 'This file is not an Aurelia profile.';
     await f.tab.save();
     await settle();
-    expect(f.appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('Chrome did not save the file.');
+    expect(f.tab.fileError).toBeNull();
+    expect(f.appHost.querySelector('[role="alert"]') === null).toBe(true);
+    expect(f.announcer.message).toMatch(/^Saved aurelia-profile-.+\.json$/);
     await f.tearDown();
   });
 

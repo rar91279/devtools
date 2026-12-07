@@ -1,6 +1,7 @@
 import { isClearShortcut } from '../../shared/shortcuts';
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
+import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
@@ -15,7 +16,6 @@ export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recordi
 export const GONE_TITLE = 'This component is no longer on the page.';
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 export const LOADED_TITLE = 'Not available for a loaded profile';
-export const NOT_SAVED = 'Chrome did not save the file.';
 
 export interface ProfilerShell {
   aureliaVersion: number | null;
@@ -414,18 +414,9 @@ export class ProfilerTab {
     if (!this.profile) return;
     const at = new Date();
     const name = profileFileName(this.page.url, at);
-    const url = URL.createObjectURL(new Blob([saveProfileFile(this.profile, this.page, at)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    try {
-      link.click();
-      this.fileError = null;
-      this.announcer.announce(`Saved ${name}`);
-    } catch {
-      this.fileError = NOT_SAVED;
-    }
-    setTimeout(() => URL.revokeObjectURL(url));
+    downloadJson(name, saveProfileFile(this.profile, this.page, at));
+    this.fileError = null;
+    this.announcer.announce(`Saved ${name}`);
   }
 
   openLoad(): void {
