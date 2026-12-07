@@ -327,7 +327,10 @@ export class ComponentsTab {
     this.selectTreeNode(found.id);
     const name = path[path.length - 1].name;
     if (found.depth === path.length) this.announcer.announce(`Selected ${name} again after the page reloaded.`);
-    else this.restoreNote = `${name} is not on the reloaded page. Selected its ${found.depth === path.length - 1 ? 'parent' : 'closest ancestor'} ${path[found.depth - 1].name}.`;
+    else {
+      this.restoreNote = `${name} is not on the reloaded page. Selected its ${found.depth === path.length - 1 ? 'parent' : 'closest ancestor'} ${path[found.depth - 1].name}.`;
+      this.announcer.announce(this.restoreNote);
+    }
   }
 
   private endRestore(): void {

@@ -20,6 +20,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
   let debugHost: any;
   let announcer: Announcer;
   let navigated: () => void;
+  const announced = (text: string) => (announcer.announce as any).mock.calls.filter(([said]: [string]) => said === text).length;
 
   const start = async (first: ReturnType<typeof snapshot>) => {
     debugHost.getComponentTreeV2.mockResolvedValue(first);
@@ -104,6 +105,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
     jest.advanceTimersByTime(5000);
     expect(tab.selectedKey).toBe('b1');
     expect(tab.restoreNote).toBe('user-detail is not on the reloaded page. Selected its closest ancestor app.');
+    expect(announced(tab.restoreNote!)).toBe(1);
     tab.selectTreeNode('b5');
     expect(tab.restoreNote).toBeNull();
   });
@@ -115,6 +117,14 @@ describe('ComponentsTab keeps the selection on reload', () => {
     jest.advanceTimersByTime(5000);
     expect(tab.selectedKey).toBe('b1');
     expect(tab.restoreNote).toBe('counter is not on the reloaded page. Selected its parent app.');
+    expect(announced('counter is not on the reloaded page. Selected its parent app.')).toBe(1);
+  });
+
+  it('leaves the announcing to the shared live region, so the note is no live region itself', async () => {
+    const template = await Bun.file('src/panel/tabs/components-tab.html').text();
+    const note = template.split('\n').find((line) => line.includes('if.bind="restoreNote"'));
+    expect(note).toContain('class="inspector-note"');
+    expect(note).not.toContain('role=');
   });
 
   it('selects nothing and says nothing when no tree arrives', async () => {
