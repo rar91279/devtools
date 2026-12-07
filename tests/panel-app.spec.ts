@@ -647,7 +647,7 @@ describe('PanelApp (rendered)', () => {
     expect(host.selectComponentByKey.mock.calls).toEqual([['aui-3']]);
 
     const reads = host.getComponentTreeV2.mock.calls.length;
-    expect(vm.selectComponent('aui-404')).toBe(true);
+    vm.selectComponent('aui-404');
     await tasksSettled();
     await tasksSettled();
     expect(host.getComponentTreeV2.mock.calls.length).toBe(reads + 1);

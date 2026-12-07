@@ -324,7 +324,7 @@ export class InspectorView {
   @bindable showRegistration: ((componentId: string, componentName: string, key: string) => void) | null = null;
   @bindable consoleSlot: number | null = null;
   /** Panel only: selects a component in the Components tab; false when it is gone */
-  @bindable selectComponent: ((componentId: string) => boolean) | null = null;
+  @bindable selectComponent: ((componentId: string) => void) | null = null;
   /** Selects the nearest ancestor still on the page; false when there is none */
   @bindable selectParent: ((componentId: string) => boolean | Promise<boolean>) | null = null;
   /** Panel only: shows the component's route in the Router tab */
@@ -942,7 +942,7 @@ export class InspectorView {
   /** Panel: selects in Components; Elements pane: opens the panel at the component */
   private async selectById(id: string): Promise<void> {
     if (this.selectComponent) {
-      if (!this.selectComponent(id)) this.announcer.announce(NAV_ERRORS.reveal);
+      this.selectComponent(id);
       return;
     }
     if (!(await this.debugHost.openPanel(id))) this.announcer.announce('Click the Aurelia tab at the top of DevTools to see the component');

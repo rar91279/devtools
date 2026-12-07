@@ -324,11 +324,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; an unknown id waits for one more tree read. */
-  readonly selectComponent = (componentId: string): boolean => {
+  readonly selectComponent = (componentId: string): void => {
     this.activeTab = 'components';
-    if (this.componentsTab) return this.componentsTab.selectComponent(componentId);
-    this.pendingComponentId = componentId;
-    return true;
+    if (this.componentsTab) this.componentsTab.selectComponent(componentId);
+    else this.pendingComponentId = componentId;
   };
 
   /** Cross-tab entry point from the inspector: shows the Router tab with the component's route selected. */

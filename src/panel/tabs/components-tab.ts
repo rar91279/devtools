@@ -635,28 +635,28 @@ export class ComponentsTab {
   }
 
   /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. An unknown id waits for one more tree read. */
-  selectComponent(id: string): boolean {
+  selectComponent(id: string): void {
     if (!this.snapshot) {
       this.pendingSelection = id;
-      return true;
+      return;
     }
     if (!this.parents.has(id)) {
       this.pendingSelection = this.retryId = id;
       void this.loadComponentTree();
-      return true;
+      return;
     }
     this.retryId = null;
     this.filter = this.searchText = '';
     this.treeView?.reveal(id);
     this.selectTreeNode(id);
     this.treeView?.focusLater(id);
-    return true;
   }
 
   readonly selectParent = (): boolean => {
     let parent = this.knownParents.get(this.selectedKey ?? '') ?? null;
     while (parent && !this.parents.has(parent)) parent = this.knownParents.get(parent) ?? null;
-    return !!parent && this.selectComponent(parent);
+    if (parent) this.selectComponent(parent);
+    return !!parent;
   };
 
   searchTextChanged(): void {

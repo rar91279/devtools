@@ -1984,7 +1984,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
   };
   const slots = { slots: [{ name: 'default', hasContent: true, nodeCount: 1 }, { name: 'footer', hasContent: false, nodeCount: 0 }], hasDefaultSlot: true };
 
-  async function render(options: { selectComponent?: (id: string) => boolean; showInRouter?: (id: string) => void; overrides?: Record<string, any> } = {}) {
+  async function render(options: { selectComponent?: (id: string) => void; showInRouter?: (id: string) => void; overrides?: Record<string, any> } = {}) {
     localStorage.clear();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true, route: true, slots: true }));
     const announcer = new Announcer();
@@ -2061,13 +2061,6 @@ describe('InspectorView links to other tabs (rendered)', () => {
     expect([...appHost.querySelectorAll('.container-tree .container-owner')].map((el) => el.textContent!.trim())).toEqual(['Root', 'detached-thing', 'user-list', 'user-card']);
     button('Select user-list in Components')!.click();
     expect(selectComponent.mock.calls).toEqual([['aui-2']]);
-    await tearDown();
-  });
-
-  it('announces an owner that is gone', async () => {
-    const { announcer, button, tearDown } = await render({ selectComponent: () => false });
-    button('Select user-list in Components')!.click();
-    expect(announcer.message).toBe('This component is no longer on the page. Select it again.');
     await tearDown();
   });
 
