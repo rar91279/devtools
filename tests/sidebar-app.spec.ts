@@ -13,6 +13,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
     attach: mock(),
     detach: mock(),
+    setActive: mock(),
     isRuntimeAvailable: mock().mockReturnValue(true),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
@@ -653,6 +654,28 @@ describe('SidebarApp surface hide', () => {
     expect(debugHost.stopPicker).toHaveBeenCalled();
     app.detaching();
     jest.useRealTimers();
+  });
+
+  it('stops detection polling and pauses the host polls while hidden, and resumes when shown', () => {
+    jest.useFakeTimers();
+    const debugHost = stubSidebarDebugHost();
+    const app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(SidebarApp) as any;
+    app.attaching();
+    const visibility = (visible: boolean) => window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible } }));
+    try {
+      visibility(false);
+      expect(debugHost.setActive).toHaveBeenLastCalledWith(false);
+      const polls = debugHost.getDetectionState.mock.calls.length;
+      jest.advanceTimersByTime(10000);
+      expect(debugHost.getDetectionState.mock.calls.length).toBe(polls);
+      visibility(true);
+      expect(debugHost.setActive).toHaveBeenLastCalledWith(true);
+      jest.advanceTimersByTime(2000);
+      expect(debugHost.getDetectionState.mock.calls.length).toBeGreaterThan(polls);
+    } finally {
+      app.detaching();
+      jest.useRealTimers();
+    }
   });
 
   it('re-reads the console slots when the surface becomes visible', async () => {

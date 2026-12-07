@@ -112,8 +112,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   };
   private readonly onStorage = (event: StorageEvent) => this.syncSetting(event.key);
   private readonly onSurfaceVisibility = (event: Event) => {
-    if ((event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false) this.onSurfaceHidden();
-    else {
+    const visible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
+    this.debugHost.setActive(visible);
+    if (!visible) {
+      this.stopDetectionPolling();
+      this.onSurfaceHidden();
+    } else {
+      this.startDetectionPolling();
       this.applyTheme();
       void this.refreshConsoleSlots();
       void this.refreshSelectedValues();

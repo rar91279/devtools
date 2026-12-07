@@ -309,14 +309,11 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.visible = visible;
     if (visible) {
       void this.refreshFrames();
-      this.startDetectionPolling();
       this.status.start();
     } else {
-      this.stopDetectionPolling();
       this.status.stop();
       this.announcer.dispose();
     }
-    this.debugHost.setActive(visible);
   }
 
   protected override selectPicked(componentId: string): void {
