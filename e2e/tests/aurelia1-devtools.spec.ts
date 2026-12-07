@@ -146,12 +146,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<boolean>(`!!document.querySelector('${I} [data-section="updates"]')`)).toBe(true);
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} .more-menu [role=menuitem]:not(.narrow-only)')].map((i) => i.textContent.trim())`))
-      .toEqual(['Scroll into view', 'Log to console', 'Copy as JSON']);
+      .toEqual(['Scroll into view', 'Log to console', 'Copy as JSON', 'Show in Services']);
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
 
     await selectRow(panel, 'user-card');
     await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('Not available for Aurelia 1.');
+    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('No dependencies.');
 
     await selectRow(panel, 'counter');
     await panel.eval(`(document.querySelector('${I} button[aria-label="Reveal in Elements panel"]').click(), true)`);
@@ -178,6 +178,34 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
     await expectAppSource(devtools, /\/src\/components\/counter\.js +(export class Counter|constructor\(ea\))/);
     devtools.close();
+    panel.close();
+  });
+
+  test('Show in Services: EventAggregator of counter in the Root container, Alt+S on service-scope selects its container', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    const I = PANEL_INSPECTOR;
+    const selectedContainer = `document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`;
+    const selectedOption = `document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')?.getAttribute('aria-label')`;
+
+    await selectRow(panel, 'counter');
+    await expand(panel, I, 'Dependency injection');
+    const showEa = `document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${showEa}`)).toBe(true);
+    expect(await sectionText(panel, I, 'Dependency injection')).toContain('Root');
+    await panel.eval(`(${showEa}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.getElementById('tab-services').getAttribute('aria-selected')`)).toBe('true');
+    await expect.poll(() => panel.eval<string>(selectedContainer), { timeout: 10000 }).toMatch(/^Root container,/);
+    await expect.poll(() => panel.eval<string>(selectedOption)).toMatch(/^EventAggregator,/);
+
+    await showTab(panel, 'Components');
+    await selectRow(panel, 'service-scope');
+    await expand(panel, I, 'Dependency injection');
+    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('ScopedCounter');
+    await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
+    await realKey(panel, 'KeyS', 's');
+    await expect.poll(() => panel.eval<string>(selectedContainer), { timeout: 10000 }).toMatch(/^service-scope,/);
+    await expect.poll(() => visiblePanelText(panel, 'panel-services')).toContain('ScopedCounter');
     panel.close();
   });
 
