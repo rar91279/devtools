@@ -8,6 +8,18 @@ import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
 const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
 const waterfall = (panel: Page) => profilerTab(panel).getByRole('tree', { name: 'Waterfall' });
+/** Waits until the page's recording holds the activity the test just caused */
+const activityRecorded = (app: Page) => expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
+/** Event Timing reports a click after its next paint: waits until the page has the entry, which the recording takes on Stop */
+const clickTimed = (app: Page) =>
+  app.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const observer = new PerformanceObserver((list) => resolve(list.getEntries().some((entry) => entry.name === 'click')));
+        observer.observe({ type: 'event', buffered: true, durationThreshold: 104 } as PerformanceObserverInit);
+        setTimeout(() => resolve(false), 100);
+      }),
+  );
 
 test.describe('Profiler tab', () => {
   test('lists a Slow click under Slow interactions with its phases', async ({ context, extensionId }) => {
@@ -21,7 +33,7 @@ test.describe('Profiler tab', () => {
     await slow.scrollIntoViewIfNeeded();
     // trusted input: Event Timing ignores element.click()
     await slow.click();
-    await app.waitForTimeout(500);
+    await expect.poll(() => clickTimed(app)).toBe(true);
     await panel.bringToFront();
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'false');
@@ -50,7 +62,7 @@ test.describe('Profiler tab', () => {
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, 'counter button.increment');
-    await app.waitForTimeout(200);
+    await activityRecorded(app);
     await record.click();
 
     const activity = tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]');
@@ -79,7 +91,7 @@ test.describe('Profiler tab', () => {
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, 'counter button.increment');
     await expect(tab.getByRole('status')).toContainText(/Recording… \d+ s, \d+ activit(y|ies)/);
-    await app.waitForTimeout(200);
+    await activityRecorded(app);
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'false');
 
@@ -110,7 +122,7 @@ test.describe('Profiler tab', () => {
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
     await expect(app.locator('p.user-name')).not.toBeEmpty();
-    await app.waitForTimeout(200);
+    await activityRecorded(app);
     await record.click();
 
     await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^Navigation to \/users\/1, [\d.]+ ms$/);
@@ -145,7 +157,7 @@ test.describe('Profiler tab', () => {
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
     await expect(app.locator('p.user-name')).not.toBeEmpty();
-    await app.waitForTimeout(200);
+    await activityRecorded(app);
     await record.click();
 
     const names = tab.getByRole('listbox', { name: 'Activities' }).locator('.profiler-activity-text');
@@ -183,7 +195,7 @@ test.describe('Profiler tab', () => {
       await expect(record).toHaveAttribute('aria-pressed', 'true');
       await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
       await expect(app.locator('p.user-name')).not.toBeEmpty();
-      await app.waitForTimeout(200);
+      await activityRecorded(app);
       await record.click();
       await expect(names.first()).toBeVisible();
     };
@@ -193,7 +205,7 @@ test.describe('Profiler tab', () => {
     const buffer = readFileSync(await download.path());
 
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('about'));
-    await app.waitForTimeout(200);
+    await expect(app.locator('p.about-page')).toBeVisible();
     await recordUser1();
     await tab.getByRole('listbox', { name: 'Activities' }).getByRole('option', { name: /^Navigation to \/users\/1/ }).click();
     const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), tab.getByRole('button', { name: 'Compare…' }).click()]);
@@ -228,7 +240,8 @@ test.describe('Profiler tab', () => {
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, '.toggle-panel-btn');
-    await app.waitForTimeout(600);
+    // controller state 2 is activated: attaching's 60 ms are over
+    await expect.poll(() => app.evaluate(() => (document.querySelector('toggled-panel') as any)?.$au?.['au:resource:custom-element']?.state)).toBe(2);
     await record.click();
 
     const row = waterfall(panel).getByRole('treeitem', { name: /^toggled-panel activate, [\d.]+ ms, waiting (\d{2,}|[6-9]\.\d) ms$/ });
@@ -251,7 +264,7 @@ test.describe('Profiler tab', () => {
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, 'counter button.increment');
-    await app.waitForTimeout(200);
+    await activityRecorded(app);
     await record.click();
     const list = await tab.getByRole('listbox', { name: 'Activities' }).boundingBox();
     const tree = await waterfall(panel).boundingBox();
@@ -270,7 +283,7 @@ test.describe('Profiler tab', () => {
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
     await expect(app.locator('p.user-name')).not.toBeEmpty();
-    await app.waitForTimeout(200);
+    await activityRecorded(app);
     await record.click();
     await waterfall(panel).getByRole('treeitem', { name: /^GET \/users\/1\.json, / }).click();
     const region = tab.getByRole('region', { name: 'Selected row' });
@@ -291,7 +304,7 @@ test.describe('Profiler tab', () => {
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, 'counter button.increment');
-    await app.waitForTimeout(200);
+    await activityRecorded(app);
     await record.click();
 
     const region = tab.getByRole('region', { name: 'Selected row' });

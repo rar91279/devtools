@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext } from '@playwright/test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { stable } from '../helpers/stable';
 import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Unlike the bridged specs, this drives the real chrome.devtools path: devtools.ts injects the hook and
@@ -139,6 +140,8 @@ test.describe('Store tab in real DevTools', () => {
   });
 
   const PAUSE = `document.querySelector('#panel-store .store-pause')`;
+  /** The panel's page evals run in order, so once this no-op answers, the Pause setting it sent before has reached the page */
+  const pageEvalsDone = (panel: Cdp) => panel.eval<boolean>(`new Promise((resolve) => chrome.devtools.inspectedWindow.eval('0', () => resolve(true)))`);
   for (const [fixture, url, button, action] of [
     ['v2', '', '.store-increment-btn', 'increment'],
     ['v1', 'http://localhost:4175/', '.add-todo-btn', 'addTodo'],
@@ -152,18 +155,16 @@ test.describe('Store tab in real DevTools', () => {
       await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
       await panel.eval(`(${PAUSE}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim() + ' ' + ${PAUSE}.getAttribute('aria-pressed')`)).toBe('Resume true');
-      // the page gets the setting through an async eval
-      await app.waitForTimeout(300);
+      await pageEvalsDone(panel);
       await app.locator(button).click();
       await app.locator(button).click();
       await panel.eval(`(${PAUSE}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim()`)).toBe('Pause');
-      await app.waitForTimeout(300);
+      await pageEvalsDone(panel);
       await app.locator(button).click();
       await expect.poll(() => labels(panel)).toEqual([action, '@init']);
       await panel.eval(`(document.querySelector('#panel-store button[aria-label="Refresh store state"]').click(), true)`);
-      await app.waitForTimeout(300);
-      expect(await labels(panel)).toEqual([action, '@init']);
+      expect(await stable(() => labels(panel))).toEqual([action, '@init']);
       panel.close();
     });
   }

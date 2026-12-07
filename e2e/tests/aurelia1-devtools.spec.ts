@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { stable } from '../helpers/stable';
 import { chooseRowAction, connectSidebar, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
@@ -245,8 +246,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('button[aria-keyshortcuts="Alt+P"]').getAttribute('aria-pressed')`)).toBe('true');
     const note = (await app.locator('.plain-note').boundingBox())!;
     await app.mouse.move(note.x + note.width / 2, note.y + note.height / 2);
-    await app.waitForTimeout(200);
-    expect(await overlay.getAttribute('data-component')).not.toBe('plain-note');
+    expect(await stable(() => overlay.getAttribute('data-component'))).not.toBe('plain-note');
     const button = (await app.locator('counter .counter-label').first().boundingBox())!;
     await app.mouse.move(button.x + 2, button.y + 2);
     await expect.poll(() => panel.eval<boolean>(`${ROW('counter')}.classList.contains('picker-hover')`)).toBe(true);
@@ -279,8 +279,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const rows = () => panel.eval<Array<[string, string]>>(`[...document.querySelectorAll('#panel-timeline [role=option]')].map((o) => [o.querySelector('.timeline-title').textContent.trim(), o.querySelector('.timeline-component').textContent.trim()])`);
     const titles = async () => (await rows()).map(([title]) => title);
     await expect.poll(async () => (await titles()).filter((t) => t.startsWith('Navigated to')).length, { timeout: 5000 }).toBe(2);
-    await app.waitForTimeout(100);
-    expect((await titles()).filter((t) => t.startsWith('Navigating to'))).toEqual(['Navigating to /users/1', 'Navigating to /about']);
+    expect((await stable(titles)).filter((t) => t.startsWith('Navigating to'))).toEqual(['Navigating to /users/1', 'Navigating to /about']);
     expect((await rows()).filter(([t]) => t.startsWith('Navigated to'))).toEqual([['Navigated to /users/1', 'user-detail'], ['Navigated to /about', 'about-page']]);
     // user-detail is unbound by Back, so its link is followed while it is still shown, once the Components tree has it
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('user-detail')}`)).toBe(true);
@@ -292,8 +291,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.goBack();
     await expect(app.locator('p.about-page')).toBeVisible();
     await expect.poll(async () => (await titles()).filter((t) => t === 'Navigated to /about').length, { timeout: 5000 }).toBe(2);
-    await app.waitForTimeout(100);
-    expect((await titles()).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$/.test(t))).toEqual([]);
+    expect((await stable(titles)).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$/.test(t))).toEqual([]);
     expect(await titles()).toContain('counter:changed');
     expect((await titles()).filter((t) => t.startsWith('page load'))).toHaveLength(1);
 
@@ -424,7 +422,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
     await app.locator('a.nav-user').click();
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    await app.waitForTimeout(300);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
     await panel.eval(`(${record}.click(), true)`);
 
     const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
@@ -554,9 +552,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app).toHaveURL(/\/about$/);
     await expect.poll(async () => (await measures(app)).map((e) => e.track)).toContain('Router');
     await app.locator('counter button.increment').first().click();
-    await app.waitForTimeout(300);
-    expect(new Set((await measures(app)).map((e) => e.track))).toEqual(new Set(['Router', 'Messages']));
-    expect((await measures(app)).map((e) => e.name)).toContain('/about');
+    await expect.poll(async () => (await measures(app)).filter((e) => e.name === 'counter:changed').length).toBe(2);
+    const all = await stable(() => measures(app));
+    expect(new Set(all.map((e) => e.track))).toEqual(new Set(['Router', 'Messages']));
+    expect(all.map((e) => e.name)).toContain('/about');
     panel.close();
   });
 

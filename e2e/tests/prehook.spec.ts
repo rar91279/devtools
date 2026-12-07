@@ -104,10 +104,9 @@ test.describe('Main-world pre-hook', () => {
     await page.goto('about:blank');
     await page.goto('/non-aurelia.html');
     await page.waitForLoadState('load');
-    await page.waitForTimeout(500);
+    await expect.poll(() => page.evaluate(hookState)).toMatchObject({ exists: true, apps: 0 });
 
     expect(messages).toEqual([]);
-    expect(await page.evaluate(hookState)).toMatchObject({ exists: true, apps: 0 });
     expect(await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ ?? null)).toBeNull();
     await page.close();
   });
@@ -121,8 +120,7 @@ test.describe('Main-world pre-hook', () => {
       redux: (window as any).__REDUX_DEVTOOLS_EXTENSION__ !== undefined,
     });
     expect(await page.evaluate(patched)).toEqual({ trap: true, redux: true });
-    await page.waitForTimeout(4000);
-    expect(await page.evaluate(patched)).toEqual({ trap: false, redux: false });
+    await expect.poll(() => page.evaluate(patched), { timeout: 6000 }).toEqual({ trap: false, redux: false });
     expect(await page.evaluate(hookState)).toMatchObject({ exists: true, apps: 0 });
     await page.close();
   });
