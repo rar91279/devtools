@@ -13,7 +13,7 @@ Starts after `hook-snapshot-modules`.
 
 - [x] 2.1 New `tests/hook-app-events.spec.ts`: with fake records, an `au-started` on `document` runs the router tap, `messageLog.ensurePatched`, the page-load send, the tree refresh, the Performance track apply and `updates.onTreeChanged` in that order (spies through `install()` deps or module mocks); an `aurelia-composed` runs its handlers in order; a handler that throws does not stop the next one and nothing reaches `window` `error`; with record-on-start armed on Aurelia 1, `aurelia-composed` adopts each v1 root once. Fails on the throw case until D3.
 - [x] 2.2 Implement D3 (`onAppEvent`, `adoptV1Roots`) and D4.
-- [x] 2.3 `grep -c "'aurelia-composed'" src/hook/install.ts` and `grep -c "'au-started'" src/hook/install.ts` are 1 each; `grep -c "getAppRecords(window, pre)" src/hook/install.ts` is 1.
+- [x] 2.3 `install.ts` calls `listen` for `au-started` and `aurelia-composed` once each (one loop over `appHandlers`; the names also appear in the `onAppEvent` type lists and `preHookTypes`, see design.md D3 and architecture §26.3); `grep -c "getAppRecords(window, pre)" src/hook/install.ts` is 1.
 
 ## 3. Dead code (D5)
 
