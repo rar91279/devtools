@@ -98,6 +98,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   const recent = new Map<string, Array<{ t: number; binding: any }>>();
   const v1Owners = createV1BindingOwners();
   let v1 = false;
+  // one re-index per recording for bindings the index missed
+  let reindexed = false;
   const stamp = deps.stamp ?? now;
   let enabled = false;
   let rootCtor: unknown = undefined;
@@ -292,16 +294,22 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
     onTreeChanged(): void {
-      if (enabled || (profiling && !isV1())) patch();
+      if (enabled || profiling) patch();
     },
     /** Starts (or with null stops) timing every updateTarget for the profiler. */
     profile(profiler: Pick<Profiler, 'begin' | 'update'> | null): void {
       profiling = profiler;
-      if (profiler && !isV1()) patch();
+      reindexed = false;
+      if (profiler) patch();
     },
-    // The profiler times Aurelia 2 updates only
     ownerComponent: (binding: object): Controller | null => {
-      if (v1) return null;
+      if (isV1()) {
+        if (!v1Owners.holderOf(binding) && !reindexed) {
+          reindexed = true;
+          v1Owners.index(deps.getV1Roots?.() ?? []);
+        }
+        return v1Owners.holderOf(binding)?.owner ?? null;
+      }
       const owner = owners.ownerOf(binding, rootCtor);
       return owner ? owners.componentOf(owner) : null;
     },

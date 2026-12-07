@@ -1,5 +1,7 @@
 import { describe, it, expect, mock, afterEach } from 'bun:test';
 import { createUpdateHighlighter } from '@/hook/updates';
+import { createProfiler } from '@/hook/profiler';
+import type { ProfileSnapshotV3 } from '@/shared/types';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
 
@@ -194,5 +196,55 @@ describe('update highlighter on Aurelia 1', () => {
     s.hl.enable(true);
     s.countBinding.updateTarget(1);
     expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count' }]);
+  });
+});
+
+describe('update timing for the profiler on Aurelia 1', () => {
+  function profiled() {
+    const s = fakes();
+    let t = 0;
+    const profiler = createProfiler({
+      now: () => (t += 1),
+      setTimeout: () => 0,
+      isV1: () => true,
+      getInstanceId: s.getInstanceId,
+      componentOf: s.hl.ownerComponent,
+      onChange: (on) => s.hl.profile(on ? profiler : null),
+    });
+    return { ...s, profiler, stop: () => profiler.stop() as ProfileSnapshotV3 };
+  }
+
+  it('records an update span for counter in an activity named Updates', () => {
+    const s = profiled();
+    s.profiler.start();
+    s.countBinding.updateTarget(1);
+    const [activity] = s.stop().activities;
+    expect(activity.trigger).toEqual({ kind: 'updates', text: 'Updates' });
+    expect(activity.spans.map((u) => [u.kind, u.name, u.count, u.componentId])).toEqual([['update', 'counter', 1, s.getInstanceId(s.counter)]]);
+  });
+
+  it('does not count a binding that feeds a template controller', () => {
+    const s = profiled();
+    const feed = new s.r({}, 'items', s.expr('users'));
+    s.repeat.boundProperties = [{ observer: {}, binding: feed }];
+    s.profiler.start();
+    feed.updateTarget([]);
+    expect(s.stop().activities.flatMap((a) => a.spans)).toEqual([]);
+  });
+
+  it('names a binding the index learns only after the update', () => {
+    const s = profiled();
+    const late = new s.r(document.createTextNode(''), 'textContent', s.expr('late'));
+    s.profiler.start();
+    late.updateTarget(1);
+    s.counter.view.bindings.push(late);
+    expect(s.stop().activities[0].spans.map((u) => u.name)).toEqual(['counter']);
+  });
+
+  it('wraps nothing on a tree change while neither tracking nor profiling', () => {
+    const s = profiled();
+    const original = s.e.prototype.updateTarget;
+    s.hl.onTreeChanged();
+    expect(s.e.prototype.updateTarget).toBe(original);
   });
 });
