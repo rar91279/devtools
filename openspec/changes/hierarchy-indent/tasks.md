@@ -26,5 +26,5 @@ TDD order: write the failing test first, then make it pass. Every group ends wit
 - [x] 4.1 Screenshot of Internals with Controller open on both surfaces, light and dark; UX designer check.
 - [x] 4.2 Regenerate the docs screenshots that show Internals (`e2e/docs/screenshots.spec.ts`); revert unrelated image noise.
 - [x] 4.3 Add this change's specs to `openspec/specs/component-inspector` and `openspec/specs/devtools-panel`.
-- [ ] 4.4 Senior Engineer code-quality review; fix must-fix findings.
+- [x] 4.4 Senior Engineer code-quality review; fix must-fix findings. (changes requested; the one should-fix, fixed sleeps in the Internals indent e2e, fixed in `aa96843`)
 - [x] 4.5 `bun run build`.

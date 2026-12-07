@@ -14,7 +14,7 @@
 - [x] 3.2 `docs/team/design-constraints.md` records the one-step rule; roadmap item 0 has a status line.
 - [x] 3.3 Docs screenshots regenerated; images without section bodies reverted as noise.
 - [x] 3.4 `bun test`, `bun run lint`, `bun run build`.
-- [ ] 3.5 Senior Engineer code-quality review.
+- [x] 3.5 Senior Engineer code-quality review. (changes requested; both findings fixed in `463abe0` and `eaf64de`: every top-level section is measured, Route and Evaluate bodies indent one step)
 
 ## Result
 
