@@ -143,7 +143,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expand(panel, I, 'Reactivity');
     await expect.poll(() => sectionText(panel, I, 'Reactivity')).toContain('@watch and getter dependencies need Aurelia 2.');
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('${I} .header-actions button')].map((b) => b.textContent.trim())`)).toEqual(['Elements']);
-    expect(await panel.eval<boolean>(`!!document.querySelector('${I} [data-section="updates"]')`)).toBe(false);
+    expect(await panel.eval<boolean>(`!!document.querySelector('${I} [data-section="updates"]')`)).toBe(true);
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} .more-menu [role=menuitem]:not(.narrow-only)')].map((i) => i.textContent.trim())`))
       .toEqual(['Scroll into view', 'Log to console', 'Copy as JSON']);
@@ -326,16 +326,50 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('.store-state')).toHaveText('0 todos, filter open');
     await expect.poll(() => storeLabels()).toEqual(['@edit filter', 'addTodo', 'addTodo', '@init']);
 
-    expect(await panel.eval<boolean>(`!!document.querySelector('components-tab .clear-counts')`)).toBe(false);
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#settings-page .settings-about')`)).toBe(true);
-    expect(await panel.eval<string[]>(`[...document.querySelectorAll('#settings-page label')].map((l) => l.textContent.trim())`)).not.toContain('Track updates');
-    expect(await panel.eval<boolean>(`!!document.getElementById('update-highlight-help')`)).toBe(false);
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 1 on this page']);
+    expect(errors).toEqual([]);
+    panel.close();
+  });
+
+  test('Track updates flashes counter, counts it, lists text ← value in Updates, and Alt+U turns it off', async () => {
+    const app = await openV1(context);
+    const errors: string[] = [];
+    app.on('pageerror', (e) => errors.push(e.message));
+    const panel = await openPanel(port);
+    const flashNames = () => app.evaluate(() => ((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getUpdateFlashes?.() ?? []).map((f: { name: string }) => f.name));
+    const increment = () => app.evaluate(() => (document.querySelector('counter button.increment') as HTMLButtonElement).click());
+
+    expect(await panel.eval<boolean>(`!!document.querySelector('components-tab .clear-counts')`)).toBe(true);
+    await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('update-highlight-help')`)).toBe(true);
+    await panel.eval(`([...document.querySelectorAll('#settings-page label')].find((l) => l.textContent.trim() === 'Track updates').querySelector('input').click(), true)`);
+    await expect.poll(() => panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('true');
+    expect(await panel.eval<boolean>(`!!document.querySelector('#settings-page .notice-error')`)).toBe(false);
+    await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
+
+    await selectRow(panel, 'counter');
+    await expand(panel, PANEL_INSPECTOR, 'Updates');
+    await expect.poll(async () => {
+      await increment();
+      return flashNames();
+    }, { timeout: 10000 }).toContain('counter');
+    await expect.poll(() => panel.eval<string>(`${ROW('counter')}.querySelector('.node-kind.count')?.textContent.trim() ?? ''`)).toMatch(/^×\d+$/);
+    await expect.poll(async () => {
+      await increment();
+      return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1).join(' '))`);
+    }, { timeout: 10000 }).toContain('text ← value');
+
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
     await realKey(panel, 'KeyU', 'u');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Track updates needs Aurelia 2');
-    expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).not.toBe('true');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Track updates off');
+    await expect.poll(async () => {
+      await app.waitForTimeout(700);
+      await increment();
+      await app.waitForTimeout(100);
+      return flashNames();
+    }, { timeout: 10000 }).toEqual([]);
     expect(errors).toEqual([]);
     panel.close();
   });

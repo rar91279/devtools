@@ -103,7 +103,7 @@ test.describe('Aurelia 1 hook', () => {
     expect(await page.evaluate((cid) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentHost(cid)?.tagName, id)).toBe('COUNTER');
   });
 
-  test('Router, Services and Messaging read the v1 app; update highlighting reports unsupported', async ({ context }) => {
+  test('Router, Services and Messaging read the v1 app; update highlighting attaches', async ({ context }) => {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -133,7 +133,7 @@ test.describe('Aurelia 1 hook', () => {
     expect(app.channels).toContainEqual(expect.objectContaining({ name: 'counter:changed', count: 1, framework: false }));
     expect(app.types).toContainEqual({ name: 'CounterChanged', count: 1 });
     expect(await hook(page, 'getMessagingListeners', 0, 'channel', 'counter:changed')).toMatchObject({ rows: [{ label: 'onCounterChanged' }] });
-    expect(await hook(page, 'enableUpdateHighlight', true)).toEqual({ enabled: false, status: 'unsupported' });
+    expect(await hook(page, 'enableUpdateHighlight', true)).toEqual({ enabled: true, status: 'ok' });
     expect(errors).toEqual([]);
   });
 
