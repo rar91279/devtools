@@ -38,11 +38,24 @@ describe('toProperties (store state)', () => {
     expect(props.map((p) => p.canExpand)).toEqual([false, false]);
   });
 
-  it('cuts arrays over 100 items', () => {
-    const [list] = toProperties({ list: Array.from({ length: 105 }, (_, i) => i) });
-    const items = list.expandedValue!.properties;
-    expect(items).toHaveLength(101);
-    expect(items[100]).toMatchObject({ name: '…', value: '5 more', canExpand: false });
+  it('groups arrays over 100 items so every item can be reached', () => {
+    const [list] = toProperties({ list: Array.from({ length: 250 }, (_, i) => i) });
+    const groups = list.expandedValue!.properties;
+    expect(groups.map((p) => p.name)).toEqual(['[0 … 99]', '[100 … 199]', '[200 … 249]']);
+    expect(groups[2]).toMatchObject({ type: 'group', groupOf: 'array', value: '', canExpand: true, canEdit: false });
+    const items = groups[2].expandedValue!.properties;
+    expect(items.at(-1)).toMatchObject({ name: '249', value: 249 });
+    expect(items).toHaveLength(50);
+    expect(flattenProperties([{ ...list, isExpanded: true }]).some((r) => r.property.name === '…')).toBe(false);
+  });
+
+  it('keeps an open group open when the rows are built again', () => {
+    const state = { list: Array.from({ length: 250 }, (_, i) => i) };
+    const [list] = toProperties(state, new Set(['list']));
+    list.expandedValue!.properties[1].isExpanded = true;
+    const [again] = toProperties(state, expandedPaths([list]));
+    expect(again.expandedValue!.properties.map((p) => !!p.isExpanded)).toEqual([false, true, false]);
+    expect(flattenProperties([again]).find((r) => r.property.name === '150')!.path).toEqual(['list', 150]);
   });
 
   it('marks paths in the expanded set as expanded and reads them back', () => {
@@ -60,9 +73,8 @@ describe('toProperties (store state)', () => {
 });
 
 describe('state edits', () => {
-  it('labels an edit row with its path and keeps the more row read only', () => {
+  it('labels an edit row with its path', () => {
     expect(actionLabel({ type: '@edit', path: 'user.name', value: 'Ann' })).toBe('@edit user.name');
-    expect(toProperties(Array.from({ length: 101 }, (_, i) => i)).at(-1)).toMatchObject({ name: '…', canEdit: false });
     expect(statePath(['items', 0, 'done'])).toBe('items[0].done');
   });
 });

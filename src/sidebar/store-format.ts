@@ -1,7 +1,6 @@
 import type { Property } from '../shared/types';
 import { formatValue } from './format';
-
-const MAX_ITEMS = 100;
+import { groupName, valueGroups } from '../shared/value-groups';
 
 // shortcut: label rule is a heuristic, upgrade when stores with custom action shapes show {…} labels
 export function actionLabel(action: unknown): string {
@@ -18,9 +17,21 @@ const typeOf = (value: unknown): string => (value === null ? 'null' : Array.isAr
 /** Plain JSON as nested read-only rows; children are prebuilt and carry no debugId, so expanding never calls the host. */
 export function toProperties(value: unknown, expanded: ReadonlySet<string> = new Set(), path = ''): Property[] {
   if (!value || typeof value !== 'object') return [];
-  const entries = Object.entries(value);
-  const shown = Array.isArray(value) ? entries.slice(0, MAX_ITEMS) : entries;
-  const rows: Property[] = shown.map(([name, v]) => {
+  return Array.isArray(value) ? arrayRows(value, 0, value.length, expanded, path) : entryRows(Object.entries(value), expanded, path);
+}
+
+function arrayRows(array: unknown[], start: number, end: number, expanded: ReadonlySet<string>, path: string): Property[] {
+  const groups = valueGroups(start, end);
+  if (!groups) return entryRows(array.slice(start, end).map((v, i) => [String(start + i), v]), expanded, path);
+  return groups.map(([first, last]) => {
+    const key = `${path}.[${first}…${last}]`;
+    const properties = arrayRows(array, first, last + 1, expanded, path);
+    return { name: groupName(first, last), value: '', type: 'group', groupOf: 'array', canExpand: true, canEdit: false, isExpanded: expanded.has(key), expandedValue: { key, properties } };
+  });
+}
+
+function entryRows(entries: [string, unknown][], expanded: ReadonlySet<string>, path: string): Property[] {
+  return entries.map(([name, v]) => {
     const key = path ? `${path}.${name}` : name;
     const children = toProperties(v, expanded, key);
     return {
@@ -32,8 +43,6 @@ export function toProperties(value: unknown, expanded: ReadonlySet<string> = new
       ...(v && typeof v === 'object' ? { expandedValue: { key, properties: children } } : {}),
     };
   });
-  if (shown.length < entries.length) rows.push({ name: '…', value: `${entries.length - shown.length} more`, type: 'string', canExpand: false, canEdit: false });
-  return rows;
 }
 
 /** Writes the open and closed branches of rendered rows into a path set, keeping paths these rows do not show. */
