@@ -182,10 +182,7 @@ ${this.readOnlyTitle}` : value;
   }
 
   editorText(property: Property): string {
-    const value = property.value;
-    if (value === null) return 'null';
-    if (value === undefined) return 'undefined';
-    return String(value);
+    return TYPE_CHANGING.has(property.type) ? '' : String(property.value);
   }
 
   beginEdit(property: Property): void {

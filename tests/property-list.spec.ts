@@ -151,10 +151,11 @@ describe('PropertyList view model', () => {
     expect(locked.isEditing).toBeUndefined();
   });
 
-  it('editorText shows raw text without quotes', () => {
+  it('editorText shows raw text without quotes and opens null rows empty', () => {
     expect(list.editorText(prop({ value: 'hi', type: 'string' }))).toBe('hi');
-    expect(list.editorText(prop({ value: null, type: 'null' }))).toBe('null');
-    expect(list.editorText(prop({ value: undefined, type: 'undefined' }))).toBe('undefined');
+    expect(list.editorText(prop({ value: 0, type: 'number' }))).toBe('0');
+    expect(list.editorText(prop({ value: null, type: 'null' }))).toBe('');
+    expect(list.editorText(prop({ value: undefined, type: 'undefined' }))).toBe('');
   });
 
   it('commitEdit applies the converted value and sends a nested edit by path', () => {
@@ -632,8 +633,9 @@ describe('PropertyList live state', () => {
     await startPromise;
 
     await key(rowsOf(appHost)[0], 'Enter');
-    expect(appHost.querySelector('.property-editor')!.getAttribute('placeholder')).toBe('Number, true, false, null, text or JSON');
-    await key(appHost.querySelector('.property-editor')!, 'Escape');
+    const editor = appHost.querySelector<HTMLInputElement>('.property-editor')!;
+    expect([editor.value, editor.getAttribute('placeholder')]).toEqual(['', 'Number, true, false, null, text or JSON']);
+    await key(editor, 'Escape');
     await key(rowsOf(appHost)[1], 'Enter');
     expect(appHost.querySelector('.property-editor')!.hasAttribute('placeholder')).toBe(false);
     await tearDown();
