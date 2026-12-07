@@ -10,7 +10,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { bindingAst, bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, parentBinding, templateBindingIds, type DataFlowDeps } from './reactivity';
+import { buildDataFlow, memberSource, modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
 import { trapFirstController } from './startup';
@@ -40,9 +40,10 @@ import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
 import { sanitizeForTransport } from './sanitize';
-import { extractReferencedNames, unparseExpression } from './expression';
+import { unparseExpression } from './expression';
 import { createDebugValues, ValueRange } from './debug-values';
 import { createDISnapshots } from './di-snapshot';
+import { createTemplateSnapshots } from './template-snapshot';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -402,6 +403,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     sanitize: (value) => sanitizeForTransport(value),
   };
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage });
+  const { extractTemplateSnapshot, getControllerBindings, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
   const hooks = {
     getApps: () => getApps(window, pre),
     setStreaming: (on: boolean) => {
@@ -1424,205 +1426,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
   }
 
-  function extractTemplateSnapshot(controller) {
-    if (!controller) return null;
-
-    try {
-      const version = detectControllerVersion(controller);
-      const componentKey = controller.definition?.key || controller.definition?.name ||
-                          controller.behavior?.elementName || controller.behavior?.attributeName || 'unknown';
-      const componentName = controller.definition?.name ||
-                           controller.behavior?.elementName || controller.behavior?.attributeName || 'unknown';
-
-      const bindings = extractTemplateBindings(controller, version);
-      const controllers = extractTemplateControllers(controller, version);
-
-      let hasSlots = false;
-      let shadowMode = 'none';
-      let isContainerless = false;
-
-      if (version === 2) {
-        const def = controller.definition || controller._compiledDef;
-        hasSlots = def?.hasSlots || false;
-        shadowMode = def?.shadowOptions?.mode || 'none';
-        isContainerless = def?.containerless || false;
-      }
-
-      return {
-        componentKey,
-        componentName,
-        bindings,
-        controllers,
-        instructions: [],
-        hasSlots,
-        shadowMode,
-        isContainerless
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  function extractTemplateBindings(controller, version) {
-    const bindings = [];
-
-    try {
-      let bindingList = [];
-
-      if (version === 2) {
-        bindingList = controller.bindings || [];
-      } else {
-        const view = controller.view;
-        bindingList = view?.bindings || [];
-      }
-
-      const ids = templateBindingIds(bindingList);
-      for (const binding of bindingList) {
-        const id = ids.get(binding);
-        if (!id) continue;
-
-        const ast = bindingAst(binding);
-        const expr = unparseExpression(ast);
-        const type = classifyBinding(binding, ast);
-
-        const mode = modeName(binding.mode, version === 1 ? 1 : 2) ?? 'toView';
-
-        let value = undefined;
-        let valueType = 'unknown';
-        try {
-          if (binding._value !== undefined) {
-            value = binding._value;
-          } else if (binding.value !== undefined) {
-            value = binding.value;
-          } else if (binding._scope && ast) {
-            const scope = binding._scope;
-            if (scope.bindingContext) {
-              const propName = ast.name || (ast.object && ast.object.name);
-              if (propName && scope.bindingContext[propName] !== undefined) {
-                value = scope.bindingContext[propName];
-              }
-            }
-          }
-          valueType = value === null ? 'null' : value === undefined ? 'undefined' :
-                     Array.isArray(value) ? 'array' : typeof value;
-          if (valueType === 'object' || valueType === 'array') {
-            value = formatPreview(value);
-          }
-        } catch {}
-
-        const target = bindingTarget(binding, type);
-
-        bindings.push({
-          id,
-          type,
-          expression: expr,
-          target,
-          value,
-          valueType,
-          mode,
-          ...(binding.target?.$controller ? { toComponent: true } : {}),
-          isBound: binding.isBound !== false
-        });
-      }
-    } catch {}
-
-    return bindings;
-  }
-
-  function extractTemplateControllers(controller, version) {
-    const controllers = [];
-    let controllerId = 0;
-
-    try {
-      const children = controller.children || [];
-
-      for (const child of children) {
-        if (!child) continue;
-
-        const defName = child.definition?.name || child.vmKind || '';
-        const vmKind = child.vmKind;
-
-        if (vmKind === 'synthetic' || defName === 'if' || defName === 'else' ||
-            defName === 'repeat' || defName === 'with' || defName === 'switch' ||
-            defName === 'case' || defName === 'au-slot' || defName === 'portal') {
-
-          const vm = child.viewModel;
-          let type = defName || 'other';
-          let expression = '';
-          let isActive = child.isActive !== false;
-          let condition = undefined;
-          let items = undefined;
-          let itemCount = undefined;
-          let localVariable = undefined;
-          let cachedViews = undefined;
-
-          if (type === 'if' || type === 'else') {
-            condition = vm?.value;
-            isActive = !!condition;
-            if (vm?.ifView) cachedViews = 1;
-            if (vm?.elseView) cachedViews = (cachedViews || 0) + 1;
-          }
-
-          if (type === 'repeat') {
-            const repeatVm = vm;
-            localVariable = repeatVm?.local;
-            itemCount = repeatVm?.items?.length ?? repeatVm?._normalizedItems?.length ?? 0;
-
-            if (repeatVm?.forOf) {
-              expression = unparseExpression(repeatVm.forOf);
-            }
-
-            const maxItems = 10;
-            items = [];
-            const normalizedItems = repeatVm?._normalizedItems || repeatVm?.items || [];
-            const count = Math.min(normalizedItems.length, maxItems);
-
-            for (let i = 0; i < count; i++) {
-              const itemValue = normalizedItems[i];
-              items.push({
-                index: i,
-                value: formatPreview(itemValue),
-                isFirst: i === 0,
-                isLast: i === normalizedItems.length - 1,
-                isEven: i % 2 === 0,
-                isOdd: i % 2 === 1
-              });
-            }
-
-            if (normalizedItems.length > maxItems) {
-              items.push({
-                index: maxItems,
-                value: `... and ${normalizedItems.length - maxItems} more`,
-                isFirst: false,
-                isLast: true,
-                isEven: false,
-                isOdd: false
-              });
-            }
-          }
-
-          controllers.push({
-            id: `tc-${controllerId++}`,
-            type,
-            name: defName,
-            expression,
-            isActive,
-            condition,
-            items,
-            itemCount,
-            localVariable,
-            cachedViews
-          });
-        }
-
-        const nestedControllers = extractTemplateControllers(child, version);
-        controllers.push(...nestedControllers);
-      }
-    } catch {}
-
-    return controllers;
-  }
-
   return { hooks, debugValueLookup };
 
   function emitDevtoolsEvent(eventName, payload) {
@@ -2022,71 +1825,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
 
     return null;
-  }
-
-  function getControllerBindings(controller) {
-    try {
-      const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view || controller.viewCache?.peek?.());
-      const bindings = view && Array.isArray(view.bindings) ? view.bindings : null;
-      return bindings && bindings.length ? bindings : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function extractInterpolationMap(controller) {
-    const map = {};
-    try {
-      const bindings = getControllerBindings(controller);
-      if (!bindings) return map;
-
-      for (const binding of bindings) {
-        if (!binding) continue;
-
-        const ast = binding.ast || binding.sourceExpression || binding.expression;
-        if (!ast) continue;
-
-        const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
-        if (kind === 'Interpolation') {
-          const fullExpr = unparseExpression(ast);
-          const referencedNames = extractReferencedNames(ast);
-          for (const name of referencedNames) {
-            if (!map[name]) {
-              map[name] = [];
-            }
-            map[name].push(fullExpr);
-          }
-        } else {
-          const referencedNames = extractReferencedNames(ast);
-          if (referencedNames.length) {
-            const fullExpr = unparseExpression(ast);
-            for (const name of referencedNames) {
-              if (!map[name]) {
-                map[name] = [];
-              }
-              if (fullExpr && !map[name].includes(fullExpr)) {
-                map[name].push(fullExpr);
-              }
-            }
-          }
-        }
-      }
-    } catch {}
-    return map;
-  }
-
-  function getControllerInstructions(controller) {
-    try {
-      const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view || controller.viewCache?.peek?.());
-      const instructions = view && Array.isArray(view.instructions) ? view.instructions : null;
-      if (instructions && instructions.length && Array.isArray(instructions[0])) {
-        // Flatten instruction rows if needed
-        return instructions.flat().filter((x) => x);
-      }
-      return instructions && instructions.length ? instructions : null;
-    } catch {
-      return null;
-    }
   }
 
   function findOwningViewOfNode(node) {
