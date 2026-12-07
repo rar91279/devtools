@@ -39,7 +39,7 @@ test.describe('Aurelia 1 hook', () => {
     await expect(popup.locator('p')).toContainText('Aurelia panel', { timeout: 1000 });
   });
 
-  test('the tree walks the view controllers: containerless plain-note gets the badge, template controllers stay hidden', async ({ context }) => {
+  test('the tree walks the view controllers: containerless plain-note gets the badge, template controllers are rows', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);
     const snapshot = (await hook(page, 'getComponentTreeV2')) as ComponentTreeSnapshot;
@@ -50,7 +50,9 @@ test.describe('Aurelia 1 hook', () => {
     expect(nodes.find((n) => n.name === 'highlight')!.kind).toBe('custom-attribute');
     expect(names).not.toContain('message-log');
     expect(nodes.filter((n) => n.containerless).map((n) => n.name)).toEqual(['plain-note']);
-    expect(nodes.some((n) => n.inShadowRoot || n.kind === 'template-controller')).toBe(false);
+    const repeat = nodes.find((n) => n.name === 'repeat')!;
+    expect([repeat.kind, repeat.children.map((n) => n.name)]).toEqual(['template-controller', ['user-card', 'user-card']]);
+    expect(nodes.filter((n) => n.inShadowRoot).map((n) => n.name)).toEqual(['shadow-child']);
 
     await page.locator('a.nav-about').click();
     await expect(page.locator('message-log')).toBeVisible();

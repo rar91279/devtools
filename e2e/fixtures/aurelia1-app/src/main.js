@@ -17,6 +17,8 @@ export function configure(aurelia) {
       PLATFORM.moduleName('components/leaky-panel'),
       PLATFORM.moduleName('components/service-scope'),
       PLATFORM.moduleName('components/static-badge'),
+      PLATFORM.moduleName('components/shadow-card'),
+      PLATFORM.moduleName('components/shadow-child'),
       PLATFORM.moduleName('components/nav-bar'),
       PLATFORM.moduleName('components/message-log'),
       PLATFORM.moduleName('components/di-modes'),

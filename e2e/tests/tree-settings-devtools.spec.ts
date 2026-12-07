@@ -38,19 +38,17 @@ test.describe('Components tree settings in real DevTools', () => {
       await expect.poll(() => panel.eval<[string, number][]>(ROWS), { timeout: 15000 }).toContainEqual([framework, expect.any(Number)]);
       const before = await panel.eval<[string, number][]>(ROWS);
 
-      if (version === 2) {
-        await panel.eval(`([...document.querySelectorAll('#component-tree [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'repeat').querySelector('.node-name').click(), true)`);
-        await toggle(panel, 'Hide template controllers');
-        await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).some(([n]) => n === 'repeat' || n === 'if')).toBe(false);
-        const after = await panel.eval<[string, number][]>(ROWS);
-        expect(levelOf(after, 'user-card')).toBe(levelOf(before, 'user-card')! - 1);
-        expect(await panel.eval<string>(`document.querySelector('.tree-hidden-note')?.textContent.trim()`)).toBe('The selected component is hidden by a tree setting. Show it');
-        await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('repeat');
-        await panel.eval(`(document.querySelector('.tree-hidden-note button[aria-label="Show the selected component in the tree"]').click(), true)`);
-        await expect.poll(() => panel.eval<string>(`document.activeElement?.querySelector('.node-name')?.textContent.trim()`)).toBe('repeat');
-        expect(await panel.eval<boolean>(`!!document.querySelector('.tree-hidden-note')`)).toBe(false);
-        expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.tree.hide')`))).toMatchObject({ templateControllers: false });
-      }
+      await panel.eval(`([...document.querySelectorAll('#component-tree [role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'repeat').querySelector('.node-name').click(), true)`);
+      await toggle(panel, 'Hide template controllers');
+      await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).some(([n]) => n === 'repeat' || n === 'if')).toBe(false);
+      const after = await panel.eval<[string, number][]>(ROWS);
+      expect(levelOf(after, 'user-card')).toBe(levelOf(before, 'user-card')! - 1);
+      expect(await panel.eval<string>(`document.querySelector('.tree-hidden-note')?.textContent.trim()`)).toBe('The selected component is hidden by a tree setting. Show it');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('repeat');
+      await panel.eval(`(document.querySelector('.tree-hidden-note button[aria-label="Show the selected component in the tree"]').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.activeElement?.querySelector('.node-name')?.textContent.trim()`)).toBe('repeat');
+      expect(await panel.eval<boolean>(`!!document.querySelector('.tree-hidden-note')`)).toBe(false);
+      expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.tree.hide')`))).toMatchObject({ templateControllers: false });
 
       await toggle(panel, 'Hide framework elements');
       await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).some(([n]) => n === framework)).toBe(false);
@@ -64,7 +62,7 @@ test.describe('Components tree settings in real DevTools', () => {
       await expect(app.locator('user-card').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await expect.poll(() => panel.eval<[string, number][]>(ROWS), { timeout: 15000 }).toContainEqual([framework, expect.any(Number)]);
-      const hiddenNames = version === 2 ? ['if', 'repeat', framework] : [framework];
+      const hiddenNames = ['if', 'repeat', framework];
       const check = `[...document.querySelectorAll('.components-toolbar label.toolbar-check')].find((l) => l.textContent.trim() === 'Components only').querySelector('input')`;
       await panel.eval(`(${check}.click(), true)`);
       await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).filter(([n]) => hiddenNames.includes(n))).toEqual([]);

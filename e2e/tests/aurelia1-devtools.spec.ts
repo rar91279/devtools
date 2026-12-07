@@ -98,7 +98,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const names = await panel.eval<string[]>(VISIBLE_ROWS);
     expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'highlight', 'plain-note']));
     const labels = await panel.eval<string[]>(`[...document.querySelectorAll('[role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
-    expect(labels.filter((l) => /shadow|template controller/.test(l))).toEqual([]);
     expect(labels.filter((l) => /no host element/.test(l))).toEqual([expect.stringContaining('plain-note')]);
     expect(await panel.eval<string[]>(`[...${ROW('plain-note')}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`)).toEqual(['no host element']);
     expect(await panel.eval<string>(`${ROW('highlight')}.getAttribute('aria-label')`)).toContain('attribute');
@@ -131,6 +130,29 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<string>(`document.querySelector('[role=treeitem][aria-level="1"] .node-name')?.textContent.trim()`)).toBe('app');
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .pending-only')`)).toBe(false);
     expect(await panel.eval<string>(`document.querySelector('#panel-components .tree-count').textContent.trim()`)).toMatch(/^\d+ components$/);
+    panel.close();
+  });
+
+  test('template controller rows, the shadow DOM badge and Components only', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    const ROWS = `[...document.querySelectorAll('#component-tree [role=treeitem]')].map((r) => [r.querySelector('.node-name').textContent.trim(), Number(r.getAttribute('aria-level'))])`;
+    const badges = (name: string) => panel.eval<string[]>(`[...${ROW(name)}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`);
+    const levelOf = (rows: [string, number][], name: string) => rows.find(([n]) => n === name)?.[1];
+    await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS)).toContain('shadow-child');
+
+    const rows = await panel.eval<[string, number][]>(ROWS);
+    const repeatAt = rows.findIndex(([n]) => n === 'repeat');
+    expect(rows.slice(repeatAt + 1, repeatAt + 3)).toEqual([['user-card', rows[repeatAt][1] + 1], ['user-card', rows[repeatAt][1] + 1]]);
+    const ifAt = rows.findIndex(([n]) => n === 'if');
+    expect(rows[ifAt + 1]).toEqual(['toggled-panel', rows[ifAt][1] + 1]);
+    expect(await badges('shadow-child')).toContain('shadow DOM');
+    expect(await badges('shadow-card')).not.toContain('shadow DOM');
+
+    await panel.eval(`([...document.querySelectorAll('.components-toolbar label.toolbar-check')].find((l) => l.textContent.trim() === 'Components only').querySelector('input').click(), true)`);
+    await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).filter(([n]) => n === 'repeat' || n === 'if')).toEqual([]);
+    const only = await panel.eval<[string, number][]>(ROWS);
+    expect(levelOf(only, 'user-card')).toBe(levelOf(only, 'app')! + 1);
     panel.close();
   });
 
