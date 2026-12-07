@@ -582,6 +582,27 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Show in Services on the routed plugin-demo selects its own container under Root container', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}plugin-demo?plugin`);
+    await expect(app.locator('.greeting')).toHaveText('Hello');
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
+    await showTab(panel, 'Services');
+    const containers = `[...document.querySelectorAll('#panel-services [role=tree] [role=treeitem]')].map((t) => [t.getAttribute('aria-label').split(',')[0], t.getAttribute('aria-level')])`;
+    await expect.poll(() => panel.eval<string[][]>(containers), { timeout: 10000 }).toEqual(expect.arrayContaining([['Root container', '1'], ['plugin-demo', '2']]));
+
+    await showTab(panel, 'Components');
+    await selectRow(panel, 'plugin-demo');
+    await panel.eval(`(document.querySelector('${PANEL_INSPECTOR} button[aria-label="More actions"]').click(), true)`);
+    const showInServices = `[...document.querySelectorAll('${PANEL_INSPECTOR} [role=menuitem]')].find((b) => b.textContent.trim() === 'Show in Services')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${showInServices}`)).toBe(true);
+    await panel.eval(`(${showInServices}.click(), true)`);
+    const selected = `document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`;
+    await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toMatch(/^plugin-demo,/);
+    panel.close();
+  });
+
   test('has a Profiler tab and no Plugins tab without plugin panels', async () => {
     await openV1(context);
     const panel = await openPanel(port);
