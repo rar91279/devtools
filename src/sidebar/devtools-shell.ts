@@ -342,6 +342,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.applySetting('updateHighlight', !this.updateHighlight);
   }
 
+  turnOnUpdateHighlight(): void {
+    this.applySetting('updateHighlight', true);
+  }
+
   readonly retryUpdateHighlight = () => {
     void this.applyUpdateHighlight();
   };

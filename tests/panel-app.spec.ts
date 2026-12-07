@@ -901,6 +901,23 @@ describe('PanelApp update highlighting setting', () => {
     expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates on');
   });
 
+  it('Turn on pressed twice leaves Track updates on', async () => {
+    app.turnOnUpdateHighlight();
+    app.turnOnUpdateHighlight();
+    await flushAsync();
+    expect(app.updateHighlight).toBe(true);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenLastCalledWith(true);
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates on');
+  });
+
+  it('Turn on keeps Track updates on when another surface already turned it on', async () => {
+    app.updateHighlight = true;
+    app.turnOnUpdateHighlight();
+    await flushAsync();
+    expect(app.updateHighlight).toBe(true);
+    expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
+  });
+
   it('does nothing on Aurelia 1 but announce why', async () => {
     app.status.version = 1;
     press({ altKey: true });
