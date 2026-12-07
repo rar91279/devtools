@@ -71,8 +71,11 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
   await panel.exposeFunction('__hookCall', (method: string, args: unknown[]) =>
     app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m](...a), { m: method, a: args }));
   await panel.exposeFunction('__pageUrl', () => app.url());
-  await app.exposeFunction('__forwardBatch', (batch: { events: unknown[]; dropped: number }) =>
-    panel.evaluate((b) => (window as any).__vm?.onHookEvents(b.events, b.dropped), batch));
+  type Batch = { events: unknown[]; dropped: number };
+  const forward = (b: Batch) => panel.evaluate((x) => (window as any).__vm.onHookEvents(x.events, x.dropped), b);
+  // Batches pushed before the panel is wired (the page load row on setStreaming) are held, not dropped
+  let early: Batch[] | null = [];
+  await app.exposeFunction('__forwardBatch', (batch: Batch) => (early ? void early.push(batch) : forward(batch)));
   await app.evaluate(() => {
     window.addEventListener('message', (e) => {
       if (e.data?.source === 'aurelia-devtools-hook') void (window as any).__forwardBatch(e.data);
@@ -98,6 +101,9 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
     vm.detectionState = 'detected';
     vm.status.version = version;
   }, { methods: BRIDGED, version: options.version ?? 2 });
+  const held = early;
+  early = null;
+  for (const batch of held) await forward(batch);
   await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
   if (options.tab) {
     // A tab that does not fit sits in the More tabs menu, so the tab is selected through the view model
