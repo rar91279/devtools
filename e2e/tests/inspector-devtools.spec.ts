@@ -206,6 +206,34 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
+  test('reading the Dependency injection section of di-modes three times creates no transient RequestId', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('.di-modes')).toBeVisible();
+    const requestIds = () => app.evaluate(() => (window as any).__fixtureRequestIds() as number);
+    const made = await requestIds();
+    const requestIdName = await app.evaluate(() => (window as any).__fixtureServiceNames.RequestId as string);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    const open = async (section: string) => {
+      const header = `document.querySelector(${js(`${INSPECTOR} [data-section="${section}"]`)})`;
+      await expect.poll(() => panel.eval<string | null>(`${header}?.getAttribute('aria-expanded') ?? null`)).not.toBeNull();
+      if ((await panel.eval<string>(`${header}.getAttribute('aria-expanded')`)) === 'false') await panel.eval(`(${header}.click(), true)`);
+    };
+    const requestIdRow = `[...document.querySelectorAll(${js(`${INSPECTOR} .dep-row`)})].find((r) => r.querySelector('.dep-key')?.textContent.trim() === ${js(requestIdName)})`;
+
+    await select(panel, 'di-modes');
+    await open('internals');
+    await open('dependencies');
+    for (let read = 0; read < 3; read++) {
+      await select(panel, 'counter');
+      await select(panel, 'di-modes');
+      await expect.poll(() => panel.eval<boolean>(`!!${requestIdRow}`)).toBe(true);
+    }
+    expect(await panel.eval<boolean>(`!${requestIdRow}.querySelector('.dep-name, .dep-preview')`)).toBe(true);
+    expect(await requestIds()).toBe(made);
+    panel.close();
+  });
+
   test('Open in Sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');

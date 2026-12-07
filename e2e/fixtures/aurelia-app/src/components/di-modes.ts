@@ -3,8 +3,9 @@ import { ApiClient, IClock, IFeatureFlags, IGreeter, IMissing, IScopedLogger, IS
 
 // Resolves one service per DI mode; lazy, optional, all, factory and newInstanceOf leave no registration behind
 export class DiModes {
+  // Constructor injection, so the inspector lists the transient RequestId under Injected
+  static inject = [RequestId];
   readonly session = resolve(SessionStore);
-  readonly request = resolve(RequestId);
   readonly clock = resolve(IClock);
   readonly flags = resolve(IFeatureFlags);
   readonly settings = resolve(ISettings);
@@ -14,6 +15,8 @@ export class DiModes {
   readonly nextRequest = resolve(factory(RequestId))().id;
   readonly fresh = resolve(newInstanceOf(ScopedCounter));
   readonly logger = resolve(newInstanceForScope(IScopedLogger));
+
+  constructor(readonly request: RequestId) {}
 
   get apiUrl() {
     return this.getApi().baseUrl;

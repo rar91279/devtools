@@ -35,6 +35,8 @@ let requests = 0;
 export class RequestId {
   id = ++requests;
 }
+// How many RequestIds were made, so an e2e can check that the inspector creates none
+(window as any).__fixtureRequestIds = () => requests;
 
 export interface Greeter {
   greet(): string;
