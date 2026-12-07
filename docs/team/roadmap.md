@@ -1371,3 +1371,118 @@ Also decided by the Project Owner (no user choice left; the draft's ASK USER que
 Proposed default, not answered yet (the item is built with the default unless the user says otherwise):
 
 - "When round 19 is built, Aurelia 1 differs from Aurelia 2 only in Activations, `@watch` dependencies, child-router Check match and a few names. Replace the user guide's 'Aurelia 1 limitations' table with a short 'Aurelia 1 differences' list (and drop 'Most features need Aurelia 2' from the intro)?" Default: yes, as part of item 4's docs.
+
+## Next: round 20
+
+Decided 2026-12-07 by the Project Owner with the Architect and the Senior Engineer. User request 2026-12-07: "archive round 18 specs and plan round 20 meanwhile"; round 20 was set as the review-cleanup round in round 17 ("Left out") and kept so in rounds 18 and 19. Sources: `code-review-rounds-13-14.md` (hot spots, recommended cleanups 1, 2 and 4, nit 5), round 16 "Candidates, not items", `backlog.md` "round-16 candidates" 2-6, the round 19 "Left out" notes on what the `install.ts` split must carry, architecture §22-§25. Include or backlog under the user's "let project owner decide about including or backlog". Decisions: `architecture.md` §26 (R20-1 to R20-6). Starts after round 19 (its QA included); planned while round 19 was being built, so every item says what it assumes about round 19.
+
+Six one-session items. Items 1-5 are each one OpenSpec change under `openspec/changes/<id>/` (`proposal.md`, `design.md`, TDD `tasks.md`; a delta spec only where a written rule changes: items 2 and 5; the pure moves 1, 3 and 4 set `skip_specs: true`). Item 6 is the slot `round-19-leftovers`, filled from the round 19 QA report as round 19 did with `round-18-leftovers`. Every item is behaviour-neutral except where it lists a fix (only item 3's app-event catch). Rules per item as in rounds 15-19 (TDD where there is new logic, `bun test`, `bun run lint` zero warnings, `bun run build`, headless e2e, never `HEADED`, never ports 4180/4181, page-facing code inside `try`, a Senior Engineer review after each item, local only), plus for every round 20 item: the full unit suite (baseline count recorded first; tests change only where the item lists it), the full Playwright suite and `e2e/docs/screenshots.spec.ts` with no image change beyond timestamp or bundle-hash noise; `dist/build/prehook.js` byte-identical to the item's baseline (no round 20 item touches `src/prehook`, `subscribe-recorder.ts` or `devtools-optout.ts`); the `prehook.spec.ts` source guard (no `_resolvers` in `src/hook` outside `src/hook/v1.ts`, comments included) and `hook-memory.spec.ts` (`addEventListener` only in `listen.ts`) green; moves committed one module per commit so `git diff --color-moved` shows them as moved. No new dependency, no new permission, no `chrome.debugger`, no own theme setting, no visible text change; design-constraints UI rules (one indent step per nesting level) unchanged.
+
+### Premises checked (2026-12-07, HEAD `af4f624`, round 19 item 6 a-c committed)
+
+Measured:
+
+| File | Lines now | At the review (`4ef506d`) | Note |
+|---|---:|---:|---|
+| `src/hook/install.ts` | 3297 | 3284 | 1-422 module setup and `create*` wiring, 423-1089 hook API object, 1090-3297 inspector readers declared inside `install()` |
+| `src/sidebar/sidebar-app.css` | 2052 | 2033 | 23 sections, every shared component's styles |
+| `src/sidebar/sidebar-debug-host.ts` | 1777 | 1754 | editor-open half at 91-121 and 1359-1379, no `chrome.*` in it |
+| `src/sidebar/components/inspector-view.ts` | 1358 | 1360 | stable |
+| `src/panel/tabs/messaging-tab.ts`, `router-tab.ts`, `profiler-tab.ts` | 1021, 881, 823 | 1018, —, 552 | stable since round 17 |
+| `src/shared/types.ts`, `store-tab.ts`, `timeline-tab.ts`, `devtools-shell.ts`, `src/hook/timeline.ts` | 802, 793, 743, 736, 716 | 782, —, 715, —, 613 | `timeline.ts` grew with the round 18 v1 wraps |
+
+- Duplication: `getAppRecords(window, pre)` written 21 times in `install.ts` next to an `appRecords` helper declared at line 276; `au-started`/`aurelia-composed` registered by 10 `listen` calls in five places (nit 5's 190-character Aurelia 1 one-liner among them); the editor link, clipboard and "did not open" wording inside the debug host while `EditorOpener` (`src/sidebar/editor-opener.ts`) already owns the rest of Open in editor. No second copy of the v1 lookups (round 16 R16-2 holds).
+- Dead code (grep; the codebase-memory graph has no index of this repo): hook methods `detachAllPropertyWatchers` (no caller anywhere) and `findElementByComponentInfo` (only `tests/hook-instance-registry.spec.ts:155`; spec `component-source-navigation` already requires its reveal path removed); `DETACHED_REASON` (`property-list.ts:14`, never read); the debug host's `else if (hook.getAllInfo)` branch of the component search (unreachable: the injected hook always has `getComponentTree`). 41 more exports are used only inside their own file and by no test: an `export` too many, not dead code; left as they are.
+- Review nits of rounds 17-18: the stale `showOpenActions` JSDoc and `showDependency` parsing "Kind.of(X)" with a regex are fixed by round 19 item 6 `round-18-leftovers` (e) (its tasks 1.2 and 1.3; the JSDoc at HEAD reads "Hooks that do not report the class can never open it", and the regex is gone from the working tree); round 20 does not plan them again, and the round 19 QA confirms them. No other round 17-18 nit is recorded open (the item reviews ended "approved, no must-fix finding"). Review nits of rounds 13-14 still in the code at HEAD: 1 (`selectComponent` returns `boolean`), 2 (`innermostTemplateController` on every `mousemove`), 3 (`reasonsOf` recomputes `withRoot()`), 5 (Aurelia 1 composed one-liner), 6 (precedence in the IDE port label), 7 (`jetbrainsPorts` test seam), 8 (`isSpan` skips `timing`/`status`), 9 (`stick` and `atTop`), 11 (restore note live region); 4 and 10 were done in round 16. Twelve `shortcut:` notes; none is a review finding.
+- Pre-hook: `dist/build/prehook.js` 3753 bytes (round 16-18 QA), under the 3840 test.
+- Rules the moves must keep: `e2e/tests/prehook.spec.ts` "sources use no au-started selectors and no private DI names" reads every file under `src/hook` except files named `v1.ts` (round 18 QA's one failure was a comment in `install.ts`); spec `di-introspection` still says no hook source names `_resolvers` at all, which `v1.ts` contradicts (item 2 fixes the wording). The shared components' JS is emitted in `build/devtools-shell-<hash>.js`, and a stylesheet imported by it would be emitted next to it and linked by neither `sidebar.html` nor `panel.html`; that is why `panel-app.css` `@import`s `sidebar-app.css` (`710ae99`), and why the review's "existing Vite pairing" cannot be used for shared components (item 5).
+
+Assumed about round 19 (it is being built in the order `round-18-leftovers`, `inspector-di-no-create`, `aurelia1-profiler-rows`, `aurelia1-performance-track`, `aurelia1-tree-rows`, `aurelia1-plugin-panels`; checked against their `openspec/changes/<id>/design.md`):
+
+- `install.ts` gains: `existingInstance` (`di.ts`) in `extractEnhancedDependencies` instead of `container.get`, and `strategyOf` moved to `di.ts` (`inspector-di-no-create`); `registrationName` in `v1Dependency` (`round-18-leftovers` D4); v1 records in `builtIns` through `v1Instance` (`aurelia1-plugin-panels`). Items 2 and 3 move these as they are; `builtIns` stays in `install.ts` (plugin wiring).
+- `timeline.ts` gains the v1 Performance track spans in the round 18 lifecycle and `handleEvent` wraps (`aurelia1-performance-track`); no round 20 item touches `timeline.ts`.
+- No round 19 change touches the value and expression code (item 1), the template code (item 2), the debug host's editor half (item 4) or `sidebar-app.css` beyond a few rules (item 5). If one does, the item moves the round 19 version; the function names in each `design.md` are binding, the line numbers are not.
+
+### 1. `hook-value-modules` (M) - review cleanup 1, part 1
+
+Why: `install.ts` cannot be read or reviewed as one unit; its two largest self-contained blocks, expressions and debug values, can only be tested through `install()`.
+Design: `src/hook/expression.ts` (the eight AST functions: unparse, evaluate, referenced names, binding expression and details) and `src/hook/debug-values.ts` (`createDebugValues(deps)`: the expandable value registry, collection groups, map entries, object and binding rows), moved with their bodies unchanged; `install.ts` creates the module once. No hook method changes.
+Files: `src/hook/install.ts`, new `src/hook/expression.ts`, `src/hook/debug-values.ts`, new `tests/hook-expression.spec.ts`.
+Acceptance (binding: `openspec/changes/hook-value-modules`): the round 20 common checks; the existing value, data-flow, DI and instance-registry specs pass unchanged; `install.ts` about 650 lines shorter.
+
+### 2. `hook-snapshot-modules` (M) - review cleanup 1, part 2
+
+Why: the DI snapshot (rounds 18 and 19 changed it three times), the Template snapshot and the lifecycle, computed and route readers are each edited inside the 3000-line closure, where a comment naming `_resolvers` failed round 18 QA.
+Design: `src/hook/di-snapshot.ts` (`createDISnapshots(deps)`, both versions, round 19's `existingInstance` use included), `src/hook/template-snapshot.ts` (`createTemplateSnapshots(deps)`: template, bindings, interpolations, template controllers, instructions), `src/hook/component-extras.ts` (lifecycle hooks, computed properties, route info), unchanged. Spec `di-introspection`: the private-name scenario names its one exception (`v1.ts`), and a new requirement states the rule `prehook.spec.ts` enforces.
+Files: `src/hook/install.ts`, new `di-snapshot.ts`, `template-snapshot.ts`, `component-extras.ts`; `openspec/specs/di-introspection` at sync.
+Acceptance (binding: `openspec/changes/hook-snapshot-modules`): the common checks; `tests/hook-di.spec.ts` with the round 19 `container.get` spies unchanged and green; `grep -rln "_resolvers\?\b" src/hook` lists only `v1.ts`.
+
+### 3. `hook-install-wiring` (M) - review cleanup 1, part 3, nit 5
+
+Why: what is left mixes the component info readers with the page's app events (ten `listen` calls, nit 5) and 21 copies of one call; two hook methods have no caller.
+Design: `src/hook/component-info.ts` (controller info, override context, view and node lookups) and `src/hook/property-watchers.ts`, unchanged; one dispatcher `onAppEvent(handler, types)` that registers `au-started` and `aurelia-composed` once each and calls the handlers in today's order, each inside its own `try`; the Aurelia 1 adoption as a named handler; `appRecords()` everywhere; `detachAllPropertyWatchers` and `findElementByComponentInfo` (and its test case) removed. Listed fix: a throw in one of our handlers no longer reaches the page's `window` error handlers and no longer skips anything (§21 M1). `install.ts` ends at most 1400 lines.
+Files: `src/hook/install.ts`, new `component-info.ts`, `property-watchers.ts`; `tests/hook-instance-registry.spec.ts` (one case removed), new `tests/hook-app-events.spec.ts`; architecture §4.1.
+Acceptance (binding: `openspec/changes/hook-install-wiring`): the common checks; handler order per event pinned by a unit test, a throwing handler does not stop the next; `grep -c "'aurelia-composed'"` and `"'au-started'"` in `install.ts` are 1 each, `getAppRecords(window, pre)` 1; Aurelia 1 specs green over three runs.
+
+### 4. `editor-open-module` (S) - review cleanup 2
+
+Why: the debug host is meant to be the only `chrome.*` module, yet it words every "did not open" message, builds editor links and writes the clipboard; six tabs import editor types from it.
+Design: `src/sidebar/editor-open.ts` (no `chrome.*`, no DI): the `EditorTarget`, `EditorFileChoice`, `EditorOpenResult` types, `editorChoice`, `notOpened`, `noServiceClass`, `openEditorAt`, `openLocated`; the host keeps `locateForEditor` (now public); `EditorOpener` locates through the host and opens through the module. The host's unreachable `getAllInfo` search branch and `DETACHED_REASON` are deleted.
+Files: `src/sidebar/sidebar-debug-host.ts`, `src/sidebar/editor-opener.ts`, new `src/sidebar/editor-open.ts`, imports in `inspector-view.ts` and `services-tab.ts`, `property-list.ts` (one export); `tests/sidebar-debug-host-editor.spec.ts` renamed `tests/editor-open.spec.ts` with the same cases and texts.
+Acceptance (binding: `openspec/changes/editor-open-module`): the common checks; every message string unchanged (`grep -c` of each message in `src/sidebar` equal before and after); no `clipboard`, `openEditorUrl` or `editorUrl` in the host.
+
+### 5. `styles-per-area` (M) - review cleanup 4
+
+Why: 2052 lines of every shared component's styles in one file, the review's named source of merge collisions.
+Design: 13 files under `src/sidebar/styles/`, each a contiguous run of today's sections moved verbatim (largest `inspector-internals.css`, about 385 lines); `sidebar-app.css` keeps its header and imports them in today's order, so the cascade is unchanged. Not the Vite pairing: a stylesheet paired with a component both surfaces use would load on neither page. Tests that read `sidebar-app.css` read it through one `readSharedStyles()` helper; a new unit test checks each file is imported once and no shared component has a paired stylesheet (spec `ui-theme`). `CLAUDE.md` and `design-constraints.md` name the new layout (ASK USER).
+Files: `src/sidebar/sidebar-app.css`, new `src/sidebar/styles/*.css`; `tests/helpers.ts`, `filter-field`, `sidebar-app`, `tokens` specs, new `tests/styles.spec.ts`; `CLAUDE.md`, `docs/team/design-constraints.md`.
+Acceptance (binding: `openspec/changes/styles-per-area`): the common checks; built `dist/build/sidebar.css` and `panel.css` byte-identical to the baseline (`sha256sum`), else a rule-by-rule comparison in the commit body showing only whitespace or comments differ; no style file over 400 lines.
+
+### 6. `round-19-leftovers` (slot) - filled from the round 19 QA report
+
+Planned with no content, as round 19 item 6 was for round 18. Filled after round 19 QA from its defects and the Senior Engineer leftovers of round 19, within one session; anything larger goes to `backlog.md` "round-21 candidates". It gets its OpenSpec change when it is filled and is built first. If the QA report leaves room in the session, the Project Owner adds review nits 11 (restore note as a live region that stays in the DOM, an accessibility fault) and 8 (`isSpan` checks `timing` and `status`, a loaded file can blank the detail), in that order.
+
+### Build order
+
+6, 1, 2, 3, 4, 5. Item 6 first, because it fixes what round 19 just shipped before any code moves under it. Items 1-3 are the three cuts of `install.ts`, in that order: each leaves the file smaller and each diff a pure move (2 calls the modules of 1; 3 wires what 1 and 2 created). Items 4 and 5 touch no file of items 1-3 or of each other (4: the debug host, `EditorOpener`, two imports; 5: CSS, CSS-reading tests, `CLAUDE.md`), so each can be reviewed alone; 5 goes last because its screenshot check is the final look at the round. Shared files between items: `install.ts` (1, 2, 3, sequential), `tests/helpers.ts` (5 only), none other.
+
+### Why these
+
+- Items 1-3: the review's top hot spot (`install.ts`, "highest risk for hook-safety slips like M1"), the source of round 18 QA's one failure, and the file rounds 18 and 19 edited most. Three sessions because one cut of 2000 lines would not be reviewable as moves.
+- Item 4: the most-changed file loses the one part that does not belong to it; the editor half joins `EditorOpener`, which already owns the rest.
+- Item 5: the review's merge-collision file; byte-identical output makes it safe to do all at once.
+- Item 6: the round 19 QA findings, cheaper before the code moves.
+
+### Left out
+
+- `install.ts` guard helper ("wrap every page-facing patch body in one guard helper", review cleanup 1): page-facing wraps live in `timeline.ts`, `updates.ts`, `profiler.ts`/`vm-hooks.ts` and `subscribe-recorder.ts` (bundled into the pre-hook, so a shared helper costs pre-hook bytes), not in `install.ts`; rounds 18 and 19 gave each wrap a "rethrows the same object" unit test and the rule is checked in every Senior Engineer review. Backlog ("round-21 candidates").
+- Aurelia 1 navigation adapter from `timeline.ts` to `router-v1.ts` (`backlog.md` "round-16 candidates" 5): since rounds 18 and 19, the v1 branch of `timeline.ts` also holds the lifecycle, `handleEvent` and Performance track wraps, so moving only the navigation part would leave a mixed module. Replaced by a round-21 candidate: the whole v1 branch into a sibling `src/hook/v1-timeline.ts` (R16-5 sibling rule).
+- Review nits 1, 2, 3, 6, 7, 9 (and 8, 11 unless the slot has room): none touches a line of items 1-5; each stays a candidate (`backlog.md` "round-21 candidates").
+- Other large files (`inspector-view.ts`, `messaging-tab.ts`, `router-tab.ts`, `profiler-tab.ts`, `devtools-shell.ts`, `types.ts`, `timeline.ts`): stable since round 17 and not named by a review; split when a feature needs it.
+- The 41 file-local exports: harmless, no reader is misled; not worth a session.
+- Soak check, and every non-cleanup candidate: see "Include or backlog".
+
+### Include or backlog (Project Owner decision, 2026-12-07)
+
+User decision 2026-12-07: "let project owner decide about including or backlog". Round 20 is at most six one-session items; the leftovers slot is fixed, so five are open, all for the cleanups the round was set for.
+
+- In (items 1-3): round-16 candidate 2, split `install.ts`. The review's top hot spot; three reviewable cuts.
+- In (item 4): round-16 candidate 3, editor-open module. Small, and the host is the most-changed file.
+- In (item 5): round-16 candidate 4, CSS per component (as CSS per area, not by the Vite pairing; R20-5).
+- In (item 3): round-16 candidate 6, nit 5 (Aurelia 1 composed one-liner). Same lines as the dispatcher.
+- Backlog: round-16 candidate 2's guard helper. The page-facing wraps are outside `install.ts` and one sits in the pre-hook bundle; each wrap already has its rethrow test.
+- Backlog: round-16 candidate 5, v1 navigation adapter. Superseded by the round-21 candidate "v1 Timeline branch into `v1-timeline.ts`".
+- Backlog (slot first if room): nits 11 and 8. Real faults (accessibility, a loaded file can blank the detail) but in files no item touches.
+- Backlog: nits 1, 2, 3, 6, 7, 9. Small, in files no item touches; no user met them.
+- Backlog: round-18 candidate 4, soak check. Deferred to "after round 20 moves the code": it must run against the final shape, so it is round-21 candidate 1, built after round 20 QA.
+- Backlog: round-16 candidates 1 (Copy as Markdown), 7 (round 14 known limits), 8 (Store overhead benchmark), 9 (round-15 carry-overs). Not cleanups.
+- Backlog: round-18 candidates 1-3 and 5-9, round-19 candidate 2, round 19's "Candidates after round 19" (child-router Check match on v1, names for router hooks before their component, v1 Router spans, app-start compile rows on v1). Not cleanups; unchanged.
+- Waits: round-16 candidate 10 (Store recheck on a 2.1 build newer than rc.2) and round-18 candidate 10 (JetBrains refusal split, the user's manual check from round 16 item 4).
+
+Also decided by the Project Owner (no user choice left): pure moves carry no delta spec (`skip_specs: true`), and a delta only where a written rule changes (items 2, 5); shared styles go to `src/sidebar/styles/` imported by `sidebar-app.css`, never paired with a shared component (the pairing would load them on neither page); `install.ts` budget 1400 lines after item 3; the two dead hook methods are removed (no caller; the hook is injected by this same build, so no older panel calls them); the app-event catch is the round's one listed fix; byte-identical built CSS and pre-hook are the behaviour-neutral proof, with the full unit and e2e suites and the docs screenshots.
+
+### ASK USER (round 20)
+
+Proposed default, not answered yet (the item is built with the default unless the user says otherwise):
+
+- "Item 5 changes where component styles live. Update `CLAUDE.md` (the styling line and the Key Files list) to say shared component styles are in `src/sidebar/styles/*.css`, imported in order by `sidebar-app.css`, and panel-only components pair their own `foo.css`?" Default: yes, in item 5's docs commit.
