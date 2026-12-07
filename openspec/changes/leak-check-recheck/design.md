@@ -30,7 +30,7 @@ All on the Aurelia 1 route round trip (`leak-check-devtools.spec.ts`), `--repeat
 
 ## Copy
 
-D3 sentence above; Known limitations: "Check for leaks can rarely report a removed component with no reason that Chrome would free a little later; run the check again to confirm."
+D3 sentence above; Known limitations: "Check for leaks can rarely list a removed component with "No reason the extension can see" that Chrome frees only in a later, deeper garbage collection; press Start again to confirm."
 
 ## Risks
 

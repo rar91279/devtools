@@ -1965,8 +1965,9 @@ The Router tab also shows "Not supported in this version" for
   **Reload and record** in the Timeline.
 - Profiler waiting time runs from a hook returning its promise to the promise
   settling, so other work the page did meanwhile counts as waiting.
-- Check for leaks can rarely report a removed component with no reason that
-  Chrome would free a little later; run the check again to confirm.
+- Check for leaks can rarely list a removed component with "No reason the
+  extension can see" that Chrome frees only in a later, deeper garbage
+  collection; press **Start again** to confirm.
 
 - The panel inspects one frame at a time. Of two iframes with the same URL,
   only the first can be inspected. `about:blank` and `srcdoc` iframes are
