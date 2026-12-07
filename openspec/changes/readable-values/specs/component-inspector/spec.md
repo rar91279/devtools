@@ -31,5 +31,5 @@ Date, RegExp and URL rows SHALL NOT be expandable or editable. An Error row SHAL
 - **THEN** the rows are `name`, `message`, `stack` and `cause`, none editable
 
 #### Scenario: In Chrome [e2e]
-- **WHEN** the user selects the v2 fixture component whose `createdAt` is `new Date(Date.UTC(2026, 11, 7, 10))`
+- **WHEN** the user selects the fixture component `plain-note` (Aurelia 1 and 2) whose `createdAt` is `new Date(Date.UTC(2026, 11, 7, 10))`
 - **THEN** the inspector row `createdAt` reads `Date 2026-12-07T10:00:00.000Z` and has no expand arrow

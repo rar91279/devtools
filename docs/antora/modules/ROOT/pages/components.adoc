@@ -251,6 +251,9 @@ Nested values in the Services tab's State stay read-only; its top-level values c
 Rows with nested values have a disclosure arrow.
 A collapsed object or array shows a one-line preview of its first entries, like the Console does, for example `Array(3) [{…}, {…}, {…}]` or `User {name: "User 6", role: "user"}`.
 Maps show `Map(1) {"ann" => {…}}` and Sets `Set(2) {1, "a"}`.
+A `Date`, `RegExp`, `URL` or `Error` reads as text: `Date 2026-12-07T10:00:00.000Z` (UTC; an invalid date shows `Invalid Date`), `/a+/g`, `URL https://example.com/a?b=1` and `TypeError: boom`, also inside a preview.
+Dates, patterns and URLs have no arrow and cannot be edited; an error expands to its read-only `name`, `message`, `stack` and `cause`.
+Copy and the Store and Messaging payloads use the same text.
 Rows inside an expanded array, Map or Set use the same preview, for example `0: {name: "Ann", age: 31}` or `[0]: "ann" => {name: "Ann", …}`.
 The preview never runs getters and is cut off with `…` after about 80 characters.
 

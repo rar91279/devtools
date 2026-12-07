@@ -23,4 +23,4 @@ None.
 
 ## Impact
 
-`src/shared/value-preview.ts` (`builtinText`, `previewValue`, `toJson`), `src/hook/install.ts` (`setValueOnDebugInfo`, `expandDebugValue`, `sanitizeForTransport`), unit tests `tests/value-preview.spec.ts` and the hook expansion tests, v2 fixture (`createdAt` on one component), one e2e in the inspector spec. User guide "Live values and editing"; Antora `components.adoc`.
+`src/shared/value-preview.ts` (`builtinText`, `previewValue`, `toJson`), `src/hook/install.ts` (`setValueOnDebugInfo`, `expandDebugValue`), `src/hook/sanitize.ts` (`sanitizeForTransport`, moved out of `install.ts` so it can be unit tested), unit tests `tests/value-preview.spec.ts` and the hook expansion tests, v2 fixture (`createdAt` on one component), one e2e in the inspector spec. User guide "Live values and editing"; Antora `components.adoc`.
