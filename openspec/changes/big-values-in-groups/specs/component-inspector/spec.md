@@ -24,8 +24,8 @@ An array, Map or Set with more than 100 entries SHALL expand into group rows of 
 - **THEN** the rows are `size`, `[0 … 99]` and `[100 … 149]`
 
 #### Scenario: In Chrome [e2e]
-- **WHEN** the user expands the v2 fixture's 250-item `bigList`, then `[200 … 249]`
-- **THEN** a row `249` is shown
+- **WHEN** the user selects the fixture component `plain-note` (Aurelia 1 and 2), expands its 250-item `bigList`, then `[200 … 249]`
+- **THEN** a row `249` is shown, and editing item `150` to 7 shows 7 when the component is selected again
 
 ### Requirement: Group rows
 A group row SHALL show its name and disclosure only (no value, edit control, More actions, copy or Log to console), with the title "Items <first> to <last>", and SHALL add no segment to the edit path of the rows inside it.

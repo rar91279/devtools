@@ -13,6 +13,8 @@ The newest action is on top and the initial state (`@init`) at the bottom; kbd:[
 * The right pane shows the state after the selected action and the action's payload.
 The row marked *current* is the page's current state.
 With only `@init` the log says "Only the initial state so far. Actions the app dispatches appear here."
+* An array with more than 100 items in the state opens into the same groups as in the inspector (`[0 … 99]`, `[100 … 199]`, …), so every item can be reached.
+Open groups stay open when you select another row.
 * *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
 Each row shows how many state paths its action changed ("3 changes").
 The list stops after 200 paths ("and 34 more").

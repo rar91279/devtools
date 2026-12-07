@@ -432,6 +432,13 @@ expands to its read-only `name`, `message`, `stack` and `cause`. Copy and
 the Store and Messaging payloads use the same text. Rows inside an
 expanded array, Map or Set use the same preview, for example
 `0: {name: "Ann", age: 31}` or `[0]: "ann" => {name: "Ann", …}`.
+An array, Map or Set with more than 100 entries opens into groups of 100, like
+the Console: `[0 … 99]`, `[100 … 199]`, the last one `[200 … 249]`; with
+more than 10 000 entries the first groups hold 10 000 each (`[0 … 9999]`) and
+open into groups of 100. A Map or Set keeps its `size` row first. The page
+sends only the group you open. A group row shows only its name (title "Items
+0 to 99"), with no value, copy button or menu; the items inside it are edited
+as usual, and Add item stays on the array's own row.
 The preview never runs getters and is cut off with `…` after about 80
 characters. On hover, and always on the focused row, each row shows two
 buttons: **Copy** and **More actions** (⋯). The menu holds **Edit value**,
@@ -1162,6 +1169,9 @@ store (Aurelia 1).
   action and the action's payload. The row marked **current** is the
   page's current state. With only `@init` the log says "Only the initial state
   so far. Actions the app dispatches appear here."
+- An array with more than 100 items in the state opens into the same groups as
+  in the inspector (`[0 … 99]`, `[100 … 199]`, …), so every item can be
+  reached. Open groups stay open when you select another row.
 - **Changes** above the state lists what the selected action changed:
   `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
   Each row shows how many state paths its action changed ("3 changes").

@@ -25,4 +25,4 @@ None.
 
 ## Impact
 
-`src/hook/install.ts` (`expandDebugValue`, Map/Set conversion, group debug values), `src/shared/types.ts` (`Property.groupOf`), `src/sidebar/format.ts` (`flattenProperties`), `src/sidebar/components/property-list.ts|html` (group rows: no value, edit or menu), `src/sidebar/store-format.ts` (`toProperties`), unit tests, v2 fixture (`bigList`), one inspector e2e and one Store unit test. User guide "Live values and editing", "Store tab"; Antora `components.adoc`, `store.adoc`.
+`src/hook/install.ts` (`expandDebugValue`, Map/Set conversion, group debug values), `src/shared/types.ts` (`Property.groupOf`), `src/sidebar/format.ts` (`flattenProperties`), `src/sidebar/components/property-list.ts|html` (group rows: no value, edit or menu), `src/sidebar/store-format.ts` (`toProperties`), unit tests, `plain-note` in the v2 and v1 fixtures (`bigList`), one inspector e2e on both versions and one Store unit test. User guide "Live values and editing", "Store tab"; Antora `components.adoc`, `store.adoc`.
