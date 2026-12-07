@@ -1277,6 +1277,7 @@ describe('SidebarDebugHost', () => {
         ChromeTest.setEvalToReturn([...Array(5).fill({ result: 1 }), { result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
         expect(await host.finishLeakCheck()).toMatchObject({ gc: 'full' });
         expect(evalMock.mock.calls.length - before).toBe(6);
+        expect(jest.getTimerCount()).toBe(0);
       });
 
       it('nextLeakCheck passes the listeners and the other leak calls reach the hook', async () => {

@@ -1,16 +1,12 @@
 ## ADDED Requirements
 
-### Requirement: Recheck after a wait
-When the last `collectLeakGarbage()` call of "Collection by allocation" returns a number above 0, the panel SHALL wait 1 s and then repeat the collection rounds once, in the same way, before it finishes the check. When a call returns 0, the panel SHALL finish without waiting.
+### Requirement: Rare false report is documented
+The user guide's Check for leaks section, its Known limitations, and the Antora Memory and Troubleshooting pages SHALL say that rarely, mostly when the computer is busy, Chrome keeps a removed component until a later, deeper garbage collection, so it shows with "No reason the extension can see", and that running the check again confirms it. The panel SHALL NOT wait or repeat the collection rounds for it: measured waits of up to 15 s did not free such a component.
 
-#### Scenario: No wait when nothing is left [unit]
-- **WHEN** `collectLeakGarbage()` returns 2 and then 0
-- **THEN** it was called twice before `finishLeakCheck` and no wait happened
+#### Scenario: Guide names the rare false report [manual]
+- **WHEN** a reader opens the Check for leaks section of the user guide or the Antora Memory page
+- **THEN** it says "Rarely, mostly when the computer is busy, Chrome keeps a removed component until a later, deeper garbage collection, and it shows with "No reason the extension can see". Press Start again and repeat the round trips to confirm."
 
-#### Scenario: Recheck after a wait [unit]
-- **WHEN** `collectLeakGarbage()` returns 2 five times and then 0
-- **THEN** the panel waited 1 s once, called it six times, and then called `finishLeakCheck`
-
-#### Scenario: Route round trip under load [e2e]
-- **WHEN** the Aurelia 1 route round trip of "Collection by allocation" runs ten times on each of 4 workers, five times
-- **THEN** every run says "No leaks found. Everything the second round trip removed was freed."
+#### Scenario: No extra wait [unit]
+- **WHEN** `collectLeakGarbage()` returns 1 five times
+- **THEN** the panel calls `finishLeakCheck` right after the fifth call, without a wait

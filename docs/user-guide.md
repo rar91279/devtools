@@ -1076,7 +1076,10 @@ Console or select another element, so they can show up as leaks. The
 extension itself keeps no removed component: the Messages log holds message
 payloads weakly, so a router navigation message does not keep its pages, and
 the values you inspected or expanded of a removed component are let go when
-the check collects garbage.
+the check collects garbage. Rarely, mostly when the computer is busy, Chrome keeps a
+removed component until a later, deeper garbage collection, and it shows
+with "No reason the extension can see". Press **Start again** and repeat the
+round trips to confirm.
 
 On Aurelia 1 a component counts as removed once it is unbound, and reasons
 name the hooks `bind`, `attached`, `detached` and `unbind` ("added in
@@ -1962,6 +1965,8 @@ The Router tab also shows "Not supported in this version" for
   **Reload and record** in the Timeline.
 - Profiler waiting time runs from a hook returning its promise to the promise
   settling, so other work the page did meanwhile counts as waiting.
+- Check for leaks can rarely report a removed component with no reason that
+  Chrome would free a little later; run the check again to confirm.
 
 - The panel inspects one frame at a time. Of two iframes with the same URL,
   only the first can be inspected. `about:blank` and `srcdoc` iframes are
