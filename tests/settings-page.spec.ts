@@ -418,9 +418,9 @@ describe('settings-page performance track row', () => {
     await tearDown();
   });
 
-  it('adds the Aurelia 1 note and stays usable', async () => {
+  it('shows the same help line on Aurelia 1 and stays usable', async () => {
     const { appHost, tearDown } = await renderTrack({ version: 1 });
-    expect(description(appHost)).toBe(`${HELP} Aurelia 1: only navigation and messages are shown.`);
+    expect(description(appHost)).toBe(HELP);
     expect(checkbox(appHost).hasAttribute('aria-disabled')).toBe(false);
     await tearDown();
   });

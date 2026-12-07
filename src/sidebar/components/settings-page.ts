@@ -10,7 +10,6 @@ export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const RECORD_ORIGINS_FIELD_ID = 'record-origins';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
-export const PERFORMANCE_TRACK_V1_NOTE = 'Aurelia 1: only navigation and messages are shown.';
 export const UPDATE_HIGHLIGHT_HELP = 'Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)';
 
 export const TEMPLATE_FIELD_ID = 'editor-template';
@@ -170,7 +169,7 @@ export class SettingsPage {
 
   get performanceTrackHelp(): string {
     if (!this.performanceTrackSupported) return PERFORMANCE_TRACK_UNSUPPORTED;
-    return this.aureliaVersion === 1 ? `${PERFORMANCE_TRACK_HELP} ${PERFORMANCE_TRACK_V1_NOTE}` : PERFORMANCE_TRACK_HELP;
+    return PERFORMANCE_TRACK_HELP;
   }
 
   get performanceTrackAriaDisabled(): 'true' | null {
