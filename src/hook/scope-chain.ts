@@ -1,0 +1,203 @@
+import type { HookCallError, Property, ScopeChain, ScopeFrame, ScopeFrameKind } from '../shared/types';
+
+// Public Scope fields only (architecture R21-1): Aurelia 2 parent, bindingContext, overrideContext, isBoundary;
+// Aurelia 1 override contexts { bindingContext, parentOverrideContext } and binding.source { bindingContext, overrideContext }
+type Frame = any;
+
+export interface ScopeHit {
+  frame: number;
+  where: 'override' | 'binding';
+  context: any;
+}
+
+const isObject = (value: unknown): value is object => (typeof value === 'object' || typeof value === 'function') && value !== null;
+const has = (target: unknown, name: PropertyKey) => isObject(target) && name in target;
+const isV2 = (start: Frame) => isObject(start) && 'isBoundary' in start;
+const v1Context = (start: Frame) => (isObject(start) && 'overrideContext' in start ? (start as any).overrideContext : start);
+
+export function scopeOf(binding: any): Frame | null {
+  if (!isObject(binding)) return null;
+  const b = binding as any;
+  const scope = b._scope ?? b.s ?? b.source;
+  return has(scope, 'bindingContext') ? scope : null;
+}
+
+/** Nearest first: Aurelia 2 follows `parent`, Aurelia 1 `parentOverrideContext`, and past a component's own context its `__parentOverrideContext` */
+export function framesOf(start: Frame): Frame[] {
+  const frames: Frame[] = [];
+  const v2 = isV2(start);
+  for (let frame = v2 ? start : v1Context(start); isObject(frame) && !frames.includes(frame); ) {
+    frames.push(frame);
+    frame = v2 ? (frame as any).parent : ((frame as any).parentOverrideContext ?? (frame as any).__parentOverrideContext);
+  }
+  return frames;
+}
+
+const hitIn = (frames: Frame[], frame: Frame, name: PropertyKey, overrideOf: (f: Frame) => any): ScopeHit => {
+  const override = has(overrideOf(frame), name);
+  return { frame: frames.indexOf(frame), where: override ? 'override' : 'binding', context: override ? overrideOf(frame) : frame.bindingContext };
+};
+
+/** The context a binding reads `name` from, as Aurelia 2 `Scope.getContext` or Aurelia 1 `getContextFor` would find it */
+export function whereIs(start: Frame, name: PropertyKey, ancestor = 0): ScopeHit | null {
+  if (!isObject(start)) return null;
+  const frames = framesOf(start);
+  if (isV2(start)) {
+    const override = (s: Frame) => s.overrideContext;
+    let current = start as any;
+    if (ancestor > 0) {
+      while (ancestor-- > 0) {
+        current = current.parent;
+        if (current == null) return null;
+      }
+      return hitIn(frames, current, name, override);
+    }
+    while (current != null && !current.isBoundary && !has(current.overrideContext, name) && !has(current.bindingContext, name)) current = current.parent;
+    if (current == null) return { frame: 0, where: 'binding', context: (start as any).bindingContext };
+    return hitIn(frames, current, name, override);
+  }
+  const self = (oc: Frame) => oc;
+  let oc = v1Context(start);
+  if (ancestor > 0) {
+    while (ancestor && oc) {
+      ancestor--;
+      oc = oc.parentOverrideContext;
+    }
+    return ancestor || !oc ? null : hitIn(frames, oc, name, self);
+  }
+  while (oc && !has(oc, name) && !has(oc.bindingContext, name)) oc = oc.parentOverrideContext;
+  if (oc) return hitIn(frames, oc, name, self);
+  const fallback = (start as any).bindingContext ?? v1Context(start);
+  return { frame: 0, where: fallback === v1Context(start) ? 'override' : 'binding', context: fallback };
+}
+
+const SKIPPED = new Set(['__items__', 'bindingContext', 'parentOverrideContext', '__parentOverrideContext', '$this']);
+const REPEAT_GETTERS = ['$first', '$last', '$middle', '$even', '$odd'];
+
+interface Described {
+  kind: ScopeFrameKind;
+  label: string;
+  componentId?: string;
+}
+
+export interface ScopeChainDeps {
+  /** Rows through the existing value conversion and caps */
+  rowsOf: (values: Record<string, unknown>) => Property[];
+  unparse: (ast: unknown) => string;
+  getInstanceId: (controller: any) => string;
+  /** The Aurelia 1 controller whose view-model is `viewModel`, if any */
+  v1ControllerOf: (viewModel: unknown) => any;
+}
+
+export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerOf }: ScopeChainDeps) {
+  const isV1Controller = (controller: any) => !!controller?.behavior;
+
+  function startOf(controller: any): Frame | null {
+    if (isV1Controller(controller)) return controller.view?.overrideContext ?? controller.scope?.overrideContext ?? null;
+    return controller?.scope ?? null;
+  }
+
+  function describeV2(frame: Frame, owners: any[]): Described {
+    const owner = owners.find((c) => c.scope === frame && c.vmKind !== 'customAttribute');
+    if (owner?.vmKind === 'customElement') return { kind: 'component', label: `${owner.definition?.name} view-model`, componentId: getInstanceId(owner) };
+    const controller = owner?.vmKind === 'synthetic' ? owner.parent : null;
+    const name = controller?.definition?.name;
+    if (name === 'repeat') {
+      const views: any[] = controller.viewModel?.views ?? [];
+      const index = views.findIndex((view) => view?.scope === frame);
+      return { kind: 'repeat', label: `repeat.for="${unparse(controller.viewModel?.forOf)}" · item ${index + 1} of ${views.length}` };
+    }
+    if (name === 'with') {
+      const binding = (controller.parent?.bindings ?? []).find((b: any) => b?.target === controller.viewModel && b.targetProperty === 'value');
+      return { kind: 'with', label: binding ? `with.bind="${unparse(binding.ast)}"` : 'with' };
+    }
+    return { kind: 'context', label: 'Context object' };
+  }
+
+  function describeV1(frame: Frame, start: any): Described {
+    // shortcut: v1 repeat frames say "repeat item n"; the repeat.for text needs the comment anchor (round 21 data-flow-scopes finds it)
+    if (Object.prototype.hasOwnProperty.call(frame, '$index')) return { kind: 'repeat', label: `repeat item ${Number(frame.$index) + 1}` };
+    const controller = start?.viewModel === frame.bindingContext ? start : v1ControllerOf(frame.bindingContext);
+    if (controller?.behavior?.elementName) return { kind: 'component', label: `${controller.behavior.elementName} view-model`, componentId: getInstanceId(controller) };
+    return { kind: 'context', label: 'Context object' };
+  }
+
+  function valuesOf(frame: Frame, kind: ScopeFrameKind, v2: boolean): Record<string, unknown> {
+    const values: Record<string, unknown> = {};
+    const override = v2 ? frame.overrideContext : frame;
+    const add = (source: any, skipDollar: boolean) => {
+      if (!isObject(source)) return;
+      for (const key of Object.keys(source)) {
+        if (SKIPPED.has(key) || (skipDollar && key.startsWith('$'))) continue;
+        try {
+          values[key] = (source as any)[key];
+        } catch {}
+      }
+    };
+    add(frame.bindingContext, kind === 'component');
+    add(override, false);
+    if (v2 && kind === 'repeat') for (const key of REPEAT_GETTERS) if (has(override, key)) values[key] = override[key];
+    return values;
+  }
+
+  function describe(start: Frame, controller: any): { frames: Frame[]; described: Described[]; v2: boolean } {
+    const frames = framesOf(start);
+    const v2 = isV2(start);
+    const owners: any[] = [];
+    for (let c = controller; c && !owners.includes(c); c = c.parent) owners.push(c);
+    const described = frames.map((frame) => (v2 ? describeV2(frame, owners) : describeV1(frame, controller)));
+    return { frames, described, v2 };
+  }
+
+  function chainFrom(start: Frame, controller: any, ownId: string | null): ScopeChain {
+    const { frames, described, v2 } = describe(start, controller);
+    // Bindings on the host element start one frame up: the component's own template sees only its view-model
+    const lookupStart = ownId !== null && described[0]?.componentId === ownId ? 1 : 0;
+    const isBoundary = (frame: Frame) => (v2 ? !!frame.isBoundary : !frame.parentOverrideContext);
+    const firstBoundary = frames.findIndex((frame, index) => index >= lookupStart && isBoundary(frame));
+    return {
+      frames: frames.map((frame, index): ScopeFrame => {
+        const values = valuesOf(frame, described[index].kind, v2);
+        const nearer = frames.slice(lookupStart, index);
+        return {
+          ...described[index],
+          boundary: isBoundary(frame),
+          beyondBoundary: firstBoundary !== -1 && index > firstBoundary,
+          rows: rowsOf(values).map((row) => ({ ...row, canEdit: false })),
+          hidden: index < lookupStart ? [] : Object.keys(values).filter((name) => nearer.some((f) => has(f.bindingContext, name) || has(v2 ? f.overrideContext : f, name))),
+        };
+      }),
+    };
+  }
+
+  function getScopeChain(controller: any, ownId: string | null): ScopeChain | HookCallError {
+    try {
+      const start = startOf(controller);
+      if (!start) return { error: 'This component has no scope yet.' };
+      return chainFrom(start, controller, ownId);
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  /** The nearest repeat or `with` frame above the component's own scope, as a plain object of its values */
+  function itemContextOf(controller: any): Record<string, unknown> | null {
+    const start = startOf(controller);
+    if (!start) return null;
+    const { frames, described, v2 } = describe(start, controller);
+    const index = described.findIndex((d) => d.kind === 'repeat' || d.kind === 'with');
+    return index === -1 ? null : valuesOf(frames[index], described[index].kind, v2);
+  }
+
+  /** The same for a binding's scope (an Elements selection that is not a component) */
+  function itemContextOfScope(scope: Frame): Record<string, unknown> | null {
+    const { frames, described, v2 } = describe(scope, null);
+    const index = described.findIndex((d) => d.kind === 'repeat' || d.kind === 'with');
+    if (index !== -1) return valuesOf(frames[index], described[index].kind, v2);
+    // Without controllers a v2 item scope reads as Context object; the nearest non-boundary frame is the item
+    const item = v2 ? frames.findIndex((frame) => !frame.isBoundary) : -1;
+    return item === -1 ? null : valuesOf(frames[item], 'context', v2);
+  }
+
+  return { getScopeChain, chainFrom, itemContextOf, itemContextOfScope };
+}

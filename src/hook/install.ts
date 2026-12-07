@@ -7,12 +7,12 @@ import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
 import { componentName, v1Roots } from './v1';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, viewsOf, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { buildDataFlow, memberSource, modeName, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
-import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget } from '../shared/types';
+import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
 import { trapFirstController } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
@@ -46,6 +46,7 @@ import { createDISnapshots } from './di-snapshot';
 import { createTemplateSnapshots } from './template-snapshot';
 import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
+import { createScopeChain, scopeOf } from './scope-chain';
 import { createPropertyWatchers } from './property-watchers';
 
 function errorMessage(error: unknown): string {
@@ -266,7 +267,41 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     origins,
   };
   const { extractTemplateSnapshot, getControllerBindings, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
-  const { getDomPath, createNodeId, findControllerByKey, overrideContextOf, resolveOverrideContextFromNode, extractControllerInfo } = createComponentInfo({
+  const scopeChain = createScopeChain({
+    rowsOf: (values) => convertObjectToDebugInfo(values).properties,
+    unparse: (ast) => unparseExpression(ast),
+    getInstanceId,
+    v1ControllerOf: (viewModel) => {
+      for (const element of document.querySelectorAll('*')) {
+        const controller = v1Refs(element)?.controller;
+        if (controller?.viewModel === viewModel) return controller;
+      }
+      return null;
+    },
+  });
+  // An Elements selection that is not a component: v2 starts in the innermost synthetic view holding the node
+  function nodeScopeChain(nodeId: string) {
+    const node = document.querySelector(nodeId.split('::')[0]);
+    let element = node;
+    while (element && !element['$au']?.['au:resource:custom-element'] && !v1Refs(element)?.controller) element = element.parentElement;
+    if (!node || !element) return { error: 'No Aurelia component holds this element.' };
+    const component = element['$au']?.['au:resource:custom-element'];
+    // shortcut: on Aurelia 1 the chain starts at the owning component, not at a repeat item view inside it
+    if (!component) return scopeChain.getScopeChain(v1Refs(element).controller, null);
+    const holds = (view) => (view.nodes?.childNodes ?? []).some((n) => n === node || n.contains?.(node));
+    let innermost = null;
+    const visit = (controller) => {
+      for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) {
+        if (child.vmKind === 'customElement') continue;
+        if (child.vmKind === 'synthetic' && !holds(child)) continue;
+        if (child.vmKind === 'synthetic') innermost = child;
+        visit(child);
+      }
+    };
+    visit(component);
+    return innermost ? scopeChain.chainFrom(innermost.scope, innermost, null) : scopeChain.getScopeChain(component, null);
+  }
+  const { getDomPath, createNodeId, findControllerByKey, resolveOverrideContextFromNode, extractControllerInfo } = createComponentInfo({
     convertObjectToDebugInfo,
     dataFlowDeps,
     denyListProps,
@@ -279,6 +314,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getNextDebugId,
     hooks: { getNodeBindingInfo: (node) => hooks.getNodeBindingInfo(node) },
     propertyWatch,
+    scopeChain,
     setValueOnDebugInfo,
     v1Refs,
   });
@@ -308,7 +344,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         case 'context': {
           const controller = getControllerByInstanceId(target.componentId);
           if (!controller) return { error: 'detached' };
-          return { root: target.kind === 'component' ? controller.viewModel : overrideContextOf(controller) };
+          return { root: target.kind === 'component' ? controller.viewModel : scopeChain.itemContextOf(controller) };
         }
         case 'service':
           return services.serviceRoot(target.containerId, target.name);
@@ -850,10 +886,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
           // Capture the scope/overrideContext associated with this binding (repeat item)
           if (!firstScopeContext) {
-            const scope = binding.scope || binding._scope || binding.$scope || binding.sourceScope || binding.$context || null;
-            if (scope && scope.overrideContext) {
-              firstScopeContext = scope.overrideContext;
-            }
+            const scope = scopeOf(binding);
+            if (scope) firstScopeContext = scopeChain.itemContextOfScope(scope);
           }
 
           const ast = binding.ast || binding.sourceExpression || binding.expression;
@@ -878,8 +912,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
         if (firstScopeContext) {
           result.overrideContext = convertObjectToDebugInfo(
-            firstScopeContext,
-            { bindingContext: true, parentOverrideContext: true, $this: true }
+            firstScopeContext
           );
         }
 
@@ -925,6 +958,17 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         const controller = getControllerByInstanceId(componentId);
         if (!controller) return { error: `Unknown component ${componentId}` };
         return buildDataFlow(controller, dataFlowDeps);
+      } catch (error) {
+        return { error: errorMessage(error) };
+      }
+    },
+    getScopeChain: (target: ScopeChainTarget) => {
+      try {
+        if (target && 'nodeId' in target) return nodeScopeChain(String(target.nodeId));
+        const { componentId } = target as { componentId: string };
+        const controller = getControllerByInstanceId(componentId);
+        if (!controller) return { error: `Unknown component ${componentId}` };
+        return scopeChain.getScopeChain(controller, componentId);
       } catch (error) {
         return { error: errorMessage(error) };
       }

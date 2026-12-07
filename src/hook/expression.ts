@@ -1,3 +1,5 @@
+import { scopeOf, whereIs } from './scope-chain';
+
 export function extractReferencedNames(ast) {
   const names = [];
   if (!ast) return names;
@@ -219,37 +221,8 @@ function isAccessMemberAst(ast) {
 }
 
 function getFromScope(scope: any, name: any, ancestor?: number) {
-  let current = scope || null;
-  let steps = typeof ancestor === 'number' ? ancestor : 0;
-
-  while (current && steps > 0) {
-    current = current.parent || current.parentScope || current.scope || current.parentContext || null;
-    steps -= 1;
-  }
-
-  if (!current) return undefined;
-
-  if (current.bindingContext && Object.prototype.hasOwnProperty.call(current.bindingContext, name)) {
-    return current.bindingContext[name];
-  }
-
-  if (current.overrideContext && Object.prototype.hasOwnProperty.call(current.overrideContext, name)) {
-    return current.overrideContext[name];
-  }
-
-  if (current.bindingContext && name in current.bindingContext) {
-    return current.bindingContext[name];
-  }
-
-  if (current.overrideContext && name in current.overrideContext) {
-    return current.overrideContext[name];
-  }
-
-  if (name in current) {
-    return current[name];
-  }
-
-  return undefined;
+  const hit = whereIs(scope, name, ancestor || 0);
+  return hit && hit.context != null ? hit.context[name] : undefined;
 }
 
 function evaluateAstNode(expr, scope) {
@@ -290,7 +263,7 @@ export function getBindingDetails(binding) {
 
   const ast = binding.ast || binding.sourceExpression || null;
   if (isAccessMemberAst(ast)) {
-    const scope = binding.scope || binding._scope || binding.$scope || binding.sourceScope || binding.$context || binding.source || null;
+    const scope = scopeOf(binding);
     details.member = evaluateAstNode(ast.object || ast.expression || null, scope);
   }
 

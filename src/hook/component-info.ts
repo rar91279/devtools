@@ -20,11 +20,12 @@ interface ComponentInfoDeps {
   getNextDebugId: () => number;
   hooks: { getNodeBindingInfo?: (node: any) => any };
   propertyWatch: { annotate: (instanceId: string, controller: any, rows: any) => void };
+  scopeChain: { itemContextOf: (controller: any) => Record<string, unknown> | null };
   setValueOnDebugInfo: (debugInfo: any, value: any, parent: any, options?: any) => any;
   v1Refs: (element: any) => any;
 }
 
-export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, denyListProps, errorMessage, extractInterpolationMap, getControllerBindings, getControllerByInstanceId, getControllerInstructions, getInstanceId, getNextDebugId, hooks, propertyWatch, setValueOnDebugInfo, v1Refs }: ComponentInfoDeps) {
+export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, denyListProps, errorMessage, extractInterpolationMap, getControllerBindings, getControllerByInstanceId, getControllerInstructions, getInstanceId, getNextDebugId, hooks, propertyWatch, scopeChain, setValueOnDebugInfo, v1Refs }: ComponentInfoDeps) {
   function getDomPath(element) {
     if (!element || element.nodeType !== 1) {
       return '';
@@ -223,34 +224,11 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
     return null;
   }
 
-  function overrideContextOf(controller) {
-    let scope =
-      (controller && (controller.scope || controller.$scope || controller.$context || controller.context)) ||
-      (controller && controller.view && (controller.view.scope || controller.view.$scope)) ||
-      null;
-
-    if (!scope && controller && controller.viewModel && controller.viewModel.$controller) {
-      const childController = controller.viewModel.$controller;
-      scope = childController.scope || childController.$scope || null;
-    }
-
-    return (
-      (scope && scope.overrideContext) ||
-      (controller && controller.view && controller.view.overrideContext) ||
-      null
-    );
-  }
-
   function extractOverrideContext(controller) {
     try {
-      const overrideContext = overrideContextOf(controller);
-      if (!overrideContext) return null;
-
-      const ctxInfo = convertObjectToDebugInfo(
-        overrideContext,
-        { bindingContext: true, parentOverrideContext: true, $this: true }
-      );
-
+      const values = scopeChain.itemContextOf(controller);
+      if (!values) return null;
+      const ctxInfo = convertObjectToDebugInfo(values);
       if (!ctxInfo || !ctxInfo.properties || !ctxInfo.properties.length) return null;
 
       return ctxInfo.properties.map((prop) => {
@@ -642,5 +620,5 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
     return null;
   }
 
-  return { getDomPath, createNodeId, findControllerByKey, overrideContextOf, resolveOverrideContextFromNode, extractControllerInfo };
+  return { getDomPath, createNodeId, findControllerByKey, resolveOverrideContextFromNode, extractControllerInfo };
 }

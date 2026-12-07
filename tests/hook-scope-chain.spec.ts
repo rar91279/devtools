@@ -1,0 +1,230 @@
+import { describe, it, expect } from 'bun:test';
+import { BindingContext, Scope } from '@aurelia/runtime';
+import { createScopeChain, framesOf, scopeOf, whereIs } from '@/hook/scope-chain';
+import { unparseExpression } from '@/hook/expression';
+import { install } from '@/hook/install';
+import type { ScopeChain } from '@/shared/types';
+
+class RepeatOverrideContext {
+  __items__: unknown[];
+  constructor(public $index: number, public $length: number) {
+    this.__items__ = [];
+  }
+  get $first() { return this.$index === 0; }
+  get $last() { return this.$index === this.$length - 1; }
+  get $middle() { return !this.$first && !this.$last; }
+  get $even() { return this.$index % 2 === 0; }
+  get $odd() { return !this.$even; }
+}
+
+const forOf = { $kind: 'ForOfStatement', declaration: { $kind: 'BindingIdentifier', name: 'user' }, iterable: { $kind: 'AccessScope', name: 'users', ancestor: 0 } };
+
+function v2Tree(appVm: any = { users: ['a', 'b', 'c'] }) {
+  const app: any = { vmKind: 'customElement', definition: { name: 'app' }, viewModel: appVm, scope: Scope.create(appVm, null, true), parent: null, bindings: [] };
+  const repeat: any = { vmKind: 'customAttribute', definition: { name: 'repeat' }, scope: app.scope, parent: app, viewModel: { forOf, views: [] } };
+  repeat.viewModel.views = appVm.users.map((user: string, i: number) => ({
+    vmKind: 'synthetic',
+    parent: repeat,
+    scope: Scope.fromParent(app.scope, new BindingContext('user', user), new RepeatOverrideContext(i, 3) as any),
+  }));
+  const cardVm = { user: 'b', name: 'Bob' };
+  const card: any = { vmKind: 'customElement', definition: { name: 'user-card' }, viewModel: cardVm, scope: Scope.create(cardVm, null, true), parent: repeat.viewModel.views[1] };
+  card.scope.parent = repeat.viewModel.views[1].scope;
+  return { app, repeat, card };
+}
+
+const deps = {
+  rowsOf: (values: Record<string, unknown>) => Object.entries(values).map(([name, value]) => ({ name, value, type: typeof value, canEdit: true })),
+  unparse: (ast: unknown) => unparseExpression(ast),
+  getInstanceId: (c: any) => `id-${c.definition?.name ?? c.behavior?.elementName}`,
+  v1ControllerOf: (): any => null,
+};
+
+describe('scopeOf', () => {
+  it('reads _scope, the mangled s and the Aurelia 1 source', () => {
+    const scope = Scope.create({}, null, true);
+    expect(scopeOf({ _scope: scope })).toBe(scope);
+    expect(scopeOf({ s: scope })).toBe(scope);
+    const v1 = { bindingContext: {}, overrideContext: {} };
+    expect(scopeOf({ source: v1 })).toBe(v1);
+    expect(scopeOf({ s: 3 })).toBeNull();
+    expect(scopeOf(null)).toBeNull();
+  });
+});
+
+describe('whereIs', () => {
+  const same = (start: any, name: string, ancestor = 0) => {
+    const hit = whereIs(start, name, ancestor);
+    expect(hit?.context).toBe(Scope.getContext(start, name, ancestor));
+    return hit;
+  };
+
+  it('agrees with Scope.getContext', () => {
+    const root = Scope.create({ title: 't', shared: 'root' }, null, true);
+    const item = Scope.fromParent(root, new BindingContext('both', 'bc'), new RepeatOverrideContext(0, 1) as any);
+    (item.overrideContext as any).both = 'oc';
+    const own = Scope.create({ own: 1 }, null, true);
+    (own as any).parent = item;
+
+    expect(same(item, 'both')).toMatchObject({ frame: 0, where: 'override' });
+    expect(same(item, 'title')).toMatchObject({ frame: 1, where: 'binding' });
+    expect(same(own, 'title')).toMatchObject({ frame: 0, where: 'binding' });
+    expect(same(own, 'both', 1)).toMatchObject({ frame: 1, where: 'override' });
+    expect(same(own, 'title', 2)).toMatchObject({ frame: 2, where: 'binding' });
+    expect(whereIs(own, 'x', 5)).toBeNull();
+  });
+
+  it('agrees with Aurelia 1 getContextFor', () => {
+    // aurelia-binding.js getContextFor, copied
+    function getContextFor(name: string, scope: any, ancestor: number) {
+      let oc = scope.overrideContext;
+      if (ancestor) {
+        while (ancestor && oc) { ancestor--; oc = oc.parentOverrideContext; }
+        if (ancestor || !oc) return undefined;
+        return name in oc ? oc : oc.bindingContext;
+      }
+      while (oc && !(name in oc) && !(oc.bindingContext && name in oc.bindingContext)) oc = oc.parentOverrideContext;
+      if (oc) return name in oc ? oc : oc.bindingContext;
+      return scope.bindingContext || scope.overrideContext;
+    }
+    const app = { bindingContext: { title: 't' }, parentOverrideContext: null };
+    const item = { bindingContext: { user: 'u' }, parentOverrideContext: app, $index: 1 };
+    const scope = { bindingContext: item.bindingContext, overrideContext: item };
+    for (const [name, ancestor] of [['user', 0], ['$index', 0], ['title', 0], ['missing', 0], ['title', 1]] as const) {
+      expect(whereIs(scope, name, ancestor)?.context).toBe(getContextFor(name, scope, ancestor));
+    }
+  });
+});
+
+describe('framesOf', () => {
+  it('follows parent on Aurelia 2 and __parentOverrideContext past an Aurelia 1 component', () => {
+    const { card, app } = v2Tree();
+    expect(framesOf(card.scope).length).toBe(3);
+    expect(framesOf(card.scope)[2]).toBe(app.scope);
+    const appCtx = { bindingContext: {}, parentOverrideContext: null };
+    const item = { bindingContext: { user: 'u' }, parentOverrideContext: appCtx, $index: 0 };
+    const own = { bindingContext: {}, parentOverrideContext: null, __parentOverrideContext: item };
+    expect(framesOf(own)).toEqual([own, item, appCtx]);
+  });
+});
+
+describe('getScopeChain', () => {
+  const chain = (controller: any) => createScopeChain(deps).getScopeChain(controller, deps.getInstanceId(controller)) as ScopeChain;
+
+  it('names a component in a repeat inside app', () => {
+    const { card } = v2Tree();
+    const { frames } = chain(card);
+    expect(frames.map((f) => f.kind)).toEqual(['component', 'repeat', 'component']);
+    expect(frames.map((f) => f.label)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 3', 'app view-model']);
+    expect(frames[2].componentId).toBe('id-app');
+    expect(frames.map((f) => f.boundary)).toEqual([true, false, true]);
+    expect(frames.map((f) => f.beyondBoundary)).toEqual([false, false, false]);
+    const names = frames[1].rows.map((r) => r.name);
+    expect(names).toEqual(expect.arrayContaining(['user', '$index', '$length', '$first', '$last', '$middle', '$even', '$odd']));
+    expect(names).not.toContain('__items__');
+    expect(frames[1].rows.every((r) => r.canEdit === false)).toBe(true);
+    expect(frames[1].rows.find((r) => r.name === '$first')?.value).toBe(false);
+  });
+
+  it('marks names a nearer frame also has, and frames past the first boundary', () => {
+    const { card, app } = v2Tree({ users: ['a', 'b', 'c'], user: 'shadowed' });
+    const outer = Scope.create({ outer: 1 }, null, true);
+    app.scope.parent = outer;
+    const { frames } = chain(card);
+    expect(frames[2].hidden).toEqual(['user']);
+    expect(frames[1].hidden).toEqual([]);
+    expect(frames[0].hidden).toEqual([]);
+    expect(frames[3].beyondBoundary).toBe(true);
+  });
+
+  it('labels a with frame from the parent binding', () => {
+    const appVm = { address: { city: 'X' } };
+    const app: any = { vmKind: 'customElement', definition: { name: 'app' }, viewModel: appVm, scope: Scope.create(appVm, null, true), parent: null, bindings: [] };
+    const withCtrl: any = { vmKind: 'customAttribute', definition: { name: 'with' }, scope: app.scope, parent: app, viewModel: { value: appVm.address } };
+    app.bindings.push({ target: withCtrl.viewModel, targetProperty: 'value', ast: { $kind: 'AccessScope', name: 'address', ancestor: 0 } });
+    const view: any = { vmKind: 'synthetic', parent: withCtrl, scope: Scope.fromParent(app.scope, appVm.address) };
+    const cardVm = {};
+    const card: any = { vmKind: 'customElement', definition: { name: 'address-card' }, viewModel: cardVm, scope: Scope.create(cardVm, null, true), parent: view };
+    card.scope.parent = view.scope;
+    const { frames } = chain(card);
+    expect(frames[1]).toMatchObject({ kind: 'with', label: 'with.bind="address"' });
+    expect(frames[1].rows.map((r) => r.name)).toEqual(['city']);
+  });
+
+  it('reads Aurelia 1 contexts', () => {
+    const appVm = { users: [] };
+    const appCtx = { bindingContext: appVm, parentOverrideContext: null };
+    const item = { bindingContext: { user: 'u' }, parentOverrideContext: appCtx, $index: 1, $first: false };
+    const cardVm = { name: 'n' };
+    const own = { bindingContext: cardVm, parentOverrideContext: null, __parentOverrideContext: item };
+    const card = { behavior: { elementName: 'user-card' }, viewModel: cardVm, view: { overrideContext: own } };
+    const appCtrl = { behavior: { elementName: 'app' }, viewModel: appVm };
+    const scopeChain = createScopeChain({ ...deps, v1ControllerOf: (vm) => (vm === appVm ? appCtrl : null) });
+    const { frames } = scopeChain.getScopeChain(card, 'id-user-card') as ScopeChain;
+    expect(frames.map((f) => [f.kind, f.label, f.boundary])).toEqual([
+      ['component', 'user-card view-model', true],
+      ['repeat', 'repeat item 2', false],
+      ['component', 'app view-model', true],
+    ]);
+    expect(frames[1].rows.map((r) => r.name)).toEqual(['user', '$index', '$first']);
+    expect(scopeChain.itemContextOf(card)).toEqual({ user: 'u', $index: 1, $first: false });
+  });
+
+  it('calls a frame without a known owner a Context object', () => {
+    const own = { bindingContext: {}, parentOverrideContext: null, __parentOverrideContext: { bindingContext: { a: 1 }, parentOverrideContext: null } };
+    const { frames } = createScopeChain(deps).getScopeChain({ behavior: { elementName: 'x' }, viewModel: own.bindingContext, view: { overrideContext: own } }, 'id-x') as ScopeChain;
+    expect(frames[1].label).toBe('Context object');
+  });
+
+  it('returns an error for a controller without a scope', () => {
+    expect(createScopeChain(deps).getScopeChain({ vmKind: 'customElement' }, 'x')).toHaveProperty('error');
+  });
+});
+
+describe('itemContextOf', () => {
+  it('gives the repeat item of a component in a repeat', () => {
+    const { card, app } = v2Tree();
+    const values = createScopeChain(deps).itemContextOf(card);
+    expect(values).toMatchObject({ user: 'b', $index: 1, $length: 3, $first: false });
+    expect(createScopeChain(deps).itemContextOf(app)).toBeNull();
+  });
+});
+
+describe('hook Repeat context and getScopeChain', () => {
+  const mount = (name: string, controller: any) => {
+    const el = document.body.appendChild(document.createElement(name));
+    controller.host = el;
+    controller.definition = { ...controller.definition, key: `au:resource:custom-element:${name}`, bindables: {} };
+    (el as any).$au = { 'au:resource:custom-element': controller };
+    return el;
+  };
+  const contextNames = (info: any) => info.customElementInfo.overrideContext.map((row: any) => row.name);
+
+  it('shows the repeat item of an Aurelia 2 component in a repeat', () => {
+    document.body.innerHTML = '';
+    const { card, app } = v2Tree();
+    mount('my-app', app);
+    const el = mount('user-card', card);
+    const hooks = install(undefined as any).hooks as any;
+    const info = hooks.getCustomElementInfo(el, false);
+    expect(contextNames(info)).toEqual(expect.arrayContaining(['user', '$index']));
+    expect(info.customElementInfo.overrideContext.find((row: any) => row.name === '$index').value).toBe(1);
+
+    const chain = hooks.getScopeChain({ componentId: info.customElementInfo.instanceId });
+    expect(chain.frames.map((f: any) => f.label)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 3', 'app view-model']);
+    expect(hooks.getScopeChain({ componentId: 'aui-999' })).toEqual({ error: expect.any(String) });
+  });
+
+  it('shows the item of an Aurelia 1 component in a repeat', () => {
+    document.body.innerHTML = '';
+    const appCtx = { bindingContext: { users: [] }, parentOverrideContext: null };
+    const item = { bindingContext: { user: { name: 'Bob' } }, parentOverrideContext: appCtx, $index: 1, $first: false };
+    const vm = { name: 'Bob' };
+    const own = { bindingContext: vm, parentOverrideContext: null, __parentOverrideContext: item };
+    const controller = { behavior: { elementName: 'user-card', properties: [] }, viewModel: vm, view: { overrideContext: own, bindings: [] }, scope: { bindingContext: item.bindingContext, overrideContext: item } };
+    const el = document.body.appendChild(document.createElement('user-card'));
+    (el as any).au = { controller };
+    const hooks = install(undefined as any).hooks as any;
+    expect(contextNames(hooks.getCustomElementInfo(el, false))).toEqual(['user', '$index', '$first']);
+  });
+});

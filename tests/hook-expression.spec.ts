@@ -40,11 +40,11 @@ describe('hook expression', () => {
     expect(extractReferencedNames(ast)).toEqual(['a', 'c', 'd']);
   });
 
-  it('evaluates the member owner of a binding against the override context', () => {
+  it('evaluates the member owner of a binding against the override context first, as Aurelia does', () => {
     const owner = { b: 2 };
     const binding = {
       ast: member(scope('a'), 'b'),
-      scope: { bindingContext: {}, overrideContext: { a: owner } },
+      s: { parent: null, isBoundary: true, bindingContext: { a: { b: 1 } }, overrideContext: { a: owner } },
       updateTarget() {},
     };
     const details = getBindingDetails(binding);

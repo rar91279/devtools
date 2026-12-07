@@ -1,5 +1,6 @@
 import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, TemplateBinding } from '../shared/types';
 import { originalOf } from './vm-hooks';
+import { scopeOf } from './scope-chain';
 
 type Obj = Record<string, any>;
 
@@ -158,7 +159,7 @@ function v1ControllerOf(vm: unknown, from: Node | null, deps: DataFlowDeps): Obj
 export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps): { binding: Obj; owner: Obj | null } | null {
   if (versionOf(controller) === 1) {
     const binding = ((controller.boundProperties ?? []) as Obj[]).map((p) => p.binding).find((b) => b?.targetProperty === key);
-    return binding ? { binding, owner: v1ControllerOf(binding.source?.bindingContext, hostOf(controller), deps) } : null;
+    return binding ? { binding, owner: v1ControllerOf(scopeOf(binding)?.bindingContext, hostOf(controller), deps) } : null;
   }
   const parent = controller.parent;
   const binding = ((parent?.bindings ?? []) as Obj[]).find((b) => b && b.target === controller.viewModel && b.targetProperty === key);

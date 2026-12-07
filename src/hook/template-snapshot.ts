@@ -1,5 +1,6 @@
 import { bindingAst, bindingTarget, classifyBinding, modeName, templateBindingIds } from './reactivity';
 import { extractReferencedNames, unparseExpression } from './expression';
+import { scopeOf, whereIs } from './scope-chain';
 
 interface TemplateSnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -77,14 +78,10 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
             value = binding._value;
           } else if (binding.value !== undefined) {
             value = binding.value;
-          } else if (binding._scope && ast) {
-            const scope = binding._scope;
-            if (scope.bindingContext) {
-              const propName = ast.name || (ast.object && ast.object.name);
-              if (propName && scope.bindingContext[propName] !== undefined) {
-                value = scope.bindingContext[propName];
-              }
-            }
+          } else if (scopeOf(binding) && ast) {
+            const propName = ast.name || (ast.object && ast.object.name);
+            const hit = propName ? whereIs(scopeOf(binding), propName, ast.ancestor || 0) : null;
+            if (hit && hit.context != null) value = hit.context[propName];
           }
           valueType = value === null ? 'null' : value === undefined ? 'undefined' :
                      Array.isArray(value) ? 'array' : typeof value;

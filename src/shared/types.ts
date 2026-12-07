@@ -141,6 +141,7 @@ export interface AureliaHooks {
   logExpression?(componentKey: string, expression: string): { ok: true } | HookCallError;
   setPropertyWatch?(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult;
   getDataFlow?(componentId: string): DataFlowSnapshot | HookCallError;
+  getScopeChain?(target: ScopeChainTarget): ScopeChain | HookCallError;
   getMemberSource?(componentId: string, member: string): Function | HookCallError;
   getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
   getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError;
@@ -382,6 +383,26 @@ export interface DataFlowChain {
   /** Upstream hops beyond the first 8 */
   more?: number;
 }
+
+export type ScopeFrameKind = 'component' | 'repeat' | 'with' | 'context';
+
+export interface ScopeFrame {
+  kind: ScopeFrameKind;
+  label: string;
+  componentId?: string;
+  boundary: boolean;
+  beyondBoundary: boolean;
+  rows: Property[];
+  /** Row names a nearer frame also has: bindings read the nearer one */
+  hidden: string[];
+}
+
+export interface ScopeChain {
+  /** Nearest first */
+  frames: ScopeFrame[];
+}
+
+export type ScopeChainTarget = { componentId: string } | { nodeId: string };
 
 export interface DataFlowSnapshot {
   chains: DataFlowChain[];
