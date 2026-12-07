@@ -672,6 +672,79 @@ describe('profiler-tab links to the Timeline', () => {
   });
 });
 
+describe('profiler-tab saved page', () => {
+  const USERS_1 = 'http://localhost:4173/users/1';
+
+  function captureSaves() {
+    spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const blobs: Blob[] = [];
+    spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob | MediaSource) => {
+      blobs.push(blob as Blob);
+      return 'blob:profile';
+    });
+    return async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      return JSON.parse(await blobs.at(-1)!.text()).page;
+    };
+  }
+
+  const laterUrl = (host: ReturnType<typeof makeHost>, url: string | null) =>
+    host.getPageUrl.mockImplementation(() => (url === null ? new Promise<string>(() => {}) : Promise.resolve(url)));
+
+  it('saves the page where recording started when Save comes before the URL read answers', async () => {
+    const page = captureSaves();
+    const f = await render();
+    await f.tab.start();
+    laterUrl(f.host, null);
+    void f.tab.stop();
+    await settle();
+    f.tab.save();
+    expect(await page()).toEqual({ url: USERS_1, aureliaVersion: 2 });
+    expect(f.announcer.message).toMatch(/^Saved aurelia-profile-localhost-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
+    await f.tearDown();
+  });
+
+  it('keeps the start page when the page navigates during recording', async () => {
+    const page = captureSaves();
+    const f = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    await f.tab.start();
+    laterUrl(f.host, 'http://localhost:4173/users/2');
+    await f.tab.stop();
+    f.tab.save();
+    expect(await page()).toEqual({ url: USERS_1, aureliaVersion: 1 });
+    await f.tearDown();
+  });
+
+  it('names the start page when Stop finds nothing recording', async () => {
+    const page = captureSaves();
+    const f = await render({ host: makeHost({ error: 'not recording' }) });
+    await f.tab.start();
+    laterUrl(f.host, 'http://localhost:4173/users/2');
+    await f.tab.stop();
+    f.tab.save();
+    expect((await page()).url).toBe(USERS_1);
+    await f.tearDown();
+  });
+
+  it('saves the URL read before Reload and profile, and Close of a loaded file restores it', async () => {
+    const page = captureSaves();
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
+    const f = await render({ host });
+    await f.tab.reloadAndProfile();
+    laterUrl(host, 'http://localhost:4173/users/2');
+    await f.tab.stop();
+    const file = { format: 'aurelia-devtools-profile', version: 1, savedAt: new Date().toISOString(), page: { url: 'http://other.test/', aureliaVersion: 2 }, profile: PROFILE };
+    await f.tab.loadFile(new File([JSON.stringify(file)], 'other.json'));
+    f.tab.save();
+    expect((await page()).url).toBe('http://other.test/');
+    await click(button(f.appHost, 'Close'));
+    f.tab.save();
+    expect((await page()).url).toBe(USERS_1);
+    await f.tearDown();
+  });
+});
+
 describe('profiler-tab save and load', () => {
   const AT = new Date(2026, 11, 6, 14, 12);
   const NAME = 'aurelia-profile-localhost-2026-12-06-1412.json';

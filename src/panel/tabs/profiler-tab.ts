@@ -127,6 +127,7 @@ export class ProfilerTab {
   private startedAt = 0;
   private fileChosenFor: 'load' | 'compare' = 'load';
   private recorded: { profile: ProfileSnapshotV3 | null; page: SavedProfile['page'] } | null = null;
+  private recordingPage: Promise<SavedProfile['page']> | null = null;
 
   activate(shell: ProfilerShell): void {
     this.shell = shell;
@@ -347,6 +348,7 @@ export class ProfilerTab {
       this.fail(result.error, () => this.start());
       return;
     }
+    this.recordingPage = this.readPage();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
     this.recording = true;
@@ -361,19 +363,19 @@ export class ProfilerTab {
     this.recording = false;
     this.liveText = '';
     const result = await this.debugHost.stopProfiling();
-    if (isHookCallError(result)) {
-      if (result.error === 'not recording') this.show({ version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 0, truncated: false, activities: [], otherRequests: [] });
-      else this.fail(result.error, () => this.stop());
-      return;
-    }
+    if (isHookCallError(result) && result.error !== 'not recording') return this.fail(result.error, () => this.stop());
+    this.page = await (this.recordingPage ?? this.readPage());
+    this.recordingPage = null;
+    if (isHookCallError(result)) return this.show({ version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 0, truncated: false, activities: [], otherRequests: [] });
     this.show(result);
-    const [url] = await Promise.all([this.debugHost.getPageUrl(), this.refreshPresent()]);
-    this.page = { url, aureliaVersion: this.shell?.aureliaVersion === 1 || this.shell?.aureliaVersion === 2 ? this.shell.aureliaVersion : null };
+    await this.refreshPresent();
   }
 
   async reloadAndProfile(): Promise<void> {
     if (this.recording) await this.stop();
+    const page = await this.readPage();
     if (!(await this.debugHost.reloadAndRecord({ profile: true }))) return this.fail('Could not reload the page', () => this.reloadAndProfile());
+    this.recordingPage = Promise.resolve(page);
     this.error = null;
     this.closeLoaded();
     this.closeComparison();
@@ -688,6 +690,15 @@ export class ProfilerTab {
     this.selectActivity(Math.max(0, longestActivity(profile.activities)));
     const count = profile.activities.length;
     this.announcer.announce(message ?? (this.hasResults ? `Recording stopped, ${plural(count, 'activity', 'activities')}` : NOTHING_RECORDED));
+  }
+
+  private get aureliaVersion(): SavedProfile['page']['aureliaVersion'] {
+    const version = this.shell?.aureliaVersion;
+    return version === 1 || version === 2 ? version : null;
+  }
+
+  private readPage(): Promise<SavedProfile['page']> {
+    return this.debugHost.getPageUrl().then((url) => ({ url, aureliaVersion: this.aureliaVersion }));
   }
 
   private async refreshPresent(): Promise<void> {
