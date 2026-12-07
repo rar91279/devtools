@@ -258,11 +258,11 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return row;
   }
 
-  function spanEvent(binding: any, event: any, start: number): void {
+  function spanEvent(binding: any, event: any, start: number, v1: boolean): void {
     const type = eventType(binding, event);
     const target = describeTarget(binding.target ?? event?.currentTarget);
     const handler = handlerOf(binding);
-    const component = ownerOf(binding)?.definition?.name;
+    const component = componentName(v1 ? v1OwnerOf(binding) : ownerOf(binding));
     const properties: Record<string, string> = {};
     if (target) properties.target = target;
     if (handler) properties.handler = handler;
@@ -393,8 +393,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
       // Pushed before the handler runs, so rows it causes (a publish) come after it
       const row = rec.events ? recordEvent(this, event, v1 ? v1OwnerOf(this) : ownerOf(this)) : undefined;
-      // shortcut: no Aurelia 1 Events spans on the Performance track, until round 19 aurelia1-performance-track
-      const tracking = !v1 && track.on;
+      const tracking = track.on;
       const start = tracking ? track.now() : 0;
       try {
         return orig.apply(this, arguments as any);
@@ -402,7 +401,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (row) row.detail!.error = errorOf(error);
         throw error;
       } finally {
-        if (tracking) spanEvent(this, event, start);
+        if (tracking) spanEvent(this, event, start, v1);
       }
     };
 
@@ -483,7 +482,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     };
 
   function spanLifecycle(controller: Controller, hook: 'activate' | 'deactivate', start: number): void {
-    const name = String(controller.definition?.name ?? '');
+    const name = componentName(controller);
     const end = track.now();
     const properties: Record<string, string> = { component: name, hook, id: deps.getInstanceId(controller) };
     const parent = parentName(controller);
@@ -505,6 +504,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const patchLifecycle = () => v2Records().some((record) => patchLifecycleOf(record.aurelia.root.controller));
 
+  // A view bound and never attached (cached) keeps its start until its next bind or until it is collected
+  const v1Starts = { activate: new WeakMap<object, number>(), deactivate: new WeakMap<object, number>() };
   const patchV1Lifecycle = (): boolean => {
     const proto = methodOwner(deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root, 'bind');
     if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return false;
@@ -512,11 +513,21 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     let depth = 0;
     let seenThrow: unknown;
     for (const key of V1_CONTROLLER_HOOKS) {
+      const hook = key === 'bind' || key === 'attached' ? 'activate' : 'deactivate';
+      const opens = key === 'bind' || key === 'detached';
       wrapOnce(proto, key, (orig) => function (this: any) {
         if (v1Missed && key === 'attached') forgetV1Misses();
+        const tracking = track.on && !!this?.behavior?.elementName;
+        if (tracking && opens) v1Starts[hook].set(this, track.now());
         depth++;
         try {
-          return orig.apply(this, arguments as any);
+          const result = orig.apply(this, arguments as any);
+          const start = tracking && !opens ? v1Starts[hook].get(this) : undefined;
+          if (start !== undefined) {
+            v1Starts[hook].delete(this);
+            spanLifecycle(this, hook, start);
+          }
+          return result;
         } catch (error) {
           if (error !== seenThrow) {
             seenThrow = error;
@@ -585,7 +596,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = patchHistory();
       if ((flags.events || profiler?.on) && !patched.v1Events) patched.v1Events = patchV1Events();
-      if (deps.onError && !patched.v1Lifecycle) patched.v1Lifecycle = patchV1Lifecycle();
+      if ((deps.onError || flags.lifecycle) && !patched.v1Lifecycle) patched.v1Lifecycle = patchV1Lifecycle();
       if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
     }
   };

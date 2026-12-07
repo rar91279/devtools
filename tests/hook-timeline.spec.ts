@@ -942,6 +942,91 @@ describe('performance track: Aurelia 1', () => {
     expect(s.measures()[0].start).toBe(s.measures()[0].end);
     expect(s.rows()).toHaveLength(0);
   });
+
+  const v1ControllerClass = () => class V1Controller {
+    constructor(public behavior: Record<string, string>, public viewModel: any = {}) {}
+    bind() {
+      return this.viewModel.bind?.();
+    }
+    attached() {
+      return this.viewModel.attached?.();
+    }
+    detached() {
+      return this.viewModel.detached?.();
+    }
+    unbind() {
+      return this.viewModel.unbind?.();
+    }
+  };
+
+  const v1Track = (onError?: TimelineDeps['onError']) => {
+    const V1Controller = v1ControllerClass();
+    const s = setup({ version: 1, onError });
+    s.v1.aurelia = { root: new V1Controller({ elementName: 'app' }) };
+    const detail = new V1Controller({ elementName: 'user-detail' });
+    s.ids.set(detail, 'aui-7');
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    return { ...s, detail, V1Controller };
+  };
+
+  it('spans bind to attached and detached to unbind of a custom element', () => {
+    const s = v1Track();
+    s.detail.bind();
+    s.tick(3);
+    s.detail.attached();
+    s.tick(10);
+    s.detail.detached();
+    s.tick(2);
+    s.detail.unbind();
+    expect(s.measures()).toEqual([
+      expect.objectContaining({
+        name: 'user-detail activate',
+        track: 'Components',
+        color: 'primary-dark',
+        start: 1000,
+        end: 1003,
+        tooltipText: '<user-detail> activate 3.0 ms',
+        properties: [['component', 'user-detail'], ['hook', 'activate'], ['id', 'aui-7']],
+      }),
+      expect.objectContaining({ name: 'user-detail deactivate', color: 'primary-light', start: 1013, end: 1015 }),
+    ]);
+  });
+
+  it('emits nothing for a custom attribute', () => {
+    const s = v1Track();
+    const attr = new s.V1Controller({ attributeName: 'tooltip' });
+    attr.bind();
+    attr.attached();
+    expect(s.perf.measure).not.toHaveBeenCalled();
+  });
+
+  it('emits no deactivate for an unbind without detached', () => {
+    const s = v1Track();
+    s.detail.bind();
+    s.detail.unbind();
+    expect(s.perf.measure).not.toHaveBeenCalled();
+  });
+
+  it('records the error and emits no measure for a throwing attached', () => {
+    const onError = mock((_error: unknown, _controller: unknown) => undefined);
+    const s = v1Track(onError);
+    const error = new Error('attached failed');
+    s.detail.viewModel.attached = () => {
+      throw error;
+    };
+    s.detail.bind();
+    expect(() => s.detail.attached()).toThrow(error);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(s.perf.measure).not.toHaveBeenCalled();
+  });
+
+  it('emits nothing while the track is off', () => {
+    const s = v1Track();
+    s.timeline.configurePerformanceTrack({ enabled: false });
+    s.detail.bind();
+    s.detail.attached();
+    expect(s.perf.measure).not.toHaveBeenCalled();
+  });
 });
 
 describe('timeline recorder: publish tap', () => {
@@ -1557,6 +1642,23 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     for (let i = 0; i < 1000; i++) expect(s.trigger.handleEvent(click())).toBe('handled');
     expect(s.rows()).toHaveLength(0);
     expect(s.deps.now).not.toHaveBeenCalled();
+  });
+
+  it('emits an Events entry named after the owner on the Performance track', () => {
+    const s = setupV1Events();
+    s.timeline.configurePerformanceTrack({ enabled: true });
+    s.trigger.handler = () => s.tick(4);
+    expect(s.trigger.handleEvent(click(s.plus))).toBe(1004);
+    expect(s.measures()).toEqual([
+      expect.objectContaining({
+        name: 'click → increment()',
+        track: 'Events',
+        start: 1000,
+        end: 1004,
+        properties: [['target', 'button.plus'], ['handler', 'increment()'], ['component', 'counter']],
+      }),
+    ]);
+    expect(s.rows()).toHaveLength(0);
   });
 
   it('patches once a listener exists after a tree change', () => {
