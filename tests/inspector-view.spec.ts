@@ -462,11 +462,12 @@ describe('InspectorView (rendered)', () => {
         'Aliases: person-card, card',
         'Containerless: No',
         'Shadow DOM: open',
-        'Has slots: Yes',
+        'Native <slot>: Yes',
         'Capture: No',
         'Dependencies: 2',
         'Watches: 0',
       ]);
+      expect((appHost.querySelectorAll('.definition-row')[4] as HTMLElement).title).toBe('Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.');
       expect((appHost.querySelectorAll('.definition-row')[6] as HTMLElement).title).toBe('user-avatar, Helper');
       vm.toggleSection('definition');
       await tearDown();
@@ -477,7 +478,7 @@ describe('InspectorView (rendered)', () => {
       const { appHost, vm, tearDown } = await render(host, ci('counter'));
       vm.toggleSection('definition');
       await tasksSettled();
-      expect(rows(appHost)).toEqual(['Name: counter', 'Aliases: –', 'Containerless: No', 'Shadow DOM: none', 'Has slots: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
+      expect(rows(appHost)).toEqual(['Name: counter', 'Aliases: –', 'Containerless: No', 'Shadow DOM: none', 'Native <slot>: –', 'Capture: –', 'Dependencies: –', 'Watches: –']);
       vm.toggleSection('definition');
       await tearDown();
     });
