@@ -321,7 +321,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`). |
 | Properties | Other view-model properties. |
 | Custom attributes | Custom attributes on the element, with their bindables. |
-| Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
+| Repeat context | The nearest `repeat` item or `with` context above the component: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2. |
 | Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
 | Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which turns it on (Alt+U toggles it). Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
@@ -329,6 +329,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. |
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
+| Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
 | Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its Show in Services selects `ScopedCounter`. The container hierarchy follows the page structure. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Has slots, Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
 | Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
@@ -336,6 +337,30 @@ another component. When nothing matches, `No properties match "foo".` and a
 
 If one section cannot be read, only that section shows "Could not read
 &lt;section&gt;." with a **Retry** button.
+
+### Scope chain
+
+Internals › Scope chain shows where a binding on the selected element finds a
+name. It starts with "Bindings on <user-card> look up names in these scopes,
+nearest first. The component's own template sees only its view-model." and
+lists one row per scope:
+
+- `user-card view-model` with the tag **this component**: its values are under
+  Properties, so it does not open.
+- A repeat item, for example `repeat.for="user of users" · item 2 of 4`
+  (Aurelia 1: `repeat item 2`), with the item and `$index`, `$first` and the
+  other repeat values. It starts closed; Repeat context shows the same values.
+- A `with` context, for example `with.bind="address"`.
+- Another component, for example `app view-model`, with the tag **boundary**
+  and **Select**, which selects it.
+- **Context object** for any other scope.
+
+A value that a nearer scope also has carries the tag **hidden**: bindings read
+the nearer one. Scopes past the first boundary follow the line "Reached only
+with $parent" and are dimmed. All values are read-only. For an element in the
+Elements panel that is not a component, the list starts at the element's own
+scope ("Bindings on <li> …"). The section is hidden when the component's own
+view-model is the only scope.
 
 ### Reactivity
 

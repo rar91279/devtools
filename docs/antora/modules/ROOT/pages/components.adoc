@@ -136,7 +136,7 @@ Shown only when there are errors, always first.
 |Custom attributes on the element, with their bindables.
 
 |Repeat context
-|The override context of a `repeat` item (`$index`, `$first` and so on).
+|The nearest `repeat` item or `with` context above the component: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2.
 
 |Route
 |The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it).
@@ -167,6 +167,9 @@ Aurelia 1 and 2.
 |Internals › Reactivity
 |Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section is open.
 
+|Internals › Scope chain
+|The scopes that bindings on the element look up names in, nearest first, see <<scope-chain>>. Shown only when there is more than the component's own view-model.
+
 |Internals › Dependency injection
 |Injected dependencies and the container hierarchy. In the panel, each injected dependency has *Show in Services*, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it).
 In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (*Root* for the root container, which belongs to the app root); it selects that component.
@@ -189,6 +192,24 @@ Tags show slots, shadow DOM mode and containerless.
 |===
 
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
+
+[#scope-chain]
+== Scope chain
+
+Internals › Scope chain shows where a binding on the selected element finds a name.
+It starts with "Bindings on <user-card> look up names in these scopes, nearest first. The component's own template sees only its view-model." and lists one row per scope:
+
+* `user-card view-model` with the tag *this component*: its values are under Properties, so it does not open.
+* A repeat item, for example `repeat.for="user of users" · item 2 of 4` (Aurelia 1: `repeat item 2`), with the item and `$index`, `$first` and the other repeat values. It starts closed; Repeat context shows the same values.
+* A `with` context, for example `with.bind="address"`.
+* Another component, for example `app view-model`, with the tag *boundary* and *Select*, which selects it.
+* *Context object* for any other scope.
+
+A value that a nearer scope also has carries the tag *hidden*: bindings read the nearer one.
+Scopes past the first boundary follow the line "Reached only with $parent" and are dimmed.
+All values are read-only.
+For an element in the Elements panel that is not a component, the list starts at the element's own scope ("Bindings on <li> …").
+The section is hidden when the component's own view-model is the only scope.
 
 [#reactivity]
 == Reactivity
