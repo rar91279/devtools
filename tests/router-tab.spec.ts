@@ -353,6 +353,18 @@ describe('RouterTab view model', () => {
     expect(tab.selectedId).toBe('//users/:id/posts/:pid');
   });
 
+  it('finds a leading-slash Aurelia 1 row for a route test without the slash', async () => {
+    const tree = snapshot('none');
+    tree.tree!.children.push(node('/reports', { id: '//reports', active: true }));
+    host.getRouterSnapshot.mockResolvedValue(tree);
+    Object.assign(host, { testRoute: mock(async () => ({ route: 'reports', params: {}, query: {}, rest: 'q1' })) });
+    await start();
+    tab.navigateValue = '/reports/q1';
+    await tab.test();
+    expect(tab.selectedId).toBe('//reports');
+    expect(tab.result?.text).toBe('Matches reports · q1 is ignored: reports has no child routes');
+  });
+
   it('shows a hook error from routerLoad as a failed line', async () => {
     await start();
     host.routerLoad.mockResolvedValue({ error: 'Path must be a non-empty string' });

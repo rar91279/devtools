@@ -838,7 +838,7 @@ export class RouterTab {
     let node: RouteNodeInfo | undefined;
     let rows = this.snapshot?.tree?.children;
     for (const level of levelsOf(result)) {
-      const found = level.route === null ? undefined : rows?.find((child) => child.path === level.route);
+      const found = level.route === null ? undefined : rows?.find((child) => child.path.replace(/^\/+/, '') === level.route);
       if (!found) break;
       node = found;
       rows = found.children;
