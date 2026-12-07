@@ -299,7 +299,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Timeline shows only the Messages, Navigation, Errors and Warnings chips; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
+  test('Timeline shows every chip and records clicks with their component; Store logs aurelia-store actions and jumps; Flash is disabled', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -307,14 +307,17 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Timeline');
     const chips = await panel.eval<string[]>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`);
-    expect(chips).toEqual(['Messages', 'Navigation', 'Errors', 'Warnings']);
+    expect(chips).toEqual(['Events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     const timelineText = await visiblePanelText(panel, 'panel-timeline');
     expect(timelineText).not.toContain('Aurelia 1:');
-    expect(timelineText).toContain('Press Record, use the app, then press Stop. Messages, navigations and errors show up here.');
+    expect(timelineText).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
 
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.locator('counter button.increment').first().click();
+    await app.locator('.delegate-btn').click();
+    const clickRows = () => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows.filter((r: any) => r.layer === 'events').map((r: any) => [r.title, r.detail.handler, r.componentName]));
+    await expect.poll(clickRows).toEqual([['click', 'increment()', 'counter'], ['click', 'increment()', 'app']]);
     await app.locator('a.nav-about').click();
     await expect(app.locator('p.about-page')).toBeVisible();
     await app.locator('a.nav-user').click();
@@ -334,7 +337,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.goBack();
     await expect(app.locator('p.about-page')).toBeVisible();
     await expect.poll(async () => (await titles()).filter((t) => t === 'Navigated to /about').length, { timeout: 5000 }).toBe(2);
-    expect((await stable(titles)).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$/.test(t))).toEqual([]);
+    expect((await stable(titles)).filter((t) => !/^(Navigating to|Navigated to) \/|^page load \/|^counter:changed$|^click$/.test(t))).toEqual([]);
     expect(await titles()).toContain('counter:changed');
     expect((await titles()).filter((t) => t.startsWith('page load'))).toHaveLength(1);
 

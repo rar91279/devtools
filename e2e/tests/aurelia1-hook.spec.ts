@@ -137,12 +137,12 @@ test.describe('Aurelia 1 hook', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the timeline keeps Event bus and Navigation and records publishes, router navigations and an app pushState', async ({ context }) => {
+  test('the timeline keeps Events, Event bus and Navigation and records clicks, publishes, router navigations and an app pushState', async ({ context }) => {
     const page = await context.newPage();
     await openV1(page);
     const config = (await hook(page, 'configureTimeline', { recording: true, layers: ['events', 'event-bus', 'lifecycle', 'navigation'], bufferSize: 500 })) as { layers: string[] };
-    expect(config.layers).toEqual(['event-bus', 'navigation']);
-    const rows = async () => ((await hook(page, 'getTimeline')) as { rows: Array<{ layer: string; title: string }> }).rows;
+    expect(config.layers).toEqual(['events', 'event-bus', 'navigation']);
+    const rows = async () => ((await hook(page, 'getTimeline')) as { rows: Array<{ layer: string; title: string; componentName?: string; detail?: Record<string, string> }> }).rows;
 
     await page.locator('counter button.increment').first().click();
     await page.locator('a.nav-about').click();
@@ -153,7 +153,8 @@ test.describe('Aurelia 1 hook', () => {
     await page.evaluate(() => history.pushState({}, '', '/about?tab=2'));
     await expect.poll(async () => (await rows()).map((r) => r.title)).toContain('pushState');
     expect((await rows()).filter((r) => r.title === 'pushState')).toHaveLength(1);
-    expect(new Set((await rows()).map((r) => r.layer))).toEqual(new Set(['navigation', 'event-bus']));
+    expect(new Set((await rows()).map((r) => r.layer))).toEqual(new Set(['events', 'navigation', 'event-bus']));
+    expect((await rows()).filter((r) => r.layer === 'events').map((r) => [r.title, r.detail?.handler, r.componentName])).toEqual([['click', 'increment()', 'counter']]);
     expect((await rows()).map((r) => r.title)).toContain('counter:changed');
   });
 

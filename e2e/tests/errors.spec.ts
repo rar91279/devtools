@@ -52,16 +52,19 @@ test.describe('Errors', () => {
 });
 
 test.describe('Errors on Aurelia 1', () => {
-  test('the Throw button records one window error, also as an Errors Timeline row', async ({ context }) => {
+  test('the Throw button records one window error, also as an Errors Timeline row after its failed click', async ({ context }) => {
     const app = await context.newPage();
     await app.goto('http://localhost:4175/');
     await waitForAureliaDetection(app, 1);
     await injectHook(app);
     const config = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline({ recording: true, layers: ['events', 'errors'] }));
-    expect(config.layers).toEqual(['errors']);
+    expect(config.layers).toEqual(['events', 'errors']);
     await clickInPage(app, '.throw-btn');
     await expect.poll(async () => (await errors(app)).map((e) => [e.source, e.message])).toEqual([['error', 'Fixture click failure']]);
     const rows = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows);
-    expect(rows.map((r: any) => [r.layer, r.title])).toEqual([['errors', 'Fixture click failure']]);
+    expect(rows.map((r: any) => [r.layer, r.title, r.detail.error])).toEqual([
+      ['events', 'click', 'Fixture click failure'],
+      ['errors', 'Fixture click failure', 'Fixture click failure'],
+    ]);
   });
 });
