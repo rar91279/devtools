@@ -57,7 +57,7 @@ function configInfo(cfg: any): RouteConfigInfo {
 }
 
 // For a child URL, aurelia-router recognizes a JSON clone of the config whose route ends in /*childRoute
-export const isActiveConfig = (instruction: any, cfg: any): boolean =>
+const isActiveConfig = (instruction: any, cfg: any): boolean =>
   !!instruction && (instruction.config === cfg || (!!instruction.config?.hasChildRouter && instruction.config.route === `${trimSlash(cfg.route)}/*childRoute`));
 
 const paramsOf = (instruction: any): Record<string, string> => {

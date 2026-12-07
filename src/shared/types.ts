@@ -657,6 +657,10 @@ export interface RouteTestResult {
   query: Record<string, string>;
   redirectTo?: string;
   fallback?: string;
+  /** Aurelia 1: the open child router's answer for the rest of the path. */
+  child?: RouteTestResult;
+  /** The rest of the path that no router could check. */
+  rest?: string;
 }
 
 export interface RouterSnapshot {

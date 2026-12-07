@@ -9,9 +9,9 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 2. Route test
 
-- [ ] 2.1 Unit: nested v1 match returns `child`; parent and child `navigate` never called; `rest` for a closed route and for an open route without child router; `child.route: null` when the child recognizers miss; child redirect `child.redirectTo`.
-- [ ] 2.2 Unit: v2 `users/2/posts` returns `rest: 'posts'` (update the case at line ~914).
-- [ ] 2.3 Implement D2-D4.
+- [x] 2.1 Unit: nested v1 match returns `child`; parent and child `navigate` never called; `rest` for a closed route and for an open route without child router; `child.route: null` when the child recognizers miss; child redirect `child.redirectTo`.
+- [x] 2.2 Unit: v2 `users/2/posts` returns `rest: 'posts'` (update the case at line ~914).
+- [x] 2.3 Implement D2-D4.
 
 ## 3. Router tab
 

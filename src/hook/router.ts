@@ -433,16 +433,24 @@ function testV2(router: Router, path: string, query: Record<string, string>): Ro
   }
   const { $$residue: _residue, ...params } = recognized.route.params ?? {};
   const redirectTo = endpoint.handler?.redirectTo;
-  return { route, params: stringRecord(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}) };
+  const rest = recognized.residue;
+  return { route, params: stringRecord(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}), ...(rest ? { rest: String(rest) } : {}) };
 }
 
 // aurelia-router has no public recognize; _createNavigationInstruction reads these two recognizers the same way
 function testV1(router: Router, path: string, query: Record<string, string>): RouteTestResult {
   const first = (router._recognizer?.recognize(path) ?? [])[0] ?? (router._childRecognizer?.recognize(path) ?? [])[0];
   if (!first?.handler) return { route: null, params: {}, query };
-  const { childRoute: _child, ...params } = first.params ?? {};
+  const { childRoute: rest, ...params } = first.params ?? {};
   const redirect = first.handler.redirect;
-  return { route: String(first.handler.route ?? '').replace(/\/\*childRoute$/, ''), params: stringRecord(params), query, ...(redirect != null ? { redirectTo: String(redirect) } : {}) };
+  const route = String(first.handler.route ?? '').replace(/\/\*childRoute$/, '');
+  const result: RouteTestResult = { route, params: stringRecord(params), query, ...(redirect != null ? { redirectTo: String(redirect) } : {}) };
+  if (rest == null) return result;
+  // Only the open route's child router exists; it is asked through its own recognizers
+  const instruction = router.currentInstruction;
+  const open = !!instruction && String(instruction.config?.route ?? '').replace(/^\/+/, '').replace(/\/\*childRoute$/, '') === route;
+  const childRouter = open ? Object.values(instruction.viewPortInstructions ?? {}).map((vpi: any) => vpi?.childRouter).find(isV1Router) : undefined;
+  return childRouter ? { ...result, child: testV1(childRouter, String(rest), {}) } : { ...result, rest: String(rest) };
 }
 
 export function testRoute(records: AppRecord[], path: unknown): RouteTestResult | HookCallError {

@@ -929,7 +929,7 @@ describe('testRoute', () => {
 
   it('names the route of a v2 path whose rest is left for a child router', () => {
     const { record } = v2Fixture();
-    expect(testRoute([record], '/users/2/posts')).toEqual({ route: 'users/:id', params: { id: '2' }, query: {} });
+    expect(testRoute([record], '/users/2/posts')).toEqual({ route: 'users/:id', params: { id: '2' }, query: {}, rest: 'posts' });
   });
 
   it('reports a v2 redirect target', () => {
@@ -949,9 +949,53 @@ describe('testRoute', () => {
     router._recognizer = { recognize: (path: string) => (path === 'users/2' ? [{ handler: users, params: { id: '2' } }] : undefined) };
     router._childRecognizer = { recognize: (path: string) => (path === 'reports/q1' ? [{ handler: childOf, params: { childRoute: 'q1' } }] : undefined) };
     expect(testRoute([record], '/users/2?tab=info')).toEqual({ route: 'users/:id', params: { id: '2' }, query: { tab: 'info' } });
-    expect(testRoute([record], 'reports/q1')).toEqual({ route: 'reports', params: {}, query: {} });
+    expect(testRoute([record], 'reports/q1')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q1' });
     expect(testRoute([record], 'nope')).toEqual({ route: null, params: {}, query: {} });
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  // aurelia-router: on reports/q1 the current instruction holds the /*childRoute clone and its viewport the child router
+  function v1Nested(childRoutes: Record<string, { handler: any; params: Record<string, string> }> = { q1: { handler: { route: ':quarter' }, params: { quarter: 'q1' } } }) {
+    const f = v1RouterFixture();
+    const reports = { route: 'reports' };
+    const clone = { route: 'reports/*childRoute', hasChildRouter: true };
+    f.router._recognizer = { recognize: (path: string) => (path === 'reports' ? [{ handler: reports, params: {} }] : undefined) };
+    f.router._childRecognizer = { recognize: (path: string) => (path.startsWith('reports/') ? [{ handler: clone, params: { childRoute: path.slice(8) } }] : undefined) };
+    const child: any = {
+      routes: [],
+      viewPorts: { default: {} },
+      currentInstruction: null,
+      navigate: mock(() => Promise.resolve(true)),
+      _recognizer: { recognize: (path: string) => (childRoutes[path] ? [childRoutes[path]] : undefined) },
+      _childRecognizer: { recognize: () => undefined },
+    };
+    f.router.currentInstruction = { fragment: 'reports/q1', params: { childRoute: 'q1' }, queryParams: {}, config: clone, viewPortInstructions: { default: { childRouter: child } } };
+    return { ...f, child, reports, clone };
+  }
+
+  it('asks the open child router for the rest of a v1 path without navigating', () => {
+    const { record, router, child } = v1Nested();
+    expect(testRoute([record], '/reports/q1')).toEqual({ route: 'reports', params: {}, query: {}, child: { route: ':quarter', params: { quarter: 'q1' }, query: {} } });
+    expect(testRoute([record], '/reports/q9')).toEqual({ route: 'reports', params: {}, query: {}, child: { route: null, params: {}, query: {} } });
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(child.navigate).not.toHaveBeenCalled();
+  });
+
+  it('asks the child router when the parent route is open on its own path', () => {
+    const { record, router, reports } = v1Nested();
+    router.currentInstruction.config = reports;
+    expect(testRoute([record], 'reports/q1')).toMatchObject({ route: 'reports', child: { route: ':quarter' } });
+  });
+
+  it('reports a redirect of the v1 child router', () => {
+    const { record } = v1Nested({ old: { handler: { route: 'old', redirect: 'q4' }, params: {} } });
+    expect(testRoute([record], 'reports/old')).toEqual({ route: 'reports', params: {}, query: {}, child: { route: 'old', params: {}, query: {}, redirectTo: 'q4' } });
+  });
+
+  it('leaves the rest unchecked when the v1 route is open without a child router', () => {
+    const { record, router } = v1Nested();
+    router.currentInstruction.viewPortInstructions = { default: {} };
+    expect(testRoute([record], 'reports/q1')).toEqual({ route: 'reports', params: {}, query: {}, rest: 'q1' });
   });
 
   it('rejects an empty path and a page without a router', () => {
