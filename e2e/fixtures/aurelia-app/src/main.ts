@@ -18,6 +18,7 @@ import { DiModes } from './components/di-modes';
 import { SlowPanel } from './components/slow-panel';
 import { LeakyPanel } from './components/leaky-panel';
 import { LastItem, ManyItem, ManyItems } from './components/many-items';
+import { RoleChip } from './components/role-chip';
 import { ApiClient, AuthService, DiModeRegistrations, IAppConfig, RequestId, ScopedCounter, SessionStore } from './services';
 import { IStore } from '@aurelia/state';
 import { startSoak } from './soak';
@@ -39,7 +40,7 @@ const delayStart = Number(params.get('delayStart') ?? 0);
 
 function start() {
   const au = new Aurelia().register(
-    Counter, CounterBadge, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, Highlight, ServiceScope, StaticBadge, DiModes, BrokenWidget, ProbeLocaleValueConverter, ManyItems, ManyItem, LastItem, SlowPanel, LeakyPanel,
+    Counter, CounterBadge, UserCard, PlainNote, ToggledPanel, ShadowCard, ShadowChild, Highlight, ServiceScope, StaticBadge, DiModes, BrokenWidget, ProbeLocaleValueConverter, ManyItems, ManyItem, LastItem, SlowPanel, LeakyPanel, RoleChip,
     Registration.singleton(AuthService, AuthService),
     Registration.transient(ApiClient, ApiClient),
     Registration.instance(IAppConfig, { apiUrl: '/api' }),

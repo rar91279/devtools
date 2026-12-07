@@ -46,6 +46,13 @@ export class App {
   // ?stress shows Toggle stress, which swaps 200 rows and an if for the tree churn test
   readonly stress = new URLSearchParams(location.search).has('stress');
   stressOn = true;
+  // ?scopes shows role-chip in a Map repeat inside a teams repeat, and one in a with, for Comes from through repeat and with
+  readonly scopes = new URLSearchParams(location.search).has('scopes');
+  teams = [
+    { name: 'Core', roleCounts: new Map([['admin', 1], ['user', 3]]) },
+    { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },
+  ];
+  selectedTeam = this.teams[1];
   stressItems = stressRows(true);
 
   users = [

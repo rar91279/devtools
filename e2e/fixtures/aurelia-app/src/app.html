@@ -94,6 +94,17 @@
     <last-item if.bind="stressOn"></last-item>
   </section>
 
+  <section if.bind="scopes" class="scopes card">
+    <h2>Scopes</h2>
+    <p class="hint"><code>?scopes</code>: <code>role-chip</code> in <code>repeat.for="[role, n] of team.roleCounts"</code> inside <code>repeat.for="team of teams"</code>, and one in <code>with.bind="selectedTeam"</code>. Reactivity &rsaquo; Comes from shows the Map key note, the <code>teams</code> hop and "read through with".</p>
+    <div repeat.for="team of teams" class="team">
+      <role-chip repeat.for="[role, n] of team.roleCounts" label.bind="role" count.bind="n"></role-chip>
+    </div>
+    <div with.bind="selectedTeam" class="selected-team">
+      <role-chip label.bind="name"></role-chip>
+    </div>
+  </section>
+
   <section if.bind="many" class="many card">
     <h2>Large Tree</h2>
     <p class="hint"><code>?many=${many}</code> renders ${many} <code>many-item</code> rows, each with an <code>if</code>, then <code>last-item</code>: the Components tree renders only the rows in view.</p>
