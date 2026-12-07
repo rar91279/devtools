@@ -23,4 +23,4 @@ None.
 
 ## Impact
 
-`src/shared/profile.ts` (`groupRanked` next to `rankActivity`), `src/panel/tabs/profiler-tab.ts|html|css`, `src/sidebar/preferences.ts` (`au-devtools.profiler.group`), unit tests `tests/profile.spec.ts` and the Profiler tab tests, `e2e/tests/profiler.spec.ts`. User guide "Profiler tab"; Antora `profiler.adoc`.
+`src/shared/profile.ts` (`groupRanked` next to `rankActivity`), `src/panel/tabs/profiler-tab.ts|html|css`, `src/sidebar/preferences.ts` (`au-devtools.profiler.group`), unit tests `tests/profile.spec.ts` and the Profiler tab tests, `e2e/tests/reload-and-record-devtools.spec.ts` (Reload and profile needs real DevTools), the shortcut list (`src/shared/shortcuts.ts`, `shortcuts.adoc`). User guide "Profiler tab"; Antora `profiler.adoc`.

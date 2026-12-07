@@ -58,7 +58,7 @@
 |Log changes to console / Pause when it changes
 
 |kbd:[Ctrl+F] / kbd:[Cmd+F]
-|Components, Timeline, Services, Router, Messaging, inspector
+|Components, Timeline, Services, Router, Messaging, Profiler (Ranked), inspector
 |Focus the search or filter (inside the inspector: Filter properties)
 
 |kbd:[Ctrl+E] / kbd:[Cmd+E]

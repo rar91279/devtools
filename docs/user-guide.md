@@ -849,6 +849,17 @@ Updates rows, and an activity no navigation or activation started is named
   activity. The Timeline must have been recording at that time.
 - **Ranked** lists the activity's components by own time plus update time,
   with **Own time**, **Waiting** and **Requests** columns.
+  - **Group by component** (remembered) adds up all instances of each
+    component in one row with a **Count** column: own time, update time and
+    requests are summed, and waiting counts time when several instances waited
+    at once only once. Selecting a grouped row says, for example, "24
+    instances of user-card in this activity."; **Show instances** unchecks the
+    box and lists those instances.
+  - **Filter components** keeps the rows whose name contains the text (case
+    does not matter), grouped or not, and stays when you select another
+    activity. Ctrl/Cmd+F focuses it while Ranked is shown and Escape empties
+    it. With no match the list says "No component matches "<text>"."
+    Loaded profiles work the same; the Compare table is not filtered.
 
 Own time is the time a row worked, before it started waiting, minus its
 child rows; a component row keeps its own hooks, compile and render in its own
@@ -1737,7 +1748,7 @@ do not show it.
 | Alt+L | Inspector, Services, Store | Log the focused value, or the component, to the console |
 | Alt+Enter | Any tree (Components, ...) | Open the focused row, same as a double click (Components: Reveal in Elements) |
 | W / B | Focused property row | Log changes to console / Pause when it changes |
-| Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, inspector | Focus the search or filter (inside the inspector: Filter properties) |
+| Ctrl/Cmd+F | Components, Timeline, Services, Router, Messaging, Profiler (Ranked), inspector | Focus the search or filter (inside the inspector: Filter properties) |
 | Ctrl/Cmd+E | Timeline | Start or stop recording |
 | Ctrl/Cmd+E | Profiler | Start or stop recording |
 | Ctrl/Cmd+Shift+E | Timeline | Reload the page and record from the start |

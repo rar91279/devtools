@@ -5,7 +5,7 @@ While Ranked is shown, a checkbox "Group by component" (title "Add up all instan
 
 #### Scenario: Sums [unit]
 - **WHEN** two `user-card` instances have own 3 ms and 5 ms and requests 1 and 2, and Group by component is checked
-- **THEN** one `user-card` option is named "user-card, 2 instances, own 8 ms, 3 requests"
+- **THEN** one `user-card` option is named "user-card, 2 instances, own 8.0 ms, 3 requests" (milliseconds keep one decimal under 10 ms, as everywhere in the Profiler)
 
 #### Scenario: Waiting is a union [unit]
 - **WHEN** the two instances waited from 0 to 10 ms and from 5 to 15 ms
@@ -16,8 +16,8 @@ While Ranked is shown, a checkbox "Group by component" (title "Add up all instan
 - **THEN** the box is checked
 
 #### Scenario: In Chrome [e2e]
-- **WHEN** the user runs Reload and profile on the v2 fixture, selects the startup activity and checks Group by component in Ranked
-- **THEN** the `user-card` row has a Count of at least 2
+- **WHEN** in real DevTools (Reload and profile needs them) the user runs Reload and profile on the v2 fixture, selects the startup activity and checks Group by component in Ranked
+- **THEN** the `user-card` row has a Count of at least 2, and typing `user` in Filter components leaves only `user-*` rows
 
 ### Requirement: Grouped row details
 Selecting a grouped row SHALL show "<n> instances of <name> in this activity." (singular "1 instance of <name> in this activity.") and a button "Show instances" (title "List each instance of <name>") that unchecks Group by component and puts the name in Filter components.
