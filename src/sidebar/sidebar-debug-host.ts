@@ -65,9 +65,9 @@ import {
   MemoryCounts,
   LeakCheckStatus,
   LeakReport,
-  EditorOpenOutcome,
 } from '../shared/types';
-import { editorName, editorTemplate, editorUrl, fetchText, isJetBrainsUrl, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type ScriptSource } from './source-locator';
 import { siteLabel } from './format';
 import { isLocalOrigin, parseDevtoolsJson, WORKSPACE_JSON_PATH } from '../shared/workspace-root';
@@ -86,50 +86,6 @@ export interface DebugHostConsumer {
   followSelectionFrame?: boolean;
   onFrameGone?(): void;
   onFrameChanged?(): void;
-}
-
-export type EditorTarget =
-  | { kind: 'component'; id: string; componentName?: string }
-  | { kind: 'lifecycle'; id: string; hook: string; componentName?: string }
-  | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }
-  | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number }
-  | { kind: 'service'; containerId: string; name: string }
-  | { kind: 'site'; site: SourceSite };
-
-function editorChoice(root: string, match: SourcePath): EditorFileChoice {
-  const file = projectFile(root, match);
-  const raw = 'relative' in match ? match.relative : match.absolute;
-  return file ? { path: file.relative, absolute: file.absolute } : { path: raw, absolute: raw };
-}
-
-function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' }>, link: string, path: string, copied: boolean): string {
-  const copiedNote = copied ? ' The path is copied.' : '';
-  const jetbrains = isJetBrainsUrl(link);
-  if (outcome.kind === 'missing') {
-    const ide = outcome.product ?? 'your JetBrains IDE';
-    return `${ide[0].toUpperCase()}${ide.slice(1)} could not find ${path}. Check that the project root in Settings is the folder ${ide} has open.${copiedNote}`;
-  }
-  if (outcome.kind === 'refused') {
-    if (!jetbrains) return `Your editor answered ${outcome.status} and did not open the file.${copiedNote}`;
-    return `Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again.${copiedNote}`;
-  }
-  if (!jetbrains) return `Your editor did not answer.${copiedNote}`;
-  const others = outcome.others.slice(0, 3).map(({ port, product }) => ` ${product} answers on port ${port}.`).join('');
-  return `No JetBrains IDE answers on port ${new URL(link).port || 80}. Start the IDE, or choose another IDE in Settings.${copiedNote}${others}`;
-}
-
-export const noServiceClass =(name: string): string => `${name} is registered as a value, so there is no class to open.`;
-
-export interface EditorFileChoice {
-  path: string;
-  absolute: string;
-}
-
-export interface EditorOpenResult {
-  ok: boolean;
-  message: string;
-  /** Same-named files to pick from when the exact one cannot be found */
-  choices?: EditorFileChoice[];
 }
 
 export type SiteOpenResult = EditorOpenResult;
@@ -1356,29 +1312,15 @@ export class SidebarDebugHost {
     return root;
   }
 
-  async openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
-    const located = await this.locateForEditor(target);
-    if ('choices' in located) return { ok: false, message: located.error, choices: located.choices.map((match) => editorChoice(prefs.root, match)) };
-    if ('error' in located) return { ok: false, message: located.error };
-    return this.openEditorAt(located.file, located.line, located.column, prefs);
+  openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
+    return this.locateForEditor(target).then((located) => openLocated(located, prefs));
   }
 
   openFileInEditor(choice: EditorFileChoice, prefs: EditorPrefs): Promise<EditorOpenResult> {
-    return this.openEditorAt({ absolute: choice.absolute }, 1, 1, prefs);
+    return openEditorAt({ absolute: choice.absolute }, 1, 1, prefs);
   }
 
-  private async openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs): Promise<EditorOpenResult> {
-    const file = projectFile(prefs.root, path);
-    if (!file) return { ok: false, message: `The file ${'relative' in path ? path.relative : path.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
-    const label = `${file.relative}:${line}`;
-    const link = editorUrl(editorTemplate(prefs), file, line, column);
-    const outcome = await openEditorUrl(link);
-    if (outcome.kind === 'opened') return { ok: true, message: `Opened ${label} in ${outcome.product ?? (prefs.preset === 'jetbrains' ? 'your JetBrains IDE' : editorName(prefs))}` };
-    const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
-    return { ok: false, message: notOpened(outcome, link, file.absolute, !!copied) };
-  }
-
-  private async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
+  async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
     if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
       : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook)

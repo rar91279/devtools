@@ -3,7 +3,7 @@ import { DEFAULT_EDITOR, editorTemplate, isValidTemplate, parseEditorPrefs, type
 import { IAnnouncer } from './announcer';
 import { IDebugHost } from './di';
 import { PREF_EDITOR, readPref, writePref } from './preferences';
-import type { EditorFileChoice, EditorOpenResult, EditorTarget } from './sidebar-debug-host';
+import type { EditorFileChoice, EditorOpenResult, EditorTarget } from './editor-open';
 import { ROOT_FIELD_ID, TEMPLATE_FIELD_ID } from './components/settings-page';
 
 export const NO_PROJECT_ROOT = 'Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.';

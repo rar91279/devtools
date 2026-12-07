@@ -2,7 +2,7 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { noServiceClass } from '../../sidebar/sidebar-debug-host';
+import { noServiceClass } from '../../sidebar/editor-open';
 import { toProperties } from '../../sidebar/format';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
