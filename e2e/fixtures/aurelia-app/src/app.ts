@@ -56,9 +56,6 @@ export class App {
   stressOn = true;
   // ?scopes shows role-chip in a Map repeat inside a teams repeat, and one in a with, for Comes from through repeat and with
   readonly scopes = new URLSearchParams(location.search).has('scopes');
-  // ?slowscript shows Slow script click, whose plain click listener is the slow interaction's longest script
-  readonly slowScript = new URLSearchParams(location.search).has('slowscript');
-  slowScriptButton?: HTMLButtonElement;
   teams = [
     { name: 'Core', roleCounts: new Map([['admin', 1], ['user', 3]]) },
     { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },
@@ -84,8 +81,12 @@ export class App {
     this.counter++;
   }
 
+  // ?slowscript adds Slow script click, whose plain click listener is the slow interaction's longest script; built in code, so the component tree stays the same
   attached() {
-    this.slowScriptButton?.addEventListener('click', busyScript);
+    if (!new URLSearchParams(location.search).has('slowscript')) return;
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'slow-script-btn', textContent: 'Slow script click' });
+    button.addEventListener('click', busyScript);
+    document.querySelector('.slow-click-btn')!.after(button);
   }
 
   slowClick() {
