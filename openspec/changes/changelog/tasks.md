@@ -1,0 +1,18 @@
+# Tasks
+
+Docs plus one unit test. `bun test`, `bun run lint` (zero warnings).
+
+## 1. Check
+
+- [ ] 1.1 Unit first (`tests/release-files.spec.ts`): `CHANGELOG.md` has the `package.json` version section; no line matches the change ids under `openspec/changes/archive` or `/R\d+-\d+/`; red.
+
+## 2. Write
+
+- [ ] 2.1 `CHANGELOG.md` per D1 and D2; every tab and the Elements pane appear; unit green.
+- [ ] 2.2 `docs/store/release-notes-2.0.0-rc.1.md` per D3.
+- [ ] 2.3 D4 pointers.
+
+## 3. Close
+
+- [ ] 3.1 Sync spec `release-packaging`; `openspec validate changelog --strict`.
+- [ ] 3.2 Senior Engineer review (reads every line against the guide wording).
