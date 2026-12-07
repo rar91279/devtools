@@ -195,9 +195,9 @@ describe('InspectorView', () => {
       expect(view.diUnavailableReason).toBe('build');
       expect(view.diUnavailableMessage).toBe('Not available for this build.');
 
-      await loadDI({ dependencies: [], containerDepth: 0, unavailableReason: 'v1' });
-      expect(view.diUnavailableReason).toBe('v1');
-      expect(view.diUnavailableMessage).toBe('Not available for Aurelia 1.');
+      await loadDI({ ...v2Snapshot(), version: 1 });
+      expect(view.isEnhancedDI).toBe(true);
+      expect(view.diUnavailableMessage).toBe('No dependencies.');
 
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }));
       expect(view.diUnavailableReason).toBeNull();
@@ -1412,7 +1412,7 @@ describe('InspectorView services links (rendered)', () => {
     ],
   };
 
-  async function render(showContainer: ((id: string, name: string) => void) | null, showRegistration: ((id: string, name: string, key: string) => void) | null = null) {
+  async function render(showContainer: ((id: string, name: string) => void) | null, showRegistration: ((id: string, name: string, key: string) => void) | null = null, version: 1 | 2 = 2, snapshot: unknown = di) {
     localStorage.clear();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true }));
     const App = class {
@@ -1420,10 +1420,11 @@ describe('InspectorView services links (rendered)', () => {
       show = showContainer;
       showRegistration = showRegistration;
       hidden = false;
+      version = version;
     };
-    const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue(di) });
+    const host = stubDebugHost({ getEnhancedDISnapshot: mock().mockResolvedValue(snapshot) });
     const fixture = createFixture(
-      '<div hidden.bind="hidden"><inspector-view component.bind="component" aurelia-version.bind="2" show-container.bind="show" show-registration.bind="showRegistration"></inspector-view></div>',
+      '<div hidden.bind="hidden"><inspector-view component.bind="component" aurelia-version.bind="version" show-container.bind="show" show-registration.bind="showRegistration"></inspector-view></div>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -1477,6 +1478,30 @@ describe('InspectorView services links (rendered)', () => {
     expect(button.textContent!.trim()).toBe('Show in Services');
     button.click();
     expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'AuthService']]);
+    await tearDown();
+  });
+
+  it('lists Aurelia 1 dependencies and offers Show in Services and Alt+S there too', async () => {
+    const v1Snapshot = {
+      version: 1,
+      dependencies: [
+        { name: 'EventAggregator', key: 'EventAggregator', type: 'service', containerDepth: 1, containerInfo: null, instanceName: 'EventAggregator' },
+        { name: 'NewInstance.of(ScopedCounter)', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null },
+      ],
+      containerHierarchy: { current: { id: 1, depth: 1, isRoot: false, registrationCount: 3, ownerName: 'service-scope' }, ancestors: [{ id: 0, depth: 0, isRoot: true, registrationCount: 40, ownerName: 'Root' }] },
+      availableServices: [],
+    };
+    const show = mock();
+    const showRegistration = mock();
+    const { appHost, tearDown } = await render(show, showRegistration, 1, v1Snapshot);
+    expect([...appHost.querySelectorAll('.dep-row .dep-name, .dep-row .dep-key')].map((el) => el.textContent!.trim())).toEqual(['EventAggregator', 'NewInstance.of(ScopedCounter)']);
+    expect(appHost.querySelector('.container-node.current')!.textContent!.trim()).toBe('service-scope');
+    expect(appHost.textContent).not.toContain('Not available');
+    appHost.querySelector<HTMLButtonElement>('button[aria-label="Show NewInstance.of(ScopedCounter) in Services"]')!.click();
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter']]);
+    expect((await openMenu(appHost)).map((el) => el.textContent!.trim())).toContain('Show in Services');
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', altKey: true, bubbles: true, cancelable: true }));
+    expect(show.mock.calls).toEqual([['aui-1', 'app']]);
     await tearDown();
   });
 

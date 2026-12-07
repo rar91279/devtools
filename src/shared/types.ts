@@ -268,7 +268,7 @@ export interface AvailableService {
 }
 
 export interface EnhancedDISnapshot {
-  version: 2;
+  version: 1 | 2;
   dependencies: EnhancedDependencyInfo[];
   containerHierarchy: ContainerHierarchy | null;
   availableServices: AvailableService[];
@@ -474,7 +474,7 @@ export interface PageLoad { requestedUrl: string; finalUrl: string; t: number }
 
 export interface AppSummary { version: 1 | 2; host: string; startedAt: number }
 
-export type DIUnavailableReason = 'build' | 'v1';
+export type DIUnavailableReason = 'build';
 
 // aurelia-panel-shell
 

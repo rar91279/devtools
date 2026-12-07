@@ -136,7 +136,6 @@ export interface DefinitionRow {
 const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
   none: 'No dependencies.',
   build: 'Not available for this build.',
-  v1: 'Not available for Aurelia 1.',
 };
 
 const BINDING_MODE_CLASSES: Record<string, string> = {
@@ -740,7 +739,7 @@ export class InspectorView {
   }
 
   private applyDI(di: EnhancedDISnapshot | DISnapshot | null): void {
-    if (di && 'version' in di && di.version === 2) {
+    if (di && 'version' in di) {
       this.enhancedDI = di as EnhancedDISnapshot;
       this.dependencies = null;
     } else {
@@ -846,7 +845,7 @@ export class InspectorView {
   }
 
   get isEnhancedDI(): boolean {
-    return this.enhancedDI?.version === 2;
+    return !!this.enhancedDI;
   }
 
   get hasEnhancedDependencies(): boolean {
@@ -858,7 +857,7 @@ export class InspectorView {
   }
 
   get canShowContainer(): boolean {
-    return !!this.showContainer && this.nodeType === 'custom-element' && this.aureliaVersion !== 1 && !this.readonly && !!this.componentKey;
+    return !!this.showContainer && this.nodeType === 'custom-element' && !this.readonly && !!this.componentKey;
   }
 
   get canShowRegistration(): boolean {
@@ -867,7 +866,9 @@ export class InspectorView {
 
   showDependency(key: string): void {
     const id = this.componentKey;
-    if (id && this.canShowRegistration) this.showRegistration!(id, this.component?.name ?? id, key);
+    // Aurelia 1 names a resolver key NewInstance.of(ScopedCounter); Services lists the registration under its inner key
+    const name = /^\w+\.of\((.+)\)$/.exec(key)?.[1] ?? key;
+    if (id && this.canShowRegistration) this.showRegistration!(id, this.component?.name ?? id, name);
   }
 
   showOwnContainer(): void {
