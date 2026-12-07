@@ -14,6 +14,13 @@ export class CounterChanged {
   }
 }
 
+// The Router tab lists it on / as an authorize pipeline step
+export class AuthorizeStep {
+  run(instruction, next) {
+    return next();
+  }
+}
+
 export class App {
   static inject = [EventAggregator, Container, Store];
 
@@ -51,6 +58,7 @@ export class App {
     config.title = 'Aurelia 1 Fixture';
     config.options.pushState = true;
     config.options.root = '/';
+    config.addAuthorizeStep(AuthorizeStep);
     config.map([
       { route: ['', 'home'], name: 'home', moduleId: PLATFORM.moduleName('pages/home-page'), title: 'Home', nav: true },
       { route: 'about', name: 'about', moduleId: PLATFORM.moduleName('pages/about-page'), title: 'About', nav: true },

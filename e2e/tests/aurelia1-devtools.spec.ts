@@ -467,6 +467,42 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Router shows the v1 pipeline step, the active route hooks and opens UserDetail in Sources', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Router');
+    await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/1'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
+    await expect(app).toHaveURL(/\/users\/1$/);
+    const route = (label: string) => `[...document.querySelectorAll('#panel-router [role="treeitem"]')].find((el) => el.getAttribute('aria-label').split(',')[0] === ${js(label)})`;
+    const select = async (label: string) => {
+      await expect.poll(() => panel.eval<boolean>(`!!${route(label)}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${route(label)}.click(), true)`);
+    };
+    const hookRows = `[...document.querySelectorAll('#panel-router .route-hook')].map((r) => r.querySelector('.property-name').textContent.trim() + ' ' + r.querySelector('.route-hook-owner').textContent.trim())`;
+    const open = `document.querySelector('#panel-router button.open-source')`;
+
+    await select('users/:id');
+    await expect.poll(() => panel.eval<string[]>(hookRows)).toEqual(['canActivate UserDetail', 'activate UserDetail']);
+    expect(await panel.eval<string | null>(`${open}.getAttribute('aria-disabled')`)).not.toBe('true');
+
+    await select('(root)');
+    await expect.poll(() => panel.eval<string[]>(hookRows)).toEqual(['authorize AuthorizeStep (pipeline)']);
+
+    await select('reports');
+    await expect.poll(() => visiblePanelText(panel, 'panel-router')).toContain('Hooks are shown while this route is active.');
+    expect(await panel.eval<string>(`${open}.title`)).toBe("Open the route first: Aurelia 1 keeps only the active route's component");
+
+    await select('users/:id');
+    await expect.poll(() => panel.eval<string | null>(`${open}.getAttribute('aria-disabled')`)).not.toBe('true');
+    await panel.eval(`(${open}.click(), true)`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
+    await expectAppSource(devtools, /\/src\/pages\/user-detail\.js +(export class UserDetail|constructor\(\))/);
+    devtools.close();
+    panel.close();
+  });
+
   test('Services shows the v1 registrations with lifetimes and the di-modes container', async () => {
     await openV1(context);
     const panel = await openPanel(port);
