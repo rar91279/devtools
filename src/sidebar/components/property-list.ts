@@ -550,7 +550,10 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
     }
     case 'null':
     case 'undefined': {
-      if (rawValue === '' || rawValue === type) return { applied: true, value: type === 'null' ? null : undefined, type };
+      if (rawValue === '') return { applied: true, value: type === 'null' ? null : undefined, type };
+      const word = rawValue.trim();
+      if (word === 'undefined') return { applied: true, value: undefined, type: 'undefined' };
+      if (word === 'null') return { applied: true, value: null, type: 'null' };
       const value = parseNewValue(rawValue);
       return { applied: true, value, type: value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value };
     }

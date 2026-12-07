@@ -69,6 +69,14 @@ describe('convertEditedValue', () => {
     expect(convertEditedValue('undefined', 'null')).toEqual({ applied: true, value: null, type: 'null' });
   });
 
+  it('reads the words undefined and null as those values on either row, and quoted text as text', () => {
+    expect(convertEditedValue('null', 'undefined')).toEqual({ applied: true, value: undefined, type: 'undefined' });
+    expect(convertEditedValue('null', ' undefined ')).toEqual({ applied: true, value: undefined, type: 'undefined' });
+    expect(convertEditedValue('undefined', 'null')).toEqual({ applied: true, value: null, type: 'null' });
+    expect(convertEditedValue('null', 'null')).toEqual({ applied: true, value: null, type: 'null' });
+    expect(convertEditedValue('null', '"undefined"')).toEqual({ applied: true, value: 'undefined', type: 'string' });
+  });
+
   it('treats everything else as a string', () => {
     expect(convertEditedValue('string', 'hello')).toEqual({ applied: true, value: 'hello', type: 'string' });
     expect(convertEditedValue('object', 'hello')).toEqual({ applied: true, value: 'hello', type: 'string' });
