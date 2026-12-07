@@ -77,13 +77,13 @@ test.describe('Components inspector in real DevTools', () => {
     });
   }
 
-  // Clicks each collapsed group header and data flow row once and returns what is still loading or collapsed.
+  // Clicks each collapsed section header (top-level and Internals groups) and data flow row once and returns what is still loading or collapsed.
   const expandStep = (scope: string) => `(() => {
     const clicked = (window.__e2eClicked ??= new WeakSet());
     const pending = [];
     if (document.querySelector(${js(`${scope} .loading-bar`)})) pending.push('loading');
     if (!document.querySelector(${js(`${scope} .internals-body`)})) pending.push('internals');
-    for (const h of document.querySelectorAll(${js(`${scope} .internals-body > .section > .section-header, ${scope} .flow-head`)})) {
+    for (const h of document.querySelectorAll(${js(`${scope} .section-header, ${scope} .flow-head`)})) {
       if (h.getAttribute('aria-expanded') === 'true') continue;
       pending.push(h.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30));
       if (!clicked.has(h)) (clicked.add(h), h.click());
@@ -110,10 +110,14 @@ test.describe('Components inspector in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
-      for (const name of ['app', 'counter', 'user-card']) {
+      for (const name of ['app', 'home-page', 'counter', 'user-card']) {
         await select(panel, name);
         await openAllInternals(panel, INSPECTOR, name);
         await expect.poll(() => controllerOffset(panel, INSPECTOR)).toBeDefined();
+        if (name === 'home-page') {
+          const titles = (await panel.eval<SectionIndent[]>(sectionIndents(INSPECTOR))).map((s) => s.title);
+          expect(titles).toEqual(expect.arrayContaining(version === 2 ? ['Route', 'Evaluate'] : ['Evaluate']));
+        }
       }
       await select(panel, 'counter');
       const panelOffset = await controllerOffset(panel, INSPECTOR);
