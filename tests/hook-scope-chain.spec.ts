@@ -213,6 +213,9 @@ describe('hook Repeat context and getScopeChain', () => {
     const chain = hooks.getScopeChain({ componentId: info.customElementInfo.instanceId });
     expect(chain.frames.map((f: any) => f.label)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 3', 'app view-model']);
     expect(hooks.getScopeChain({ componentId: 'aui-999' })).toEqual({ error: expect.any(String) });
+
+    const inside = el.appendChild(document.createElement('span'));
+    expect(hooks.getOverrideContextForNode(inside).properties.map((row: any) => row.name)).toEqual(expect.arrayContaining(['user', '$index']));
   });
 
   it('shows the item of an Aurelia 1 component in a repeat', () => {

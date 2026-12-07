@@ -144,20 +144,8 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         }
       } catch {}
 
-      // Helper: try a controller-ish object for its view/scope
-      const tryControllerContext = (ctrl) => {
-        if (!ctrl) return null;
-        const scope =
-          ctrl.scope ||
-          ctrl.$scope ||
-          ctrl.context ||
-          (ctrl.view && (ctrl.view.scope || ctrl.view.$scope)) ||
-          (ctrl.viewModel && ctrl.viewModel.$controller && ctrl.viewModel.$controller.scope) ||
-          null;
-        if (scope && scope.overrideContext) return scope.overrideContext;
-        if (ctrl.view && ctrl.view.overrideContext) return ctrl.view.overrideContext;
-        return null;
-      };
+      // The nearest repeat or with frame, as Repeat context reads it
+      const tryControllerContext = (ctrl) => (ctrl ? scopeChain.itemContextOf(ctrl) : null);
 
       // 1) Direct node controllers (AU1 & AU2)
       if (node.au) {
