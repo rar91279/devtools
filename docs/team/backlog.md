@@ -14,8 +14,9 @@ still open: the inbox below, "Waiting", "Post-RC1" and "Deferred long-term".
 Inbox for round 20 and round 21 QA findings that do not fit a leftovers slot
 (the name stays because the round 20 and 21 plans write here). Round 22 item 1
 `round-21-leftovers` takes them, or the Project Owner classifies each as an
-RC1 blocker, Post-RC1, won't do or waiting in `closeout-round-22.md`. Empty on
-2026-12-07.
+RC1 blocker, Post-RC1, won't do or waiting in `closeout-round-22.md`.
+
+1. **"Has slots" misleads next to au-slot** (user, 2026-12-07, manual check). `static-badge` projects into an `<au-slot>` and the tree shows an `au-slot` child, but Internals > Definition says "Has slots: No". The value is right: Aurelia 2 `CustomElementDefinition.hasSlots` is true only for native shadow-DOM `<slot>` (it makes the controller attach a shadow root, runtime-html `Controller._hydrate`), and `au-slot` never sets it. The label is wrong for users. Proposed RC1 copy fix: rename the row "Native <slot>" (title "Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.") in `inspector-view.ts:984`, the user guide Definition row and the component-inspector spec. S. Suggested for round 22 item 4 `plain-notices` or the round-21-leftovers slot.
 
 ## Waiting
 
@@ -23,9 +24,9 @@ Needs the user or an outside event. RC1 can ship without each one.
 
 1. **JetBrains refusal split** (review S2, round-18 candidate 10). The user's manual check against WebStorm with "Allow unsigned requests" off and on (roadmap round 16 item 4, twelve results); then outcome A or B in `openspec/changes/save-page-and-ide-refusal` tasks 2.1-2.2. RC1 can ship: yes, a refused request may say "could not find" without the setting hint. Deferred by the user on 2026-12-07: the first try in WebStorm 2026.3.0.1 (built-in server on 63342, "Allow unsigned requests" under Tools > Web Browsers and Preview; RustRover and IDEA also running on 63343/63344) did not open the file. The user suspects it is because WebStorm has this project itself open; not diagnosed, no results recorded.
 2. **VS Code link from the DevTools link handler** (round-8 candidate 1). The user's check in headed Chrome that a VS Code or Zed link from the handler shows Chrome's "Open …?" dialog and launches the editor (`openspec/changes/devtools-link-handler` task 1.1). RC1 can ship: yes, the handler is opt-in.
-3. **Live theme switch** (feedback round 3, F10). OS dark, DevTools forced Light with the panel open: panel and Elements pane turn light without reopening. Needs a person in real DevTools. RC1 can ship: yes.
+3. **Live theme switch** (feedback round 3, F10). DONE 2026-12-07: the user confirmed panel and Elements pane switch live. OS dark, DevTools forced Light with the panel open: panel and Elements pane turn light without reopening. Needs a person in real DevTools. RC1 can ship: yes.
 4. **Real Chrome 158 and real WebStorm checks** (round-14 candidate 12). Manual, by the user. RC1 can ship: yes.
-5. **DevTools zoom** (round-18 candidate 8). Does Ctrl + / Ctrl − in DevTools scale the panel; if not, say so in the guide. Manual. RC1 can ship: yes.
+5. **DevTools zoom** (round-18 candidate 8). DONE 2026-12-07: the user confirmed Ctrl + / Ctrl − scale the panel. Does Ctrl + / Ctrl − in DevTools scale the panel; if not, say so in the guide. Manual. RC1 can ship: yes.
 6. **Screen-reader pass** (round-11 candidate 9, last part). Needs a person with a screen reader. RC1 can ship: yes.
 7. **E2E on Chrome 158** (round-13 candidate 3). When Playwright's Chrome for Testing reaches 158: follow router navigations without mocking `onNavigated`, assert no duplicates and no Messaging reset. RC1 can ship: yes.
 8. **Store recheck on a newer 2.1 build** (round-16 candidate 10). Rerun the compat run when npm publishes a 2.1 build newer than 2.0.0-rc.2. RC1 can ship: yes.
