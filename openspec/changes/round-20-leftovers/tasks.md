@@ -30,7 +30,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 6. Check
 
-- [ ] 6.1 Main specs synced from the deltas; `openspec validate round-20-leftovers --strict`.
-- [ ] 6.2 `bun test` (count = baseline + new tests), `bun run lint`, `bun run build`; `dist/build/prehook.js` byte-identical.
-- [ ] 6.3 Full Playwright suite once with no rerun; Aurelia 1 specs three times; `e2e/docs/screenshots.spec.ts` with no image change beyond timestamp or bundle-hash noise.
+- [x] 6.1 Main specs synced from the deltas; `openspec validate round-20-leftovers --strict`.
+- [x] 6.2 `bun test` (count = baseline + new tests), `bun run lint`, `bun run build`; `dist/build/prehook.js` byte-identical.
+- [x] 6.3 Full Playwright suite once with no rerun; Aurelia 1 specs three times; `e2e/docs/screenshots.spec.ts` with no image change beyond timestamp or bundle-hash noise.
 - [ ] 6.4 Senior Engineer review.
