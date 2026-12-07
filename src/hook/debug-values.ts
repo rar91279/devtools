@@ -227,7 +227,9 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         overrides.canEdit === undefined &&
         (debugInfo.type === "string" ||
           debugInfo.type === "number" ||
-          debugInfo.type === "boolean")
+          debugInfo.type === "boolean" ||
+          debugInfo.type === "null" ||
+          debugInfo.type === "undefined")
       ) {
         debugInfo.canEdit = true;
       }

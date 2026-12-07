@@ -84,6 +84,16 @@ describe('hook value preview', () => {
     expect(row('link')).toMatchObject({ canExpand: false, canEdit: false, value: 'URL https://example.com/a?b=1' });
   });
 
+  it('marks null and undefined rows editable and keeps bigint read-only', () => {
+    const el = component({ user: null, x: undefined, big: 10n });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const row = (name: string) => info.properties.find((p: any) => p.name === name);
+
+    expect(row('user')).toMatchObject({ type: 'null', canEdit: true });
+    expect(row('x')).toMatchObject({ type: 'undefined', canEdit: true });
+    expect(row('big')).toMatchObject({ type: 'bigint', canEdit: false });
+  });
+
   it('expands an Error row to read-only name, message, stack and cause', () => {
     const el = component({ failure: new TypeError('boom', { cause: 'x' }), plain: new Error('quiet') });
     const info = hooks.getCustomElementInfo(el, false).customElementInfo;
