@@ -126,7 +126,7 @@ Older Chrome shows the setting disabled with "Needs Chrome 128 or later."
 * The setting is applied again after the page reloads or navigates, and it is switched off in the page while DevTools is closed; the stored setting stays on.
 * A "Reload and record" misses the first app activation: it runs before the extension injects its hook.
 Interactions after the app has started are recorded.
-* Aurelia 1: only navigation (`pushState`, `replaceState`, `popstate`, as zero-width Router entries) and Messages are shown.
+* Aurelia 1: a Components entry spans `bind` to the end of `attached` (activate) or `detached` to the end of `unbind` (deactivate), and Router entries are zero-width marks for `pushState`, `replaceState` and `popstate`.
 * There is no keyboard shortcut.
 * If the page cannot be reached the checkbox reverts and shows "Could not reach the page: …".
 

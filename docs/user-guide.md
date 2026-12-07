@@ -1632,8 +1632,10 @@ Notes:
 - A "Reload and record" misses the first app activation: it runs before the
   extension injects its hook. Interactions after the app has started are
   recorded.
-- Aurelia 1: only navigation (`pushState`, `replaceState`, `popstate`, as
-  zero-width Router entries) and Messages are shown.
+- Aurelia 1: a Components entry spans `bind` to the end of `attached`
+  (activate) or `detached` to the end of `unbind` (deactivate), and Router
+  entries are zero-width marks for `pushState`, `replaceState` and
+  `popstate`.
 - There is no keyboard shortcut.
 - If the page cannot be reached the checkbox reverts and shows "Could not reach
   the page: …".
@@ -1858,7 +1860,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Reactivity | Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | All five layers: Events (`click.trigger`, `click.delegate` and `click.capture` handlers, with the component whose template holds them), Messages, Navigation, Errors and Warnings (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section of a navigation row has no Trigger. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component. |
-| Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
+| Performance panel track | All five tracks. Events and Messages as on Aurelia 2; Components entries span `bind` to the end of `attached` (activate) and `detached` to the end of `unbind` (deactivate), custom elements only; Router entries are zero-width marks for `pushState`, `replaceState` and `popstate`; Store shows `aurelia-store` dispatches. |
 | Track updates | Works as on Aurelia 2 (outlines, count badges, Clear counts, Alt+U and the inspector's Updates section). An update counts once the component is attached; only bindings in component templates count. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
 | Memory | All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks. |

@@ -42,7 +42,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |All five layers: Events (`click.trigger`, `click.delegate` and `click.capture` handlers, with the component whose template holds them), Messages, Navigation, Errors and Warnings (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section of a navigation row has no Trigger. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component.
 
 |Performance panel track
-|Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches.
+|All five tracks. Events and Messages as on Aurelia 2; Components entries span `bind` to the end of `attached` (activate) and `detached` to the end of `unbind` (deactivate), custom elements only; Router entries are zero-width marks for `pushState`, `replaceState` and `popstate`; Store shows `aurelia-store` dispatches.
 
 |Track updates
 |Works as on Aurelia 2 (outlines, count badges, Clear counts, kbd:[Alt+U] and the inspector's Updates section).

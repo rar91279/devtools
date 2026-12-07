@@ -59,13 +59,6 @@ A change of `au-devtools.performanceTrack` in one surface SHALL update the check
 - **WHEN** `au-devtools.performanceTrack` is set to "true" and a `storage` event for that key is dispatched in `sidebar.html`
 - **THEN** the sidebar dialog shows the checkbox checked ([unit] sidebar-app)
 
-### Requirement: Aurelia 1 note
-On an Aurelia 1 page, the help line SHALL also say "Aurelia 1: only navigation and messages are shown.", and the setting SHALL stay usable.
-
-#### Scenario: v1 page
-- **WHEN** the detected app is Aurelia 1 and the dialog is open
-- **THEN** the description contains "Aurelia 1: only navigation and messages are shown." and the checkbox is enabled ([unit])
-
 ### Requirement: Flag applied by the DevTools page
 `devtools.ts` SHALL apply the stored `au-devtools.performanceTrack` to the page hook after every hook install and re-install (including after navigation or reload) and whenever a `storage` event changes the key, through the same mechanism as update highlighting, whether or not the panel or sidebar is open. The flag SHALL be applied once per install regardless of how many surfaces are open, and the surfaces SHALL NOT resend it. A failure SHALL be ignored and SHALL NOT change the stored value.
 
@@ -193,12 +186,34 @@ The performance track and Timeline recording SHALL be separate switches. Turning
 - **WHEN** Timeline recording is on, the track is off, and the counter is clicked
 - **THEN** a Timeline row is added and no measure is emitted ([unit])
 
-### Requirement: Aurelia 1 emits navigation and messages only
-On an Aurelia 1 page, the track SHALL emit only zero-width Router entries for `pushState`, `replaceState` and `popstate` URL changes, labelled with the new path, and Messages marks for `aurelia-event-aggregator` publishes. Other tracks are not supported in this version.
+### Requirement: Aurelia 1 Components entries
+On an Aurelia 1 page, while on, each custom element SHALL produce a Components entry `<name> activate` from `bind` to the end of `attached` and `<name> deactivate` from `detached` to the end of `unbind`, with the v2 colours and the properties component, hook and id. Custom attributes and template controllers SHALL get no entries.
 
-#### Scenario: v1 pushState
-- **WHEN** the setting is on in a v1 page and `history.pushState` changes the URL to `/about`
-- **THEN** a zero-width Router entry named `/about` is emitted and no Components entry exists ([unit])
+#### Scenario: v1 activation [unit]
+- **WHEN** the setting is on and a v1 custom element `user-detail` runs `bind` and `attached`
+- **THEN** one Components entry "user-detail activate" is emitted with properties component, hook and id, and a v1 custom attribute emits none
+
+#### Scenario: Off [unit]
+- **WHEN** the setting is off and a v1 controller binds and attaches
+- **THEN** no entry is emitted
+
+### Requirement: Aurelia 1 Events entries
+On an Aurelia 1 page, while on, every event binding handler call SHALL produce an Events entry as on Aurelia 2, with the owning custom element as component.
+
+#### Scenario: v1 click [unit]
+- **WHEN** the setting is on and a v1 `click.trigger="increment()"` handler in `counter` runs
+- **THEN** one Events entry "click → increment()" is emitted with component `counter`
+
+### Requirement: Aurelia 1 tracks
+On an Aurelia 1 page, Router entries SHALL stay zero-width marks for `pushState`, `replaceState` and `popstate`, Messages and Store entries SHALL be as on Aurelia 2, and the setting's help line SHALL be the same as on Aurelia 2.
+
+#### Scenario: v1 help line [unit]
+- **WHEN** the detected app is Aurelia 1 and the Settings page is open
+- **THEN** the help line does not contain "Aurelia 1:" and the checkbox is enabled
+
+#### Scenario: v1 fixture [e2e]
+- **WHEN** the setting is on and the user navigates the v1 fixture to `/users/1` and presses `counter`'s "+"
+- **THEN** the page's measures include "user-detail activate" on Components and "click → increment()" on Events
 
 ### Requirement: Visible in Chrome's Performance panel
 With the setting on and "Show custom tracks" enabled, a Performance recording SHALL show an "Aurelia" group with the Events, Components, Router, Store and Messages tracks, and selecting an entry SHALL show its properties in the Summary pane.
