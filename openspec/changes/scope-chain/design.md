@@ -42,3 +42,12 @@ Written against the code as round 20 leaves it (moves only). Framework internals
 - Custom template controllers and `au-compose` frames read `Context object`; acceptable.
 - Large repeat items: rows go through the existing caps; `__items__` never read.
 - Repeat context content changes (v2 gains data, v1 the item); `tests/inspector-view.spec.ts` cases on Repeat context keep their shape.
+
+## As built (2026-12-07)
+
+- Boundary and divider: bindings on the host element start one frame above the component's own frame, so they reach every frame up to and including the first boundary after it (Aurelia 2 `getContext` returns the boundary's context). Only frames past that boundary are `beyondBoundary`; for the fixture user-card, app is a reachable boundary and no divider shows. `hidden` counts the same frames.
+- The section loads with the other Internals sections (one `getScopeChain` call per selection), because it must know the frame count to stay hidden.
+- Aurelia 1 repeat frames read `repeat item <n>`; the `repeat.for` text needs the comment anchor that `data-flow-scopes` finds (marked `shortcut:` in `scope-chain.ts`).
+- `{ nodeId }` on Aurelia 1 starts at the owning component's view, not at a repeat item view inside it (marked `shortcut:` in `install.ts`); on Aurelia 2 it starts at the innermost synthetic view holding the node.
+- Frame rows go through `convertObjectToDebugInfo`, so `_`-prefixed keys (`__items__`) and functions never become rows; component frames also leave out `$`-prefixed view-model keys, as Properties does.
+- Shadowed rows carry the new optional `Property.tag`, rendered by `property-list` after the value.

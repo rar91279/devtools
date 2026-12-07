@@ -22,6 +22,8 @@ RC1 blocker, Post-RC1, won't do or waiting in `closeout-round-22.md`.
 
 3. **Router tab test 15 timeout: watch** (round 20 QA open 1, round 21 item 6 D1). "15: the redirect route, Config and Hooks of users/:id" timed out at 30 s once in the round 20 QA run, without a trace. Not reproduced on 2026-12-07 after `6c36d8c` (hook batches held until the bridged panel is wired): test 15 `--repeat-each=10 --workers=4 --trace=retain-on-failure` three times (30 of 30 passed) and the whole `router-tab.spec.ts` `--repeat-each=3 --workers=4` once (63 of 63 passed). No change made. Steps that wait, in order: the `old-users` row's "redirects to users/1" label, the `users/:id` Config region (viewport, "default", transitionPlan, caseSensitive, nav), the Hooks `canLoad` row, then `old-users` Config (redirectTo) and the disabled Open in Sources. If it fails again, keep the trace and read which of these steps waited.
 
+4. **Scope chain shortcuts** (round 21 item 1 `scope-chain`, as built). (a) Aurelia 1 repeat frames read `repeat item <n>`, not `repeat.for="user of users" · item n of m`: the repeat is found through the comment anchor, which round 21 item 2 `data-flow-scopes` adds; reuse it there. (b) `getScopeChain({ nodeId })` on Aurelia 1 starts at the owning component's view, not at a repeat item view inside it. (c) The Elements binding-context pseudo component on Aurelia 2 still finds no item for a node in a repeat with no custom element between it and the repeat (Scope chain with `{ nodeId }` does). (d) `template-snapshot.ts` still reads `_normalizedItems` for the Template section's repeat items (drift check §27.3 line 2, pre-existing; item 2 owns it). S each.
+
 ## Waiting
 
 Needs the user or an outside event. RC1 can ship without each one.
