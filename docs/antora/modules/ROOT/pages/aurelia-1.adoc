@@ -14,7 +14,6 @@ Not available: no activating badges and no *Still activating* button.
 Reactivity::
 Getters are followed only through `@computedFrom`; the section says "@watch and getter dependencies need Aurelia 2."
 Router::
-Check match works on the app router only, not on child routers.
 `/` shows the component that configured the router (`app`) and lists the app router's pipeline steps under Hooks.
 See xref:router.adoc#_aurelia_1[Router].
 Dialogs::

@@ -10,6 +10,9 @@ image::router.png[Router tab: current path /about, the route tree with old-users
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
 A cancelled or failed navigation shows a message under the field.
 * *Check match* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo".
+A path into a child router names every level: "Matches reports/:quarter · quarter = q1".
+The child router can only be asked while its route is open, so from another page the line reads "Matches reports · open reports to check q1"; a route without child routes says "Matches about · x is ignored: about has no child routes".
+The deepest matched route is selected in Routes.
 The matched route is selected in Routes.
 *Use in Navigate* in the route detail (or a double-click on a route) copies the selected route's path into the field without navigating.
 

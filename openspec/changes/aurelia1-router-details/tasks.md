@@ -26,13 +26,13 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 5. Fixture, e2e, docs
 
-- [ ] 5.1 v1 fixture: D7; rebuild; `aurelia1-hook.spec.ts` top-level route list unchanged.
-- [ ] 5.2 E2E (`aurelia1-devtools.spec.ts`): `/reports/q1` active rows; Check match from `/reports/q1` and from `/about`; Performance measures (duration > 0, no `router:navigation:` Messages); the reload test stays green.
-- [ ] 5.3 User guide (Check match paragraph, the removed v1 bullet, the Performance note) and the roadmap parity row "Check match".
+- [x] 5.1 v1 fixture: D7; rebuild; `aurelia1-hook.spec.ts` top-level route list unchanged.
+- [x] 5.2 E2E (`aurelia1-devtools.spec.ts`): `/reports/q1` active rows; Check match from `/reports/q1` and from `/about`; Performance measures (duration > 0, no `router:navigation:` Messages); the reload test stays green.
+- [x] 5.3 User guide (Check match paragraph, the removed v1 bullet, the Performance note) and the roadmap parity row "Check match".
 
 ## 6. Check
 
-- [ ] 6.1 Sync main specs; `openspec validate aurelia1-router-details --strict`.
+- [x] 6.1 Sync main specs; `openspec validate aurelia1-router-details --strict`.
 - [ ] 6.2 `bun test`, `bun run lint`, `bun run build`; pre-hook byte-identical.
 - [ ] 6.3 Full Playwright suite once, Aurelia 1 specs three times, docs screenshots unchanged beyond noise.
 - [ ] 6.4 Senior Engineer review.

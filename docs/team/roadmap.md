@@ -1054,7 +1054,7 @@ User request 2026-12-07: "ask for Aurelia1 parity target in the next round". Che
 | Memory, Check for leaks | full | reasons name v1 controller hooks, not router hooks. |
 | Messaging | full | `aurelia-event-aggregator`, named subscribers, `BindingSignaler`. |
 | Services | full | root and custom-element containers. |
-| Router | partial | routes, current route, Navigate, Check match (app router only), History; no route hooks and no Open in Sources ("Not supported in Aurelia 1"). |
+| Router | partial | routes, current route, Navigate, Check match (child routers while their route is open), History; no route hooks and no Open in Sources ("Not supported in Aurelia 1"). |
 | Store | full | `aurelia-store` default store: log, Jump, Export/Import, Pause, origins, leaf editing (round 15, both fixtures). |
 | Plugins | partial | page API and plugin panels work; the built-in i18n, Dialogs and Validation panels are v2-only (aurelia-i18n, aurelia-dialog, aurelia-validation exist on v1). |
 

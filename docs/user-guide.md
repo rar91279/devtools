@@ -1098,8 +1098,12 @@ state (Aurelia 1).
   **Go**. A cancelled or failed navigation shows a message under the field.
   **Check match** (or Shift+Enter in the field) shows which route the path matches,
   without navigating: "Matches users/:id · id = 2 · query tab = info",
-  "Redirects to /users/1" or "No route matches /foo". The matched route is
-  selected in Routes.
+  "Redirects to /users/1" or "No route matches /foo". A path into a child
+  router names every level: "Matches reports/:quarter · quarter = q1". The
+  child router can only be asked while its route is open, so from another
+  page the line reads "Matches reports · open reports to check q1"; a route
+  without child routes says "Matches about · x is ignored: about has no child
+  routes". The deepest matched route is selected in Routes.
   **Use in Navigate** in the route detail (or a double-click on a route)
   copies the selected route's path into the field without navigating.
 - **Routes** shows the configured route tree, each route by its full path
@@ -1682,8 +1686,7 @@ Notes:
   recorded.
 - Aurelia 1: a Components entry spans `bind` to the end of `attached`
   (activate) or `detached` to the end of `unbind` (deactivate), and Router
-  entries are zero-width marks for `pushState`, `replaceState` and
-  `popstate`.
+  entries span `router:navigation:processing` to success, canceled or error.
 - There is no keyboard shortcut.
 - If the page cannot be reached the checkbox reverts and shows "Could not reach
   the page: …".
@@ -1901,8 +1904,7 @@ They differ from Aurelia 2 only here:
   **Still activating** button.
 - **Reactivity**: getters are followed only through `@computedFrom`; the
   section says "@watch and getter dependencies need Aurelia 2."
-- **Router**: Check match works on the app router only, not on child routers.
-  `/` shows the component that configured the router (`app`) and lists the
+- **Router**: `/` shows the component that configured the router (`app`) and lists the
   app router's pipeline steps under Hooks.
 - **Dialogs**: the "Open dialogs" table has Component, Lock and Order (Aurelia 1
   dialogs have no modal setting). The panel appears once the app has created
