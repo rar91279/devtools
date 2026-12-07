@@ -24,6 +24,9 @@ const expand = async (cdp: Cdp, scope: string, title: string) => {
 };
 const sectionText = (cdp: Cdp, scope: string, title: string) => cdp.eval<string>(`${sectionHeader(scope, title)}?.closest('section')?.innerText ?? ''`);
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)} || t.id === ${js(`tab-${tab.toLowerCase()}`)}).click(), true)`);
+const PLUGIN_OPTIONS = `[...document.querySelectorAll('#panel-plugins [role=option] .timeline-title')].map((o) => o.textContent.trim())`;
+const choosePlugin = (panel: Cdp, label: string) =>
+  panel.eval(`([...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}).click(), true)`);
 const visiblePanelText = (panel: Cdp, id: string) => panel.eval<string>(`document.getElementById(${js(id)})?.innerText ?? ''`);
 
 const PROFILER_ROWS = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`;
@@ -643,12 +646,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
   test('Plugins tab lists the V1 Cart plugin turned on from the home page', async () => {
     const app = await openV1(context);
-    await expect(app.locator('.plugins-off')).toHaveText('Plugins are off. Turn on the page-API plugin (V1 Cart)');
+    await expect(app.locator('.plugins-off')).toHaveText('Plugins are off. Turn on plugins (i18n, validation, dialog and the V1 Cart page-API plugin)');
     const panel = await openPanel(port);
     const lastTab = `[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`;
     await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
-    await app.getByRole('link', { name: 'Turn on the page-API plugin (V1 Cart)' }).click();
-    await expect(app.locator('.plugins-on')).toHaveText('Plugins are on: V1 Cart. Turn off plugins');
+    await app.getByRole('link', { name: 'Turn on plugins (i18n, validation, dialog and the V1 Cart page-API plugin)' }).click();
+    await expect(app.locator('.plugins-on')).toHaveText('Plugins are on: i18n, validation, dialog and V1 Cart. Turn off plugins');
     await expect.poll(() => panel.eval<string>(lastTab)).toBe('Plugins');
     await showTab(panel, 'Plugins');
     await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('V1 Cart');
@@ -656,8 +659,49 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await app.evaluate(() => window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-unregister', { detail: { id: 'v1-cart' } })));
-    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Messaging');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar [role=tab][aria-selected=true]')?.id ?? ''`)).toBe('tab-components');
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['i18n']);
+    panel.close();
+  });
+
+  test('v1 fixture plugins: i18n, Dialogs and Validation work on Aurelia 1', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}plugin-demo?plugin`);
+    await expect(app.locator('.greeting')).toHaveText('Hello');
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'i18n', 'Dialogs']);
+
+    await choosePlugin(panel, 'i18n');
+    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Current locale')).toBe('"en"');
+    await panel.eval(`(() => { const s = document.querySelector('#panel-plugins select[aria-label="Change locale"]'); s.selectedIndex = [...s.options].findIndex((o) => o.textContent.trim() === 'de'); s.dispatchEvent(new Event('change')); return true; })()`);
+    await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Change locale').click(), true)`);
+    await expect(app.locator('.greeting')).toHaveText('Hallo');
+
+    await choosePlugin(panel, 'Dialogs');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .property-name')?.textContent.trim()`)).toBe('No open dialogs');
+    await app.getByRole('button', { name: 'Open dialog' }).click();
+    await expect(app.locator('.fixture-dialog-text')).toHaveText('Fixture dialog');
+    const headers = `[...document.querySelectorAll('#panel-plugins table.plugin-table th')].map((th) => th.textContent.trim())`;
+    // aurelia-dialog lists the dialog only after its open transition ends
+    await expect.poll(async () => {
+      await panel.eval(`(document.querySelector('#panel-plugins button[aria-label="Refresh plugin data"]').click(), true)`);
+      return panel.eval<string[]>(headers);
+    }).toEqual(['Component', 'Lock', 'Order']);
+    expect(await panel.eval<number>(`document.querySelectorAll('#panel-plugins table.plugin-table tbody tr').length`)).toBe(1);
+    await app.getByRole('button', { name: 'Close' }).click();
+    await expect(app.locator('.fixture-dialog-text')).toHaveCount(0);
+
+    await showTab(panel, 'Components');
+    await selectRow(panel, 'plugin-demo');
+    const header = `document.querySelector('${PANEL_INSPECTOR} [data-section="plugin:au:validation"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
+    await panel.eval(`(${header}.getAttribute('aria-expanded') === 'false' && ${header}.click(), true)`);
+    const section = `${PANEL_INSPECTOR} section.plugin-section`;
+    await expect.poll(() => propertyValue(panel, section, 'Errors')).toBe('0');
+    await panel.eval(`([...document.querySelectorAll(${js(`${section} button`)})].find((b) => b.textContent.trim() === 'Validate now').click(), true)`);
+    await expect.poll(() => propertyValue(panel, section, 'Errors')).toBe('1');
+    expect(await propertyValue(panel, section, 'name')).toBeTruthy();
     panel.close();
   });
 
