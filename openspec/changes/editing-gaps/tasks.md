@@ -33,6 +33,6 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 ## 6. Check
 
 - [x] 6.1 Sync main specs; `openspec validate editing-gaps --strict`.
-- [ ] 6.2 `bun test`, `bun run lint`, `bun run build`; pre-hook byte-identical.
-- [ ] 6.3 Full Playwright suite once, Aurelia 1 specs three times, docs screenshots unchanged beyond noise (or the retaken shot named in the commit).
+- [x] 6.2 `bun test`, `bun run lint`, `bun run build`; pre-hook byte-identical.
+- [x] 6.3 Full Playwright suite once, Aurelia 1 specs three times, docs screenshots unchanged beyond noise (or the retaken shot named in the commit).
 - [ ] 6.4 Senior Engineer review.
