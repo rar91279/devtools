@@ -9,6 +9,14 @@ import { pluginsHref, pluginsOn } from './plugins-switch';
 
 const stressRows = (on: boolean): number[] => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
+// Aurelia listens through handleEvent objects, which Chrome cannot attribute to a file; a plain function listener has a source position
+function busyScript() {
+  const until = performance.now() + 300;
+  while (performance.now() < until) {
+    // the longest script of the slow interaction, so Open in Sources has a file and line
+  }
+}
+
 export class CounterChanged {
   constructor(readonly value: number) {}
 }
@@ -48,6 +56,9 @@ export class App {
   stressOn = true;
   // ?scopes shows role-chip in a Map repeat inside a teams repeat, and one in a with, for Comes from through repeat and with
   readonly scopes = new URLSearchParams(location.search).has('scopes');
+  // ?slowscript shows Slow script click, whose plain click listener is the slow interaction's longest script
+  readonly slowScript = new URLSearchParams(location.search).has('slowscript');
+  slowScriptButton?: HTMLButtonElement;
   teams = [
     { name: 'Core', roleCounts: new Map([['admin', 1], ['user', 3]]) },
     { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },
@@ -71,6 +82,10 @@ export class App {
 
   increment() {
     this.counter++;
+  }
+
+  attached() {
+    this.slowScriptButton?.addEventListener('click', busyScript);
   }
 
   slowClick() {
