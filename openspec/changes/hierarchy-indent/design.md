@@ -28,7 +28,16 @@ Each mismatch found is added below under "Audit result" with its fix, before the
 
 ## Audit result
 
-(Filled in by the developer during task 1.)
+Measured with `e2e/helpers/indent.ts` (each open section's disclosure against the first visible content of each child), Aurelia 2 and Aurelia 1, panel (wide) and Elements pane (narrow), components `app`, `counter`, `user-card`.
+
+- Every Internals group (Controller, Lifecycle hooks, Computed, Reactivity, Dependency injection, Definition, Template) and the state notices: rows 12 px left of their header. Fix D1: `.internals-body > .section { padding-left: var(--space-4) }` replaces the header-only rule, so header, notices and body move together.
+- Reactivity flow rows: disclosure on a 4 px line, 4 px left of the others. Fix: `.flow-head` uses `--space-3` like every row; `.flow-groups` keeps its own one-step offset relative to the flow name (its first term follows the head padding).
+- Template binding and template controller rows: disclosure at 6 px (4 px padding after the 2 px type stripe). Fix: padding `calc(--space-3 - --space-1)` puts it on the 8 px line.
+- Router Hooks rows (and the Config fallback row): property rows outside a property-list had no left padding. Fix: `.router-detail .section-body > .property-row` gets the property-list padding.
+- Timeline Component section: `.section-body` overrode the body's own padding, so the link sat at 0. Fix: `.section-body.timeline-component-body` with `--space-3`.
+- Leak check "Kept for reuse": body text 16 px and the list 32 px right of the disclosure. Fix: the body has no own indent; the list steps one `--space-4`.
+- No hand-made level offsets remained: `.group > .text-btn` (Open in Services) and `.dep-preview` only carry their own row or sub-level offset, so D2 removed nothing besides the flow head change.
+- Unchanged and passing: top-level inspector sections, nested property depth (12 px per level, Add editor at the child name), Services Registration and State, Store Changes, Payload and Dispatched from, Timeline Event and Payload. Plugins has no nested detail sections.
 
 ## Risks
 
