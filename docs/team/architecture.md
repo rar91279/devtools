@@ -1269,3 +1269,43 @@ Owner: Architect with the Project Owner. Binding for the changes of roadmap "Nex
 - [ ] `grep -rn "_forOfBinding\|_normalizedItems\|_scopeMap\|_localNames" src/hook` is empty.
 - [ ] `grep -n "spanMessage" src/hook/timeline.ts` has no call in the v1 router branch; `patchHistory` has no `track.on` branch.
 - [ ] `soak.spec.ts` is skipped without `SOAK=1`.
+
+## 28. Round 22 decisions (2026-12-07)
+
+Owner: Architect with the Project Owner and the Senior Engineer. Binding for the changes of roadmap "Next: round 22", the RC1 round; each change's `design.md` holds the detail. Source: `closeout-round-22.md` (123 open items, one decision each), the release files in the repo. **No new manifest permission (R22-7 may remove `activeTab`), no new extension dependency, no `chrome.debugger`, no pre-hook bytes, no own theme setting. Nothing is pushed, published or uploaded.** Written against the code as rounds 20 and 21 leave it; function names are binding, line numbers are not.
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R22-1 | `round-21-leftovers` | Slot, filled from the round 21 QA report and the `backlog.md` inbox; built first. A blocker larger than one session becomes an extra round 22 item, never a round 23 by default. | As R21-6; RC1 must not ship a known round 21 defect. |
+| R22-2 | `leak-check-recheck` | `SidebarDebugHost.finishLeakCheck`: when the collection rounds end above 0, wait 1 s through the host's timer and run the rounds once more before `finishLeakCheck`. No wait when the first rounds end at 0. No new hook method, no button. | Round 20 measured the false "still in memory" as GC timing, freed about 1 s later; `chrome.debugger` stays out. |
+| R22-3 | `review-nits` | Nits 1, 2, 3, 6, 7, 9 as the review suggests (`jetbrainsPorts` `readonly`, the e2e keeps setting it through `panel.eval`); `isStale` is false while the reload restore runs, which shows "Finding <name> on the reloaded page…". | Last open review findings; a wrong notice after every reload. |
+| R22-4 | `plain-notices` | Messaging `unsupported` branch deleted if this build's hook can never answer it, else reworded; router-direct notice in design-constraints §10 form; one popup sentence for both versions; no visible "pending" outside promise branches. | Stale and forbidden copy users read first. |
+| R22-5 | `e2e-gaps` | Seven e2e cases for shipped behaviour that is unit-tested only; fixture flags only (`?bigstate`, `/isolated/` with COOP/COEP headers); no product change. | RC1 ships no path a browser test never ran. |
+| R22-6 | `rc1-version` | `package.json` `X.Y.Z-rc.N`; `manifest.json` `version` stays numeric `X.Y.Z` and `version_name` carries the full string; finals drop `version_name`. Release script and workflows map it; the deploy workflow skips GitHub pre-releases. The Settings footer shows `version_name ?? version`. | Chrome accepts only integers in `version`; an RC must never be uploaded by accident. |
+| R22-7 | `store-listing-and-privacy` | Every manifest permission has a code reference and a justification line in `docs/store/listing.md`; unused ones are removed. `PRIVACY_POLICY.md` matches the manifest and names `localStorage`, user-saved files and the local IDE request. Store images come from an opt-in `STORE=1` pass of the docs screenshot spec. | Store review needs them; the policy contradicts the manifest today. |
+| R22-8 | `readme-and-guide` | README, user guide, Antora pages and `CLAUDE.md` read against the RC1 build, section by section; `TODO.md` deleted. | Docs must describe the build that ships. |
+| R22-9 | `changelog` | `CHANGELOG.md` in Keep a Changelog form, user words only, no internal ids; short release notes in `docs/store/`. | No change record exists since 1.2.0. |
+| R22-10 | `openspec-closeout` | Every finished change archived after its sync; `workspace-editor-root` closed with 5.2 as won't do; `save-page-and-ide-refusal` and `devtools-link-handler` stay open as waiting; `openspec validate --specs --strict` green. | Specs are the acceptance record of the release. |
+| R22-11 | `rc1-qa` | The RC1 gate: unit, lint, build, `dist-prod` and production e2e, full Playwright, Aurelia 1 x3, screenshots (default and `STORE=1`), soak 10 min, pre-hook ≤ 3840, Store overhead measured, walkthrough gaps, local zip check; report in `docs/team/qa-rc1.md`. | "RC1 is ready when" in `closeout-round-22.md`. |
+
+Not taken: every feature idea (`backlog.md` "Post-RC1", 55 items); the guard helper, command palette, section merges, hidden tabs and the other won't-do rows of `closeout-round-22.md` (28, each with its reason); the v1 Timeline module move (Post-RC1: no refactor right before a release candidate).
+
+### 28.1 Contract changes
+
+- No hook method and no `src/shared/types.ts` change. `manifest.json` gains `version_name` (R22-6) and may lose `activeTab` (R22-7).
+- New main spec `release-packaging` (R22-6, R22-7, R22-9, R22-11): version pair, permission justification and privacy policy, changelog, RC gate.
+
+### 28.2 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Leak check | at most one extra 1 s wait and one extra set of collection rounds, only when the first rounds end above 0 |
+| Overlay hover | at most one template-controller view scan per element change (R22-3 nit 2) |
+| Soak run at RC1 | as §27.2, ten minutes, on the RC1 build |
+
+### 28.3 Drift checklist additions (§10)
+
+- [ ] `grep -rn "Not supported in this version\|side pane" src` is empty.
+- [ ] `dist/manifest.json` `version` is numeric only; `version_name` present exactly when `package.json` has a pre-release suffix.
+- [ ] Every entry of `manifest.json` `permissions` and `host_permissions` is justified in `docs/store/listing.md`, and `PRIVACY_POLICY.md` names no permission the manifest lacks.
+- [ ] `openspec list` shows only open or waiting changes; `openspec validate --specs --strict` exits 0.
