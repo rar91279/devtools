@@ -10,8 +10,8 @@ Aurelia 1 applications. It adds two things to DevTools:
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
 
-Aurelia 1 pages have a few limits. See [Aurelia 1 limitations](#aurelia-1-limitations)
-for what works on Aurelia 1 pages.
+Aurelia 1 pages work too. See [Aurelia 1 differences](#aurelia-1-differences)
+for the few things that differ.
 
 ## Contents
 
@@ -40,7 +40,7 @@ for what works on Aurelia 1 pages.
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Narrow layouts](#narrow-layouts)
 - [Opting out](#opting-out)
-- [Aurelia 1 limitations](#aurelia-1-limitations)
+- [Aurelia 1 differences](#aurelia-1-differences)
 - [Known limitations](#known-limitations)
 - [Troubleshooting](#troubleshooting)
 
@@ -1431,17 +1431,21 @@ plugin section and after an action.
   their home page. On the Aurelia 2 fixture, **Turn on plugins (i18n,
   validation, dialog and the Cart page-API plugin)** reloads the page with
   Cart, i18n and Dialogs panels, and **Forms** shows the Validation section
-  (select `forms-page`). On the Aurelia 1 fixture, **Turn on the page-API
-  plugin (V1 Cart)** adds a V1 Cart panel. **Turn off plugins** goes back.
+  (select `forms-page`). On the Aurelia 1 fixture, **Turn on plugins (i18n, validation,
+  dialog and the V1 Cart page-API plugin)** adds V1 Cart and i18n panels, and
+  `/plugin-demo` adds Dialogs and the Validation section (select
+  `plugin-demo`). **Turn off plugins** goes back.
 
-Built in, on Aurelia 2 apps that register the plugin:
+Built in, on apps that register the plugin (Aurelia 2 package, Aurelia 1
+package in brackets):
 
-- **i18n** (`@aurelia/i18n`): Current locale, Available locales, Fallback and
+- **i18n** (`@aurelia/i18n`; `aurelia-i18n`): Current locale, Available locales, Fallback and
   Namespaces, and **Change locale** with a list of the locales.
-- **Dialogs** (`@aurelia/dialog`): the "Open dialogs" table with Component,
-  Modal, Lock and Order, or "No open dialogs" (also before the app opens its
-  first dialog).
-- **Validation** (`@aurelia/validation-html`): an inspector section for a
+- **Dialogs** (`@aurelia/dialog`; `aurelia-dialog`): the "Open dialogs" table
+  with Component, Modal, Lock and Order, or "No open dialogs" (also before the
+  app opens its first dialog). On Aurelia 1 the table has Component, Lock and
+  Order, and the panel appears once the app has created its `DialogService`.
+- **Validation** (`@aurelia/validation-html`; `aurelia-validation`): an inspector section for a
   component whose view-model holds a validation controller, with Errors, one
   row per error (`name: Name is required.`), Objects and **Validate now**.
 
@@ -1844,32 +1848,42 @@ parsed, so on an opted-out page `window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__`
 exists briefly and is removed at `DOMContentLoaded` (or at the first
 `au-started`, if that comes first).
 
-## Aurelia 1 limitations
+## Aurelia 1 differences
 
-Aurelia 1 apps are detected and inspected, with these limits:
+Every tab and the Elements pane work on Aurelia 1 apps (`aurelia-framework`).
+They differ from Aurelia 2 only here:
 
-| Feature | Aurelia 1 |
-| --- | --- |
-| Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers (`if`, `else`, `with`, `repeat`, `replaceable`) are rows with their components under them, and components inside a shadow root carry the `shadow DOM` badge, as on Aurelia 2. If no app root is found, the tree falls back to a DOM scan. |
-| Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
-| Open in Sources, Open in editor | Supported for the component class in the inspector (Alt+O, Alt+Shift+O), Messaging subscribers and the Timeline. |
-| Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
-| Dependency injection | Supported: the injected keys (`inject` array or static `inject()`), the container that provides each, an instance the app already created, and the container hierarchy, which follows the page structure. |
-| Show in Services | Supported, per dependency and with Alt+S. |
-| Log changes and pause on change | Supported on properties that have an observer. |
-| Reactivity | Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2." |
-| Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
-| Timeline | All five layers: Events (`click.trigger`, `click.delegate` and `click.capture` handlers, with the component whose template holds them), Messages, Navigation, Errors and Warnings (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section of a navigation row has no Trigger. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component. |
-| Performance panel track | All five tracks. Events and Messages as on Aurelia 2; Components entries span `bind` to the end of `attached` (activate) and `detached` to the end of `unbind` (deactivate), custom elements only; Router entries are zero-width marks for `pushState`, `replaceState` and `popstate`; Store shows `aurelia-store` dispatches. |
-| Track updates | Works as on Aurelia 2 (outlines, count badges, Clear counts, Alt+U and the inspector's Updates section). An update counts once the component is attached; only bindings in component templates count. |
-| Activations | Not available: no activating badges and no **Still activating** button. |
-| Memory | All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks. |
-| Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, template compiles, renders, binding updates and requests. Most templates compile when the app starts, so a Templates "template compiled" row appears only for a view used for the first time during the recording (a lazy route). An activity a DOM event started is named after it ("click → increment()"), and activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
-| Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
-| Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
-| Services | Supported: the root container and the containers of custom elements with app registrations, routed and containerless ones included, nested like the component tree. |
-| Router | Supported: routes, the current route, Navigate, Check match (app router only, not child routers) and History, including "redirected from" on an in-app redirect. Hooks (the app router's pipeline steps on `/`, the view-model hooks on the active route) and Open in Sources for the active route and for `/`, which shows the component that configured the router (`app`). |
-| Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state. See [Store tab](#store-tab). |
+- **Activations**: not available, so there are no activating badges and no
+  **Still activating** button.
+- **Reactivity**: getters are followed only through `@computedFrom`; the
+  section says "@watch and getter dependencies need Aurelia 2."
+- **Router**: Check match works on the app router only, not on child routers.
+  `/` shows the component that configured the router (`app`) and lists the
+  app router's pipeline steps under Hooks.
+- **Dialogs**: the "Open dialogs" table has Component, Lock and Order (Aurelia 1
+  dialogs have no modal setting). The panel appears once the app has created
+  its `DialogService`, usually when the first component injects it.
+- **Profiler**: most templates compile when the app starts, so a "template
+  compiled" row appears only for a view used for the first time during the
+  recording (a lazy route). A router hook that runs before its component is
+  created (the first `canActivate` and `activate` of a routed view model) has
+  no component name. **Reload and profile** records components only once the
+  app has started.
+- **Performance panel track**: Components entries are for custom elements
+  only; activate spans `bind` to the end of `attached`, deactivate `detached`
+  to the end of `unbind`.
+- **Timeline**: the Event section of a navigation row has no Trigger. Warnings
+  are aurelia-logging `WARN [logger]` messages.
+- **Names**: lifecycle hooks are `bind`, `attached`, `detached` and `unbind`
+  (Memory reasons, Timeline errors, Profiler rows). Messaging reads
+  `aurelia-event-aggregator` and `BindingSignaler` (signals once a `& signal`
+  binding has created it); the Store tab reads `aurelia-store` (the `default`
+  store); the Plugins built-ins read aurelia-i18n, aurelia-dialog and
+  aurelia-validation.
+- **Live values**: pushed through the observers aurelia-binding created
+  (`__observers__`); the 500 ms poll runs only for a component without any.
+- **Component tree**: if no app root is found, the tree falls back to a DOM
+  scan.
 
 The Router tab also shows "Not supported in this version" for
 `@aurelia/router-direct` apps.

@@ -32,7 +32,7 @@ A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-le
 - **Messaging**: who listens on each event aggregator channel, message type and binding signal, with Open in Sources, Select component, Log to console and Dispatch signal
 - **Elements sidebar pane** for the selected element, with follow-selection and an "Open in Aurelia panel" link
 - **Dark and light themes** following DevTools
-- **Aurelia 1 and 2**: Aurelia 1 supports a subset; see [Aurelia 1 limitations](docs/user-guide.md#aurelia-1-limitations)
+- **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences)
 
 ## Usage
 
@@ -186,7 +186,7 @@ src/
 ## Current Limitations
 
 - Map and Set changes don't live update automatically
-- Aurelia 1 supports a subset of the features; see the [user guide](docs/user-guide.md#aurelia-1-limitations)
+- Aurelia 1 differs in a few points (no Activations, `@computedFrom` getters only); see the [user guide](docs/user-guide.md#aurelia-1-differences)
 - More known limitations are listed in the [user guide](docs/user-guide.md#known-limitations)
 
 ## Release Process

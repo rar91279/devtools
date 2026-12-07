@@ -20,7 +20,7 @@ When the Plugins tab is open and the last panel goes, the panel switches to Comp
 After a reload the tab follows the new page.
 * To try the tab on the test fixtures, use the *Plugins* card at the top of their home page.
 On the Aurelia 2 fixture, *Turn on plugins (i18n, validation, dialog and the Cart page-API plugin)* reloads the page with Cart, i18n and Dialogs panels, and *Forms* shows the Validation section (select `forms-page`).
-On the Aurelia 1 fixture, *Turn on the page-API plugin (V1 Cart)* adds a V1 Cart panel.
+On the Aurelia 1 fixture, *Turn on plugins (i18n, validation, dialog and the V1 Cart page-API plugin)* adds V1 Cart and i18n panels, and `/plugin-demo` adds Dialogs and the Validation section (select `plugin-demo`).
 *Turn off plugins* goes back.
 
 == Inspector sections
@@ -31,13 +31,14 @@ A failed action shows "Action failed: <message>".
 
 == Built-in views
 
-On Aurelia 2 apps that register the plugin:
+On apps that register the plugin, Aurelia 2 or Aurelia 1:
 
-i18n (`@aurelia/i18n`)::
+i18n (`@aurelia/i18n`, `aurelia-i18n`)::
 Current locale, Available locales, Fallback and Namespaces, and *Change locale* with a list of the locales.
-Dialogs (`@aurelia/dialog`)::
+Dialogs (`@aurelia/dialog`, `aurelia-dialog`)::
 The "Open dialogs" table with Component, Modal, Lock and Order, or "No open dialogs" (also before the app opens its first dialog).
-Validation (`@aurelia/validation-html`)::
+On Aurelia 1 the table has Component, Lock and Order, and the panel appears once the app has created its `DialogService`.
+Validation (`@aurelia/validation-html`, `aurelia-validation`)::
 An inspector section for a component whose view-model holds a validation controller: Errors, one row per error, Objects and *Validate now*.
 
 == Plugin API (experimental)
