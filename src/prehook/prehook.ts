@@ -112,7 +112,10 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       DOMContentLoaded() {},
     };
 
+    // keep: 1 once an event aggregator exists, 2 once quiet ran; a second run would put back a stale Redux global
     const quiet = () => {
+      if (keep > 1) return;
+      keep = 2;
       untrap();
       if (originalRedux) Object.defineProperty(w, REDUX_KEY, originalRedux);
       else delete w[REDUX_KEY];
@@ -121,7 +124,6 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
     };
 
     const teardown = () => {
-      keep = 1;
       quiet();
       for (const type in handlers) document.removeEventListener(type, listener, true);
       delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;

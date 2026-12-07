@@ -470,6 +470,18 @@ describe('prehook stands down on pages without Aurelia', () => {
     expect(w.__REDUX_DEVTOOLS_EXTENSION__ === hook().redux.shim).toBe(true);
   });
 
+  it('keeps a redux global the page set after standing down when it tears down later', async () => {
+    await loadPrehook();
+    loadAndWait();
+    const own = { own: true };
+    w.__REDUX_DEVTOOLS_EXTENSION__ = own;
+    w.__AURELIA_DEVTOOLS_DISABLED__ = true;
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(hook()).toBeUndefined();
+    expect(w.__REDUX_DEVTOOLS_EXTENSION__ === own).toBe(true);
+    expect(trapped()).toBeUndefined();
+  });
+
   it('still detects an app that starts after standing down', async () => {
     await loadPrehook();
     loadAndWait();
