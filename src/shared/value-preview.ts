@@ -2,13 +2,61 @@ const MAX_LENGTH = 80;
 const MAX_ITEMS = 40;
 const MAX_JSON = 1_000_000;
 
+export type BuiltinKind = 'Date' | 'RegExp' | 'URL' | 'Error';
+
+const BUILTIN_KINDS = new Set(['Date', 'RegExp', 'URL', 'Error']);
+
+function tagOf(value: unknown): BuiltinKind | null {
+  if (!value || typeof value !== 'object') return null;
+  try {
+    const tag = Object.prototype.toString.call(value).slice(8, -1);
+    return BUILTIN_KINDS.has(tag) ? (tag as BuiltinKind) : null;
+  } catch {
+    return null;
+  }
+}
+
+function textOf(kind: BuiltinKind | null, value: unknown): string | null {
+  try {
+    switch (kind) {
+      case 'Date': {
+        const time = Date.prototype.getTime.call(value);
+        return Number.isNaN(time) ? 'Invalid Date' : `Date ${Date.prototype.toISOString.call(value)}`;
+      }
+      case 'RegExp':
+        return RegExp.prototype.toString.call(value);
+      case 'URL':
+        return `URL ${String((value as URL).href)}`;
+      case 'Error': {
+        const { name, message } = value as Error;
+        return message ? `${String(name)}: ${String(message)}` : String(name);
+      }
+      default:
+        return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** Which built-in a value is, by its internal tag so a Date or Error from another realm (an iframe) counts; a fake that only borrows the tag does not. */
+export function builtinKind(value: unknown): BuiltinKind | null {
+  const kind = tagOf(value);
+  return kind && textOf(kind, value) !== null ? kind : null;
+}
+
+/** Console-like text of a Date, RegExp, URL or Error; null for anything else. */
+export function builtinText(value: unknown): string | null {
+  return textOf(tagOf(value), value);
+}
+
 function nested(value: unknown): string {
   if (typeof value === 'string') return `"${value.length > MAX_LENGTH ? value.slice(0, MAX_LENGTH) : value}"`;
   if (typeof value === 'bigint') return `${value}n`;
   if (typeof value === 'symbol') return value.toString();
   if (typeof value === 'function') return 'ƒ';
   if (Array.isArray(value)) return '[…]';
-  if (value && typeof value === 'object') return '{…}';
+  if (value && typeof value === 'object') return builtinText(value) ?? '{…}';
   return String(value);
 }
 
@@ -65,6 +113,8 @@ function firstItems<T>(iterable: Iterable<T>): T[] {
 /** A one-line, console-style preview of a value; objects and arrays show their first entries. */
 export function previewValue(value: unknown): string {
   try {
+    const text = builtinText(value);
+    if (text !== null) return text;
     if (Array.isArray(value)) {
       return `Array(${value.length}) ${list('[', ']', arrayItems(value), value.length > MAX_ITEMS)}`;
     }
@@ -100,6 +150,9 @@ export function toJson(value: unknown): string {
       seen.add(v);
       if (v instanceof Map) return Object.fromEntries([...v].map(([k, e]) => [String(k), e]));
       if (v instanceof Set) return [...v];
+      const kind = builtinKind(v);
+      if (kind === 'RegExp') return builtinText(v);
+      if (kind === 'Error') return { name: (v as Error).name, message: (v as Error).message };
       return v;
     },
     2

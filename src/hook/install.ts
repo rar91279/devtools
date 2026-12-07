@@ -40,7 +40,8 @@ import { callerStack, createOriginCapture } from './origins';
 import { warningText, wrapConsoleWarn } from './warnings';
 import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
-import { previewValue, toJson } from '../shared/value-preview';
+import { builtinKind, previewValue, toJson } from '../shared/value-preview';
+import { sanitizeForTransport } from './sanitize';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -1960,84 +1961,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
   }
 
-  function sanitizeForTransport(value: any, seen?: WeakSet<object>, depth?: number) {
-    if (value == null) {
-      return value;
-    }
-
-    if (!seen) {
-      seen = new Set();
-    }
-    if (depth === undefined) {
-      depth = 0;
-    }
-
-    const MAX_DEPTH = 5;
-    const MAX_KEYS = 30;
-    const MAX_ARRAY = 50;
-
-    if (depth > MAX_DEPTH) {
-      return '[Max Depth]';
-    }
-
-    if (typeof value === 'function') {
-      return value.name ? `[Function: ${value.name}]` : '[Function]';
-    }
-
-    if (typeof Node !== 'undefined' && value instanceof Node) {
-      return `[${value.nodeName || 'Node'}]`;
-    }
-
-    if (typeof value === 'object') {
-      if (seen.has(value)) {
-        return '[Circular]';
-      }
-      seen.add(value);
-
-      if (Array.isArray(value)) {
-        const slice = value.length > MAX_ARRAY ? value.slice(0, MAX_ARRAY) : value;
-        const mapped = slice.map((item) => sanitizeForTransport(item, seen, depth + 1));
-        if (value.length > MAX_ARRAY) {
-          mapped.push(`[...${value.length - MAX_ARRAY} more]`);
-        }
-        seen.delete(value);
-        return mapped;
-      }
-
-      if (value instanceof Error) {
-        const errorPayload = {
-          message: value.message,
-          stack: value.stack,
-          name: value.name,
-        };
-        seen.delete(value);
-        return errorPayload;
-      }
-
-      const output = {};
-      let keyCount = 0;
-      const keys = Object.keys(value);
-      for (const key of keys) {
-        if (keyCount >= MAX_KEYS) {
-          output['...'] = `${keys.length - MAX_KEYS} more keys`;
-          break;
-        }
-        if (key.startsWith('_') || key.startsWith('$')) continue;
-        try {
-          output[key] = sanitizeForTransport(value[key], seen, depth + 1);
-          keyCount++;
-        } catch {
-          output[key] = '[Unreadable]';
-          keyCount++;
-        }
-      }
-      seen.delete(value);
-      return output;
-    }
-
-    return value;
-  }
-
   function resolveOverrideContextFromNode(node) {
     try {
       if (!node) return null;
@@ -2933,6 +2856,19 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return convertMapEntryToDebugInfo(value);
     }
 
+    if (builtinKind(value) === "Error") {
+      const keys = ["name", "message", "stack", "cause"];
+      const properties = [];
+      for (const key of keys) {
+        try {
+          if (key !== "cause" || value.cause !== undefined) properties.push(setValueOnDebugInfo({ name: key }, value[key], value, { canEdit: false }));
+        } catch {
+          properties.push({ name: key, type: "error", value: "unavailable" });
+        }
+      }
+      return { properties };
+    }
+
     return convertObjectToDebugInfo(value);
   }
 
@@ -2976,9 +2912,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         debugInfo.type = "undefined";
         debugInfo.value = "undefined";
       } else if (debugInfo.type === "object" && expandableValue === undefined) {
-        debugInfo.canExpand = true;
-        expandableValue = value;
+        const kind = builtinKind(value);
         debugInfo.value = previewValue(value);
+        if (!kind || kind === "Error") {
+          debugInfo.canExpand = true;
+          expandableValue = value;
+        }
       }
 
       if (bindingDetails) {

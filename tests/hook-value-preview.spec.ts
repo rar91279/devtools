@@ -74,4 +74,27 @@ describe('hook value preview', () => {
     expect(JSON.parse(hooks.copyValueForId(debugId))).toEqual({ name: 'Ann', tags: ['a'], self: '[Circular]' });
     expect(hooks.copyValueForId(-1)).toBeNull();
   });
+  it('shows Date, RegExp and URL rows as readable leaves that cannot be edited', () => {
+    const el = component({ created: new Date(0), pattern: /a+/g, link: new URL('https://example.com/a?b=1') });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const row = (name: string) => info.properties.find((p: any) => p.name === name);
+
+    expect(row('created')).toMatchObject({ type: 'object', canExpand: false, canEdit: false, value: 'Date 1970-01-01T00:00:00.000Z' });
+    expect(row('pattern')).toMatchObject({ canExpand: false, canEdit: false, value: '/a+/g' });
+    expect(row('link')).toMatchObject({ canExpand: false, canEdit: false, value: 'URL https://example.com/a?b=1' });
+  });
+
+  it('expands an Error row to read-only name, message, stack and cause', () => {
+    const el = component({ failure: new TypeError('boom', { cause: 'x' }), plain: new Error('quiet') });
+    const info = hooks.getCustomElementInfo(el, false).customElementInfo;
+    const row = (name: string) => info.properties.find((p: any) => p.name === name);
+
+    expect(row('failure')).toMatchObject({ canExpand: true, canEdit: false, value: 'TypeError: boom' });
+    const rows = hooks.getExpandedDebugValueForId(row('failure').debugId).properties;
+    expect(rows.map((p: any) => p.name)).toEqual(['name', 'message', 'stack', 'cause']);
+    expect(rows.some((p: any) => p.canEdit)).toBe(false);
+    expect(rows[1].value).toBe('boom');
+    const plain = hooks.getExpandedDebugValueForId(row('plain').debugId).properties;
+    expect(plain.map((p: any) => p.name)).toEqual(['name', 'message', 'stack']);
+  });
 });

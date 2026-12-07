@@ -1,5 +1,6 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { previewValue, toJson } from '@/shared/value-preview';
+import { runInNewContext } from 'node:vm';
+import { builtinKind, builtinText, previewValue, toJson } from '@/shared/value-preview';
 
 describe('previewValue', () => {
   it('lists the own data properties of a plain object', () => {
@@ -75,5 +76,48 @@ describe('toJson', () => {
 
   it('stops at 1 MB', () => {
     expect(toJson('x'.repeat(2_000_000)).length).toBeLessThanOrEqual(1_000_001);
+  });
+});
+
+describe('built-in values', () => {
+  it('shows a Date, RegExp, URL and Error as readable text', () => {
+    expect(previewValue(new Date(Date.UTC(2026, 11, 7, 10)))).toBe('Date 2026-12-07T10:00:00.000Z');
+    expect(previewValue(/a+/g)).toBe('/a+/g');
+    expect(previewValue(new URL('https://example.com/a?b=1'))).toBe('URL https://example.com/a?b=1');
+    expect(previewValue(new TypeError('boom'))).toBe('TypeError: boom');
+    expect(previewValue(new Error(''))).toBe('Error');
+  });
+
+  it('names an invalid date', () => {
+    expect(previewValue(new Date('x'))).toBe('Invalid Date');
+  });
+
+  it('uses the same text inside an object preview', () => {
+    expect(previewValue({ created: new Date(0) })).toBe('{created: Date 1970-01-01T00:00:00.000Z}');
+  });
+
+  it('recognises a Date from another realm', () => {
+    const date = runInNewContext('new Date(0)');
+    expect(date instanceof Date).toBe(false);
+    expect(builtinText(date)).toBe('Date 1970-01-01T00:00:00.000Z');
+  });
+
+  it('leaves other objects alone', () => {
+    expect(builtinText({})).toBeNull();
+    expect(builtinText({ [Symbol.toStringTag]: 'Date' })).toBeNull();
+  });
+
+  it('copies a RegExp as its text and an Error as its name and message', () => {
+    expect(JSON.parse(toJson(/a/g))).toBe('/a/g');
+    expect(JSON.parse(toJson(new TypeError('x')))).toEqual({ name: 'TypeError', message: 'x' });
+  });
+});
+
+describe('builtinKind', () => {
+  it('names real built-ins and ignores objects that only borrow the tag', () => {
+    expect(builtinKind(new Date(0))).toBe('Date');
+    expect(builtinKind(new RangeError('x'))).toBe('Error');
+    expect(builtinKind({ [Symbol.toStringTag]: 'Date' })).toBeNull();
+    expect(builtinKind('Date')).toBeNull();
   });
 });
