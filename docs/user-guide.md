@@ -763,9 +763,9 @@ Updates rows, and an activity no navigation or activation started is named
   it and drops the data.
 - **Save** (shown with a profile) downloads the profile as a JSON file named
   `aurelia-profile-localhost-2026-12-06-1412.json` (the page's host and the
-  local time). The file holds the profile and the page it was recorded on,
-  so it contains the page URL, component names and request URLs with their
-  query strings. The panel then says "Saved <file name>".
+  local time). The file holds the profile and the page where recording started,
+  even if the app navigates while recording, so it contains the page URL,
+  component names and request URLs with their query strings. The panel then says "Saved <file name>".
 - **Load** opens a file saved with Save and shows it like a recorded profile,
   with "Loaded from <file name> (saved 2026-12-06 14:12 from
   http://localhost:4173/users/1)." above the Activities and a **Close**
