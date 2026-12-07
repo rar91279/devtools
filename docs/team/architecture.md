@@ -1132,3 +1132,36 @@ Owner: Architect with the Project Owner and the UX researcher. Binding for the s
 - [ ] `grep -rn "more\`\|' more'" src/sidebar/store-format.ts` finds no "… <n> more" row.
 - [ ] `grep -rn "needs Aurelia 2" src` finds no Track updates text.
 - [ ] Group rows never carry `canEdit` or a menu.
+
+## 24. Round 18 decisions (2026-12-07)
+
+Owner: Architect with the Project Owner. Binding for the six changes of roadmap "Next: round 18"; each change's `design.md` holds the detail. Source: the round 18 draft (R16-5 "C: full parity", part 1) and the round 17 Senior Engineer leftovers. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no new hook method, no pre-hook bytes.** New v1 logic lives in `src/hook/v1.ts` or a sibling `v1-*.ts` (R16-5); every page patch keeps our code inside `try` and rethrows the page's error unchanged (§21 M1).
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R18-1 | `aurelia1-component-source` | One `v1ComponentType(controller)` in `v1.ts` (`behavior.target`, else `viewModel.constructor` unless `Object`) is the only v1 class lookup; `getComponentType`, `definitionInfo.hasType` and the Router (R18-3) use it. The inspector's open actions no longer check the version. | Parity; `behavior.target` is set by `HtmlBehaviorResource.initialize` (`aurelia-templating.js:2966`) for elements and attributes. |
+| R18-2 | `aurelia1-inspector-di` | The enhanced DI snapshot gets a v1 path (`version: 1`) that reads `inject` (array or static function) and `_resolvers` along `parent`, and never calls `container.get`. `findContainerId` walks the DOM on v1 (as `collectV1`), because v1 controllers have no `parent`. Reason `v1` is removed. | Parity; on v1 `findContainerId` answered `root:0` for every component; reading must not create a transient. |
+| R18-3 | `aurelia1-router-hooks` | `buildV1Snapshot` lists pipeline steps on the root `/` (`source: 'pipeline'`) and the active view-model's `canActivate`, `activate`, `canDeactivate`, `deactivate` on the active route; other routes keep `hooks: null`. The hook never loads a route module. `getRouteSource` serves v1. | Parity; Aurelia 1 keeps only the active route's component (ASK USER default). |
+| R18-4 | `aurelia1-lifecycle-errors` | The v1 branch of `ensurePatches` (`timeline.ts`) wraps `bind`, `attached`, `detached`, `unbind` of the v1 `Controller.prototype` once, whatever the layers, and feeds `deps.onError` for custom elements; `onError` names components with `componentName`. | Parity with the v2 `lifecycle` error source; one wrap round 19 `aurelia1-performance-track` can reuse. |
+| R18-5 | `aurelia1-events-layer` | The listener prototype is found by shape among the bindings of `createV1BindingOwners().index` (`v1-bindings.ts`, round 17) and its `handleEvent` is wrapped once (`aurelia-binding.js:5249`); `callSource` is not wrapped. `V1_LAYERS` is removed from hook and panel; `profiler.event` runs on v1. | Parity; every dispatch path (direct, delegate, capture) reaches `handleEvent`, so a handler counts once. |
+| R18-6 | `round-17-leftovers` | Show instances filters by exact name while the field holds that name; a key-matching Find in state row keeps all its children (non-matching ones collapsed). Leftover (a), the eager State build, stays a `shortcut:` and a backlog candidate. | Round 17 output against its own specs; (a) is 70 ms at 50k items, under the response budget. |
+
+### 24.1 Contract additions (`src/shared/types.ts`)
+
+- `EnhancedDISnapshot.version: 1 | 2`; `DIUnavailableReason` loses `'v1'`.
+- `RouteHookName` adds `'canActivate' | 'activate' | 'canDeactivate' | 'deactivate' | 'authorize' | 'preActivate' | 'preRender' | 'postRender'`; `RouteHookInfo.source` adds `'pipeline'`. `RouterSnapshot.version: 1` no longer means "no hooks".
+
+### 24.2 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| v1 lifecycle wrap | one `try` per `bind`/`attached`/`detached`/`unbind`; nothing else when nothing throws |
+| v1 Events layer | while off, one flag check per `handleEvent`, as on v2 |
+| v1 DI snapshot | no `container.get`, no instance created |
+
+### 24.3 Drift checklist additions (§10)
+
+- [ ] `grep -rn "Not available for Aurelia 1\|Not supported in Aurelia 1" src` finds nothing.
+- [ ] `grep -n "V1_LAYERS" src` finds nothing.
+- [ ] `grep -n "aureliaVersion !== 1" src/sidebar/components/inspector-view.ts` finds no open-action or container check.
+- [ ] The v1 DI path has no `container.get` (unit spy).
