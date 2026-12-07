@@ -252,6 +252,13 @@ describe('hook overlay', () => {
       expect(overlay.getComponentType(id)).toBeNull();
     });
 
+    it('returns the class of a v1 component', () => {
+      class Counter {}
+      const { el, controller } = v1('v1-counter');
+      (controller.behavior as any).target = Counter;
+      expect(overlay.getComponentType(overlay.v1Id(el)!)).toBe(Counter);
+    });
+
     it('spans the view of a v1 containerless element, tags it, and reveals its first element', () => {
       const anchor = document.createComment('anchor');
       const text = document.createTextNode('x');

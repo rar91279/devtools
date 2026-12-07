@@ -65,5 +65,12 @@ export function listen(controller: any, observer: any, listener: (newValue: unkn
   return () => observer.unsubscribe(CONTEXT, callable);
 }
 
+export function v1ComponentType(controller: any): Function | null {
+  const target = controller?.behavior?.target;
+  if (typeof target === 'function') return target;
+  const Type = controller?.viewModel?.constructor;
+  return typeof Type === 'function' && Type !== Object ? Type : null;
+}
+
 export const componentName = (controller: any): string =>
   String(controller?.definition?.name ?? controller?.behavior?.elementName ?? controller?.behavior?.attributeName ?? '');

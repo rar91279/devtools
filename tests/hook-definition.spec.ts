@@ -69,6 +69,13 @@ describe('definitionInfo', () => {
     expect(definitionInfo({ behavior: { attributeName: 'highlight' } })).toMatchObject({ name: 'highlight', containerless: null, shadow: null });
   });
 
+  it('reports the Aurelia 1 class from behavior.target or the view-model', () => {
+    class Counter {}
+    expect(definitionInfo({ behavior: { elementName: 'counter', target: Counter } })?.hasType).toBe(true);
+    expect(definitionInfo({ behavior: { attributeName: 'highlight' }, viewModel: new Counter() })?.hasType).toBe(true);
+    expect(definitionInfo({ behavior: { elementName: 'counter' }, viewModel: {} })?.hasType).toBe(false);
+  });
+
   it('returns null without a definition', () => {
     expect(definitionInfo(null)).toBeNull();
     expect(definitionInfo({})).toBeNull();

@@ -1032,20 +1032,18 @@ describe('InspectorView source navigation (rendered)', () => {
     await tearDown();
   });
 
-  it('hides Sources and Editor for Aurelia 1 and ignores Alt+O', async () => {
+  it('shows Sources and Editor for an Aurelia 1 class and handles Alt+O', async () => {
     const host = navHost();
-    const { appHost, reveal, open, tearDown } = await render(host, { version: 1 });
-    expect(open).toBeNull();
-    expect([...appHost.querySelectorAll('.header-actions button')].map((b) => b.textContent!.trim())).toEqual(['Elements']);
+    const { appHost, reveal, tearDown } = await render(host, { version: 1 });
+    expect([...appHost.querySelectorAll('.header-actions button')].map((b) => b.textContent!.trim())).toEqual(['Elements', 'Sources', 'Editor']);
     appHost.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!.click();
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim());
-    expect(items).not.toContain('Open in Sources');
-    expect(items).not.toContain('Open in editor');
+    expect(items).toEqual(expect.arrayContaining(['Open in Sources', 'Open in editor']));
     expect(reveal.getAttribute('aria-disabled')).toBeNull();
     altKey('KeyO');
     await settle();
-    expect(host.openInSources).not.toHaveBeenCalled();
+    expect(host.openInSources).toHaveBeenCalledWith('aui-4');
     altKey('KeyE');
     await settle();
     expect(host.revealInElements).toHaveBeenCalledWith('aui-4');
@@ -1177,9 +1175,9 @@ describe('InspectorView open in editor (rendered)', () => {
     await tearDown();
   });
 
-  it('is not offered on Aurelia 1', async () => {
+  it('is offered on Aurelia 1', async () => {
     const { item, tearDown } = await render(mock(), { version: 1, root: 'C:/app' });
-    expect(item).toBeUndefined();
+    expect(item.getAttribute('aria-disabled')).toBeNull();
     await tearDown();
   });
 
@@ -1244,12 +1242,12 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     await tearDown();
   });
 
-  it('is not rendered on Aurelia 1 and ignores Alt+Shift+O', async () => {
+  it('is rendered on Aurelia 1 and runs on Alt+Shift+O', async () => {
     const { editor, host, tearDown } = await render({ version: 1 });
-    expect(editor).toBeNull();
+    expect(editor.getAttribute('aria-label')).toBe('Open in editor');
     altShiftO();
     await settle();
-    expect(host.openInEditor).not.toHaveBeenCalled();
+    expect(host.openInEditor).toHaveBeenCalledTimes(1);
     await tearDown();
   });
 

@@ -1,4 +1,5 @@
 import type { DefinitionInfo } from '../shared/types';
+import { v1ComponentType } from './v1';
 
 type Controller = any;
 
@@ -30,7 +31,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
       capture: null,
       dependencies: null,
       watches: null,
-      hasType: false,
+      hasType: v1ComponentType(controller) !== null,
     };
   }
   const definition = controller?.definition;

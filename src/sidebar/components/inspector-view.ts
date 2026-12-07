@@ -1211,7 +1211,7 @@ export class InspectorView {
 
   /** Aurelia 1 and hooks that do not report the class can never open it, so the actions are not shown */
   get showOpenActions(): boolean {
-    return this.aureliaVersion !== 1 && this.definition?.hasType !== false;
+    return this.definition?.hasType !== false;
   }
 
   get openUnavailable(): boolean {

@@ -1,7 +1,7 @@
 import { listen as addListener } from './listen';
 import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
 import { isV1Containerless, viewsOf } from './tree';
-import { componentName } from './v1';
+import { componentName, v1ComponentType } from './v1';
 
 // Public Aurelia controller members only (capabilities §1): host, nodes, location, definition, vmKind, viewModel
 type Controller = any;
@@ -381,7 +381,8 @@ export function createOverlay({ getController, getStoredController = getControll
     },
     getComponentType(id: string): Function | null {
       const c = getController(id);
-      if (!c || v1Hosts.has(c)) return null;
+      if (!c) return null;
+      if (v1Hosts.has(c)) return v1ComponentType(c);
       return typeof c.definition?.Type === 'function' ? c.definition.Type : null;
     },
     v1Id,
