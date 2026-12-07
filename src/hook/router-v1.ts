@@ -56,12 +56,22 @@ function configInfo(cfg: any): RouteConfigInfo {
   return info;
 }
 
+// For a child URL, aurelia-router recognizes a JSON clone of the config whose route ends in /*childRoute
+export const isActiveConfig = (instruction: any, cfg: any): boolean =>
+  !!instruction && (instruction.config === cfg || (!!instruction.config?.hasChildRouter && instruction.config.route === `${trimSlash(cfg.route)}/*childRoute`));
+
+const paramsOf = (instruction: any): Record<string, string> => {
+  const params = strings(instruction.params);
+  if (instruction.config?.hasChildRouter) delete params.childRoute;
+  return params;
+};
+
 function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1Sources): RouteNodeInfo[] {
   const instruction = router.currentInstruction;
   return (router.routes as any[]).map((cfg) => {
     const path = String(cfg.route ?? '');
     const id = `${parentId}/${path}`;
-    const active = !!instruction && instruction.config === cfg;
+    const active = isActiveConfig(instruction, cfg);
     const viewModel = active ? (Object.values(instruction.viewPortInstructions ?? {})[0] as any)?.component?.viewModel : undefined;
     const Type = viewModel ? v1ComponentType({ viewModel }) : null;
     const slots = viewModel ? viewModelSlots(viewModel, Type?.name || '?') : null;
@@ -71,7 +81,7 @@ function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1So
       path,
       finalPath: active ? trimSlash(instruction.fragment) : '',
       component: componentOf(cfg),
-      params: active ? strings(instruction.params) : {},
+      params: active ? paramsOf(instruction) : {},
       queryParams: active ? strings(instruction.queryParams) : {},
       data: deps.sanitize(cfg.settings ?? {}),
       title: typeof cfg.title === 'string' ? cfg.title : null,

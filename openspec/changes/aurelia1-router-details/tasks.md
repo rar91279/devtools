@@ -4,8 +4,8 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 1. Snapshot fix
 
-- [ ] 1.1 Unit (`tests/hook-router.spec.ts`): the clone-config case keeps `users/:id` active with child rows and without `childRoute` in params (fails today); `['', 'home']` siblings: only the matching one active.
-- [ ] 1.2 Implement D1.
+- [x] 1.1 Unit (`tests/hook-router.spec.ts`): the clone-config case keeps `users/:id` active with child rows and without `childRoute` in params (fails today); `['', 'home']` siblings: only the matching one active.
+- [x] 1.2 Implement D1.
 
 ## 2. Route test
 

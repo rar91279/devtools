@@ -727,6 +727,24 @@ describe('Aurelia 1 router', () => {
     expect(tree.children[3].children.map((n) => [n.id, n.active, n.finalPath])).toEqual([['//users/:id/profile', true, 'profile']]);
   });
 
+  it('keeps a route active when the instruction holds its child-route clone, without the wildcard param', () => {
+    const { record, deps, router } = v1RouterFixture();
+    const child: any = { routes: [{ route: 'profile', name: 'profile', moduleId: 'pages/profile' }], viewPorts: { default: {} }, navigate() {}, currentInstruction: { fragment: 'profile', params: {}, queryParams: {}, viewPortInstructions: {} } };
+    child.currentInstruction.config = child.routes[0];
+    router.currentInstruction.config = { ...router.routes[3], route: 'users/:id/*childRoute', hasChildRouter: true };
+    router.currentInstruction.params = { id: '1', childRoute: 'profile' };
+    router.currentInstruction.viewPortInstructions.default.childRouter = child;
+    const user = (getRouterSnapshot([record], deps) as RouterSnapshot).tree!.children[3];
+    expect([user.active, user.params, user.children.map((n) => [n.id, n.active])]).toEqual([true, { id: '1' }, [['//users/:id/profile', true]]]);
+  });
+
+  it('marks only the matching route of an array config active', () => {
+    const { record, deps, router } = v1RouterFixture();
+    router.currentInstruction.config = router.routes[1];
+    const tree = (getRouterSnapshot([record], deps) as RouterSnapshot).tree!;
+    expect(tree.children.map((n) => n.active)).toEqual([false, true, false, false, false]);
+  });
+
   describe('hooks and sources', () => {
     class AuthorizeStep {
       run(_: unknown, next: () => unknown) {
