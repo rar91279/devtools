@@ -43,9 +43,9 @@ Open Chrome DevTools on a page that runs Aurelia. The extension gives you two su
 - **Aurelia panel** (top-level DevTools tab): a wide, tabbed view. The **Components** tab shows the component tree with search on the left and the inspector with a breadcrumb on the right; drag or focus the divider and use the arrow keys to resize it (Enter resets). **Timeline** and **Router** record page events and routes; **Services** and **Store** are described below; **Messaging** lists who listens on each event aggregator channel, message type and binding signal. Below 720px the panes stack, below 400px the tabs collapse into a menu. Ctrl+[ and Ctrl+] switch tabs.
 - **Elements sidebar** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. The **Open in Aurelia panel** link at the bottom switches to the panel and selects the same component (on Chrome versions without `panel.show()` it tells you to switch to the Aurelia tab).
 
-Both surfaces have a settings gear (follow Elements selection, highlight on hover, flash components on update, show Aurelia in the Performance panel, theme Auto/Light/Dark). Settings are stored per browser profile and stay in sync between the panel and the sidebar.
+Both surfaces have a settings gear (follow Elements selection, highlight on hover, flash components on update, show Aurelia in the Performance panel); the theme follows DevTools. Settings are stored per browser profile and stay in sync between the panel and the sidebar.
 
-### Services tab (Aurelia 2)
+### Services tab
 
 The **Services** tab shows the app's dependency injection containers: the root container of each app, then the containers of components that own registrations (for example through `dependencies`), nested by component ancestry. Each container lists its **own** registrations only, with lifetime (singleton, transient, instance, callback, alias, array) and origin (app, framework, resource). The App, Framework and Resources chips and the text filter narrow the list; the chips are remembered.
 
@@ -53,18 +53,18 @@ The **Services** tab shows the app's dependency injection containers: the root c
 - Selecting an instantiated singleton or an instance shows its **State** with the usual property list; values can be edited. The tool never resolves or creates a service: a singleton nobody used yet says "Not instantiated yet".
 - **Show container** (Alt+S) in the Components inspector, or **Open in Services** under its available services, jumps to the component's nearest container.
 - Origin is a heuristic: `au:` keys, non-Resolver registrations, names in `src/hook/framework-names.ts` and classes linked to those are framework; everything else is app. Regenerate the name list after an Aurelia upgrade with `bun scripts/gen-framework-names.ts` (needs the Aurelia sources in `tmp/aurelia`). Production bundles minify class names, so class keys show their minified names; interface keys keep their `friendlyName`.
-- Aurelia 1 is not supported: the tab says "Not supported in this version".
+- Aurelia 1 is supported: the root container and custom-element containers with app registrations.
 
-### Store tab (Aurelia 2)
+### Store tab
 
-The **Store** tab shows `@aurelia/state` stores (Aurelia 2 only). Pick a store when the app has several; the log lists every action dispatched since DevTools attached, with its index and time, and the right pane shows the state after the selected action as a read-only tree.
+The **Store** tab shows `@aurelia/state` stores, and the `aurelia-store` store on Aurelia 1. Pick a store when the app has several; the log lists every action dispatched since DevTools attached, with its index and time, and the right pane shows the state after the selected action as a read-only tree.
 
 - **Jump to state** (button, Enter or double-click on a row) sets the page to that row's state; **Reset** (Shift+R) restores the initial state. Rows after the current one stay in the log, so you can jump forward again. **Clear action log** (Ctrl/Cmd+L) only clears the tab.
 - Time travel restores a JSON copy of the recorded state, as Redux DevTools does, so class instances, Maps and other non-JSON values come back as plain data.
 - Actions dispatched before DevTools opened are not recorded; the log then starts with an `@attached` row holding the state at that moment.
 - Time travel needs the extension's early page hook. On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump and Reset are disabled. A Redux DevTools extension on the same page keeps receiving the app's own store connection.
 - The log keeps as many actions as the Timeline buffer size (500 by default).
-- Aurelia 1 and `aurelia-store` are not supported: the tab says "Not supported in this version".
+- Aurelia 1 `aurelia-store` is supported: the `default` store, its state, the action log and Jump to state.
 
 ### Binding expressions (Aurelia 1 & 2)
 - The inspector's **Template** section lists the component's bindings (kind, target, mode and expression; click a row for its current value) and its template controllers.

@@ -10,7 +10,7 @@ Aurelia 1 applications. It adds two things to DevTools:
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
 
-Most features need Aurelia 2. See [Aurelia 1 limitations](#aurelia-1-limitations)
+Aurelia 1 pages have a few limits. See [Aurelia 1 limitations](#aurelia-1-limitations)
 for what works on Aurelia 1 pages.
 
 ## Contents
@@ -663,7 +663,7 @@ Each row's **Type** column uses the chip's name in the singular:
 - A DOM event row's Event section has **Reveal in Elements**, which selects
   the element the event was recorded on (for example `button.increment`) in
   the Elements panel. If the element has left the page since, it says "This
-  element is no longer on the page." DOM event rows are Aurelia 2 only.
+  element is no longer on the page."
 - A Navigation row's Event section has **Show in Router**, which opens the
   Router tab with the same navigation marked in History. When History no
   longer has it (or the row has no navigation id, as on Aurelia 1), the Router

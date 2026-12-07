@@ -73,7 +73,6 @@ Hovering a row highlights its component.
 * A Message row's Event section has a *Show subscribers* link that opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.
 * A DOM event row's Event section has *Reveal in Elements*, which selects the element the event was recorded on (for example `button.increment`) in the Elements panel.
 If the element has left the page since, it says "This element is no longer on the page."
-DOM event rows are recorded on Aurelia 2 only.
 * A Navigation row's Event section has *Show in Router*, which opens the xref:router.adoc#history[Router tab] with the same navigation marked in History.
 When History no longer has it (or the row has no navigation id, as on Aurelia 1), the Router selects the route the row's path matches, else the current route, and says so.
 * The xref:store.adoc[Store tab]'s *Show in Timeline* opens this tab at the row nearest to an action's time (within one second), turning on its layer and clearing the filter if they hide it.

@@ -10,7 +10,7 @@ It adds two things to DevTools:
 .The Aurelia panel with the Components tab
 image::components.png[The Aurelia panel: component tree on the left, inspector of the selected user-card on the right]
 
-Most features need Aurelia 2.
+Aurelia 1 pages have a few limits.
 See xref:aurelia-1.adoc[] for what works on Aurelia 1 pages.
 
 == Install
