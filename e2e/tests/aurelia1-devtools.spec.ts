@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { stable } from '../helpers/stable';
-import { chooseRowAction, connectSidebar, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -142,7 +142,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('EventAggregator');
     await expand(panel, I, 'Reactivity');
     await expect.poll(() => sectionText(panel, I, 'Reactivity')).toContain('@watch and getter dependencies need Aurelia 2.');
-    expect(await panel.eval<string[]>(`[...document.querySelectorAll('${I} .header-actions button')].map((b) => b.textContent.trim())`)).toEqual(['Elements']);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('${I} .header-actions button')].map((b) => b.textContent.trim())`)).toEqual(['Elements', 'Sources', 'Editor']);
     expect(await panel.eval<boolean>(`!!document.querySelector('${I} [data-section="updates"]')`)).toBe(true);
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} .more-menu [role=menuitem]:not(.narrow-only)')].map((i) => i.textContent.trim())`))
@@ -162,6 +162,21 @@ test.describe('Aurelia 1 in real DevTools', () => {
       const SDK = await import('./core/sdk/sdk.js');
       return UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode)?.localName();
     })()`)).toBe('counter');
+    devtools.close();
+    panel.close();
+  });
+
+  test('Open in Sources on counter opens the Counter class in counter.js', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    await selectRow(panel, 'counter');
+    const open = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Open in Sources"]`)})`;
+    expect(await panel.eval<string>(`${open}.title`)).toBe('Open the component class in Sources (Alt+O)');
+    await panel.eval(`(${open}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
+    await expectAppSource(devtools, /\/src\/components\/counter\.js +(export class Counter|constructor\(ea\))/);
     devtools.close();
     panel.close();
   });
