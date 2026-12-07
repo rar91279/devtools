@@ -5,14 +5,14 @@ Aurelia 1 apps (`aurelia-framework`) are detected and inspected, with the limits
 The popup says "Aurelia 1 detected on this page." and the panel header shows `Aurelia 1`.
 
 .An Aurelia 1 app in the Aurelia panel, in real DevTools
-image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aurelia 1 app: component tree with counter, the highlight attribute, user-card and the containerless plain-note; the inspector shows counter with Bindables, Properties and Custom attributes]
+image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aurelia 1 app: component tree with app, counter, the highlight attribute and the repeat template controller with its 2 items badge; the inspector shows counter with Bindables, Properties and Custom attributes]
 
 [cols="1,3"]
 |===
 |Feature |Aurelia 1
 
 |Component tree
-|Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan.
+|Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers (`if`, `else`, `with`, `repeat`, `replaceable`) are rows with their components under them, and components inside a shadow root carry the `shadow DOM` badge, as on Aurelia 2. If no app root is found, the tree falls back to a DOM scan.
 
 |Highlight, picker, Reveal in Elements
 |Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element.

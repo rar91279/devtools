@@ -1850,7 +1850,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 
 | Feature | Aurelia 1 |
 | --- | --- |
-| Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers such as `if` and `repeat` are not rows, and shadow-DOM components are not marked. If no app root is found, the tree falls back to a DOM scan. |
+| Component tree | Built by walking the view controllers from the app root (for example the `app` component on `<body>`), which is the top row. Components without a host element are listed and marked `no host element`, and routed pages appear under `router-view`. Template controllers (`if`, `else`, `with`, `repeat`, `replaceable`) are rows with their components under them, and components inside a shadow root carry the `shadow DOM` badge, as on Aurelia 2. If no app root is found, the tree falls back to a DOM scan. |
 | Highlight, picker, Reveal in Elements | Hovering a row outlines custom elements, custom attributes (the element they are on) and containerless components (their rendered content). The picker selects components with a host element. |
 | Open in Sources, Open in editor | Supported for the component class in the inspector (Alt+O, Alt+Shift+O), Messaging subscribers and the Timeline. |
 | Live values | Pushed through the observers aurelia-binding created (`__observers__`); the 500 ms poll runs only for a component without any. |
