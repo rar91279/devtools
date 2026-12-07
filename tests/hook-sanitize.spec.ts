@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'bun:test';
+import { runInNewContext } from 'node:vm';
 import { sanitizeForTransport } from '@/hook/sanitize';
 
 describe('sanitizeForTransport', () => {
@@ -11,6 +12,11 @@ describe('sanitizeForTransport', () => {
 
   it('keeps an Error as name, message and stack', () => {
     const error = new TypeError('boom');
+    expect(sanitizeForTransport(error)).toEqual({ message: 'boom', stack: error.stack, name: 'TypeError' });
+  });
+
+  it('keeps an Error from another frame as name, message and stack', () => {
+    const error = runInNewContext("new TypeError('boom')");
     expect(sanitizeForTransport(error)).toEqual({ message: 'boom', stack: error.stack, name: 'TypeError' });
   });
 

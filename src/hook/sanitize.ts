@@ -49,7 +49,7 @@ export function sanitizeForTransport(value: any, seen?: WeakSet<object>, depth?:
       return mapped;
     }
 
-    if (value instanceof Error) {
+    if (kind === 'Error') {
       const errorPayload = {
         message: value.message,
         stack: value.stack,
