@@ -72,6 +72,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const instanceRegistry = new Map();
   // Aurelia 2 clears controller.parent on unbind; Select parent needs it after the component is gone
   const knownParents = new WeakMap();
+  const released = typeof FinalizationRegistry === 'function'
+    ? new FinalizationRegistry<string>((id) => {
+      if (!instanceRegistry.get(id)?.deref()) instanceRegistry.delete(id);
+    })
+    : null;
 
   function getInstanceId(controller) {
     let id = controllerToInstanceId.get(controller);
@@ -83,6 +88,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         id,
         typeof WeakRef === 'function' ? new WeakRef(controller) : { deref: () => controller }
       );
+      released?.register(controller, id);
     }
     return id;
   }
@@ -127,7 +133,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms),
     clearTimeout: (handle: number) => window.clearTimeout(handle),
   };
-  const { expandDebugValue, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
+  const { readRoot, expandId, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
+  const dropGoneValues = () => dropDeadRoots((root) => !!getControllerByInstanceId(root.split('#')[0]));
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
   const track = createPerformanceTrack({ perf: performance });
   const errors = createErrorLog({
@@ -295,7 +302,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     visit(component);
     return innermost ? scopeChain.chainFrom(innermost.scope, innermost, null) : scopeChain.getScopeChain(component, null);
   }
-  const { getDomPath, createNodeId, findControllerByKey, resolveOverrideContextFromNode, extractControllerInfo } = createComponentInfo({
+  const { getDomPath, createNodeId, findControllerByKey, resolveOverrideContextFromNode, extractControllerInfo: readControllerInfo } = createComponentInfo({
     convertObjectToDebugInfo,
     dataFlowDeps,
     denyListProps,
@@ -312,6 +319,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setValueOnDebugInfo,
     v1Refs,
   });
+  const extractControllerInfo = (controller) => (controller ? readRoot(getInstanceId(controller), () => readControllerInfo(controller)) : null);
   const { attachPropertyWatchers, detachPropertyWatchers } = createPropertyWatchers({ emitDevtoolsEvent, findControllerByKey });
   const consoleRefs = createConsoleRefs({
     win: window,
@@ -517,8 +525,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     measurePageMemory: memory.measurePageMemory,
     startLeakCheck: leakCheck.start,
     nextLeakCheck: leakCheck.next,
-    finishLeakCheck: leakCheck.finish,
-    collectLeakGarbage: leakCheck.collectGarbage,
+    finishLeakCheck: (gc, listeners, selected) => {
+      dropGoneValues();
+      return leakCheck.finish(gc, listeners, selected);
+    },
+    collectLeakGarbage: () => {
+      dropGoneValues();
+      return leakCheck.collectGarbage();
+    },
     cancelLeakCheck: leakCheck.cancel,
     getLeakCheckStatus: leakCheck.status,
     getLeakSource: leakCheck.source,
@@ -734,7 +748,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     getExpandedDebugValueForId(id) {
       const value = debugValueLookup[id]?.expandableValue;
-      const expanded: ExpandedValue | null = expandDebugValue(value);
+      const expanded: ExpandedValue | null = expandId(id);
       if (expanded && value && typeof value === 'object' && !(value instanceof Node) && !(value instanceof ValueRange)) expanded.preview = previewValue(value);
       return expanded;
     },
@@ -905,9 +919,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         }
 
         if (firstScopeContext) {
-          result.overrideContext = convertObjectToDebugInfo(
-            firstScopeContext
-          );
+          result.overrideContext = readRoot('node#binding', () => convertObjectToDebugInfo(firstScopeContext));
         }
 
         return result;
@@ -958,11 +970,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     getScopeChain: (target: ScopeChainTarget) => {
       try {
-        if (target && 'nodeId' in target) return nodeScopeChain(String(target.nodeId));
+        if (target && 'nodeId' in target) return readRoot(`node:${target.nodeId}#scope`, () => nodeScopeChain(String(target.nodeId)));
         const { componentId } = target as { componentId: string };
         const controller = findControllerByKey(componentId);
         if (!controller) return { error: `Unknown component ${componentId}` };
-        return scopeChain.getScopeChain(controller, getInstanceId(controller));
+        const id = getInstanceId(controller);
+        return readRoot(`${id}#scope`, () => scopeChain.getScopeChain(controller, id));
       } catch (error) {
         return { error: errorMessage(error) };
       }

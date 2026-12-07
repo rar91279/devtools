@@ -213,3 +213,54 @@ describe('hook timeline surface', () => {
     }
   });
 });
+
+describe('hook instance ids released by FinalizationRegistry', () => {
+  const realRegistry = (globalThis as any).FinalizationRegistry;
+  const realWeakRef = (globalThis as any).WeakRef;
+  let finalize: (id: string) => void;
+  let registered: Array<[object, string]>;
+  let alive: Set<object>;
+  let derefs: number;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+    registered = [];
+    alive = new Set();
+    derefs = 0;
+    (globalThis as any).FinalizationRegistry = class {
+      constructor(callback: (id: string) => void) { finalize = callback; }
+      register(target: object, id: string) { registered.push([target, id]); }
+    };
+    (globalThis as any).WeakRef = class {
+      constructor(private target: object) {}
+      deref() { derefs++; return alive.has(this.target) ? this.target : undefined; }
+    };
+  });
+
+  afterEach(() => {
+    (globalThis as any).FinalizationRegistry = realRegistry;
+    (globalThis as any).WeakRef = realWeakRef;
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  it('deletes the id of a collected controller and keeps a live one', () => {
+    const hooks: Hooks = install(undefined as any).hooks;
+    const gone = makeV2Component('gone-item', { a: 1 });
+    const kept = makeV2Component('kept-item', { b: 2 });
+    alive.add(gone.controller).add(kept.controller);
+    const goneId = hooks.getCustomElementInfo(gone.el, false).customElementInfo.instanceId;
+    const keptId = hooks.getCustomElementInfo(kept.el, false).customElementInfo.instanceId;
+    expect(registered.map(([, id]) => id)).toEqual([goneId, keptId]);
+
+    alive.delete(gone.controller);
+    gone.el.remove();
+    finalize(goneId);
+    finalize(keptId);
+    derefs = 0;
+    hooks.getComponentByKey(goneId);
+    expect(derefs).toBe(0);
+    expect(hooks.getComponentByKey(keptId)?.instanceId).toBe(keptId);
+  });
+});
