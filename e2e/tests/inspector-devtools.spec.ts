@@ -77,16 +77,24 @@ test.describe('Components inspector in real DevTools', () => {
     });
   }
 
-  const openAllInternals = (scope: string) => `(async () => {
-    ${openInternals(scope)};
-    await new Promise((r) => setTimeout(r, 100));
-    for (const h of document.querySelectorAll(${js(`${scope} .internals-body > .section > .section-header`)})) if (h.getAttribute('aria-expanded') !== 'true') h.click();
-    await new Promise((r) => setTimeout(r, 1000));
-    document.querySelector(${js(`${scope} .flow-head`)})?.click();
-    document.querySelector(${js(`${scope} .dep-show`)})?.click();
-    await new Promise((r) => setTimeout(r, 300));
-    return true;
+  // Clicks each collapsed group header and data flow row once and returns what is still loading or collapsed.
+  const expandStep = (scope: string) => `(() => {
+    const clicked = (window.__e2eClicked ??= new WeakSet());
+    const pending = [];
+    if (document.querySelector(${js(`${scope} .loading-bar`)})) pending.push('loading');
+    if (!document.querySelector(${js(`${scope} .internals-body`)})) pending.push('internals');
+    for (const h of document.querySelectorAll(${js(`${scope} .internals-body > .section > .section-header, ${scope} .flow-head`)})) {
+      if (h.getAttribute('aria-expanded') === 'true') continue;
+      pending.push(h.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30));
+      if (!clicked.has(h)) (clicked.add(h), h.click());
+    }
+    return pending;
   })()`;
+  const openAllInternals = async (cdp: Cdp, scope: string, label: string) => {
+    await cdp.eval(openInternals(scope));
+    await expect.poll(() => cdp.eval<string[]>(expandStep(scope)), { timeout: 10000, message: label }).toEqual([]);
+    await expect.poll(async () => misplaced(await cdp.eval<SectionIndent[]>(sectionIndents(scope))), { message: label }).toEqual([]);
+  };
   const controllerOffset = async (cdp: Cdp, scope: string) => {
     const sections = await cdp.eval<SectionIndent[]>(sectionIndents(scope));
     const controller = sections.find((s) => s.title === 'Controller');
@@ -104,9 +112,8 @@ test.describe('Components inspector in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       for (const name of ['app', 'counter', 'user-card']) {
         await select(panel, name);
-        await panel.eval(openAllInternals(INSPECTOR));
+        await openAllInternals(panel, INSPECTOR, name);
         await expect.poll(() => controllerOffset(panel, INSPECTOR)).toBeDefined();
-        expect(misplaced(await panel.eval<SectionIndent[]>(sectionIndents(INSPECTOR))), name).toEqual([]);
       }
       await select(panel, 'counter');
       const panelOffset = await controllerOffset(panel, INSPECTOR);
@@ -116,9 +123,8 @@ test.describe('Components inspector in real DevTools', () => {
       const sidebar = await connectSidebar(port);
       const SIDEBAR = 'sidebar-app inspector-view';
       await expect.poll(() => sidebar.eval<string>(`document.querySelector('${SIDEBAR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('counter');
-      await sidebar.eval(openAllInternals(SIDEBAR));
+      await openAllInternals(sidebar, SIDEBAR, 'Elements pane counter');
       await expect.poll(() => controllerOffset(sidebar, SIDEBAR)).toBeDefined();
-      expect(misplaced(await sidebar.eval<SectionIndent[]>(sectionIndents(SIDEBAR)))).toEqual([]);
       expect(Math.abs((await controllerOffset(sidebar, SIDEBAR))! - panelOffset!)).toBeLessThanOrEqual(1);
       sidebar.close();
       devtools.close();
