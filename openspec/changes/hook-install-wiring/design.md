@@ -38,3 +38,13 @@ Every existing `listen(document, 'au-started' | 'aurelia-composed', …)` become
 
 - Order: a dispatcher that reordered handlers could change when the tree refresh runs against the router tap. D3 keeps registration order per type; the unit test pins it.
 - The catch hides a bug of ours that used to surface as a page error. Accepted: §21 M1 says our code never throws into the page; the Errors layer records page errors, not ours.
+
+## Outcome
+
+- D1 deviation, as in items 1 and 2: `createComponentInfo(deps)` keeps the moved bodies byte-identical at their old indentation (deps destructured in the parameter list) and returns the old names `getDomPath`, `createNodeId`, `findControllerByKey`, `overrideContextOf`, `resolveOverrideContextFromNode`, `extractControllerInfo`, so no call site changed. `detectControllerVersion` is a plain export of `component-info.ts` (dedented), because `createTemplateSnapshots` needs it before the factory runs; the stale "Lifecycle Hooks" comment above it is gone. `hooks` is passed as `{ getNodeBindingInfo: (node) => hooks.getNodeBindingInfo(node) }` so the body still reads `hooks.getNodeBindingInfo` lazily. `createTemplateSnapshots` is now created before `createConsoleRefs`, which reads `findControllerByKey` when it is built.
+- D2 deviation, same reason: `createPropertyWatchers({ emitDevtoolsEvent, findControllerByKey })` returns `attachPropertyWatchers` and `detachPropertyWatchers` and owns the `activePropertyWatchers` map. `emitDevtoolsEvent` stays in `install.ts` (also a hook member).
+- D3: the dispatcher is written as `appHandlers` keyed by event, `appEvents = Object.keys(appHandlers)`, one `listen` per event, `onAppEvent(run, types = appEvents)`. Per-event handler order is unchanged. `adoptV1Roots` keeps today's filter (`record.version === 1 && profiler.adopt(record.aurelia?.root)`) instead of `v1Records`, so roots are adopted exactly as before. `grep -c "'au-started'"` and `"'aurelia-composed'"` in `install.ts` are 2 each, not 1: the dispatcher's `appHandlers` line and the unchanged `preHookTypes` list given to `createMemory`.
+- D4: `grep -c "getAppRecords(window, pre)" src/hook/install.ts` is 1.
+- D5: both methods and the test case removed; architecture §4.1 never listed them.
+- D6: `install.ts` went from 1843 to 1014 lines.
+- `dist/build/prehook.js` byte-identical (sha256 `ee722e82...9424`). `bun test` 2681 pass: baseline 2677, minus the removed `findElementByComponentInfo` case, plus 5 in `tests/hook-app-events.spec.ts` (router tap before page load on both events, a throwing handler on both events, Aurelia 1 adoption when armed). The throw cases failed before D3 (the error reached `window` `error`).
