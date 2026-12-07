@@ -1229,7 +1229,7 @@ Not taken (roadmap "Left out"): one guard helper for page-facing patches (the wr
 ### 26.3 Drift checklist additions (§10)
 
 - [ ] `grep -rln "_resolvers\?\b" src/hook` lists only `src/hook/v1.ts`.
-- [ ] `grep -c "'aurelia-composed'" src/hook/install.ts` is 1, and `'au-started'` is 1.
+- [ ] `install.ts` calls `listen` for `au-started` and `aurelia-composed` once each (one loop over `appHandlers`); the event names also appear in the `onAppEvent` type lists and the `preHookTypes` list.
 - [ ] `grep -c "getAppRecords(window, pre)" src/hook/install.ts` is 1.
 - [ ] `grep -rn "detachAllPropertyWatchers\|findElementByComponentInfo" src` is empty.
 - [ ] `grep -n "clipboard\|openEditorUrl\|editorUrl" src/sidebar/sidebar-debug-host.ts` is empty.
