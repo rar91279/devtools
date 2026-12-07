@@ -345,7 +345,7 @@ export class RouterTab {
 
   get hookRows(): HookRow[] {
     return (this.selected?.hooks ?? []).map((hook, index) => {
-      const owner = hook.source === 'lifecycle' ? `${hook.owner} (lifecycle)` : hook.owner;
+      const owner = hook.source === 'component' ? hook.owner : `${hook.owner} (${hook.source})`;
       return { index, name: hook.name, owner, label: `Open ${hook.name} of ${owner} in Sources` };
     });
   }
@@ -359,7 +359,7 @@ export class RouterTab {
     const node = this.selected;
     if (!node || this.hookRows.length || node.hooks === undefined) return '';
     if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
-    if (node.hooks === null) return 'Hooks are known after the route loads.';
+    if (node.hooks === null) return this.isV1Router ? 'Hooks are shown while this route is active.' : 'Hooks are known after the route loads.';
     return 'No hooks';
   }
 
@@ -378,8 +378,8 @@ export class RouterTab {
   get openSourceReason(): string | null {
     const node = this.selected;
     if (!node) return 'Select a route';
-    if (this.isV1Router) return 'Not supported in Aurelia 1';
     if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
+    if (isUnloaded(node) && this.isV1Router) return "Open the route first: Aurelia 1 keeps only the active route's component";
     if (isUnloaded(node) || !node.component) return NOT_LOADED;
     return null;
   }

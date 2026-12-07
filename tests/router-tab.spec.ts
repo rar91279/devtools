@@ -901,16 +901,48 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
-  it('hides Hooks and disables Open in Sources for an Aurelia 1 snapshot', async () => {
-    const v1 = { ...detailSnapshot(), version: 1 as const };
-    const { region, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1) }));
-    item('about').click();
-    await settle();
-    expect(region('Hooks')).toBeNull();
-    const open = root.querySelector('button.open-source') as HTMLButtonElement;
-    expect(open.getAttribute('aria-disabled')).toBe('true');
-    expect(open.title).toBe('Not supported in Aurelia 1');
-    await stop(true);
+  describe('on Aurelia 1', () => {
+    function v1Snapshot(): RouterSnapshot {
+      const v1 = { ...detailSnapshot(), version: 1 as const };
+      v1.tree!.hooks = [hook('authorize', 'AuthorizeStep', 'pipeline')];
+      const [users, home, about] = v1.tree!.children;
+      users.hooks = [hook('canActivate', 'UserDetail'), hook('activate', 'UserDetail')];
+      for (const inactive of [home, about]) inactive.hooks = null;
+      return v1;
+    }
+
+    it('shows the active route hooks and enables Open in Sources', async () => {
+      const { region, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1Snapshot()) }));
+      item('users/:id').click();
+      await settle();
+      const hooks = region('Hooks');
+      expect([...hooks.querySelectorAll('.route-hook .property-name')].map((n) => n.textContent)).toEqual(['canActivate', 'activate']);
+      expect(hooks.textContent).toContain('UserDetail');
+      const open = root.querySelector('button.open-source') as HTMLButtonElement;
+      expect(open.getAttribute('aria-disabled')).not.toBe('true');
+      expect(root.textContent).not.toContain('Not supported in Aurelia 1');
+      await stop(true);
+    });
+
+    it('marks a pipeline step owner', async () => {
+      const { region, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1Snapshot()) }));
+      item('(root)').click();
+      await settle();
+      const row = region('Hooks').querySelector('.route-hook')!;
+      expect([row.querySelector('.property-name')!.textContent, row.querySelector('.route-hook-owner')!.textContent]).toEqual(['authorize', 'AuthorizeStep (pipeline)']);
+      await stop(true);
+    });
+
+    it('explains an inactive route in Hooks and on Open in Sources', async () => {
+      const { region, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => v1Snapshot()) }));
+      item('about').click();
+      await settle();
+      expect(region('Hooks').textContent).toContain('Hooks are shown while this route is active.');
+      const open = root.querySelector('button.open-source') as HTMLButtonElement;
+      expect(open.getAttribute('aria-disabled')).toBe('true');
+      expect(open.title).toBe("Open the route first: Aurelia 1 keeps only the active route's component");
+      await stop(true);
+    });
   });
 
   it('shows Open in Sources then Open in editor as text buttons, and a text button on a fallback function', async () => {
