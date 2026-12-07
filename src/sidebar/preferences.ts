@@ -54,6 +54,7 @@ export function writePref(key: string, value: string): void {
 
 export const PREF_TIMELINE_BUFFER = 'au-devtools.timeline.bufferSize';
 export const PREF_TIMELINE_LAYERS = 'au-devtools.timeline.layers';
+export const PREF_TIMELINE_LAYERS_OFF = 'au-devtools.timeline.layers-off';
 export const DEFAULT_TIMELINE_BUFFER = 500;
 const BUFFER_MIN = 50;
 const BUFFER_MAX = 5000;

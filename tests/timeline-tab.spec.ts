@@ -12,7 +12,7 @@ import { HighlightSource } from '@/sidebar/components/highlight-source';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { StackTrace } from '@/sidebar/components/stack-trace';
-import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS } from '@/sidebar/preferences';
+import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
 import { controlNames, defineElement } from './helpers';
@@ -204,7 +204,32 @@ describe('timeline-tab controls', () => {
     expect(options(appHost)).toHaveLength(1);
     expect(chips(appHost)[1].getAttribute('aria-pressed')).toBe('false');
     expect(chips(appHost)[1].textContent!.trim()).toBe('Messages 1');
-    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS)!)).toEqual(['events', 'navigation', 'errors', 'warnings']);
+    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS_OFF)!)).toEqual(['event-bus']);
+    await tearDown();
+  });
+
+  it('turns every layer on when nothing is saved', async () => {
+    const { host, tearDown } = await render();
+    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors', 'warnings']);
+    await tearDown();
+  });
+
+  it('reads a layer list saved before warnings existed once, with warnings on', async () => {
+    localStorage.setItem(PREF_TIMELINE_LAYERS, JSON.stringify(['events', 'navigation', 'errors']));
+    const { host, tearDown } = await render();
+    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'navigation', 'errors', 'warnings']);
+    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS_OFF)!)).toEqual(['event-bus']);
+    expect(localStorage.getItem(PREF_TIMELINE_LAYERS)).toBeNull();
+    await tearDown();
+  });
+
+  it('keeps warnings off once the user turned them off', async () => {
+    const first = await render();
+    chips(first.appHost)[4].click();
+    await settle();
+    await first.tearDown();
+    const { host, tearDown } = await render();
+    expect(host.configureTimeline.mock.calls[0][0].layers).toEqual(['events', 'event-bus', 'navigation', 'errors']);
     await tearDown();
   });
 
@@ -490,7 +515,7 @@ describe('timeline-tab buffer and catch-up', () => {
     host.configureTimeline.mockImplementation(async (cfg) => (order.push('configure'), config(cfg)));
     host.getTimeline.mockImplementation(async () => (order.push('get'), { rows: [], dropped: 0, config: config() }));
     const { tearDown } = await render({ host, shell: makeShell({ timelineBufferSize: 1000 }) });
-    expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'navigation'], bufferSize: 1000 });
+    expect(host.configureTimeline.mock.calls[0][0]).toEqual({ layers: ['events', 'navigation', 'warnings'], bufferSize: 1000 });
     expect(order.slice(0, 2)).toEqual(['configure', 'get']);
     await tearDown();
   });

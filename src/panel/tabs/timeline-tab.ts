@@ -4,7 +4,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
-import { PREF_TIMELINE_LAYERS, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { HookCallError, ProfileSnapshotV3, Property, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, isHookCallError } from '../../shared/types';
@@ -28,6 +28,7 @@ const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: st
 const V1_LAYERS: TimelineLayer[] = ['event-bus', 'navigation', 'errors', 'warnings'];
 const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
+const LEGACY_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 
 const parseLayers = (raw: string): TimelineLayer[] | undefined => {
   try {
@@ -37,6 +38,21 @@ const parseLayers = (raw: string): TimelineLayer[] | undefined => {
     return undefined;
   }
 };
+
+function readOffLayers(): TimelineLayer[] {
+  const off = readPref(PREF_TIMELINE_LAYERS_OFF, parseLayers, undefined);
+  if (off) return off;
+  const legacyOn = readPref(PREF_TIMELINE_LAYERS, parseLayers, undefined);
+  if (!legacyOn) return [];
+  const migrated = LEGACY_LAYERS.filter((layer) => !legacyOn.includes(layer));
+  writePref(PREF_TIMELINE_LAYERS_OFF, JSON.stringify(migrated));
+  try {
+    localStorage.removeItem(PREF_TIMELINE_LAYERS);
+  } catch {
+    /* preferences are optional */
+  }
+  return migrated;
+}
 
 // An Aurelia 1 history row carries the full URL; with hash routing the route follows '#/'
 export function routePath(raw: string): string {
@@ -162,8 +178,8 @@ export class TimelineTab {
     this.shell = shell;
     shell.timelineTab = this;
     this.bufferSize = shell.timelineBufferSize;
-    const persisted = readPref(PREF_TIMELINE_LAYERS, parseLayers, ALL_LAYERS);
-    for (const layer of ALL_LAYERS) this.layerOn[layer] = persisted.includes(layer);
+    const off = readOffLayers();
+    for (const layer of ALL_LAYERS) this.layerOn[layer] = !off.includes(layer);
   }
 
   attaching(): void {
@@ -529,7 +545,7 @@ export class TimelineTab {
   }
 
   private async sendLayers(): Promise<void> {
-    writePref(PREF_TIMELINE_LAYERS, JSON.stringify(this.activeLayers));
+    writePref(PREF_TIMELINE_LAYERS_OFF, JSON.stringify(ALL_LAYERS.filter((layer) => !this.layerOn[layer])));
     const result = await this.debugHost.configureTimeline({ layers: this.activeLayers });
     this.ok(result, 'Could not change the layers', () => void this.sendLayers());
   }
