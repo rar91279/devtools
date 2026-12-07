@@ -697,3 +697,5 @@ Left out of round 18 on 2026-12-07 (roadmap "Next: round 18", "Left out"). Round
 
 1. **The v2 DI section creates instances** [round 18 `aurelia1-inspector-di`]. `extractEnhancedDependencies` calls `container.get(key)` to show an instance, which creates a new transient each time the inspector reads; the v1 path reads resolvers only. Read v2 resolvers the same way (`resolverInstance`). S.
 2. **v1 container owners without app registrations** [round 18 item 2]. The DI hierarchy and Services tab skip v1 element containers that hold no app registration; name them if users ask. S.
+
+Project Owner decision 2026-12-07 (roadmap "Next: round 19", "Include or backlog"): candidate 1 is round 19 item 5 (`inspector-di-no-create`); candidate 2 stays. Of the round-18 candidates none is taken into round 19: 1 waits for round-16 candidate 10, 10 waits for the user's JetBrains check, the others stay candidates (reasons in the roadmap). Round 19 findings that do not fit `round-18-leftovers` go to a new "round-20 candidates" section.
