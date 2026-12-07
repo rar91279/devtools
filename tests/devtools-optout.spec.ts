@@ -138,6 +138,10 @@ describe('devtools-optout', () => {
         expect(hasDevtoolsOptedOut(mockWin)).toBe(false);
       });
 
+      it('returns true for an opt-out global on a window without a document', () => {
+        expect(hasDevtoolsOptedOut({ __AURELIA_DEVTOOLS_DISABLED__: true })).toBe(true);
+      });
+
       it('returns false when documentElement is undefined', () => {
         const mockWin = { document: { querySelector: () => null, documentElement: undefined } };
         expect(hasDevtoolsOptedOut(mockWin)).toBe(false);

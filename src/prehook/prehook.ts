@@ -8,6 +8,7 @@ import type { PreHook, PreHookApp, ReduxConnectionRecord } from '../shared/types
 
 const MAX = 200;
 const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
+const HOOK_KEY = '__AURELIA_DEVTOOLS_GLOBAL_HOOK__';
 
 (() => {
   try {
@@ -15,7 +16,7 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
     const post = (type: string, extra?: object) => w.postMessage({ source: 'aurelia-devtools-prehook', type, ...extra }, '*');
 
     if (applyDevtoolsOptOutState(w)) return post('disabled');
-    if (w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__) return;
+    if (w[HOOK_KEY]) return;
 
     let seq = 0;
     const requestedUrl = location.href;
@@ -36,7 +37,7 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
       redux: { connections, shim: null },
       subscriptions: new WeakMap(),
     };
-    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hook;
+    w[HOOK_KEY] = hook;
     let keep = 0;
     const untrap = trapEventAggregators((proto) => (keep = 1, recordSubscriptions(proto, hook.subscriptions, () => new Error().stack)));
 
@@ -126,16 +127,16 @@ const REDUX_KEY = '__REDUX_DEVTOOLS_EXTENSION__';
     const teardown = () => {
       quiet();
       for (const type in handlers) document.removeEventListener(type, listener, true);
-      delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      delete w[HOOK_KEY];
       post('disabled');
     };
 
-    function listener(event: Event) {
+    const listener = (event: Event) => {
       try {
         if (applyDevtoolsOptOutState(w)) return teardown();
         handlers[event.type](event);
       } catch {}
-    }
+    };
 
     for (const type in handlers) document.addEventListener(type, listener, true);
     // Pages without Aurelia get the prototype and the Redux global back; the listeners stay for late apps
