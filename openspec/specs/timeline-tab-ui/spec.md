@@ -25,18 +25,22 @@ Each row SHALL show its type in a "Type" column as Event, Message, Navigation, E
 - **THEN** its type reads "Message"
 
 ### Requirement: Timeline empty text
-With no rows, the Timeline SHALL say "Press Record, use the app, then press Stop. Events, messages and navigations show up here.", and on Aurelia 1 "Press Record, use the app, then press Stop. Messages, navigations and errors show up here.".
+With no rows, the Timeline SHALL say "Press Record, use the app, then press Stop. Events, messages and navigations show up here." on Aurelia 1 and Aurelia 2.
 
 #### Scenario: v2 empty [unit]
 - **WHEN** the Timeline opens without rows on Aurelia 2
 - **THEN** the first sentence is shown
 
-### Requirement: Aurelia 1 chips
-On Aurelia 1 the Events chip SHALL not be rendered and no version note SHALL be shown.
+#### Scenario: v1 empty [unit]
+- **WHEN** the Timeline opens without rows on Aurelia 1
+- **THEN** the same text is shown
+
+### Requirement: Aurelia 1 Events chip
+On Aurelia 1 the Layers toolbar SHALL show the same chips as on Aurelia 2, Events included, and no version note.
 
 #### Scenario: v1 chips [e2e]
 - **WHEN** the Timeline opens on the v1 fixture
-- **THEN** the Layers toolbar has the chips Messages, Navigation, Errors and Warnings only
+- **THEN** the Layers toolbar has the chips Events, Messages, Navigation, Errors and Warnings
 
 ### Requirement: Dropped events notice
 The settings SHALL keep the buffer size (default 500, 50-5000, step 50) and the UI SHALL keep at most that many rows, dropping the oldest. Only while rows have been dropped, the end of the list SHALL show "Showing the last <B> events. Older ones were dropped." with a "Change limit" button that opens Settings with focus on the buffer field. A dropped selected row SHALL show "This event was dropped from the buffer.".

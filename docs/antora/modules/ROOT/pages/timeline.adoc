@@ -21,7 +21,7 @@ Each chip shows its row count.
 The layers you turn off are remembered, so a layer added in a later version starts on.
 Keys kbd:[1] to kbd:[5] toggle them while the list has focus.
 The choice is remembered.
-On Aurelia 1 only Messages, Navigation, Errors and Warnings are shown, because Aurelia 1 records nothing else.
+Aurelia 1 has the same chips.
 * With no rows, the list says "Press Record, use the app, then press Stop. Events, messages and navigations show up here."
 
 == Layers
@@ -34,7 +34,7 @@ Each row's *Type* column uses the chip's name in the singular.
 
 |Events
 |Event
-|A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`.
+|A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`.
 
 |Messages
 |Message

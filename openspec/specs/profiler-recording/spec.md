@@ -33,11 +33,18 @@ While profiling an Aurelia 1 page, the hook SHALL record an `activate` span per 
 - **THEN** `Controller.prototype.bind` and every patched view-model hook are the originals again
 
 ### Requirement: Aurelia 1 activity fallback name
-On Aurelia 1 an activity without a navigation or activation SHALL be named "Activity".
+On Aurelia 1 an activity without an event, navigation or activation SHALL be named "Activity".
 
 #### Scenario: Request only [unit]
 - **WHEN** an activity on a v1 page holds only a request
 - **THEN** its trigger text is "Activity"
+
+### Requirement: Aurelia 1 event activities
+On Aurelia 1 an activity started by a DOM event handled by an event binding SHALL be named after the event and handler, as on Aurelia 2; "Activity" stays the name of v1 activities without an event, navigation or activation.
+
+#### Scenario: Click [unit]
+- **WHEN** the profiler records on Aurelia 1 fakes and a v1 listener `click.trigger="increment()"` handles a click that starts an activity
+- **THEN** the activity's trigger text is "click → increment()"
 
 ### Requirement: Activities
 Records SHALL be grouped into activities. An activity SHALL open at the first record while none is open and close when no span is waiting, no request it started is in flight, and 100 ms passed without a record. An activity open for 30 s SHALL be closed with `cut: true`. No timer SHALL run while no activity is open.

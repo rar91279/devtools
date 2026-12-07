@@ -631,8 +631,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
   and starts with a check mark (✓ Messages); a chip that is off is outlined.
   Each chip shows its row count. Keys 1 to 5 toggle them while the list has
   focus. The layers you turn off are remembered, so a layer added in a later
-  version starts on. On Aurelia 1 only Messages, Navigation,
-  Errors and Warnings are shown, because Aurelia 1 records nothing else.
+  version starts on. Aurelia 1 has the same chips.
 - With no rows, the list says "Press Record, use the app, then press Stop.
   Events, messages and navigations show up here."
 
@@ -640,7 +639,7 @@ Each row's **Type** column uses the chip's name in the singular:
 
 | Chip | Type | What creates a row |
 | --- | --- | --- |
-| Events | Event | A template event binding handling a DOM event (`click.trigger` and so on). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. |
+| Events | Event | A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). Detail shows the target and handler expression; payload shows the event. When the handler threw, the row reads `click: handler threw`. |
 | Messages | Message | `EventAggregator.publish` (Aurelia 1 and 2). The title is the channel (or the message class name); detail shows the subscriber count. The router's own publishes (`au:router:*`, Aurelia 1 `router:navigation:*`) are Navigation rows instead. |
 | Navigation | Navigation | Router events: `au:router:*` on Aurelia 2, `router:navigation:*` on Aurelia 1. On Aurelia 1 also `pushState`, `replaceState` and `popstate` rows, but only for a history change the router did not make (app code); a router link or Back gives no such row. On both, one `page load` row for a full page load, such as a typed URL: `page load /users/1`, or `page load /old-users → /users/1` when a redirect route moved it. Each in-app navigation gives "Navigating to /users/1" and "Navigated to /users/1" (or "Navigation to /x cancelled", "Navigation to /x failed: &lt;error&gt;"); the "Navigated to" row names the routed component, and its Event section lists Path, Trigger ("link or code", "back or forward"), Components (`app > user-detail`), Redirected from and Error. A redirect ends with "Navigated to /users/1 (redirected from /old-users)". A router link click is not a page change: rows, Messaging and Store stay, each row once. |
 | Errors | Error | Uncaught errors, failed lifecycle hooks and navigations: see [Errors](#errors). |
@@ -768,8 +767,9 @@ until you press Record. On Aurelia 1 the Profiler records navigations,
 component activations and deactivations, the hooks `bind`, `attached`,
 `detached` and `unbind`, the router hooks `canActivate`, `activate`,
 `canDeactivate` and `deactivate`, and requests; it has no Templates and
-Updates rows, and an activity no navigation or activation started is named
-"Activity".
+Updates rows. An activity a DOM event started is named after it
+("click → increment()"); one no event, navigation or activation started is
+named "Activity".
 
 - **Reload and profile** reloads the page and records from the start, so
   the app's first activation, its first navigation and its first requests
@@ -1854,12 +1854,12 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Log changes and pause on change | Supported on properties that have an observer. |
 | Reactivity | Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
-| Timeline | Messages, Navigation, Errors and Warnings layers (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component. |
+| Timeline | All five layers: Events (`click.trigger`, `click.delegate` and `click.capture` handlers, with the component whose template holds them), Messages, Navigation, Errors and Warnings (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section of a navigation row has no Trigger. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component. |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Track updates | Works as on Aurelia 2 (outlines, count badges, Clear counts, Alt+U and the inspector's Updates section). An update counts once the component is attached; only bindings in component templates count. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
 | Memory | All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks. |
-| Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests. No Templates or Updates rows; activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
+| Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests. No Templates or Updates rows; an activity a DOM event started is named after it ("click → increment()"), and activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |

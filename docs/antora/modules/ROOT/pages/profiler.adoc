@@ -41,7 +41,7 @@ The Elements pane has no such button.
 
 An activity is what the app did after one thing happened.
 It starts with the first thing recorded and ends when nothing has waited and nothing new happened for 100 ms; one open for 30 s is cut and says "cut at 30 s".
-It is named after what started it: "Navigation to /users/1", "click → increment()", "user-card activate" or "Updates" ("Activity" on Aurelia 1).
+It is named after what started it: "Navigation to /users/1", "click → increment()", "user-card activate" or "Updates" ("Activity" on Aurelia 1 when no event, navigation or activation started it).
 
 The *Activities* list shows them in time order with their time.
 After Stop the longest activity is selected.

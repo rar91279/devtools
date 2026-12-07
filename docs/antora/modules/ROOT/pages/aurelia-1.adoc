@@ -39,7 +39,7 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model.
 
 |Timeline
-|Messages, Navigation, Errors and Warnings layers (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component.
+|All five layers: Events (`click.trigger`, `click.delegate` and `click.capture` handlers, with the component whose template holds them), Messages, Navigation, Errors and Warnings (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section of a navigation row has no Trigger. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component.
 
 |Performance panel track
 |Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches.
@@ -56,7 +56,7 @@ An update counts once the component is attached; only bindings in component temp
 
 |Profiler
 |Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests.
-No Templates or Updates rows; an activity no navigation or activation started is called "Activity".
+No Templates or Updates rows; an activity a DOM event started is named after it ("click → increment()"), and one no event, navigation or activation started is called "Activity".
 A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name.
 *Reload and profile* records components only once the app has started.
 
