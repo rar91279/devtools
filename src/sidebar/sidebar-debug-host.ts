@@ -166,6 +166,7 @@ const LEAK_NEXT = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOO
 const LEAK_FINISH = `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.finishLeakCheck !== 'function') return null; const gc = typeof queryObjects === 'function'; if (gc) queryObjects(function AureliaDevtoolsGc() {}); return h.finishLeakCheck(gc, ${LISTENERS}, typeof $0 === 'undefined' ? undefined : $0); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 const LEAK_GC_ROUNDS = 5;
+const LEAK_RECHECK_MS = 1000;
 
 export const COLLECT_GARBAGE ="typeof queryObjects === 'function' ? (queryObjects(function AureliaDevtoolsGc() {}), true) : false";
 
@@ -1497,12 +1498,21 @@ export class SidebarDebugHost {
 
   /** Runs a full garbage collection when the Command Line API has queryObjects, then classifies what the second round trip removed */
   async finishLeakCheck(): Promise<LeakReport | HookCallError> {
-    // queryObjects alone leaves removed components alive; short-lived allocations in the page make Chrome collect them
-    for (let round = 0; round < LEAK_GC_ROUNDS; round++) {
-      const left = await this.evalHook<number>('collectLeakGarbage');
-      if (typeof left !== 'number' || left <= 0) break;
+    // under load Chrome sometimes frees removed components only about 1 s later, so one recheck follows a wait
+    if (await this.collectLeakGarbage()) {
+      await new Promise((resolve) => setTimeout(resolve, LEAK_RECHECK_MS));
+      await this.collectLeakGarbage();
     }
     return this.evalCode<LeakReport>(LEAK_FINISH).then(orUnavailable);
+  }
+
+  /** queryObjects alone leaves removed components alive; short-lived allocations in the page make Chrome collect them. True while components are left */
+  private async collectLeakGarbage(): Promise<boolean> {
+    for (let round = 0; round < LEAK_GC_ROUNDS; round++) {
+      const left = await this.evalHook<number>('collectLeakGarbage');
+      if (typeof left !== 'number' || left <= 0) return false;
+    }
+    return true;
   }
 
   cancelLeakCheck(): Promise<LeakCheckStatus | HookCallError> {

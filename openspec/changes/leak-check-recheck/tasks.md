@@ -4,8 +4,8 @@ TDD. `bun test`, `bun run lint` (zero warnings), `bun run build`; e2e headless, 
 
 ## 1. Recheck
 
-- [ ] 1.1 Unit first: rounds 2, 0 call `finishLeakCheck` with no wait; rounds 2 x5 then 0 wait 1 s once (fake timer) and call six rounds; rounds 2 x10 still finish (no endless loop).
-- [ ] 1.2 Implement D1 in `SidebarDebugHost.finishLeakCheck`; unit green.
+- [x] 1.1 Unit first: rounds 2, 0 call `finishLeakCheck` with no wait; rounds 2 x5 then 0 wait 1 s once (fake timer) and call six rounds; rounds 2 x10 still finish (no endless loop).
+- [x] 1.2 Implement D1 in `SidebarDebugHost.finishLeakCheck`; unit green.
 
 ## 2. Proof
 
