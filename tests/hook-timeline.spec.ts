@@ -1488,6 +1488,22 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     expect(s.rows()[0].componentName).toBeUndefined();
   });
 
+  it('walks the tree once for a stray listener until the tree changes', () => {
+    const s = setupV1Events();
+    s.record(['events']);
+    const stray = new s.V1Listener(document.createElement('div'), 'keyup', 0, { toString: () => 'go()' });
+    const records = s.deps.getAppRecords;
+    let walks = 0;
+    s.deps.getAppRecords = () => (walks++, records());
+    stray.handleEvent({ type: 'keyup' });
+    stray.handleEvent({ type: 'keyup' });
+    expect(walks).toBe(1);
+    s.timeline.onTreeChanged();
+    walks = 0;
+    stray.handleEvent({ type: 'keyup' });
+    expect(walks).toBe(1);
+  });
+
   it('finds the owner of a listener added after the first row', () => {
     const s = setupV1Events();
     s.record(['events']);
