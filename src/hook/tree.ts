@@ -260,10 +260,14 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
   };
 
   const collectV1 = ({ roots, hosts }: { roots: Controller[]; hosts: Node[] }) => {
-    sync(hosts);
     const ids: string[] = [];
-    const add = (node: ComponentNode) => { ids.push(node.componentId); node.children.forEach(add); };
-    buildV1Tree(roots, getId)?.apps.forEach(add);
+    const shadowRoots = new Set<Node>();
+    for (const { controller } of walkV1Controllers(roots)) {
+      ids.push(getId(controller));
+      const rootNode = controller.container?.element?.getRootNode?.();
+      if (rootNode instanceof ShadowRoot) shadowRoots.add(rootNode);
+    }
+    sync([...hosts, ...shadowRoots]);
     return ids;
   };
 

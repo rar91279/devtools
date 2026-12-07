@@ -206,4 +206,35 @@ describe('tree observer on Aurelia 1', () => {
     expect(emit).toHaveBeenCalledWith("tree-changed", { added: [getId(app)], removed: [] });
     expect(live(host)).toHaveLength(1);
   });
+
+  it('emits tree-changed when a component inside a shadow root adds a child', () => {
+    const host = document.createElement('body-host');
+    const cardHost = document.createElement('shadow-card');
+    const shadow = cardHost.attachShadow({ mode: 'open' });
+    const inner = document.createElement('div');
+    shadow.appendChild(inner);
+    const card = v1('shadow-card');
+    card.container.element = inner;
+    const app = v1('app');
+    app.view.controllers.push(card);
+    const emit = mock();
+    const observer = createTreeObserver({
+      getRoots: () => [],
+      getV1Roots: () => ({ roots: [app], hosts: [host] }),
+      getId,
+      emit,
+      setTimeout: (fn, ms) => setTimeout(fn, ms),
+      clearTimeout: (h) => clearTimeout(h),
+      MutationObserver: FakeObserver as unknown as typeof MutationObserver,
+    });
+    observer.setActive(true);
+    expect(live(shadow)).toHaveLength(1);
+    const item = v1('shadow-item');
+    card.view.controllers.push(item);
+    fire(shadow);
+    jest.advanceTimersByTime(150);
+    expect(emit).toHaveBeenCalledWith('tree-changed', { added: [getId(item)], removed: [] });
+    observer.setActive(false);
+    expect(live(shadow)).toHaveLength(0);
+  });
 });
