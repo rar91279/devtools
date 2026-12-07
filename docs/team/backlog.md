@@ -306,8 +306,21 @@ roadmap "Next: deferred round 3"; what did not fit is the ordered list
   `leak-check-devtools.spec.ts` "reports no leak for a route round trip on
   Aurelia 1" read "3 removed components are still in memory"; the spec
   alone passed 3 of 3 runs right after. Likely garbage collection timing;
-  watch whether it repeats. Scheduled: round 20 `round-19-leftovers` (a)
-  reproduces it under load and fixes the cause.
+  watch whether it repeats. Round 20 `round-19-leftovers` (a): reproduced
+  in 7 of about 350 runs (`--repeat-each` 10 to 50, 4 to 6 workers, once
+  with the CPU slowed 4x). Cause: garbage collection timing, not a holder. On a
+  failing run the extension's own weak references still found the
+  components 1 s later, and a CDP `HeapProfiler.collectGarbage` then freed
+  all of them; no retaining path. Tried and measured, none removed it, so
+  none was kept: `queryObjects` per round (a page probe shows it does not
+  free weak-reference targets at all), a 100 ms pause between rounds
+  (4/550), small arrays that reach the old generation (33/150 alone,
+  2/200 and 2/150 together with the current arrays), a growing ballast kept for the whole check (1/150). A full collection
+  on demand needs `chrome.debugger`, which the extension does not ask
+  for. Known limit: the Check can rarely report a freshly removed
+  component as still in memory; the test stays without retry. Candidate:
+  run Check again on a false-looking result in the guide ("Check again"),
+  or note the limit in the user guide.
 
 ## feedback-round-3
 

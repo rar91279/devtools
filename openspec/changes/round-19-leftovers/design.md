@@ -27,6 +27,10 @@ No retry annotation on the test: a retry would hide a false report users can als
 
 **D5 Profile request fields.** `isSpan` also requires `request.status` undefined or a finite number, and `request.timing` undefined, `'hidden'`, or a record whose `connect`, `waitingForServer` and `download` are finite numbers. Such a file is refused with the existing "This file is not an Aurelia DevTools profile."; files saved by this extension always pass (they carry numbers).
 
+## Outcome D1
+
+Reproduced in 7 of about 350 runs. On a failing run the hook's weak references still found the components 1 s later and a CDP `HeapProfiler.collectGarbage` freed them all: no holder, collection timing (case b). The (b) remedy does not work: a page probe shows `queryObjects` does not free weak-reference targets. A 100 ms pause between rounds, old-generation allocations and a growing ballast were each measured (backlog "Flaky v1 leak check") and none removed the failure, so the product and the leak-check spec stay unchanged and the case is a known limit in `backlog.md`. D3 used `plugin-demo` (its container is listed); the `report-page` fallback was not needed. D2 changed `di-modes` to take `RequestId` through constructor injection, because `resolve()` fields leave no `inject` list for the Dependency injection section; the page text is unchanged.
+
 ## Copy
 
 No new text. D4 announces the existing note text.

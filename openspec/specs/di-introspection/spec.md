@@ -133,3 +133,7 @@ For an Aurelia 2 component the DI data SHALL show a dependency's instance only w
 #### Scenario: No container.get [unit]
 - **WHEN** `extractEnhancedDISnapshot` reads any Aurelia 2 component
 - **THEN** a spy on `container.get` records no call
+
+#### Scenario: Transient on the real fixture [e2e]
+- **WHEN** on the v2 fixture the user selects `di-modes` in the panel's Components tab, opens its Dependency injection section and refreshes it three times
+- **THEN** the fixture's `RequestId` construction count is the same as before the selection and the `RequestId` dependency shows no instance

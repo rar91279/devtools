@@ -200,3 +200,7 @@ On Aurelia 1 the tree SHALL list the root container and the own containers of th
 #### Scenario: Routed component with registrations [unit]
 - **WHEN** a v1 app root's `router-view` view slot holds a routed `report-page` controller with no host element whose own container holds an app registration
 - **THEN** `listContainers()` lists `report-page` with the root container as parent
+
+#### Scenario: Routed component on the real fixture [e2e]
+- **WHEN** on the v1 fixture the user opens a routed page whose component registers its own service (`NewInstance.of`), selects that component in Components and activates "Show in Services"
+- **THEN** the Services tree lists the component's container under Root container and its tree item has `aria-selected="true"`
