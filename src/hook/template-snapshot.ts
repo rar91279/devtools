@@ -146,7 +146,6 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
           if (type === 'repeat') {
             const repeatVm = vm;
             localVariable = repeatVm?.local;
-            itemCount = repeatVm?.items?.length ?? repeatVm?._normalizedItems?.length ?? 0;
 
             if (repeatVm?.forOf) {
               expression = unparseExpression(repeatVm.forOf);
@@ -154,7 +153,10 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
 
             const maxItems = 10;
             items = [];
-            const normalizedItems = repeatVm?._normalizedItems || repeatVm?.items || [];
+            const source = repeatVm?.items;
+            const normalizedItems = Array.isArray(source) ? source : source instanceof Map || source instanceof Set ? [...source] : typeof source === 'number' ? Array.from({ length: Math.min(source, maxItems + 1) }, (_, i) => i) : [];
+            const total = typeof source === 'number' ? source : normalizedItems.length;
+            itemCount = total;
             const count = Math.min(normalizedItems.length, maxItems);
 
             for (let i = 0; i < count; i++) {
@@ -163,16 +165,16 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
                 index: i,
                 value: formatPreview(itemValue),
                 isFirst: i === 0,
-                isLast: i === normalizedItems.length - 1,
+                isLast: i === total - 1,
                 isEven: i % 2 === 0,
                 isOdd: i % 2 === 1
               });
             }
 
-            if (normalizedItems.length > maxItems) {
+            if (total > maxItems) {
               items.push({
                 index: maxItems,
-                value: `... and ${normalizedItems.length - maxItems} more`,
+                value: `... and ${total - maxItems} more`,
                 isFirst: false,
                 isLast: true,
                 isEven: false,
