@@ -8,14 +8,14 @@ Caps in the code (names binding, values as of 2026-12-07): Timeline buffer setti
 
 **D1 Fixture ticker.** With `?soak`, `main.ts` starts a `setInterval(…, 50)` that publishes `counter:changed` through the app's event aggregator, dispatches the Store's `increment`, and bumps a bound counter value. Nothing runs without `?soak`; the screenshots never use it.
 
-**D2 Spec.** `test.skip(!process.env.SOAK)`. Opens the fixture with `?soak` in real DevTools (headless), opens the Aurelia panel, turns on Timeline recording, Track updates and the Performance track, visits Messaging and Store once, then loops `SOAK_MINUTES` times (default 10), once per minute:
+**D2 Spec.** `test.skip(!process.env.SOAK)`. Opens the fixture with `?soak` in real DevTools (headless), opens the Aurelia panel, turns on Timeline recording, Profiler recording, Track updates and the Performance track (the Profiler records too, or its activity count would stay at 0), visits Messaging and Store once, then loops `SOAK_MINUTES` times (default 10), once per minute:
 - the panel answers: Components Refresh renders the tree within 2 s;
-- buffer sizes read through existing hook methods by `page.evaluate` on the inspected page (Timeline events, profiler activities, interactions) and from the panel's rendered state (Messaging rows), each at or under its cap;
+- buffer sizes read through existing hook methods by `page.evaluate` on the inspected page (Timeline events against `configureTimeline().bufferSize`, profiler activities and spans from `getProfilingStatus`) and from the panel's view-model state (Timeline items against the panel buffer, Messaging log while the Messages sub-tab is shown, which is when it polls); interactions are read once from the profile after Stop at the end, the only place they exist, each at or under its cap;
 - `performance.getEntriesByType('measure').length` on the page stays under 1000;
 - `performance.memory.usedJSHeapSize` of the page and of the panel page stays within 2x of the first-minute reading (skipped where `performance.memory` is missing).
 A failure names the buffer and its size (`expect(size, 'Messaging log').toBeLessThanOrEqual(500)`). Test timeout `SOAK_MINUTES * 60_000 + 120_000`.
 
-**D3 Script.** `"e2e:soak": "SOAK=1 playwright test --config=e2e/playwright.config.ts e2e/tests/soak.spec.ts"` (cross-platform form as the other scripts use). No product code changes; if a buffer has no reader, the spec reads the rendered row count instead of adding a hook method.
+**D3 Script.** `"e2e:soak": "SOAK=1 bun x playwright test --config=e2e/playwright.config.ts e2e/tests/soak.spec.ts"` (Bun Shell sets `SOAK` on Windows too; `bunx` is not found there, so `bun x`). No product code changes; if a buffer has no reader, the spec reads the rendered row count instead of adding a hook method.
 
 ## Copy
 

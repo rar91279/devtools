@@ -113,6 +113,7 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 - `bun run test:watch` - Run the unit tests in watch mode
 - `bun run e2e:fixture:install` - Install the e2e fixture app's dependencies (once, before the first e2e run)
 - `bun run test:e2e` - Build the extension and run the Playwright suite against the fixture app (`test:e2e:headed`, `test:e2e:debug` and `test:e2e:ui` for the other Playwright modes)
+- `bun run e2e:soak` - Opt-in soak check: ten minutes (`SOAK_MINUTES`) of a busy fixture page with the panel recording; checks the panel still answers and every buffer stays at its cap. Run at each round's QA, not part of `test:e2e`
 - `bun run reload` - Open Chrome extension reload URL
 
 ### Development Workflow
