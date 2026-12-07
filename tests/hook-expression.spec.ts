@@ -52,6 +52,19 @@ describe('hook expression', () => {
     expect(details.member).toBe(owner);
   });
 
+  it('evaluates Aurelia 1 literal keys, so items[0].name has the member items[0]', () => {
+    class AccessScope { constructor(readonly name: string, readonly ancestor = 0) {} }
+    class LiteralPrimitive { constructor(readonly value: unknown) {} }
+    class LiteralString { constructor(readonly value: string) {} }
+    class AccessKeyed { constructor(readonly object: unknown, readonly key: unknown) {} }
+    class AccessMember { constructor(readonly object: unknown, readonly name: string) {} }
+    const first = { name: 'Ann' };
+    const context = { items: [first], user: { name: 'Bo' } };
+    const v1Binding = (sourceExpression: unknown) => ({ sourceExpression, source: { bindingContext: context, overrideContext: { bindingContext: context } }, updateTarget() {} });
+    expect(getBindingDetails(v1Binding(new AccessMember(new AccessKeyed(new AccessScope('items'), new LiteralPrimitive(0)), 'name'))).member).toBe(first);
+    expect(getBindingDetails(v1Binding(new AccessMember(new AccessKeyed(new AccessScope('items'), new LiteralString('0')), 'name'))).member).toBe(first);
+  });
+
   it('gives no details for a value that is not a binding', () => {
     expect(getBindingDetails({ x: 1 })).toBeNull();
   });

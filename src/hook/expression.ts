@@ -252,6 +252,8 @@ function evaluateAstNode(expr, scope) {
         return obj != null ? obj[key] : undefined;
       }
       case 'PrimitiveLiteral':
+      case 'LiteralPrimitive':
+      case 'LiteralString':
         return expr.value;
       default:
         return undefined;
