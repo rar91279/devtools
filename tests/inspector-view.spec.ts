@@ -1766,7 +1766,7 @@ describe('InspectorView watch and break (rendered)', () => {
   async function render() {
     localStorage.clear();
     const announcer = new Announcer();
-    const host = stubDebugHost({ setPropertyWatch: mock((_i: string, _p: string, s: any) => Promise.resolve(s)) });
+    const host = stubDebugHost({ setPropertyWatch: mock((_i: string, _p: string, s: any) => Promise.resolve(s)), setPropertyById: mock().mockResolvedValue({ success: true }) });
     const App = class {
       component: IControllerInfo | null = component();
       attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [watched('text', { log: false, break: true }) as any] }];
@@ -1797,6 +1797,24 @@ describe('InspectorView watch and break (rendered)', () => {
       await settle();
     }
     expect(names).toEqual(['value', 'label', 'note', 'text']);
+    await tearDown();
+  });
+
+  it('makes custom attribute bindables editable through the attribute while attached', async () => {
+    const { appHost, app, host, tearDown } = await render();
+    const value = () => appHost.querySelector('.attribute-group .property-value')!;
+    expect(value().classList.contains('editable')).toBe(true);
+    (value() as HTMLElement).click();
+    await settle();
+    const editor = appHost.querySelector('.attribute-group .property-editor') as HTMLInputElement;
+    editor.value = '5';
+    editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle();
+    expect((host as any).setPropertyById.mock.calls).toEqual([['aui-9', 'text', 5]]);
+
+    app.readonly = true;
+    await settle();
+    expect(value().classList.contains('editable')).toBe(false);
     await tearDown();
   });
 

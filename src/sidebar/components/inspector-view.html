@@ -166,7 +166,7 @@
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of filtered.attributes.rows" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" owner.bind="attr" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+            <property-list properties.bind="attr.bindables" owner.bind="attr" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
           </div>
         </div>
       </section>
