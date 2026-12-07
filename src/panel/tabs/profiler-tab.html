@@ -178,6 +178,7 @@
                        aria-keyshortcuts="Control+F"
                        ref="filterInput"
                        value.bind="filterText"
+                       input.trigger="onFilterInput()"
                        keydown.trigger="onFilterKey($event)">
               </span>
             </div>

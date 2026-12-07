@@ -689,6 +689,25 @@ describe('profiler-tab ranked by component', () => {
     await f.tearDown();
   });
 
+  it('lists only the shown component with Show instances until the filter text changes', async () => {
+    const f = await shown(snapshot([
+      activity(0, 0, 20, 'app activate', [
+        span(1, 'activate', 0, 20, null, { componentId: 'aui-1', name: 'app' }),
+        span(2, 'activate', 1, 11, 1, { componentId: 'aui-2', name: 'user-card-list' }),
+        span(3, 'activate', 2, 5, 2, { componentId: 'aui-3', name: 'user-card' }),
+      ]),
+    ]));
+    await click(button(f.appHost, 'Ranked'));
+    await click(groupBox(f.appHost));
+    await click(ranked(f.appHost).find((o) => o.getAttribute('aria-label')!.startsWith('user-card,'))!);
+    await click(button(f.appHost, 'Show instances'));
+    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card']);
+    await type(filter(f.appHost), 'user-card-');
+    await type(filter(f.appHost), 'user-card');
+    expect(labels(f.appHost).map((l) => l!.split(',')[0]).sort()).toEqual(['user-card', 'user-card-list']);
+    await f.tearDown();
+  });
+
   it('names a single instance in the singular', async () => {
     const f = await grouped();
     await click(ranked(f.appHost)[0]);

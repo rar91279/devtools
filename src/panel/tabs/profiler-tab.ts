@@ -123,6 +123,7 @@ export class ProfilerTab {
   selectedRankedKey: string | null = null;
   grouped = readPref(PREF_PROFILER_GROUP, parseBoolean, false);
   filterText = '';
+  instancesOf: string | null = null;
   filterInput: HTMLInputElement | null = null;
   selectedInteraction = 0;
   presentNames: Record<string, string> = {};
@@ -288,8 +289,9 @@ export class ProfilerTab {
   get rankedItems(): RankedItem[] {
     const query = this.filterText.trim().toLowerCase();
     const grouped = this.grouped;
+    const exact = query === this.instancesOf?.toLowerCase();
     return (grouped ? groupRanked : rankActivity)(this.currentSpans)
-      .filter((item) => item.name.toLowerCase().includes(query))
+      .filter((item) => (exact ? item.name.toLowerCase() === query : item.name.toLowerCase().includes(query)))
       .map((item) => ({
         ...item,
         domId: `profiler-ranked-${item.key}`,
@@ -566,8 +568,12 @@ export class ProfilerTab {
     const name = this.detail?.instancesOf;
     if (!name) return;
     this.setGrouped(false);
-    this.filterText = name;
+    this.filterText = this.instancesOf = name;
     this.selectedRankedKey = null;
+  }
+
+  onFilterInput(): void {
+    this.instancesOf = null;
   }
 
   onFilterKey(event: KeyboardEvent): boolean {
