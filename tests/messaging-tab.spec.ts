@@ -66,7 +66,7 @@ function makeShell() {
   const navigation = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   const pages = new Set<() => void>();
   return {
-    aureliaVersion: 2 as number | null,
+    status: { version: 2 as number | null },
     activeTab: 'messaging',
     messagingTab: null as MessagingTab | null,
     onNavigationEvents: mock((fn: (events: HookEvent<RouterNavigationEvent>[]) => void) => {
@@ -314,7 +314,7 @@ describe('MessagingTab rendered: tree and states', () => {
 
   it('reads messaging on Aurelia 1 too', async () => {
     const shell = makeShell();
-    shell.aureliaVersion = 1;
+    shell.status.version = 1;
     const host = makeHost();
     const { root, stop } = await render(host, shell);
     expect(root.textContent).not.toContain('Not supported in this version');

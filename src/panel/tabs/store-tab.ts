@@ -37,9 +37,8 @@ const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of state
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
 export interface StoreShell {
-  aureliaVersion: number | null;
+  status: { version: number | null; hasPreHook: boolean };
   timelineBufferSize: number;
-  hasPreHook: boolean;
   reloadPage(): void;
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
@@ -184,7 +183,7 @@ export class StoreTab {
   }
 
   get noStoreHint(): string {
-    return this.shell?.aureliaVersion === 1
+    return this.shell?.status.version === 1
       ? 'This page does not use aurelia-store. Register the aurelia-store plugin to see its state and actions here.'
       : 'This page does not use @aurelia/state. Register StateDefaultConfiguration to see its state and actions here.';
   }
@@ -215,7 +214,7 @@ export class StoreTab {
 
   // Without the document_start scripts the page posts actions to no content script and has no Redux DevTools shim
   get needsReload(): boolean {
-    return this.isReady && this.shell?.hasPreHook === false;
+    return this.isReady && this.shell?.status.hasPreHook === false;
   }
 
   get showTimeTravelNote(): boolean {

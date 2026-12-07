@@ -58,9 +58,8 @@ function makeShell(version: number | null = 2) {
   let listener: ((events: HookEvent<StoreActionRecord>[], dropped: number) => void) | null = null;
   let navigated: (() => void) | null = null;
   return {
-    aureliaVersion: version,
+    status: { version, hasPreHook: true },
     timelineBufferSize: 500,
-    hasPreHook: true,
     reloadPage: mock(),
     onStoreActions: mock((fn: (events: HookEvent<StoreActionRecord>[], dropped: number) => void) => {
       listener = fn;
@@ -507,14 +506,14 @@ describe('StoreTab view model', () => {
     });
 
     it('asks for a reload when the page loaded before the extension', async () => {
-      shell.hasPreHook = false;
+      shell.status.hasPreHook = false;
       host.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false }));
       await start();
       expect(tab.needsReload).toBe(true);
       expect(tab.showTimeTravelNote).toBe(false);
       tab.reloadPage();
       expect(shell.reloadPage).toHaveBeenCalledTimes(1);
-      shell.hasPreHook = true;
+      shell.status.hasPreHook = true;
       expect(tab.needsReload).toBe(false);
       expect(tab.showTimeTravelNote).toBe(true);
     });

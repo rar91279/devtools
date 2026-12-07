@@ -21,12 +21,14 @@ async function openPanel(page: Page, extensionId: string, width = 1280) {
 function setPanel(page: Page, state: Record<string, unknown>) {
   return page.evaluate((next) => {
     const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
-    Object.assign(vm, next);
+    const { status, ...rest } = next as { status?: object };
+    Object.assign(vm, rest);
+    Object.assign(vm.status, status);
   }, state);
 }
 
 async function detect(page: Page, withSelection = false) {
-  await setPanel(page, { detectionState: 'detected', ...(withSelection ? { selectedElement: component } : {}) });
+  await setPanel(page, { status: { state: 'detected' }, ...(withSelection ? { selectedElement: component } : {}) });
   await page.waitForSelector('components-tab', { state: 'attached' });
   await setTree(page, [node('aui-1', 'my-app', [node('aui-3', 'user-card')])]);
 }
@@ -179,7 +181,7 @@ test.describe('Aurelia panel', () => {
     test(`not detected variant ${variant} hides the tablist but keeps Settings`, async ({ context, extensionId }) => {
       const page = await context.newPage();
       await openPanel(page, extensionId);
-      await setPanel(page, { hasPreHook, detectionState: 'not-found' });
+      await setPanel(page, { status: { hasPreHook, state: 'not-found' } });
 
       await expect(page.getByText(variant === 'A' ? 'No Aurelia app on this page yet' : 'No Aurelia application detected')).toBeVisible();
       expect(await page.getByRole('tablist').count()).toBe(0);
@@ -278,7 +280,8 @@ async function openSidebar(page: Page, extensionId: string, width = 400) {
   await page.waitForSelector('sidebar-app', { timeout: 10000 });
   await page.evaluate((selected) => {
     const app = (document.querySelector('sidebar-app') as any).$au['au:resource:custom-element'].viewModel;
-    Object.assign(app, { detectionState: 'detected', selectedElement: selected, selectedNodeType: 'custom-element' });
+    Object.assign(app, { selectedElement: selected, selectedNodeType: 'custom-element' });
+    app.status.state = 'detected';
   }, { ...component, properties: [{ name: 'count', value: 1, type: 'number' }] });
   await page.waitForTimeout(100);
 }
@@ -504,7 +507,7 @@ test.describe('Aurelia panel states', () => {
   test('disabled notice has no reload button', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
-    await setPanel(page, { hasPreHook: false, detectionState: 'disabled' });
+    await setPanel(page, { status: { hasPreHook: false, state: 'disabled' } });
 
     await expect(page.getByText('Aurelia DevTools is disabled on this page')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reload page' })).toHaveCount(0);
@@ -518,8 +521,8 @@ test.describe('Aurelia panel states', () => {
       const vm = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel;
       (window as any).reloads = 0;
       vm.debugHost.reloadInspectedPage = () => (window as any).reloads++;
-      vm.hasPreHook = false;
-      vm.detectionState = 'not-found';
+      vm.status.hasPreHook = false;
+      vm.status.state = 'not-found';
     });
 
     await expect(page.getByText('No Aurelia application detected')).toBeVisible();
@@ -534,7 +537,7 @@ test.describe('Aurelia panel states', () => {
   test('variant A says later apps are picked up automatically and lists what to check', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
-    await setPanel(page, { hasPreHook: true, detectionState: 'not-found' });
+    await setPanel(page, { status: { hasPreHook: true, state: 'not-found' } });
 
     await expect(page.getByText(/picked up automatically/i)).toBeVisible();
     await expect(page.locator('.notice-checks li')).toHaveText([
@@ -549,7 +552,7 @@ test.describe('Aurelia panel states', () => {
   test('extension reload shows an alert', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
-    await setPanel(page, { extensionInvalidated: true });
+    await setPanel(page, { status: { invalidated: true } });
 
     await expect(page.getByRole('alert')).toContainText('Extension was reloaded');
     await page.close();

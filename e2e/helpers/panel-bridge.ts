@@ -98,7 +98,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
       getPageUrl: () => w.__pageUrl(),
       selectComponentByKey: async () => undefined,
     });
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
     vm.status.version = version;
   }, { methods: BRIDGED, version: options.version ?? 2 });
   const held = early;

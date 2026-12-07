@@ -378,13 +378,13 @@ describe('PanelApp', () => {
 
     beforeEach(() => {
       app.attaching();
-      app.detectionState = 'detected';
+      app.status.state = 'detected';
       announce = mock();
       app.announcer.announce = announce;
     });
 
     it('Alt+P does nothing and announces nothing while no app is detected', async () => {
-      app.detectionState = 'not-found';
+      app.status.state = 'not-found';
       key('KeyP', { altKey: true });
       await flushAsync();
       expect(debugHost.startPicker).not.toHaveBeenCalled();
@@ -535,7 +535,7 @@ describe('PanelApp (rendered)', () => {
     ]);
     await startPromise;
     const vm = CustomElement.for(appHost.querySelector('panel-app')!).viewModel as any;
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
@@ -627,7 +627,7 @@ describe('PanelApp (rendered)', () => {
     await startPromise;
     document.body.appendChild(appHost);
     const vm = CustomElement.for(appHost.querySelector('panel-app')!).viewModel as any;
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
     await tasksSettled();
     await tasksSettled();
     const tab = vm.componentsTab;

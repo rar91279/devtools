@@ -24,7 +24,7 @@ export interface OpenedProfile {
 }
 
 export interface ProfilerShell {
-  aureliaVersion: number | null;
+  status: { version: number | null };
   profilerTab?: unknown;
   /** A profile opened from the no-app notice: only Load, Compare… and Close profile can work */
   fileOnly?: boolean;
@@ -763,7 +763,7 @@ export class ProfilerTab {
   }
 
   private get aureliaVersion(): SavedProfile['page']['aureliaVersion'] {
-    const version = this.shell?.aureliaVersion;
+    const version = this.shell?.status.version;
     return version === 1 || version === 2 ? version : null;
   }
 

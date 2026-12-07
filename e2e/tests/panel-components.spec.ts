@@ -41,7 +41,7 @@ async function openPanel(page: Page, extensionId: string) {
         customAttributesInfo: [],
       });
     };
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
   });
   await page.waitForSelector('components-tab', { state: 'attached' });
 }

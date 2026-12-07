@@ -49,7 +49,7 @@ async function openBridgedPanel(context: BrowserContext, extensionId: string, wi
       clearTimeline: call('clearTimeline'),
       selectComponentByKey: async () => undefined,
     });
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
   });
   await panel.waitForSelector('timeline-tab', { state: 'attached' });
   // Below 480px the tab bar collapses into a menu, so the tab is selected through the view model

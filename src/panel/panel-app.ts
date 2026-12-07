@@ -100,7 +100,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   get hasTabs(): boolean {
-    return this.isDetected || this.fileOnly;
+    return this.status.isDetected || this.fileOnly;
   }
 
   get showTabs(): boolean {
@@ -195,7 +195,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   override async refreshDetectionState(): Promise<void> {
     await super.refreshDetectionState();
-    if (this.pluginListStale && this.detectionState === 'detected') await this.refreshPluginPanels();
+    if (this.pluginListStale && this.status.state === 'detected') await this.refreshPluginPanels();
   }
 
   async refreshPluginPanels(): Promise<void> {

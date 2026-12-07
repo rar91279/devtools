@@ -191,40 +191,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   // Detection
 
-  get detectionState(): DetectionState {
-    return this.status.state;
-  }
-
-  set detectionState(state: DetectionState) {
-    this.status.state = state;
-  }
-
-  get extensionInvalidated(): boolean {
-    return this.status.invalidated;
-  }
-
-  set extensionInvalidated(invalidated: boolean) {
-    this.status.invalidated = invalidated;
-  }
-
-  get hasPreHook(): boolean {
-    return this.status.hasPreHook;
-  }
-
-  set hasPreHook(hasPreHook: boolean) {
-    this.status.hasPreHook = hasPreHook;
-  }
-
-  get aureliaVersion(): number | null {
-    return this.status.version;
-  }
-
-  get isDetected(): boolean {
-    return this.status.isDetected;
-  }
-
   get versionLabel(): string {
-    return this.aureliaVersion ? `Aurelia ${this.aureliaVersion}` : '';
+    return this.status.version ? `Aurelia ${this.status.version}` : '';
   }
 
   reloadPage(): void {
@@ -235,13 +203,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const snapshot = await this.debugHost.getDetectionState();
     if (!snapshot) return;
 
-    const previous = this.detectionState;
+    const previous = this.status.state;
     const previousNotice = this.status.notice;
     this.status.update(snapshot);
     this.announceDetection(previous, previousNotice);
     if (this.status.notice === 'not-found' && previousNotice !== 'not-found') this.onNotFound();
 
-    if (previous !== 'detected' && this.detectionState === 'detected') {
+    if (previous !== 'detected' && this.status.state === 'detected') {
       if (this.followChromeSelection) this.debugHost.refreshSelection();
       this.onDetected();
     }
@@ -279,7 +247,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   checkExtensionInvalidated(): boolean {
     if (this.debugHost.isRuntimeAvailable()) return false;
-    this.extensionInvalidated = true;
+    this.status.invalidated = true;
     return true;
   }
 
@@ -296,7 +264,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.cancelPicker();
       return;
     }
-    if (!this.isDetected) return;
+    if (!this.status.isDetected) return;
     this.pickerError = null;
     this.isElementPickerActive = true;
     this.announcer.announce('Picker on. Click a component, Escape to cancel');

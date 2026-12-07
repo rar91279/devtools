@@ -31,7 +31,7 @@ const REFRESH_KINDS = ['end', 'cancel', 'error'];
 
 export interface RouterShell {
   timelineBufferSize: number;
-  aureliaVersion: number | null;
+  status: { version: number | null };
   onNavigationEvents(listener: (events: HookEvent<RouterNavigationEvent>[]) => void): () => void;
   selectComponent(componentId: string): void;
   routerTab?: RouterTab | null;
@@ -251,9 +251,9 @@ export class RouterTab {
   }
 
   get noticeText(): string {
-    if (this.snapshot?.status === 'no-router' && this.shell?.aureliaVersion === 1) return 'This app does not use aurelia-router. Configure it with configureRouter to inspect routes.';
+    if (this.snapshot?.status === 'no-router' && this.shell?.status.version === 1) return 'This app does not use aurelia-router. Configure it with configureRouter to inspect routes.';
     if (this.snapshot?.status === 'no-router') return 'This app does not use @aurelia/router. Register RouterConfiguration to inspect routes.';
-    const timeline = this.shell?.aureliaVersion === 1 ? ' Navigation is still recorded in Timeline > Navigation.' : '';
+    const timeline = this.shell?.status.version === 1 ? ' Navigation is still recorded in Timeline > Navigation.' : '';
     return `The Router tab supports @aurelia/router (Aurelia 2).${timeline}`;
   }
 

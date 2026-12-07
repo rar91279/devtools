@@ -147,7 +147,7 @@ async function openSidebar(context: BrowserContext, extensionId: string, width: 
     w.chrome.devtools = {
       inspectedWindow: { eval: (code: string, cb?: (r: unknown) => void) => void w.__evalOnApp(code).then((r: unknown) => cb?.(r)) },
     };
-    w.__vm.detectionState = 'detected';
+    w.__vm.status.state = 'detected';
   });
   const ids = await treeIds(app);
   await sidebar.evaluate((id) => (window as any).__vm.onComponentPicked(id), ids.counter[0]);

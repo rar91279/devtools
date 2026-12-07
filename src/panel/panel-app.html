@@ -5,7 +5,7 @@
     <img class="panel-logo" src="images/16.png" srcset="images/16.png 1x, images/48.png 2x" width="16" height="16" alt="">
     <tab-bar if.bind="hasTabs" hidden.bind="settingsOpen" tabs.bind="barTabs" active.two-way="activeTab" keyshortcuts.bind="cycleShortcuts" hint="Previous / next tab: Alt+[ / Alt+]"></tab-bar>
     <span class="panel-spacer"></span>
-    <span if.bind="isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
+    <span if.bind="status.isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     <select if.bind="showFrameSelect"
             class="frame-select"
             ref="frameSelect"
@@ -17,7 +17,7 @@
       <option repeat.for="frame of frames" model.bind="frame.url" disabled.bind="!frame.inspectable" title.bind="frame.title">${frame.label}</option>
     </select>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">
-      <button if.bind="isDetected"
+      <button if.bind="status.isDetected"
               type="button"
               class="tool-btn ${isElementPickerActive ? 'active' : ''}"
               aria-label="Pick a component on the page"
@@ -79,7 +79,7 @@
                    performance-track-supported.bind="performanceTrackSupported"
                    performance-track-error.bind="performanceTrackError"
                    record-origins.bind="recordOrigins"
-                   aurelia-version.bind="aureliaVersion"
+                   aurelia-version.bind="status.version"
                    extension-version.bind="extensionVersion"
                    tree-hide.bind="treeHide"
                    editor.bind="editor.prefs"

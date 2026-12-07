@@ -60,7 +60,7 @@ function makeShell(overrides: Record<string, unknown> = {}) {
     }),
     navigate: () => page?.(),
     timelineBufferSize: 500,
-    aureliaVersion: 2,
+    status: { version: 2 },
     timelineTab: null as unknown,
     onTimelineRows: mock((fn: (rows: TimelineRow[]) => void) => {
       listener = fn;
@@ -662,7 +662,7 @@ describe('timeline-tab detail', () => {
   });
 
   it('shows every chip, Events included, and the one empty text on Aurelia 1', async () => {
-    const { appHost, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    const { appHost, tearDown } = await render({ shell: makeShell({ status: { version: 1 } }) });
     expect(chips(appHost).map((c) => c.textContent!.trim())).toEqual(['✓ Events', '✓ Messages', '✓ Navigation', '✓ Errors', '✓ Warnings']);
     expect(appHost.textContent).not.toContain('Aurelia 1:');
     expect(appHost.textContent).toContain('Press Record, use the app, then press Stop. Events, messages and navigations show up here.');
@@ -835,7 +835,7 @@ describe('timeline-tab errors layer', () => {
     });
 
   it('shows the Errors chip with its count and hint, also on Aurelia 1', async () => {
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ status: { version: 1 } }) });
     shell.push(errorRow(), errorRow());
     await settle();
     const chip = chips(appHost)[3];
@@ -944,7 +944,7 @@ describe('timeline-tab warnings layer', () => {
     });
 
   it('shows the Warnings chip after Errors with its hint, also on Aurelia 1', async () => {
-    const { appHost, shell, tearDown } = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    const { appHost, shell, tearDown } = await render({ shell: makeShell({ status: { version: 1 } }) });
     shell.push(warningRow());
     await settle();
     const chip = chips(appHost)[4];

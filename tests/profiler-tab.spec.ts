@@ -65,7 +65,7 @@ function makeHost(profile: ProfileSnapshotV3 | { error: string } = PROFILE) {
 }
 
 function makeShell<T extends object>(overrides: T = {} as T) {
-  return { aureliaVersion: 2 as number | null, profilerTab: null as unknown, selectComponent: mock(), showTab: mock(), ...overrides };
+  return { status: { version: 2 as number | null }, profilerTab: null as unknown, selectComponent: mock(), showTab: mock(), ...overrides };
 }
 
 async function render(options: { host?: ReturnType<typeof makeHost>; shell?: ReturnType<typeof makeShell> } = {}) {
@@ -212,7 +212,7 @@ describe('profiler-tab states', () => {
         span(5, 'hook', 311, 312, 4, { ...UD, label: 'bind' }),
       ], { trigger: { kind: 'navigation', text: 'Navigation to /users/1' } }),
     ]);
-    const f = await render({ host: makeHost(v1), shell: makeShell({ aureliaVersion: 1 }) });
+    const f = await render({ host: makeHost(v1), shell: makeShell({ status: { version: 1 } }) });
     expect(f.appHost.querySelector('.notice-title')).toBeNull();
     recordBtn(f.appHost)!.click();
     await settle();
@@ -858,7 +858,7 @@ describe('profiler-tab saved page', () => {
 
   it('keeps the start page when the page navigates during recording', async () => {
     const page = captureSaves();
-    const f = await render({ shell: makeShell({ aureliaVersion: 1 }) });
+    const f = await render({ shell: makeShell({ status: { version: 1 } }) });
     await f.tab.start();
     laterUrl(f.host, 'http://localhost:4173/users/2');
     await f.tab.stop();
@@ -998,7 +998,7 @@ describe('profiler-tab save and load', () => {
 
   it('shows a profile opened without an app with Load, Compare… and Close profile only', async () => {
     const opened = { name: NAME, saved: { format: 'aurelia-devtools-profile' as const, version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const }, profile: PROFILE } };
-    const shell = makeShell({ aureliaVersion: null, fileOnly: true, openedProfile: opened, closeFileOnly: mock() });
+    const shell = makeShell({ status: { version: null }, fileOnly: true, openedProfile: opened, closeFileOnly: mock() });
     const f = await render({ shell });
     expect(shell.openedProfile).toBeNull();
     expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);

@@ -273,7 +273,7 @@ test.describe('Reactivity section (narrow sidebar)', () => {
       const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
       for (const m of ['getDataFlow', 'getTemplateSnapshot', 'getLifecycleHooks', 'getComputedProperties', 'getEnhancedDISnapshot', 'getRouteInfo', 'getSlotInfo']) vm.debugHost[m] = call(m);
       vm.debugHost.watchComponent = async () => false;
-      vm.detectionState = 'detected';
+      vm.status.state = 'detected';
       vm.onElementPicked({ customElementInfo: await w.__hookCall('getComponentByKey', [componentId]), customAttributesInfo: [] });
     }, id);
     await openInternals(sidebar);

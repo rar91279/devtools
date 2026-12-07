@@ -89,7 +89,7 @@ describe('SidebarApp', () => {
       debugHost.getDetectionState.mockResolvedValue({ state: 'detected', version: 1 });
       app.onFrameChanged();
       await flush();
-      expect(app.aureliaVersion).toBe(1);
+      expect(app.status.version).toBe(1);
     });
   });
 
@@ -196,7 +196,7 @@ describe('SidebarApp', () => {
       jest.advanceTimersByTime(2000);
       jest.advanceTimersByTime(2000);
 
-      expect(app.extensionInvalidated).toBe(true);
+      expect(app.status.invalidated).toBe(true);
       expect(debugHost.getDetectionState).toHaveBeenCalledTimes(1);
     });
   });
@@ -205,33 +205,33 @@ describe('SidebarApp', () => {
     it('maps the page state into the view', async () => {
       debugHost.getDetectionState.mockResolvedValue({ state: 'detected', version: 1 });
       await app.refreshDetectionState();
-      expect(app.detectionState).toBe('detected');
-      expect(app.aureliaVersion).toBe(1);
+      expect(app.status.state).toBe('detected');
+      expect(app.status.version).toBe(1);
       expect(app.versionLabel).toBe('Aurelia 1');
 
       debugHost.getDetectionState.mockResolvedValue({ state: 'disabled', version: null });
       await app.refreshDetectionState();
-      expect(app.detectionState).toBe('disabled');
-      expect(app.aureliaVersion).toBeNull();
+      expect(app.status.state).toBe('disabled');
+      expect(app.status.version).toBeNull();
 
       debugHost.getDetectionState.mockResolvedValue({ state: 'not-found', version: null });
       await app.refreshDetectionState();
-      expect(app.detectionState).toBe('not-found');
+      expect(app.status.state).toBe('not-found');
 
       debugHost.getDetectionState.mockResolvedValue({ state: null, version: null });
       await app.refreshDetectionState();
-      expect(app.detectionState).toBe('checking');
+      expect(app.status.state).toBe('checking');
     });
 
     it('ignores a missing snapshot', async () => {
-      app.detectionState = 'detected';
+      app.status.state = 'detected';
       debugHost.getDetectionState.mockResolvedValue(null);
       await app.refreshDetectionState();
-      expect(app.detectionState).toBe('detected');
+      expect(app.status.state).toBe('detected');
     });
 
     it('syncs selection once when Aurelia appears', async () => {
-      app.detectionState = 'checking';
+      app.status.state = 'checking';
       await app.refreshDetectionState();
       expect(debugHost.refreshSelection).toHaveBeenCalledTimes(1);
 
@@ -240,13 +240,13 @@ describe('SidebarApp', () => {
     });
 
     it('exposes the detection status through view-model accessors', () => {
-      app.detectionState = 'not-found';
-      app.hasPreHook = true;
+      app.status.state = 'not-found';
+      app.status.hasPreHook = true;
       expect(app.status.notice).toBe('not-found');
-      app.detectionState = 'detected';
-      expect(app.isDetected).toBe(true);
-      app.extensionInvalidated = true;
-      expect(app.isDetected).toBe(false);
+      app.status.state = 'detected';
+      expect(app.status.isDetected).toBe(true);
+      app.status.invalidated = true;
+      expect(app.status.isDetected).toBe(false);
       expect(app.status.notice).toBe('invalidated');
     });
 
@@ -254,7 +254,7 @@ describe('SidebarApp', () => {
       expect(app.checkExtensionInvalidated()).toBe(false);
       debugHost.isRuntimeAvailable.mockReturnValue(false);
       expect(app.checkExtensionInvalidated()).toBe(true);
-      expect(app.extensionInvalidated).toBe(true);
+      expect(app.status.invalidated).toBe(true);
     });
   });
 
@@ -539,7 +539,7 @@ describe('SidebarApp', () => {
 it('openPanel sends the selected instance id and keeps the link text when shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(true);      app.selectedElement = { ...ci('c', 'k'), instanceId: 'aui-7' };      const event = { preventDefault: mock() } as any;      await app.openPanel(event);      expect(event.preventDefault).toHaveBeenCalled();      expect(debugHost.openPanel).toHaveBeenCalledWith('aui-7');      expect(app.openPanelLabel).toBe('Open in Aurelia panel');    });    it('openPanel falls back and announces when the panel was not shown', async () => {      debugHost.openPanel = mock().mockResolvedValue(false);      const announce = spyOn(app.announcer, 'announce');      await app.openPanel();      expect(debugHost.openPanel).toHaveBeenCalledWith(undefined);      expect(app.openPanelLabel).toBe('Switch to the Aurelia tab');      expect(announce).toHaveBeenCalledWith('Click the Aurelia tab at the top of DevTools to see the component');    });
 
     it('togglePicker starts and stops the page picker', async () => {
-      app.detectionState = 'detected';
+      app.status.state = 'detected';
       await app.togglePicker();
       expect(app.isElementPickerActive).toBe(true);
       expect(debugHost.startPicker).toHaveBeenCalled();
@@ -721,14 +721,14 @@ describe('SidebarApp live region (rendered)', () => {
     expect(region.getAttribute('role')).toBe('status');
     expect(region.getAttribute('aria-live')).toBe('polite');
 
-    vm.hasPreHook = false;
-    vm.detectionState = 'not-found';
+    vm.status.hasPreHook = false;
+    vm.status.state = 'not-found';
     await tasksSettled();
     expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia application detected');
     expect(regions()).toHaveLength(1);
     expect(region.contains(appHost.querySelector('.notice'))).toBe(false);
 
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
     await tasksSettled();
     expect(regions()).toHaveLength(1);
     expect(regions()[0]).toBe(region);
@@ -763,7 +763,7 @@ describe('SidebarApp picker (rendered)', () => {
     await startPromise;
     document.body.appendChild(appHost);
     const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
     await tasksSettled();
 
     const pick = appHost.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="Alt+P"]')!;
@@ -832,7 +832,7 @@ describe('SidebarApp toolbar and not-following strip (rendered)', () => {
     ]);
     await startPromise;
     const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
     await tasksSettled();
 
     const toolbar = appHost.querySelector('[role="toolbar"]')!;
@@ -881,7 +881,7 @@ describe('SidebarApp selection states (rendered)', () => {
     ]);
     await startPromise;
     const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
     const text = (selector: string) => appHost.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
     const card = ci('user-card', 'aui-4');
 

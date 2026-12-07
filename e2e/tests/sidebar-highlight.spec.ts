@@ -39,7 +39,7 @@ async function openBridgedSidebar(context: BrowserContext, extensionId: string) 
     w.chrome.devtools = {
       inspectedWindow: { eval: (code: string, cb?: (r: unknown) => void) => void w.__evalOnApp(code).then((r: unknown) => cb?.(r)) },
     };
-    w.__vm.detectionState = 'detected';
+    w.__vm.status.state = 'detected';
   });
   return { app, sidebar };
 }

@@ -77,7 +77,7 @@ function makeShell() {
   let listener: ((events: HookEvent<RouterNavigationEvent>[]) => void) | null = null;
   return {
     timelineBufferSize: 500,
-    aureliaVersion: 2,
+    status: { version: 2 },
     onNavigationEvents: mock((fn: (events: HookEvent<RouterNavigationEvent>[]) => void) => {
       listener = fn;
       return mock();

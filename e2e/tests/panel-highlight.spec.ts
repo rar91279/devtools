@@ -53,7 +53,7 @@ async function openBridgedPanel(context: BrowserContext, extensionId: string) {
       selectComponentByKey: (key: string) =>
         call('getComponentByKey')(key).then((info: unknown) => vm.onElementPicked(info ? { customElementInfo: info, customAttributesInfo: [] } : null)),
     });
-    vm.detectionState = 'detected';
+    vm.status.state = 'detected';
   });
   await panel.waitForSelector('[role=tree][aria-label=Components] [role=treeitem]');
   return { app, panel };

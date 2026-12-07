@@ -44,7 +44,7 @@ export const MESSAGE_CAP = 500;
 const UNAVAILABLE = 'Not available in this Aurelia version.';
 
 export interface MessagingShell {
-  aureliaVersion: number | null;
+  status: { version: number | null };
   activeTab?: string;
   settingsOpen?: boolean;
   messagingTab?: MessagingTab | null;

@@ -49,7 +49,7 @@ export interface PendingContainer {
 }
 
 export interface ServicesShell {
-  aureliaVersion: number | null;
+  status: { version: number | null };
   activeTab?: string;
   settingsOpen?: boolean;
   onTreeChanged(listener: () => void): () => void;

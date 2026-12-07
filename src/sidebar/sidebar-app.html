@@ -3,7 +3,7 @@
 
   <div class="sidebar">
     <div class="toolbar" role="toolbar" aria-label="Aurelia inspector">
-      <template if.bind="isDetected">
+      <template if.bind="status.isDetected">
         <button type="button"
                 class="tool-btn ${isElementPickerActive ? 'active' : ''}"
                 aria-pressed="${isElementPickerActive}"
@@ -52,7 +52,7 @@
 
     <state-notice if.bind="status.notice" state.bind="status.notice" iframe-hint.bind="pageHasIframes" open-frames.bind="openFrames" reload.bind="() => reloadPage()"></state-notice>
 
-    <div if.bind="isDetected" class="sidebar-body" hidden.bind="settingsOpen">
+    <div if.bind="status.isDetected" class="sidebar-body" hidden.bind="settingsOpen">
       <div if.bind="outsideComponentLabel" class="notice outside-notice">
         <p class="notice-title">&lt;${outsideComponentLabel}&gt; is not inside an Aurelia component.</p>
         <p>Select an element inside the app, or pick one on the page.</p>
@@ -63,7 +63,7 @@
                       attributes.bind="selectedElementAttributes"
                       node-type.bind="selectedNodeType"
                       context-tag.bind="bindingContextTag"
-                      aurelia-version.bind="aureliaVersion"
+                      aurelia-version.bind="status.version"
                       console-slot.bind="selectedConsoleSlot"
                       update-highlight.bind="updateHighlight"
                       turn-on-updates.bind="() => turnOnUpdateHighlight()"
@@ -87,7 +87,7 @@
                    performance-track.bind="performanceTrack"
                    performance-track-supported.bind="performanceTrackSupported"
                    performance-track-error.bind="performanceTrackError"
-                   aurelia-version.bind="aureliaVersion"
+                   aurelia-version.bind="status.version"
                    extension-version.bind="extensionVersion"
                    editor.bind="editor.prefs"
                    detected-root.bind="editor.detectedRoot"

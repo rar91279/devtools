@@ -19,7 +19,7 @@ export class SidebarApp extends DevtoolsShell implements ICustomElementViewModel
   }
 
   get showNotFollowing(): boolean {
-    return this.isDetected && !this.followChromeSelection && !this.settingsOpen;
+    return this.status.isDetected && !this.followChromeSelection && !this.settingsOpen;
   }
 
   followAgain(): void {

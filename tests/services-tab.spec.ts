@@ -55,7 +55,7 @@ function makeHost() {
 function makeShell(extra: Record<string, unknown> = {}) {
   let listener: (() => void) | null = null;
   return {
-    aureliaVersion: 2 as number | null,
+    status: { version: 2 as number | null },
     activeTab: 'services',
     settingsOpen: false,
     servicesTab: null as ServicesTab | null,
@@ -343,7 +343,7 @@ describe('ServicesTab view model', () => {
   });
 
   it('lists containers on Aurelia 1 too', async () => {
-    create({ aureliaVersion: 1 });
+    create({ status: { version: 1 } });
     await start();
     expect(host.listContainers).toHaveBeenCalled();
   });
@@ -614,7 +614,7 @@ describe('ServicesTab rendering', () => {
   });
 
   it('renders the container tree on Aurelia 1', async () => {
-    const shell = makeShell({ aureliaVersion: 1 });
+    const shell = makeShell({ status: { version: 1 } });
     const { root, host, tearDown } = await render(makeHost(), shell);
     expect(root.textContent).not.toContain('Not supported in this version');
     expect(root.querySelector('[role="tree"]')).not.toBeNull();

@@ -48,7 +48,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
       }
     });
@@ -71,7 +71,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
       }
     });
@@ -94,7 +94,7 @@ test.describe('Sidebar Panel', () => {
         { key: 'aui-1', name: 'user-card', type: 'custom-element' },
         { key: 'aui-2', name: 'user-card', type: 'custom-element' },
       ];
-      app.detectionState = 'detected';
+      app.status.state = 'detected';
     });
 
     const input = page.getByRole('combobox', { name: 'Find component' });
@@ -120,7 +120,7 @@ test.describe('Sidebar Panel', () => {
         { key: 'aui-1', name: 'plain-note-with-a-long-name', type: 'custom-element', containerless: true },
         { key: 'aui-2', name: 'shadow-child-with-a-long-name', type: 'custom-element', inShadowRoot: true },
       ];
-      app.detectionState = 'detected';
+      app.status.state = 'detected';
     });
 
     await page.getByRole('combobox', { name: 'Find component' }).fill('n');
@@ -143,7 +143,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
         app.selectedElement = null;
       }
@@ -179,7 +179,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
@@ -211,7 +211,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
@@ -253,7 +253,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
@@ -291,7 +291,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
@@ -321,7 +321,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.extensionInvalidated = true;
+        app.status.invalidated = true;
       }
     });
 
@@ -346,7 +346,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
       }
     });
@@ -369,7 +369,7 @@ test.describe('Sidebar Panel', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
       }
     });
@@ -401,7 +401,7 @@ test.describe('Sidebar Expression Evaluator', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
@@ -433,7 +433,7 @@ test.describe('Sidebar Expression Evaluator', () => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
       if (app) {
-        app.detectionState = 'detected';
+        app.status.state = 'detected';
         app.aureliaDetected = true;
         app.selectedElement = component;
         app.selectedNodeType = 'custom-element';
@@ -461,8 +461,8 @@ test.describe('Sidebar Expression Evaluator', () => {
     const setState = (state: string) => page.evaluate((next) => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$controller?.viewModel || appElement?.$au?.['au:resource:custom-element']?.viewModel;
-      app.hasPreHook = false;
-      app.detectionState = next;
+      app.status.hasPreHook = false;
+      app.status.state = next;
     }, state);
 
     await setState('checking');
@@ -541,7 +541,7 @@ test.describe('Sidebar quick inspector', () => {
     await page.evaluate((component: unknown) => {
       const appElement = document.querySelector('sidebar-app') as any;
       const app = appElement?.$au?.['au:resource:custom-element']?.viewModel;
-      app.detectionState = 'detected';
+      app.status.state = 'detected';
       app.componentTree = [{ key: 'app', name: 'my-app', tagName: 'my-app', type: 'custom-element', hasChildren: false, childCount: 0 }];
       app.selectedElement = component;
       app.selectedNodeType = 'custom-element';

@@ -279,7 +279,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 
   extensionTest('store', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'store');
-    await panel.evaluate(() => ((window as any).__vm.hasPreHook = true));
+    await panel.evaluate(() => ((window as any).__vm.status.hasPreHook = true));
     await clickInPage(app, '.store-increment-btn');
     await clickInPage(app, '.store-add-btn');
     await clickInPage(app, '.store-increment-btn');

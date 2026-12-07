@@ -65,7 +65,7 @@ export function routePath(raw: string): string {
 
 export interface TimelineShell {
   timelineBufferSize: number;
-  aureliaVersion: number | null;
+  status: { version: number | null };
   timelineTab?: unknown;
   onTimelineRows(listener: (rows: TimelineRow[]) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
