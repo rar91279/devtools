@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
-// 50 quick structural changes (200 repeat rows and an if): the pushed tree must match a fresh read.
+// 51 quick structural changes (200 repeat rows and an if): the odd count ends with the rows gone, so a dropped push shows.
 
 const TAB = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.componentsTab`;
 const COUNT = `${TAB}?.componentTreeCount ?? 0`;
@@ -18,7 +18,7 @@ test.describe('Component tree under churn in real DevTools', () => {
     await context.close();
   });
 
-  test('Toggle stress 50 times leaves the same count as Refresh, without console errors', async () => {
+  test('Toggle stress 51 times leaves the same count as Refresh, without console errors', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     const pageErrors: string[] = [];
     // A missing favicon is a network error, not an app error
@@ -35,23 +35,29 @@ test.describe('Component tree under churn in real DevTools', () => {
     await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBeGreaterThan(200);
     const before = await panel.eval<number>(COUNT);
 
-    await app.evaluate(() => {
+    const toggle = (times: number) => app.evaluate((n) => {
       const button = document.querySelector('button.toggle-stress-btn') as HTMLButtonElement;
-      for (let i = 0; i < 50; i++) button.click();
-    });
+      for (let i = 0; i < n; i++) button.click();
+    }, times);
+    const settledCount = async () => {
+      let last = -1;
+      await expect.poll(async () => {
+        const now = await panel.eval<number>(COUNT);
+        const stable = now === last;
+        last = now;
+        return stable;
+      }, { intervals: [300] }).toBe(true);
+      return last;
+    };
 
-    let last = -1;
-    await expect.poll(async () => {
-      const now = await panel.eval<number>(COUNT);
-      const stable = now === last;
-      last = now;
-      return stable;
-    }, { intervals: [300] }).toBe(true);
-    const pushed = last;
-
+    await toggle(51);
+    await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBeLessThan(before - 200);
+    const pushed = await settledCount();
     await panel.eval(`${TAB}.loadComponentTree().then(() => true)`);
     expect(await panel.eval<number>(COUNT)).toBe(pushed);
-    expect(pushed).toBe(before);
+
+    await toggle(1);
+    await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBe(before);
     expect(pageErrors).toEqual([]);
     expect(panelErrors).toEqual([]);
     panel.close();
