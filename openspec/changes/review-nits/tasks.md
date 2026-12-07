@@ -27,6 +27,6 @@ TDD. `bun test`, `bun run lint` (zero warnings), `bun run build`; e2e headless, 
 
 ## 4. Close
 
-- [ ] 4.1 Full unit suite, full Playwright suite once, docs screenshots unchanged beyond noise.
+- [x] 4.1 Full unit suite, full Playwright suite once, docs screenshots unchanged beyond noise.
 - [x] 4.2 Sync specs `component-tree-ui`, `elements-sidebar`; `openspec validate review-nits --strict`.
 - [ ] 4.3 Senior Engineer review.
