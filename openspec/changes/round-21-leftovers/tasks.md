@@ -24,7 +24,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 - [x] 4.1 List every reader of `RouteTestResult.rest` (panel and tests); none may change meaning for a parent level. (Readers: `router-tab.ts` `describeTest` notes, which read the last level only; `levelsOf` and the tree walk read `route` and `child` only; the hook and router-tab unit tests.)
 - [x] 4.2 Unit first (D8, `tests/router-tab.spec.ts` and the hook router spec): the two scenarios of the `panel-router-tab` delta (parent `reports/:quarter?` with `rest` `missing`; a redirecting child under it); `testV1` keeps `rest` next to `child`; today's nested scenarios unchanged. Implement.
-- [ ] 4.3 Aurelia 1 router e2e specs three times.
+- [x] 4.3 Aurelia 1 router e2e specs three times.
 
 ## 5. Copy
 
@@ -42,6 +42,6 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 ## 8. Check
 
 - [x] 8.1 Main specs synced from the deltas; `openspec validate round-21-leftovers --strict`.
-- [ ] 8.2 `bun test` (count = baseline + new tests), `bun run lint`, `bun run build`; `dist/build/prehook.js` byte-identical.
-- [ ] 8.3 Full Playwright suite once with no rerun; Aurelia 1 specs three times; `e2e/docs/screenshots.spec.ts` with no image change beyond noise (the Definition row is not in a screenshot; regenerate it if it is).
+- [x] 8.2 `bun test` (count = baseline + new tests), `bun run lint`, `bun run build`; `dist/build/prehook.js` byte-identical.
+- [x] 8.3 Full Playwright suite once with no rerun; Aurelia 1 specs three times; `e2e/docs/screenshots.spec.ts` with no image change beyond noise (the Definition row is not in a screenshot; regenerate it if it is).
 - [ ] 8.4 Senior Engineer review.
