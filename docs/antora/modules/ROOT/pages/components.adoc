@@ -242,7 +242,8 @@ In *More actions*, an array row has *Add item*, an object row has *Add property*
 The value is read as a number, `true`, `false`, `null` or JSON (an object, an array or a quoted string), anything else as text.
 kbd:[Enter] adds, kbd:[Esc] cancels.
 *Delete* removes an array item with `splice` or deletes the key, with no confirmation, like Chrome's own editors.
-Maps, Sets, getters, frozen objects and Store state stay read-only ("This value cannot be changed here").
+Maps, Sets, getters and frozen objects stay read-only ("This value cannot be changed here").
+Store state is edited in the xref:store.adoc[Store] tab, one value at a time.
 If the value has gone in the meantime, the row says "Couldn't set value: The value at users[5].name is no longer there".
 On Aurelia 2, a binding to a deleted key shows `undefined` only when it is read again.
 Nested values in the Services tab's State stay read-only; its top-level values can be edited.
