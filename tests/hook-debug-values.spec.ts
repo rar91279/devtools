@@ -83,6 +83,16 @@ describe('hook debug value lookup', () => {
     expect('currentElement' in hooks).toBe(false);
   });
 
+  it('gives a synthetic row its own id next to a real property of the same name', () => {
+    const values = createDebugValues({ debugValueLookup: lookup, denyListProps: [] });
+    const owner = { bindings: ['own'] };
+    const synthetic = values.setValueOnDebugInfo({ name: 'bindings' }, ['view'], owner, { canEdit: false });
+    const [own] = values.convertObjectToDebugInfo(owner).properties;
+    expect(synthetic.debugId).not.toBe(own.debugId);
+    expect(lookup[synthetic.debugId].expandableValue).toEqual(['view']);
+    expect(lookup[own.debugId].expandableValue).toEqual(['own']);
+  });
+
   it('expands and copies an unknown id to null', () => {
     expect(hooks.getExpandedDebugValueForId(123456)).toBeNull();
     expect(hooks.copyValueForId(123456)).toBeNull();
