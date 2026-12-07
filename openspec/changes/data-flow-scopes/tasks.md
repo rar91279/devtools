@@ -35,5 +35,5 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 - [x] 6.1 Sync main specs; `openspec validate data-flow-scopes --strict`.
 - [x] 6.2 `bun test`, `bun run lint`, `bun run build`; pre-hook byte-identical; `grep -rn "_forOfBinding\|_normalizedItems\|_scopeMap\|_localNames" src/hook` empty.
-- [ ] 6.3 Full Playwright suite once, Aurelia 1 specs three times, docs screenshots (changes only where a shot shows the new fixture block).
+- [x] 6.3 Full Playwright suite once, Aurelia 1 specs three times, docs screenshots (changes only where a shot shows the new fixture block).
 - [ ] 6.4 Senior Engineer review.
