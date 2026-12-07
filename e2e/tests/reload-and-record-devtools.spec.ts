@@ -88,6 +88,34 @@ test.describe('Reload and record in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2: Ranked adds up the user-card instances of the app start and filters by name', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/`);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await showTab(panel, 'Profiler');
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
+    await app.waitForTimeout(300);
+    await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
+    const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
+    await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toMatch(/^app activate, /);
+    await panel.eval(`(${first}.click(), true)`);
+    await panel.eval(`([...document.querySelectorAll('#panel-profiler .profiler-views button')].find((b) => b.textContent.trim() === 'Ranked').click(), true)`);
+    const box = `document.querySelector('#panel-profiler input.profiler-group')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${box}`)).toBe(true);
+    await panel.eval(`(${box}.click(), true)`);
+    const names = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=listbox][aria-label="Ranked components"] [role=option]')].map((o) => o.getAttribute('aria-label'))`);
+    await expect.poll(async () => (await names()).find((n) => n.startsWith('user-card, ')) ?? '').toMatch(/^user-card, \d+ instances, /);
+    const count = Number((await names()).find((n) => n.startsWith('user-card, '))!.match(/^user-card, (\d+) instances/)![1]);
+    expect(count).toBeGreaterThanOrEqual(2);
+
+    await panel.eval(`(() => { const input = document.querySelector('#panel-profiler input[aria-label="Filter components"]'); input.value = 'user'; input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await expect.poll(async () => (await names()).every((n) => n.startsWith('user-'))).toBe(true);
+    expect((await names()).length).toBeGreaterThan(0);
+    panel.close();
+  });
+
   test('Aurelia 1: records the initial route without pressing Record', async () => {
     const panel = await openTimeline(V1_URL);
     await reloadButton(panel);
