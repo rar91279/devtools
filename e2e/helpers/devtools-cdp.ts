@@ -168,3 +168,35 @@ export async function expectAppSource(devtools: Cdp, file: RegExp): Promise<void
   await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(file);
   expect(await devtools.eval<string>(SOURCES_SELECTION)).not.toMatch(/\/assets\/index-[\w-]+\.js|@aurelia|kernel/);
 }
+
+// Selects a node the way a click in the Elements tree does, and shows the extension's Elements pane
+export async function inspectInElements(port: string, selector: string): Promise<Cdp> {
+  const devtools = await frontend(port);
+  await expect.poll(() => devtools.eval<boolean>(`(async () => {
+    const SDK = await import('./core/sdk/sdk.js');
+    const Common = await import('./core/common/common.js');
+    const model = SDK.TargetManager.TargetManager.instance().models(SDK.DOMModel.DOMModel)[0];
+    const doc = await model.requestDocument();
+    const id = await model.querySelector(doc.id, ${JSON.stringify(selector)});
+    if (!id) return false;
+    await Common.Revealer.reveal(model.nodeForId(id));
+    return true;
+  })()`)).toBe(true);
+  await expect.poll(() => devtools.eval<number>(`(async () => {
+    const Elements = await import('./panels/elements/elements.js');
+    const pane = Elements.ElementsPanel.ElementsPanel.instance().sidebarPaneView.tabbedPane();
+    const builtIn = ['styles', 'computed', 'elements.layout', 'elements.event-listeners', 'elements.dom-breakpoints', 'elements.dom-properties', 'accessibility.view'];
+    const ids = pane.tabIds().filter((id) => !builtIn.includes(id));
+    if (ids.length) pane.selectTab(ids[0]);
+    return ids.length;
+  })()`), { timeout: 10000 }).toBe(1);
+  return devtools;
+}
+
+export async function connectSidebar(port: string): Promise<Cdp> {
+  let target: { webSocketDebuggerUrl: string } | undefined;
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sidebar.html')))).toBeTruthy();
+  const sidebar = await connect(target!.webSocketDebuggerUrl);
+  await expect.poll(() => sidebar.eval<boolean>(`!!document.querySelector('sidebar-app')?.$au`), { timeout: 10000 }).toBe(true);
+  return sidebar;
+}

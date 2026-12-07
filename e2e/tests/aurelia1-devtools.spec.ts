@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { chooseRowAction, connect, frontend, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { chooseRowAction, connectSidebar, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -42,38 +42,6 @@ async function selectRow(panel: Cdp, name: string) {
   await panel.eval(`(${ROW(name)}.querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(`${ROW(name)}.getAttribute('aria-selected')`)).toBe('true');
   await expect.poll(() => panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
-}
-
-// Selects a node the way a click in the Elements tree does, and shows the extension's Elements pane
-async function inspectInElements(port: string, selector: string): Promise<Cdp> {
-  const devtools = await frontend(port);
-  await expect.poll(() => devtools.eval<boolean>(`(async () => {
-    const SDK = await import('./core/sdk/sdk.js');
-    const Common = await import('./core/common/common.js');
-    const model = SDK.TargetManager.TargetManager.instance().models(SDK.DOMModel.DOMModel)[0];
-    const doc = await model.requestDocument();
-    const id = await model.querySelector(doc.id, ${js(selector)});
-    if (!id) return false;
-    await Common.Revealer.reveal(model.nodeForId(id));
-    return true;
-  })()`)).toBe(true);
-  await expect.poll(() => devtools.eval<number>(`(async () => {
-    const Elements = await import('./panels/elements/elements.js');
-    const pane = Elements.ElementsPanel.ElementsPanel.instance().sidebarPaneView.tabbedPane();
-    const builtIn = ['styles', 'computed', 'elements.layout', 'elements.event-listeners', 'elements.dom-breakpoints', 'elements.dom-properties', 'accessibility.view'];
-    const ids = pane.tabIds().filter((id) => !builtIn.includes(id));
-    if (ids.length) pane.selectTab(ids[0]);
-    return ids.length;
-  })()`), { timeout: 10000 }).toBe(1);
-  return devtools;
-}
-
-async function connectSidebar(port: string): Promise<Cdp> {
-  let target: { webSocketDebuggerUrl: string } | undefined;
-  await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith('/sidebar.html')))).toBeTruthy();
-  const sidebar = await connect(target!.webSocketDebuggerUrl);
-  await expect.poll(() => sidebar.eval<boolean>(`!!document.querySelector('sidebar-app')?.$au`), { timeout: 10000 }).toBe(true);
-  return sidebar;
 }
 
 function aureliaLogs(app: Page) {
