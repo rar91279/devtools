@@ -116,8 +116,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     return controller;
   }
 
+  const appRecords = () => getAppRecords(window, pre);
   const v2Roots = () =>
-    getAppRecords(window, pre)
+    appRecords()
       .filter((record) => record.version === 2)
       .map((record) => record.aurelia?.root?.controller)
       .filter(Boolean);
@@ -137,7 +138,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   errors.listen(window);
   const isV1Page = () => {
-    const records = getAppRecords(window, pre);
+    const records = appRecords();
     return records.length > 0 && !records.some((record) => record.version === 2);
   };
   const profiler = createProfiler({
@@ -145,7 +146,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     timeOrigin: performance.timeOrigin,
     setTimeout: timers.setTimeout,
     roots: v2Roots,
-    v1Roots: () => v1Roots(getAppRecords(window, pre)),
+    v1Roots: () => v1Roots(appRecords()),
     page: window,
     ownerOf: (node) => {
       const found = overlay.nearest(node);
@@ -170,7 +171,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const timeline = createTimeline({
     profiler,
     pending,
-    getAppRecords: () => getAppRecords(window, pre),
+    getAppRecords: () => appRecords(),
     walkControllers,
     getInstanceId,
     sanitize: (value) => sanitizeForTransport(value),
@@ -193,7 +194,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const updates = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
     getRoots: v2Roots,
-    getV1Roots: () => v1Roots(getAppRecords(window, pre)),
+    getV1Roots: () => v1Roots(appRecords()),
     getInstanceId,
     emit: stream.emit,
     raf: (fn) => window.requestAnimationFrame(fn),
@@ -209,7 +210,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getRoots: v2Roots,
     getV1Roots: () => {
       if (!isV1Page()) return null;
-      const records = getAppRecords(window, pre).filter((record) => record.aurelia?.root && record.host);
+      const records = appRecords().filter((record) => record.aurelia?.root && record.host);
       return { roots: records.map((record) => record.aurelia.root), hosts: records.map((record) => record.host!) };
     },
     getId: getInstanceId,
@@ -228,7 +229,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog });
   const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, parentOf: (c) => c.parent ?? knownParents.get(c) ?? null, getInstanceId, emit: stream.emit });
   const services = createServices({
-    getAppRecords: () => getAppRecords(window, pre),
+    getAppRecords: () => appRecords(),
     walkControllers,
     getInstanceId,
     getControllerByInstanceId,
@@ -237,7 +238,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   const origins = createOriginCapture({});
   const stores = createStoreInspector({
-    getAppRecords: () => getAppRecords(window, pre),
+    getAppRecords: () => appRecords(),
     getByName,
     emit: stream.emit,
     bufferSize: timelineBufferSize(timeline),
@@ -247,7 +248,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     origins,
   });
   const messageLog = createMessageLog({
-    getAppRecords: () => getAppRecords(window, pre),
+    getAppRecords: () => appRecords(),
     getByName,
     protoOf,
     sanitize: (value) => sanitizeForTransport(value),
@@ -264,7 +265,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getInstanceId,
     origins,
   };
-  const appRecords = () => getAppRecords(window, pre);
   const { extractTemplateSnapshot, getControllerBindings, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
   const { getDomPath, createNodeId, findControllerByKey, overrideContextOf, resolveOverrideContextFromNode, extractControllerInfo } = createComponentInfo({
     convertObjectToDebugInfo,
@@ -325,13 +325,22 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
   });
-  const tapRouters = () => router.installRouterTaps(getAppRecords(window, pre), stream.emit, (error) => void errors.record(error, 'navigation'));
+  const tapRouters = () => router.installRouterTaps(appRecords(), stream.emit, (error) => void errors.record(error, 'navigation'));
   tapRouters();
-  listen(document, 'au-started', tapRouters, true);
-  listen(document, 'aurelia-composed', tapRouters, true);
+  const appHandlers = { 'au-started': [] as Array<() => void>, 'aurelia-composed': [] as Array<() => void> };
+  const appEvents = Object.keys(appHandlers) as Array<keyof typeof appHandlers>;
+  for (const type of appEvents) {
+    listen(document, type, () => appHandlers[type].forEach((run) => {
+      try {
+        run();
+      } catch {}
+    }), true);
+  }
+  const onAppEvent = (run: () => void, types = appEvents) => types.forEach((type) => appHandlers[type].push(run));
+  onAppEvent(tapRouters);
   // Without the pre-hook, subscribe sites and subscribeOnce callbacks are only known for subscriptions made after this patch
   messageLog.ensurePatched();
-  listen(document, 'au-started', () => messageLog.ensurePatched(), true);
+  onAppEvent(() => messageLog.ensurePatched(), ['au-started']);
   let pageLoadSent = false;
   const sendPageLoad = () => {
     const load = pre?.pageLoad;
@@ -339,17 +348,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     pageLoadSent = true;
     stream.emit('navigation', router.pageLoadNavigation(load), load.t);
   };
-  for (const type of ['au-started', 'aurelia-composed']) {
-    listen(document, type, sendPageLoad, true);
-    listen(document, type, treeObserver.refresh, true);
-  }
+  onAppEvent(sendPageLoad);
+  onAppEvent(treeObserver.refresh);
   const applyPerformanceTrack = () => {
     timeline.onTreeChanged();
     if (track.on) stores.attachAll();
   };
-  listen(document, 'au-started', applyPerformanceTrack, true);
-  listen(document, 'aurelia-composed', applyPerformanceTrack, true);
-  listen(document, 'au-started', () => updates.onTreeChanged(), true);
+  onAppEvent(applyPerformanceTrack);
+  onAppEvent(() => updates.onTreeChanged(), ['au-started']);
   const armed: RecordOnStart | undefined = (window as any)[RECORD_ON_START_KEY];
   if (armed) {
     delete (window as any)[RECORD_ON_START_KEY];
@@ -362,14 +368,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       timeline.onController(controller);
       profiler.adopt(controller);
     });
-    for (const type of ['au-started', 'aurelia-composed']) {
-      listen(document, type, () => {
-        untrap();
-        stores.attachAll();
-      }, true);
-    }
+    onAppEvent(() => {
+      untrap();
+      stores.attachAll();
+    });
     // Aurelia 1 has no first-controller trap: its components are recorded from the composed root on
-    listen(document, 'aurelia-composed', () => getAppRecords(window, pre).forEach((record) => record.version === 1 && profiler.adopt(record.aurelia?.root)), true);
+    const adoptV1Roots = () => appRecords().forEach((record) => record.version === 1 && profiler.adopt(record.aurelia?.root));
+    onAppEvent(adoptV1Roots, ['aurelia-composed']);
   }
   listen(window, 'message', (event: MessageEvent) => {
     const data = event.data as Partial<ContentToPageMessage> | null;
@@ -399,16 +404,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!controller?.viewModel) return null;
       return { componentId, name: componentName(controller), viewModel: controller.viewModel, host: getControllerHost(controller), version: controller.definition ? 2 : 1 };
     },
-    builtIns: () => builtInPlugins(getAppRecords(window, pre)),
+    builtIns: () => builtInPlugins(appRecords()),
   });
 
   const memory = createMemory({
-    records: () => getAppRecords(window, pre),
+    records: () => appRecords(),
     win: window,
     preHookTypes: pre?.__au_devtools_prehook__ ? ['au-started', 'au-stopped', 'aurelia-composed', 'DOMContentLoaded'] : undefined,
   });
   const leakCheck = createLeakCheck({
-    records: () => getAppRecords(window, pre),
+    records: () => appRecords(),
     win: window,
     getInstanceId,
     counts: memory.getMemoryCounts,
@@ -491,16 +496,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getErrors: errors.list,
     getErrorCounts: errors.counts,
     clearErrors: errors.clear,
-    getRouterSnapshot: () => router.getRouterSnapshot(getAppRecords(window, pre), routerDeps),
+    getRouterSnapshot: () => router.getRouterSnapshot(appRecords(), routerDeps),
     getRouteSource: (routeId: string, target?: RouteSourceTarget) => {
       try {
-        return router.getRouteSource(getAppRecords(window, pre), routerDeps, routeId, target);
+        return router.getRouteSource(appRecords(), routerDeps, routeId, target);
       } catch (error) {
         return { error: errorMessage(error) };
       }
     },
-    routerLoad: (path: unknown) => router.routerLoad(getAppRecords(window, pre), path),
-    testRoute: (path: unknown) => router.testRoute(getAppRecords(window, pre), path),
+    routerLoad: (path: unknown) => router.routerLoad(appRecords(), path),
+    testRoute: (path: unknown) => router.testRoute(appRecords(), path),
     listContainers: services.listContainers,
     listRegistrations: services.listRegistrations,
     getServiceState: services.getServiceState,
@@ -589,7 +594,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     getComponentTreeV2: () => {
       try {
-        const records = getAppRecords(window, pre);
+        const records = appRecords();
         if (!records.some((record) => record.version === 2) && records.length) {
           const roots = records.map((record) => record.aurelia?.root);
           records.forEach((record, i) => record.host && roots[i]?.behavior && overlay.v1Id(record.host, roots[i]));
