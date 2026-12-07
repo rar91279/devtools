@@ -54,6 +54,21 @@ test.describe('Scope chain in real DevTools', () => {
     });
   }
 
+  test('Aurelia 2 toggled-panel under an if: Scope chain names app and offers Select', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('toggled-panel')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<number>(`${ROWS('toggled-panel')}.length`), { timeout: 15000 }).toBe(1);
+    await panel.eval(`(${ROWS('toggled-panel')}[0].querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('toggled-panel');
+
+    await expandScopeChain(panel);
+    await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['toggled-panel view-model', 'app view-model']);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll(${js(`${INSPECTOR} .scope-chain .scope-select`)})].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Select app view-model in Components']);
+    panel.close();
+  });
+
   test('Aurelia 1 user-card #2: Repeat context has the item', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
