@@ -35,4 +35,4 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 - [x] 6.1 Sync main specs; `openspec validate aurelia1-router-details --strict`.
 - [x] 6.2 `bun test`, `bun run lint`, `bun run build`; pre-hook byte-identical.
 - [x] 6.3 Full Playwright suite once, Aurelia 1 specs three times, docs screenshots unchanged beyond noise.
-- [ ] 6.4 Senior Engineer review.
+- [x] 6.4 Senior Engineer review (reviewed and approved in the round 21 workflow, 2026-12-07).

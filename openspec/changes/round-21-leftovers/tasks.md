@@ -4,7 +4,7 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 1. Bookkeeping
 
-- [ ] 1.1 Tick the review tasks of D1.
+- [x] 1.1 Tick the review tasks of D1.
 
 ## 2. Hook memory
 

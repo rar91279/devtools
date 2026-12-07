@@ -17,4 +17,4 @@ Test-only item. E2E headless, never `HEADED`, never ports 4180/4181; rebuild the
 - [x] 3.1 Sync main specs; `openspec validate soak-check --strict`.
 - [x] 3.2 Full Playwright suite once: the soak spec shows as skipped.
 - [x] 3.3 `backlog.md`: round-21 candidate 1 marked done; a breach found by the run goes to "round-22 candidates" or the leftovers slot.
-- [ ] 3.4 Senior Engineer review.
+- [x] 3.4 Senior Engineer review (reviewed and approved in the round 21 workflow, 2026-12-07).

@@ -36,4 +36,4 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 - [x] 6.1 Sync main specs from the deltas; `openspec validate scope-chain --strict`.
 - [x] 6.2 `bun test` (baseline + new), `bun run lint`, `bun run build`; pre-hook byte-identical; drift checks §27.3 first two lines.
 - [x] 6.3 Full Playwright suite once, Aurelia 1 specs three times; docs screenshots: changes only where the inspector shows Repeat context.
-- [ ] 6.4 Senior Engineer review.
+- [x] 6.4 Senior Engineer review (reviewed and approved in the round 21 workflow, 2026-12-07).
