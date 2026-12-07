@@ -757,6 +757,27 @@ describe('performance track: contract and gating', () => {
   });
 });
 
+describe('timeline recorder: Aurelia 2 listener owners', () => {
+  it('walks the tree once for a listener no walk finds until the tree changes', () => {
+    const s = setup();
+    s.record(['events']);
+    const stray = new s.ListenerBinding(document.createElement('div'));
+    const walk = s.deps.walkControllers;
+    let walks = 0;
+    s.deps.walkControllers = (roots) => (walks++, walk(roots));
+    for (let i = 0; i < 100; i++) stray.handleEvent(click());
+    expect(walks).toBe(1);
+    expect(s.rows().every((row) => row.componentName === undefined)).toBe(true);
+    s.binding.handleEvent(click(s.button));
+    expect(s.rows().at(-1)!.componentName).toBe('counter');
+    s.timeline.onTreeChanged();
+    walks = 0;
+    stray.handleEvent(click());
+    stray.handleEvent(click());
+    expect(walks).toBe(1);
+  });
+});
+
 describe('performance track: events', () => {
   it('emits a labelled Events entry for a listener and a click.dispatch binding', () => {
     const s = setup();

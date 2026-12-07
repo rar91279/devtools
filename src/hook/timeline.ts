@@ -139,6 +139,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   // Listeners outside every walked view, so each costs one walk per tree change or v1 attached instead of one per event
   let v1Misses = new WeakSet<object>();
   let v1Missed = false;
+  let misses = new WeakSet<object>();
   const forgetV1Misses = () => {
     v1Misses = new WeakSet();
     v1Missed = false;
@@ -194,12 +195,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const ownerOf = (binding: object): Controller | undefined => {
     if (owners.has(binding)) return owners.get(binding);
+    if (misses.has(binding)) return undefined;
     owners = new WeakMap();
     for (const c of bindingControllers()) {
       let owner = c;
       while (owner && owner.vmKind !== 'customElement') owner = owner.parent;
       for (const b of c.bindings ?? []) if (b && typeof b === 'object') owners.set(b, owner);
     }
+    if (!owners.has(binding)) misses.add(binding);
     return owners.get(binding);
   };
 
@@ -638,6 +641,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     },
     onTreeChanged() {
       forgetV1Misses();
+      misses = new WeakSet();
       try {
         pushPageLoad();
         ensurePatches(gate, versionOf());
