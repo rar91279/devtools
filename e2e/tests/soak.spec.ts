@@ -1,0 +1,118 @@
+import { test, expect, type Page } from '@playwright/test';
+import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Opt-in (SOAK=1, bun run e2e:soak): ten minutes on a page that publishes, dispatches and updates every 50 ms.
+// Run once at each round's QA. The caps mirror src/hook/profiler.ts, src/hook/interactions.ts and src/panel/tabs/messaging-tab.ts.
+
+const MINUTES = Number(process.env.SOAK_MINUTES ?? 10);
+const MESSAGE_CAP = 500;
+const MAX_ACTIVITIES = 500;
+const MAX_SPANS = 20000;
+const MAX_INTERACTIONS = 100;
+const MAX_MEASURES = 1000;
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+
+interface Reading {
+  minute: number;
+  refreshMs: number;
+  treeRows: number;
+  hookTimeline: number;
+  hookBuffer: number;
+  panelTimeline: number;
+  panelBuffer: number;
+  messages: number;
+  activities: number;
+  spans: number;
+  measures: number;
+  pageHeap: number | null;
+  panelHeap: number | null;
+}
+
+const hook = (app: Page) => app.evaluate(() => {
+  const h = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+  const status = h.getProfilingStatus();
+  return {
+    hookTimeline: h.getTimeline().rows.length as number,
+    hookBuffer: h.configureTimeline().bufferSize as number,
+    activities: status.activities as number,
+    spans: status.spans as number,
+    measures: performance.getEntriesByType('measure').length,
+    pageHeap: ((performance as any).memory?.usedJSHeapSize ?? null) as number | null,
+  };
+});
+
+const panelState = (panel: Cdp) => panel.eval<{ panelTimeline: number; panelBuffer: number; messages: number; panelHeap: number | null }>(`({
+  panelTimeline: ${VM}.timelineTab.items.length,
+  panelBuffer: ${VM}.timelineTab.bufferSize,
+  messages: ${VM}.messagingTab.messages.length,
+  panelHeap: performance.memory?.usedJSHeapSize ?? null,
+})`);
+
+// Times the same load the Components Refresh button runs, until the tree rows are on screen
+const refresh = (panel: Cdp) => panel.eval<{ refreshMs: number; treeRows: number }>(`(async () => {
+  ${VM}.activeTab = 'components';
+  const start = performance.now();
+  await ${VM}.componentsTab.loadComponentTree();
+  while (!document.querySelector('#panel-components [role=treeitem]') && performance.now() - start < 5000) await new Promise((r) => requestAnimationFrame(r));
+  return { refreshMs: Math.round(performance.now() - start), treeRows: document.querySelectorAll('#panel-components [role=treeitem]').length };
+})()`);
+
+function check(r: Reading, first: Reading) {
+  expect(r.treeRows, `minute ${r.minute}: tree rows after Refresh`).toBeGreaterThan(0);
+  expect(r.refreshMs, `minute ${r.minute}: Components refresh ms`).toBeLessThanOrEqual(2000);
+  expect(r.hookTimeline, `minute ${r.minute}: Timeline buffer (page)`).toBeLessThanOrEqual(r.hookBuffer);
+  expect(r.panelTimeline, `minute ${r.minute}: Timeline buffer (panel)`).toBeLessThanOrEqual(r.panelBuffer);
+  expect(r.messages, `minute ${r.minute}: Messaging log`).toBeLessThanOrEqual(MESSAGE_CAP);
+  expect(r.activities, `minute ${r.minute}: profiler activities`).toBeLessThanOrEqual(MAX_ACTIVITIES);
+  expect(r.spans, `minute ${r.minute}: profiler spans`).toBeLessThanOrEqual(MAX_SPANS);
+  expect(r.measures, `minute ${r.minute}: Performance track measures`).toBeLessThan(MAX_MEASURES);
+  if (r.pageHeap && first.pageHeap) expect(r.pageHeap, `minute ${r.minute}: page JS heap`).toBeLessThanOrEqual(first.pageHeap * 2);
+  if (r.panelHeap && first.panelHeap) expect(r.panelHeap, `minute ${r.minute}: panel JS heap`).toBeLessThanOrEqual(first.panelHeap * 2);
+}
+
+test.describe('Soak check in real DevTools', () => {
+  test.skip(!process.env.SOAK, 'opt-in: SOAK=1 (bun run e2e:soak)');
+  test.setTimeout(MINUTES * 60_000 + 120_000);
+
+  test('stays within the caps and answers a refresh every minute', async () => {
+    const { context, port } = await launchWithDevTools();
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto('http://localhost:4173/?soak');
+      await expect(app.locator('counter').first()).toBeVisible();
+
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && !!${VM}.timelineTab && !!${VM}.messagingTab`), { timeout: 15000 }).toBe(true);
+      await panel.eval(`(${VM}.applySetting('updateHighlight', true), ${VM}.applySetting('performanceTrack', true), true)`);
+      await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn').click(), true)`);
+      await expect.poll(() => app.evaluate(() => {
+        const h = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        return [h.configureTimeline().recording, h.getProfilingStatus().recording, h.configurePerformanceTrack().enabled, h.getUpdateFlashes().length > 0];
+      }), { timeout: 10000 }).toEqual([true, true, true, true]);
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-store .store-label').length`), { timeout: 10000 }).toBeGreaterThan(0);
+
+      const readings: Reading[] = [];
+      for (let minute = 1; minute <= MINUTES; minute++) {
+        await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'messages', true)`);
+        await app.waitForTimeout(55_000);
+        const shown = await panelState(panel);
+        const answered = await refresh(panel);
+        const reading: Reading = { minute, ...answered, ...shown, ...(await hook(app)) };
+        readings.push(reading);
+        console.log(`soak ${JSON.stringify(reading)}`);
+        check(reading, readings[0]);
+      }
+
+      await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn.recording')?.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${VM}.profilerTab.profile`), { timeout: 15000 }).toBe(true);
+      const interactions = await panel.eval<number>(`${VM}.profilerTab.profile.interactions?.length ?? 0`);
+      console.log(`soak interactions ${interactions}`);
+      expect(interactions, 'interactions').toBeLessThanOrEqual(MAX_INTERACTIONS);
+      panel.close();
+    } finally {
+      await context.close();
+    }
+  });
+});

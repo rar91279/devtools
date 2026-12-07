@@ -48,6 +48,7 @@
     "test:e2e:headed": "bun run build && bunx playwright test --config=e2e/playwright.config.ts --headed",
     "test:e2e:debug": "bun run build && bunx playwright test --config=e2e/playwright.config.ts --debug",
     "test:e2e:ui": "bun run build && bunx playwright test --config=e2e/playwright.config.ts --ui",
+    "e2e:soak": "SOAK=1 bun x playwright test --config=e2e/playwright.config.ts e2e/tests/soak.spec.ts",
     "e2e:fixture:install": "cd e2e/fixtures/aurelia-app && bun install --frozen-lockfile",
     "watch:app": "vite build --watch",
     "watch:hook": "vite build --watch --mode hook",
