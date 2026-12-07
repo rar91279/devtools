@@ -203,6 +203,15 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Subscribers counts publishes while recording, without Refresh', async () => {
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    expect(await countOf(panel, 'counter:changed')).not.toContain('published');
+    for (let i = 0; i < 3; i++) await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+    await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 10000 }).toContain('3 published');
+    panel.close();
+  });
+
   test('Messages records a counter publish with the named subscriber while the panel is open', async () => {
     const app = await openApp(context, '/about');
     const panel = await openMessaging(port);
