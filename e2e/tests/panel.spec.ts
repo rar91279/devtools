@@ -802,7 +802,7 @@ test.describe('Aurelia panel detecting, section errors and shortcuts', () => {
       const host = (document.querySelector('panel-app') as any).$au['au:resource:custom-element'].viewModel.debugHost;
       const w = window as any;
       w.calls = [] as string[];
-      for (const name of ['getLifecycleHooks', 'getComputedProperties', 'getEnhancedDISnapshot', 'getRouteInfo', 'getSlotInfo', 'getTemplateSnapshot']) {
+      for (const name of ['getLifecycleHooks', 'getComputedProperties', 'getEnhancedDISnapshot', 'getRouteInfo', 'getSlotInfo', 'getTemplateSnapshot', 'getScopeChain']) {
         host[name] = async () => {
           w.calls.push(name);
           if (name === 'getEnhancedDISnapshot' && w.calls.filter((c: string) => c === name).length === 1) {
