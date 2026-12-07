@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { BindingContext, Scope } from '@aurelia/runtime';
+import { unparseExpression } from '@/hook/expression';
 import { install } from '@/hook/install';
 import { bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, parentBinding, templateBindingIds, type DataFlowDeps } from '@/hook/reactivity';
 import type { DataFlowSnapshot } from '@/shared/types';
@@ -260,6 +262,221 @@ describe('buildDataFlow on Aurelia 1', () => {
 
     (Object.getOwnPropertyDescriptor(CounterVm.prototype, 'doubled')!.get as any).dependencies = { name: 'doubled', dependencies: [new AccessScope('value')] };
     expect(build(counter).chains[0].reacts.map((l) => l.label)).toEqual(['valueChanged()', 'get doubled']);
+  });
+
+  describe('through template controllers', () => {
+    class AccessMember {
+      constructor(public object: unknown, public name: string) {}
+    }
+    const flowDeps: DataFlowDeps = { ...deps, unparse: (ast) => unparseExpression(ast) };
+    const from = (controller: any, property = 'name') => (buildDataFlow(controller, flowDeps) as DataFlowSnapshot).chains.find((c) => c.property === property)!.from;
+    const say = (hop: any) => [`${hop.componentName} · ${hop.property || hop.expression}`, hop.binding, hop.note].filter(Boolean).join('  ');
+    const oc = (bindingContext: any, parentOverrideContext: any = null, extra = {}) => ({ bindingContext, parentOverrideContext, ...extra });
+
+    function tree(kind: 'repeat' | 'with', items: any, contexts: any[], extra: Record<string, unknown> = {}) {
+      const appEl = document.body.appendChild(document.createElement('app'));
+      const appVm: any = { users: items, selected: contexts[0] };
+      const app = v1('app', appVm, [], appEl);
+      const appOc = oc(appVm);
+      const anchor = document.createComment('anchor');
+      const views = contexts.map((context, i) => ({ bindingContext: context, overrideContext: oc(context, appOc, { $index: i }) }));
+      const viewModel: any = kind === 'repeat' ? { local: 'user', key: 'key', value: 'value', items, scope: { bindingContext: appVm, overrideContext: appOc }, viewSlot: { children: views }, ...extra } : { value: contexts[0], view: views[0], parentOverrideContext: appOc };
+      const property = kind === 'repeat' ? 'items' : 'value';
+      const tc: any = { behavior: { attributeName: kind }, viewModel, boundProperties: [{ binding: { sourceExpression: new AccessScope(kind === 'repeat' ? 'users' : 'selected'), targetProperty: property, mode: 1, source: { bindingContext: appVm, overrideContext: appOc } } }] };
+      const cards = views.map((view, i) => {
+        const el = appEl.appendChild(document.createElement('user-card'));
+        const controller = v1('user-card', { name: '', count: 0 }, ['name', 'count'], el);
+        controller.index = i;
+        controller.bind = (prop: string, ast: unknown) => controller.boundProperties.push({ binding: { sourceExpression: ast, targetProperty: prop, mode: 1, source: { bindingContext: view.bindingContext, overrideContext: view.overrideContext } } });
+        return controller;
+      });
+      appEl.appendChild(anchor);
+      (anchor as any).au = { controller: tc, [kind]: tc };
+      return { app, cards };
+    }
+
+    it('names the owner of a repeat item and adds the repeat hop', () => {
+      const users = [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }];
+      const { cards } = tree('repeat', users, users.map((user) => ({ user })));
+      cards[1].bind('name', new AccessMember(new AccessScope('user'), 'name'));
+      expect(from(cards[1]).map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  repeat.for="user of users"  item 2 of 4']);
+    });
+
+    it('notes Map keys and values', () => {
+      const roles = new Map([['user', 3], ['admin', 1]]);
+      const { cards } = tree('repeat', roles, [...roles].map(([key, value]) => ({ key, value })), { key: 'key', value: 'value' });
+      cards[1].bind('name', new AccessScope('key'));
+      cards[1].bind('count', new AccessScope('value'));
+      expect(from(cards[1])[1]).toMatchObject({ binding: 'repeat.for="[key, value] of users"', note: 'key of item 2 of 2' });
+      expect(from(cards[1], 'count')[1].note).toBe('item 2 of 2, key "admin"');
+    });
+
+    it('reads through a with', () => {
+      const { cards } = tree('with', null, [{ name: 'x' }]);
+      cards[0].bind('name', new AccessScope('name'));
+      expect(from(cards[0]).map(say)).toEqual(['app · name  name.bind="name"', 'app · selected  with.bind="selected"  read through with: selected.name']);
+    });
+
+    it('ends without "?" when no anchor holds the item', () => {
+      const users = [{ name: 'a' }];
+      const { cards } = tree('repeat', users, users.map((user) => ({ user })));
+      document.querySelector('app')!.lastChild!.remove();
+      cards[0].bind('name', new AccessMember(new AccessScope('user'), 'name'));
+      const hops = from(cards[0]);
+      expect(hops).toHaveLength(1);
+      expect(hops[0].componentName).toBe('');
+    });
+  });
+});
+
+describe('buildDataFlow through template controllers (Aurelia 2)', () => {
+  const ident = (name: string) => ({ $kind: 'BindingIdentifier', name });
+  const member = (object: any, name: string) => ({ $kind: 'AccessMember', object, name });
+  const forOf = (declaration: any, iterable: any) => ({ $kind: 'ForOfStatement', declaration, iterable });
+  const arrayDestructuring = (...names: string[]) => ({
+    $kind: 'ArrayDestructuring',
+    list: names.map((name, i) => ({ $kind: 'DestructuringAssignmentLeaf', target: member({ $kind: 'AccessThis', ancestor: 0 }, name), source: { $kind: 'AccessKeyed', object: { $kind: 'AccessThis', ancestor: 0 }, key: literal(i) } })),
+  });
+  const flowDeps: DataFlowDeps = { ...deps, unparse: (ast) => unparseExpression(ast) };
+  const flow = (controller: any) => (buildDataFlow(controller, flowDeps) as DataFlowSnapshot).chains;
+  const hops = (controller: any, property = 'name') => flow(controller).find((c) => c.property === property)!.from;
+  const say = (hop: any) => [`${hop.componentName} · ${hop.property || hop.expression}`, hop.binding, hop.note].filter(Boolean).join('  ');
+
+  function app(vm: any) {
+    const controller = ce('app', vm);
+    controller.scope = Scope.create(vm, null, true);
+    return controller;
+  }
+  function tc(name: 'repeat' | 'with', holder: any, ast: any, viewModel: any) {
+    const controller: any = { vmKind: 'customAttribute', definition: { name }, viewModel, parent: holder, scope: holder.scope, bindings: [] };
+    holder.bindings.push({ ast, target: viewModel, targetProperty: name === 'repeat' ? 'items' : 'value', mode: 2, _scope: holder.scope });
+    return controller;
+  }
+  const overrides = (i: number, n: number) => ({ $index: i, $length: n, $first: i === 0, $last: i === n - 1 });
+  function repeat(holder: any, statement: any, items: any, contexts: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}) {
+    const controller = tc('repeat', holder, statement, { forOf: statement, items, views: [], key: null, contextual: true, ...extra });
+    controller.viewModel.views = contexts.map((context, i) => {
+      const bc = new BindingContext();
+      Object.assign(bc, context);
+      return { vmKind: 'synthetic', parent: controller, bindings: [], scope: Scope.fromParent(holder.scope, bc, (controller.viewModel.contextual ? overrides(i, contexts.length) : {}) as any) };
+    });
+    return controller;
+  }
+  function card(view: any, bindables: Record<string, any>) {
+    const controller = ce('user-card', Object.fromEntries(Object.keys(bindables).map((k) => [k, null])), Object.keys(bindables));
+    controller.parent = view;
+    controller.scope = Scope.create(controller.viewModel, null, true);
+    for (const [prop, ast] of Object.entries(bindables)) view.bindings.push({ ast, target: controller.viewModel, targetProperty: prop, mode: 2, _scope: view.scope });
+    return controller;
+  }
+  const users = [{ name: 'Ann' }, { name: 'Bob' }, { name: 'Cy' }, { name: 'Di' }];
+
+  it('adds the repeat hop with the item position and the binding as written', () => {
+    const root = app({ users });
+    const r = repeat(root, forOf(ident('user'), scope('users')), users, users.map((user) => ({ user })));
+    const child = card(r.viewModel.views[1], { name: member(scope('user'), 'name') });
+    const from = hops(child);
+    expect(from.map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  repeat.for="user of users"  item 2 of 4']);
+    expect(from[1]).toMatchObject({ componentId: 'id-app', property: 'users', expression: 'users', mode: 'toView' });
+    expect(JSON.parse(JSON.stringify(from))).toEqual(from);
+  });
+
+  it('continues from a bindable of the owner bound from its parent', () => {
+    const top = app({ list: users });
+    const owner = ce('app', { users }, ['users']);
+    owner.scope = Scope.create(owner.viewModel, null, true);
+    bindInto(top, owner, 'users', scope('list'));
+    const r = repeat(owner, forOf(ident('user'), scope('users')), users, users.map((user) => ({ user })));
+    const child = card(r.viewModel.views[0], { name: member(scope('user'), 'name') });
+    expect(hops(child).map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  repeat.for="user of users"  item 1 of 4', 'app · list  users.bind="list"']);
+  });
+
+  it('follows nested repeats', () => {
+    const teams = [{ members: [] }, { members: [{ name: 'a' }, { name: 'b' }, { name: 'c' }] }];
+    const root = app({ teams });
+    const outer = repeat(root, forOf(ident('team'), scope('teams')), teams, teams.map((team) => ({ team })));
+    const view = outer.viewModel.views[1];
+    const inner = repeat(view, forOf(ident('u'), member(scope('team'), 'members')), teams[1].members, teams[1].members.map((u) => ({ u })));
+    const child = card(inner.viewModel.views[0], { name: member(scope('u'), 'name') });
+    expect(hops(child).map(say)).toEqual([
+      'app · u.name  name.bind="u.name"',
+      'app · team.members  repeat.for="u of team.members"  item 1 of 3',
+      'app · teams  repeat.for="team of teams"  item 2 of 2',
+    ]);
+  });
+
+  it('resolves a shadowed name to the repeat that declares it', () => {
+    const groups = [{ name: 'g1' }, { name: 'g2' }];
+    const root = app({ users, groups });
+    const r = repeat(root, forOf(ident('users'), scope('groups')), groups, groups.map((users) => ({ users })));
+    const child = card(r.viewModel.views[0], { name: member(scope('users'), 'name') });
+    expect(hops(child)[1]).toMatchObject({ componentName: 'app', property: 'groups', note: 'item 1 of 2' });
+  });
+
+  it('notes Map keys and values, Sets, numbers, keyed repeats and destructuring', () => {
+    const roles = new Map([['user', 3], ['admin', 1], ['guest', 0], ['owner', 1]]);
+    const root = app({ roles, tags: new Set(['a', 'b']), people: users.map((u, i) => ({ ...u, id: i + 5 })) });
+    const map = repeat(root, forOf(arrayDestructuring('k', 'v'), scope('roles')), roles, [...roles].map(([k, v]) => ({ k, v })));
+    const keyed = card(map.viewModel.views[1], { name: scope('k'), count: scope('v') });
+    expect(hops(keyed, 'name')[1]).toMatchObject({ binding: 'repeat.for="[k, v] of roles"', note: 'key of item 2 of 4' });
+    expect(hops(keyed, 'count')[1].note).toBe('item 2 of 4, key "admin"');
+
+    const entries = repeat(root, forOf(ident('entry'), scope('roles')), roles, [...roles].map((entry) => ({ entry })));
+    expect(hops(card(entries.viewModel.views[3], { name: scope('entry') }))[1].note).toBe('item 4 of 4, key "owner"');
+
+    const set = repeat(root, forOf(ident('tag'), scope('tags')), root.viewModel.tags, ['a', 'b'].map((tag) => ({ tag })));
+    expect(hops(card(set.viewModel.views[1], { name: scope('tag') }))[1].note).toBe('item 2 of 2');
+
+    const numbers = repeat(root, forOf(ident('i'), scope('count')), 5, [0, 1, 2, 3, 4].map((i) => ({ i })));
+    expect(hops(card(numbers.viewModel.views[2], { name: scope('i') }))[1].note).toBe('item 3 of 5');
+
+    const byId = repeat(root, forOf(ident('p'), scope('people')), root.viewModel.people, root.viewModel.people.map((p: any) => ({ p })), { key: 'id' });
+    expect(hops(card(byId.viewModel.views[1], { name: member(scope('p'), 'name') }))[1].note).toBe('item 2 of 4, key 6');
+
+    const pattern = { $kind: 'ObjectBindingPattern', keys: ['name'], values: [scope('name')] };
+    const destructured = repeat(root, forOf(pattern, scope('people')), root.viewModel.people, root.viewModel.people.map((p: any) => ({ name: p.name })));
+    expect(hops(card(destructured.viewModel.views[1], { name: scope('name') }))[1].note).toBe('name of item 2 of 4');
+  });
+
+  it('ends at a literal iterable with a hop without a component', () => {
+    const root = app({});
+    const r = repeat(root, forOf(ident('i'), literal(5)), 5, [0, 1, 2, 3, 4].map((i) => ({ i })));
+    const from = hops(card(r.viewModel.views[2], { name: scope('i') }));
+    expect(from.map(say)).toEqual(['app · i  name.bind="i"', 'repeat · 5  repeat.for="i of 5"  item 3 of 5']);
+    expect(from[1].componentId).toBeNull();
+  });
+
+  it('names a contextual value by the view position and ends there', () => {
+    const items = Array.from({ length: 50 }, (_, i) => i);
+    const root = app({ items });
+    const r = repeat(root, forOf(ident('item'), scope('items')), items, items.map((item) => ({ item })), { contextual: false });
+    const from = hops(card(r.viewModel.views[2], { name: scope('$index') }));
+    expect(from).toHaveLength(2);
+    expect(from[1]).toMatchObject({ property: 'items', note: '$index of item 3 of 50' });
+  });
+
+  it('reads through a with, also after its value changed', () => {
+    const first = { name: 'a' };
+    const root = app({ selected: first });
+    const w = tc('with', root, scope('selected'), { value: first });
+    const view: any = { vmKind: 'synthetic', parent: w, bindings: [], scope: Scope.fromParent(root.scope, first) };
+    const child = card(view, { name: scope('name') });
+    expect(hops(child).map(say)).toEqual(['app · name  name.bind="name"', 'app · selected  with.bind="selected"  read through with: selected.name']);
+
+    const next = { name: 'b' };
+    root.viewModel.selected = next;
+    w.viewModel.value = next;
+    view.bindings[0]._scope = Scope.fromParent(root.scope, next);
+    expect(hops(child)[1]).toMatchObject({ property: 'selected', note: 'read through with: selected.name' });
+  });
+
+  it('ends at a name that is neither an item nor the owner property', () => {
+    const root = app({ users });
+    const r = repeat(root, forOf(ident('user'), scope('users')), users, users.map((user) => ({ user })));
+    const view = r.viewModel.views[0];
+    const slot: any = { vmKind: 'synthetic', parent: { definition: { name: 'au-slot' } }, bindings: [], scope: Scope.fromParent(root.scope, { other: 1 }) };
+    slot.parent.parent = view;
+    expect(hops(card(slot, { name: scope('other') })).map(say)).toEqual(['app · other  name.bind="other"']);
   });
 });
 

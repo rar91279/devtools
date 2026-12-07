@@ -202,6 +202,10 @@ export function unparseExpression(expr: any): string {
           return `[${(node.elements || []).map(visit).join(', ')}]`;
         case 'ObjectBindingPattern':
           return `{${(node.keys || []).map((k, i) => `${k}:${visit(node.values[i])}`).join(',')}}`;
+        case 'ArrayDestructuring':
+          return `[${(node.list || []).map((leaf) => leaf.target?.name ?? '').join(', ')}]`;
+        case 'ObjectDestructuring':
+          return `{${(node.list || []).map((leaf) => leaf.target?.name ?? '').join(', ')}}`;
         default:
           return '';
       }

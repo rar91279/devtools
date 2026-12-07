@@ -363,6 +363,8 @@ export interface DataFlowHop {
   mode: BindingModeName;
   /** Upstream only: the binding as written, e.g. `value.two-way="counter"` */
   binding?: string;
+  /** Upstream repeat or `with` hops: which item supplied the name, e.g. `item 2 of 4` */
+  note?: string;
   /** Downstream components only: what reacts to the property there */
   listeners: string[];
 }

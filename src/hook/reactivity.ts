@@ -1,6 +1,6 @@
 import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, TemplateBinding } from '../shared/types';
 import { originalOf } from './vm-hooks';
-import { scopeOf } from './scope-chain';
+import { framesOf, scopeOf, whereIs } from './scope-chain';
 
 type Obj = Record<string, any>;
 
@@ -156,11 +156,44 @@ export function v1ControllerOf(vm: unknown, from: Node | null, deps: DataFlowDep
   return null;
 }
 
+interface V1Item {
+  tc: Obj;
+  views: Obj[];
+  index: number;
+}
+
+/** Aurelia 1: the repeat or `with` whose view holds `context`, found through the comment anchors after `from` and its ancestors */
+function v1TemplateController(context: unknown, from: Node | null, deps: DataFlowDeps): V1Item | null {
+  for (let node = from; node; node = node.parentNode) {
+    for (let sibling = node.nextSibling; sibling; sibling = sibling.nextSibling) {
+      const refs = sibling.nodeType === 8 ? deps.refs(sibling as unknown as Element) : undefined;
+      if (refs?.repeat) {
+        const views: Obj[] = refs.repeat.viewModel?.viewSlot?.children ?? [];
+        const index = views.findIndex((view) => view.bindingContext === context || view.overrideContext === context);
+        if (index !== -1) return { tc: refs.repeat, views, index };
+      }
+      if (refs?.with && refs.with.viewModel?.value === context) return { tc: refs.with, views: [], index: -1 };
+    }
+  }
+  return null;
+}
+
+/** Aurelia 1: the component whose view-model is `context`, or that owns the repeat or `with` holding it */
+function v1OwnerOf(context: unknown, from: Node | null, deps: DataFlowDeps): Obj | null {
+  for (let depth = 0; context && depth < 20; depth++) {
+    const controller = v1ControllerOf(context, from, deps);
+    if (controller) return controller;
+    const vm = v1TemplateController(context, from, deps)?.tc.viewModel;
+    context = vm?.scope?.bindingContext ?? vm?.parentOverrideContext?.bindingContext;
+  }
+  return null;
+}
+
 /** The binding that sets `key` of the component from its parent's template, and the component that owns that template */
-export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps): { binding: Obj; owner: Obj | null } | null {
+export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps, from: Node | null = hostOf(controller)): { binding: Obj; owner: Obj | null } | null {
   if (versionOf(controller) === 1) {
     const binding = ((controller.boundProperties ?? []) as Obj[]).map((p) => p.binding).find((b) => b?.targetProperty === key);
-    return binding ? { binding, owner: v1ControllerOf(scopeOf(binding)?.bindingContext, hostOf(controller), deps) } : null;
+    return binding ? { binding, owner: v1OwnerOf(scopeOf(binding)?.bindingContext, from, deps) } : null;
   }
   const parent = controller.parent;
   const binding = ((parent?.bindings ?? []) as Obj[]).find((b) => b && b.target === controller.viewModel && b.targetProperty === key);
@@ -170,31 +203,139 @@ export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps):
   return { binding, owner: owner ?? null };
 }
 
+const CONTEXTUAL = new Set(['$index', '$first', '$last', '$middle', '$even', '$odd', '$length']);
+const LITERALS = new Set(['PrimitiveLiteral', 'ArrayLiteral', 'ObjectLiteral']);
+const unwrapItems = (ast: Obj | undefined): Obj | undefined => (ast && (kindOf(ast) === 'BindingBehavior' || kindOf(ast) === 'ValueConverter') ? unwrapItems(ast.expression) : ast);
+
+/** The root name of an `AccessScope`, `AccessMember` or literal-keyed `AccessKeyed` chain */
+function rootOf(ast: Obj | undefined): string | null {
+  const kind = ast && kindOf(ast);
+  if (kind === 'AccessScope') return ast!.ancestor ? null : ast!.name;
+  if (kind === 'AccessMember' || (kind === 'AccessKeyed' && kindOf(ast!.key ?? {}) === 'PrimitiveLiteral')) return rootOf(ast!.object);
+  return null;
+}
+
+const json = (value: unknown): string => {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+};
+
+/** A repeat or `with` that supplies the name a binding reads */
+interface Through {
+  tc: Obj;
+  note: string;
+  /** `with`: the path read inside it, for "read through with" */
+  withPath?: string;
+  ends?: boolean;
+}
+
+type Resolved = Through | 'owner' | null;
+
+/** Destructured position of `name`: 0 is a Map entry's key */
+const positionOf = (declaration: Obj, name: string): number => {
+  const leaf = ((declaration.list ?? []) as Obj[]).find((l) => l.target?.name === name);
+  return leaf ? leaf.source?.key?.value : ((declaration.elements ?? []) as Obj[]).findIndex((e) => e?.name === name);
+};
+
+function repeatNote(vm: Obj, index: number, count: number, name: string, local: { isKey: boolean | null; item: unknown }): Pick<Through, 'note' | 'ends'> {
+  const item = `item ${index + 1} of ${count}`;
+  if (CONTEXTUAL.has(name)) return { note: `${name} of ${item}`, ends: true };
+  if (vm.items instanceof Map) return { note: local.isKey ? `key of ${item}` : `${item}, key ${json([...vm.items.keys()][index])}` };
+  if (local.isKey !== null) return { note: `${name} of ${item}` };
+  if (typeof vm.key === 'string') return { note: `${item}, key ${json((local.item as Obj)?.[vm.key])}` };
+  return { note: item };
+}
+
+function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner: Obj): Resolved {
+  const scope = scopeOf(binding);
+  if (!scope) return 'owner';
+  const hit = whereIs(scope, root)!;
+  const frame = framesOf(scope)[hit.frame];
+  for (let view = holder; view && view.vmKind !== 'customElement'; view = view.parent) {
+    const tc = view.vmKind === 'synthetic' ? view.parent : null;
+    const name = tc?.definition?.name;
+    if (name === 'repeat' && (view.scope === frame || CONTEXTUAL.has(root))) {
+      const vm = tc.viewModel;
+      const views: Obj[] = vm.views ?? [];
+      const declaration = vm.forOf?.declaration;
+      const pattern = !!declaration && kindOf(declaration) !== 'BindingIdentifier';
+      const local = { isKey: pattern ? positionOf(declaration, root) === 0 : null, item: view.scope?.bindingContext?.[declaration?.name ?? vm.local] };
+      return { tc, ...repeatNote(vm, views.findIndex((v) => v.scope === view.scope), views.length, root, local) };
+    }
+    if (name === 'with' && hit.context === tc.viewModel?.value) return { tc, note: '', withPath: path };
+  }
+  return hit.context === owner.viewModel ? 'owner' : null;
+}
+
+function throughV1(binding: Obj, root: string, path: string, owner: Obj, from: Node | null, deps: DataFlowDeps): Resolved {
+  const scope = scopeOf(binding);
+  if (!scope) return 'owner';
+  const hit = whereIs(scope, root)!;
+  if (hit.context === owner.viewModel) return 'owner';
+  const found = v1TemplateController(hit.context, from, deps);
+  if (!found) return null;
+  if (found.index === -1) return { tc: found.tc, note: '', withPath: path };
+  const vm = found.tc.viewModel;
+  const local = { isKey: vm.items instanceof Map ? root === vm.key : null, item: found.views[found.index].bindingContext?.[vm.local] };
+  return { tc: found.tc, ...repeatNote({ items: vm.items }, found.index, found.views.length, root, local) };
+}
+
+/** Aurelia 1 keeps only the parts of `repeat.for`: the local, or the key and value of `[key, value] of` */
+function v1Declaration(vm: Obj): string {
+  const first = vm.viewSlot?.children?.[0]?.bindingContext;
+  return first && !Object.prototype.hasOwnProperty.call(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
+}
+
 function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: DataFlowHop[]; more: number } {
   const from: DataFlowHop[] = [];
+  const start = hostOf(controller);
   let more = 0;
+  let through: Through | null = null;
   for (let current = controller, property = key; more < MAX_MORE; ) {
-    const link = parentBinding(current, property, deps);
+    const link = parentBinding(current, property, deps, start);
     if (!link) break;
-    const ast = unwrap(bindingAst(link.binding));
+    const version = versionOf(current);
+    const tcName = through ? nameOf(through.tc) : null;
+    const written = bindingAst(link.binding);
+    const source = tcName === 'repeat' && version === 2 ? written?.iterable : written;
+    const ast = tcName === 'repeat' ? unwrapItems(source) : unwrap(source);
     const path = isPath(ast);
+    const literal = tcName === 'repeat' && LITERALS.has(kindOf(ast ?? {}) ?? '');
+    const root = rootOf(ast);
     if (from.length === MAX_HOPS) more++;
     else {
-      const expression = deps.unparse(ast) ?? '';
-      const mode = modeName(link.binding.mode, versionOf(current)) ?? 'toView';
-      from.push({
-        componentId: link.owner ? deps.idOf(link.owner) : null,
-        componentName: link.owner ? nameOf(link.owner) : '?',
+      const expression = deps.unparse(tcName === 'repeat' ? source : ast) ?? '';
+      const mode = modeName(link.binding.mode, version) ?? 'toView';
+      const declaration = tcName === 'repeat' && version === 1 ? `${v1Declaration(through!.tc.viewModel)} of ${expression}` : deps.unparse(written);
+      const hop: DataFlowHop = {
+        componentId: link.owner && !literal ? deps.idOf(link.owner) : null,
+        componentName: literal ? 'repeat' : link.owner ? nameOf(link.owner) : '',
         property: path ? ast.name : '',
         expression,
         mode,
-        binding: `${kebab(property)}.${COMMANDS[mode]}="${expression}"`,
+        binding: tcName === 'repeat' ? `repeat.for="${declaration}"` : `${tcName ?? kebab(property)}.${COMMANDS[mode]}="${expression}"`,
         listeners: [],
-      });
+      };
+      if (through) hop.note = through.withPath !== undefined ? `read through with: ${expression}.${through.withPath}` : through.note;
+      from.push(hop);
     }
-    if (!link.owner || !path || !bindablesOf(link.owner).includes(ast.name)) break;
-    current = link.owner;
-    property = ast.name;
+    if (through?.ends || literal || !link.owner || root === null) break;
+    const pathText = deps.unparse(ast) ?? root;
+    const next = version === 1 ? throughV1(link.binding, root, pathText, link.owner, start, deps) : throughV2(current.parent, link.binding, root, pathText, link.owner);
+    if (next === null) break;
+    if (next === 'owner') {
+      if (!path || !bindablesOf(link.owner).includes(ast.name)) break;
+      current = link.owner;
+      property = ast.name;
+      through = null;
+    } else {
+      through = next;
+      current = next.tc;
+      property = nameOf(next.tc) === 'repeat' ? 'items' : 'value';
+    }
   }
   return { from, more };
 }
