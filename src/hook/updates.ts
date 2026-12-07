@@ -95,7 +95,12 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   const counts = new Map<string, number>();
   const dirty = new Map<string, Controller>();
   const boxes = new Map<string, Box>();
-  const recent = new Map<string, Array<{ t: number; binding: any }>>();
+  const recent = new Map<string, Array<{ t: number; ref: { deref(): any } }>>();
+  const refOf = (binding: object) => (typeof WeakRef === 'function' ? new WeakRef(binding) : { deref: () => binding });
+  const liveOf = (id: string) => (recent.get(id) ?? []).flatMap(({ t, ref }) => {
+    const binding = ref.deref();
+    return binding ? [{ t, binding }] : [];
+  });
   const v1Owners = createV1BindingOwners();
   let v1 = false;
   // one re-index per recording for bindings the index missed
@@ -125,7 +130,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     const id = getInstanceId(component);
     counts.set(id, (counts.get(id) ?? 0) + 1);
     const ring = recent.get(id) ?? recent.set(id, []).get(id)!;
-    ring.push({ t: stamp(), binding });
+    ring.push({ t: stamp(), ref: refOf(binding) });
     if (ring.length > RECENT_MAX) ring.shift();
     dirty.set(id, component);
     if (!frame) frame = deps.raf(draw);
@@ -195,7 +200,10 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     if (!changed.length) return;
     emit('update-counts', {
       counts: Object.fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])),
-      last: Object.fromEntries(changed.flatMap(([id]) => (recent.get(id)?.length ? [[id, describe(recent.get(id)!.at(-1)!.binding)]] : []))),
+      last: Object.fromEntries(changed.flatMap(([id]) => {
+        const newest = liveOf(id).at(-1);
+        return newest ? [[id, describe(newest.binding)]] : [];
+      })),
     });
     changed.sort(([a], [b]) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
     for (const [id, component] of changed.slice(0, MAX_BOXES)) {
@@ -290,7 +298,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     },
     recent(componentId: string): RecentUpdate[] | HookCallError {
       if (deps.isLive && !deps.isLive(componentId)) return { error: 'gone' };
-      return (recent.get(componentId) ?? []).map(({ t, binding }) => ({ t, ...describe(binding) })).reverse();
+      return liveOf(componentId).map(({ t, binding }) => ({ t, ...describe(binding) })).reverse();
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
     onTreeChanged(): void {

@@ -406,6 +406,26 @@ describe('recent updates', () => {
     expect(long.expression.endsWith('…')).toBe(true);
   });
 
+  it('skips a ring entry whose binding was collected', () => {
+    const realWeakRef = (globalThis as any).WeakRef;
+    const dead = new Set<object>();
+    (globalThis as any).WeakRef = class {
+      constructor(private target: object) {}
+      deref() { return dead.has(this.target) ? undefined : this.target; }
+    };
+    try {
+      const s = setup();
+      s.hl.enable(true);
+      const gone = textBinding(s, 'gone');
+      gone.updateTarget(1);
+      textBinding(s, 'kept').updateTarget(2);
+      dead.add(gone);
+      expect((s.hl.recent(s.getInstanceId(s.counter)) as any[]).map((u) => u.expression)).toEqual(['kept']);
+    } finally {
+      (globalThis as any).WeakRef = realWeakRef;
+    }
+  });
+
   it('reports gone for an unknown id', () => {
     expect(setup({ live: () => false }).hl.recent('aui-9')).toEqual({ error: 'gone' });
   });
