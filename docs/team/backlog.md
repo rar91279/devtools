@@ -306,7 +306,8 @@ roadmap "Next: deferred round 3"; what did not fit is the ordered list
   `leak-check-devtools.spec.ts` "reports no leak for a route round trip on
   Aurelia 1" read "3 removed components are still in memory"; the spec
   alone passed 3 of 3 runs right after. Likely garbage collection timing;
-  watch whether it repeats.
+  watch whether it repeats. Scheduled: round 20 `round-19-leftovers` (a)
+  reproduces it under load and fixes the cause.
 
 ## feedback-round-3
 
@@ -713,5 +714,6 @@ Left out of round 20 on 2026-12-07 (roadmap "Next: round 20", "Left out" and "In
 1. **Soak check** [round-18 candidate 4]. E2E: panel open on a ticking app for 10 minutes, the panel still answers and the buffers stayed at their caps. S, test only. First in round 21: it was deferred until round 20 has moved the code, so it checks the final shape.
 2. **v1 Timeline branch into `src/hook/v1-timeline.ts`** [replaces round-16 candidate 5]. Since rounds 18 and 19 the v1 branch of `timeline.ts` holds the navigation adapter, the lifecycle and `handleEvent` wraps and their Performance track spans; move all of it into a sibling module (R16-5). S-M, behaviour-neutral.
 3. **One guard helper for page-facing patches** [review cleanup 1, left out of round 20]. A helper for "our work in `try`, the page's error rethrown unchanged" used by the wraps in `timeline.ts`, `updates.ts`, `profiler.ts`/`vm-hooks.ts`; not `subscribe-recorder.ts` (pre-hook bytes). S-M. Each wrap has a rethrow test today.
-4. **Review nits 1, 2, 3, 6, 7, 8, 9, 11** [`code-review-rounds-13-14.md`; round-16 candidate 6]. 8 and 11 go into round 20's `round-19-leftovers` if it has room. S each.
+4. **Review nits 1, 2, 3, 6, 7, 9** [`code-review-rounds-13-14.md`; round-16 candidate 6]. 8 and 11 went into round 20's `round-19-leftovers`. S each.
 5. Everything else of the round-16, round-18 and round-19 candidates and round 19's "Candidates after round 19", unchanged; round-16 candidate 10 and round-18 candidate 10 still wait.
+6. **Round 19 QA known limits left out of `round-19-leftovers`**: e2e hovering an Aurelia 1 template-controller row (overlay code, untouched in round 20; the rows have v1 e2e); an Aurelia 1 view bound but never attached keeps its Performance track start time until its next bind (rare, one span); the v1 plugin shape tests could match a look-alike app object (theoretical, an extra panel at worst). Known limit 1 (v1 compile rows before Record) is the existing candidate "app-start compile rows on v1". S each.
