@@ -699,3 +699,13 @@ Left out of round 18 on 2026-12-07 (roadmap "Next: round 18", "Left out"). Round
 2. **v1 container owners without app registrations** [round 18 item 2]. The DI hierarchy and Services tab skip v1 element containers that hold no app registration; name them if users ask. S.
 
 Project Owner decision 2026-12-07 (roadmap "Next: round 19", "Include or backlog"): candidate 1 is round 19 item 5 (`inspector-di-no-create`); candidate 2 stays. Of the round-18 candidates none is taken into round 19: 1 waits for round-16 candidate 10, 10 waits for the user's JetBrains check, the others stay candidates (reasons in the roadmap). Round 19 findings that do not fit `round-18-leftovers` go to a new "round-20 candidates" section.
+
+## round-21 candidates
+
+Left out of round 20 on 2026-12-07 (roadmap "Next: round 20", "Left out" and "Include or backlog"). Round 20 took the review cleanups `hook-value-modules`, `hook-snapshot-modules`, `hook-install-wiring` (with nit 5), `editor-open-module` and `styles-per-area`, and the slot `round-19-leftovers`. Round 19 QA findings that do not fit that slot are added here. Still open, each a candidate, not a commitment:
+
+1. **Soak check** [round-18 candidate 4]. E2E: panel open on a ticking app for 10 minutes, the panel still answers and the buffers stayed at their caps. S, test only. First in round 21: it was deferred until round 20 has moved the code, so it checks the final shape.
+2. **v1 Timeline branch into `src/hook/v1-timeline.ts`** [replaces round-16 candidate 5]. Since rounds 18 and 19 the v1 branch of `timeline.ts` holds the navigation adapter, the lifecycle and `handleEvent` wraps and their Performance track spans; move all of it into a sibling module (R16-5). S-M, behaviour-neutral.
+3. **One guard helper for page-facing patches** [review cleanup 1, left out of round 20]. A helper for "our work in `try`, the page's error rethrown unchanged" used by the wraps in `timeline.ts`, `updates.ts`, `profiler.ts`/`vm-hooks.ts`; not `subscribe-recorder.ts` (pre-hook bytes). S-M. Each wrap has a rethrow test today.
+4. **Review nits 1, 2, 3, 6, 7, 8, 9, 11** [`code-review-rounds-13-14.md`; round-16 candidate 6]. 8 and 11 go into round 20's `round-19-leftovers` if it has room. S each.
+5. Everything else of the round-16, round-18 and round-19 candidates and round 19's "Candidates after round 19", unchanged; round-16 candidate 10 and round-18 candidate 10 still wait.
