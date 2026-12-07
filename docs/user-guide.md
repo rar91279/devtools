@@ -1074,7 +1074,9 @@ purpose, such as cached `if` views; they are not leaks. Objects you logged to
 the Console or selected in Elements stay in memory until you clear the
 Console or select another element, so they can show up as leaks. The
 extension itself keeps no removed component: the Messages log holds message
-payloads weakly, so a router navigation message does not keep its pages.
+payloads weakly, so a router navigation message does not keep its pages, and
+the values you inspected or expanded of a removed component are let go when
+the check collects garbage.
 
 On Aurelia 1 a component counts as removed once it is unbound, and reasons
 name the hooks `bind`, `attached`, `detached` and `unbind` ("added in
@@ -1319,7 +1321,8 @@ store (Aurelia 1).
   dispatches, Escape cancels. The action appears in the log like any other.
 - **Pause** (after Dispatch…) stops recording actions in the page: while
   paused the page copies and compares nothing, and no rows appear. The button
-  then reads **Resume**. A page load records again.
+  then reads **Resume**. A page load records again. Closing DevTools stops
+  recording; opening the tab again resumes it unless you paused.
 - **Export** downloads the shown state as `<store>-state.json`. **Import…**
   opens the shown state as JSON; edit it and **Apply** (Ctrl/Cmd+Enter) to set
   it as the page's state. The log gets an `@import` row.
@@ -1364,7 +1367,8 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   class), a one-line payload preview, and how many subscribers received it.
   `0⚠` means nobody was listening.
 - Recording starts when the panel opens, so messages published while another
-  tab is shown are there when you switch. The log keeps the last 500
+  tab is shown are there when you switch. Closing DevTools stops it; it starts
+  again when you open the tab. The log keeps the last 500
   messages. **Pause** stops recording in the page and then reads **Resume**; **Clear**
   (Ctrl/Cmd+L) empties the log; a full page load starts a new log.
 - The Filter field matches channel names and payload previews (`.*` for a

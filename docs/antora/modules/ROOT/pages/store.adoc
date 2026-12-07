@@ -54,6 +54,7 @@ The filter changes what is shown, not what is recorded; the first row always sta
 kbd:[Ctrl+Enter] or kbd:[Cmd+Enter] dispatches, kbd:[Esc] cancels.
 * *Pause* (after Dispatch…) stops recording actions in the page: while paused the page copies and compares nothing, and no rows appear.
 The button then reads *Resume*.
+Closing DevTools stops recording; opening the tab again resumes it unless you paused.
 A page load records again.
 The action appears in the log like any other.
 * *Export* downloads the shown state as `<store>-state.json`.

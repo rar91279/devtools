@@ -99,7 +99,7 @@ image::memory-leak-check.png[Check for leaks result: 1 removed component is stil
 Under the rows, the counts that grew on the second round trip are listed.
 *Kept for reuse by Aurelia* lists removed components Aurelia still holds on purpose, such as cached `if` views; they are not leaks.
 Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element.
-The extension itself keeps no removed component: the Messages log holds message payloads weakly, so a router navigation message does not keep its pages.
+The extension itself keeps no removed component: the Messages log holds message payloads weakly, so a router navigation message does not keep its pages, and the values you inspected or expanded of a removed component are let go when the check collects garbage.
 
 Where the extension cannot collect garbage, step 3 asks you to press *Collect garbage* in Chrome's Memory panel first, and rows say how long after removal the component is still in memory.
 *Start again* runs a new check; *Close* brings the table back.
