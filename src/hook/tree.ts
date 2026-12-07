@@ -167,29 +167,32 @@ function* walkV1(controller: Controller, parent: Controller | null, appIndex: nu
   }
 }
 
+// Template controllers are skipped: a child's parent is the nearest custom element or attribute
+export function* walkV1Controllers(roots: Controller[]): Generator<WalkedController> {
+  const seen = new Set<Controller>();
+  const live = roots.filter((root) => root?.behavior);
+  for (let appIndex = 0; appIndex < live.length; appIndex++) yield* walkV1(live[appIndex], null, appIndex, seen);
+}
+
 // Template controllers stay hidden, as in the v1 DOM scan; null when no root is a v1 controller
 export function buildV1Tree(roots: Controller[], getId: (c: Controller) => string): ComponentTreeSnapshot | null {
-  const live = roots.filter((root) => root?.behavior);
-  if (!live.length) return null;
+  if (!roots.some((root) => root?.behavior)) return null;
   const nodes = new Map<Controller, ComponentNode>();
   const apps: ComponentNode[] = [];
-  const seen = new Set<Controller>();
-  live.forEach((root, appIndex) => {
-    for (const { controller, parent } of walkV1(root, null, appIndex, seen)) {
-      const behavior = controller.behavior;
-      const node: ComponentNode = {
-        componentId: getId(controller),
-        name: componentName(controller),
-        kind: behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element',
-        containerless: isV1Containerless(controller),
-        inShadowRoot: false,
-        appIndex,
-        children: [],
-      };
-      nodes.set(controller, node);
-      (parent ? nodes.get(parent)!.children : apps).push(node);
-    }
-  });
+  for (const { controller, parent, appIndex } of walkV1Controllers(roots)) {
+    const behavior = controller.behavior;
+    const node: ComponentNode = {
+      componentId: getId(controller),
+      name: componentName(controller),
+      kind: behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element',
+      containerless: isV1Containerless(controller),
+      inShadowRoot: false,
+      appIndex,
+      children: [],
+    };
+    nodes.set(controller, node);
+    (parent ? nodes.get(parent)!.children : apps).push(node);
+  }
   return { version: 1, apps, generatedAt: Date.now() };
 }
 

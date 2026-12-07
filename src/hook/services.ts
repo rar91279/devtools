@@ -11,7 +11,7 @@ import type {
   SetPropertyResult,
 } from '../shared/types';
 import type { AppRecord } from './apps';
-import type { WalkedController } from './tree';
+import { walkV1Controllers, type WalkedController } from './tree';
 import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, providedInstance } from './di';
 import { isV1ResourceName, V1_FRAMEWORK_NAMES } from './v1';
@@ -201,29 +201,23 @@ export function createServices(deps: ServicesDeps) {
   const ownsRegistrations = (described: DescribedRegistration[], ownKey: unknown): boolean =>
     described.some(({ row, key }) => row.origin === 'app' || (row.origin === 'resource' && key !== ownKey));
 
-  // Aurelia 1 controllers have no parent link: custom elements are found on their hosts (`el.au.controller`) and nested by the DOM
-  function collectV1(record: AppRecord, rootId: string, listed: ListedContainer[]): void {
-    const owners = new Map<Element, string>();
-    for (const el of Array.from(record.host?.querySelectorAll('*') ?? []) as any[]) {
-      const controller = el.au?.controller;
-      const own = controller?.container;
-      if (!controller?.behavior?.elementName || !own || own === record.container) continue;
+  // Aurelia 1 controllers have no parent link: the component tree walk reaches routed and containerless ones, which have no host element
+  function collectV1(record: AppRecord, rootId: string, listed: ListedContainer[], nearest: Map<Controller, string>): void {
+    for (const { controller, parent } of walkV1Controllers([record.aurelia?.root])) {
+      const parentId = (parent && nearest.get(parent)) || rootId;
+      nearest.set(controller, parentId);
+      const own = controller.container;
+      if (!controller.behavior.elementName || !own || own === record.container) continue;
       const described = api.describeContainer(own);
       if (!described.some(({ row }) => row.origin === 'app')) continue;
-      let owner = rootId;
-      for (let up = el.parentElement; up; up = up.parentElement) {
-        if (owners.has(up)) {
-          owner = owners.get(up)!;
-          break;
-        }
-      }
       const id = deps.getInstanceId(controller);
-      owners.set(el, id);
-      listed.push({ info: { containerId: id, label: controller.behavior.elementName, componentId: id, parentId: owner, ownCount: countOf(described) }, controller });
+      nearest.set(controller, id);
+      listed.push({ info: { containerId: id, label: controller.behavior.elementName, componentId: id, parentId, ownCount: countOf(described) }, controller });
     }
   }
 
-  function collect(): ListedContainer[] {
+  // nearest maps each walked v1 controller to its own listed container or its nearest listed ancestor's
+  function collect(nearestV1 = new Map<Controller, string>()): ListedContainer[] {
     const listed: ListedContainer[] = [];
     deps.getAppRecords().forEach((record, index) => {
       if (!record.container) return;
@@ -233,7 +227,7 @@ export function createServices(deps: ServicesDeps) {
         controller: null,
       });
       if (record.version === 1) {
-        collectV1(record, rootId, listed);
+        collectV1(record, rootId, listed, nearestV1);
         return;
       }
       const nearest = new Map<Controller, string>();
@@ -253,21 +247,6 @@ export function createServices(deps: ServicesDeps) {
       }
     });
     return listed;
-  }
-
-  // Same DOM nesting as collectV1: the host element and its ancestors, nearest listed container first
-  function v1ContainerId(controller: Controller, listed: Map<Controller, string>, componentId: string): ContainerLookup {
-    const records = deps.getAppRecords();
-    for (let index = 0; index < records.length; index++) {
-      const host = Array.from(records[index].host?.querySelectorAll('*') ?? []).find((el: any) => el.au?.controller === controller);
-      if (!host) continue;
-      for (let up: any = host; up; up = up.parentElement) {
-        const id = up.au?.controller && listed.get(up.au.controller);
-        if (id) return { containerId: id, own: id === componentId };
-      }
-      return { containerId: `root:${index}`, own: false };
-    }
-    return { containerId: 'root:0', own: false };
   }
 
   function resolveContainer(containerId: string): unknown {
@@ -367,8 +346,12 @@ export function createServices(deps: ServicesDeps) {
       try {
         const controller = deps.getControllerByInstanceId(componentId);
         if (!controller) return { error: 'component-not-found' };
-        const listed = new Map(collect().filter((entry) => entry.controller).map((entry) => [entry.controller, entry.info.containerId]));
-        if (controller.behavior) return v1ContainerId(controller, listed, componentId);
+        const nearestV1 = new Map<Controller, string>();
+        const listed = new Map(collect(nearestV1).filter((entry) => entry.controller).map((entry) => [entry.controller, entry.info.containerId]));
+        if (controller.behavior) {
+          const containerId = nearestV1.get(controller) ?? 'root:0';
+          return { containerId, own: containerId === componentId };
+        }
         let top = controller;
         for (let c = controller; c; c = c.parent) {
           const id = listed.get(c);

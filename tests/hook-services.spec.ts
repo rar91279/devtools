@@ -519,6 +519,10 @@ describe('services: Aurelia 1', () => {
   class Counter {}
   function createClock() {}
 
+  class ReportService {}
+  // aurelia-templating controllers: the own view's controllers plus a router-view's ViewSlot children, as the v1 tree walk reads them
+  const ctrl = (elementName: string, container: any, children: any[] = []) => ({ behavior: { elementName }, container, view: { controllers: children } });
+
   function v1App() {
     const root = v1Container([
       [AuthService, v1(1, AuthService)],
@@ -532,17 +536,15 @@ describe('services: Aurelia 1', () => {
       [OneTimeBindingBehavior, v1(0, new OneTimeBindingBehavior())],
       ['aurelia-dom-boundary', v1(0, document.body)],
     ]);
-    const host = document.createElement('div');
-    host.innerHTML = '<section><counter></counter><di-modes><counter></counter></di-modes></section>';
-    const [outer, modes, inner] = [...host.querySelectorAll('counter, di-modes')] as any[];
     const modesContainer = v1Container([[DiModes, provider()], [RequestId, v1(2, RequestId)]], root);
-    outer.au = { controller: { behavior: { elementName: 'counter' }, container: v1Container([[Counter, provider()]], root) } };
-    modes.au = { controller: { behavior: { elementName: 'di-modes' }, container: modesContainer } };
-    inner.au = { controller: { behavior: { elementName: 'counter' }, container: v1Container([[Counter, provider()], [ScopedCounter, v1(0, new ScopedCounter())]], modesContainer) } };
-    return { root, host, modes, inner };
+    const inner = ctrl('counter', v1Container([[Counter, provider()], [ScopedCounter, v1(0, new ScopedCounter())]], modesContainer));
+    const modes = ctrl('di-modes', modesContainer, [inner]);
+    const outer = ctrl('counter', v1Container([[Counter, provider()]], root));
+    const app = ctrl('app', v1Container([], root), [outer, modes]);
+    return { root, app, outer, modes, inner };
   }
 
-  const v1Record = (app: ReturnType<typeof v1App>): AppRecord => ({ aurelia: { root: {} }, container: app.root, host: app.host, version: 1 }) as AppRecord;
+  const v1Record = (app: ReturnType<typeof v1App>): AppRecord => ({ aurelia: { root: app.app }, container: app.root, host: null, version: 1 }) as AppRecord;
 
   it('names every v1 registration with its lifetime and origin', () => {
     const app = v1App();
@@ -570,11 +572,11 @@ describe('services: Aurelia 1', () => {
     expect((services.listRegistrations('root:0') as any[]).map((r) => [r.name, r.origin])).toEqual([['instance of PipelineSlot', 'framework']]);
   });
 
-  it('lists the root and the component containers that hold app registrations, nested by the DOM', () => {
+  it('lists the root and the component containers that hold app registrations, nested like the component tree', () => {
     const app = v1App();
     const { services, getInstanceId } = setup(() => [v1Record(app)]);
-    const modesId = getInstanceId(app.modes.au.controller);
-    const innerId = getInstanceId(app.inner.au.controller);
+    const modesId = getInstanceId(app.modes);
+    const innerId = getInstanceId(app.inner);
     expect((services.listContainers() as any[]).map((c) => [c.containerId, c.label, c.parentId, c.componentId, c.ownCount.app])).toEqual([
       ['root:0', 'Root container', null, null, 7],
       [modesId, 'di-modes', 'root:0', modesId, 1],
@@ -586,17 +588,28 @@ describe('services: Aurelia 1', () => {
     ]);
   });
 
-  it('finds a v1 component container through the DOM', () => {
+  it('lists a routed component with registrations that has no host element', () => {
     const app = v1App();
-    const leaf = document.createElement('leaf-el') as any;
-    leaf.au = { controller: { behavior: { elementName: 'leaf-el' }, container: v1Container([], app.modes.au.controller.container) } };
-    app.modes.appendChild(leaf);
-    const outer = app.host.querySelector('counter') as any;
+    const reportPage = ctrl('report-page', v1Container([[ReportService, v1(1, ReportService)]], app.root));
+    const routerView = { behavior: { elementName: 'router-view' }, container: { ...v1Container([], app.root), viewSlot: { children: [{ controllers: [reportPage] }] } }, view: null };
+    app.app.view.controllers.push(routerView);
     const { services, getInstanceId } = setup(() => [v1Record(app)]);
-    const modesId = getInstanceId(app.modes.au.controller);
-    const innerId = getInstanceId(app.inner.au.controller);
+    const reportId = getInstanceId(reportPage);
+    expect((services.listContainers() as any[]).map((c) => [c.label, c.parentId])).toContainEqual(['report-page', 'root:0']);
+    expect(services.findContainerId(reportId)).toEqual({ containerId: reportId, own: true });
+  });
+
+  it('finds a v1 component container through the component tree', () => {
+    const app = v1App();
+    const note = ctrl('plain-note', { ...v1Container([], app.modes.container), element: document.createComment('anchor') });
+    app.modes.view.controllers.push(note);
+    const stray = ctrl('stray-el', v1Container([], app.root));
+    const { services, getInstanceId } = setup(() => [v1Record(app)]);
+    const modesId = getInstanceId(app.modes);
+    const innerId = getInstanceId(app.inner);
     expect(services.findContainerId(innerId)).toEqual({ containerId: innerId, own: true });
-    expect(services.findContainerId(getInstanceId(leaf.au.controller))).toEqual({ containerId: modesId, own: false });
-    expect(services.findContainerId(getInstanceId(outer.au.controller))).toEqual({ containerId: 'root:0', own: false });
+    expect(services.findContainerId(getInstanceId(note))).toEqual({ containerId: modesId, own: false });
+    expect(services.findContainerId(getInstanceId(app.outer))).toEqual({ containerId: 'root:0', own: false });
+    expect(services.findContainerId(getInstanceId(stray))).toEqual({ containerId: 'root:0', own: false });
   });
 });
