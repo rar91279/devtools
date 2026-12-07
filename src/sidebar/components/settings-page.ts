@@ -102,7 +102,8 @@ export class SettingsPage {
     if (!this.ides) return [{ value: String(port), label: this.editor?.product ? `${this.editor.product} (port ${port})` : `Port ${port}`, selected: true }];
     const options = this.ides.map((ide) => ({ port: ide.port, label: `${ide.product} (port ${ide.port})` }));
     if (!this.ides.some((ide) => ide.port === port)) {
-      options.push({ port, label: `Port ${port} (${this.ides.length || this.editor?.port ? 'not answering' : 'no IDE found'})` });
+      const reason = this.ides.length > 0 || this.editor?.port ? 'not answering' : 'no IDE found';
+      options.push({ port, label: `Port ${port} (${reason})` });
     }
     return options.sort((a, b) => a.port - b.port).map((option) => ({ value: String(option.port), label: option.label, selected: option.port === port || null }));
   }
