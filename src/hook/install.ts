@@ -1642,7 +1642,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     ...extra
   });
 
-  // Reads only _resolvers and the state a StrategyResolver already holds: container.get would create instances
+  // Reads only the resolver map and the state a StrategyResolver already holds: container.get would create instances
   function v1Dependency(container, key) {
     const resolverKey = v1ResolverKey(key);
     const lookup = resolverKey ? resolverKey.inner : key;
