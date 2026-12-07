@@ -11,4 +11,4 @@ The Timeline recorder SHALL schedule its delayed work (the end of an Aurelia 1 n
 #### Scenario: No global timer [unit]
 - **GIVEN** the global `setTimeout` is replaced by a spy
 - **WHEN** the timeline records a v1 navigation and a history change
-- **THEN** the spy is never called and the deps' `setTimeout` is
+- **THEN** the spy is never called and the deps' `setTimeout` is called instead
