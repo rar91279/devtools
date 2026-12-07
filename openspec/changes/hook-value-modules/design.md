@@ -27,3 +27,10 @@ Rules the moved code must keep: `tests/hook-memory.spec.ts` (no `.addEventListen
 ## Risks
 
 - A closure variable missed in `deps` is a `ReferenceError` only on the path that reads it. Mitigation: TypeScript `noUnusedLocals` plus `bun run build`; the existing value tests (`hook-value-groups`, `hook-value-preview`, `hook-data-flow`, `hook-di`) run through `install()` and cover expand, groups, previews and bindings; the full e2e suite covers the inspector on both fixtures.
+
+## Outcome
+
+- `src/hook/expression.ts` exports only what other code calls: `unparseExpression`, `extractReferencedNames` (install.ts), `isBindingLike`, `getBindingDetails` (debug-values.ts). `extractBindingExpression`, `isAccessMemberAst`, `getFromScope` and `evaluateAstNode` stay module-private; `tests/hook-expression.spec.ts` reaches `evaluateAstNode` through `getBindingDetails(...).member`, so no export exists only for tests.
+- D2 deviation, on purpose: `createDebugValues` returns the moved functions under their old names (`expandDebugValue`, `setValueOnDebugInfo`, `convertObjectToDebugInfo`, `getNextDebugId`, `formatPreview`) instead of `expand`, `setValue`, ... so no call site in install.ts changes and the move stays a pure move. `formatPreview` is returned too because the template and computed-property readers call it.
+- `deps` is `{ debugValueLookup, denyListProps }`, destructured in the parameter list so the bodies need no `deps.` prefix. `nextDebugId`, `MAP_ENTRY_METADATA_KEY`, `ValueRange` and `GroupOf` move into the module (only the moved code used them; install.ts imports `ValueRange` for its `instanceof` check in `getExpandedDebugValueForId`'s preview).
+- install.ts: 3288 lines at the start of the item, 2612 after (676 fewer). `dist/build/prehook.js` byte-identical (sha256 `ee722e82...9424`, 3753 bytes).

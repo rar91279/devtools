@@ -9,7 +9,7 @@ export class ValueRange {
   constructor(readonly source: any, readonly groupOf: GroupOf, readonly start: number, readonly end: number) {}
 }
 
-export interface DebugValueDeps {
+interface DebugValueDeps {
   debugValueLookup: Record<number, any>;
   denyListProps: string[];
 }
