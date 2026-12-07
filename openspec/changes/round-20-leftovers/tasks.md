@@ -18,9 +18,9 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 4. Popups
 
-- [ ] 4.1 E2E (`popup.spec.ts`, `aurelia1-hook.spec.ts`): heading and text of D5 on both popups.
-- [ ] 4.2 Implement D5; `grep -rn "side pane\|is detected on this page" src/popups` is empty; `tests/background.spec.ts` green.
-- [ ] 4.3 User guide Install and Antora `index.adoc`: the popup sentence names the Aurelia panel.
+- [x] 4.1 E2E (`popup.spec.ts`, `aurelia1-hook.spec.ts`): heading and text of D5 on both popups.
+- [x] 4.2 Implement D5; `grep -rn "side pane\|is detected on this page" src/popups` is empty; `tests/background.spec.ts` green.
+- [x] 4.3 User guide Install and Antora `index.adoc`: the popup sentence names the Aurelia panel.
 
 ## 5. Router tab test 15
 

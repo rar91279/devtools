@@ -29,14 +29,10 @@ test.describe('Aurelia 1 hook', () => {
     await expect.poll(() => getTabPopup(context, page.url()), { timeout: 5000 }).toContain('popups/enabled-v1.html');
   });
 
-  test('popup copy names Aurelia 1', async ({ context, extensionId }) => {
+  test('popup copy names Aurelia 1 and points to the Aurelia panel', async ({ context, extensionId }) => {
     const popup = await getExtensionPopup(context, extensionId, 'popups/enabled-v1.html');
-    await expect(popup.locator('h3')).toContainText('Aurelia 1 is detected on this page.');
-  });
-
-  test('popup copy also names the Aurelia panel', async ({ context, extensionId }) => {
-    const popup = await getExtensionPopup(context, extensionId, 'popups/enabled-v1.html');
-    await expect(popup.locator('p')).toContainText('Aurelia panel', { timeout: 1000 });
+    await expect(popup.locator('h3')).toHaveText('Aurelia 1 detected on this page.');
+    await expect(popup.locator('p')).toHaveText('Open DevTools (F12) and select the Aurelia panel. The Elements panel also has an Aurelia pane.');
   });
 
   test('the tree walks the view controllers: containerless plain-note gets the badge, template controllers are rows', async ({ context }) => {

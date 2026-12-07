@@ -66,7 +66,8 @@ Then load the build:
 The extension is listed as "AureliaDevTools". Pin it to the toolbar if you
 want to see detection at a glance: its icon lights up on pages that run
 Aurelia, and its popup says "Aurelia 2 detected on this page." (or the
-Aurelia 1 equivalent).
+Aurelia 1 equivalent) and "Open DevTools (F12) and select the Aurelia panel.
+The Elements panel also has an Aurelia pane."
 
 After you rebuild, reload the extension in `chrome://extensions`, then close
 and reopen DevTools.
