@@ -256,6 +256,19 @@ test.describe('Components inspector in real DevTools', () => {
       await panel.eval(`(${rows(name)}[0].querySelector('.disclosure').click(), true)`);
     };
 
+    test(`shows a Date as readable text on a row that does not expand on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('.plain-note')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'plain-note');
+
+      await expect.poll(() => panel.eval<number>(`${rows('createdAt')}.length`)).toBe(1);
+      expect(await panel.eval<string>(`${rows('createdAt')}[0].querySelector('.property-value').textContent.trim()`)).toBe('Date 2026-12-07T10:00:00.000Z');
+      expect(await panel.eval<number>(`${rows('createdAt')}[0].querySelectorAll('.disclosure').length`)).toBe(0);
+      panel.close();
+    });
+
     test(`edits users[0].name and deletes users[1] from the inspector on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
