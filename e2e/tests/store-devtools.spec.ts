@@ -139,6 +139,26 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
+  for (const [fixture, url, key] of [
+    ['v2', '', 'count'],
+    ['v1', 'http://localhost:4175/', 'filter'],
+  ] as const) {
+    test(`Find in state leaves the ${key} row and the size line starts with State size (${fixture})`, async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await showAureliaPanel(port);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
+      expect(await panel.eval<string>(`document.querySelector('#panel-store .store-size').textContent.trim()`)).toMatch(/^State size: \d+ (B|KB)\. Largest: /);
+      await panel.eval(`(() => { const input = document.querySelector('#panel-store input[aria-label="Find in state"]'); input.value = '${key}'; input.dispatchEvent(new Event('input')); return true; })()`);
+      const names = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-find ~ property-list .property-name')].map((el) => el.textContent)`);
+      await expect.poll(names).toEqual([key]);
+      expect(await panel.eval<string>(`document.querySelector('#panel-store .store-find-note').textContent.trim()`)).toBe('1 match');
+      panel.close();
+    });
+  }
+
   const PAUSE = `document.querySelector('#panel-store .store-pause')`;
   /** The panel's page evals run in order, so once this no-op answers, the Pause setting it sent before has reached the page */
   const pageEvalsDone = (panel: Cdp) => panel.eval<boolean>(`new Promise((resolve) => chrome.devtools.inspectedWindow.eval('0', () => resolve(true)))`);
