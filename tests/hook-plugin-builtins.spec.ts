@@ -41,6 +41,12 @@ describe('i18n built-in', () => {
     expect(i18nPlugin(i18n)!.panel!()!.actions![0].choices).toEqual(['en', 'de', 'fr']);
   });
 
+  it('lists a namespace once when i18next repeats it', () => {
+    const i18n = fakeI18n();
+    i18n.i18next.options.ns = ['translation', 'translation'];
+    expect(i18nPlugin(i18n)!.panel!()!.sections![0].rows![3]).toEqual({ label: 'Namespaces', value: 'translation' });
+  });
+
   it('changes the locale', () => {
     const i18n = fakeI18n();
     i18nPlugin(i18n)!.onAction!('locale', 'de', null);

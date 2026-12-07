@@ -25,7 +25,7 @@ export function i18nPlugin(i18n: any): PluginRegistration | null {
             { label: 'Current locale', value: current },
             { label: 'Available locales', value: available.join(', ') },
             { label: 'Fallback', value: list(options.fallbackLng).join(', ') },
-            { label: 'Namespaces', value: list(options.ns).join(', ') },
+            { label: 'Namespaces', value: [...new Set(list(options.ns))].join(', ') },
           ],
         }],
         actions: [{ id: 'locale', label: 'Change locale', choices: available, value: current }],
