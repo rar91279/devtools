@@ -1,0 +1,83 @@
+import { test, expect, type BrowserContext } from '@playwright/test';
+import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+
+// Editing a null field and a custom attribute bindable from the Components inspector in real DevTools.
+
+const js = JSON.stringify;
+const INSPECTOR = '#panel-components inspector-view';
+const COMPONENT_ID = (name: string) =>
+  `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
+const ROW = (scope: string, name: string) =>
+  `[...document.querySelectorAll(${js(`${scope} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
+
+async function select(panel: Cdp, name: string) {
+  await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 15000 }).toBeTruthy();
+  const id = await panel.eval<string>(COMPONENT_ID(name));
+  await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+}
+
+async function edit(panel: Cdp, scope: string, name: string, text: string) {
+  await expect.poll(() => panel.eval<boolean>(`!!${ROW(scope, name)}?.querySelector('.property-value.editable')`)).toBe(true);
+  await panel.eval(`(${ROW(scope, name)}.querySelector('.property-value').click(), true)`);
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${scope} .property-editor')`)).toBe(true);
+  await panel.eval(`(() => { const input = document.querySelector('${scope} .property-editor'); input.value = ${js(text)}; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+}
+
+test.describe('Editing gaps in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4173/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    test(`a null field edited to JSON reaches the page on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('toggled-panel')).toBeVisible();
+      await expect(app.locator('toggled-panel .selected-user')).toHaveText('');
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await select(panel, 'toggled-panel');
+      await expect.poll(() => panel.eval<string>(`${ROW(INSPECTOR, 'selectedUser')}?.querySelector('.property-value')?.textContent.trim()`)).toBe('null');
+      await edit(panel, INSPECTOR, 'selectedUser', '{"name":"Ann"}');
+      await expect(app.locator('toggled-panel .selected-user')).toHaveText('Ann', { timeout: 500 });
+      panel.close();
+    });
+
+    test(`a number edited to Infinity reaches the page as Infinity on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+      await select(panel, 'counter');
+      await edit(panel, INSPECTOR, 'value', 'Infinity');
+      await expect(app.locator('counter .counter-value').first()).toHaveText('Infinity');
+      panel.close();
+    });
+  }
+
+  test('a custom attribute bindable edit runs its change handler on the page', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('shadow-card')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+    await select(panel, 'shadow-card');
+    await panel.eval(`(() => { const h = [...document.querySelectorAll(${js(`${INSPECTOR} .section-header`)})].find((h) => h.textContent.includes('Custom attributes')); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+    const scope = `${INSPECTOR} .attribute-group`;
+    await edit(panel, scope, 'color', 'red');
+    await expect.poll(() => app.locator('shadow-card').evaluate((el) => el.style.outlineColor)).toBe('red');
+    panel.close();
+  });
+});
