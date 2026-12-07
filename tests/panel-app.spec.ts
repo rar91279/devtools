@@ -738,6 +738,23 @@ describe('PanelApp saved profile without an app', () => {
     expect(buttonNamed(appHost, 'Record')).toBeDefined();
     await tearDown();
   });
+
+  it('moves focus to the Profiler tab on open, and back to Open a saved profile with an announcement on close', async () => {
+    const { appHost, vm, tearDown } = await renderPanel();
+    const tick = () => new Promise((done) => setTimeout(done, 0));
+    await vm.openProfile(savedFile());
+    await settle();
+    await tick();
+    expect(document.activeElement?.id).toBe('tab-profiler');
+
+    buttonNamed(appHost, 'Close profile')!.focus();
+    buttonNamed(appHost, 'Close profile')!.click();
+    await settle();
+    await tick();
+    expect(document.activeElement?.textContent?.trim()).toBe('Open a saved profile');
+    expect(vm.announcer.message).toBe('No Aurelia app on this page yet');
+    await tearDown();
+  });
 });
 
 describe('PanelApp timeline buffer size', () => {

@@ -14,7 +14,7 @@
     </template>
     <p if.bind="canReload"><button type="button" class="text-btn" click.trigger="onReload()">Reload page</button></p>
     <template if.bind="canOpenProfile">
-      <p><button type="button" class="text-btn" title="Open a profile saved with the Profiler's Save" click.trigger="chooseProfile()">Open a saved profile</button></p>
+      <p><button type="button" class="text-btn notice-open-profile" title="Open a profile saved with the Profiler's Save" click.trigger="chooseProfile()">Open a saved profile</button></p>
       <input type="file" accept="application/json,.json" hidden ref="profileInput" change.trigger="onProfileChosen($event)">
       <p if.bind="profileError" class="notice-profile-error" role="alert">${profileError}</p>
     </template>

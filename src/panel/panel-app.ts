@@ -15,6 +15,7 @@ import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
 import { readProfileFile } from './profile-file';
+import { noticeHeading } from '../sidebar/components/state-notice';
 import { MemoryTab } from './tabs/memory-tab';
 import { RouterTab, type NavigationTarget } from './tabs/router-tab';
 import { ServicesTab, type PendingContainer } from './tabs/services-tab';
@@ -120,13 +121,16 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     const saved = await readProfileFile(file);
     if ('error' in saved) return saved.error;
     this.openedProfile = { name: file.name, saved };
-    this.activeTab = 'profiler';
     this.fileOnly = true;
+    this.showTab('profiler');
     return null;
   };
 
   closeFileOnly(): void {
     this.fileOnly = false;
+    const heading = noticeHeading(this.status.notice);
+    if (heading) this.announcer.announce(heading);
+    queueTask(() => document.querySelector<HTMLElement>('state-notice .notice-open-profile')?.focus());
   }
 
   async refreshFrames(): Promise<void> {
