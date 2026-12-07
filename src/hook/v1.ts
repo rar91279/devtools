@@ -96,3 +96,10 @@ export function v1ResolverKey(key: any): { kind: string; inner: unknown } | null
   const inner = 'key' in key ? key.key : '_key' in key ? key._key : undefined;
   return inner === undefined ? null : { kind: String(key.constructor?.name ?? ''), inner };
 }
+
+// aurelia-i18n I18N, aurelia-dialog DialogService and aurelia-validation Validator, matched by the members the built-in panels read
+export const isV1I18n = (value: any): boolean =>
+  typeof value?.getLocale === 'function' && typeof value.setLocale === 'function' && !!value.i18next && typeof value.i18next === 'object';
+export const isV1DialogService = (value: any): boolean =>
+  Array.isArray(value?.controllers) && typeof value.open === 'function' && typeof value.hasOpenDialog === 'boolean';
+export const isV1Validator = (value: any): boolean => typeof value?.validateProperty === 'function' && typeof value.validateObject === 'function';

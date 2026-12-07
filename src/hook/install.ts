@@ -2,11 +2,9 @@
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
 import { listen } from './listen';
-import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance, findResolver, registeredInstance, existingInstance } from './di';
+import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance, existingInstance } from './di';
 import { createPlugins } from './plugins';
-import { i18nPlugin } from './plugins/i18n';
-import { dialogPlugin } from './plugins/dialog';
-import { validationPlugin } from './plugins/validation';
+import { builtInPlugins } from './plugins/builtins';
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey, v1Roots } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectTree, createTreeObserver, walkControllers } from './tree';
@@ -390,15 +388,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!controller?.viewModel) return null;
       return { componentId, name: componentName(controller), viewModel: controller.viewModel, host: getControllerHost(controller), version: controller.definition ? 2 : 1 };
     },
-    builtIns: () => {
-      const containers = getAppRecords(window, pre).filter((record) => record.version === 2).map((record) => record.aurelia?.container).filter(Boolean);
-      const instance = (name: string) => containers.map((container) => registeredInstance(container, name)).find(Boolean);
-      return [
-        i18nPlugin(instance('I18N')),
-        dialogPlugin(instance('IDialogService'), containers.some((container) => findResolver(container, 'IDialogService'))),
-        containers.some((container) => findResolver(container, 'IValidator')) ? validationPlugin() : null,
-      ].filter((plugin) => plugin !== null);
-    },
+    builtIns: () => builtInPlugins(getAppRecords(window, pre)),
   });
 
   const memory = createMemory({

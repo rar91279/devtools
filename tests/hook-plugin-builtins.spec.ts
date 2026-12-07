@@ -4,6 +4,9 @@ import { dialogPlugin } from '@/hook/plugins/dialog';
 import { validationPlugin, findValidationController } from '@/hook/plugins/validation';
 import { registeredInstance } from '@/hook/di';
 import type { PluginContext } from '@/hook/plugins';
+import type { AppRecord } from '@/hook/apps';
+import { builtInPlugins } from '@/hook/plugins/builtins';
+import { isV1DialogService, isV1I18n, isV1Validator } from '@/hook/v1';
 
 function fakeI18n(locale = 'en') {
   return {
@@ -155,5 +158,95 @@ describe('registeredInstance', () => {
     class I18nService {}
     expect(registeredInstance(container([[iface('I18N'), I18nService]]), 'I18N')).toBeUndefined();
     expect(registeredInstance(container([]), 'I18N')).toBeUndefined();
+  });
+});
+
+describe('Aurelia 1 built-ins', () => {
+  const get = () => mock(() => { throw new Error('get must not be called'); });
+  const v1Container = (instances: unknown[], parent: any = null) => ({
+    parent,
+    _resolvers: new Map(instances.map((state, i) => [`key${i}`, { strategy: 0, state }])),
+    get: get(),
+  });
+  const v1Record = (container: any): AppRecord => ({ version: 1, aurelia: { root: { behavior: {} }, container }, container, host: null });
+  const labels = (plugins: Array<{ label: string }>) => plugins.map((p) => p.label);
+  const i18n = () => ({ getLocale: () => 'en', setLocale: () => Promise.resolve(), i18next: { options: {}, store: { data: { en: {}, de: {} } } } });
+  const dialogService = (controllers: unknown[] = []) => ({ controllers, hasOpenDialog: controllers.length > 0, open() {} });
+  const validator = () => ({ validateProperty() {}, validateObject() {} });
+
+  it('offers i18n from an existing I18N instance without calling get', () => {
+    const container = v1Container([{ other: true }, i18n()]);
+    const plugins = builtInPlugins([v1Record(container)]);
+    expect(labels(plugins)).toEqual(['i18n']);
+    expect(plugins[0].panel!()!.sections![0].rows!.slice(0, 2)).toEqual([
+      { label: 'Current locale', value: 'en' },
+      { label: 'Available locales', value: 'en, de' },
+    ]);
+    expect(container.get).not.toHaveBeenCalled();
+  });
+
+  it('does not list Dialogs while no DialogService exists', () => {
+    expect(labels(builtInPlugins([v1Record(v1Container([]))]))).toEqual([]);
+  });
+
+  it('lists an open dialog with the columns Component, Lock and Order', () => {
+    class FixtureDialog {}
+    const service = dialogService([{ settings: { lock: true, viewModel: FixtureDialog } }]);
+    const plugins = builtInPlugins([v1Record(v1Container([service]))]);
+    expect(labels(plugins)).toEqual(['Dialogs']);
+    expect(plugins[0].panel!()).toEqual({
+      sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'Lock', 'Order'], rows: [['FixtureDialog', true, 0]] } }],
+    });
+  });
+
+  it('names a v1 dialog after its composed controller, else its module id', () => {
+    const service = dialogService([
+      { controller: { behavior: { elementName: 'fixture-dialog' } }, settings: { lock: false } },
+      { settings: { viewModel: 'components/edit-user' } },
+      { settings: {} },
+    ]);
+    expect(dialogPlugin(service, false, 1)!.panel!()!.sections![0].table!.rows).toEqual([
+      ['fixture-dialog', false, 0],
+      ['components/edit-user', '', 1],
+      ['anonymous', '', 2],
+    ]);
+  });
+
+  it('offers Validation when a Validator instance exists, and the section reads a v1 ValidationController', () => {
+    const plugins = builtInPlugins([v1Record(v1Container([validator()]))]);
+    expect(labels(plugins)).toEqual(['Validation']);
+    const controller = { results: [{ valid: false, propertyName: 'name', message: 'Name is required.' }], objects: new Map([[{}, []]]), validate() {}, addObject() {} };
+    const ctx: PluginContext = { componentId: 'aui-1', name: 'plugin-demo', viewModel: { controller }, host: null, version: 1 };
+    expect(plugins[0].inspector!(ctx)!.sections![0].rows!.slice(0, 2)).toEqual([
+      { label: 'Errors', value: 1 },
+      { label: 'name', value: 'Name is required.' },
+    ]);
+  });
+
+  it('finds the services in a parent container, all three together', () => {
+    const root = v1Container([i18n(), dialogService(), validator()]);
+    expect(labels(builtInPlugins([v1Record(v1Container([], root))]))).toEqual(['i18n', 'Dialogs', 'Validation']);
+  });
+
+  it('rejects objects that miss one member of the shape', () => {
+    const { i18next: _i18next, ...noI18next } = i18n();
+    const { open: _open, ...noOpen } = dialogService();
+    const { validateObject: _validateObject, ...noValidateObject } = validator();
+    expect(isV1I18n(noI18next)).toBe(false);
+    expect(isV1DialogService(noOpen)).toBe(false);
+    expect(isV1DialogService({ ...dialogService(), hasOpenDialog: undefined })).toBe(false);
+    expect(isV1Validator(noValidateObject)).toBe(false);
+    expect(labels(builtInPlugins([v1Record(v1Container([noI18next, noOpen, noValidateObject]))]))).toEqual([]);
+  });
+
+  it('keeps the Aurelia 2 built-ins', () => {
+    const iface = (friendlyName: string) => ({ friendlyName });
+    const resolver = (state: unknown) => ({ $isResolver: true, _state: state });
+    const container = { parent: null, _r: new Map<unknown, unknown>([[iface('IContainer'), resolver(null)], [iface('I18N'), resolver(i18n())], [iface('IDialogService'), resolver(null)], [iface('IValidator'), resolver(null)]]), get: get() };
+    const record: AppRecord = { version: 2, aurelia: { container }, container, host: null };
+    const plugins = builtInPlugins([record]);
+    expect(labels(plugins)).toEqual(['i18n', 'Dialogs', 'Validation']);
+    expect(plugins[1].panel!()).toEqual({ sections: [{ title: 'Open dialogs', rows: [{ label: 'No open dialogs', value: '' }] }] });
+    expect(container.get).not.toHaveBeenCalled();
   });
 });
