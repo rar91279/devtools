@@ -34,6 +34,7 @@ export class App {
     this.message = 'Aurelia 1 E2E Test App';
     this.counter = 0;
     this.showPanel = true;
+    this.showFailing = false;
     this.loggedIn = false;
     this.users = [
       { name: 'John Doe', email: 'john@example.com', role: 'admin' },
@@ -96,6 +97,10 @@ export class App {
 
   throwError() {
     throw new Error('Fixture click failure');
+  }
+
+  throwInAttached() {
+    this.showFailing = true;
   }
 
   togglePanel() {

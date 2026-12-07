@@ -429,6 +429,19 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('Timeline lists the attached throw of Throw in attached as one Errors row naming failing-panel', async () => {
+    const app = await openV1(context);
+    const panel = await openPanel(port);
+    await showTab(panel, 'Timeline');
+    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+    await app.locator('button.fail-attached-btn').click();
+    const errorRows = () => panel.eval<Array<[string, string]>>(`[...document.querySelectorAll('#panel-timeline .timeline-row.layer-errors')].map((o) => [o.querySelector('.timeline-title').textContent.trim(), o.querySelector('.timeline-component').textContent.trim()])`);
+    await expect.poll(errorRows).toEqual([['Fixture attached failure', 'failing-panel']]);
+    expect(await stable(errorRows)).toEqual([['Fixture attached failure', 'failing-panel']]);
+    panel.close();
+  });
+
   test('Router lists the v1 routes with the redirect, navigates and records History with the redirect', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
