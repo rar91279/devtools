@@ -10,7 +10,8 @@ Records the errors an Aurelia app runs into on the page side, from the moment th
 From hook install, on Aurelia 1 and 2, the hook SHALL record:
 - `window` `error` events (source `error`) and `unhandledrejection` events (source `promise`), through passive listeners that never call `preventDefault`;
 - router navigation errors (source `navigation`): `au:router:navigation-error` on Aurelia 2 and `router:navigation:error` on Aurelia 1, through the router taps that feed Router History;
-- on Aurelia 2, throws and rejections of a custom element `Controller`'s `activate` and `deactivate` (source `lifecycle`), through the lifecycle wrapper the Timeline uses, which SHALL be installed whatever Timeline layers are on.
+- on Aurelia 2, throws and rejections of a custom element `Controller`'s `activate` and `deactivate` (source `lifecycle`), through the lifecycle wrapper the Timeline uses, which SHALL be installed whatever Timeline layers are on;
+- on Aurelia 1, throws of a custom element's `bind`, `attached`, `detached` and `unbind` (source `lifecycle`), see "Aurelia 1 lifecycle errors".
 
 #### Scenario: A throwing hook is recorded and rethrown
 - **GIVEN** a custom element whose `attaching` throws
@@ -25,6 +26,22 @@ From hook install, on Aurelia 1 and 2, the hook SHALL record:
 #### Scenario: A thrown click handler is recorded
 - **WHEN** a click handler throws and the browser reports it as a window `error` event
 - **THEN** an entry with source `error` and the error's message is recorded, and the event's default is not prevented
+
+### Requirement: Aurelia 1 lifecycle errors
+On Aurelia 1 the hook SHALL wrap `bind`, `attached`, `detached` and `unbind` of the v1 `Controller.prototype` once, whatever Timeline layers are on, record a custom element's throw with the component id and element name, and rethrow the same error. This adds a `lifecycle` source on Aurelia 1 to "Error sources".
+
+#### Scenario: Aurelia 1 attached throws [unit]
+- **GIVEN** a v1 custom element `failing-panel` whose `attached` throws
+- **WHEN** its controller's `attached` runs
+- **THEN** one entry with source `lifecycle`, the component id and the name `failing-panel` is recorded, and the same error object is thrown to the caller
+
+#### Scenario: Aurelia 1 custom attribute [unit]
+- **WHEN** a v1 custom attribute's `bind` throws
+- **THEN** no `lifecycle` entry is recorded and the error is rethrown
+
+#### Scenario: Aurelia 1 fixture [e2e]
+- **WHEN** the Timeline records Errors on the v1 fixture and the user presses "Throw in attached"
+- **THEN** exactly one Errors row "Fixture attached failure" naming `failing-panel` is shown
 
 ### Requirement: Entry contents
 Each entry SHALL carry an id, the time, the message, the source, the `AURnnnn` code when the message contains one, the stack when there is one, the first app frame of the stack (frames of Aurelia packages, `node_modules` and the hook are skipped), the component id and name when known, and a docs URL only when the message itself contains one; the hook SHALL NOT build docs links itself.

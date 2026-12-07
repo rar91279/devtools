@@ -707,8 +707,11 @@ runs into, even while the Timeline is not recording:
 - uncaught errors and unhandled promise rejections in the page;
 - failed router navigations (Aurelia 1 and 2);
 - on Aurelia 2, a custom element whose `binding`, `attaching`, `attached` or
-  other activation or deactivation hook throws or rejects. The app still gets
-  the same error; the extension only looks at it.
+  other activation or deactivation hook throws or rejects;
+- on Aurelia 1, a custom element whose `bind`, `attached`, `detached` or
+  `unbind` throws.
+
+The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept. While the Timeline records the **Errors** layer,
 each one is also a red ERR row. Its Event section shows the message, the
@@ -1851,7 +1854,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Log changes and pause on change | Supported on properties that have an observer. |
 | Reactivity | Modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`; getters only through `@computedFrom`. The section says "@watch and getter dependencies need Aurelia 2." |
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
-| Timeline | Messages, Navigation, Errors and Warnings layers (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown, and errors are window errors and failed navigations only. |
+| Timeline | Messages, Navigation, Errors and Warnings layers (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown. Errors are window errors, failed navigations and throws of a custom element's `bind`, `attached`, `detached` or `unbind`, which name the component. |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
 | Track updates | Works as on Aurelia 2 (outlines, count badges, Clear counts, Alt+U and the inspector's Updates section). An update counts once the component is attached; only bindings in component templates count. |
 | Activations | Not available: no activating badges and no **Still activating** button. |

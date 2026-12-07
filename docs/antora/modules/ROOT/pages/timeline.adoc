@@ -101,7 +101,9 @@ From the moment DevTools is opened, the extension records the errors the app run
 
 * uncaught errors and unhandled promise rejections in the page;
 * failed router navigations (Aurelia 1 and 2);
-* on Aurelia 2, a custom element whose `binding`, `attaching`, `attached` or other activation or deactivation hook throws or rejects.
+* on Aurelia 2, a custom element whose `binding`, `attaching`, `attached` or other activation or deactivation hook throws or rejects;
+* on Aurelia 1, a custom element whose `bind`, `attached`, `detached` or `unbind` throws.
+
 The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept.
