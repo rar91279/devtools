@@ -7,7 +7,7 @@ The Timeline tab of the Aurelia panel. It shows the app-wide event timeline reco
 ## Requirements
 
 ### Requirement: Timeline toolbar
-The Timeline toolbar SHALL have a Record toggle (`aria-pressed`, named "Start recording" or "Stop recording", visible text "Record" or "Stop"), "Reload and record", a "Clear" button named "Clear timeline", the "Filter events" field and a `toolbar` "Layers" with `aria-pressed` chips Events, Messages, Navigation and Errors. A chip SHALL show "✓" before its label while on and an outline while off, and its row count when above 0. There SHALL be no `shown/buffer` count.
+The Timeline toolbar SHALL have a Record toggle (`aria-pressed`, named "Start recording" or "Stop recording", visible text "Record" or "Stop"), "Reload and record", a "Clear" button named "Clear timeline", the "Filter events" field and a `toolbar` "Layers" with `aria-pressed` chips Events, Messages, Navigation, Errors and Warnings. A chip SHALL show "✓" before its label while on and an outline while off, and its row count when above 0. There SHALL be no `shown/buffer` count.
 
 #### Scenario: Record label follows the state [unit]
 - **WHEN** the user activates Record

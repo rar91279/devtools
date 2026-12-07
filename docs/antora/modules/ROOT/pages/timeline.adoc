@@ -1,5 +1,5 @@
 = Timeline
-:description: Record DOM events, messages, navigation and errors.
+:description: Record DOM events, messages, navigation, errors and Aurelia warnings.
 
 The Timeline tab records app-wide events.
 Nothing is recorded until you press *Record*, and recording has almost no cost while it is off.

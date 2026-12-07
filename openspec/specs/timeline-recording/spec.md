@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Records what happens across an Aurelia app (template events, event-bus messages, navigation and errors) on the page side, so the Timeline tab can show it. The recording is cheap when off and survives production builds.
+Records what happens across an Aurelia app (template events, event-bus messages, navigation, errors and Aurelia warnings) on the page side, so the Timeline tab can show it. The recording is cheap when off and survives production builds.
 
 ## Requirements
 
