@@ -344,6 +344,17 @@ Above the State tree a field "Find in state" (title "Find keys and values in thi
 - **WHEN** the user types `count` in Find in state on the v2 fixture's store, or `filter` on the v1 fixture's store
 - **THEN** only that row is shown, the line says "1 match" and the size line starts with "State size:"
 
+### Requirement: Find keeps a key match's children
+In Find in state, a row that matches by key SHALL keep all its children in order: children holding a match expanded down to it, the other children shown collapsed and not marked. Counts and the 200 cap SHALL be unchanged.
+
+#### Scenario: Key and descendant match [unit]
+- **WHEN** the state is `{ user: { name: 'user1', tags: ['a'] } }` and the user types `user`
+- **THEN** `user` is expanded with `name` (marked) and `tags` (collapsed, not marked), and the line says "2 matches"
+
+#### Scenario: Value-only parent [unit]
+- **WHEN** the state is `{ list: { name: 'ada', age: 3 } }` and the user types `ada`
+- **THEN** `list` shows only `name`
+
 ### Requirement: Find in state results
 A polite line under the field SHALL say "<n> matches" ("1 match"), "Showing the first 200 matches." above 200, or "No key or value matches "<text>"."
 

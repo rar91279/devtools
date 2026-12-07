@@ -854,7 +854,8 @@ Updates rows, and an activity no navigation or activation started is named
     requests are summed, and waiting counts time when several instances waited
     at once only once. Selecting a grouped row says, for example, "24
     instances of user-card in this activity."; **Show instances** unchecks the
-    box and lists those instances.
+    box and lists only those instances (not `user-card-list`); edit the
+    filter text to match parts of names again.
   - **Filter components** keeps the rows whose name contains the text (case
     does not matter), grouped or not, and stays when you select another
     activity. Ctrl/Cmd+F focuses it while Ranked is shown and Escape empties
@@ -1197,7 +1198,8 @@ store (Aurelia 1).
 - **Find in state** (the field above the state) finds keys and text, number,
   `true`/`false` and `null` values that contain what you type, ignoring case.
   The state then shows only the matching rows and the rows above them, opened
-  (also the groups that hold a match), with the match marked. A line under
+  (also the groups that hold a match), with the match marked. A row whose key
+  matches keeps all its rows below it; those without a match stay closed. A line under
   the field says how many rows match ("1 match", "12 matches"), "Showing the
   first 200 matches." when there are more, or "No key or value matches
   "zzz"." Escape empties the field and brings back the rows you had open

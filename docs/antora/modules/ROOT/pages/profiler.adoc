@@ -108,7 +108,7 @@ Its rows link back with *Show in Profiler*.
 Selecting one shows the details of its activation under the list.
 
 *Group by component* (remembered) adds up all instances of each component in one row with a *Count* column: own time, update time and requests are summed, and time when several instances waited at once counts only once.
-Selecting a grouped row says, for example, "24 instances of user-card in this activity."; *Show instances* unchecks the box and lists those instances.
+Selecting a grouped row says, for example, "24 instances of user-card in this activity."; *Show instances* unchecks the box and lists only those instances (not `user-card-list`); edit the filter text to match parts of names again.
 
 *Filter components* keeps the rows whose name contains the text, case ignored, grouped or not, and stays when you select another activity.
 kbd:[Ctrl+F] (kbd:[Cmd+F]) focuses it while Ranked is shown and kbd:[Esc] empties it.

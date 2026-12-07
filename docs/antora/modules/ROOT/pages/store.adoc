@@ -17,6 +17,7 @@ With only `@init` the log says "Only the initial state so far. Actions the app d
 Open groups stay open when you select another row.
 * *Find in state* (the field above the state) finds keys and text, number, `true`/`false` and `null` values that contain what you type, ignoring case.
 The state then shows only the matching rows and the rows above them, opened (also the groups that hold a match), with the match marked.
+A row whose key matches keeps all its rows below it; those without a match stay closed.
 A line under the field says how many rows match ("1 match", "12 matches"), "Showing the first 200 matches." when there are more, or "No key or value matches "zzz"."
 kbd:[Esc] empties the field and brings back the rows you had open before.
 The field keeps its text when you select another row.

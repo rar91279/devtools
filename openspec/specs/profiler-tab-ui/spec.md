@@ -153,6 +153,17 @@ Selecting a grouped row SHALL show "<n> instances of <name> in this activity." (
 - **WHEN** the grouped `user-card` row is selected and the user presses "Show instances"
 - **THEN** Group by component is unchecked, the filter is "user-card" and only `user-card` instances are listed
 
+### Requirement: Show instances lists one component
+After "Show instances", Ranked SHALL list only rows whose component name equals the shown name (case-insensitive) while Filter components holds exactly that name; once the text changes, the filter SHALL match substrings again.
+
+#### Scenario: Exact [unit]
+- **WHEN** the activity has `user-card` and `user-card-list` instances, Group by component is checked and the user presses "Show instances" on `user-card`
+- **THEN** only the `user-card` instances are listed
+
+#### Scenario: Edited [unit]
+- **WHEN** the user then types one more character and deletes it
+- **THEN** `user-card` and `user-card-list` instances are listed
+
 ### Requirement: Filter components
 While Ranked is shown, a field "Filter components" SHALL narrow the list to names containing its text (case-insensitive) in both modes; Ctrl/Cmd+F SHALL focus it and Escape clear it. With no match the list SHALL say "No component matches "<text>"."
 
