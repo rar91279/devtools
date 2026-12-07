@@ -122,14 +122,14 @@ function fullLabel(path: string, parentPath: string, isRoot: boolean): string {
 const isRedirect = (node: RouteNodeInfo | null | undefined): boolean => node?.config?.redirectTo != null;
 const isUnloaded = (node: RouteNodeInfo | null | undefined): boolean => !!node && node.hooks === null;
 
-function badgesOf(node: RouteNodeInfo, v1Root: boolean): TreeBadge[] {
+function badgesOf(node: RouteNodeInfo): TreeBadge[] {
   const badges: TreeBadge[] = [];
   if (node.lazy) badges.push({ text: 'lazy', word: 'lazy', className: 'route-lazy' });
   if (isRedirect(node)) {
     const target = node.config.redirectTo!;
     badges.push({ text: `→ ${target}`, word: `redirects to ${target}`, className: 'route-redirect' });
   } else if (node.component) badges.push({ text: node.component, word: node.component, className: 'route-component' });
-  else if (isUnloaded(node) && !v1Root) badges.push({ text: '(not loaded)', word: 'not loaded', className: 'route-component' });
+  else if (isUnloaded(node)) badges.push({ text: '(not loaded)', word: 'not loaded', className: 'route-component' });
   return badges;
 }
 
@@ -272,11 +272,10 @@ export class RouterTab {
   get items(): TreeItem[] {
     const tree = this.snapshot?.tree;
     const deepest = this.deepestId;
-    const v1 = this.snapshot?.version === 1;
     const toItem = (node: RouteNodeInfo, isRoot: boolean, parentPath: string): TreeItem => ({
       id: node.id,
       label: fullLabel(node.path, parentPath, isRoot),
-      badges: badgesOf(node, v1 && isRoot),
+      badges: badgesOf(node),
       children: node.children.map((child) => toItem(child, false, isRoot ? '' : [parentPath, node.path].filter(Boolean).join('/'))),
       current: node.id === deepest ? 'location' : undefined,
       describedBy: node.active ? ACTIVE_DESC_ID : undefined,
