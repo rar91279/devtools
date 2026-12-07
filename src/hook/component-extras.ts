@@ -1,0 +1,136 @@
+import { getAppRecords } from './apps';
+import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
+import * as router from './router';
+
+interface ComponentExtrasDeps {
+  detectControllerVersion: (controller: any) => number;
+  formatPreview: (value: any) => any;
+  getInstanceId: (controller: any) => string;
+  pre: any;
+  routerDeps: router.SnapshotDeps;
+}
+
+export function createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps }: ComponentExtrasDeps) {
+  function extractLifecycleHooks(controller) {
+    if (!controller) return null;
+
+    try {
+      const version = detectControllerVersion(controller);
+      const hookNames = version === 1 ? V1_LIFECYCLE_HOOKS : V2_LIFECYCLE_HOOKS;
+      const viewModel = controller.viewModel || controller.bindingContext || controller;
+
+      if (!viewModel) return null;
+
+      const hooks = hookNames.map(name => {
+        const fn = viewModel[name];
+        const implemented = typeof fn === 'function';
+        let isAsync = false;
+
+        if (implemented) {
+          try {
+            const fnStr = fn.toString();
+            isAsync = fnStr.startsWith('async') || fnStr.includes('return new Promise') || fnStr.includes('.then(');
+          } catch {}
+        }
+
+        return { name, implemented, isAsync };
+      });
+
+      return { version, hooks };
+    } catch {
+      return null;
+    }
+  }
+
+  function extractComputedProperties(controller) {
+    if (!controller) return [];
+
+    try {
+      const viewModel = controller.viewModel || controller.bindingContext || controller;
+      if (!viewModel) return [];
+
+      const computed = [];
+      let proto = Object.getPrototypeOf(viewModel);
+
+      while (proto && proto !== Object.prototype) {
+        const descriptors = Object.getOwnPropertyDescriptors(proto);
+        for (const [name, desc] of Object.entries(descriptors)) {
+          if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
+          if (typeof desc.get !== 'function') continue;
+
+          let value, type = 'unknown';
+          try {
+            value = viewModel[name];
+            type = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value;
+            value = formatPreview(value);
+          } catch {
+            value = '[Error]';
+            type = 'error';
+          }
+
+          computed.push({ name, value, type, hasGetter: true, hasSetter: !!desc.set });
+        }
+        proto = Object.getPrototypeOf(proto);
+      }
+
+      return computed;
+    } catch {
+      return [];
+    }
+  }
+
+  function extractRouteInfo(controller) {
+    if (!controller) return null;
+
+    try {
+      const viewModel = controller.viewModel || controller.bindingContext;
+      const info = {
+        currentRoute: null,
+        params: [],
+        queryParams: [],
+        navigationId: null,
+        isNavigating: false
+      };
+
+      if (viewModel) {
+        if (viewModel.$params && typeof viewModel.$params === 'object') {
+          Object.entries(viewModel.$params).forEach(([k, v]) => {
+            info.params.push({ name: k, value: String(v) });
+          });
+        }
+
+        if (viewModel.activationParams && typeof viewModel.activationParams === 'object') {
+          Object.entries(viewModel.activationParams).forEach(([k, v]) => {
+            info.params.push({ name: k, value: String(v) });
+          });
+        }
+
+        if (viewModel.routeConfig) {
+          info.currentRoute = viewModel.routeConfig.route || viewModel.routeConfig.name || null;
+        }
+      }
+
+      // Aurelia 2 view-models carry no route; the router's tree knows which component each route renders
+      if (!info.currentRoute && detectControllerVersion(controller) === 2) {
+        const routed = router.componentRoute(router.getRouterSnapshot(getAppRecords(window, pre), routerDeps), getInstanceId(controller));
+        if (routed) {
+          info.currentRoute = routed.path;
+          if (!info.params.length) info.params = routed.params;
+        }
+      }
+
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.forEach((v, k) => {
+          info.queryParams.push({ name: k, value: v });
+        });
+      } catch {}
+
+      return info;
+    } catch {
+      return null;
+    }
+  }
+
+  return { extractLifecycleHooks, extractComputedProperties, extractRouteInfo };
+}

@@ -19,7 +19,7 @@ import { createWatcher } from './watch';
 import { createPropertyPaths } from './property-path';
 import { createOverlay } from './overlay';
 import { definitionInfo } from './definition';
-import { lifecycleHookSource, V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
+import { lifecycleHookSource } from './lifecycle';
 import * as router from './router';
 import { createServices } from './services';
 import { createStoreInspector, timelineBufferSize } from './store';
@@ -44,6 +44,7 @@ import { unparseExpression } from './expression';
 import { createDebugValues, ValueRange } from './debug-values';
 import { createDISnapshots } from './di-snapshot';
 import { createTemplateSnapshots } from './template-snapshot';
+import { createComponentExtras } from './component-extras';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -404,6 +405,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage });
   const { extractTemplateSnapshot, getControllerBindings, extractInterpolationMap, getControllerInstructions } = createTemplateSnapshots({ detectControllerVersion, formatPreview });
+  const { extractLifecycleHooks, extractComputedProperties, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps });
   const hooks = {
     getApps: () => getApps(window, pre),
     setStreaming: (on: boolean) => {
@@ -1302,127 +1304,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   function detachAllPropertyWatchers() {
     for (const [key] of activePropertyWatchers) {
       detachPropertyWatchers(key);
-    }
-  }
-
-  function extractLifecycleHooks(controller) {
-    if (!controller) return null;
-
-    try {
-      const version = detectControllerVersion(controller);
-      const hookNames = version === 1 ? V1_LIFECYCLE_HOOKS : V2_LIFECYCLE_HOOKS;
-      const viewModel = controller.viewModel || controller.bindingContext || controller;
-
-      if (!viewModel) return null;
-
-      const hooks = hookNames.map(name => {
-        const fn = viewModel[name];
-        const implemented = typeof fn === 'function';
-        let isAsync = false;
-
-        if (implemented) {
-          try {
-            const fnStr = fn.toString();
-            isAsync = fnStr.startsWith('async') || fnStr.includes('return new Promise') || fnStr.includes('.then(');
-          } catch {}
-        }
-
-        return { name, implemented, isAsync };
-      });
-
-      return { version, hooks };
-    } catch {
-      return null;
-    }
-  }
-
-  function extractComputedProperties(controller) {
-    if (!controller) return [];
-
-    try {
-      const viewModel = controller.viewModel || controller.bindingContext || controller;
-      if (!viewModel) return [];
-
-      const computed = [];
-      let proto = Object.getPrototypeOf(viewModel);
-
-      while (proto && proto !== Object.prototype) {
-        const descriptors = Object.getOwnPropertyDescriptors(proto);
-        for (const [name, desc] of Object.entries(descriptors)) {
-          if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
-          if (typeof desc.get !== 'function') continue;
-
-          let value, type = 'unknown';
-          try {
-            value = viewModel[name];
-            type = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value;
-            value = formatPreview(value);
-          } catch {
-            value = '[Error]';
-            type = 'error';
-          }
-
-          computed.push({ name, value, type, hasGetter: true, hasSetter: !!desc.set });
-        }
-        proto = Object.getPrototypeOf(proto);
-      }
-
-      return computed;
-    } catch {
-      return [];
-    }
-  }
-
-  function extractRouteInfo(controller) {
-    if (!controller) return null;
-
-    try {
-      const viewModel = controller.viewModel || controller.bindingContext;
-      const info = {
-        currentRoute: null,
-        params: [],
-        queryParams: [],
-        navigationId: null,
-        isNavigating: false
-      };
-
-      if (viewModel) {
-        if (viewModel.$params && typeof viewModel.$params === 'object') {
-          Object.entries(viewModel.$params).forEach(([k, v]) => {
-            info.params.push({ name: k, value: String(v) });
-          });
-        }
-
-        if (viewModel.activationParams && typeof viewModel.activationParams === 'object') {
-          Object.entries(viewModel.activationParams).forEach(([k, v]) => {
-            info.params.push({ name: k, value: String(v) });
-          });
-        }
-
-        if (viewModel.routeConfig) {
-          info.currentRoute = viewModel.routeConfig.route || viewModel.routeConfig.name || null;
-        }
-      }
-
-      // Aurelia 2 view-models carry no route; the router's tree knows which component each route renders
-      if (!info.currentRoute && detectControllerVersion(controller) === 2) {
-        const routed = router.componentRoute(router.getRouterSnapshot(getAppRecords(window, pre), routerDeps), getInstanceId(controller));
-        if (routed) {
-          info.currentRoute = routed.path;
-          if (!info.params.length) info.params = routed.params;
-        }
-      }
-
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        urlParams.forEach((v, k) => {
-          info.queryParams.push({ name: k, value: v });
-        });
-      } catch {}
-
-      return info;
-    } catch {
-      return null;
     }
   }
 
