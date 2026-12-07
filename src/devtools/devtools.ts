@@ -117,7 +117,6 @@ const optOutCheckExpression = `
       if (disabled) {
         w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'disabled';
         w.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = null;
-        w.__AURELIA_DEVTOOLS_VERSION__ = null;
       }
       return disabled;
     } catch (e) {
@@ -317,7 +316,6 @@ function createElementsSidebar() {
 function updateDetectionState(version) {
   chrome.devtools.inspectedWindow.eval(`
     window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = ${version};
-    window.__AURELIA_DEVTOOLS_VERSION__ = ${version};
     window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
   `);
 }
@@ -380,7 +378,6 @@ const DETECTION_EXPRESSION = `
 
     if (version) {
       window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = version;
-      window.__AURELIA_DEVTOOLS_VERSION__ = version;
       window.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
       return { status: 'detected', version };
     }

@@ -167,7 +167,7 @@ describe('devtools-optout', () => {
       expect(result).toBe(true);
       expect((window as any).__AURELIA_DEVTOOLS_DETECTION_STATE__).toBe('disabled');
       expect((window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__).toBeNull();
-      expect((window as any).__AURELIA_DEVTOOLS_VERSION__).toBeNull();
+      expect('__AURELIA_DEVTOOLS_VERSION__' in window).toBe(false);
     });
 
     it('does not set globals when not opted out', () => {

@@ -58,6 +58,8 @@ test.describe('Detection states in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(PANEL_ROWS), { timeout: 15000 }).toContain('app');
     const sidebar = await openSidebar(port);
     await expect.poll(() => sidebar.eval<boolean>(PICK), { timeout: 10000 }).toBe(true);
+    expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__)).toBe(2);
+    expect(await app.evaluate(() => '__AURELIA_DEVTOOLS_VERSION__' in window)).toBe(false);
 
     await app.goto(`${baseURL}/non-aurelia.html`);
     await expect.poll(() => sidebar.eval<string | null>(NOTICE_TITLE), { timeout: 5000 }).toBe('No Aurelia app on this page yet');

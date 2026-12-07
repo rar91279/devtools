@@ -88,6 +88,7 @@ describe('detector.ts', () => {
     await importDetector();
     window.dispatchEvent(new Event('aurelia-composed'));
     expect((window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__).toBe(1);
+    expect('__AURELIA_DEVTOOLS_VERSION__' in window).toBe(false);
     expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ aureliaDetected: true, version: 1 }, expect.any(Function));
   });
 

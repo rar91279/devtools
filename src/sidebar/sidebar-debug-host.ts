@@ -237,7 +237,7 @@ interface FrameProbe {
 // Reads the pre-hook's apps without the full hook, plus the current urls of same-origin child frames
 const FRAME_PROBE = `(function __au_frame_probe__() {
   const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-  const version = (h && h.version) || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || window.__AURELIA_DEVTOOLS_VERSION__ || null;
+  const version = (h && h.version) || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null;
   const running = h && Array.isArray(h.apps) ? h.apps.filter((app) => !app.stopped).length : 0;
   const frames = [];
   for (let i = 0; i < window.frames.length; i++) { try { frames.push(String(window.frames[i].location.href)); } catch (e) {} }
@@ -421,7 +421,7 @@ export class SidebarDebugHost {
       const pre = !!(h && h.__au_devtools_prehook__);
       return {
         state: window.__AURELIA_DEVTOOLS_DETECTION_STATE__ || null,
-        version: (pre && h.version) || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || window.__AURELIA_DEVTOOLS_VERSION__ || null,
+        version: (pre && h.version) || window.__AURELIA_DEVTOOLS_DETECTED_VERSION__ || null,
         hasPreHook: pre
       };
     })()`, null);

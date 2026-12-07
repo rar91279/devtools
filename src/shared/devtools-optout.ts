@@ -46,7 +46,6 @@ export function applyDevtoolsOptOutState(win: Window | any): boolean {
     try {
       (win as any).__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'disabled';
       (win as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ = null;
-      (win as any).__AURELIA_DEVTOOLS_VERSION__ = null;
     } catch {
       // Ignore if we cannot write to the window object
     }

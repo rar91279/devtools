@@ -111,9 +111,9 @@ describe('contentscript utilities', () => {
       expect(getAureliaInstance()).toEqual({ id: 'ctrlpref' });
     });
 
-    it('uses __AURELIA_DEVTOOLS_VERSION__ when DETECTED_VERSION not set', async () => {
+    it('ignores the removed __AURELIA_DEVTOOLS_VERSION__ global', async () => {
       const { getAureliaInstance } = await importFresh('@/contentscript/contentscript.ts');
-      (window as any).__AURELIA_DEVTOOLS_VERSION__ = 2;
+      (window as any).__AURELIA_DEVTOOLS_VERSION__ = 1;
       const el = document.createElement('div') as any;
       el.$aurelia = { id: 'au2-ver' };
       document.body.appendChild(el);

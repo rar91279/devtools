@@ -14,7 +14,6 @@ export function getAureliaInstance(): any | undefined {
   // First try to detect which version we're dealing with
   const detectedVersion =
     (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ ||
-    (window as any).__AURELIA_DEVTOOLS_VERSION__ ||
     detectAureliaVersion();
 
   if (detectedVersion === 1) {

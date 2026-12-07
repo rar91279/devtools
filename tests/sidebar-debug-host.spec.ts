@@ -133,7 +133,7 @@ describe('SidebarDebugHost', () => {
 
     it('reports the pre-hook', async () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
-      w.__AURELIA_DEVTOOLS_VERSION__ = 2;
+      w.__AURELIA_DEVTOOLS_DETECTED_VERSION__ = 1;
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, version: 2, buffer: [{}, {}, {}], dropped: 4 };
       expect(await evaluateInPage()).toEqual({ state: 'detected', version: 2, hasPreHook: true });
     });
@@ -149,6 +149,12 @@ describe('SidebarDebugHost', () => {
       w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'not-found';
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: true };
       expect(await evaluateInPage()).toEqual({ state: 'not-found', version: null, hasPreHook: false });
+    });
+
+    it('ignores the removed __AURELIA_DEVTOOLS_VERSION__ global', async () => {
+      w.__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
+      w.__AURELIA_DEVTOOLS_VERSION__ = 2;
+      expect(await evaluateInPage()).toEqual({ state: 'detected', version: null, hasPreHook: false });
     });
 
     it('reports a disabled page without a pre-hook', async () => {

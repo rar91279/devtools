@@ -9,7 +9,6 @@ const devtoolsDisabled =
 if (devtoolsDisabled) {
   (window as any).__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'disabled';
   (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ = null;
-  (window as any).__AURELIA_DEVTOOLS_VERSION__ = null;
 } else {
   // Reading lastError inside the callback stops Chrome logging
   // "Unchecked runtime.lastError" when no DevTools page is listening
@@ -25,7 +24,6 @@ if (devtoolsDisabled) {
       return;
     }
     (window as any).__AURELIA_DEVTOOLS_DETECTED_VERSION__ = version;
-    (window as any).__AURELIA_DEVTOOLS_VERSION__ = version;
     (window as any).__AURELIA_DEVTOOLS_DETECTION_STATE__ = 'detected';
     if (sent.has(version)) {
       return;
