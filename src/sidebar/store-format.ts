@@ -20,6 +20,7 @@ export function toProperties(value: unknown, expanded: ReadonlySet<string> = new
   return Array.isArray(value) ? arrayRows(value, 0, value.length, expanded, path) : entryRows(Object.entries(value), expanded, path);
 }
 
+// shortcut: builds every group eagerly (about 70 ms for 50k items), build closed groups on expand when a big store feels slow
 function arrayRows(array: unknown[], start: number, end: number, expanded: ReadonlySet<string>, path: string): Property[] {
   const groups = valueGroups(start, end);
   if (!groups) return entryRows(array.slice(start, end).map((v, i) => [String(start + i), v]), expanded, path);
