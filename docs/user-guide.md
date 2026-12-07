@@ -858,7 +858,7 @@ named after it ("click → increment()"), one a binding update started
   (solid, the event handlers) and presentation (light, until the next paint).
   Selected row then says what was clicked and in which component, how the
   time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation
-  8 ms"), which script ran longest in that frame ("Longest script: slowClick
+  8 ms"), which script ran longest in that frame ("Longest script: onSave
   in app.ts (298 ms)") and which components the matching activity updated
   ("Updated: app, counter ×2"). **Show activity** selects that activity,
   **Select in Components** the component the clicked element is in, and
@@ -866,7 +866,8 @@ named after it ("click → increment()"), one a binding update started
   Timing; the longest script needs Long Animation Frames (Chrome 123 or
   later). Chrome often does not say which file an event handler came from;
   the line then names the handler, such as "BUTTON.onclick", and Open in
-  Sources is not offered. At most 100 interactions are kept, the longest.
+  Sources is not offered. This is always the case for handlers Aurelia binds,
+  such as `click.trigger`. At most 100 interactions are kept, the longest.
   Saved profiles keep them.
 - **Waterfall** shows the selected activity as a tree on one time axis: the
   navigation, each component's activate or deactivate, its hooks
