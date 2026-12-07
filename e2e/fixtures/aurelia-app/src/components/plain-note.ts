@@ -4,4 +4,5 @@ import { containerless } from 'aurelia';
 export class PlainNote {
   text = 'Containerless note';
   createdAt = new Date(Date.UTC(2026, 11, 7, 10));
+  bigList = Array.from({ length: 250 }, (_, i) => i);
 }

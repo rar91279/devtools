@@ -269,6 +269,32 @@ test.describe('Components inspector in real DevTools', () => {
       panel.close();
     });
 
+    test(`expands a 250-item list in groups and edits an item inside a group on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('.plain-note')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'plain-note');
+
+      await expand(panel, 'bigList');
+      await expand(panel, '[200 … 249]');
+      await expect.poll(() => panel.eval<number>(`${rows('249')}.length`)).toBe(1);
+      expect(await panel.eval<number>(`${rows('199')}.length`)).toBe(0);
+      expect(await panel.eval<string>(`${rows('[200 … 249]')}[0].querySelector('.property-name').title`)).toBe('Items 200 to 249');
+
+      await expand(panel, '[100 … 199]');
+      await expect.poll(() => panel.eval<number>(`${rows('150')}.length`)).toBe(1);
+      await panel.eval(`(${rows('150')}[0].querySelector('.property-value').click(), true)`);
+      await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .property-editor`)}); e.value = '7'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+
+      await select(panel, 'app');
+      await select(panel, 'plain-note');
+      await expand(panel, 'bigList');
+      await expand(panel, '[100 … 199]');
+      await expect.poll(() => panel.eval<string>(`${rows('150')}[0]?.querySelector('.property-value').textContent.trim()`)).toBe('7');
+      panel.close();
+    });
+
     test(`edits users[0].name and deletes users[1] from the inspector on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
