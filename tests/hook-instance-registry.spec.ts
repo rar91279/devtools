@@ -147,14 +147,6 @@ describe('hook instance registry', () => {
     expect(syntax.error).not.toBe('csp');
   });
 
-  it('finds the exact host element from component info', () => {
-    makeV2Component('my-item', { label: 'one' });
-    const b = makeV2Component('my-item', { label: 'two' });
-
-    const infoB = hooks.getCustomElementInfo(b.el, false);
-    expect(hooks.findElementByComponentInfo(infoB)).toBe(b.el);
-  });
-
   it('uses instanceIds as component tree keys', () => {
     makeV2Component('my-item', { label: 'one' });
     makeV2Component('my-item', { label: 'two' });

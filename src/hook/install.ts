@@ -884,102 +884,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
 
-    findElementByComponentInfo(componentInfo) {
-      // Exact instance match via the registry when an instance id is present
-      const instanceId =
-        componentInfo &&
-        (componentInfo.instanceId ||
-          (componentInfo.customElementInfo && componentInfo.customElementInfo.instanceId) ||
-          (componentInfo.customAttributesInfo &&
-            componentInfo.customAttributesInfo[0] &&
-            componentInfo.customAttributesInfo[0].instanceId));
-      if (instanceId) {
-        const controller = getControllerByInstanceId(instanceId);
-        const host = getControllerHost(controller);
-        if (host && host.nodeType === 1) {
-          return host;
-        }
-      }
-
-      // Fallback: first DOM element whose definition matches the component info
-      const allElements = document.querySelectorAll("*");
-
-      for (const element of allElements) {
-        // Try Aurelia v2 first
-        const auV2 = element["$au"];
-        if (auV2) {
-          const customElement = auV2["au:resource:custom-element"];
-          if (customElement) {
-            // Check if this element matches the component info
-            if (
-              componentInfo.customElementInfo &&
-              customElement.definition.name ===
-                componentInfo.customElementInfo.name &&
-              customElement.definition.key ===
-                componentInfo.customElementInfo.key
-            ) {
-              return element;
-            }
-          }
-
-          // Check custom attributes
-          if (componentInfo.customAttributesInfo) {
-            const customAttributeKeys = Object.getOwnPropertyNames(auV2).filter(
-              (y) => y.includes("custom-attribute")
-            );
-            const customAttributes = customAttributeKeys.map((x) => auV2[x]);
-
-            for (const attr of customAttributes) {
-              if (
-                componentInfo.customAttributesInfo.some(
-                  (attrInfo) =>
-                    attr.definition.name === attrInfo.name &&
-                    attr.definition.key === attrInfo.key
-                )
-              ) {
-                return element;
-              }
-            }
-          }
-        }
-        // Try Aurelia v1
-        else {
-          const auV1 = v1Refs(element);
-          if (auV1) {
-            // Check custom element
-            if (auV1.controller && componentInfo.customElementInfo) {
-              const controller = auV1.controller;
-              if (controller.behavior &&
-                  ((controller.behavior.elementName === componentInfo.customElementInfo.name) ||
-                   (controller.behavior.attributeName === componentInfo.customElementInfo.name))) {
-                return element;
-              }
-            }
-
-            // Check custom attributes
-            if (componentInfo.customAttributesInfo) {
-              const tagName = element.tagName ? element.tagName.toLowerCase() : null;
-              for (const key in auV1) {
-                if (key !== 'controller' && key !== tagName && auV1[key] && auV1[key].behavior) {
-                  const attrController = auV1[key];
-                  if (componentInfo.customAttributesInfo.some(
-                    (attrInfo) => {
-                      return (attrController.behavior.attributeName === attrInfo.name) ||
-                             (attrController.behavior.elementName === attrInfo.name);
-                    }
-                  )) {
-                    return element;
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-
-      return null;
-    },
-
     getLifecycleHooks: (componentKey) => {
       const controller = findControllerByKey(componentKey);
       return extractLifecycleHooks(controller);
@@ -1029,7 +933,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     attachPropertyWatchers: (componentKey) => attachPropertyWatchers(componentKey),
     detachPropertyWatchers: (componentKey) => detachPropertyWatchers(componentKey),
-    detachAllPropertyWatchers: () => detachAllPropertyWatchers(),
 
     getComponentByKey: (componentKey) => {
       const controller = findControllerByKey(componentKey);
@@ -1210,12 +1113,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return true;
     }
     return false;
-  }
-
-  function detachAllPropertyWatchers() {
-    for (const [key] of activePropertyWatchers) {
-      detachPropertyWatchers(key);
-    }
   }
 
   return { hooks, debugValueLookup };
