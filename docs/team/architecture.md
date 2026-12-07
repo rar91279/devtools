@@ -950,7 +950,7 @@ export interface SavedProfile { format: 'aurelia-devtools-profile'; version: 1; 
 | A JetBrains IDE answers 404 on `/api/file` for a reason other than a missing file while `/api/about` is 200 | The missing-file message names the path and the project root, which is the next thing to check either way |
 | `aurelia-templating`'s `Controller` shape differs across v1 releases (`isBound`, `view`, `behavior`) | Reach it through live instances, check by shape, fall back to "unsupported" for that part; the v1 fixture pins the version used in e2e |
 | v1 views cached by `if` or the router counted as leaks | "Kept for reuse" check at Check time; documented in the user guide |
-| Downloads from a DevTools extension page blocked by a Chrome policy | Save then says "Chrome did not save the file." and the user can still copy (no fallback beyond that) |
+| Downloads from a DevTools extension page blocked by a Chrome policy | Chrome does not tell the page, so Save still announces "Saved <file name>"; the browser's download bar shows the block (no fallback) |
 | A loaded profile from another app version has unknown span kinds | Unknown kinds render as "Other" rows; the version check refuses only newer file formats |
 
 ## 20. Round 14 decisions (2026-12-06)
