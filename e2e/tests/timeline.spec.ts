@@ -91,6 +91,21 @@ test.describe('Timeline tab', () => {
     await panel.close();
   });
 
+  test('a layer list saved before Warnings existed keeps Warnings on and its own choice', async ({ context, extensionId }) => {
+    await context.addInitScript(() => {
+      if (location.protocol === 'chrome-extension:' && !localStorage.getItem('au-devtools.timeline.layers-off')) {
+        localStorage.setItem('au-devtools.timeline.layers', JSON.stringify(['events', 'navigation', 'errors']));
+      }
+    });
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const layers = timelinePanel(panel).getByRole('toolbar', { name: 'Layers' });
+    await expect(layers.getByRole('button', { name: 'Warnings', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(layers.getByRole('button', { name: 'Messages', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    expect(await panel.evaluate(() => [localStorage.getItem('au-devtools.timeline.layers-off'), localStorage.getItem('au-devtools.timeline.layers')])).toEqual(['["event-bus"]', null]);
+    await app.close();
+    await panel.close();
+  });
+
   test('Warn twice gives one Warnings row ending in (2×), with its count, app frame and stack', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
