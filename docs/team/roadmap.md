@@ -1319,6 +1319,21 @@ Acceptance: unit: three reads of a component injecting a transient construct not
 
 Planned with no content, as round 16 item 5 was for round 15. Filled after round 18 QA from its defects and the Senior Engineer leftovers of round 18, within one session; anything larger goes to `backlog.md` "round-20 candidates". It gets its OpenSpec change when it is filled and is built first.
 
+Filled 2026-12-07 by the Project Owner with the Architect from the round 18 QA report (round 18 passed: 2622 unit, lint clean, Playwright 529/530 with the one failure fixed in `914b713`). OpenSpec change `openspec/changes/round-18-leftovers` (validated `--strict`); its specs are the acceptance criteria. Size S-M, one session, built first.
+
+Why: three Aurelia 1 answers are wrong for the user, one main spec contradicts the code, and the suite was not re-run after the QA fix.
+Design (details in the change's `design.md`):
+- (a) v1 Router root `/`: names the app root component (`app`) and `getRouteSource('/')` returns its class (`router.container.viewModel`), so Open in Sources and Open in editor work on the root as on v2; without that view-model the old "The root route has no component" stays (QA open item 2).
+- (b) v1 Services: the container tree and `findContainerId` use the v1 component tree walk instead of `el.au.controller` hosts, so routed and containerless components are listed when they hold app registrations, and Show in Services on them selects their own or nearest listed container instead of Root container (QA open item 3).
+- (c) v1 Timeline: a listener that missed its owner is looked up again after the next v1 `attached`, not only after the next tree change (QA open item 4).
+- (d) Stale main spec `openspec/specs/component-overlay`: `getComponentType` returns the v1 class (round 18 `aurelia1-component-source` changed the code, not this spec).
+- (e) Review nits: the `showOpenActions` JSDoc no longer names Aurelia 1; the hook sends `registrationName` for a v1 resolver key and Show in Services uses it instead of parsing "Kind.of(X)" with a regex.
+- (f) The whole Playwright suite runs once at the end (round 18 QA re-ran only `prehook.spec.ts` after `914b713`).
+
+Acceptance: unit: v1 root `component` `app` and its class, the class-name and no-view-model fallbacks, root Open in Sources enabled with "Open app in Sources"; a routed v1 component with app registrations listed and found with `own: true`, a containerless one inside a listed parent answers the parent; a missed listener names `counter` after an `attached`, and no second walk without one; `registrationName` `ScopedCounter` selected by Show in Services. E2E (v1 fixture): the Router tab's `/` shows `app` with Open in Sources enabled. Whole Playwright suite green. No new copy beyond the root's component name, no fixture change, no new permission, no pre-hook bytes.
+
+Left out: QA open item 1 (v1 DOM events on the Performance track) is item 3 `aurelia1-performance-track`; item 5 (pipeline steps of v1 child routers) is not a defect, because aurelia-router throws "Pipeline steps can only be added to the root router" and the root's steps, already listed on `/`, run for child navigations too; item 6 (round 18 changes not archived) is a process step done when the user asks, as for round 17, and the main specs are already synced.
+
 ### Why these
 
 - Items 1-4: the rest of R16-5 "C: full parity" (draft items 1-6, merged in pairs where they touch the same code): Profiler rows, tree rows, Performance track, plugin panels. After them, Aurelia 1 differs only where Aurelia 1 lacks the concept ("Explicitly not" below) and in the two candidates left over.
