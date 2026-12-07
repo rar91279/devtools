@@ -29,3 +29,12 @@ Line numbers at the review (`4ef506d`) and at HEAD `5bcab4a` differ; names are b
 
 - Nit 2 caching must drop its cache on tree changes; the overlay already clears on tree change events, so the cache is cleared there too.
 - `isStale` must stay a getter that reads `this.restore` directly (Aurelia tracks what the getter touches).
+
+## Build notes
+
+- Nit 1: the inspector's `selectComponent` bindable is `void` too, so its "reveal failed" branch (never reached, the panel always answered `true`) and its unit test went. `selectParent` still answers whether a parent was found; the inspector's gone notice needs it.
+- Nit 2: the overlay keeps the last element under the pointer and its answer in the picker's `mousemove` only (clicks and the Timeline's `nearest` still look up fresh). The cache is cleared on `startPicker` and by a new `overlay.onTreeChanged()`, which the tree observer calls with the other tree-change hooks.
+- D2: while the restore runs, `trackStale` is skipped as well, so neither the detached notice nor its announcement ("Selected component was detached.") appears; a restore that ends without a match runs `trackStale` once. The template binds one getter, `inspectorNote` (`restoreNote ?? findingNote`). The keep-selection e2e records every inspector notice during the reload and expects only the finding note, on both fixtures.
+- D3.3: the unused `ComponentTreeNode` and `ComponentTreeRow` types went with the host `getComponentTree`.
+- D3.4: `PanelApp.setVisible` keeps frames, status and announcer; the shell's visibility listener does detection polling and `debugHost.setActive` for both surfaces.
+- D3.5: the tab shell interfaces (messaging, profiler, router, services, store, timeline) read `status.version` (store also `status.hasPreHook`) instead of the forwarded fields; `versionLabel` stays, it derives a label. E2E state setters write `vm.status.*`.
