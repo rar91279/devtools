@@ -320,7 +320,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Errors | The component's recorded errors, newest first, with time, message, **Open in Sources** and **Open in editor** for the first app frame of the stack. **Clear errors** removes them. Shown only when there are errors, always first. |
 | Bindables | The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`toView`, `fromView`, `twoWay` or `oneTime`). |
 | Properties | Other view-model properties. |
-| Custom attributes | Custom attributes on the element, with their bindables. |
+| Custom attributes | Custom attributes on the element, with their bindables, which can be edited. |
 | Repeat context | The nearest `repeat` item or `with` context above the component: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2. |
 | Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
@@ -433,9 +433,15 @@ observed property), the inspector checks the values every 0.5 s instead, only wh
 To edit a value, click it (its tooltip says "Click to edit"), or focus its row
 and press Enter or F2. Clicking an object or array value expands it instead.
 Enter commits, Escape cancels. The text is converted to the property's
-current type: a number field accepts only a number, a boolean only `true` or
-`false`, and a `null` or `undefined` value becomes a string when you type
-other text. The edit goes through Aurelia's
+current type: a number field accepts a number, `NaN`, `Infinity` or
+`-Infinity`, and a boolean only `true` or `false`. Other text keeps the
+editor open with "Couldn't set value: Enter a number" or "Couldn't set
+value: Enter true or false". A `null` or `undefined` field, such as
+`selectedUser = null`, can be set too: its text is read as a number,
+`true`, `false`, `null` or JSON (an object, an array or a quoted string),
+anything else as text, so its type can change. Leaving it empty keeps the
+value. Bindables of custom attributes, in **Custom attributes**, are edited
+the same way. The edit goes through Aurelia's
 observers, so bindings update. Until the page confirms the new value, it shows
 dimmed. If the write fails, the old value comes back with "Couldn't set value:
 &lt;message&gt;". Updates from the page do not overwrite the text while you

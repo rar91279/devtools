@@ -33,3 +33,12 @@
 - A null row set to JSON where the app expects a string: opt-in per edit, reversible by editing again; v2 bindable `set` coercers still run (observer path).
 - Editing attribute bindables runs their `xChanged` handlers, as for element bindables today.
 - D1 touches every hook call: only top-level numbers and bigints differ; the existing `evalHook` tests stay green unchanged.
+
+## As built
+
+- D4 uses `editable.bind="!readonly"` on the attribute property-list, the same binding as Bindables, instead of a new getter.
+- The v2 `highlight` `colorChanged()` sets the host's whole `outline` (`2px solid <color>`) so the change is visible; it runs only on a change, so the initial page and the docs screenshots are unchanged.
+- The null field is `selectedUser` on `toggled-panel` (v2 and v1), shown as `<span class="selected-user">`; no docs screenshot selects it.
+- A rejected number or boolean keeps the editor open; Escape closes it and clears the message. A null or undefined row left empty (or set to its own type name) does not write.
+- The hook rule is shared, so `null` and `undefined` top-level values in the Services tab's State are editable too, through the same set-value path.
+- The unit test for the debug-values rule lives in `tests/hook-value-preview.spec.ts`. An extra e2e edits `counter.value` to `Infinity` on both fixtures.
