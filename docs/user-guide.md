@@ -1115,8 +1115,14 @@ On Aurelia 1 the tree lists the configured routes of the app router (and of
 the child router of the active route) with the module as component, and
 History shows `router:navigation:processing`, `success`, `canceled` and
 `error` as `start`, `end`, `cancel` and `error`. A redirect route shows
-`→ <target>`. Route hooks and Open in Sources are not available, and
-Navigate calls `router.navigate`.
+`→ <target>`. **Hooks** on the root row lists the app router's pipeline steps
+(`authorize`, `preActivate`, `preRender`, `postRender`), marked
+`(pipeline)`; on the active route it lists the `canActivate`, `activate`,
+`canDeactivate` and `deactivate` its view-model implements. Aurelia 1 keeps
+only the active route's component, so another route says "Hooks are shown
+while this route is active." and Open in Sources opens only the active
+route's class, its hooks and the steps' `run`. Navigate calls
+`router.navigate`.
 
 ## Services tab
 
@@ -1853,7 +1859,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and custom-element containers with app registrations. |
-| Router | Supported: routes, the current route, Navigate, Check match (app router only, not child routers) and History, including "redirected from" on an in-app redirect. No route hooks and no Open in Sources. |
+| Router | Supported: routes, the current route, Navigate, Check match (app router only, not child routers) and History, including "redirected from" on an in-app redirect. Hooks (the app router's pipeline steps on `/`, the view-model hooks on the active route) and Open in Sources for the active route. |
 | Store | Supported for `aurelia-store`: the `default` store, its state, the action log and Jump to state. See [Store tab](#store-tab). |
 
 The Router tab also shows "Not supported in this version" for

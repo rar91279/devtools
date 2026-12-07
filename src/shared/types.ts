@@ -635,7 +635,7 @@ export interface RouteTestResult {
 
 export interface RouterSnapshot {
   status: 'ok' | 'no-router' | 'unsupported';
-  /** 1 for an aurelia-router (Aurelia 1) snapshot: no route hooks and no Open in Sources. */
+  /** 1 for an aurelia-router (Aurelia 1) snapshot: hooks and sources only for the root and the active route. */
   version?: 1;
   current: { path: string; url: string; title: string | null } | null;
   tree: RouteNodeInfo | null;

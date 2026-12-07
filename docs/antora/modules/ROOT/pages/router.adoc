@@ -78,6 +78,8 @@ Navigations also appear in the xref:timeline.adoc[Timeline] Navigation layer whe
 The tree lists the configured routes of the app router (and of the child router of the active route) with the module as component.
 History shows `router:navigation:processing`, `success`, `canceled` and `error` as `start`, `end`, `cancel` and `error`.
 A redirect route shows `→ <target>`.
-Route hooks and Open in Sources are not available, and Navigate calls `router.navigate`.
+*Hooks* on the root row lists the app router's pipeline steps (`authorize`, `preActivate`, `preRender`, `postRender`), marked `(pipeline)`; on the active route it lists the `canActivate`, `activate`, `canDeactivate` and `deactivate` its view-model implements.
+Aurelia 1 keeps only the active route's component, so another route says "Hooks are shown while this route is active." and Open in Sources opens only the active route's class, its hooks and the steps' `run`.
+Navigate calls `router.navigate`.
 
 The Router tab shows "Not supported in this version" for `@aurelia/router-direct` apps.
