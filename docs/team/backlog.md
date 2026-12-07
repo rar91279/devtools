@@ -108,6 +108,9 @@ later round picks from here. Numbers are the rows of `closeout-round-22.md`.
 - #153 Audit F18: Messages view pulls only after a message-logged event.
 - #156 One value serializer (`sanitizeForTransport`) for watchers, snapshots and evaluation.
 - #158 Cap the inspector's error list and stop copying it per change.
+- (round-21-leftovers build, 2026-12-07) The inspected-value lookup keeps the last 16 roots; the whole-page fallbacks of audit F9 read every component and push the selected one out. F9 (round 22 item 3) removes them; check expansion after a fallback miss there.
+- (round-21-leftovers build, 2026-12-07) Any hook code that reads a removed controller through its `WeakRef` right before Check for leaks collects keeps it alive for that collection (the e2e showed it). Keep new leak-check paths on the check's own ids (`removedIds`); a lint or test guard is Post-RC1.
+- (round-21-leftovers build, 2026-12-07) @aurelia/fetch-client keeps the container of the first component that resolved `IHttpClient` (fixture `user-detail`), so that instance is always "still in memory". Framework behaviour; the leak e2e creates it before Start. A user-guide note is Post-RC1.
 
 ## Deferred long-term
 
