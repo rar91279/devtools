@@ -20,6 +20,7 @@ import { LeakyPanel } from './components/leaky-panel';
 import { LastItem, ManyItem, ManyItems } from './components/many-items';
 import { ApiClient, AuthService, DiModeRegistrations, IAppConfig, RequestId, ScopedCounter, SessionStore } from './services';
 import { IStore } from '@aurelia/state';
+import { startSoak } from './soak';
 import { StoreConfiguration, storeWithCartConfiguration } from './store';
 import { AuditHooks } from './audit-hooks';
 import { ProbeLocaleValueConverter } from './pages/home-page';
@@ -56,6 +57,7 @@ function start() {
   const started = au.app(App).start();
   // ?reduxApp makes the app open its own Redux DevTools connection, as an app using Redux DevTools would
   if (params.has('reduxApp')) void Promise.resolve(started).then(() => au.container.get(IStore).connectDevTools({}));
+  if (params.has('soak')) void Promise.resolve(started).then(() => startSoak(au));
 }
 
 if (delayStart > 0) {
