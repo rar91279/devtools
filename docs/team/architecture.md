@@ -1099,3 +1099,36 @@ Owner: Architect with the Project Owner and the UX designer. Binding for the fou
 - [ ] `grep V1_CONTROLLER src/hook` finds only `vm-hooks.ts`; no `record.version === 1 && record.aurelia?.root` outside `v1.ts`.
 - [ ] `grep -n setTimeout src/hook/timeline.ts` finds only `deps.setTimeout`.
 - [ ] No new `waitForTimeout` in `e2e/` without a comment that says why.
+
+## 23. Round 17 decisions (2026-12-07)
+
+Owner: Architect with the Project Owner and the UX researcher. Binding for the six changes of roadmap "Next: round 17"; each change's `design.md` holds the detail. Source: `tool-critique-round-17.md`. **No new manifest permission, no new extension dependency, no `chrome.debugger`, no new hook method, no pre-hook bytes.** R16-5 (Aurelia 1 full parity) stands; its rounds move to 18 and 19, except `aurelia1-track-updates` (R17-6).
+
+| Id | Change | Decision | Why |
+|---|---|---|---|
+| R17-1 | `readable-values` | One `builtinText(value)` in `src/shared/value-preview.ts` is the only place that turns a Date, RegExp, URL or Error into text; `previewValue`, the inspector rows (`setValueOnDebugInfo`), `sanitizeForTransport` and `toJson` all use it. Date, RegExp and URL rows are leaves; an Error row expands to read-only `name`, `message`, `stack`, `cause`. | Critique complaint 2; today four places give four different wrong answers (`Date {}`, `{}`). |
+| R17-2 | `big-values-in-groups` | Group size 100, a first level of 10 000 above 10 000 entries, names `[a … b]` (U+2026 with spaces). A group is a registered debug value whose expansion returns only its range; a group row has `type: 'group'` and adds no path segment. The Store State tree uses the same groups and naming (`store-format.ts`), built in the panel. | Critique complaint 1. One expansion call never returns more than 100 item rows (plus a Map or Set's `size` row). |
+| R17-3 | `ranked-by-type` | Grouping is a pure function next to `rankActivity` in `src/shared/profile.ts` (key: component name); waiting is the union of the instances' waiting intervals, not their sum. Pref `au-devtools.profiler.group` (boolean). | Critique complaints 4 and 5; summing waiting double-counts parallel waits. |
+| R17-4 | `profiles-on-any-page` | The panel may show the Profiler while no app is detected, only with a file loaded from the notice; then the tab bar lists only the Profiler and the toolbar only Load, Compare… and Close profile. No hook call is made for a loaded profile. | Critique complaint 11; round 10 rule: controls that can never work without an app stay hidden. |
+| R17-5 | `find-in-state` | Find and sizes are panel-only over the state the Store tab already holds; size is the JSON text length the 1 MB budget uses; at most 200 matches are marked. | Critique complaints 6 and 7; no new page work. |
+| R17-6 | `aurelia1-track-updates` | `updates.ts` serves Aurelia 1 with the same shape walk (prototype owning `updateTarget`), counting while `controller.isAttached`; owner lookup for v1 bindings lives in `src/hook/v1.ts` (or a sibling `v1-*.ts`), not in `updates.ts`. The text "Track updates needs Aurelia 2" is removed. | Critique complaint 3; R16-5 parity; sibling-module rule of R16-5. |
+
+### 23.1 Contract additions (`src/shared/types.ts`)
+
+- `Property.groupOf?: 'array' | 'map' | 'set'`: set on group rows (`type: 'group'`); `flattenProperties` passes the parent path through a group and numbers children when `groupOf === 'array'`.
+- No other type changes. `UpdateHighlightStatus.status` keeps `'unsupported'` for safety but Aurelia 1 no longer returns it.
+
+### 23.2 Budgets (additions to §6)
+
+| Item | Budget |
+|---|---|
+| Inspector expansion | ≤ 100 item rows per `getExpandedDebugValueForId` call (plus `size`) |
+| Find in state | ≤ 200 marked matches; the search runs on input with the 150 ms debounce of the other filters |
+| Track updates on Aurelia 1 | with the setting off, one flag check per `updateTarget`, as on Aurelia 2 |
+
+### 23.3 Drift checklist additions (§10)
+
+- [ ] `grep -n "Date {}\|RegExp {}" tests` finds no expectation of the old previews.
+- [ ] `grep -rn "more\`\|' more'" src/sidebar/store-format.ts` finds no "… <n> more" row.
+- [ ] `grep -rn "needs Aurelia 2" src` finds no Track updates text.
+- [ ] Group rows never carry `canEdit` or a menu.

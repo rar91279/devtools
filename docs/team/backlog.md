@@ -673,3 +673,19 @@ Left out of round 15 on 2026-12-06 (sources: the round 14 QA report, `code-revie
 8. **Store overhead on large states** [round 14 QA "not checked"]. A benchmark that measures dispatch cost with recording on and paused on a 1 MiB state inside the page. S.
 9. The round-15 candidates 7-17 (update outline by rate, popup says where the panel is, what an activating component waits for, force promise branches and `if`, starred components and qualifiers, hide secrets, Store log across reloads, Map/Set re-read, HMR selection restore, pre-hook stand-down tuning, Edge check) and everything item 18 of that list carries forward.
 10. **Recheck the Store on the next 2.1 build** [round 15 `compat-checks` compat run, 2026-12-07]. Not a round-16 item. With `AURELIA_TAG=dev` the Store tab says "No store found", but npm's `dev` tag points to 2.1.0-dev.202509101123, published 2025-09-10: older than 2.0.0-beta.27 (2025-12-29) and 2.0.0-rc.2 (2026-08-04) and from before `withStore` existed. The miss is expected there and is not a 2.1 compatibility gap. Rerun the compat run when npm publishes a 2.1 build newer than rc.2.
+
+## round-18 candidates
+
+Left out of round 17 on 2026-12-07 (sources: `tool-critique-round-17.md`, the round-16 candidates above). Round 17 took the critique proposals P1-P6 (`readable-values`, `big-values-in-groups`, `ranked-by-type`, `profiles-on-any-page`, `find-in-state`, `aurelia1-track-updates`). The Aurelia 1 parity items are roadmap "Draft: round 18" and "Draft: round 19", not candidates. Still open, each a candidate, not a commitment:
+
+Project Owner decision 2026-12-07 (user: "let project owner decide about including or backlog"); the reason why each is not in round 17 follows "Not in 17:".
+
+1. **Say "could not read" instead of "not found"** [critique P7, complaint 9]. When a reader throws on an unknown Aurelia version, say "Could not read the store on Aurelia <version>." instead of "No store found"; same for the router and DI readers. S-M. Not in 17: needs the cause of round-16 candidate 10 found first.
+2. **Find in the inspector's values** [critique P8, complaint 6]. "Filter properties" also matches values and the keys of expanded objects. S. Not in 17: round 17 `find-in-state` answers the stronger Store half; the inspector already filters names.
+3. **Console formatters for view-models** [critique P9, complaint 2]. A Chrome custom formatter so `$au0` and the Sources Scope pane show observed values instead of `(...)` accessors; needs "Enable custom formatters" in DevTools settings. M, spike first. Not in 17: depends on a DevTools setting the user must turn on and runs in the page for every logged object.
+4. **Soak check** [critique P10, complaint 1, Ember #2532]. E2E: panel open on a ticking app for 10 minutes, the panel still answers and the buffers stayed at their caps. S, test only. Not in 17: more useful once `big-values-in-groups` has landed.
+5. **Lazy Store State children** [round 17 item 2 left out]. Build a node's children only when it is opened, if the round-16 candidate 8 benchmark shows the eager build costs on a 1 MiB state. S.
+6. **Regex in Find in state** [round 17 ASK USER]. Same switch as Filter actions, if users ask. S.
+7. **More built-in values** [round 17 item 1 left out]. `Temporal` objects, typed arrays (`Uint8Array(1024)`), `WeakMap`/`WeakSet` (not enumerable: say so), Promise state is not readable synchronously (stays `Promise {…}`). S.
+8. **Does DevTools zoom scale the panel** [critique complaint 20, not verified]. Check Ctrl + / Ctrl − in DevTools with the panel open; if it does not scale, say so in the guide. S, manual.
+9. The round-16 candidates 1-10 (Copy as Markdown, the review cleanups now planned for round 20, the v1 navigation adapter move, review nits, round 14 known limits, Store overhead benchmark, the round-15 candidates 7-17 and their carry-overs, the Store recheck on the next 2.1 build).
