@@ -69,7 +69,7 @@ export class SettingsPage {
   readonly searchAgainTitle = SEARCH_AGAIN_TITLE;
   readonly scanningLabel = SCANNING_IDES;
   /** The ports the IDE scan asks; e2e points it at stub servers */
-  jetbrainsPorts = JETBRAINS_PORTS;
+  readonly jetbrainsPorts = JETBRAINS_PORTS;
   /** The JetBrains IDEs the last scan found; null before the first scan */
   ides: Array<{ port: number; product: string }> | null = null;
   scanningIdes = false;
