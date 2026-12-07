@@ -16,8 +16,8 @@ Above the State tree a field "Find in state" (title "Find keys and values in thi
 - **THEN** the field is empty, all rows are back and `todos` is collapsed
 
 #### Scenario: In Chrome [e2e]
-- **WHEN** the user types `count` in Find in state on the v2 fixture's store
-- **THEN** the `count` row is shown
+- **WHEN** the user types `count` in Find in state on the v2 fixture's store, or `filter` on the v1 fixture's store
+- **THEN** only that row is shown, the line says "1 match" and the size line starts with "State size:"
 
 ### Requirement: Find in state results
 A polite line under the field SHALL say "<n> matches" ("1 match"), "Showing the first 200 matches." above 200, or "No key or value matches "<text>"."

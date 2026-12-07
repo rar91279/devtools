@@ -1194,6 +1194,20 @@ store (Aurelia 1).
 - An array with more than 100 items in the state opens into the same groups as
   in the inspector (`[0 … 99]`, `[100 … 199]`, …), so every item can be
   reached. Open groups stay open when you select another row.
+- **Find in state** (the field above the state) finds keys and text, number,
+  `true`/`false` and `null` values that contain what you type, ignoring case.
+  The state then shows only the matching rows and the rows above them, opened
+  (also the groups that hold a match), with the match marked. A line under
+  the field says how many rows match ("1 match", "12 matches"), "Showing the
+  first 200 matches." when there are more, or "No key or value matches
+  "zzz"." Escape empties the field and brings back the rows you had open
+  before. The field keeps its text when you select another row.
+- Under the field, **State size** gives the size of the selected state as JSON
+  (what the 1 MB limit measures) and its three largest top-level keys:
+  "State size: 1.2 MB. Largest: entities 812 KB, users 120 KB, ui 3 KB." An
+  array state shows only "State size: …". Sizes are in B below 1 KB, whole KB
+  below 1 MB, and MB with one decimal above. Both are hidden while the
+  selected row's state was not kept.
 - **Changes** above the state lists what the selected action changed:
   `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
   Each row shows how many state paths its action changed ("3 changes").

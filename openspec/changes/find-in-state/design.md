@@ -8,7 +8,7 @@ The Store tab holds the selected row's state in the panel (`record.state`) and r
 
 **D1 Field.** Above the State tree, under the Changes section: field "Find in state" (placeholder and aria-label "Find in state", title "Find keys and values in this state"), plain text, case-insensitive, 150 ms debounce. Escape clears it and restores the expansion from before the first character.
 
-**D2 Matching.** `findInState(state, text)` in `store-format.ts` returns the paths whose key contains the text, or whose string, number, boolean or null value does (numbers and booleans as written, null as `null`). At most 200 paths. Groups from `big-values-in-groups` that hold a match are opened.
+**D2 Matching.** `findInState(rows, text)` in `store-format.ts` takes the State tree rows `toProperties` built and returns copies of the rows whose key contains the text, or whose string, number, boolean or null value does (numbers and booleans as written, null as `null`), with their ancestors, expanded, and the count. At most 200 matches. Groups from `big-values-in-groups` that hold a match are opened.
 
 **D3 Results.** While the field has text, the tree shows only matching rows and their ancestors, expanded; the matching key or value text is marked like a tree search match. A polite line under the field says "<n> matches" ("1 match"), "Showing the first 200 matches." when capped, or "No key or value matches "<text>"."
 
