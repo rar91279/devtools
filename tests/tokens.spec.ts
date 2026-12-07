@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { resolve as resolvePath } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve as resolvePath } from 'node:path';
+import { readSharedStyles } from './helpers';
 
 const css = readFileSync(resolvePath(__dirname, '../src/sidebar/tokens.css'), 'utf8');
 
@@ -82,7 +83,7 @@ describe('design tokens', () => {
   it('declares dark values only in :root.dark', () => {
     expect(css.match(/:root\.dark\s*\{/g)).toHaveLength(1);
     expect(css).not.toMatch(/prefers-color-scheme/);
-    const sidebarCss = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.css'), 'utf8');
+    const sidebarCss = readSharedStyles();
     expect(sidebarCss).not.toMatch(/--bg\s*:/);
     expect(sidebarCss).not.toMatch(/prefers-color-scheme:\s*dark/);
   });
@@ -91,9 +92,10 @@ describe('design tokens', () => {
     expect(light['--size-ui']).toBe('12px');
     expect(light['--size-code']).toBe('12px');
     expect(light['--size-small']).toBe('11px');
-    const styles = ['sidebar/sidebar-app.css', 'sidebar/components/split-pane.css', 'panel/panel-app.css', 'panel/tabs/messaging-tab.css', 'panel/tabs/router-tab.css', 'panel/tabs/services-tab.css', 'panel/tabs/store-tab.css', 'panel/tabs/timeline-tab.css'];
+    const src = resolvePath(__dirname, '../src');
+    const styles = readdirSync(src, { recursive: true }).map(String).filter((file) => file.endsWith('.css') && !file.endsWith('tokens.css'));
     for (const file of styles) {
-      expect([file, readFileSync(resolvePath(__dirname, '../src', file), 'utf8').match(/font(-size)?:[^;]*\d+px[^;]*;/g)]).toEqual([file, null]);
+      expect([file, readFileSync(join(src, file), 'utf8').match(/font(-size)?:[^;]*\d+px[^;]*;/g)]).toEqual([file, null]);
     }
   });
 

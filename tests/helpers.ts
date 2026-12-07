@@ -1,4 +1,6 @@
 import { mock } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 export const nextTick = () => new Promise(res => setTimeout(res, 0));
 
 export function stubPlatform() {
@@ -54,3 +56,9 @@ export const controlNames = (root: ParentNode, selector: string): string[] =>
       (control) => control.getAttribute('aria-label') ?? (control.tagName === 'SELECT' ? 'select' : control.textContent!.replace(/\s+/g, ' ').trim())
     )
   );
+
+/** The shared component styles as the bundler sees them: `sidebar-app.css` with its `@import`s inlined. */
+export function readSharedStyles(): string {
+  const entry = resolve(__dirname, '../src/sidebar/sidebar-app.css');
+  return readFileSync(entry, 'utf8').replace(/@import '([^']+)';/g, (_, file: string) => readFileSync(resolve(dirname(entry), file), 'utf8'));
+}

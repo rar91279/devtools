@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
+import { readSharedStyles } from './helpers';
 
 const read = (file: string) => readFileSync(resolvePath(__dirname, '../src', file), 'utf8');
 const filterInputs = (file: string) => [...read(file).matchAll(/<input\b[^>]*class="[^"]*\bfilter-input\b[^"]*"[^>]*>/g)].map((m) => m[0]);
@@ -33,7 +34,7 @@ describe('DevTools-style filter field', () => {
     for (const token of ['--filter-height', '--filter-radius', '--filter-bg', '--filter-border', '--filter-focus', '--filter-icon']) {
       expect(tokens).toContain(`${token}:`);
     }
-    const css = read('sidebar/sidebar-app.css');
+    const css = readSharedStyles();
     expect(css).toMatch(/\.filter-input\s*\{[^}]*var\(--filter-icon\)/);
     expect(css).toMatch(/\.filter-input::-webkit-search-cancel-button/);
   });

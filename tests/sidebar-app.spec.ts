@@ -7,6 +7,7 @@ import type { AureliaInfo, IControllerInfo } from '@/shared/types';
 import { SidebarApp } from '@/sidebar/sidebar-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
+import { readSharedStyles } from './helpers';
 
 function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -893,7 +894,7 @@ describe('SidebarApp without the per-component timeline', () => {
     for (const name of ['isRecording', 'timelineEvents', 'expandedTimelineIds', 'startRecording', 'stopRecording', 'onInteraction', 'clearTimeline', 'toggleTimelineEvent']) {
       expect(name in app).toBe(false);
     }
-    const css = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.css'), 'utf8');
+    const css = readSharedStyles();
     expect(css).not.toMatch(/\.timeline-|\.recording-dot|\.text-btn\.recording/);
     const template = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.html'), 'utf8');
     expect(template).not.toMatch(/timelineEvents|toggleTimelineEvent|Start recording/);
