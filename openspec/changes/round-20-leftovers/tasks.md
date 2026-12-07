@@ -24,9 +24,9 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 5. Router tab test 15
 
-- [ ] 5.1 Reproduce (D1): test 15 `--repeat-each=10 --workers=4` three times, `router-tab.spec.ts` `--repeat-each=3 --workers=4` once, traces on failure. Write down failures and the step that waited.
-- [ ] 5.2 Fix by cause (D1 a: unit first in `tests/router-tab.spec.ts`; D1 b: the test waits for visible state). Not reproduced: no change, `backlog.md` "round-22 candidates" records the runs.
-- [ ] 5.3 After a fix, the step 5.1 runs pass 10 of 10 three times.
+- [x] 5.1 Reproduce (D1): test 15 `--repeat-each=10 --workers=4` three times, `router-tab.spec.ts` `--repeat-each=3 --workers=4` once, traces on failure. Write down failures and the step that waited.
+- [x] 5.2 Fix by cause (D1 a: unit first in `tests/router-tab.spec.ts`; D1 b: the test waits for visible state). Not reproduced: no change, `backlog.md` "round-22 candidates" records the runs.
+- [x] 5.3 After a fix, the step 5.1 runs pass 10 of 10 three times. (No fix: not reproduced, the step 5.1 runs passed 10 of 10 three times.)
 
 ## 6. Check
 

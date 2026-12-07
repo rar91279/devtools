@@ -20,6 +20,8 @@ RC1 blocker, Post-RC1, won't do or waiting in `closeout-round-22.md`.
 
 2. **Messaging Subscribers counts are not live** (user, 2026-12-07, manual check). On the Subscribers sub-tab the `counter:changed` row's published count and last time change only after Refresh, while the Messages sub-tab polls every 500 ms (`messaging-tab.ts` `subTabChanged` stops polling for Subscribers). Proposed RC1 fix: while Subscribers is visible and recording is on, re-read the snapshot when `getMessageLog` reports new entries (reuse the existing poll, no second timer), so counts follow publishes. Not a bug: "−" does not publish `counter:changed` by design (fixture `counter.ts` decrement, hint in `app.html`). S.
 
+3. **Router tab test 15 timeout: watch** (round 20 QA open 1, round 21 item 6 D1). "15: the redirect route, Config and Hooks of users/:id" timed out at 30 s once in the round 20 QA run, without a trace. Not reproduced on 2026-12-07 after `6c36d8c` (hook batches held until the bridged panel is wired): test 15 `--repeat-each=10 --workers=4 --trace=retain-on-failure` three times (30 of 30 passed) and the whole `router-tab.spec.ts` `--repeat-each=3 --workers=4` once (63 of 63 passed). No change made. Steps that wait, in order: the `old-users` row's "redirects to users/1" label, the `users/:id` Config region (viewport, "default", transitionPlan, caseSensitive, nav), the Hooks `canLoad` row, then `old-users` Config (redirectTo) and the disabled Open in Sources. If it fails again, keep the trace and read which of these steps waited.
+
 ## Waiting
 
 Needs the user or an outside event. RC1 can ship without each one.
