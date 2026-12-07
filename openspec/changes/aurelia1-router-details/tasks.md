@@ -15,8 +15,8 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 3. Router tab
 
-- [ ] 3.1 Unit (`tests/router-tab.spec.ts`): the four result lines and the child redirect line; Check match selects the nested `:quarter` row.
-- [ ] 3.2 Implement D5.
+- [x] 3.1 Unit (`tests/router-tab.spec.ts`): the four result lines and the child redirect line; Check match selects the nested `:quarter` row.
+- [x] 3.2 Implement D5.
 
 ## 4. Performance track
 

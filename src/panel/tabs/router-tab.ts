@@ -76,12 +76,35 @@ export interface NavigateResult {
   text: string;
 }
 
-function describeTest(result: RouteTestResult, path: string): string {
-  if (result.redirectTo != null) return `Redirects to /${result.redirectTo.replace(/^\/+/, '')}`;
+function levelsOf(result: RouteTestResult): RouteTestResult[] {
+  const levels = [result];
+  for (let level = result.child; level; level = level.child) levels.push(level);
+  return levels;
+}
+
+const segmentCount = (route: string | null): number => (route ?? '').split('/').filter(Boolean).length;
+
+// open: whether the deepest matched route is the active one, so an unchecked rest is ignored rather than waiting for a child router
+function describeTest(result: RouteTestResult, path: string, open: boolean): string {
+  const levels = levelsOf(result);
+  const last = levels[levels.length - 1];
+  const parents = levels.slice(0, -1);
+  // shortcut: counts pattern segments to split the path, so optional or star params in a parent route misplace the split
+  const segments = path.split(/[?#]/)[0].replace(/^\/+/, '').split('/');
+  const parentLength = parents.reduce((sum, level) => sum + segmentCount(level.route), 0);
+  const consumed = segments.slice(0, parentLength).join('/');
+  if (last.redirectTo != null) return `Redirects to /${consumed ? `${consumed}/` : ''}${last.redirectTo.replace(/^\/+/, '')}`;
   if (result.route === null) return [`No route matches ${path.split('?')[0]}`, ...(result.fallback != null ? [`Falls back to ${result.fallback}`] : [])].join(' · ');
-  const params = Object.entries(result.params).map(([name, value]) => `${name} = ${value}`);
-  const query = Object.entries(result.query).map(([name, value]) => `query ${name} = ${value}`);
-  return [`Matches ${result.route}`, ...params, ...query].join(' · ');
+  const matched = last.route === null ? parents : levels;
+  const name = matched.map((level) => level.route).join('/').replace(/\/+$/, '');
+  const params = matched.flatMap((level) => Object.entries(level.params).map(([key, value]) => `${key} = ${value}`));
+  const query = Object.entries(result.query).map(([key, value]) => `query ${key} = ${value}`);
+  const note =
+    last.route === null ? `no route in ${name} matches ${segments.slice(parentLength).join('/')}`
+    : last.rest == null ? null
+    : open ? `${last.rest} is ignored: ${name} has no child routes`
+    : `open ${name} to check ${last.rest}`;
+  return [`Matches ${name}`, ...params, ...query, ...(note ? [note] : [])].join(' · ');
 }
 
 function findNode(node: RouteNodeInfo | null | undefined, id: string | null): RouteNodeInfo | null {
@@ -812,9 +835,16 @@ export class RouterTab {
       this.result = { kind: 'error', text: `Could not test ${path}: ${result.error}` };
       return;
     }
-    this.result = { kind: 'test', text: describeTest(result, path) };
+    let node: RouteNodeInfo | undefined;
+    let rows = this.snapshot?.tree?.children;
+    for (const level of levelsOf(result)) {
+      const found = level.route === null ? undefined : rows?.find((child) => child.path === level.route);
+      if (!found) break;
+      node = found;
+      rows = found.children;
+    }
+    this.result = { kind: 'test', text: describeTest(result, path, !!node?.active) };
     this.announcer.announce(this.result.text);
-    const node = result.route === null ? undefined : this.snapshot?.tree?.children.find((child) => child.path === result.route);
     if (!node) return;
     this.subTab = 'routes';
     this.select(node.id);

@@ -316,6 +316,43 @@ describe('RouterTab view model', () => {
     expect(host.routerLoad).not.toHaveBeenCalled();
   });
 
+  it('describes nested matches, an unchecked rest, a child without a match and a child redirect', async () => {
+    const cases: Array<[string, unknown]> = [
+      ['/users/2/posts/5', { route: 'users/:id', params: { id: '2' }, query: {}, child: { route: 'posts/:pid', params: { pid: '5' }, query: {} } }],
+      ['/about/x', { route: 'about', params: {}, query: {}, rest: 'x' }],
+      ['/users/2/x', { route: 'users/:id', params: { id: '2' }, query: {}, rest: 'x' }],
+      ['/users/2/zz', { route: 'users/:id', params: { id: '2' }, query: {}, child: { route: null, params: {}, query: {} } }],
+      ['/users/2/old', { route: 'users/:id', params: { id: '2' }, query: {}, child: { route: 'old', params: {}, query: {}, redirectTo: 'q4' } }],
+    ];
+    const testRoute = mock(async (path: string) => cases.find(([p]) => p === path)![1]);
+    Object.assign(host, { testRoute });
+    await start();
+    const texts: Array<string | undefined> = [];
+    for (const [path] of cases) {
+      tab.navigateValue = path;
+      await tab.test();
+      texts.push(tab.result?.text);
+    }
+    expect(texts).toEqual([
+      'Matches users/:id/posts/:pid · id = 2 · pid = 5',
+      'Matches about · open about to check x',
+      'Matches users/:id · id = 2 · x is ignored: users/:id has no child routes',
+      'Matches users/:id · id = 2 · no route in users/:id matches zz',
+      'Redirects to /users/2/q4',
+    ]);
+  });
+
+  it('selects the deepest matching row of a nested match', async () => {
+    const tree = snapshot();
+    tree.tree!.children[0].children = [node('users/:id/posts/:pid', { id: '//users/:id/posts/:pid', path: 'posts/:pid' })];
+    host.getRouterSnapshot.mockResolvedValue(tree);
+    Object.assign(host, { testRoute: mock(async () => ({ route: 'users/:id', params: { id: '2' }, query: {}, child: { route: 'posts/:pid', params: { pid: '5' }, query: {} } })) });
+    await start();
+    tab.navigateValue = '/users/2/posts/5';
+    await tab.test();
+    expect(tab.selectedId).toBe('//users/:id/posts/:pid');
+  });
+
   it('shows a hook error from routerLoad as a failed line', async () => {
     await start();
     host.routerLoad.mockResolvedValue({ error: 'Path must be a non-empty string' });
