@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Avoid using comments in code unless absolutely necessary; prefer clear and self-explanatory code
 - Aurelia only observes what a template expression touches directly. State read inside a view-model method called from a template (for example `isSelected(node)` reading `this.selectedKey`) is not tracked, so either compare in the template (`node.key === selectedKey`), use keyed maps (`expandedIds[item.id]`), or expose a getter that reads the state itself
 - New shared components must be registered in `src/sidebar/main.ts` and `src/panel/main.ts` (wherever they are used); the Vite plugin pairs `foo.ts` with `foo.html` (and `foo.css`) by convention
-- Styling is plain CSS; colours are custom properties in `src/sidebar/tokens.css` (light on `:root`, dark only on `:root.dark`) and component styles live in `src/sidebar/sidebar-app.css`; layout breakpoints use container queries, never viewport media queries; the palette follows Chrome DevTools with the Aurelia magenta as the only accent. No Tailwind
+- Styling is plain CSS; colours are custom properties in `src/sidebar/tokens.css` (light on `:root`, dark only on `:root.dark`) and shared component styles live in `src/sidebar/styles/*.css`, imported in order by `src/sidebar/sidebar-app.css`; panel-only components pair their own `foo.css`, shared components never do (it would land in the shared chunk neither page links); layout breakpoints use container queries, never viewport media queries; the palette follows Chrome DevTools with the Aurelia magenta as the only accent. No Tailwind
 - `bun run lint` fails on any ESLint warning; keep it at zero
 - If you need to reference the Aurelia 2 codebase itself, you can find it at `~/Code/aurelia-core` or going back one level from the root of this repo and into `aurelia-core`.
 
@@ -49,7 +49,7 @@ This is a Chrome DevTools extension for inspecting Aurelia v1 and v2 application
 - `main.ts` - Entry point that bootstraps the Aurelia 2 sidebar app
 - `sidebar-app.ts` - Main ViewModel for the sidebar panel
 - `sidebar-app.html` - Template for the sidebar UI
-- `sidebar-app.css` - Sidebar-specific styling
+- `sidebar-app.css` - Ordered `@import`s of the shared component styles in `styles/` (one file per area: base, search, component tree, inspector, settings, …); the panel pulls it in through `src/panel/panel-app.css`
 - `sidebar-debug-host.ts` - Communication layer between sidebar and inspected page; the only sidebar module that touches `chrome.*` APIs
 - `format.ts` - Pure value formatting helpers (`formatValue`, `typeClass`, `flattenProperties`) shared by sidebar components
 - `components/property-list.ts|html` - Reusable custom element rendering property rows with expansion, inline editing and copy

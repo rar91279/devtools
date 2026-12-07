@@ -108,7 +108,7 @@ Timeline                                         Router / Store
 
 ## 3. Visual language
 
-- **Tokens only.** All colours, fonts, sizes, row height, radius come from custom properties in `src/sidebar/sidebar-app.css` (move to a shared `tokens.css` when the panel lands). No literal colours in component CSS. No Tailwind, no UI kit, no icon font.
+- **Tokens only.** All colours, fonts, sizes, row height, radius come from custom properties in `src/sidebar/tokens.css`; shared component styles live in `src/sidebar/styles/*.css`, imported by `src/sidebar/sidebar-app.css`. No literal colours in component CSS. No Tailwind, no UI kit, no icon font.
 - **Accent:** Aurelia magenta (`--accent`, `--accent-text`, `--bg-selected`) is the only accent. Use it for: selection, focus ring, active tab underline, primary action, recording-adjacent emphasis. Never for body text, never for large fills.
 - **Status colours** only `--danger` and `--ok` (add `--warn` if a feature needs it, defined for both themes). Do not reuse syntax colours as status.
 - **Syntax colours** (`--syntax-*`) are for values/code only, matching DevTools console.
