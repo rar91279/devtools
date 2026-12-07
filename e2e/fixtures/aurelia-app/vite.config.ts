@@ -17,8 +17,24 @@ function devtoolsJson(): Plugin {
   };
 }
 
+// ?isolated serves the page cross-origin isolated, so the Memory tab can show Page memory; the assets are same-origin, so COEP lets them load
+function isolated(): Plugin {
+  const serve: Connect.NextHandleFunction = (request, response, next) => {
+    if (new URL(request.url ?? '/', 'http://fixture').searchParams.has('isolated')) {
+      response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+      response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    }
+    next();
+  };
+  return {
+    name: 'isolated',
+    configureServer: (server) => void server.middlewares.use(serve),
+    configurePreviewServer: (server) => void server.middlewares.use(serve),
+  };
+}
+
 export default defineConfig({
-  plugins: [aurelia(), devtoolsJson()],
+  plugins: [aurelia(), devtoolsJson(), isolated()],
   build: {
     sourcemap: true,
   },

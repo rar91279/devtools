@@ -3,9 +3,10 @@ import { StateDefaultConfiguration } from '@aurelia/state';
 export interface FixtureState {
   count: number;
   items: string[];
+  blobs?: string[];
 }
 
-type FixtureAction = { type: 'increment' } | { type: 'addItem'; text: string };
+type FixtureAction = { type: 'increment' } | { type: 'addItem'; text: string } | { type: 'addBlob'; text: string };
 
 export const initialState: FixtureState = { count: 0, items: [] };
 
@@ -16,6 +17,8 @@ export function fixtureHandler(state: FixtureState, action: unknown): FixtureSta
       return { ...state, count: state.count + 1 };
     case 'addItem':
       return { ...state, items: [...state.items, act.text] };
+    case 'addBlob':
+      return { ...state, blobs: [...(state.blobs ?? []), act.text] };
     default:
       return state;
   }
