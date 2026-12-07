@@ -470,17 +470,26 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const patchV1Lifecycle = (): boolean => {
     const proto = methodOwner(deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root, 'bind');
     if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return false;
+    // A throw unwinds through every ancestor controller's wrapper; only the innermost one decides
+    let depth = 0;
+    let seenThrow: unknown;
     for (const key of V1_CONTROLLER_HOOKS) {
       wrapOnce(proto, key, (orig) => function (this: any) {
+        depth++;
         try {
           return orig.apply(this, arguments as any);
         } catch (error) {
-          if (this?.behavior?.elementName) {
-            try {
-              deps.onError?.(error, this);
-            } catch {}
+          if (error !== seenThrow) {
+            seenThrow = error;
+            if (this?.behavior?.elementName) {
+              try {
+                deps.onError?.(error, this);
+              } catch {}
+            }
           }
           throw error;
+        } finally {
+          if (--depth === 0) seenThrow = undefined;
         }
       });
     }

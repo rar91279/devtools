@@ -1085,17 +1085,21 @@ describe('timeline recorder: lifecycle errors', () => {
 describe('timeline recorder: Aurelia 1 lifecycle errors', () => {
   const v1Class = () =>
     class V1Controller {
-      constructor(public behavior: Record<string, string>, public viewModel: any) {}
+      constructor(public behavior: Record<string, string>, public viewModel: any, public children: any[] = []) {}
       bind() {
+        this.children.forEach((child) => child.bind());
         return this.viewModel.bind?.();
       }
       attached() {
+        this.children.forEach((child) => child.attached());
         return this.viewModel.attached?.();
       }
       detached() {
+        this.children.forEach((child) => child.detached());
         return this.viewModel.detached?.();
       }
       unbind() {
+        this.children.forEach((child) => child.unbind());
         return this.viewModel.unbind?.();
       }
     };
@@ -1140,6 +1144,33 @@ describe('timeline recorder: Aurelia 1 lifecycle errors', () => {
     const attr = new s.V1Controller({ attributeName: 'tooltip' }, { bind: () => { throw error; } });
     expect(() => attr.bind()).toThrow(error);
     expect(s.onError).not.toHaveBeenCalled();
+  });
+
+  it('does not blame the enclosing element for a nested custom attribute throw', () => {
+    const s = v1Failing();
+    const error = new Error('highlight bind failed');
+    const attr = new s.V1Controller({ attributeName: 'highlight' }, { bind: () => { throw error; } });
+    const app = new s.V1Controller({ elementName: 'app' }, {}, [attr]);
+    expect(() => app.bind()).toThrow(error);
+    expect(s.onError).not.toHaveBeenCalled();
+  });
+
+  it('reports a nested string throw once with the innermost element', () => {
+    const s = v1Failing();
+    const child = new s.V1Controller({ elementName: 'child-panel' }, { attached: () => { throw 'boom'; } });
+    const app = new s.V1Controller({ elementName: 'app' }, {}, [new s.V1Controller({ elementName: 'middle' }, {}, [child])]);
+    expect(() => app.attached()).toThrow('boom');
+    expect(s.onError).toHaveBeenCalledTimes(1);
+    expect(s.onError.mock.calls[0][0]).toBe('boom');
+    expect(s.onError.mock.calls[0][1] === child).toBe(true);
+  });
+
+  it('reports the same string thrown again in a later call', () => {
+    const s = v1Failing();
+    const panel = new s.V1Controller({ elementName: 'panel' }, { unbind: () => { throw 'boom'; } });
+    expect(() => panel.unbind()).toThrow('boom');
+    expect(() => panel.unbind()).toThrow('boom');
+    expect(s.onError).toHaveBeenCalledTimes(2);
   });
 
   it('returns a hook result unchanged and wraps each hook once across tree changes', () => {
