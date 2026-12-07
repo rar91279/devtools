@@ -129,7 +129,8 @@ describe('RouterTab view model', () => {
     expect(tab.isReady).toBe(false);
     host.getRouterSnapshot.mockResolvedValue(status('unsupported'));
     await tab.refresh();
-    expect(tab.noticeTitle).toBe('Not supported in this version');
+    expect(tab.noticeTitle).toBe('This router is not supported');
+    expect(tab.noticeText).toBe('The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual.');
   });
 
   it('shows "Loading routes…" only after 300 ms of a pending first load', () => {

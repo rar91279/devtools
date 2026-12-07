@@ -1940,8 +1940,8 @@ They differ from Aurelia 2 only here:
 - **Component tree**: if no app root is found, the tree falls back to a DOM
   scan.
 
-The Router tab also shows "Not supported in this version" for
-`@aurelia/router-direct` apps.
+For `@aurelia/router-direct` apps the Router tab shows "This router is not
+supported" and "The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual."
 
 ## Known limitations
 

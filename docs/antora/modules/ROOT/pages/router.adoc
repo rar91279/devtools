@@ -85,4 +85,4 @@ A redirect route shows `→ <target>`.
 Aurelia 1 keeps only the active route's component, so another route says "Hooks are shown while this route is active." and Open in Sources opens only the active route's class, its hooks and the steps' `run`; on the root row it opens the class of the component that configured the router (`app`).
 Navigate calls `router.navigate`.
 
-The Router tab shows "Not supported in this version" for `@aurelia/router-direct` apps.
+For `@aurelia/router-direct` apps the Router tab shows "This router is not supported" and "The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual."

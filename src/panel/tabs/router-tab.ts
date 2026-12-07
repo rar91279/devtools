@@ -246,15 +246,14 @@ export class RouterTab {
 
   get noticeTitle(): string | null {
     if (this.snapshot?.status === 'no-router') return 'No router registered';
-    if (this.snapshot?.status === 'unsupported') return 'Not supported in this version';
+    if (this.snapshot?.status === 'unsupported') return 'This router is not supported';
     return null;
   }
 
   get noticeText(): string {
     if (this.snapshot?.status === 'no-router' && this.shell?.status.version === 1) return 'This app does not use aurelia-router. Configure it with configureRouter to inspect routes.';
     if (this.snapshot?.status === 'no-router') return 'This app does not use @aurelia/router. Register RouterConfiguration to inspect routes.';
-    const timeline = this.shell?.status.version === 1 ? ' Navigation is still recorded in Timeline > Navigation.' : '';
-    return `The Router tab supports @aurelia/router (Aurelia 2).${timeline}`;
+    return 'The Router tab reads @aurelia/router. Components, Timeline and the other tabs work as usual.';
   }
 
   get showFirstError(): boolean {
