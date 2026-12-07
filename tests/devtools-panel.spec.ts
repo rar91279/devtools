@@ -651,15 +651,19 @@ describe('devtools page: DevTools link handler', () => {
 
 describe('devtools page: detection after navigation', () => {
   let original: unknown;
+  let originalFetch: typeof fetch;
 
   beforeEach(() => {
     original = (globalThis as any).chrome;
+    originalFetch = globalThis.fetch;
+    globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     jest.useFakeTimers();
   });
 
   afterEach(() => {
     jest.useRealTimers();
     (globalThis as any).chrome = original;
+    globalThis.fetch = originalFetch;
   });
 
   const isDetection = (expression: string) => expression.includes("querySelector('[aurelia-app]')");

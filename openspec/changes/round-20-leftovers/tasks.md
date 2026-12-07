@@ -8,8 +8,8 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 2. Unit tests open no connection
 
-- [ ] 2.1 Find the request behind the port 80 traces and the code that starts it (D2); write it down in the commit body.
-- [ ] 2.2 Fix at the source (or the `tests/dom.ts` settings fallback); full `bun test` three times with no `ECONNREFUSED` or `ETIMEDOUT` in the output and the same test count.
+- [x] 2.1 Find the request behind the port 80 traces and the code that starts it (D2); write it down in the commit body.
+- [x] 2.2 Fix at the source (or the `tests/dom.ts` settings fallback); full `bun test` three times with no `ECONNREFUSED` or `ETIMEDOUT` in the output and the same test count.
 
 ## 3. Messaging notice
 
