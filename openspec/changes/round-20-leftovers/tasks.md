@@ -13,8 +13,8 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 
 ## 3. Messaging notice
 
-- [ ] 3.1 Unit (`tests/messaging-tab.spec.ts`): a `{ error: 'unsupported' }` answer shows the error state with Retry; no text "Not supported in this version" or "supports Aurelia 2" in the tab.
-- [ ] 3.2 Implement D4; `grep -rn "supports Aurelia 2\|unsupportedByHook" src` is empty.
+- [x] 3.1 Unit (`tests/messaging-tab.spec.ts`): a `{ error: 'unsupported' }` answer shows the error state with Retry; no text "Not supported in this version" or "supports Aurelia 2" in the tab.
+- [x] 3.2 Implement D4; `grep -rn "supports Aurelia 2\|unsupportedByHook" src` is empty.
 
 ## 4. Popups
 

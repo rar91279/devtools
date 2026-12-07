@@ -111,7 +111,6 @@ export class MessagingTab {
   shell: MessagingShell | null = null;
   snapshot: MessagingSnapshot | null = null;
   snapshotError: string | null = null;
-  unsupportedByHook = false;
   loadingShown = false;
   busy = false;
   showFramework = readPref(PREF_MESSAGING_FRAMEWORK, parseBoolean, false);
@@ -170,7 +169,7 @@ export class MessagingTab {
 
   // Window capture so the keys work with focus anywhere in the visible tab and never reach the DevTools keyboard forwarder on document
   private readonly onShortcut = (event: KeyboardEvent) => {
-    if (this.root?.closest('[hidden]') || !this.isVisible || this.unsupported) return;
+    if (this.root?.closest('[hidden]') || !this.isVisible) return;
     const mod = event.ctrlKey || event.metaKey;
     const alt = event.altKey && !mod && !event.shiftKey;
     const subscribers = this.subTab === 'subscribers';
@@ -201,7 +200,7 @@ export class MessagingTab {
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.addEventListener('keydown', this.onShortcut, true);
     this.live = true;
-    if (!this.unsupported) void this.debugHost.configureMessageLog({ recording: true });
+    void this.debugHost.configureMessageLog({ recording: true });
     this.syncVisibility();
   }
 
@@ -229,7 +228,7 @@ export class MessagingTab {
   }
 
   private syncVisibility(): void {
-    if (this.isVisible && !this.unsupported) {
+    if (this.isVisible) {
       void this.refresh();
       if (this.subTab === 'messages') void this.pollMessages();
     } else {
@@ -254,7 +253,7 @@ export class MessagingTab {
     this.messages = [];
     this.sinceSeq = 0;
     this.selectedSeq = null;
-    if (!this.paused && !this.unsupported) void this.debugHost.configureMessageLog({ recording: true });
+    if (!this.paused) void this.debugHost.configureMessageLog({ recording: true });
     this.syncVisibility();
   }
 
@@ -308,7 +307,7 @@ export class MessagingTab {
     } finally {
       this.polling = false;
     }
-    if (this.live && this.isVisible && this.subTab === 'messages' && !this.unsupported && !this.pollTimer) {
+    if (this.live && this.isVisible && this.subTab === 'messages' && !this.pollTimer) {
       this.pollTimer = setTimeout(() => void this.pollMessages(), MESSAGE_POLL_MS);
     }
   }
@@ -499,10 +498,6 @@ export class MessagingTab {
   }
 
   // Derived view state
-
-  get unsupported(): boolean {
-    return this.unsupportedByHook;
-  }
 
   get apps(): MessagingApp[] {
     return this.snapshot?.apps ?? [];
@@ -744,7 +739,6 @@ export class MessagingTab {
   // Snapshot pulls
 
   async refresh(): Promise<void> {
-    if (this.unsupported) return;
     this.clearTimers();
     this.busy = true;
     if (!this.snapshot && !this.loadingTimer) this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
@@ -753,7 +747,7 @@ export class MessagingTab {
     if (this.loadingTimer) clearTimeout(this.loadingTimer);
     this.loadingTimer = null;
     this.loadingShown = false;
-    const answered = isHookCallError(result) ? result.error === 'unsupported' : result.apps.length > 0;
+    const answered = !isHookCallError(result) && result.apps.length > 0;
     if (!answered && this.retriesLeft > 0) {
       this.retriesLeft--;
       this.retryTimer = setTimeout(() => void this.refresh(), NAVIGATION_RETRY_MS);
@@ -761,8 +755,7 @@ export class MessagingTab {
     }
     this.retriesLeft = 0;
     if (isHookCallError(result)) {
-      if (result.error === 'unsupported') this.unsupportedByHook = true;
-      else this.snapshotError = result.error;
+      this.snapshotError = result.error;
       return;
     }
     this.snapshotError = null;

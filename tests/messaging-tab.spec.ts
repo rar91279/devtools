@@ -292,6 +292,15 @@ describe('MessagingTab rendered: tree and states', () => {
     await stop(true);
   });
 
+  it('shows an unsupported answer as the error state with Retry, not a version notice', async () => {
+    const { root, stop } = await render(makeHost({ error: 'unsupported' }));
+    expect(root.querySelector('.notice-error')!.textContent).toContain('unsupported');
+    expect(root.querySelector('button[aria-label="Retry channels and signals"]')).not.toBeNull();
+    expect(root.textContent).not.toContain('Not supported in this version');
+    expect(root.textContent).not.toContain('supports Aurelia 2');
+    await stop(true);
+  });
+
   it('shows a listener error with its own Retry and keeps the tree', async () => {
     const host = makeHost();
     host.getMessagingListeners.mockResolvedValue({ error: 'nope' });

@@ -1,11 +1,6 @@
 <template>
   <div class="messaging-tab" ref="root">
-    <div if.bind="unsupported" class="notice">
-      <p class="notice-title">Not supported in this version</p>
-      <p>The Messaging tab supports Aurelia 2.</p>
-    </div>
-
-    <split-pane else storage-key="messaging" min-start="220" label="Resize message list">
+    <split-pane storage-key="messaging" min-start="220" label="Resize message list">
       <div au-slot="start" class="messaging-start">
         <div class="pane-toolbar messaging-subtabs">
           <tab-bar tabs.bind="subTabs" active.two-way="subTab" label="Messaging views"></tab-bar>

@@ -263,7 +263,7 @@ Each group without rows SHALL show its own line ("No channels yet. They appear w
 - **THEN** the detail shows an error notice with Retry and the names tree stays as it was
 
 ### Requirement: Aurelia 1
-On an Aurelia 1 page the tab SHALL work as on Aurelia 2. It SHALL show "Not supported in this version" with "The Messaging tab supports Aurelia 2." only when the hook answers `{ error: 'unsupported' }` (an older hook).
+On an Aurelia 1 page the tab SHALL work as on Aurelia 2, with no version notice.
 
 #### Scenario: v1 app (unit)
 - **WHEN** the tab is shown for an Aurelia 1 app
@@ -329,3 +329,10 @@ Messaging SHALL call receivers "subscribers" in every visible label, empty text 
 #### Scenario: Record origins [unit]
 - **WHEN** a message without a stack is selected while the setting is off and the user presses "Record origins"
 - **THEN** the debug host calls `setOriginCapture(true)` and the section says "Recording origins from now on. Publish again to see where it came from."
+
+### Requirement: No stale version notice
+The Messaging tab SHALL NOT say that it supports only Aurelia 2 and SHALL NOT show "Not supported in this version". Any error answer of the hook's messaging snapshot, `{ error: 'unsupported' }` included, SHALL show the tab's existing error state with Retry.
+
+#### Scenario: Unsupported answer [unit]
+- **WHEN** the hook answers the messaging snapshot with `{ error: 'unsupported' }`
+- **THEN** the tab shows its error state with Retry and no text contains "Not supported in this version" or "supports Aurelia 2"
