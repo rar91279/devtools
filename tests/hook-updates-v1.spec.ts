@@ -15,6 +15,7 @@ function fakes() {
   }
   class w {
     controller: any = null;
+    isAttached = true;
     constructor(
       public bindings: any[] = [],
       public controllers: any[] = [],
@@ -81,7 +82,7 @@ function fakes() {
     stamp: () => 1000,
     unparse: () => undefined,
   });
-  return { e, r, expr, app, counter, userList, badge, repeat, countBinding, badgeBinding, itemBinding, getInstanceId, raf, hl };
+  return { w, q, e, r, expr, app, counter, userList, badge, repeat, countBinding, badgeBinding, itemBinding, getInstanceId, raf, hl };
 }
 
 afterEach(() => document.querySelector('au-devtools-updates')?.remove());
@@ -108,6 +109,28 @@ describe('update highlighter on Aurelia 1', () => {
     s.counter.isAttached = true;
     s.countBinding.updateTarget(2);
     expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('does not count a cached if view binding again while its owner is attached', () => {
+    const s = fakes();
+    const shown = new s.r(document.createTextNode(''), 'textContent', s.expr('name'));
+    const tag = new s.q({ elementName: 'name-tag' });
+    tag.view = new s.w();
+    const tagBinding = new s.r(tag.viewModel, 'name', s.expr('name'));
+    tag.boundProperties = [{ observer: {}, binding: tagBinding }];
+    const ifView = new s.w([shown], [tag]);
+    const ifAttribute = new s.q({ attributeName: 'if', liftsContent: true });
+    ifAttribute.container = { viewSlot: { children: [ifView] } };
+    s.counter.view.controllers.push(ifAttribute);
+    s.hl.enable(true);
+    ifView.isAttached = false;
+    shown.updateTarget('Ann');
+    tagBinding.updateTarget('Ann');
+    expect(s.hl.counts()).toEqual({});
+    ifView.isAttached = true;
+    shown.updateTarget('Bob');
+    tagBinding.updateTarget('Bob');
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 2 });
   });
 
   it('counts a call that reaches updateTarget once', () => {

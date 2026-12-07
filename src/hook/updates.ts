@@ -108,8 +108,9 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
 
   function componentToCount(binding: object): Controller | null {
     if (v1) {
-      const owner = v1Owners.ownerOf(binding);
-      return owner?.isAttached ? owner : null;
+      // View.attached runs after bind, so first-render writes of a view shown again are skipped as on v2
+      const holder = v1Owners.holderOf(binding);
+      return holder?.owner.isAttached && holder.view.isAttached ? holder.owner : null;
     }
     if (feedsTemplateController(binding)) return null;
     const owner = owners.ownerOf(binding, rootCtor);
