@@ -544,6 +544,25 @@ describe('hook leak check on Aurelia 1', () => {
     ]);
   });
 
+  it('looks up the signal lists once per report', () => {
+    const p = v1Page();
+    p.leaks.start();
+    p.leaks.next();
+    const bindings = ['a', 'b', 'c'].map((name) => {
+      const panel = p.show(class {}, `${name}-panel`);
+      const binding = { isBound: true };
+      panel.view.bindings.push(binding);
+      p.hide(panel);
+      return binding;
+    });
+    const signals = { refresh: bindings };
+    let lookups = 0;
+    Object.defineProperty(p.signaler, 'signals', { get: () => (lookups++, signals) });
+    const leaked = report(p.leaks.finish(true)).leaked;
+    expect(leaked.map((row: any) => [row.name, row.reasons[0]])).toEqual(['a-panel', 'b-panel', 'c-panel'].map((name) => [name, { kind: 'signal', name: 'refresh' }]));
+    expect(lookups).toBe(3);
+  });
+
   it('puts back Controller.prototype.unbind when the check ends', () => {
     const p = v1Page();
     p.leaks.start();

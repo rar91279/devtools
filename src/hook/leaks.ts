@@ -320,19 +320,18 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     return seen;
   };
 
-  const reasonsOf = (record: Tracked, controller: Controller | null, selected: unknown): LeakReason[] => {
+  // aurelia-templating-resources' BindingSignaler keeps signalled bindings in plain arrays
+  const signalLists = (): Array<[string, unknown[]]> =>
+    withRoot().flatMap((record) => Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {}).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1])));
+
+  const reasonsOf = (record: Tracked, controller: Controller | null, selected: unknown, signals: () => Array<[string, unknown[]]>): LeakReason[] => {
     const reasons = [...items].filter((item) => item.componentId === record.componentId).map((item) => item.reason);
     if (selected && record.host?.deref() === selected) reasons.push({ kind: 'selected' });
     const bindings: any[] = controller?.bindings ?? controller?.view?.bindings ?? [];
     const bound = bindings.filter((binding) => binding?.isBound).length;
     if (bound) reasons.push({ kind: 'bindings', count: bound });
     if (controller?.behavior) {
-      // aurelia-templating-resources' BindingSignaler keeps signalled bindings in plain arrays
-      for (const record of withRoot()) {
-        for (const [name, list] of Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {})) {
-          if (Array.isArray(list) && bindings.some((binding) => list.includes(binding))) reasons.push({ kind: 'signal', name });
-        }
-      }
+      for (const [name, list] of signals()) if (bindings.some((binding) => list.includes(binding))) reasons.push({ kind: 'signal', name });
     }
     return reasons;
   };
@@ -378,10 +377,12 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     const unexplained = new Map<object, LeakReport['leaked'][number]>();
     last = new Map();
     const found = candidates();
+    let signals: Array<[string, unknown[]]> | undefined;
+    const signalsOnce = () => (signals ??= signalLists());
     for (const record of found.kept) kept.set(record.name, (kept.get(record.name) ?? 0) + 1);
     for (const { record, controller } of found.leaked) {
       const ago = Math.round((now - record.at) / 1000);
-      const reasons = reasonsOf(record, controller, selected);
+      const reasons = reasonsOf(record, controller, selected, signalsOnce);
       let row = leaked.get(record.name);
       if (row) {
         row.count++;
