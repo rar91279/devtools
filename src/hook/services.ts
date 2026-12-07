@@ -13,7 +13,7 @@ import type {
 import type { AppRecord } from './apps';
 import { walkV1Controllers, type WalkedController } from './tree';
 import { FRAMEWORK_NAMES } from './framework-names';
-import { isInstanceProvider, providedInstance } from './di';
+import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, strategyOf } from './di';
 import { isV1ResourceName, V1_FRAMEWORK_NAMES } from './v1';
 
 type Controller = any;
@@ -46,7 +46,6 @@ const SERVICE_TYPES: Record<ServiceKeyKind, AvailableService['type']> = { interf
 const RESOURCE_PREFIX = 'au:resource:';
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-const has = (obj: object, prop: string) => Object.prototype.hasOwnProperty.call(obj, prop);
 
 function safeString(value: unknown): string {
   try {
@@ -105,20 +104,7 @@ export function keyName(key: any, resolver?: unknown): KeyName {
   return { name: resolved ?? safeString(key), keyKind: 'other' };
 }
 
-// Only Aurelia's Resolver keeps the reserved _state; its class name and other fields are minified in production builds
-const isV2Resolver = (resolver: any): boolean => !!resolver && typeof resolver === 'object' && has(resolver, '_state');
-// Aurelia 1's StrategyResolver keeps public, unmangled strategy and state
-const isV1Resolver = (resolver: any): boolean => !!resolver && typeof resolver === 'object' && typeof resolver.strategy === 'number' && has(resolver, 'state');
-const isResolver = (resolver: any): boolean => isV2Resolver(resolver) || isV1Resolver(resolver);
 const stateOf = (resolver: any): unknown => (isV2Resolver(resolver) ? resolver._state : resolver?.state);
-
-function strategyOf(resolver: any): number | undefined {
-  if (!isResolver(resolver)) return undefined;
-  if (!isV2Resolver(resolver)) return resolver.strategy;
-  if (typeof resolver._strategy === 'number') return resolver._strategy;
-  const candidates = Object.keys(resolver).filter((k) => k !== '_state' && Number.isInteger(resolver[k]) && resolver[k] >= 0 && resolver[k] <= 5);
-  return candidates.length === 1 ? resolver[candidates[0]] : undefined;
-}
 
 const hasCachedFactory = (resolver: any): boolean =>
   Object.keys(resolver).some((k) => k !== '_state' && typeof resolver[k]?.construct === 'function');

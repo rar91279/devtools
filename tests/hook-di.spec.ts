@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, jest, mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, jest, mock, spyOn } from 'bun:test';
+import { all, DI, lazy, newInstanceForScope, newInstanceOf, Registration } from '@aurelia/kernel';
 import { resolverMap, getByName, listRegistrations, resolverInstance, protoOf } from '@/hook/di';
 import { install } from '@/hook/install';
 
@@ -244,5 +245,98 @@ describe('enhanced DI unavailable reason', () => {
     Object.defineProperty(container, 'boom', { enumerable: true, get() { throw new Error('kaboom'); } });
     mountV2('my-app', container);
     expect(hooks.getEnhancedDISnapshot('my-app')).toEqual({ error: 'kaboom' });
+  });
+});
+
+describe('Aurelia 2 dependencies are read without creating instances', () => {
+  let hooks: ReturnType<typeof install>['hooks'];
+  let created: string[];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+    hooks = install(undefined as any).hooks;
+    created = [];
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  function mount(name: string, inject: unknown[], container: any) {
+    const el = document.createElement(name);
+    const controller: any = { definition: { name, key: `au:resource:custom-element:${name}`, Type: class { static inject = inject; } }, viewModel: {}, host: el, container };
+    (el as any).$au = { 'au:resource:custom-element': controller };
+    document.body.appendChild(el);
+    return () => (hooks.getEnhancedDISnapshot(name) as any).dependencies as any[];
+  }
+
+  const counted = (log: string[], name: string) =>
+    ({ [name]: class { readonly label = name; constructor() { log.push(name); } } })[name];
+
+  it('never constructs a transient and shows no instance', () => {
+    const Transient = counted(created, 'Transient');
+    const root = DI.createContainer().register(Registration.transient(Transient, Transient));
+    const read = mount('my-el', [Transient], root.createChild());
+    read(); read();
+    const [dep] = read();
+    expect(created).toEqual([]);
+    expect([dep.name, dep.instanceName, dep.instancePreview, dep.containerInfo?.isRoot]).toEqual(['Transient', null, null, true]);
+  });
+
+  it('shows a singleton the app already created', () => {
+    const Store = counted(created, 'Store');
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    root.get(Store);
+    const [dep] = mount('my-el', [Store], root)();
+    expect([dep.instanceName, dep.instancePreview]).toEqual(['Store', { label: 'Store' }]);
+    expect(created).toEqual(['Store']);
+  });
+
+  it('leaves a singleton that is not created yet uncreated', () => {
+    const Store = counted(created, 'Store');
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    const [dep] = mount('my-el', [Store], root)();
+    expect(dep.instanceName).toBeNull();
+    expect(created).toEqual([]);
+    root.get(Store);
+    expect(created).toEqual(['Store']);
+  });
+
+  it('follows an alias and reads an instance provider', () => {
+    const Store = counted(created, 'Store');
+    const Scoped = counted(created, 'Scoped');
+    const IStore = DI.createInterface<object>('IStore');
+    const root = DI.createContainer().register(Registration.singleton(Store, Store), Registration.aliasTo(Store, IStore));
+    root.get(Store);
+    const child = root.createChild();
+    child.get(newInstanceForScope(Scoped));
+    const read = mount('my-el', [IStore, Scoped], child);
+    expect(read().map((d) => d.instanceName)).toEqual(['Store', 'Scoped']);
+    expect(created).toEqual(['Store', 'Scoped']);
+  });
+
+  it('shows no instance for a resolver key and does not create its target', () => {
+    const Foo = counted(created, 'Foo');
+    const IFoo = DI.createInterface<object>('IFoo');
+    const callback = mock(() => ({}));
+    const root = DI.createContainer().register(Registration.singleton(IFoo, Foo), Registration.callback('cb', callback));
+    const deps = mount('my-el', [lazy(IFoo), newInstanceOf(Foo), all(IFoo), 'cb'], root)();
+    expect(deps.map((d) => d.instanceName)).toEqual([null, null, null, null]);
+    expect(created).toEqual([]);
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('never calls container.get', () => {
+    const Store = counted(created, 'Store');
+    const root = DI.createContainer().register(Registration.singleton(Store, Store));
+    root.get(Store);
+    const child = root.createChild();
+    const get = spyOn(child, 'get');
+    const rootGet = spyOn(root, 'get');
+    mount('my-el', [Store, lazy(Store), 'missing'], child)();
+    expect(get).not.toHaveBeenCalled();
+    expect(rootGet).not.toHaveBeenCalled();
   });
 });

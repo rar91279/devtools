@@ -1,5 +1,7 @@
 import { v1Resolvers } from './v1';
 
+const has = (obj: object, prop: string) => Object.prototype.hasOwnProperty.call(obj, prop);
+
 // Mangling-safe DI access: production builds rename private container members,
 // so maps and keys are found by shape and by public friendlyName/name only.
 export function resolverMap(container: any): Map<unknown, any> | undefined {
@@ -77,4 +79,38 @@ export function registeredInstance(container: any, name: string): object | undef
   const target = found.map.get(found.resolver?._state);
   const instance = resolverInstance(target && target !== found.resolver ? target : found.resolver);
   return instance && typeof instance === 'object' ? instance : undefined;
+}
+
+// Only Aurelia's Resolver keeps the reserved _state; its class name and other fields are minified in production builds
+export const isV2Resolver = (resolver: any): boolean => !!resolver && typeof resolver === 'object' && has(resolver, '_state');
+// Aurelia 1's StrategyResolver keeps public, unmangled strategy and state
+export const isV1Resolver = (resolver: any): boolean => !!resolver && typeof resolver === 'object' && typeof resolver.strategy === 'number' && has(resolver, 'state');
+export const isResolver = (resolver: any): boolean => isV2Resolver(resolver) || isV1Resolver(resolver);
+
+export function strategyOf(resolver: any): number | undefined {
+  if (!isResolver(resolver)) return undefined;
+  if (!isV2Resolver(resolver)) return resolver.strategy;
+  if (typeof resolver._strategy === 'number') return resolver._strategy;
+  const candidates = Object.keys(resolver).filter((k) => k !== '_state' && Number.isInteger(resolver[k]) && resolver[k] >= 0 && resolver[k] <= 5);
+  return candidates.length === 1 ? resolver[candidates[0]] : undefined;
+}
+
+function nearestResolver(container: any, key: unknown): any {
+  for (let x = container; x; x = x.parent) {
+    const resolver = resolverMap(x)?.get(key);
+    if (resolver) return resolver;
+  }
+  return undefined;
+}
+
+/** The instance an Aurelia 2 container already holds for a key, following one alias; never calls get or a resolver's resolve on a strategy that creates */
+export function existingInstance(container: any, key: any): { instance: unknown } | null {
+  if (key?.$isResolver === true) return null;
+  let resolver = nearestResolver(container, key);
+  if (strategyOf(resolver) === 5) resolver = nearestResolver(container, resolver._state);
+  if (isInstanceProvider(resolver)) {
+    const instance = providedInstance(resolver);
+    return instance === undefined ? null : { instance };
+  }
+  return strategyOf(resolver) === 0 ? { instance: resolverInstance(resolver) } : null;
 }

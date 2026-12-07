@@ -2,7 +2,7 @@
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
 import { listen } from './listen';
-import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance, findResolver, registeredInstance } from './di';
+import { resolverMap, listRegistrations, getByName, protoOf, resolverInstance, findResolver, registeredInstance, existingInstance } from './di';
 import { createPlugins } from './plugins';
 import { i18nPlugin } from './plugins/i18n';
 import { dialogPlugin } from './plugins/dialog';
@@ -1728,7 +1728,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         };
 
         try {
-          describeResolved(dep, container.get(key));
+          const existing = existingInstance(container, key);
+          if (existing) describeResolved(dep, existing.instance);
         } catch {}
 
         deps.push(dep);
