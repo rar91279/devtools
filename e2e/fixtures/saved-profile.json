@@ -1,0 +1,36 @@
+{
+  "format": "aurelia-devtools-profile",
+  "version": 1,
+  "savedAt": "2026-12-07T10:00:00.000Z",
+  "page": { "url": "http://localhost:4173/", "aureliaVersion": 2 },
+  "profile": {
+    "version": 3,
+    "timeOrigin": 0,
+    "startedAt": 1000,
+    "stoppedAt": 4000,
+    "truncated": false,
+    "activities": [
+      {
+        "index": 0,
+        "start": 1200,
+        "end": 1203.4,
+        "trigger": { "kind": "event", "text": "click → increment()" },
+        "spans": [
+          { "id": 1, "parent": null, "kind": "update", "label": "updates", "start": 1201, "end": 1202.2, "componentId": "aui-4", "name": "counter", "count": 1 }
+        ]
+      },
+      {
+        "index": 1,
+        "start": 2000,
+        "end": 2042.5,
+        "trigger": { "kind": "navigation", "text": "Navigation to /users" },
+        "spans": [
+          { "id": 2, "parent": null, "kind": "navigation", "label": "/users", "start": 2000, "end": 2042.5 },
+          { "id": 3, "parent": 2, "kind": "activate", "label": "activate", "start": 2004, "end": 2040, "componentId": "aui-7", "name": "user-list" },
+          { "id": 4, "parent": 3, "kind": "activate", "label": "activate", "start": 2020, "end": 2026, "componentId": "aui-8", "name": "user-card" }
+        ]
+      }
+    ],
+    "otherRequests": []
+  }
+}
