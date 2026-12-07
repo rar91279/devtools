@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
 
 // The Components inspector in real DevTools: selection goes through inspectedWindow.eval and getCustomElementInfo on the host.
 
@@ -73,6 +74,54 @@ test.describe('Components inspector in real DevTools', () => {
         await expect.poll(() => inViewport(selector)).toBe(true);
       }
       panel.close();
+    });
+  }
+
+  const openAllInternals = (scope: string) => `(async () => {
+    ${openInternals(scope)};
+    await new Promise((r) => setTimeout(r, 100));
+    for (const h of document.querySelectorAll(${js(`${scope} .internals-body > .section > .section-header`)})) if (h.getAttribute('aria-expanded') !== 'true') h.click();
+    await new Promise((r) => setTimeout(r, 1000));
+    document.querySelector(${js(`${scope} .flow-head`)})?.click();
+    document.querySelector(${js(`${scope} .dep-show`)})?.click();
+    await new Promise((r) => setTimeout(r, 300));
+    return true;
+  })()`;
+  const controllerOffset = async (cdp: Cdp, scope: string) => {
+    const sections = await cdp.eval<SectionIndent[]>(sectionIndents(scope));
+    const controller = sections.find((s) => s.title === 'Controller');
+    return controller && controller.children.length ? Math.round(controller.children[0].left - controller.disclosure) : undefined;
+  };
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4173/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    test(`Internals rows start under their group header in the panel and the Elements pane on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      for (const name of ['app', 'counter', 'user-card']) {
+        await select(panel, name);
+        await panel.eval(openAllInternals(INSPECTOR));
+        await expect.poll(() => controllerOffset(panel, INSPECTOR)).toBeDefined();
+        expect(misplaced(await panel.eval<SectionIndent[]>(sectionIndents(INSPECTOR))), name).toEqual([]);
+      }
+      await select(panel, 'counter');
+      const panelOffset = await controllerOffset(panel, INSPECTOR);
+      panel.close();
+
+      const devtools = await inspectInElements(port, 'counter');
+      const sidebar = await connectSidebar(port);
+      const SIDEBAR = 'sidebar-app inspector-view';
+      await expect.poll(() => sidebar.eval<string>(`document.querySelector('${SIDEBAR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('counter');
+      await sidebar.eval(openAllInternals(SIDEBAR));
+      await expect.poll(() => controllerOffset(sidebar, SIDEBAR)).toBeDefined();
+      expect(misplaced(await sidebar.eval<SectionIndent[]>(sectionIndents(SIDEBAR)))).toEqual([]);
+      expect(Math.abs((await controllerOffset(sidebar, SIDEBAR))! - panelOffset!)).toBeLessThanOrEqual(1);
+      sidebar.close();
+      devtools.close();
     });
   }
 
@@ -207,6 +256,10 @@ test.describe('Components inspector in real DevTools', () => {
       await expand(panel, 'users');
       await expand(panel, '0');
       await expect.poll(() => panel.eval<number>(`${rows('name')}.length`)).toBeGreaterThan(0);
+      const lead = (name: string) => panel.eval<number>(`${rows(name)}[0].querySelector('.disclosure, .disclosure-spacer').getBoundingClientRect().left`);
+      const [users, item, name] = [await lead('users'), await lead('0'), await lead('name')];
+      expect(Math.abs(item - users - 12)).toBeLessThanOrEqual(1);
+      expect(Math.abs(name - item - 12)).toBeLessThanOrEqual(1);
       await panel.eval(`(${rows('name')}[0].querySelector('.property-value').click(), true)`);
       await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .property-editor`)}); e.value = 'Ann'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
       await expect(app.locator('user-card .user-name').first()).toHaveText('Ann', { timeout: 500 });

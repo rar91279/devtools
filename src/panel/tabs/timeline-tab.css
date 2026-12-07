@@ -207,8 +207,8 @@ timeline-tab {
   overflow: auto;
 }
 
-.timeline-component-body {
-  padding: var(--space-1) var(--space-4);
+.section-body.timeline-component-body {
+  padding: var(--space-1) var(--space-3);
 }
 
 .timeline-detached { color: var(--text-muted); }

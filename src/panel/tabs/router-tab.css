@@ -218,6 +218,10 @@ router-tab {
   border-bottom: 1px solid var(--divider-soft);
 }
 
+.router-detail .section-body > .property-row {
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+
 .route-hook .route-hook-owner {
   color: var(--text-muted);
 }

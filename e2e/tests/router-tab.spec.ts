@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
+import { misplaced, sectionIndents } from '../helpers/indent';
 
 const routerTab = (panel: Page) => panel.locator('#panel-router');
 const tree = (panel: Page) => routerTab(panel).getByRole('tree', { name: 'Routes' });
@@ -330,6 +331,7 @@ test.describe('Router tab', () => {
     await expect(region('Config')).not.toContainText('redirectTo');
     await expect(region('Hooks').locator('.route-hook').filter({ hasText: 'canLoad' })).toContainText('user-detail');
     await expect(region('Hooks').locator('.route-hook').filter({ hasText: '(lifecycle)' })).toHaveCount(1);
+    expect(misplaced(await panel.evaluate(sectionIndents('#panel-router')))).toEqual([]);
 
     await route(panel, 'old-users').click();
     await expect(region('Config')).toContainText('redirectTo');

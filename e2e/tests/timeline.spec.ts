@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
+import { misplaced, sectionIndents } from '../helpers/indent';
 
 // The flag-only cost of the patches when not recording (AC3) is a unit test: tests/hook-timeline.spec.ts, "flag-only cost".
 
@@ -155,6 +156,7 @@ test.describe('Timeline tab', () => {
     await expect(detail).toContainText('type');
     await expect(detail).toContainText('button.increment');
     await expect(detail).toContainText('isTrusted');
+    expect(misplaced(await panel.evaluate(sectionIndents('#panel-timeline')))).toEqual([]);
 
     await detail.getByRole('button', { name: '<counter>' }).click();
     await expect(panel.getByRole('tab', { name: 'Components' })).toHaveAttribute('aria-selected', 'true');

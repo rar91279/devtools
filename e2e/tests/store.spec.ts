@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
+import { misplaced, sectionIndents } from '../helpers/indent';
 import type { StoreSnapshot } from '../../src/shared/types';
 
 async function openFixture(context: BrowserContext, url = '/'): Promise<Page> {
@@ -237,6 +238,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await options(panel).nth(1).click();
     await expect(changes.locator('.store-change')).toHaveText([/~\s+count\s+0 → 1/]);
     await expect(changes.getByRole('img', { name: 'changed' })).toHaveCount(1);
+    expect(misplaced(await panel.evaluate(sectionIndents('#panel-store')))).toEqual([]);
     await options(panel).nth(0).click();
     await expect(changes.locator('.store-change')).toHaveText([/\+\s+items\[0\]\s+"item"/]);
     await options(panel).nth(2).click();

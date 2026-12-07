@@ -2,6 +2,7 @@ import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
+import { misplaced, sectionIndents } from '../helpers/indent';
 import type { ServiceContainerInfo, ServiceRegistration } from '../../src/shared/types';
 
 async function openApp(context: BrowserContext): Promise<Page> {
@@ -171,6 +172,7 @@ test.describe('Services tab', () => {
     await expect(state.locator('property-list')).toBeVisible();
     await expect(state).toContainText('loggedIn');
     await expect(state).toContainText('true');
+    expect(misplaced(await panel.evaluate(sectionIndents('#panel-services')))).toEqual([]);
     const toolbar = servicesTab(panel).locator('.services-detail-toolbar');
     await expect(toolbar.locator('.services-summary')).toHaveText('created');
     const edges = await toolbar.evaluate((bar) => {
