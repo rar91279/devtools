@@ -322,7 +322,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Repeat context | The override context of a `repeat` item (`$index`, `$first` and so on). |
 | Route | The route the component renders and its parameters (on Aurelia 2 read from the router, so any routed page shows it). In the panel, **Show in Router** opens the Router tab with this component's route selected; a component without a route of its own selects the current route and says so. |
 | Slots | Each slot (`au-slot` and shadow DOM `slot`) and whether content is projected into it. A slot with content has a **Reveal in Elements** icon that selects the first projected element in the Elements panel. |
-| Updates | Aurelia 2 only; collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which turns it on (Alt+U toggles it). Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
+| Updates | Collapsed by default. While [Track updates](#track-updates) is off it says "Track updates is off." with **Turn on**, which turns it on (Alt+U toggles it). Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `${value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable. No values are kept. Refreshed when the component's count changes. |
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor**; a hook inherited from a base class opens in the base class. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set`. |
@@ -1563,21 +1563,21 @@ forced-colours mode it uses the system highlight colour.
   when its own template then changes.
 - Several writes in one frame give one flash; each write still adds to the
   count. At most 50 outlines are drawn per frame; counts stay exact.
-- **Clear counts** in the Components tree toolbar resets every count. On
-  Aurelia 2 it is always there, disabled while tracking is off ("Turn on Track updates in
+- **Clear counts** in the Components tree toolbar resets every count. It is
+  always there, disabled while tracking is off ("Turn on Track updates in
   Settings to count updates") or while nothing was counted. The count badge is
   not a button: clicking it selects the row.
 - The count badge's tooltip names the last update, for example
   "Updated 3 times. Last: text ← value". The inspector's **Updates**
-  section (Aurelia 2) lists the last 20 updates of the selected component (target and
+  section lists the last 20 updates of the selected component (target and
   expression, no values). Turning the setting off, Clear counts and removing
   the component discard them.
 - Tracking keeps working while you are in another DevTools panel, stops when
   DevTools closes, and is applied again after a reload. Counts reset on
   navigation.
-- Aurelia 1: not available. Settings has no Track updates row, the Components
-  toolbar has no Clear counts, and Alt+U only announces "Track updates needs
-  Aurelia 2".
+- Aurelia 1: works the same. An update counts once the component is attached,
+  and only bindings in component templates count; a binding a plugin creates
+  outside any view is not counted.
 - If the extension cannot attach to the page's bindings, the setting shows
   "Could not attach to bindings: …" with **Retry**.
 
@@ -1844,7 +1844,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Console references | Supported: `$au0` to `$au4`, Log to console, Evaluate's Log to console and `inspectAurelia` use the v1 view-model. |
 | Timeline | Messages, Navigation, Errors and Warnings layers (aurelia-logging `WARN [logger]` messages). Router navigations read as on Aurelia 2 ("Navigating to /users/1", "Navigated to /users/1" with the routed view model); a `pushState`, `replaceState` or `popstate` row shows only for a history change the router did not make. The Event section has no Trigger. The Events chip is not shown, and errors are window errors and failed navigations only. |
 | Performance panel track | Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches. |
-| Track updates | Not available: Settings has no Track updates row and the Components toolbar no Clear counts; Alt+U says "Track updates needs Aurelia 2". The inspector has no Updates section; property changes show in the Timeline. |
+| Track updates | Works as on Aurelia 2 (outlines, count badges, Clear counts, Alt+U and the inspector's Updates section). An update counts once the component is attached; only bindings in component templates count. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
 | Memory | All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks. |
 | Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests. No Templates or Updates rows; activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |

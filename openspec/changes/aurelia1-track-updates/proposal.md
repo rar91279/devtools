@@ -19,10 +19,10 @@ Aurelia 2: unchanged.
 None.
 
 ### Modified Capabilities
-- `component-update-highlighting`: ADDED "Aurelia 1 update counting", "Aurelia 1 update owner"; MODIFIED "Update highlighting error states", "Describe recent updates", "Clear counts in place", "Alt+U toggles Track updates".
+- `component-update-highlighting`: ADDED "Aurelia 1 update counting", "Aurelia 1 update owner"; MODIFIED "Update count hook contract", "Update highlighting error states", "Describe recent updates", "Clear counts in place", "Alt+U toggles Track updates".
 - `component-inspector`: MODIFIED "Updates section".
 - `devtools-settings`: REMOVED "Track updates only on Aurelia 2"; ADDED "Track updates row".
 
 ## Impact
 
-`src/hook/updates.ts` (v1 path, no `unsupported`), `src/hook/v1.ts` or a sibling `src/hook/v1-bindings.ts` (v1 binding owner index), `src/sidebar/devtools-shell.ts` (Alt+U), `src/sidebar/components/settings-page.html|ts`, `src/panel/tabs/components-tab.html|ts` (Clear counts), `src/sidebar/components/inspector-view.html|ts` (Updates section), unit tests, `e2e/tests/aurelia1-devtools.spec.ts`. User guide "Track updates", "Aurelia 1 limitations"; Antora `settings.adoc`, `components.adoc`.
+`src/hook/updates.ts` (v1 path, no `unsupported`), `src/hook/v1-bindings.ts` (v1 binding owner index), `src/hook/overlay.ts` (`controllerRect` uses the v1 element), `src/sidebar/devtools-shell.ts` (Alt+U), `src/sidebar/components/settings-page.html|ts`, `src/panel/tabs/components-tab.html|ts` (Clear counts), `src/sidebar/components/inspector-view.html|ts` (Updates section), unit tests, `e2e/tests/aurelia1-devtools.spec.ts`, `e2e/tests/aurelia1-hook.spec.ts`. User guide "Track updates", "Aurelia 1 limitations"; Antora `settings.adoc`, `components.adoc`, `aurelia-1.adoc`.

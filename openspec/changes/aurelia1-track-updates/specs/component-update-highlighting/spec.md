@@ -28,6 +28,21 @@ On Aurelia 1 an update SHALL count on the nearest custom-element controller whos
 
 ## MODIFIED Requirements
 
+### Requirement: Update count hook contract
+The hook SHALL expose `enableUpdateHighlight(on)`, `getUpdateCounts()`, `clearUpdateCounts()`, `getRecentUpdates(componentId)` and the read-only test seam `getUpdateFlashes()`, keyed by `aui-N` id. While enabled and streaming it SHALL push an `update-counts` event with the totals of the changed components at most once per animation frame. Counts of a component that leaves the tree SHALL be dropped.
+
+#### Scenario: Counts pushed and pulled [unit]
+- **WHEN** an owner updates three times in one frame with streaming on
+- **THEN** one `update-counts` event carries `{ counts: { [id]: 3 } }` (plus `last`, see Last update in update counts) and `getUpdateCounts()` returns the same total
+
+#### Scenario: Clear resets [unit]
+- **WHEN** `clearUpdateCounts()` is called after updates
+- **THEN** `getUpdateCounts()` returns `{}`
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** `enableUpdateHighlight(true)` is called on a v1 page
+- **THEN** it returns `{ enabled: true, status: 'ok' }` once the page has bindings
+
 ### Requirement: Update highlighting error states
 When `enableUpdateHighlight` is missing or returns `{ error }`, the Settings page SHALL keep the checkbox checked and show a `.notice-error` with `role=alert` "Could not attach to bindings: <message>" and a Retry button that calls enable again, and tree count badges and `Clear counts` SHALL be hidden. Status `pending` SHALL show no error.
 

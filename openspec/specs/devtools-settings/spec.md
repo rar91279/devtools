@@ -223,17 +223,6 @@ Settings > General SHALL contain a "Track updates" checkbox directly below "High
 - **WHEN** the Settings page is open in the panel
 - **THEN** a checkbox named "Track updates" follows "Highlight on hover", unchecked, and checking it announces "Track updates on"
 
-### Requirement: Track updates only on Aurelia 2
-The Settings page SHALL render the "Track updates" row only while the inspected page runs Aurelia 2. It SHALL appear without reopening Settings when an Aurelia 2 app is detected.
-
-#### Scenario: Aurelia 1 [unit]
-- **WHEN** Settings renders for a shell reporting Aurelia 1
-- **THEN** there is no "Track updates" checkbox
-
-#### Scenario: Aurelia 2 [e2e]
-- **WHEN** Settings opens on the v2 fixture
-- **THEN** the "Track updates" checkbox is shown
-
 ### Requirement: No IDE scan when Settings opens
 Opening Settings with the JetBrains preset already stored SHALL send no request and SHALL show the stored choice as "<productName> (port <p>)", or "Port <p>" when no product name is stored.
 
@@ -246,3 +235,18 @@ Opening Settings with the JetBrains preset already stored SHALL send no request 
 - **GIVEN** `au-devtools.editor` holds the JetBrains preset with `port: 63342` and no `product`
 - **WHEN** Settings opens
 - **THEN** no request is made and the select shows "Port 63342"
+
+### Requirement: Track updates row
+The Settings page SHALL render the "Track updates" row while the inspected page runs Aurelia 1 or Aurelia 2. It SHALL appear without reopening Settings when an app is detected.
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** Settings renders for a shell reporting Aurelia 1
+- **THEN** the "Track updates" checkbox is shown
+
+#### Scenario: Aurelia 2 [e2e]
+- **WHEN** Settings opens on the v2 fixture
+- **THEN** the "Track updates" checkbox is shown
+
+#### Scenario: Aurelia 1 in Chrome [e2e]
+- **WHEN** Settings opens on the v1 fixture
+- **THEN** the "Track updates" checkbox is shown

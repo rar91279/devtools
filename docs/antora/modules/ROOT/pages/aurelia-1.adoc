@@ -48,8 +48,8 @@ image::aurelia1-components.png[The Aurelia panel docked in DevTools on an Aureli
 |Router entries (`pushState`, `replaceState`, `popstate`), Messages marks and `aurelia-store` dispatches.
 
 |Track updates
-|Not available: Settings has no Track updates row and the Components toolbar no Clear counts; kbd:[Alt+U] says "Track updates needs Aurelia 2".
-The inspector has no Updates section; property changes show in the Timeline.
+|Works as on Aurelia 2 (outlines, count badges, Clear counts, kbd:[Alt+U] and the inspector's Updates section).
+An update counts once the component is attached; only bindings in component templates count.
 
 |Activations
 |Not available: no activating badges and no *Still activating* button.
