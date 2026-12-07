@@ -28,3 +28,11 @@ Written rule today: `openspec/specs/di-introspection` "Registration map is locat
 ## Risks
 
 - Same as `hook-value-modules`: a missed closure variable. The DI path is covered by `tests/hook-di.spec.ts` (both versions, the round 19 no-create spies), `services` and router unit tests, and the DI and Show in Services e2e on both fixtures.
+
+## Outcome
+
+- Every factory keeps the moved bodies byte-identical and at their old indentation; deps are destructured in the parameter list, so no body needed a `deps.` prefix, and each returns the moved functions under their old names, so no call site in `install.ts` changed (as in `hook-value-modules`).
+- D1: `createDISnapshots` returns `extractDependencies` and `extractEnhancedDISnapshot` (not `dependencies`, `enhanced`). Deps: `detectControllerVersion`, `getInstanceId`, `overlay` (typed as `getComponentHost` only), `services` (`availableServices` only), `errorMessage`. No file under `src/hook` but `v1.ts` names `_resolvers`.
+- D2: `createTemplateSnapshots` returns `extractTemplateSnapshot`, `getControllerBindings`, `extractInterpolationMap`, `getControllerInstructions` (the last three are also used by `extractControllerInfoCore`, which stays in `install.ts`); `extractTemplateBindings` and `extractTemplateControllers` stay module-private. Deps: `detectControllerVersion`, `formatPreview`.
+- D3 deviation, on purpose: `component-extras.ts` exports `createComponentExtras(deps)` instead of three plain functions. Turning the captured names into parameters would have changed the bodies and the call sites; the factory keeps both unchanged. Deps: `detectControllerVersion`, `formatPreview`, `getInstanceId`, `pre`, `routerDeps`.
+- `install.ts`: 2612 lines at the start of the item, 1843 after (769 fewer). `dist/build/prehook.js` byte-identical (sha256 `ee722e82...9424`, 3753 bytes). `bun test` 2677 pass, as the baseline.
