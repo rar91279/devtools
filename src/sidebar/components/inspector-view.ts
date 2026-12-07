@@ -602,11 +602,7 @@ export class InspectorView {
     this.announcer.announce('Errors cleared');
   }
 
-  // Updates: shown on Aurelia 2, offering Turn on while tracking is off; pulled only while expanded, refreshed when the selected component's update count changes
-
-  get showUpdates(): boolean {
-    return this.aureliaVersion !== 1;
-  }
+  // Updates: offering Turn on while tracking is off; pulled only while expanded, refreshed when the selected component's update count changes
 
   get recentUpdateRows(): Array<RecentUpdate & { time: string }> {
     return this.recentUpdates.map((update) => ({ ...update, time: formatTimestamp(update.t) }));
@@ -614,7 +610,7 @@ export class InspectorView {
 
   private async loadRecentUpdates(): Promise<void> {
     const componentKey = this.componentKey;
-    if (!componentKey || !this.expandedSections.updates || !this.showUpdates || !this.updateHighlight) {
+    if (!componentKey || !this.expandedSections.updates || !this.updateHighlight) {
       this.recentUpdates = [];
       return;
     }

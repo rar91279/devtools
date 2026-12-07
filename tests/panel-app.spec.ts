@@ -545,7 +545,7 @@ describe('PanelApp (rendered)', () => {
     expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Components only', 'Expand all', 'Collapse all', 'Refresh components']);
     vm.status.version = 1;
     await tasksSettled();
-    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Find component', 'Components only', 'Expand all', 'Collapse all', 'Refresh components']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > .pane-toolbar')).toEqual(['Clear counts', 'Find component', 'Components only', 'Expand all', 'Collapse all', 'Refresh components']);
     vm.status.version = 2;
     await tasksSettled();
 
@@ -1012,15 +1012,13 @@ describe('PanelApp update highlighting setting', () => {
     expect(localStorage.getItem('au-devtools.updateHighlight')).toBe('true');
   });
 
-  it('does nothing on Aurelia 1 but announce why', async () => {
+  it('toggles on Aurelia 1 too', async () => {
     app.status.version = 1;
     press({ altKey: true });
-    app.applySetting('updateHighlight', true);
     await flushAsync();
-    expect(app.updateHighlight).toBe(false);
-    expect(localStorage.getItem('au-devtools.updateHighlight')).toBeNull();
-    expect(debugHost.enableUpdateHighlight).not.toHaveBeenCalled();
-    expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates needs Aurelia 2');
+    expect(app.updateHighlight).toBe(true);
+    expect(debugHost.enableUpdateHighlight).toHaveBeenCalledWith(true);
+    expect(app.announcer.announce).toHaveBeenCalledWith('Track updates on');
   });
 
   it('keeps the pref on and shows an error with Retry when attaching fails', async () => {

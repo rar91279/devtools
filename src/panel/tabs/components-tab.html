@@ -2,8 +2,7 @@
   <split-pane storage-key="components" label="Resize component tree" keydown.trigger="onKeydown($event)">
     <div au-slot="start" class="tree-pane">
       <div class="pane-toolbar toolbar-wrap components-toolbar">
-        <button if.bind="clearCountsShown"
-                type="button"
+        <button type="button"
                 class="tool-btn clear-counts"
                 title.bind="clearCountsTitle"
                 aria-disabled.bind="clearCountsDisabled"

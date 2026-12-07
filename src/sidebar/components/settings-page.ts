@@ -183,10 +183,6 @@ export class SettingsPage {
     return false;
   }
 
-  get updateHighlightAvailable(): boolean {
-    return this.aureliaVersion !== 1;
-  }
-
   readonly updateHighlightHelp = UPDATE_HIGHLIGHT_HELP;
 
   retryUpdateHighlight(): void {

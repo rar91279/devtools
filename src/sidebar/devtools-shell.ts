@@ -649,10 +649,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         void this.applyPerformanceTrack(value === true);
         break;
       case 'updateHighlight':
-        if (this.aureliaVersion === 1) {
-          this.announcer.announce('Track updates needs Aurelia 2');
-          break;
-        }
         this.updateHighlight = value === true;
         writePref(PREF_UPDATE_HIGHLIGHT, String(this.updateHighlight));
         this.announcer.announce(`Track updates ${this.updateHighlight ? 'on' : 'off'}`);

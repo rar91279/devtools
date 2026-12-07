@@ -606,11 +606,13 @@ describe('InspectorView (rendered)', () => {
       await tearDown();
     });
 
-    it('is not rendered on Aurelia 1', async () => {
-      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue({ error: 'unsupported' }) });
+    it('is rendered on Aurelia 1', async () => {
+      const host = stubDebugHost({ getRecentUpdates: mock().mockResolvedValue([]) });
       const { header, tearDown } = await renderUpdates(host, { version: 1 });
-      expect(header()).toBeNull();
-      expect(host.getRecentUpdates).not.toHaveBeenCalled();
+      expect(header()!.textContent!.trim()).toBe('Updates');
+      header()!.click();
+      await settle();
+      expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
       await tearDown();
     });
   });

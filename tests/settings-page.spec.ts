@@ -486,15 +486,11 @@ describe('settings-page update highlight row', () => {
     await tearDown();
   });
 
-  it('is not rendered on Aurelia 1 and appears when Aurelia 2 is detected', async () => {
-    const fixture = await renderUpdate({ version: 1, error: 'boom' });
-    const labels = () => [...page(fixture.appHost)!.querySelectorAll('label')].map((l) => l.textContent!.trim());
-    expect(labels()).not.toContain('Track updates');
-    expect(page(fixture.appHost)!.querySelector('#update-highlight-help')).toBeNull();
-    expect(page(fixture.appHost)!.textContent).not.toContain('boom');
-    fixture.component.version = 2;
-    await tasksSettled();
-    expect(labels()).toContain('Track updates');
+  it('is rendered on Aurelia 1', async () => {
+    const fixture = await renderUpdate({ version: 1 });
+    const labels = [...page(fixture.appHost)!.querySelectorAll('label')].map((l) => l.textContent!.trim());
+    expect(labels).toContain('Track updates');
+    expect(page(fixture.appHost)!.querySelector('.notice-error')).toBeNull();
     await fixture.tearDown();
   });
 

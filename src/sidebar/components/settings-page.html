@@ -31,21 +31,19 @@
           <input type="checkbox" checked.bind="highlight" change.trigger="emit('highlight', highlight)">
           Highlight on hover
         </label>
-        <template if.bind="updateHighlightAvailable">
-          <label class="setting">
-            <input type="checkbox"
-                   checked.bind="updateHighlight"
-                   aria-keyshortcuts="Alt+U"
-                   aria-describedby="update-highlight-help"
-                   change.trigger="emit('updateHighlight', updateHighlight)">
-            Track updates
-          </label>
-          <p id="update-highlight-help" class="setting-hint">${updateHighlightHelp}</p>
-          <div if.bind="updateHighlightError" class="setting-hint notice-error" role="alert">
-            ${updateHighlightError}
-            <button type="button" class="text-btn" click.trigger="retryUpdateHighlight()">Retry</button>
-          </div>
-        </template>
+        <label class="setting">
+          <input type="checkbox"
+                 checked.bind="updateHighlight"
+                 aria-keyshortcuts="Alt+U"
+                 aria-describedby="update-highlight-help"
+                 change.trigger="emit('updateHighlight', updateHighlight)">
+          Track updates
+        </label>
+        <p id="update-highlight-help" class="setting-hint">${updateHighlightHelp}</p>
+        <div if.bind="updateHighlightError" class="setting-hint notice-error" role="alert">
+          ${updateHighlightError}
+          <button type="button" class="text-btn" click.trigger="retryUpdateHighlight()">Retry</button>
+        </div>
         <label class="setting">
           <input type="checkbox"
                  checked.bind="performanceTrack"
