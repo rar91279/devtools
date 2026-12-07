@@ -301,6 +301,12 @@ roadmap "Next: deferred round 3"; what did not fit is the ordered list
   tab's optional path `key`).
 - **Stale `devtools-background.html` entry** in `manifest.json`
   `web_accessible_resources` (inherited from upstream). Done: entry removed.
+- **Flaky v1 leak check under full-suite load.** In the round 19
+  round-18-leftovers full run (529 passed, 1 failed),
+  `leak-check-devtools.spec.ts` "reports no leak for a route round trip on
+  Aurelia 1" read "3 removed components are still in memory"; the spec
+  alone passed 3 of 3 runs right after. Likely garbage collection timing;
+  watch whether it repeats.
 
 ## feedback-round-3
 
