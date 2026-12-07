@@ -36,11 +36,17 @@ const TRIGGER_KINDS = new Set(['navigation', 'event', 'activation', 'updates']);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const isTime = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value);
 
+const isTiming = (timing: unknown): boolean =>
+  timing === undefined || timing === 'hidden' || (isRecord(timing) && [timing.connect, timing.waitingForServer, timing.download].every(isTime));
+
+const isRequest = (request: unknown): boolean =>
+  isRecord(request) && typeof request.url === 'string' && (request.status === undefined || isTime(request.status)) && isTiming(request.timing);
+
 function isSpan(span: unknown): span is WaterfallSpan {
   if (!isRecord(span) || !isTime(span.id) || !isTime(span.start) || !isTime(span.end)) return false;
   if (typeof span.kind !== 'string' || typeof span.label !== 'string') return false;
   if (span.parent !== null && !isTime(span.parent)) return false;
-  return span.request === undefined || (isRecord(span.request) && typeof span.request.url === 'string');
+  return span.request === undefined || isRequest(span.request);
 }
 
 // The Profiler walks parent ids, so a circular or very deep chain would hang or overflow the render

@@ -81,8 +81,17 @@ describe('profile file', () => {
       ['spans nested 65 deep', withSpans(chain(65))],
       ['other request without a number start', file({ profile: { ...PROFILE, otherRequests: [{ ...span, start: 'x' }] } })],
       ['other request whose URL is not a string', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: 1 } }] } })],
+      ['request status that is a string', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', status: '200' } }] } })],
+      ['request timing with a string field', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', timing: { connect: 'x', waitingForServer: 1, download: 1 } } }] } })],
+      ['request timing that is a number', file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', timing: 5 } }] } })],
     ])('refuses %s', (_name, text) => {
       expect(parseProfileFile(text)).toEqual({ error: NOT_A_PROFILE });
+    });
+
+    it('loads request spans with hidden, numeric or no timing', () => {
+      expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', timing: 'hidden' } }] } }))).toBe(false);
+      expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', status: 200, timing: { connect: 1, waitingForServer: 2, download: 3 } } }] } }))).toBe(false);
+      expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api' } }] } }))).toBe(false);
     });
 
     it('loads unknown span kinds and spans nested 64 deep', () => {
