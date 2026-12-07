@@ -1410,7 +1410,14 @@ describe('timeline recorder: publish wrapper never throws for the page', () => {
 });
 
 describe('timeline recorder: Aurelia 1 event rows', () => {
-  function setupV1Events(options: { profiler?: TimelineDeps['profiler'] } = {}) {
+  function setupV1Events(options: { profiler?: TimelineDeps['profiler']; onError?: TimelineDeps['onError'] } = {}) {
+    class V1Controller {
+      constructor(public behavior: Record<string, string>, public view: { bindings: unknown[]; controllers: unknown[] }) {}
+      bind() {}
+      attached() {}
+      detached() {}
+      unbind() {}
+    }
     class V1Listener {
       handler: (event: any) => unknown = () => 'handled';
       constructor(public target: any, public targetEvent: string, public delegationStrategy: number, public sourceExpression: any) {}
@@ -1428,14 +1435,14 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
       }
     }
     const expression = (text: string) => ({ toString: () => text });
-    const s = setup({ version: 1, profiler: options.profiler });
+    const s = setup({ version: 1, profiler: options.profiler, onError: options.onError });
     const plus = document.createElement('button');
     plus.className = 'plus';
     const trigger = new V1Listener(plus, 'click', 0, expression('increment()'));
     const delegate = new V1Listener(document.createElement('button'), 'click', 1, expression('increment()'));
     const call = new V1Call('onSave', expression('save()'));
-    const counter = { behavior: { elementName: 'counter' }, view: { bindings: [trigger, call], controllers: [] } };
-    const app = { behavior: { elementName: 'app' }, view: { bindings: [delegate], controllers: [counter] } };
+    const counter = new V1Controller({ elementName: 'counter' }, { bindings: [trigger, call], controllers: [] });
+    const app = new V1Controller({ elementName: 'app' }, { bindings: [delegate], controllers: [counter] });
     s.v1.aurelia = { root: app };
     s.ids.set(counter, 'aui-5');
     s.ids.set(app, 'aui-4');
@@ -1502,6 +1509,17 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     walks = 0;
     stray.handleEvent({ type: 'keyup' });
     expect(walks).toBe(1);
+  });
+
+  it('looks a missed listener up again after the next v1 attached', () => {
+    const s = setupV1Events({ onError: mock() });
+    s.app.view.controllers = [];
+    s.record(['events']);
+    s.trigger.handleEvent(click(s.plus));
+    s.app.view.controllers = [s.counter];
+    s.counter.attached();
+    s.trigger.handleEvent(click(s.plus));
+    expect(s.rows().map((row) => row.componentName ?? null)).toEqual([null, 'counter']);
   });
 
   it('finds the owner of a listener added after the first row', () => {

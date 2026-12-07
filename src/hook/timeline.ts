@@ -144,8 +144,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const patched = { bus: false, lifecycle: false, v1Lifecycle: false, v1Events: false, nav: false };
   const v1Owners = createV1BindingOwners();
   const indexV1 = () => v1Owners.index(v1Roots(deps.getAppRecords()));
-  // Listeners outside every walked view, so each costs one walk per tree change instead of one per event
+  // Listeners outside every walked view, so each costs one walk per tree change or v1 attached instead of one per event
   let v1Misses = new WeakSet<object>();
+  let v1Missed = false;
+  const forgetV1Misses = () => {
+    v1Misses = new WeakSet();
+    v1Missed = false;
+  };
   const navStarts = new Map<unknown, { start: number; instructions: string; trigger: string }>();
   let rows: TimelineRow[] = [];
   // Weak, and pruned with the buffer, so a recorded row never keeps a removed node alive
@@ -209,7 +214,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const v1OwnerOf = (binding: object): Controller | undefined => {
     if (!v1Owners.holderOf(binding) && !v1Misses.has(binding)) indexV1();
     const holder = v1Owners.holderOf(binding);
-    if (!holder) v1Misses.add(binding);
+    if (!holder) {
+      v1Misses.add(binding);
+      v1Missed = true;
+    }
     return holder?.owner;
   };
 
@@ -505,6 +513,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     let seenThrow: unknown;
     for (const key of V1_CONTROLLER_HOOKS) {
       wrapOnce(proto, key, (orig) => function (this: any) {
+        if (v1Missed && key === 'attached') forgetV1Misses();
         depth++;
         try {
           return orig.apply(this, arguments as any);
@@ -634,7 +643,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       return true;
     },
     onTreeChanged() {
-      v1Misses = new WeakSet();
+      forgetV1Misses();
       try {
         pushPageLoad();
         ensurePatches(gate, versionOf());
