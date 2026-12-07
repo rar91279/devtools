@@ -16,13 +16,7 @@ Inbox for round 20 and round 21 QA findings that do not fit a leftovers slot
 `round-21-leftovers` takes them, or the Project Owner classifies each as an
 RC1 blocker, Post-RC1, won't do or waiting in `closeout-round-22.md`.
 
-1. **"Has slots" misleads next to au-slot** (user, 2026-12-07, manual check). `static-badge` projects into an `<au-slot>` and the tree shows an `au-slot` child, but Internals > Definition says "Has slots: No". The value is right: Aurelia 2 `CustomElementDefinition.hasSlots` is true only for native shadow-DOM `<slot>` (it makes the controller attach a shadow root, runtime-html `Controller._hydrate`), and `au-slot` never sets it. The label is wrong for users. Proposed RC1 copy fix: rename the row "Native <slot>" (title "Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.") in `inspector-view.ts:984`, the user guide Definition row and the component-inspector spec. S. Suggested for round 22 item 4 `plain-notices` or the round-21-leftovers slot.
-
-2. **Messaging Subscribers counts are not live** (user, 2026-12-07, manual check). On the Subscribers sub-tab the `counter:changed` row's published count and last time change only after Refresh, while the Messages sub-tab polls every 500 ms (`messaging-tab.ts` `subTabChanged` stops polling for Subscribers). Proposed RC1 fix: while Subscribers is visible and recording is on, re-read the snapshot when `getMessageLog` reports new entries (reuse the existing poll, no second timer), so counts follow publishes. Not a bug: "−" does not publish `counter:changed` by design (fixture `counter.ts` decrement, hint in `app.html`). S.
-
-3. **Router tab test 15 timeout: watch** (round 20 QA open 1, round 21 item 6 D1). "15: the redirect route, Config and Hooks of users/:id" timed out at 30 s once in the round 20 QA run, without a trace. Not reproduced on 2026-12-07 after `6c36d8c` (hook batches held until the bridged panel is wired): test 15 `--repeat-each=10 --workers=4 --trace=retain-on-failure` three times (30 of 30 passed) and the whole `router-tab.spec.ts` `--repeat-each=3 --workers=4` once (63 of 63 passed). No change made. Steps that wait, in order: the `old-users` row's "redirects to users/1" label, the `users/:id` Config region (viewport, "default", transitionPlan, caseSensitive, nav), the Hooks `canLoad` row, then `old-users` Config (redirectTo) and the disabled Open in Sources. If it fails again, keep the trace and read which of these steps waited.
-
-4. **Scope chain shortcuts** (round 21 item 1 `scope-chain`, as built). (a) Aurelia 1 repeat frames read `repeat item <n>`, not `repeat.for="user of users" · item n of m`: the repeat is found through the comment anchor, which round 21 item 2 `data-flow-scopes` adds; reuse it there. (b) `getScopeChain({ nodeId })` on Aurelia 1 starts at the owning component's view, not at a repeat item view inside it. (c) The Elements binding-context pseudo component on Aurelia 2 still finds no item for a node in a repeat with no custom element between it and the repeat (Scope chain with `{ nodeId }` does). (d) `template-snapshot.ts` still reads `_normalizedItems` for the Template section's repeat items (drift check §27.3 line 2, pre-existing; item 2 owns it). S each.
+Empty. Filled into round 22 item 1 `round-21-leftovers` on 2026-12-07: 1 ("Has slots" label) and 2 (live Subscribers counts) are built there; 3 (Router test 15) is won't do, the RC1 QA run is the watch (`closeout-round-22.md` #134); 4 (a)-(c) are Post-RC1 (#125, #135); 4 (d) is done.
 
 ## Waiting
 
@@ -99,6 +93,21 @@ later round picks from here. Numbers are the rows of `closeout-round-22.md`.
 - #117 Find in the inspector's values.
 - #118 Console custom formatters for view-models.
 - #121 More built-in values (Temporal, typed arrays, WeakMap/WeakSet notes).
+- #125 Aurelia 1 Scope chain: `repeat.for` text on repeat frames (the data-flow anchor) and `{ nodeId }` starting at the repeat item view.
+- #130 Soak heap check against the lowest reading instead of the first minute.
+- #135 Elements binding-context item for a node in a repeat with no custom element between (Aurelia 2).
+- #139 Audit F4: store records keep state once in the hook; panel drops old states and fetches on select.
+- #142 Audit F7: one ids-only walk per mutation burst; patches skip visited controllers.
+- #143 Audit F8: watchComponent first, legacy watcher only as fallback; bounded value copies (with #156).
+- #145 Audit F10: debounced component search; Aurelia 1 search from the v1 tree.
+- #146 Audit F11: hidden tabs pause tree reloads, the pending ticker and Timeline rendering.
+- #147 Audit F12: `@computed` list getters in Messaging, Timeline and Store.
+- #148 Audit F13: virtualised Timeline list (with #76).
+- #149 Audit F14: keyed property list rows.
+- #151 Audit F16: a long-lived port from the content script to the tab's DevTools.
+- #153 Audit F18: Messages view pulls only after a message-logged event.
+- #156 One value serializer (`sanitizeForTransport`) for watchers, snapshots and evaluation.
+- #158 Cap the inspector's error list and stop copying it per change.
 
 ## Deferred long-term
 

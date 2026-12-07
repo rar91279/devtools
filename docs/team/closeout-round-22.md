@@ -11,7 +11,7 @@ Every open item of `roadmap.md` (round 20, round 21, "Draft: round 22"), `backlo
 
 Rounds 20 and 21 are not built yet (round 20 is being built in this tree). Their items are not in the table; they are assumed built and QA-verified before round 22 starts (roadmap "Next: round 22", premises). Items found already done, or superseded by round 21, are listed after the table and not counted.
 
-Source keys: `D3-n` deferred-round-3 #n; `R8-n`, `R11-n` … `R21-n` the "round-N candidates" lists; `X` cross-cutting; `F` feedback-round-3; `RD22-n` roadmap "Draft: round 22" item n; `N-n` review nit n; `S2` review should-fix 2; `QA19-n` round 19 QA known limit n; `E21` `explore-round-21.md`; `OS` open OpenSpec change. Value H/M/L; size S/M/L.
+Source keys: `D3-n` deferred-round-3 #n; `R8-n`, `R11-n` … `R21-n` the "round-N candidates" lists; `X` cross-cutting; `F` feedback-round-3; `RD22-n` roadmap "Draft: round 22" item n; `N-n` review nit n; `S2` review should-fix 2; `QA19-n` round 19 QA known limit n; `E21` `explore-round-21.md`; `OS` open OpenSpec change; `QA21-n` round 21 QA open point n; `R22C-n` `backlog.md` "round-22 candidates" n; `AUD-Fn` / `AUD-In` finding n / idiomatic item n of `audit-perf-memory.md` (rows #124-#158 added 2026-12-07 when round 22 item 1 was filled). Value H/M/L; size S/M/L.
 
 ## Inventory
 
@@ -140,19 +140,54 @@ Source keys: `D3-n` deferred-round-3 #n; `R8-n`, `R11-n` … `R21-n` the "round-
 | 121 | R18-7 | More built-in values (Temporal, typed arrays, WeakMap/WeakSet) | L-M | S | Post-RC1 |
 | 122 | R19-2 | v1 container owners without app registrations | L | S | Won't do: matches the Services tab on purpose |
 | 123 | QA19-4, R21-6 | v1 plugin shape tests could match a look-alike object | L | S | Won't do: theoretical; an extra panel at worst |
+| 124 | QA21-1 | Senior Engineer review tasks unticked in the six round 21 changes and `round-20-leftovers` | L | S | R22-1 `round-21-leftovers` |
+| 125 | QA21-2, R22C-4 (a) (b) | Aurelia 1 Scope chain: repeat frames read `repeat item n`; `{ nodeId }` starts at the component's view, not the repeat item | M | S each | Post-RC1: documented limit (`shortcut:` notes, user guide); no wrong value is shown |
+| 126 | QA21-3 | `evaluateAstNode` misses Aurelia 1 literal nodes, so v1 `items[0]` has no value in Template | M | S | R22-1 `round-21-leftovers` |
+| 127 | QA21-4 | A `null` row edited to `undefined` stores the text "undefined" (product decision: the word sets the value) | M | S | R22-1 `round-21-leftovers` |
+| 128 | QA21-5 | Check match splits the path by counting segments; optional or star params in a parent route misplace it | M | S | R22-1 `round-21-leftovers` |
+| 129 | QA21-6 | Dimmed Scope chain frames, the `$parent` divider and the `with` label have no e2e | M | S | R22-1 `round-21-leftovers` (e2e on `?scopes`, no fixture change) |
+| 130 | QA21-7 | Soak 2x heap check compares against the first-minute reading, so it catches only large leaks | L | S | Post-RC1: sensitivity, not reliability; the leak fixes of #136, #141, #152 have their own tests |
+| 131 | QA21-8 | Round 21 changes not archived | M | S | R22-10 `openspec-closeout` |
+| 132 | R22C-1 | Definition "Has slots: No" next to an `au-slot` child | M | S | R22-1 `round-21-leftovers` (row "Native <slot>") |
+| 133 | R22C-2 | Messaging Subscribers counts follow publishes only after Refresh | M | S | R22-1 `round-21-leftovers` |
+| 134 | R22C-3 | Router tab test 15 timeout (watch) | L | S | Won't do: not reproduced in 93 runs after `6c36d8c`; the RC1 QA full run (R22-11) is the watch, and a failure keeps its trace |
+| 135 | R22C-4 (c) | Elements binding-context item for a node in a repeat with no custom element between (Aurelia 2) | L | S | Post-RC1: Scope chain with `{ nodeId }` already finds the item |
+| 136 | AUD-F1 | Hook `debugValueLookup` never cleared; keeps view-models, values and controllers alive | H | S-M | R22-1 `round-21-leftovers` |
+| 137 | AUD-F2 | Message log and store log keep recording after DevTools closes | H | S | R22-1 `round-21-leftovers` |
+| 138 | AUD-F3 | Stack parsed per subscriber per publish | M | S | R22-3 `review-nits` |
+| 139 | AUD-F4 | Store records keep state twice in the hook and without a budget in the panel | M | M | Post-RC1: medium size; after #137 the hook copies only while DevTools is open |
+| 140 | AUD-F5 | Full controller walk per event for a binding the v2 owner walk never finds | M | S | R22-3 `review-nits` |
+| 141 | AUD-F6 | Instance registry grows by one entry per controller ever named | M | S | R22-1 `round-21-leftovers` |
+| 142 | AUD-F7 | Up to three full tree walks per mutation burst while streaming | M | M | Post-RC1: medium size, only while DevTools is open |
+| 143 | AUD-F8 | Legacy property watcher installed and removed on every selection; unbounded value clone | L | S | Post-RC1: changes the selection flow; only while DevTools is open |
+| 144 | AUD-F9 | Whole-page fallbacks on a `getComponentByKey` miss | M | S | R22-3 `review-nits` |
+| 145 | AUD-F10 | Component search evals a full tree per keystroke | M | S | Post-RC1: changes search timing and its e2e waits |
+| 146 | AUD-F11 | Hidden panel tabs stay bound and reload or re-render | M | S-M | Post-RC1: touches every tab's lifecycle |
+| 147 | AUD-F12 | List getters subscribe per element and re-run nested | M | M | Post-RC1: medium risk (`@computed` dependency lists) |
+| 148 | AUD-F13 | Timeline list not virtualised | M | M | Post-RC1 (with #76) |
+| 149 | AUD-F14 | Property list repeat not keyed | L | S | Post-RC1: a visible rendering change late in RC1 for a gain only on hot properties |
+| 150 | AUD-F15 | Elements pane keeps polling while hidden | M | S | R22-3 `review-nits` |
+| 151 | AUD-F16 | Hook batches go through `window.postMessage` and broadcast `runtime.sendMessage` | L | M | Post-RC1: routing change, medium risk |
+| 152 | AUD-F17 | Track updates ring keeps strong binding references | M | S | R22-1 `round-21-leftovers` |
+| 153 | AUD-F18 | Messages view evals every 500 ms when idle | L | S | Post-RC1: stops when hidden already |
+| 154 | AUD-I1 | `DevtoolsShell` forwarding get/set pairs | L | S | R22-3 `review-nits` |
+| 155 | AUD-I3 | Dead `SidebarDebugHost.getComponentTree` and hook `getSimplifiedComponentTree` | L | S | R22-3 `review-nits` (with #144) |
+| 156 | AUD-I4 | Three "serialize value" helpers | L | S | Post-RC1 (with #143) |
+| 157 | AUD-I5 | `messaging-tab` `subTabs` returns a new array per evaluation | L | S | Won't do: a three-item array, no measurable cost |
+| 158 | AUD-I6 | Inspector `errorItems` copies and reverses on every change; errors grow while a component stays selected | L | S | Post-RC1 |
 
 ## Counts
 
 | Decision | Items |
 |---|---:|
-| Round 22 (RC1 blockers, 11 items) | 29 (#1-#9, #12-#27, #29-#32) |
-| Post-RC1 | 55 |
-| Won't do | 28 |
+| Round 22 (RC1 blockers, 11 items) | 47 (#1-#9, #12-#27, #29-#32; filled 2026-12-07: #124, #126-#129, #131-#133, #136-#138, #140, #141, #144, #150, #152, #154, #155) |
+| Post-RC1 | 70 |
+| Won't do | 30 |
 | Waiting | 10 (#33-#42; RC1 can ship without each) |
 | Resolved into others | 1 (#48) |
-| Total | 123 |
+| Total | 158 |
 
-No item is left as an undecided candidate. Post-RC1: #43-#47, #49, #50, #54-#61, #63, #65, #66, #68, #69, #71-#74, #76-#85, #87-#89, #93, #94, #96-#98, #100, #101, #104-#107, #109-#111, #114, #117, #118, #121. Won't do: #10, #11, #28, #51-#53, #62, #64, #67, #70, #75, #86, #90-#92, #95, #99, #102, #103, #108, #112, #113, #115, #116, #119, #120, #122, #123. The round 21 never-list (whole-object JSON replace, key rename, string-to-number switch, Store Add/Delete, scope value edits; `explore-round-21.md` §6) stays closed and is not recounted.
+No item is left as an undecided candidate. Post-RC1: #43-#47, #49, #50, #54-#61, #63, #65, #66, #68, #69, #71-#74, #76-#85, #87-#89, #93, #94, #96-#98, #100, #101, #104-#107, #109-#111, #114, #117, #118, #121, #125, #130, #135, #139, #142, #143, #145-#149, #151, #153, #156, #158. Won't do: #10, #11, #28, #51-#53, #62, #64, #67, #70, #75, #86, #90-#92, #95, #99, #102, #103, #108, #112, #113, #115, #116, #119, #120, #122, #123, #134, #157. The round 21 never-list (whole-object JSON replace, key rename, string-to-number switch, Store Add/Delete, scope value edits; `explore-round-21.md` §6) stays closed and is not recounted.
 
 ## Found done or superseded (not counted)
 
@@ -161,6 +196,8 @@ No item is left as an undecided candidate. Post-RC1: #43-#47, #49, #50, #54-#61,
 - R14-10 (v1 Templates rows): round 19 `aurelia1-profiler-rows`. R14-15 (v1 click activities): round 18 `aurelia1-events-layer`.
 - R11-2, R11-3: round 15 `in-place-switches`. R19-1: round 19 `inspector-di-no-create`. R18-4, R21-1: round 21 `soak-check`.
 - D3-19 Overview page: closed in round 21. Copy as Markdown: deferred long-term (user), never planned.
+- R22C-4 (d): `template-snapshot.ts` no longer reads `_normalizedItems` (round 21 `data-flow-scopes`).
+- Audit idiomatic item 2 (component-search double write): part of #145.
 - Feedback round 3 "Owning component of a message subscription": closed earlier with its reason (no runtime link from a callback to a component).
 
 ## RC1 is ready when

@@ -17,8 +17,16 @@ TDD. `bun test`, `bun run lint` (zero warnings), `bun run build`; e2e headless, 
 - [ ] 2.2 Implement D2 in `components-tab.ts|html`; announce once.
 - [ ] 2.3 User guide (Components, selection after reload) and Antora `components.adoc`: one sentence with the note.
 
-## 3. Close
+## 3. Audit items
 
-- [ ] 3.1 Full unit suite, full Playwright suite once, docs screenshots unchanged beyond noise.
-- [ ] 3.2 Sync spec `component-tree-ui`; `openspec validate review-nits --strict`.
-- [ ] 3.3 Senior Engineer review.
+- [ ] 3.1 D3.1: unit first: 100 publishes to 5 subscribers parse each subscription stack once; rows unchanged. Implement.
+- [ ] 3.2 D3.2: unit first: 100 events on a listener whose binding no walk finds run one walk; a tree change allows one more. Implement.
+- [ ] 3.3 D3.3: unit first: a miss of `getComponentByKey` answers not found and evaluates no `getComponentTree` or `getAllInfo`. Delete the fallbacks and the two dead functions; `grep -rn getSimplifiedComponentTree src` empty.
+- [ ] 3.4 D3.4: unit first (fake timers): the Elements pane hidden runs no detection eval and no property poll; shown again resumes both. Implement; panel tests unchanged.
+- [ ] 3.5 D3.5: delete the pairs; templates and tests read `status`; `tsc` and lint green.
+
+## 4. Close
+
+- [ ] 4.1 Full unit suite, full Playwright suite once, docs screenshots unchanged beyond noise.
+- [ ] 4.2 Sync specs `component-tree-ui`, `elements-sidebar`; `openspec validate review-nits --strict`.
+- [ ] 4.3 Senior Engineer review.

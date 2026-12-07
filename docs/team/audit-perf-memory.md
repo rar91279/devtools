@@ -67,3 +67,34 @@ F18 · messaging · perf (low) · messaging-tab.ts:290-313 (MESSAGE_POLL_MS 500)
 - repeat identity diff reuses views for stable items, so timeline push does not rebuild existing rows.
 
 Not checked: services-tab, router-tab, plugins-tab internals beyond getters; devtools.ts pref evals; prehook.ts.
+
+## Decisions (Project Owner with the Architect, 2026-12-07)
+
+Each finding was checked against the code at `606a37f`. All eighteen hold as described (F2: `MessagingTab` already turns recording back on through its poll, so only the Store tab needs a resume). RC1 items are built in round 22 item 1 `round-21-leftovers` (R22-1) or item 3 `review-nits` (R22-3); rows are `closeout-round-22.md` #136-#158.
+
+| Finding | Holds | Decision | Where | Why |
+|---|---|---|---|---|
+| F1 debug values never cleared | yes | RC1 | R22-1 | Leak in the inspected app caused by the extension; makes Check report components the extension holds. Design: stable ids per owner and name, last 16 components, drop dead ones when Check collects (generations alone would break expansion after two fallback polls) |
+| F2 recording after DevTools closes | yes | RC1 | R22-1 | Work in the inspected app after DevTools closes |
+| F3 stack parse per publish | yes | RC1 | R22-3 | App main-thread cost per publish; one `WeakMap`, no risk |
+| F4 store state kept twice, panel unbounded | yes | Post-RC1 | backlog #139 | M; after F2 the hook copies only while DevTools is open |
+| F5 v2 owner walk per event on a miss | yes | RC1 | R22-3 | Hot path in the app; one `WeakSet`, as v1 already has |
+| F6 instance registry grows | yes | RC1 | R22-1 | Unbounded growth in the app; `FinalizationRegistry`, no risk |
+| F7 tree walks per mutation burst | yes | Post-RC1 | backlog #142 | M; only while DevTools is open |
+| F8 legacy watcher per selection | yes | Post-RC1 | backlog #143 | Changes the selection flow; only while DevTools is open |
+| F9 whole-page fallbacks on a miss | yes | RC1 | R22-3 | Both fallbacks can never match what the first lookup missed; deletion only |
+| F10 search eval per keystroke | yes | Post-RC1 | backlog #145 | Changes search timing and its e2e waits |
+| F11 hidden tabs keep working | yes | Post-RC1 | backlog #146 | Touches every tab's lifecycle |
+| F12 list getters through the proxy | yes | Post-RC1 | backlog #147 | Medium risk: `@computed` dependency lists must be complete |
+| F13 Timeline not virtualised | yes | Post-RC1 | backlog #148 (with #76) | M |
+| F14 property list not keyed | yes | Post-RC1 | backlog #149 | Rendering change late in RC1, gain only on hot properties |
+| F15 Elements pane polls while hidden | yes | RC1 | R22-3 | Move the panel's existing pause into the shared shell |
+| F16 batch routing | yes | Post-RC1 | backlog #151 | Routing change, medium risk |
+| F17 Track updates ring strong refs | yes | RC1 | R22-1 | Keeps removed components alive while Track updates is on; `WeakRef`, no risk |
+| F18 idle Messages poll | yes | Post-RC1 | backlog #153 | Stops when hidden already |
+| Forwarding get/set pairs | yes | RC1 | R22-3 | Refactor leftover, small |
+| component-search double write | yes | Post-RC1 | with F10 | |
+| Dead code (`getComponentTree` host, `getSimplifiedComponentTree`) | yes | RC1 | R22-3 (with F9) | hook `getComponentTree` stays (Aurelia 1 search) and `getAllInfo` stays (the hook uses it internally) |
+| Three serialize helpers | yes | Post-RC1 | backlog #156 (with F8) | |
+| `subTabs` new array | yes | Won't do | closeout #157 | A three-item array, no measurable cost |
+| `errorItems` copy and growth | yes | Post-RC1 | backlog #158 | |
