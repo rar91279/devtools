@@ -1,0 +1,175 @@
+import { describe, it, expect, mock, afterEach } from 'bun:test';
+import { createUpdateHighlighter } from '@/hook/updates';
+import { createBindingOwners } from '@/hook/binding-owners';
+import { walkControllers } from '@/hook/tree';
+
+// Aurelia 1 shapes (aurelia-templating Controller and View, aurelia-binding Binding) under mangled class names
+function fakes() {
+  class q {
+    isAttached = true;
+    view: any = null;
+    boundProperties: any[] = [];
+    container: any = {};
+    viewModel: any = {};
+    constructor(public behavior: any) {}
+  }
+  class w {
+    controller: any = null;
+    constructor(
+      public bindings: any[] = [],
+      public controllers: any[] = [],
+    ) {}
+  }
+  class e {
+    writes: unknown[] = [];
+    updateTarget(value: unknown) {
+      this.writes.push(value);
+    }
+  }
+  class r extends e {
+    constructor(
+      public target: any,
+      public targetProperty: string,
+      public sourceExpression: any,
+    ) {
+      super();
+    }
+    call() {
+      this.updateTarget(this.sourceExpression.value);
+    }
+  }
+  const expr = (text: string) => ({ value: 1, toString: () => text });
+  const element = (name: string) => new q({ elementName: name });
+
+  const app = element('app');
+  const counter = element('counter');
+  const userList = element('user-list');
+  const badge = element('counter-badge');
+  const repeat = new q({ attributeName: 'repeat', liftsContent: true });
+
+  const text = document.createTextNode('');
+  const countBinding = new r(text, 'textContent', expr('count'));
+  const badgeBinding = new r(badge.viewModel, 'count', expr('value'));
+  badge.boundProperties = [{ observer: {}, binding: badgeBinding }];
+  counter.view = new w([countBinding], [badge]);
+  badge.view = new w();
+
+  const itemBinding = new r(document.createElement('li'), 'title', expr('user.name'));
+  repeat.container = { viewSlot: { children: [new w([itemBinding])] } };
+  userList.view = new w([], [repeat]);
+  app.view = new w([], [counter, userList]);
+
+  const ids = new Map<unknown, string>();
+  const getInstanceId = (c: unknown) => {
+    if (!ids.has(c)) ids.set(c, `aui-${ids.size + 1}`);
+    return ids.get(c)!;
+  };
+  const raf = mock((_fn: () => void) => 1);
+  const hl = createUpdateHighlighter({
+    owners: createBindingOwners({ walk: walkControllers }),
+    getRoots: () => [],
+    getV1Roots: () => [app],
+    getInstanceId,
+    emit: () => {},
+    raf,
+    cancelRaf: () => {},
+    now: () => 0,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    rectOf: () => null,
+    isV1: () => true,
+    stamp: () => 1000,
+    unparse: () => undefined,
+  });
+  return { e, r, expr, app, counter, userList, badge, repeat, countBinding, badgeBinding, itemBinding, getInstanceId, raf, hl };
+}
+
+afterEach(() => document.querySelector('au-devtools-updates')?.remove());
+
+describe('update highlighter on Aurelia 1', () => {
+  it('patches the prototype that owns updateTarget once, found by shape', () => {
+    const s = fakes();
+    const original = s.e.prototype.updateTarget;
+    expect(s.hl.enable(true)).toEqual({ enabled: true, status: 'ok' });
+    const patched = s.e.prototype.updateTarget;
+    expect(patched).not.toBe(original);
+    s.hl.enable(false);
+    s.hl.enable(true);
+    expect(s.e.prototype.updateTarget).toBe(patched);
+    expect(Object.prototype.hasOwnProperty.call(s.r.prototype, 'updateTarget')).toBe(false);
+  });
+
+  it('counts only while the owner is attached', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    s.counter.isAttached = false;
+    s.countBinding.updateTarget(1);
+    expect(s.hl.counts()).toEqual({});
+    s.counter.isAttached = true;
+    s.countBinding.updateTarget(2);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('counts a call that reaches updateTarget once', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    s.countBinding.call();
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('counts a binding in a repeat view on the custom element around it', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    s.itemBinding.updateTarget('Ann');
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.userList)]: 1 });
+  });
+
+  it('counts a child bindable write on the template that binds it', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    s.badgeBinding.updateTarget(3);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('counts a part of a multi-part interpolation on its parent binding owner', () => {
+    const s = fakes();
+    const parent: any = { parts: ['Doubled: ', 'doubled', ''], target: document.createElement('span'), targetProperty: 'title' };
+    const part: any = new s.r(undefined, undefined as any, s.expr('doubled'));
+    part.parent = parent;
+    parent.childBinding1 = part;
+    s.counter.view.bindings.push(parent);
+    s.hl.enable(true);
+    part.updateTarget(4);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'span.title', expression: 'doubled' }]);
+  });
+
+  it('does not count an unknown binding until the next tree change re-indexes', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    const late = new s.r(document.createTextNode(''), 'textContent', s.expr('late'));
+    late.updateTarget(1);
+    expect(s.hl.counts()).toEqual({});
+    s.counter.view.bindings.push(late);
+    s.hl.onTreeChanged();
+    late.updateTarget(2);
+    expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 1 });
+  });
+
+  it('does only a flag check while off', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    s.hl.enable(false);
+    for (let i = 0; i < 100; i++) s.countBinding.updateTarget(i);
+    expect(s.countBinding.writes.length).toBe(100);
+    expect(s.raf).not.toHaveBeenCalled();
+    expect(s.hl.counts()).toEqual({});
+  });
+
+  it('describes a text interpolation from targetProperty and sourceExpression', () => {
+    const s = fakes();
+    s.hl.enable(true);
+    s.countBinding.updateTarget(1);
+    expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count' }]);
+  });
+});

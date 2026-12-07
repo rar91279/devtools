@@ -202,6 +202,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const updates = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
     getRoots: v2Roots,
+    getV1Roots: () => v1Roots(getAppRecords(window, pre)),
     getInstanceId,
     emit: stream.emit,
     raf: (fn) => window.requestAnimationFrame(fn),

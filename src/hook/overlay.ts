@@ -83,9 +83,10 @@ function nodeBounds(c: Controller): [Node, Node] | null {
   return null;
 }
 
-// Aurelia 2 controller rect: the host element, else a Range over its rendered nodes (containerless)
+// Controller rect: the host element (Aurelia 1: its element container's element), else a Range over its rendered nodes (containerless)
 export function controllerRect(c: Controller): DOMRect | null {
   if (hasElementHost(c)) return c.host.getBoundingClientRect();
+  if (c.behavior && isElement(c.container?.element)) return c.container.element.getBoundingClientRect();
   const range = document.createRange();
   const bounds = nodeBounds(c);
   const anchor = c.location ?? c.host;

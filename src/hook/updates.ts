@@ -3,12 +3,15 @@ import type { BindingOwners } from './binding-owners';
 import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
 import type { Profiler } from './profiler';
+import { componentName } from './v1';
+import { createV1BindingOwners } from './v1-bindings';
 
 type Controller = any;
 
 export interface UpdateHighlighterDeps {
   owners: Pick<BindingOwners, 'index' | 'ownerOf' | 'componentOf'>;
   getRoots: () => Controller[];
+  getV1Roots?: () => Controller[];
   getInstanceId: (controller: Controller) => string;
   emit: (kind: 'update-counts', payload: UpdateCountsPayload) => void;
   raf: (fn: () => void) => number;
@@ -93,6 +96,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   const dirty = new Map<string, Controller>();
   const boxes = new Map<string, Box>();
   const recent = new Map<string, Array<{ t: number; binding: any }>>();
+  const v1Owners = createV1BindingOwners();
+  let v1 = false;
   const stamp = deps.stamp ?? now;
   let enabled = false;
   let rootCtor: unknown = undefined;
@@ -101,11 +106,18 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   let host: HTMLElement | null = null;
   let root: ShadowRoot | null = null;
 
-  function onUpdate(binding: object): void {
-    if (feedsTemplateController(binding)) return;
+  function componentToCount(binding: object): Controller | null {
+    if (v1) {
+      const owner = v1Owners.ownerOf(binding);
+      return owner?.isAttached ? owner : null;
+    }
+    if (feedsTemplateController(binding)) return null;
     const owner = owners.ownerOf(binding, rootCtor);
-    if (owner?.state !== ACTIVATED) return;
-    const component = owners.componentOf(owner);
+    return owner?.state === ACTIVATED ? owners.componentOf(owner) : null;
+  }
+
+  function onUpdate(binding: object): void {
+    const component = componentToCount(binding);
     if (!component) return;
     const id = getInstanceId(component);
     counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -117,10 +129,11 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   }
 
   function patch(): boolean {
-    const roots = deps.getRoots();
+    v1 = isV1();
+    const roots = v1 ? [] : deps.getRoots();
     rootCtor = roots[0]?.constructor;
     let found = false;
-    for (const binding of owners.index(roots)) {
+    for (const binding of v1 ? v1Owners.index(deps.getV1Roots?.() ?? []) : owners.index(roots)) {
       const proto = methodOwner(binding, 'updateTarget');
       if (!proto) continue;
       wrapOnce(proto, 'updateTarget', wrapUpdateTarget);
@@ -153,7 +166,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   // A new element per refresh restarts the fade animation
   function drawBox(id: string, component: Controller, rect: DOMRect, count: number): void {
     const shadow = ensureHost();
-    const name = String(component.definition?.name ?? '');
+    const name = componentName(component);
     const el = doc().createElement('div');
     el.className = 'box';
     el.setAttribute('style', `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px`);
@@ -190,16 +203,18 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   }
 
   function describeTarget(binding: any): string {
-    const target = binding.target;
+    // An Aurelia 1 interpolation part writes through its parent binding
+    const source = binding.target ? binding : (binding.parent ?? binding);
+    const target = source.target;
     if (target?.nodeType === 3) return 'text';
-    if (target?.$controller) return `${target.$controller.definition?.name}.${binding.targetProperty}`;
-    if (target?.nodeType === 1) return `${String(target.tagName).toLowerCase()}.${binding.targetProperty ?? binding.targetAttribute ?? 'attribute'}`;
-    return binding.targetProperty ?? '?';
+    if (target?.$controller) return `${target.$controller.definition?.name}.${source.targetProperty}`;
+    if (target?.nodeType === 1) return `${String(target.tagName).toLowerCase()}.${source.targetProperty ?? source.targetAttribute ?? 'attribute'}`;
+    return source.targetProperty ?? '?';
   }
 
   function describeExpression(binding: any): string {
     try {
-      const text = deps.unparse?.(binding.ast);
+      const text = binding.ast ? deps.unparse?.(binding.ast) : binding.sourceExpression?.toString();
       if (!text) return '?';
       return text.length > EXPRESSION_MAX ? `${text.slice(0, EXPRESSION_MAX - 1)}…` : text;
     } catch {
@@ -246,7 +261,6 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   }
 
   function enable(on: boolean): UpdateHighlightStatus {
-    if (isV1()) return { enabled: false, status: 'unsupported' };
     if (!on) {
       disable();
       return { enabled: false, status: 'ok' };
@@ -272,20 +286,21 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       });
     },
     recent(componentId: string): RecentUpdate[] | HookCallError {
-      if (isV1()) return { error: 'unsupported' };
       if (deps.isLive && !deps.isLive(componentId)) return { error: 'gone' };
       return (recent.get(componentId) ?? []).map(({ t, binding }) => ({ t, ...describe(binding) })).reverse();
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect }) => ({ componentId, name, count, rect })),
     onTreeChanged(): void {
-      if (enabled || profiling) patch();
+      if (enabled || (profiling && !isV1())) patch();
     },
     /** Starts (or with null stops) timing every updateTarget for the profiler. */
     profile(profiler: Pick<Profiler, 'begin' | 'update'> | null): void {
       profiling = profiler;
       if (profiler && !isV1()) patch();
     },
+    // The profiler times Aurelia 2 updates only
     ownerComponent: (binding: object): Controller | null => {
+      if (v1) return null;
       const owner = owners.ownerOf(binding, rootCtor);
       return owner ? owners.componentOf(owner) : null;
     },

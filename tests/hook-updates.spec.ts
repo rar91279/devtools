@@ -79,7 +79,7 @@ function clock() {
 
 const RECT = { x: 10, y: 20, width: 200, height: 50, left: 10, top: 20, right: 210, bottom: 70 } as DOMRect;
 
-function setup(opts: { v1?: boolean; noBindings?: boolean; rectOf?: (c: any) => DOMRect | null; live?: (id: string) => boolean } = {}) {
+function setup(opts: { noBindings?: boolean; rectOf?: (c: any) => DOMRect | null; live?: (id: string) => boolean } = {}) {
   const { C, Base, B } = classes();
   const app = new C('customElement', 'app');
   const ifAttr = new C('customAttribute', 'if', app, true);
@@ -113,7 +113,7 @@ function setup(opts: { v1?: boolean; noBindings?: boolean; rectOf?: (c: any) => 
     setTimeout: c.setTimeout,
     clearTimeout: c.clearTimeout,
     rectOf,
-    isV1: () => !!opts.v1,
+    isV1: () => false,
     stamp: () => 1000 + c.now(),
     unparse: (ast: any) => ast?.text,
     isLive: opts.live,
@@ -311,13 +311,6 @@ describe('update highlighter', () => {
     expect(s.c.pendingFrames()).toBe(0);
   });
 
-  it('reports unsupported on Aurelia 1 and patches nothing', () => {
-    const s = setup({ v1: true });
-    const original = s.Base.prototype.updateTarget;
-    expect(s.hl.enable(true)).toEqual({ enabled: false, status: 'unsupported' });
-    expect(s.Base.prototype.updateTarget).toBe(original);
-  });
-
   it('disables when DevTools closes', () => {
     const s = setup();
     s.hl.enable(true);
@@ -413,9 +406,8 @@ describe('recent updates', () => {
     expect(long.expression.endsWith('…')).toBe(true);
   });
 
-  it('reports gone for an unknown id and unsupported on Aurelia 1', () => {
+  it('reports gone for an unknown id', () => {
     expect(setup({ live: () => false }).hl.recent('aui-9')).toEqual({ error: 'gone' });
-    expect(setup({ v1: true }).hl.recent('aui-1')).toEqual({ error: 'unsupported' });
   });
 
   it('adds the newest update of the reported ids only to update-counts', () => {
