@@ -1,21 +1,21 @@
 ## ADDED Requirements
 
 ### Requirement: Nested rows start under their group header
-In every nested inspector section (each Internals group, and any section inside another), the left edge of each child row SHALL be at or right of the left edge of its group header's disclosure, and at most one indent step (`--space-4`, 12 px) plus 2 px right of it.
+Every nesting level SHALL indent exactly one step (`--space-4`, 12 px). In every inspector section (each top-level section, each Internals group, and any section inside another), the first visible content of each child row SHALL start one indent step right of the left edge of its header's disclosure (12 px, ± 2 px), never flush with it.
 
 #### Scenario: Controller rows under their header [e2e]
 - **GIVEN** the inspector shows a component with Internals and Controller open
 - **WHEN** the first Controller row and the Controller header's disclosure are measured
-- **THEN** the row's left edge is not left of the disclosure's left edge and at most 14 px right of it
+- **THEN** the row's content starts one indent step right of the disclosure's left edge (12 px, ± 2 px)
 
-#### Scenario: Every Internals group [e2e]
-- **GIVEN** Internals is open and each group with rows on the fixture is opened in turn
-- **WHEN** each group's first row and its header disclosure are measured, at sidebar width and at a wide panel width
-- **THEN** each row is not left of its disclosure and at most 14 px right of it
+#### Scenario: Every section and Internals group [e2e]
+- **GIVEN** Internals is open and each section and group with rows on the fixture is open
+- **WHEN** each child's first visible content and its header disclosure are measured, at sidebar width and at a wide panel width
+- **THEN** each child starts 12 px (± 2 px) right of its disclosure
 
 #### Scenario: Aurelia 1 [e2e]
 - **GIVEN** the Aurelia 1 fixture and Internals > Controller open
-- **THEN** the first Controller row is not left of the Controller header's disclosure
+- **THEN** the first Controller row starts one indent step right of the Controller header's disclosure
 
 ### Requirement: One indent rule per nesting level
 A nesting level SHALL indent its header and its body from one rule, the same on the Elements sidebar and the Aurelia panel, at narrow and wide widths, on Aurelia 2 and Aurelia 1.
