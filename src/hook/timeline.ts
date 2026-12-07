@@ -7,6 +7,7 @@ import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath, routedComponents } from './router';
 import { V1_NAVIGATION_PREFIX, v1NavigationEvent, v1RoutedComponents } from './router-v1';
 import { componentName, eventAggregatorOf, handlerType } from './v1';
+import { V1_CONTROLLER_HOOKS } from './vm-hooks';
 import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
 import { siteFromStack } from './message-log';
@@ -27,7 +28,7 @@ export interface TimelineDeps {
   win?: any;
   track?: PerformanceTrack;
   pageLoad?: () => PageLoad | undefined;
-  /** Throws and rejections of activate/deactivate; when set, the lifecycle wrapper is installed even while nothing records. */
+  /** Throws and rejections of activate/deactivate (Aurelia 1: throws of bind/attached/detached/unbind); when set, the lifecycle wrapper is installed even while nothing records. */
   onError?: (error: unknown, controller: Controller) => void;
   /** While on, the lifecycle wrapper reports custom element spans, the event tap triggers and the publish tap navigations to it. */
   profiler?: Pick<Profiler, 'on' | 'enter' | 'leave' | 'fail' | 'event' | 'navigation'>;
@@ -133,7 +134,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const rec: Flags = { events: false, bus: false, nav: false, errors: false, warnings: false };
   // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
   const gate: Gate = gateFor(rec, false);
-  const patched = { bus: false, lifecycle: false, nav: false };
+  const patched = { bus: false, lifecycle: false, v1Lifecycle: false, nav: false };
   const navStarts = new Map<unknown, { start: number; instructions: string; trigger: string }>();
   let rows: TimelineRow[] = [];
   // Weak, and pruned with the buffer, so a recorded row never keeps a removed node alive
@@ -466,6 +467,26 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const patchLifecycle = () => v2Records().some((record) => patchLifecycleOf(record.aurelia.root.controller));
 
+  const patchV1Lifecycle = (): boolean => {
+    const proto = methodOwner(deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root, 'bind');
+    if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return false;
+    for (const key of V1_CONTROLLER_HOOKS) {
+      wrapOnce(proto, key, (orig) => function (this: any) {
+        try {
+          return orig.apply(this, arguments as any);
+        } catch (error) {
+          if (this?.behavior?.elementName) {
+            try {
+              deps.onError?.(error, this);
+            } catch {}
+          }
+          throw error;
+        }
+      });
+    }
+    return true;
+  };
+
   const flushHistory = () => {
     const queued = historyRows;
     historyRows = [];
@@ -515,6 +536,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if ((flags.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = patchHistory();
+      if (deps.onError && !patched.v1Lifecycle) patched.v1Lifecycle = patchV1Lifecycle();
       if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
     }
   };

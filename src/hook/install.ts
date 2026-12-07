@@ -191,7 +191,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setTimeout: timers.setTimeout,
     track,
     pageLoad: () => pre?.pageLoad,
-    onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: String(controller?.definition?.name ?? '') }),
+    onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: componentName(controller) }),
   });
   timeline.onTreeChanged();
   const restoreWarn = wrapConsoleWarn(console, (args) => {

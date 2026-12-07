@@ -297,6 +297,30 @@ describe('errors on the hook', () => {
     expect(hook.getErrorCounts()).toEqual({});
   });
 
+  it('records an Aurelia 1 attached throw with the element name from install on', async () => {
+    const error = new Error('Fixture attached failure');
+    class Controller {
+      constructor(public behavior: Record<string, string>, public viewModel: any) {}
+      bind() {}
+      attached() {
+        this.viewModel.attached?.();
+      }
+      detached() {}
+      unbind() {}
+    }
+    const host = document.createElement('div') as any;
+    host.aurelia = { root: new Controller({ elementName: 'app' }, {}), container: { parent: null, _resolvers: new Map() } };
+    document.body.appendChild(host);
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ version: 1 });
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    const panel = new Controller({ elementName: 'failing-panel' }, { attached: () => { throw error; } });
+    expect(() => panel.attached()).toThrow(error);
+    const [entry] = hook.getErrors();
+    expect(entry).toMatchObject({ message: 'Fixture attached failure', source: 'lifecycle', componentName: 'failing-panel' });
+    expect(typeof entry.componentId).toBe('string');
+  });
+
   it('records a window error event', async () => {
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
     await importFresh('@/hook/index.ts');

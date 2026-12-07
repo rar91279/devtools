@@ -1082,6 +1082,89 @@ describe('timeline recorder: lifecycle errors', () => {
   });
 });
 
+describe('timeline recorder: Aurelia 1 lifecycle errors', () => {
+  const v1Class = () =>
+    class V1Controller {
+      constructor(public behavior: Record<string, string>, public viewModel: any) {}
+      bind() {
+        return this.viewModel.bind?.();
+      }
+      attached() {
+        return this.viewModel.attached?.();
+      }
+      detached() {
+        return this.viewModel.detached?.();
+      }
+      unbind() {
+        return this.viewModel.unbind?.();
+      }
+    };
+
+  const v1Failing = (onError: TimelineDeps['onError'] = mock((_error: unknown, _controller: unknown) => undefined)) => {
+    const V1Controller = v1Class();
+    const original = V1Controller.prototype.attached;
+    const s = setup({ version: 1, onError });
+    s.v1.aurelia = { root: new V1Controller({ elementName: 'app' }, {}) };
+    s.timeline.onTreeChanged();
+    return { ...s, V1Controller, original, onError: onError as any };
+  };
+
+  it('reports a throwing attached of a custom element with its controller and rethrows the same error', () => {
+    const s = v1Failing();
+    const error = new Error('Fixture attached failure');
+    const panel = new s.V1Controller({ elementName: 'failing-panel' }, { attached: () => { throw error; } });
+    let thrown: unknown;
+    try {
+      panel.attached();
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown === error).toBe(true);
+    expect(s.onError).toHaveBeenCalledTimes(1);
+    expect(s.onError.mock.calls[0][0] === error).toBe(true);
+    expect(s.onError.mock.calls[0][1] === panel).toBe(true);
+  });
+
+  it('rethrows the original error when the error listener itself throws', () => {
+    const s = v1Failing(() => {
+      throw new Error('listener broke');
+    });
+    const error = new Error('unbind failed');
+    const panel = new s.V1Controller({ elementName: 'panel' }, { unbind: () => { throw error; } });
+    expect(() => panel.unbind()).toThrow(error);
+  });
+
+  it('rethrows a custom attribute throw without reporting it', () => {
+    const s = v1Failing();
+    const error = new Error('bind failed');
+    const attr = new s.V1Controller({ attributeName: 'tooltip' }, { bind: () => { throw error; } });
+    expect(() => attr.bind()).toThrow(error);
+    expect(s.onError).not.toHaveBeenCalled();
+  });
+
+  it('returns a hook result unchanged and wraps each hook once across tree changes', () => {
+    const s = v1Failing();
+    const wrapped = s.V1Controller.prototype.attached;
+    expect(wrapped).not.toBe(s.original);
+    s.timeline.onTreeChanged();
+    s.timeline.onTreeChanged();
+    expect(s.V1Controller.prototype.attached).toBe(wrapped);
+    const result = { done: true };
+    const panel = new s.V1Controller({ elementName: 'panel' }, { attached: () => result });
+    expect(panel.attached() === result).toBe(true);
+    expect(s.onError).not.toHaveBeenCalled();
+  });
+
+  it('wraps nothing on Aurelia 1 without an error listener', () => {
+    const V1Controller = v1Class();
+    const s = setup({ version: 1 });
+    s.v1.aurelia = { root: new V1Controller({ elementName: 'app' }, {}) };
+    const before = V1Controller.prototype.attached;
+    s.timeline.onTreeChanged();
+    expect(V1Controller.prototype.attached).toBe(before);
+  });
+});
+
 describe('timeline recorder: errors layer', () => {
   const entry = { id: 1, t: 5, message: 'AUR0000: boom', source: 'lifecycle' as const, code: 'AUR0000', stack: 'Error: boom', site: { url: 'http://x/a.js', line: 1, column: 2 }, componentId: 'aui-2', componentName: 'counter' };
 
