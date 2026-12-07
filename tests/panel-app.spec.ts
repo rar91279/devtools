@@ -116,7 +116,7 @@ describe('PanelApp', () => {
 
   it('gives every tab a tooltip that says what it shows', () => {
     expect(PANEL_TABS.every((tab) => tab.title?.startsWith(`${tab.label}: `))).toBe(true);
-    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.title).toBe('Timeline: DOM events, event bus messages, navigations and errors over time (Alt+[ / Alt+] to switch tabs)');
+    expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.title).toBe('Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)');
   });
 
   it('names the tab switching shortcut in every tab tooltip, which hides the tab list hint', () => {

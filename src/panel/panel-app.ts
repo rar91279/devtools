@@ -31,7 +31,7 @@ export interface PanelTab {
 
 export const PANEL_TABS: PanelTab[] = [
   { id: 'components', label: 'Components', title: "Components: the component tree and the selected component's state (Alt+[ / Alt+] to switch tabs)", component: ComponentsTab },
-  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations and errors over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
+  { id: 'timeline', label: 'Timeline', title: 'Timeline: DOM events, event bus messages, navigations, errors and warnings over time (Alt+[ / Alt+] to switch tabs)', component: TimelineTab },
   { id: 'profiler', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording (Alt+[ / Alt+] to switch tabs)', component: ProfilerTab },
   { id: 'memory', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot (Alt+[ / Alt+] to switch tabs)', component: MemoryTab },
   { id: 'router', label: 'Router', title: 'Router: the current route, the route table and the navigation history (Alt+[ / Alt+] to switch tabs)', component: RouterTab },
