@@ -3,7 +3,7 @@
 
 The Profiler tab shows where the time went.
 Nothing is measured until you press *Record* or *Reload and profile*.
-It works on Aurelia 1 and 2; xref:aurelia-1.adoc[Aurelia 1] has no Templates and Updates rows.
+It works on Aurelia 1 and 2; see xref:aurelia-1.adoc[Aurelia 1] for the differences.
 
 .Profiler after a navigation to /users/1, with the loading() hook selected
 image::profiler.png[Profiler tab with the Activities list, the waterfall of the navigation with loading() and its GET /users/1.json request, the row types and zoom buttons above it and the Selected row details of loading() under it]
@@ -141,7 +141,7 @@ Two runs of the same click differ by a few ms of noise, so look at the top rows 
 == What is measured
 
 While recording, the Profiler times every custom element `activate` and `deactivate`, its lifecycle hooks (`binding`, `bound`, `attaching`, `attached`, `detaching`, `unbinding`), its router hooks (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), template compiles, renders, navigations and binding updates.
-On Aurelia 1 it times every custom element's activate (`bind` to the end of `attached`) and deactivate (`detached` to the end of `unbind`), the hooks `bind`, `attached`, `detached` and `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate` and `deactivate`, navigations and requests.
+On Aurelia 1 it times every custom element's activate (`bind` to the end of `attached`) and deactivate (`detached` to the end of `unbind`), the hooks `bind`, `attached`, `detached` and `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate` and `deactivate`, template compiles, renders, navigations, binding updates and requests.
 
 To time the hooks, the Profiler wraps them on your component classes while it records and puts the originals back at Stop, so `binding.toString()` shows the wrapper during a recording; *Open in Sources* still opens your code.
 A hook written as an instance field (`binding = async () => …`) is not wrapped: its time is part of the activation's own time.

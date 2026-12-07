@@ -766,10 +766,10 @@ then press **Stop** (the same button while it records). Nothing is measured
 until you press Record. On Aurelia 1 the Profiler records navigations,
 component activations and deactivations, the hooks `bind`, `attached`,
 `detached` and `unbind`, the router hooks `canActivate`, `activate`,
-`canDeactivate` and `deactivate`, and requests; it has no Templates and
-Updates rows. An activity a DOM event started is named after it
-("click → increment()"); one no event, navigation or activation started is
-named "Activity".
+`canDeactivate` and `deactivate`, template compiles, renders, binding
+updates and requests, as on Aurelia 2. An activity a DOM event started is
+named after it ("click → increment()"), one a binding update started
+"Updates", and one nothing else names "Activity".
 
 - **Reload and profile** reloads the page and records from the start, so
   the app's first activation, its first navigation and its first requests
@@ -1862,7 +1862,7 @@ Aurelia 1 apps are detected and inspected, with these limits:
 | Track updates | Works as on Aurelia 2 (outlines, count badges, Clear counts, Alt+U and the inspector's Updates section). An update counts once the component is attached; only bindings in component templates count. |
 | Activations | Not available: no activating badges and no **Still activating** button. |
 | Memory | All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks. |
-| Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests. No Templates or Updates rows; an activity a DOM event started is named after it ("click → increment()"), and activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
+| Profiler | Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, template compiles, renders, binding updates and requests. Most templates compile when the app starts, so a Templates "template compiled" row appears only for a view used for the first time during the recording (a lazy route). An activity a DOM event started is named after it ("click → increment()"), and activities nothing named are called "Activity". A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name. Reload and profile records components only once the app has started. |
 | Plugins | The page API and the Plugins tab (once a plugin registers a panel) work; the i18n, Dialogs and Validation built-ins are Aurelia 2 only. |
 | Messaging | Supported: `aurelia-event-aggregator` channels and message classes, the live message log, named subscribers, and `BindingSignaler` signals (once a `& signal` binding has created it). |
 | Services | Supported: the root container and the containers of custom elements with app registrations, routed and containerless ones included, nested like the component tree. |

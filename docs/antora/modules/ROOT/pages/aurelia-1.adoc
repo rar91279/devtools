@@ -55,8 +55,8 @@ An update counts once the component is attached; only bindings in component temp
 |All rows and Check for leaks. Removed means unbound; reasons name the hooks `bind`, `attached`, `detached` and `unbind`, not router hooks.
 
 |Profiler
-|Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, and requests.
-No Templates or Updates rows; an activity a DOM event started is named after it ("click → increment()"), and one no event, navigation or activation started is called "Activity".
+|Navigations, component activate and deactivate, the hooks `bind`, `attached`, `detached`, `unbind`, the router hooks `canActivate`, `activate`, `canDeactivate`, `deactivate`, template compiles, renders, binding updates and requests.
+Most templates compile when the app starts, so a Templates "template compiled" row appears only for a view used for the first time during the recording (a lazy route); an activity a DOM event started is named after it ("click → increment()"), and one no event, navigation or activation started is called "Activity".
 A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) has no component name.
 *Reload and profile* records components only once the app has started.
 
