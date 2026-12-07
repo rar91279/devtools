@@ -72,22 +72,21 @@ const scalarText = (value: unknown): string | null =>
 export function findInState(properties: Property[], text: string): FindResult {
   const needle = text.toLowerCase();
   const result: FindResult = { rows: [], count: 0, capped: false };
-  const prune = (rows: Property[]): Property[] => {
-    const kept: Property[] = [];
-    for (const row of rows) {
-      if (result.capped) break;
-      const hit = row.type !== 'group' && (row.name.toLowerCase().includes(needle) || !!scalarText(row.value)?.toLowerCase().includes(needle));
-      if (hit && result.count === FIND_LIMIT) {
-        result.capped = true;
-        break;
-      }
-      if (hit) result.count++;
-      const children = row.expandedValue ? prune(row.expandedValue.properties) : [];
-      if (children.length) kept.push({ ...row, isExpanded: true, expandedValue: { ...row.expandedValue!, properties: children } });
-      else if (hit) kept.push({ ...row, isExpanded: false });
+  const pruneRow = (row: Property): Property | null => {
+    if (result.capped) return null;
+    const hit = row.type !== 'group' && (row.name.toLowerCase().includes(needle) || !!scalarText(row.value)?.toLowerCase().includes(needle));
+    if (hit && result.count === FIND_LIMIT) {
+      result.capped = true;
+      return null;
     }
-    return kept;
+    if (hit) result.count++;
+    const before = result.count;
+    const own = row.expandedValue?.properties ?? [];
+    const children = hit ? own.map((child) => pruneRow(child) ?? { ...child, isExpanded: false }) : prune(own);
+    if (result.count > before) return { ...row, isExpanded: true, expandedValue: { ...row.expandedValue!, properties: children } };
+    return hit ? { ...row, isExpanded: false } : null;
   };
+  const prune = (rows: Property[]): Property[] => rows.map(pruneRow).filter((row): row is Property => row !== null);
   result.rows = prune(properties);
   return result;
 }

@@ -95,6 +95,18 @@ describe('findInState', () => {
     expect(found.rows[0].expandedValue!.properties.map((p) => p.name)).toEqual(['a']);
   });
 
+  it('keeps every child of a key match, the ones without a match closed', () => {
+    const found = findInState(toProperties({ user: { name: 'user1', tags: ['a'] } }), 'user');
+    expect(names(found.rows)).toEqual(['user', 'name', 'tags']);
+    const [name, tags] = found.rows[0].expandedValue!.properties;
+    expect([found.rows[0].isExpanded, name.name, tags.name, tags.isExpanded, tags.expandedValue!.properties.length]).toEqual([true, 'name', 'tags', false, 1]);
+    expect(found.count).toBe(2);
+  });
+
+  it('keeps only the matching children of a parent that matches by value only', () => {
+    expect(names(findInState(toProperties({ list: { name: 'ada', age: 3 } }), 'ada').rows)).toEqual(['list', 'name']);
+  });
+
   it('matches numbers as written, booleans and null', () => {
     expect(names(findInState(toProperties({ a: 1.5, b: true, c: null, d: 'x' }), '1.5').rows)).toEqual(['a']);
     expect(names(findInState(toProperties({ a: 1.5, b: true, c: null, d: 'x' }), 'true').rows)).toEqual(['b']);
