@@ -166,7 +166,6 @@ export class TimelineTab {
   private readonly editor = resolve(IEditorOpener);
   private lastSeq = 0;
   private timeOrigin: number | undefined;
-  private stick = true;
   private retryAction: (() => void) | null = null;
   private filterTimer: ReturnType<typeof setTimeout> | null = null;
   private stopRows: (() => void) | null = null;
@@ -575,7 +574,7 @@ export class TimelineTab {
     this.items.push(...added);
     if (this.selected) this.selected = added.find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
     this.evict();
-    if (this.stick || this.atTop) queueMicrotask(() => this.scrollToTop());
+    if (this.atTop) queueMicrotask(() => this.scrollToTop());
     else this.newCount += fresh.length;
   }
 
@@ -605,13 +604,10 @@ export class TimelineTab {
   }
 
   onListScroll(): void {
-    if (!this.list) return;
-    this.stick = this.atTop;
-    if (this.stick) this.newCount = 0;
+    if (this.list && this.atTop) this.newCount = 0;
   }
 
   jumpToNewest(): void {
-    this.stick = true;
     this.newCount = 0;
     this.scrollToTop();
   }
@@ -620,7 +616,6 @@ export class TimelineTab {
     this.selected = item;
     this.selectedDropped = false;
     this.focusId = item.row.id;
-    this.stick = false;
     void this.checkComponent(item);
   }
 
@@ -723,7 +718,6 @@ export class TimelineTab {
       const target = visible[Math.max(0, Math.min(visible.length - 1, moves[event.key]))];
       this.select(target);
       this.focusRow(target.row.id);
-      if (event.key === 'Home') this.stick = true;
     } else if (event.key === 'Enter' && event.altKey) this.goToComponent(current);
     else if (event.key === 'Enter' && current) {
       this.select(current);
