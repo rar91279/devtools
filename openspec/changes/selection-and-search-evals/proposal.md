@@ -8,7 +8,7 @@ Roadmap feature id: `selection-and-search-evals` (roadmap "Next: round 23", item
 
 - The shell asks `watchComponent` first and starts the legacy property watching and its poll only when the hook answers false (Aurelia 1, or a hook that cannot watch).
 - One serializer: the legacy watchers, the property snapshot and Evaluate use `sanitizeForTransport` (depth 5, 30 keys, 50 items, cycles marked), as the Timeline and the watch already do. The snapshot eval calls a new hook method `getPropertySnapshot(key)` instead of carrying its own serializer.
-- Elements search: `value.bind="searchQuery & debounce:150"` and `searchQueryChanged()` run one search after typing pauses; `input.trigger` and `onSearchInput` go. Aurelia 1 search reads the v1 tree that `getComponentTreeV2()` already returns.
+- Elements search: an observable `searchQuery` and `searchQueryChanged()` run one search 150 ms after typing pauses (a timer, see design D3); `input.trigger` and `onSearchInput` go. Aurelia 1 search reads the v1 tree that `getComponentTreeV2()` already returns.
 - Visible change: a huge object or array value shows its first 30 keys or 50 items with the existing "more" marks instead of the whole value (user decision 2026-12-07, default yes).
 
 ## v1 behaviour

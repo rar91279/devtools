@@ -189,7 +189,7 @@ The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and
 Tags show slots, shadow DOM mode and containerless.
 
 |Evaluate
-|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
+|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
 |===
 
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.

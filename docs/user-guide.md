@@ -340,7 +340,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Dependency injection | Injected dependencies and the container hierarchy. In the panel, each injected dependency has **Show in Services**, which selects that registration in the Services tab (in the component's container, or the nearest parent container that has it). In the container hierarchy, a parent container whose owner component is known shows the owner's name as a link (**Root** for the root container, which belongs to the app root): it selects that component in Components, or, in the Elements pane, opens the Aurelia panel with it selected. Every service of a container is listed in the Services tab. The instance shown is the one the app already created; the inspector never creates one, so a transient, a callback, a singleton not created yet or a resolver such as `lazy(...)` shows no instance. On Aurelia 1 the dependencies come from the class's `inject` (an array or a static `inject()`); a resolver such as `NewInstance.of(ScopedCounter)` is listed under that name, and its Show in Services selects `ScopedCounter`. The container hierarchy follows the page structure. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–". |
 | Internals › Template | The template's bindings (kind, target, mode and expression; click a row for its value). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). Template controllers are listed too (condition, cached views, repeat items). Tags show slots, shadow DOM mode and containerless. |
-| Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
+| Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
 
 If one section cannot be read, only that section shows "Could not read
 &lt;section&gt;." with a **Retry** button.
@@ -1567,9 +1567,10 @@ narrow widths (down to 200px). Its toolbar has:
 - the **picker** (Alt+P), shown once an app is found
 - **Find component**, a search box with a drop-down list of components. Up and
   Down move through results, Enter selects. Hovering a result highlights it.
-  On Aurelia 2 it searches the same tree as the panel, so containerless
-  components and components inside shadow roots are found too; their results
-  carry the `no host element` and `shadow DOM` badges.
+  It searches once you stop typing for a moment. It searches the same tree as
+  the panel (Aurelia 1 and 2), so containerless components and components
+  inside shadow roots are found too; their results carry the
+  `no host element` and `shadow DOM` badges.
 - the detected version and the Settings gear
 
 While **Follow Elements selection** is off in Settings, a line under the
