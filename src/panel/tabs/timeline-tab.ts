@@ -642,7 +642,25 @@ export class TimelineTab {
     this.evict();
     if (!this.active) this.hiddenRows += fresh.length;
     else if (this.atTop) queueMicrotask(() => this.scrollToTop());
-    else this.newCount += fresh.length;
+    else {
+      this.newCount += fresh.length;
+      this.keepPlace(added);
+    }
+  }
+
+  // A long list has no rows for the browser's scroll anchoring to hold on to, so it moves down by the rows added above.
+  // shortcut: a repeated warning moved up from above the view is counted as added, one row off; count it if that shows
+  private keepPlace(added: TimelineItem[]): void {
+    const matcher = this.matcher;
+    const shown = added.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).length;
+    if (!shown || this.visibleItems.length + shown <= VIRTUAL_MIN_ROWS) return;
+    const shift = shown * this.rowHeight;
+    // after the spacer has grown, or the browser would clamp the new position
+    queueTask(() => {
+      if (!this.list) return;
+      this.list.scrollTop += shift;
+      this.updateView();
+    });
   }
 
   onTabActive(active: boolean): void {

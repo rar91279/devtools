@@ -1323,6 +1323,24 @@ describe('timeline-tab long list', () => {
     await tearDown();
   });
 
+  it('keeps the rows in view in place when newer rows arrive above them', async () => {
+    const { appHost, list, shell, tab, tearDown } = await longList(5000, 200);
+    list.scrollTop = 2000 * 20;
+    list.dispatchEvent(new Event('scroll'));
+    runFrame();
+    await settle();
+    const before = ids(appHost)[25];
+    tab.layerOn.navigation = false;
+    shell.push(row(), row({ layer: 'navigation' }), row());
+    await settle();
+    expect(list.scrollTop).toBe(2002 * 20);
+    runFrame();
+    await settle();
+    expect(ids(appHost)[25]).toBe(before);
+    expect(tab.newCount).toBe(3);
+    await tearDown();
+  });
+
   it('scrolls to a far row selected from another tab', async () => {
     jest.useFakeTimers();
     const { appHost, tab, tearDown } = await longList(5000, 200);

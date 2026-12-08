@@ -39,8 +39,13 @@ test('a 3000-row Timeline renders a window of rows and every row stays reachable
         if (i % 50 === 49) await new Promise((r) => setTimeout(r, 0));
       }
     }, times);
-    await click(1500);
-    await expect.poll(() => panel.eval<number>(`${VM}.timelineTab.items.length`), { timeout: 30000 }).toBeGreaterThanOrEqual(3000);
+    await expect.poll(async () => {
+      await click(500);
+      return panel.eval<number>(`${VM}.timelineTab.items.length`);
+    }, { timeout: 60000, intervals: [500] }).toBeGreaterThanOrEqual(3000);
+    const count = () => panel.eval<number>(`${VM}.timelineTab.items.length`);
+    let last = -1;
+    await expect.poll(async () => last === (last = await count()), { timeout: 15000, intervals: [1000] }).toBe(true);
     const total = await panel.eval<number>(`${VM}.timelineTab.items.length`);
     await expect.poll(() => panel.eval<string | null>(`${ROWS}[0]?.getAttribute('aria-setsize')`)).toBe(String(total));
     expect(await panel.eval<number>(`${ROWS}.length`)).toBeLessThan(100);

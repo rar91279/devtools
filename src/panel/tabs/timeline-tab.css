@@ -139,6 +139,8 @@ timeline-tab {
 
 .timeline-rows.virtual {
   position: relative;
+  /* keepPlace moves the list itself when rows arrive above the view */
+  overflow-anchor: none;
 }
 
 .timeline-rows.virtual > .timeline-window {
