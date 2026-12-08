@@ -576,6 +576,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     findContainerId: services.findContainerId,
     listResources: resources.listResources,
     getResourceSource: resources.getResourceSource,
+    getResourceUsage: resources.getResourceUsage,
     getStoreSnapshot: stores.getStoreSnapshot,
     getStoreState: stores.getStoreState,
     storeJumpTo: stores.storeJumpTo,

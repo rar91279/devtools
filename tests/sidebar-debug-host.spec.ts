@@ -1600,6 +1600,13 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('hook.listResources()');
     });
 
+    it('getResourceUsage passes the key as a JSON literal', async () => {
+      const usage = { key: 'value-converter:money@root:0', components: [], total: 0, more: 0 };
+      ChromeTest.setEvalToReturn([{ result: usage }]);
+      expect(await host.getResourceUsage('value-converter:money@root:0')).toEqual(usage);
+      expect(lastCode()).toContain('hook.getResourceUsage("value-converter:money@root:0")');
+    });
+
     it('embeds every argument only as a JSON literal', async () => {
       ChromeTest.setEvalToReturn([{ result: [] }]);
       await host.listRegistrations(tricky);

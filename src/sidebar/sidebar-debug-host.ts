@@ -45,6 +45,7 @@ import {
   RouterSnapshot,
   ServiceContainerInfo,
   ResourceList,
+  ResourceUsage,
   ServiceRegistration,
   ContainerLookup,
   StoreCommandResult,
@@ -1439,6 +1440,10 @@ export class SidebarDebugHost {
 
   listResources(): Promise<ResourceList | HookCallError> {
     return this.evalHook<ResourceList>('listResources').then(orUnavailable);
+  }
+
+  getResourceUsage(key: string): Promise<ResourceUsage | HookCallError> {
+    return this.evalHook<ResourceUsage>('getResourceUsage', key).then(orUnavailable);
   }
 
   listContainers(): Promise<ServiceContainerInfo[] | HookCallError> {

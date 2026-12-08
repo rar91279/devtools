@@ -89,7 +89,7 @@ describe('listResources on Aurelia 2', () => {
     expect(byName.highlight).toMatchObject({ rendered: 0 });
     expect(byName.if).toMatchObject({ templateController: true, framework: true, rendered: 1 });
     expect(byName.money).toMatchObject({ className: 'MoneyValueConverter', framework: false });
-    expect(byName.money.rendered).toBeUndefined();
+    expect(byName.money.rendered).toBe(0);
     expect(byName.debounce.framework).toBe(true);
     expect(new Set(list.rows.map((r) => r.key)).size).toBe(list.rows.length);
   });
@@ -164,5 +164,124 @@ describe('listResources on Aurelia 1', () => {
     expect(byName.if).toMatchObject({ templateController: true, framework: true, rendered: 1 });
     expect(byName.highlight).toMatchObject({ framework: false, rendered: 0 });
     expect(byName.upper).toMatchObject({ className: 'UpperValueConverter', framework: false });
+  });
+});
+
+describe('resource usage on Aurelia 2', () => {
+  const scope = (name: string) => ({ $kind: 'AccessScope', name, ancestor: 0 });
+  const vc = (name: string, expression: unknown, args: unknown[] = []) => ({ $kind: 'ValueConverter', name, expression, args });
+  const bb = (name: string, expression: unknown, args: unknown[] = []) => ({ $kind: 'BindingBehavior', name, expression, args });
+  const literal = (value: unknown) => ({ $kind: 'PrimitiveLiteral', value });
+  const synthetic = (bindings: any[], children: any[] = []) => ({ vmKind: 'synthetic', bindings, children, isActive: true });
+
+  function usageFixture(cardCount = 2) {
+    const root = container([
+      singleton('custom-element', UserCard),
+      singleton('custom-attribute', Highlight),
+      singleton('custom-attribute', If),
+      ['au:resource:value-converter:money', new Resolver(5, Money)],
+      ['au:resource:binding-behavior:debounce', new Resolver(5, Debounce)],
+    ]);
+    const cards = Array.from({ length: cardCount }, () => controller(UserCard, root));
+    (cards[0] as any).bindings = [{ ast: { $kind: 'Interpolation', parts: ['', ''], expressions: [vc('money', scope('price'))] } }];
+    const inner = controller(UserCard, root);
+    const ifController: any = controller(If, root, [], 'customAttribute');
+    ifController.viewModel = { view: synthetic([{ ast: vc('money', scope('total')) }], [inner]) };
+    const app: any = controller(resource('custom-element', 'app'), root, [...cards, ifController]);
+    // ${date | money:'short' & debounce:100}
+    app.bindings = [{ ast: bb('debounce', vc('money', scope('date'), [literal('short')]), [literal(100)]) }];
+    const record = { aurelia: { root: { controller: app } }, container: root, host: null, version: 2 } as AppRecord;
+    const resources = setup([record]);
+    const list = resources.listResources();
+    if ('error' in list) throw new Error(list.error);
+    const keyOf = (name: string) => list.rows.find((r) => r.name === name)!.key;
+    return { resources, list, keyOf };
+  }
+
+  it('counts converter and behavior uses, nested ones included, on their rows', () => {
+    const { list } = usageFixture();
+    const byName = Object.fromEntries(list.rows.map((r) => [r.name, r]));
+    expect(byName.money.rendered).toBe(3);
+    expect(byName.debounce.rendered).toBe(1);
+  });
+
+  it('lists the components whose templates use a converter, with a count each', () => {
+    const { resources, keyOf } = usageFixture();
+    const usage = resources.getResourceUsage(keyOf('money'));
+    if ('error' in usage) throw new Error(usage.error);
+    expect(usage.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 2', 'user-card · 1']);
+    expect(usage.total).toBe(3);
+    expect(usage.more).toBe(0);
+    expect(usage.components[0].componentId).toMatch(/^aui-/);
+  });
+
+  it('lists where an element and an attribute are used, through template controller views', () => {
+    const { resources, keyOf } = usageFixture();
+    const cards = resources.getResourceUsage(keyOf('user-card'));
+    if ('error' in cards) throw new Error(cards.error);
+    expect(cards.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 3']);
+    const highlight = resources.getResourceUsage(keyOf('highlight'));
+    if ('error' in highlight) throw new Error(highlight.error);
+    expect(highlight.components).toEqual([]);
+    expect(highlight.total).toBe(0);
+  });
+
+  it('caps the list at 200 components and says how many more', () => {
+    const { resources, keyOf } = usageFixture(250);
+    const app = resources.getResourceUsage(keyOf('user-card'));
+    if ('error' in app) throw new Error(app.error);
+    expect(app.components).toHaveLength(1);
+    const root = container([singleton('custom-element', UserCard), ['au:resource:value-converter:money', new Resolver(5, Money)]]);
+    const cards = Array.from({ length: 250 }, () => Object.assign(controller(UserCard, root), { bindings: [{ ast: vc('money', scope('x')) }] }));
+    const record = { aurelia: { root: { controller: controller(resource('custom-element', 'app'), root, cards) } }, container: root, host: null, version: 2 } as AppRecord;
+    const many = setup([record]);
+    const list = many.listResources();
+    if ('error' in list) throw new Error(list.error);
+    const usage = many.getResourceUsage(list.rows.find((r) => r.name === 'money')!.key);
+    if ('error' in usage) throw new Error(usage.error);
+    expect(usage.components).toHaveLength(200);
+    expect(usage.more).toBe(50);
+    expect(usage.total).toBe(250);
+  });
+
+  it('refuses an unknown key', () => {
+    const { resources } = usageFixture();
+    expect(resources.getResourceUsage('value-converter:nope@root:0')).toEqual({ error: 'unknown-resource' });
+  });
+});
+
+describe('resource usage on Aurelia 1', () => {
+  class AccessScope { constructor(public name: string) {} }
+  class ValueConverter { constructor(public expression: unknown, public name: string, public args: unknown[], public allArgs: unknown[] = [expression, ...args]) {} }
+  class BindingBehavior { constructor(public expression: unknown, public name: string, public args: unknown[]) {} }
+  class UpperValueConverter {}
+  class Card {}
+
+  it('reads sourceExpression, interpolation parts and bound properties, by owning view', () => {
+    const upper = new UpperValueConverter();
+    const card = { target: Card, elementName: 'card' };
+    const global = { elements: { card }, attributes: {}, valueConverters: { upper }, bindingBehaviors: {} };
+    const plain = { parent: global, elements: {}, attributes: {}, valueConverters: {}, bindingBehaviors: {} };
+    const cardCtrl = {
+      behavior: card,
+      view: { resources: plain, controllers: [], bindings: [{ sourceExpression: new ValueConverter(new AccessScope('name'), 'upper', []) }] },
+      boundProperties: [{ binding: { sourceExpression: new BindingBehavior(new ValueConverter(new AccessScope('n'), 'upper', []), 'signal', []) } }],
+    };
+    const app = {
+      behavior: { target: class App {}, elementName: 'app' },
+      view: { resources: plain, controllers: [cardCtrl], bindings: [{ parts: ['', new ValueConverter(new AccessScope('a'), 'upper', []), ''] }] },
+    };
+    const record = { aurelia: { root: app, resources: global }, container: {}, host: null, version: 1 } as AppRecord;
+    const resources = setup([record]);
+    const list = resources.listResources();
+    if ('error' in list) throw new Error(list.error);
+    const row = list.rows.find((r) => r.name === 'upper')!;
+    expect(row.rendered).toBe(3);
+    const usage = resources.getResourceUsage(row.key);
+    if ('error' in usage) throw new Error(usage.error);
+    expect(usage.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 2', 'card · 1']);
+    const cards = resources.getResourceUsage(list.rows.find((r) => r.name === 'card')!.key);
+    if ('error' in cards) throw new Error(cards.error);
+    expect(cards.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 1']);
   });
 });

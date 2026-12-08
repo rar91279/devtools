@@ -158,6 +158,22 @@ function scanLate(roots: Controller[], seen: Set<Controller>, shadowRoots: Shado
   });
 }
 
+/** Every rendered non-synthetic controller in tree order, routed and composed ones included, each after its parent */
+export function walkRendered(roots: Controller[]): WalkedController[] {
+  const seen = new Set<Controller>();
+  const out = [...walkControllers(roots, seen)];
+  const listed = new Set(out.map((w) => w.controller));
+  scanLate(roots, seen, [], (found, root, appIndex) => {
+    let parent = found.parent;
+    while (parent && !listed.has(parent)) parent = parent.parent;
+    for (const walked of walk(found, parent ?? root, appIndex, seen)) {
+      out.push(walked);
+      listed.add(walked.controller);
+    }
+  });
+  return out;
+}
+
 /** collectTree without building nodes: what the tree observer needs on every mutation burst */
 export function collectIds(roots: Controller[], getId: (c: Controller) => string): Omit<CollectedTree, 'apps'> {
   const seen = new Set<Controller>();

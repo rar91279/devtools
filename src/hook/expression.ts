@@ -279,3 +279,45 @@ export function getBindingDetails(binding) {
 
   return details;
 }
+
+// Child fields of the Aurelia 1 and 2 expression nodes that can hold a value converter or binding behavior
+const AST_CHILDREN: Record<string, string[]> = {
+  ValueConverter: ['expression', 'args'],
+  BindingBehavior: ['expression', 'args'],
+  Interpolation: ['expressions'],
+  Template: ['expressions'],
+  TaggedTemplate: ['func', 'expressions'],
+  LiteralTemplate: ['expressions'],
+  ForOfStatement: ['iterable'],
+  AccessMember: ['object'],
+  AccessKeyed: ['object', 'key'],
+  CallScope: ['args'],
+  CallMember: ['object', 'args'],
+  CallFunction: ['func', 'args'],
+  New: ['func', 'args'],
+  Binary: ['left', 'right'],
+  Unary: ['expression'],
+  PrefixNot: ['expression'],
+  Conditional: ['condition', 'yes', 'no'],
+  Assign: ['target', 'value'],
+  ArrowFunction: ['body'],
+  Chain: ['expressions'],
+  ArrayLiteral: ['elements'],
+  LiteralArray: ['elements'],
+  ObjectLiteral: ['values'],
+  LiteralObject: ['values'],
+};
+
+/** Calls add for every value converter and binding behavior an expression uses, nested ones included */
+export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'binding-behavior', name: string) => void): void {
+  if (!ast || typeof ast !== 'object') return;
+  if (Array.isArray(ast)) {
+    for (const node of ast) forEachResourceUse(node, add);
+    return;
+  }
+  const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
+  if (kind === 'ValueConverter') add('value-converter', ast.name);
+  else if (kind === 'BindingBehavior') add('binding-behavior', ast.name);
+  const fields = AST_CHILDREN[kind];
+  if (fields) for (const field of fields) forEachResourceUse(ast[field], add);
+}

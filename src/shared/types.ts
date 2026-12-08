@@ -133,6 +133,7 @@ export interface AureliaHooks {
   findContainerId?(componentId: string): ContainerLookup | HookCallError;
   listResources?(): ResourceList | HookCallError;
   getResourceSource?(key: string): Function | HookCallError;
+  getResourceUsage?(key: string): ResourceUsage | HookCallError;
   getStoreSnapshot?(name?: string): StoreSnapshot | HookCallError;
   getStoreState?(name: string, index: number): unknown;
   storeJumpTo?(name: string, index: number): StoreCommandResult;
@@ -691,7 +692,7 @@ export interface ContainerLookup { containerId: string; own: boolean }
 
 // resources-tab
 export type ResourceKind = 'element' | 'attribute' | 'value-converter' | 'binding-behavior';
-/** containerId is the Services container id (Aurelia 2 only); rendered is set for elements and attributes */
+/** containerId is the Services container id (Aurelia 2 only); rendered counts rendered elements and attributes, and the binding uses of converters and behaviors */
 export interface ResourceRow {
   key: string; kind: ResourceKind; name: string; aliases: string[];
   templateController?: true; framework: boolean; className: string | null;
@@ -700,6 +701,8 @@ export interface ResourceRow {
   rendered?: number;
 }
 export interface ResourceList { rows: ResourceRow[]; version: 1 | 2 }
+/** The rendered components whose templates use a resource, in tree order, at most 200; more counts the rest */
+export interface ResourceUsage { key: string; components: Array<{ componentId: string; name: string; count: number }>; total: number; more: number }
 
 // state-store-tab
 export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }
