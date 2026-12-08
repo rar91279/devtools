@@ -512,6 +512,26 @@ open into groups of 100. A Map or Set keeps its `size` row first. The page
 sends only the group you open. A group row shows only its name (title "Items
 0 to 99"), with no value, copy button or menu; the items inside it are edited
 as usual, and Add item stays on the array's own row.
+
+Other built-in values, on Aurelia 1 and 2, also inside a preview and in
+Copy and the Store and Messaging payloads:
+
+- A typed array reads like an array with its type, `Uint8Array(1024) [0, 0, …]`,
+  and opens in the same groups. Its numbers are edited in place; the items of a
+  `BigInt64Array` or `BigUint64Array` are read-only. Its length is fixed, so
+  it has no Add item and its items no Delete. Copy and the payloads send it as
+  an array.
+- `ArrayBuffer(16)`, `SharedArrayBuffer(16)` and `DataView(16)` show their
+  size in bytes and open to a read-only `byteLength` (and `byteOffset` for a
+  DataView).
+- A `Temporal` value reads as its type and text, `Temporal.PlainDate 2026-12-08`.
+- `WeakMap`, `WeakSet`, `WeakRef` and `Promise` show only their name. They
+  have no arrow, and hovering the value says why, for example "Entries of a
+  WeakMap cannot be listed.".
+
+Temporal values, weak collections and promises cannot be edited. A large typed
+array costs the page no more than a small one when its component is selected.
+
 The preview never runs getters and is cut off with `…` after about 80
 characters. On hover, and always on the focused row, each row shows two
 buttons: **Copy** and **More actions** (⋯). The menu holds **Edit value**,

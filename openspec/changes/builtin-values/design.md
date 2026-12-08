@@ -29,3 +29,11 @@ Page time of selecting `value-zoo` and of expanding `samples` (median of 7), bef
 ## Risks
 
 - `Temporal` may be missing in the test Chromium; the e2e guards on `globalThis.Temporal` and the unit test uses a stub with the `Temporal.PlainDate` tag and a prototype `toString`.
+
+## Results
+
+- The test Chromium and bun both have `Temporal`, so the unit tests use a real `Temporal.PlainDate` and the e2e checks `day` (guarded on `globalThis.Temporal`). A thrown `toString` falls back to the tag (unit test with a stub).
+- Item edits needed no change in `property-path.ts`: a typed array index is an own writable data property, so the existing `parent[key] = value` stores it and the array coerces it.
+- Found while building: a typed array row has type `array`, so the panel offered Add item on it and Delete on its items, which a fixed-length array refuses. Rows of a typed array and its groups now carry `fixedSize`; the property list hides Add item and Delete for them. The requirement "Typed array rows" says so.
+- Weak collections and promises carry their reason in a new optional row field `title`, shown under the value on hover.
+- Measurements are in tasks.md 1.1 and 4.3: selection 38.2 to 0.5 ms (Aurelia 2) and 35.2 to 0.3 ms (Aurelia 1); expanding a million items from about 27 minutes to 0.5 ms.

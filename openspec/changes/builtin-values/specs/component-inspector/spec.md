@@ -16,7 +16,7 @@ The inspector, the Store and Messaging payloads and Copy SHALL show typed arrays
 - **THEN** they give `[1, 2]`, the Temporal string and `"[WeakMap]"`
 
 ### Requirement: Typed array rows
-A typed array row SHALL expand like an array (items in groups of 100, groups of 10 000 above 10 000 items); its numeric items SHALL be editable in place and store the number as the page would; `BigInt64Array` and `BigUint64Array` items SHALL be read-only. An `ArrayBuffer` or `SharedArrayBuffer` row SHALL expand to a read-only `byteLength` row, a `DataView` row to `byteLength` and `byteOffset`.
+A typed array row SHALL expand like an array (items in groups of 100, groups of 10 000 above 10 000 items); its numeric items SHALL be editable in place and store the number as the page would; `BigInt64Array` and `BigUint64Array` items SHALL be read-only; a typed array row SHALL offer no Add item and its items no Delete. An `ArrayBuffer` or `SharedArrayBuffer` row SHALL expand to a read-only `byteLength` row, a `DataView` row to `byteLength` and `byteOffset`.
 
 #### Scenario: Million items [unit]
 - **WHEN** a `Float64Array(1_000_000)` row is expanded

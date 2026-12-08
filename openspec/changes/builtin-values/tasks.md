@@ -13,22 +13,27 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 2. Previews and payloads
 
-- [ ] 2.1 Failing unit tests: "Preview texts", "Large typed array preview stays cheap" (spy on `Object.keys`), "Payload and Copy".
-- [ ] 2.2 D1, D2, D5 in `value-preview.ts` and `sanitize.ts`; `typeClass` if a row colour needs it.
+- [x] 2.1 Failing unit tests: "Preview texts", "Large typed array preview stays cheap" (spy on `Object.keys`), "Payload and Copy".
+- [x] 2.2 D1, D2, D5 in `value-preview.ts` and `sanitize.ts`; `typeClass` if a row colour needs it.
 
 ## 3. Rows
 
-- [ ] 3.1 Failing unit tests: "Million items", "Item edit", "BigInt items", "WeakMap row is a leaf", "Fifty thousand keys".
-- [ ] 3.2 D3 and D4 in `debug-values.ts` (through `rangeRows` and the existing path edit).
+- [x] 3.1 Failing unit tests: "Million items", "Item edit", "BigInt items", "WeakMap row is a leaf", "Fifty thousand keys".
+- [x] 3.2 D3 and D4 in `debug-values.ts` (through `rangeRows` and the existing path edit).
 
 ## 4. E2E and docs
 
-- [ ] 4.1 E2E "Value zoo in Chrome" on v2; Aurelia 1 once (shared code); selecting `value-zoo` stays under 50 ms page time.
-- [ ] 4.2 User guide and Antora Inspector page: "Built-in values" list.
-- [ ] 4.3 After: rerun 1.1 on the item's last commit; numbers next to the before ones.
+- [x] 4.1 E2E "Value zoo in Chrome" on v2; Aurelia 1 once (shared code); selecting `value-zoo` stays under 50 ms page time.
+- [x] 4.2 User guide and Antora Inspector page: "Built-in values" list.
+- [x] 4.3 After: rerun 1.1 on the item's last commit; numbers next to the before ones.
+
+  After (d5740ba, same machine and Chromium):
+  - Selecting `value-zoo`, median of 7: 0.5 ms on Aurelia 2 (38.2 before), 0.3 ms on Aurelia 1 (35.2 before).
+  - Expanding `samples`, median of 7: 0.5 ms on Aurelia 2 and 0.2 ms on Aurelia 1 (about 27 minutes before, never finished).
+  - Panel heap after collection with `samples` expanded into its 100 groups: 14.0 MB on Aurelia 2, 13.6 MB on Aurelia 1 (not measurable before).
 
 ## 5. Close
 
-- [ ] 5.1 `openspec validate builtin-values --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build` so `dist/` is current.
+- [x] 5.1 `openspec validate builtin-values --strict`.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.3 `bun run build` so `dist/` is current.
