@@ -114,9 +114,9 @@ test.describe('Reactivity section in real DevTools', () => {
     panel.close();
   });
 
-  test('Alt+Enter on a Components tree row reveals the host in Elements', async () => {
+  for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`Alt+Enter on a Components tree row reveals the host in Elements on ${fixture}`, async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto(PROD_URL);
+    await app.goto(url);
     await expect(app.locator('user-card').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(COMPONENT_ID('user-card')), { timeout: 10000 }).toBeTruthy();

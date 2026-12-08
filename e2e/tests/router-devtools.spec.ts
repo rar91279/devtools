@@ -135,6 +135,27 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Alt+Enter on a route fills Navigate like a double-click, without navigating', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${baseURL}/users/1`);
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    const panel = await openRouterTab(port);
+    const navigate = `document.querySelector('#panel-router input[aria-label="Navigate to path"]')`;
+    await panel.eval(`(${ROUTE('about')}.focus(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-keyshortcuts')`)).toBe('Alt+Enter');
+    await panel.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 1, code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 });
+    await panel.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 1, code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 });
+    await expect.poll(() => panel.eval<string>(`${navigate}.value`)).toBe('/about');
+    expect(await panel.eval<string>(`document.activeElement?.getAttribute('aria-label')`)).toBe('Navigate to path');
+    expect(await panel.eval<string>(`${ROUTE('about')}.getAttribute('aria-selected')`)).toBe('true');
+
+    await panel.eval(`(${navigate}.value = '', ${navigate}.dispatchEvent(new Event('input')), true)`);
+    await panel.eval(`(${ROUTE('about')}.click(), ${ROUTE('about')}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), true)`);
+    await expect.poll(() => panel.eval<string>(`${navigate}.value`)).toBe('/about');
+    await expect(app).toHaveURL(/\/users\/1$/);
+    panel.close();
+  });
+
   test('Ctrl+F in the Router tab focuses Find route', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
