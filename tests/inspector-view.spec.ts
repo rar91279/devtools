@@ -521,6 +521,20 @@ describe('InspectorView (rendered)', () => {
       await tearDown();
     });
 
+    it('shows each error once when loads overlap or an error is pushed during a load', async () => {
+      const resolvers: ((value: unknown) => void)[] = [];
+      const host = stubDebugHost({ getErrors: mock(() => new Promise((resolve) => resolvers.push(resolve))) });
+      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      vm.notifyErrors([entry(2, 'second')]);
+      vm.component = ci('my-comp', 'key');
+      await settle();
+      expect(resolvers).toHaveLength(2);
+      resolvers.forEach((resolve) => resolve([entry(1, 'first'), entry(2, 'second')]));
+      await settle();
+      expect([...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent)).toEqual(['second', 'first']);
+      await tearDown();
+    });
+
     it('keeps the newest 200 errors, newest first, and adds pushed ones without rebuilding the shown rows', async () => {
       const host = stubDebugHost({ getErrors: mock().mockResolvedValue(Array.from({ length: 150 }, (_, i) => entry(i + 1, `e${i + 1}`))) });
       const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));

@@ -633,7 +633,9 @@ export class InspectorView {
     this.errorItems = [];
     if (!componentKey) return;
     const result = await this.debugHost.getErrors(componentKey);
-    if (componentKey === this.componentKey && Array.isArray(result)) this.addErrors(result);
+    if (componentKey !== this.componentKey || !Array.isArray(result)) return;
+    this.errorItems = [];
+    this.addErrors(result);
   }
 
   notifyErrors(entries: ErrorEntry[]): void {
