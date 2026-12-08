@@ -60,3 +60,38 @@ describe('privacy policy', () => {
     expect(policy).toMatch(/choosing a JetBrains IDE in Settings[^.]*\(localhost\)/);
   });
 });
+
+describe('changelog', () => {
+  const version = (JSON.parse(read('package.json')) as { version: string }).version;
+  const changelog = read('CHANGELOG.md');
+  const changesDir = path.join(root, 'openspec/changes');
+  const changeIds = [
+    ...fs.readdirSync(changesDir).filter((name) => name.includes('-')),
+    ...fs.readdirSync(path.join(changesDir, 'archive')).map((name) => name.replace(/^\d{4}-\d{2}-\d{2}-/, '')),
+  ];
+
+  it('has a dated section for the package.json version with the four lists', () => {
+    expect(changelog.split('\n').some((line) => /^## \[[^\]]+\] - \d{4}-\d{2}-\d{2}$/.test(line) && line.startsWith(`## [${version}]`))).toBe(true);
+    const lists = changelog.slice(changelog.indexOf(`## [${version}]`)).split(/^## /m)[1];
+    for (const list of ['Added', 'Changed', 'Fixed', 'Removed']) expect(lists).toContain(`### ${list}\n`);
+  });
+
+  it('names every panel tab and the Elements pane', () => {
+    for (const name of ['Components', 'Timeline', 'Profiler', 'Memory', 'Router', 'Services', 'Store', 'Messaging', 'Plugins', 'Elements pane']) {
+      expect(changelog).toContain(name);
+    }
+  });
+
+  it('uses no change ids and no decision ids', () => {
+    const found = changeIds.filter((id) => new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(changelog));
+    expect(found).toEqual([]);
+    expect(changelog).not.toMatch(/\bR\d+-\d+\b/);
+  });
+
+  it('keeps the release notes to at most 20 lines from the Added list', () => {
+    const notes = read(`docs/store/release-notes-${version}.md`);
+    const lines = notes.split('\n').filter((line) => line.startsWith('- '));
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.length).toBeLessThanOrEqual(20);
+  });
+});
