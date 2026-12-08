@@ -49,10 +49,10 @@ const LISTENERS: Record<string, MessagingListeners> = {
 function makeHost(snapshot: unknown = snap()) {
   return {
     getMessagingSnapshot: mock(async (): Promise<unknown> => snapshot),
-    getMessagingListeners: mock(async (_app: number, _group: string, name: string): Promise<unknown> => LISTENERS[name] ?? { error: 'gone' }),
+    getMessagingListeners: mock(async (_app: number, _group: string, name: string, _containerId?: string): Promise<unknown> => LISTENERS[name] ?? { error: 'gone' }),
     dispatchSignal: mock(async (_app: number, _name: string): Promise<unknown> => ({ ok: true })),
-    publishMessage: mock(async (_app: number, _channel: string, _json: string): Promise<unknown> => ({ ok: true })),
-    openMessagingSource: mock(async (_app: number, _group: string, _name: string, _index: number): Promise<unknown> => true),
+    publishMessage: mock(async (_app: number, _channel: string, _json: string, _containerId?: string): Promise<unknown> => ({ ok: true })),
+    openMessagingSource: mock(async (_app: number, _group: string, _name: string, _index: number, _containerId?: string): Promise<unknown> => true),
     logToConsole: mock(async (_target: unknown, _path: unknown[], _label: string): Promise<unknown> => ({ ok: true, found: true })),
     highlight: mock(async () => true),
     configureMessageLog: mock(async (config: { recording: boolean }): Promise<unknown> => config),
