@@ -1,4 +1,6 @@
 import type { AppRecord } from './apps';
+import { methodOwner } from './patch';
+import type { Patches } from './vm-hooks';
 
 export const v1Records = (records: AppRecord[]): AppRecord[] => records.filter((record) => record.version === 1 && record.aurelia?.root?.behavior);
 export const v1Roots = (records: AppRecord[]): any[] => v1Records(records).map((record) => record.aurelia.root);
@@ -103,3 +105,30 @@ export const isV1I18n = (value: any): boolean =>
 export const isV1DialogService = (value: any): boolean =>
   Array.isArray(value?.controllers) && typeof value.open === 'function' && typeof value.hasOpenDialog === 'boolean';
 export const isV1Validator = (value: any): boolean => typeof value?.validateProperty === 'function' && typeof value.validateObject === 'function';
+
+const isCompositionEngine = (value: any): boolean => typeof value.ensureViewModel === 'function' && typeof value.createController === 'function';
+const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Z])([A-Z][a-z])/g, '$1-$2').toLowerCase();
+
+/** aurelia-templating sets viewModelResource to a ResourceDescription or `{ metadata, value }`; both keep the HtmlBehaviorResource in metadata */
+export const routeViewModelName = (context: any): string =>
+  String(context?.viewModelResource?.metadata?.elementName ?? context?.viewModelResource?.elementName ?? kebab(String(context?.viewModel?.constructor?.name ?? '')));
+
+/** The router creates a routed view model through the engine and calls canActivate and activate before its controller exists */
+export function wrapV1RouteViewModels(patches: Patches, container: unknown, onViewModel: (viewModel: object, name: string) => void): void {
+  const engine = v1Instance(container, isCompositionEngine);
+  const proto = engine && methodOwner(engine, 'ensureViewModel');
+  if (!proto) return;
+  const report = (context: any): void => {
+    try {
+      if (context?.viewModel && typeof context.viewModel === 'object') onViewModel(context.viewModel, routeViewModelName(context));
+    } catch {
+      // our callback never changes what the page gets
+    }
+  };
+  patches.wrap(proto, 'ensureViewModel', (orig, self, args) => {
+    const result = orig.apply(self, args);
+    if (result && typeof result.then === 'function') result.then(report, () => undefined);
+    else report(args[0]);
+    return result;
+  });
+}

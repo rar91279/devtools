@@ -67,3 +67,5 @@ export function createPatches() {
     size: () => installed.length,
   };
 }
+
+export type Patches = ReturnType<typeof createPatches>;

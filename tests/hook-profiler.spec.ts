@@ -629,6 +629,45 @@ describe('profiler on Aurelia 1', () => {
     expect(hook).toMatchObject({ kind: 'router-hook', label: 'activate', parent: navigation.id, waiting: 30 });
   });
 
+  it('names a router hook that runs before its controller after the element and gives it the component id at bind', async () => {
+    const s = setupV1();
+    class UserDetail {
+      canActivate() {
+        return true;
+      }
+      activate() {}
+    }
+    s.profiler.start();
+    s.profiler.navigation('navigation-start', 1, '/users/1');
+    const vm = new UserDetail();
+    await s.engine.ensureViewModel({ viewModel: vm, viewModelResource: { metadata: { elementName: 'user-detail' } } } as never);
+    vm.canActivate();
+    vm.activate();
+    const controller = new s.V1Controller({ elementName: 'user-detail' }, vm);
+    controller.bind({});
+    controller.attached();
+    s.profiler.navigation('navigation-end', 1, '/users/1');
+    const spans = s.stop().activities[0].spans;
+    const hooks = spans.filter((span) => span.kind === 'router-hook');
+    const activate = spans.find((span) => span.kind === 'activate')!;
+    expect(hooks.map((span) => [span.label, span.name, span.componentId])).toEqual([
+      ['canActivate', 'user-detail', activate.componentId],
+      ['activate', 'user-detail', activate.componentId],
+    ]);
+  });
+
+  it('names a router hook from the class in kebab case when the view model has no element name', async () => {
+    const s = setupV1();
+    class OrderHistoryPage {
+      activate() {}
+    }
+    s.profiler.start();
+    const vm = new OrderHistoryPage();
+    await s.engine.ensureViewModel({ viewModel: vm });
+    vm.activate();
+    expect(s.stop().activities[0].spans[0]).toMatchObject({ kind: 'router-hook', label: 'activate', name: 'order-history-page' });
+  });
+
   it('attributes a fetch started in a v1 activate to that hook', () => {
     const s = setupV1();
     class UserDetail {
