@@ -23,3 +23,11 @@ Not a recording path: one walk of the nearest component's views per Elements sel
 ## Risks
 
 - A synthetic view without `nodes` (not yet activated) is skipped by `holds`; then today's steps run, as now.
+
+## Results
+
+- D1: the walk is `innermostViewHolding(node, component)` in `tree.ts`, next to `viewsOf`. `nodeScopeChain` and `resolveOverrideContextFromNode` both import it; a module import is simpler than a dep for a pure function.
+- 2.1: the e2e failed on the starting hook (Repeat context had no `$index` row) and passes with the fix.
+- 2.2 found a defect the plan assumed was not there: the Aurelia 1 `<li>` showed `$index`, `$first` and the rest but no `message`, because the owning-view step converted the override context, and that conversion drops `bindingContext`. That step now reads the item through `itemContextOfScope` and falls back to the old result when it finds none (a `with` view without a controller). A unit scenario covers it; the requirement says so.
+- 3.1: the user guide and Antora Repeat context rows now say "or above the element selected in the Elements panel". No screenshot shows the changed case, so none was regenerated.
+- 3.3: Senior Engineer review done by the developer on the diff, not by a separate reviewer.

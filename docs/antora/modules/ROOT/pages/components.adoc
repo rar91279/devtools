@@ -139,7 +139,7 @@ Shown only when there are errors, always first.
 |Custom attributes on the element, with their bindables, which can be edited.
 
 |Repeat context
-|The nearest `repeat` item or `with` context above the component: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2.
+|The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index`, `$first` and so on. Aurelia 1 and 2.
 
 |Route
 |The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins).

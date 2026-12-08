@@ -100,7 +100,7 @@ Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 27"; user: "plan 50, 
 - #96 Request, hook and router-hook spans on the Performance track. Round 27 `profiler-requests-on-track`.
 - #97 Fetch body time in Profiler requests. Round 27 `profiler-requests-on-track`.
 - #121 More built-in values (Temporal, typed arrays, WeakMap/WeakSet notes). Round 27 `builtin-values`.
-- #135 Elements binding-context item for a node in a repeat with no custom element between (Aurelia 2). Round 27 `elements-repeat-item`.
+- #135 Elements binding-context item for a node in a repeat with no custom element between (Aurelia 2). Round 27 `elements-repeat-item`. Done (2026-12-08); the Aurelia 1 `<li>` also gained its `message` row (it showed only `$index` and the other repeat values before).
 
 ## Post-RC1
 
