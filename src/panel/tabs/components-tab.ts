@@ -109,7 +109,7 @@ export interface TreeQuery {
   unknown: string[];
 }
 
-const isQualifier = (word: string): word is TreeQualifier => word in QUALIFIERS;
+const isQualifier = (word: string): word is TreeQualifier => Object.hasOwn(QUALIFIERS, word);
 
 /** Splits the Components search into qualifiers, exclusions (plain mode only) and the remaining text */
 export function parseTreeQuery(search: string, regex = false): TreeQuery {

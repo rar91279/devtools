@@ -62,6 +62,10 @@ describe('search qualifiers', () => {
     expect(parseTreeQuery('-user', true)).toEqual({ text: '-user', include: [], exclude: [], unknown: [] });
   });
 
+  it('Parser: keeps words that only look like object keys as text', () => {
+    expect(parseTreeQuery('constructor __proto__ toString')).toEqual({ text: 'constructor __proto__ toString', include: [], exclude: [], unknown: [] });
+  });
+
   it('builds no row filter for a plain text search', () => {
     expect(rowFilterOf(parseTreeQuery('user'))).toBeNull();
   });
