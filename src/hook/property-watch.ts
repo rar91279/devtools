@@ -7,6 +7,7 @@ export interface PropertyWatchOptions {
   isSelfWrite: () => boolean;
   pageLog: PageLog;
   pause?: () => void;
+  onChange?: (controller: any, prop: string, oldValue: unknown, newValue: unknown) => void;
 }
 
 interface WatchEntry extends PropertyWatchState {
@@ -25,7 +26,7 @@ const observerOf = (controller: any, prop: string) => {
   return typeof observer?.subscribe === 'function' ? observer : null;
 };
 
-export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause }: PropertyWatchOptions) {
+export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause, onChange }: PropertyWatchOptions) {
   const components = new Map<string, Map<string, WatchEntry>>();
 
   function release(instanceId: string, prop: string) {
@@ -45,6 +46,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     const entry: WatchEntry = { log: false, break: false, unsubscribe: () => undefined };
     entry.unsubscribe = listen(controller, observer, (newValue, oldValue) => {
       if (controller.isActive === false) return release(instanceId, prop);
+      if (entry.log || entry.break) onChange?.(controller, prop, oldValue, newValue);
       const label = `${componentName(controller)}.${prop}:`;
       if (entry.break && !isSelfWrite()) {
         pageLog(label, oldValue, '→', newValue, BREAK_HINT);

@@ -3,6 +3,7 @@ import { createTimeline, TimelineDeps } from '@/hook/timeline';
 import { protoOf } from '@/hook/di';
 import { createPerformanceTrack } from '@/hook/performance-track';
 import { createProfiler } from '@/hook/profiler';
+import { sanitizeForTransport } from '@/hook/sanitize';
 import type { PageLoad, ProfileSnapshotV3, TimelineLayer, TimelineRow, TimelineSnapshot } from '@/shared/types';
 
 const ALL: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
@@ -1757,5 +1758,43 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     const [activity] = (profiler.stop() as ProfileSnapshotV3).activities;
     expect(activity.trigger).toEqual({ kind: 'event', text: 'click → increment()' });
     expect(s.rows()).toHaveLength(0);
+  });
+});
+
+describe('timeline recorder: watched changes', () => {
+  it('pushes one Change row while the events layer records', () => {
+    const s = setup();
+    s.record(['events']);
+    s.timeline.recordChange(s.counter, 'value', 1, 2);
+    expect(s.rows()).toHaveLength(1);
+    expect(s.rows()[0]).toMatchObject({
+      layer: 'events',
+      title: 'counter.value',
+      componentId: 'aui-2',
+      componentName: 'counter',
+      detail: { change: 'watched', from: '1', to: '2' },
+      payload: { oldValue: 1, newValue: 2 },
+    });
+  });
+
+  it('adds no row while not recording or with events off', () => {
+    const s = setup();
+    s.timeline.recordChange(s.counter, 'value', 1, 2);
+    s.record(['errors']);
+    s.timeline.recordChange(s.counter, 'value', 1, 2);
+    expect(s.rows()).toHaveLength(0);
+    expect(s.deps.sanitize).not.toHaveBeenCalled();
+  });
+
+  it('bounds a large value and cuts its preview', () => {
+    const s = setup();
+    const big = Array.from({ length: 10_000 }, (_, i) => i);
+    const t = createTimeline({ ...s.deps, sanitize: (v) => sanitizeForTransport(v) });
+    t.configure({ recording: true, layers: ['events'] });
+    t.recordChange(s.counter, 'items', [], big);
+    const row = (t.get() as TimelineSnapshot).rows[0];
+    expect((row.payload as any).newValue.slice(0, 50)).toEqual(big.slice(0, 50));
+    expect((row.payload as any).newValue[50]).toBe('[...9950 more]');
+    expect(row.detail!.to.length).toBeLessThanOrEqual(60);
   });
 });

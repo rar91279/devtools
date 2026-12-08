@@ -234,3 +234,39 @@ describe('hook property watch', () => {
     });
   });
 });
+
+describe('hook property watch: onChange', () => {
+  function watch(onChange = mock()) {
+    const order: string[] = [];
+    const value = observer();
+    const controller = v2({ value: 1, $observers: { value } });
+    const pw = createPropertyWatch({
+      getController: () => controller,
+      isSelfWrite: () => false,
+      pageLog: mock(() => order.push('log')),
+      pause: mock(() => order.push('pause')),
+      onChange: mock((...args: unknown[]) => {
+        order.push('change');
+        onChange(...args);
+      }),
+    });
+    return { pw, value, controller, onChange, order };
+  }
+
+  it('reports each change with controller, property, old and new value', () => {
+    const s = watch();
+    s.pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+    s.value.change(2, 1);
+    expect(s.onChange.mock.calls).toHaveLength(1);
+    const [controller, prop, oldValue, newValue] = s.onChange.mock.calls[0];
+    expect(controller === s.controller).toBe(true);
+    expect([prop, oldValue, newValue]).toEqual(['value', 1, 2]);
+  });
+
+  it('reports the change before the pause with Break on change', () => {
+    const s = watch();
+    s.pw.setPropertyWatch('aui-3', 'value', { log: false, break: true });
+    s.value.change(2, 1);
+    expect(s.order).toEqual(['change', 'log', 'pause']);
+  });
+});

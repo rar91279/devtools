@@ -12,6 +12,7 @@ import { V1_CONTROLLER_HOOKS } from './vm-hooks';
 import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
 import { siteFromStack } from './message-log';
+import { previewValue } from '../shared/value-preview';
 
 type Controller = any;
 
@@ -47,6 +48,8 @@ export interface Timeline {
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
   recordError(entry: ErrorEntry): void;
+  /** A change of a property watched with Log changes or Break on change. */
+  recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown): void;
   /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
   recordWarning(text: string, stack: () => string): void;
   /** Whether a warning would be recorded now, so the caller can skip building its text. */
@@ -66,6 +69,8 @@ const MIN_BUFFER = 50;
 const MAX_BUFFER = 5000;
 const TARGET_MAX = 60;
 const HANDLER_MAX = 120;
+const CHANGE_PREVIEW_MAX = 60;
+const changePreview = (value: unknown) => previewValue(value).slice(0, CHANGE_PREVIEW_MAX);
 const MAX_PENDING_NAVIGATIONS = 20;
 const ROUTER_PREFIX = 'au:router:';
 const NAV_RESULTS: Record<string, string> = { 'navigation-end': 'end', 'navigation-cancel': 'cancel', 'navigation-error': 'error' };
@@ -675,6 +680,18 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.stack) row.stack = entry.stack;
       if (entry.site) row.site = entry.site;
       push(row);
+    },
+    recordChange(controller, prop, oldValue, newValue) {
+      if (!rec.events) return;
+      const name = componentName(controller);
+      push({
+        layer: 'events',
+        t: deps.now(),
+        title: `${name}.${prop}`,
+        ...componentOf(controller),
+        detail: { change: 'watched', from: changePreview(oldValue), to: changePreview(newValue) },
+        payload: deps.sanitize({ oldValue, newValue }),
+      });
     },
     get recordsWarnings() {
       return rec.warnings;
