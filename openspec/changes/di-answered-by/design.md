@@ -20,6 +20,21 @@ HEAD `d4e7f20` (names binding, lines not). `findProvidingContainer` walks `conta
 
 Not a recording path. The selection's DI read on `di-modes` (v2) and `service-scope` (v1), median of 7, before and after, expected within noise (one walk continues to the root, which the hierarchy read already does).
 
+**Result** (headless Chrome, the hook injected into the page, `getEnhancedDISnapshot` called 200 times per batch, median of 7 batches, per call):
+
+| Component | Before | After |
+|---|---|---|
+| `di-modes` (v2) | 0.120 ms | 0.117 ms |
+| `service-scope` (v1) | 0.055 ms (2 dependencies) | 0.059 ms (3 dependencies) |
+
+Within noise; the v1 row injects one dependency more after this change (`EventAggregator`, for the e2e).
+
+## Implementation notes
+
+- Aurelia 2 resolver keys (`lazy`, `all`, `newInstanceOf`, ...) keep their key and kind in a closure, so D3 applies to Aurelia 1 only; an Aurelia 2 resolver key reads "a resolver (lazy, all, optional, factory or a new instance), not a registration" and has no `answeredBy`.
+- Every container registers `IContainer` as itself (Aurelia 2), and Aurelia 1 answers `Container` without a registration, so both read "this component's container" with no `answeredBy` or `shadowed`.
+- On the v2 fixture `ScopedCounter` is also registered in Root (Aurelia registers a class there on first use), so service-scope's row reads "also registered in Root (not used)" too.
+
 ## Risks
 
 - A container whose owner component was removed: owner unknown, the text says "a parent container" (unit-pinned with a live one; see roadmap "Could not verify").

@@ -4,22 +4,22 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Hook
 
-- [ ] 1.1 Baseline: DI read time on `di-modes` (v2) and `service-scope` (v1), median of 7.
-- [ ] 1.2 Failing unit tests: "Own registration hides the root's", "Root singleton", "Not registered class", "Aurelia 1 resolver key", "Nothing is created" (container spy).
-- [ ] 1.3 D1-D4: export `lifetimeOf`; extend `findProvidingContainer`, `v1Dependency`, `extractEnhancedDependencies`; `EnhancedDependencyInfo` fields.
+- [x] 1.1 Baseline: DI read time on `di-modes` (v2) and `service-scope` (v1), median of 7.
+- [x] 1.2 Failing unit tests: "Own registration hides the root's", "Root singleton", "Not registered class", "Aurelia 1 resolver key", "Nothing is created" (container spy).
+- [x] 1.3 D1-D4: export `lifetimeOf`; extend `findProvidingContainer`, `v1Dependency`, `extractEnhancedDependencies`; `EnhancedDependencyInfo` fields.
 
 ## 2. Inspector
 
-- [ ] 2.1 Failing rendered test "Line rendered" (panel and pane).
-- [ ] 2.2 D5 in `inspector-view.html|ts` and the DI styles.
+- [x] 2.1 Failing rendered test "Line rendered" (panel and pane).
+- [x] 2.2 D5 in `inspector-view.html|ts` and the DI styles.
 
 ## 3. E2E and docs
 
-- [ ] 3.1 E2E v2 `service-scope` and `di-modes`; "Aurelia 1 aggregator in real DevTools" three times.
-- [ ] 3.2 Guide DI row, Antora `components.adoc`; the DI read time after, into `design.md`.
+- [x] 3.1 E2E v2 `service-scope` and `di-modes`; "Aurelia 1 aggregator in real DevTools" three times.
+- [x] 3.2 Guide DI row, Antora `components.adoc`; the DI read time after, into `design.md`.
 
 ## 4. Close
 
-- [ ] 4.1 `openspec validate di-answered-by --strict`.
+- [x] 4.1 `openspec validate di-answered-by --strict`.
 - [ ] 4.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.3 `bun run build` so `dist/` is current.
+- [x] 4.3 `bun run build` so `dist/` is current.
