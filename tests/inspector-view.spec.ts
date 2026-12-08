@@ -41,6 +41,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
     openFileInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
     openLifecycleHook: mock().mockResolvedValue(true),
+    openMemberSource: mock().mockResolvedValue(true),
+    openWatchSource: mock().mockResolvedValue(true),
     openPanel: mock().mockResolvedValue(true),
     revealSlot: mock().mockResolvedValue(true),
     ...overrides,
@@ -471,7 +473,7 @@ describe('InspectorView (rendered)', () => {
   describe('definition section', () => {
     const definition = {
       name: 'user-card', aliases: ['person-card', 'card'], containerless: false, shadow: 'open', hasSlots: true,
-      capture: false, dependencies: ['user-avatar', 'Helper'], watches: 0,
+      capture: false, dependencies: ['user-avatar', 'Helper'], watches: [],
     };
     const rows = (root: Element) => [...root.querySelectorAll('.definition-row')].map((row) => (row as HTMLElement).textContent!.replace(/\s+/g, ' ').trim());
 
@@ -2334,6 +2336,103 @@ describe('InspectorView Scope chain (rendered)', () => {
     await settle();
     expect(host.getScopeChain).toHaveBeenCalledTimes(2);
     expect(section()!.querySelectorAll('.scope-frame')).toHaveLength(4);
+    await tearDown();
+  });
+});
+
+describe('InspectorView member sources (rendered)', () => {
+  const elements = Promise.all([
+    defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+    defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+    defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+  ]);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tasksSettled();
+  };
+  const definition = {
+    name: 'counter', aliases: [], containerless: false, shadow: 'none', hasSlots: false, capture: false, dependencies: [], hasType: true,
+    watches: [{ expression: 'value', callback: 'onValue', callbackIsMember: true }, { expression: 'function', callback: 'logTotal', callbackIsMember: false }],
+  };
+  const template = {
+    componentKey: 'counter', componentName: 'counter', controllers: [], instructions: [], hasSlots: false, shadowMode: 'none', isContainerless: false,
+    bindings: [
+      { id: 'binding-0', type: 'listener', expression: 'increment()', target: 'click', value: undefined, valueType: 'undefined', mode: 'toView', isBound: true, member: 'increment' },
+      { id: 'binding-1', type: 'listener', expression: 'count = 1', target: 'click', value: undefined, valueType: 'undefined', mode: 'toView', isBound: true },
+    ],
+  };
+
+  async function render(overrides: Record<string, any> = {}) {
+    localStorage.clear();
+    localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, computed: true, definition: true, template: true }));
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const host = stubDebugHost({
+      getComputedProperties: mock().mockResolvedValue([{ name: 'doubled', hasGetter: true, hasSetter: false }]),
+      getDefinition: mock().mockResolvedValue(definition),
+      getTemplateSnapshot: mock().mockResolvedValue(template),
+      openMemberSource: mock().mockResolvedValue(true),
+      openWatchSource: mock().mockResolvedValue(true),
+      openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
+      ...overrides,
+    });
+    const App = class {
+      component: IControllerInfo | null = { ...ci('counter', 'aui-4'), instanceId: 'aui-4' };
+      version = 2;
+    };
+    const container = DI.createContainer();
+    container.register(Registration.instance(SidebarDebugHost, host));
+    container.get(IEditorOpener).load();
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" aurelia-version.bind="version"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IEditorOpener, container.get(IEditorOpener))]
+    );
+    await fixture.startPromise;
+    await settle();
+    const button = (label: string) => fixture.appHost.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    return Object.assign(fixture, { button, host });
+  }
+
+  it('opens a Computed getter in Sources and in the editor, and shows a failure in the section', async () => {
+    const { appHost, button, host, tearDown } = await render({ openMemberSource: mock().mockResolvedValue({ error: 'nope' }) });
+    expect(appHost.querySelector('.computed-row .open-actions')).not.toBeNull();
+    button('Open doubled in Sources')!.click();
+    await settle();
+    expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'doubled');
+    expect(appHost.querySelector('[data-section="computed"]')!.parentElement!.querySelector('.hook-error[role="alert"]')!.textContent!.trim()).toBe('Could not open doubled in Sources: nope');
+    button('Open doubled in editor')!.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'member', id: 'aui-4', member: 'doubled' });
+    await tearDown();
+  });
+
+  it('expands Definition › Watches to one line per watch with its own source', async () => {
+    const { appHost, button, host, tearDown } = await render();
+    const toggle = appHost.querySelector<HTMLButtonElement>('button.definition-row')!;
+    expect([toggle.textContent!.replace(/\s+/g, ' ').trim(), toggle.getAttribute('aria-expanded')]).toEqual(['Watches: 2', 'false']);
+    expect(appHost.querySelectorAll('.watch-row')).toHaveLength(0);
+    toggle.click();
+    await settle();
+    expect([...appHost.querySelectorAll('.watch-row')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['value onValue()', 'function logTotal()']);
+    button('Open watch callback onValue in Sources')!.click();
+    button('Open watch callback logTotal in Sources')!.click();
+    await settle();
+    expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'onValue');
+    expect(host.openWatchSource).toHaveBeenCalledWith('aui-4', 1);
+    button('Open watch callback logTotal in editor')!.click();
+    await settle();
+    expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'watch', id: 'aui-4', index: 1 });
+    await tearDown();
+  });
+
+  it('gives only a Template listener with a member its source buttons', async () => {
+    const { appHost, button, host, tearDown } = await render();
+    const rows = [...appHost.querySelectorAll('.binding-row')];
+    expect(rows.map((row) => row.querySelectorAll('.open-actions button').length)).toEqual([2, 0]);
+    button('Open increment in Sources')!.click();
+    await settle();
+    expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'increment');
+    expect(rows[0].getAttribute('aria-expanded')).toBe('false');
     await tearDown();
   });
 });

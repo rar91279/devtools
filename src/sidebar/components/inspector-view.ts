@@ -182,6 +182,15 @@ function scopeFrameView(frame: ScopeFrame, index: number, previous: ScopeFrame |
   };
 }
 
+export type MemberSection = 'computed' | 'definition' | 'template';
+
+export interface WatchRow {
+  index: number;
+  expression: string;
+  name: string;
+  isMember: boolean;
+}
+
 export interface DefinitionRow {
   label: string;
   value: string;
@@ -363,6 +372,8 @@ export class InspectorView {
   navChoices: EditorFileChoice[] = [];
   navGone = false;
   hookError: string | null = null;
+  memberErrors: Partial<Record<MemberSection, string>> = {};
+  watchesOpen = false;
   moreButton: HTMLButtonElement | null = null;
 
   lifecycleHooks: LifecycleHooksSnapshot | null = null;
@@ -429,6 +440,8 @@ export class InspectorView {
     this.filterOwnerKey = this.componentKey;
     this.setNavNotice(null);
     this.hookError = null;
+    this.memberErrors = {};
+    this.watchesOpen = false;
     this.isMoreOpen = false;
     this.clearReactivityTimer();
     this.dataFlow = null;
@@ -1101,8 +1114,12 @@ export class InspectorView {
       row('Native <slot>', yesNo(d.hasSlots), 'Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.'),
       row('Capture', yesNo(d.capture)),
       row('Dependencies', d.dependencies ? String(d.dependencies.length) : MISSING, d.dependencies?.length ? d.dependencies.join(', ') : null),
-      row('Watches', d.watches === null ? MISSING : String(d.watches.length)),
+      ...(d.watches?.length ? [] : [row('Watches', d.watches ? '0' : MISSING)]),
     ];
+  }
+
+  get watchRows(): WatchRow[] {
+    return (this.definition?.watches ?? []).map((watch, index) => ({ index, expression: watch.expression, name: watch.callback ?? '(anonymous)', isMember: watch.callbackIsMember }));
   }
 
   get showTemplate(): boolean {
@@ -1374,6 +1391,29 @@ export class InspectorView {
       sourcesTitle: `Open ${owner}.${hook.name}() in Sources`,
       editorTitle: reason ?? `Open ${owner}.${hook.name}() in your editor`,
     }));
+  }
+
+  get memberEditorReason(): string | null {
+    return this.editor.unavailableReason;
+  }
+
+  /** A computed getter, a listener's method or a watch callback; `watchIndex` opens a function callback by its place in the watch list */
+  async openMemberInSources(section: MemberSection, name: string, watchIndex: number | null = null): Promise<void> {
+    const id = this.componentKey;
+    if (!id) return;
+    this.memberErrors = {};
+    const result = watchIndex === null ? await this.debugHost.openMemberSource(id, name) : await this.debugHost.openWatchSource(id, watchIndex);
+    if (result === true || id !== this.componentKey) return;
+    this.memberErrors = { [section]: isHookCallError(result) ? `Could not open ${name} in Sources: ${result.error}` : `Could not open ${name} in Sources. Reload the page with DevTools open and try again.` };
+  }
+
+  async openMemberInEditor(section: MemberSection, name: string, watchIndex: number | null = null): Promise<void> {
+    const id = this.componentKey;
+    if (!id) return;
+    this.memberErrors = {};
+    const componentName = this.component?.name;
+    const opened = await this.editor.open(watchIndex === null ? { kind: 'member', id, member: name, componentName } : { kind: 'watch', id, index: watchIndex, componentName });
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.memberErrors = { [section]: `Could not open ${name} in your editor: ${opened.message}` };
   }
 
   async openHookInSources(hook: string): Promise<void> {

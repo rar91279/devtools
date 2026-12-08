@@ -149,11 +149,11 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
-const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource', ...args: unknown[]) =>
+const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 
@@ -1140,6 +1140,10 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getMemberSource', componentId, member));
   }
 
+  openWatchSource(componentId: string, index: number): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getWatchSource', componentId, index));
+  }
+
   openLifecycleHook(componentId: string, hook: string): Promise<SourceNavResult> {
     return this.navigate(inspectSource('getLifecycleHookSource', componentId, hook));
   }
@@ -1207,6 +1211,8 @@ export class SidebarDebugHost {
     if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
       : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook)
+      : target.kind === 'member' ? sourceTextVia('getMemberSource', target.id, target.member)
+      : target.kind === 'watch' ? sourceTextVia('getWatchSource', target.id, target.index)
       : target.kind === 'route' ? sourceTextVia('getRouteSource', target.routeId, target.target)
       : target.kind === 'service' ? sourceTextVia('getServiceSource', target.containerId, target.name)
         : sourceTextVia('getMessagingSource', target.appIndex, target.group, target.name, target.index);

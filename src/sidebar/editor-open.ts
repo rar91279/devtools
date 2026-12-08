@@ -5,6 +5,8 @@ import type { Located } from './source-locator';
 export type EditorTarget =
   | { kind: 'component'; id: string; componentName?: string }
   | { kind: 'lifecycle'; id: string; hook: string; componentName?: string }
+  | { kind: 'member'; id: string; member: string; componentName?: string }
+  | { kind: 'watch'; id: string; index: number; componentName?: string }
   | { kind: 'route'; routeId: string; target?: RouteSourceTarget; componentName?: string }
   | { kind: 'messaging'; appIndex: number; group: MessagingGroup; name: string; index: number }
   | { kind: 'service'; containerId: string; name: string }

@@ -883,6 +883,15 @@ describe('SidebarDebugHost', () => {
       expect(nameless).toEqual({ ok: false, message: "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build." });
     });
 
+    it('reads a member and a watch callback by id', async () => {
+      ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
+      expect((await host.openInEditor({ kind: 'member', id: 'aui-4', member: 'doubled', componentName: 'user-card' }, JETBRAINS)).ok).toBe(true);
+      expect(String(devtools().inspectedWindow.eval.mock.calls[0][0])).toContain('getMemberSource("aui-4", "doubled")');
+      ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
+      expect((await host.openInEditor({ kind: 'watch', id: 'aui-4', index: 0, componentName: 'user-card' }, JETBRAINS)).ok).toBe(true);
+      expect(String(devtools().inspectedWindow.eval.mock.calls.at(-1)[0])).toContain('getWatchSource("aui-4", 0)');
+    });
+
     it('reads a lifecycle hook by id and name without the component name fallback', async () => {
       ChromeTest.setEvalToReturn([{ result: { text: 'class UserCard { x = 1 }' } }]);
       expect((await host.openInEditor({ kind: 'lifecycle', id: 'aui-4', hook: 'binding', componentName: 'user-card' }, JETBRAINS)).ok).toBe(true);
@@ -1468,6 +1477,13 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('inspect(');
       ChromeTest.setEvalToReturn([{ result: { error: 'Hook not implemented' } }]);
       expect(await host.openLifecycleHook('aui-4', 'bound')).toEqual({ error: 'Hook not implemented' });
+    });
+
+    it('openWatchSource inspects getWatchSource with JSON arguments', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.openWatchSource('aui-4', 1)).toBe(true);
+      expect(lastCode()).toContain('getWatchSource("aui-4", 1)');
+      expect(lastCode()).toContain('inspect(');
     });
 
     it('openMemberSource inspects getMemberSource with JSON arguments', async () => {
