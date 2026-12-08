@@ -32,6 +32,8 @@ export interface ExpandedValue {
   key?: string;
   /** The expanded value's own one-line preview, read at the same time as its children */
   preview?: string;
+  /** Builds `properties` when a closed row is first opened (panel-side rows only; never crosses the page boundary) */
+  build?: () => Property[];
 }
 
 export interface IControllerInfo {

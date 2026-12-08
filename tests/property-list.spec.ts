@@ -272,6 +272,17 @@ describe('PropertyList view model', () => {
     expect(property.isExpanded).toBe(true);
   });
 
+  it('toggleExpand builds a closed row once when first opened, without asking the page', () => {
+    const build = mock(() => [prop({ name: 'child' })]);
+    const property = prop({ canExpand: true, expandedValue: { key: 'list', properties: [], build } });
+    list.toggleExpand(property);
+    list.toggleExpand(property);
+    list.toggleExpand(property);
+    expect(build).toHaveBeenCalledTimes(1);
+    expect([property.isExpanded, property.expandedValue!.key, property.expandedValue!.properties.map((p) => p.name)]).toEqual([true, 'list', ['child']]);
+    expect(debugHost.getExpandedValue).not.toHaveBeenCalled();
+  });
+
   it('toggleExpand ignores rows that cannot expand', () => {
     const property = prop({ canExpand: false });
     list.toggleExpand(property);

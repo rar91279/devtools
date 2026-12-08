@@ -144,6 +144,7 @@ export class StoreTab {
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
   private readonly expanded = new Set<string>();
+  private readonly sizeTexts = new WeakMap<StoreActionRecord, string>();
   private readonly fetched = new Map<number, Promise<void>>();
   private visible = true;
   private retry: (() => Promise<void>) | null = null;
@@ -525,9 +526,15 @@ export class StoreTab {
     const record = this.selected;
     this.stateNotKept = !!record && !hasState(record) && !record.stateOmitted;
     if (record && !hasState(record) && record.stateOmitted) void this.fetchState(record);
-    this.sizeText = hasState(record) ? stateSizeText(record!.state) : '';
+    this.sizeText = hasState(record) ? this.sizeOf(record!) : '';
     this.showState();
     this.loadChanges(record);
+  }
+
+  private sizeOf(record: StoreActionRecord): string {
+    let text = this.sizeTexts.get(record);
+    if (text === undefined) this.sizeTexts.set(record, (text = stateSizeText(record.state)));
+    return text;
   }
 
   get showFind(): boolean {
@@ -559,13 +566,12 @@ export class StoreTab {
   }
 
   private showState(): void {
-    const rows = toProperties(this.selected?.state, this.expanded);
     this.findNote = '';
     if (!this.findQuery) {
-      this.stateProperties = rows;
+      this.stateProperties = toProperties(this.selected?.state, this.expanded);
       return;
     }
-    const found = findInState(rows, this.findQuery);
+    const found = findInState(this.selected?.state, this.findQuery, this.expanded);
     this.stateProperties = found.rows;
     if (found.capped) this.findNote = `Showing the first ${FIND_LIMIT} matches.`;
     else this.findNote = found.count ? plural(found.count, 'match', 'matches') : `No key or value matches "${this.findQuery}".`;

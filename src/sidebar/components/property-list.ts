@@ -486,6 +486,8 @@ ${this.readOnlyTitle}` : value;
       property.isExpanded = false;
       return;
     }
+    const build = property.expandedValue?.build;
+    if (build) property.expandedValue = { key: property.expandedValue!.key, properties: build() };
     if (property.expandedValue) {
       property.isExpanded = true;
       return;

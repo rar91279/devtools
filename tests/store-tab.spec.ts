@@ -262,6 +262,18 @@ describe('StoreTab view model', () => {
       expect(tab.stateProperties.find((p) => p.name === 'count')!.value).toBe(1);
     });
 
+    it('builds an opened path again on a new selection and nothing closed below it', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { todos: [{ id: 1, tags: ['a'] }] }), rec(1, 'add', { todos: [{ id: 1, tags: ['a'] }, { id: 2, tags: [] }] })], currentIndex: 1 }));
+      await start();
+      const todos = tab.stateProperties[0];
+      todos.expandedValue = { key: 'todos', properties: todos.expandedValue!.build!() };
+      todos.isExpanded = true;
+      tab.select(0);
+      const again = tab.stateProperties[0];
+      expect([again.isExpanded, again.expandedValue!.properties.length]).toEqual([true, 1]);
+      expect(again.expandedValue!.properties[0].expandedValue!.properties).toHaveLength(0);
+    });
+
     it('hides the payload for @init and offers it collapsed otherwise', async () => {
       await start();
       expect(tab.showPayload).toBe(true);
@@ -441,6 +453,22 @@ describe('StoreTab view model', () => {
       tab.select(0);
       expect(tab.sizeText).toBe('State size: 7 B. Largest: a 1 B.');
       expect(tab.showFind).toBe(true);
+    });
+
+    it('serialises a record for its size line only once, also when selected again', async () => {
+      const big = { list: [1, 2, 3] };
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', big), rec(1, 'other', { a: 1 }, { prev: 0 })], currentIndex: 1 }));
+      await start();
+      const stringify = spyOn(JSON, 'stringify');
+      try {
+        tab.select(0);
+        tab.select(1);
+        tab.select(0);
+        expect(stringify.mock.calls.filter(([value]) => value === big.list)).toHaveLength(1);
+        expect(tab.sizeText).toBe('State size: 16 B. Largest: list 7 B.');
+      } finally {
+        stringify.mockRestore();
+      }
     });
   });
 
