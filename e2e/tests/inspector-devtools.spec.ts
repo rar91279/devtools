@@ -101,6 +101,27 @@ test.describe('Components inspector in real DevTools', () => {
     return controller && controller.children.length ? Math.round(controller.children[0].left - controller.disclosure) : undefined;
   };
 
+  test('a router hook row reads (router) and Open in Sources lands on the hook', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/users/1');
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+
+    await select(panel, 'user-detail');
+    await panel.eval(openInternals(INSPECTOR));
+    await panel.eval(`(document.querySelector(${js(`${INSPECTOR} .section-header[data-section="lifecycle"]`)}).click(), true)`);
+    const rowTexts = `[...document.querySelectorAll(${js(`${INSPECTOR} .hook-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
+    await expect.poll(() => panel.eval<string[]>(rowTexts)).toEqual(['canLoad (router)', 'loading (router) async']);
+    const open = `document.querySelector(${js(`${INSPECTOR} .hook-row button[aria-label="Open router hook loading in Sources"]`)})`;
+    await panel.eval(`(${open}.click(), true)`);
+
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+    await expectAppSource(devtools, /user-detail\.ts +loading\(/);
+    devtools.close();
+    panel.close();
+  });
+
   for (const { version, url } of [
     { version: 2, url: 'http://localhost:4173/' },
     { version: 1, url: 'http://localhost:4175/' },

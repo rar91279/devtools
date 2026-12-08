@@ -653,6 +653,25 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('the Lifecycle hooks of user-detail list canActivate and activate as router hooks, and Open in Sources lands on activate', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}users/1`);
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    const panel = await openPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('user-detail')}`), { timeout: 10000 }).toBe(true);
+    await selectRow(panel, 'user-detail');
+    await expand(panel, PANEL_INSPECTOR, 'Lifecycle hooks');
+    const rowTexts = `[...document.querySelectorAll(${js(`${PANEL_INSPECTOR} .hook-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
+    await expect.poll(() => panel.eval<string[]>(rowTexts), { timeout: 10000 }).toEqual(['canActivate (router)', 'activate (router) async']);
+
+    await panel.eval(`(document.querySelector(${js(`${PANEL_INSPECTOR} .hook-row button[aria-label="Open router hook activate in Sources"]`)}).click(), true)`);
+    const devtools = await frontend(port);
+    await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
+    await expectAppSource(devtools, /\/src\/pages\/user-detail\.js +activate\(params\)/);
+    devtools.close();
+    panel.close();
+  });
+
   test('Router keeps reports active under /reports/q1 with its child route, and Check match names the nested match', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
