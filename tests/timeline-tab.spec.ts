@@ -1341,6 +1341,29 @@ describe('timeline-tab long list', () => {
     await tearDown();
   });
 
+  it('leaves a plain list to the browser when it stays at 300 rows after new rows arrive', async () => {
+    const { list, shell, tab, scrollTo, tearDown } = await longList(299, 200);
+    await scrollTo(100 * 20);
+    shell.push(row());
+    await settle();
+    runFrame();
+    await settle();
+    expect(tab.virtual).toBe(false);
+    expect(list.scrollTop).toBe(100 * 20);
+    await tearDown();
+  });
+
+  it('keeps the rows in view in place when two batches in one turn make the list long', async () => {
+    const { list, shell, tab, scrollTo, tearDown } = await longList(299, 200);
+    await scrollTo(100 * 20);
+    shell.push(row());
+    shell.push(row());
+    await settle();
+    expect(tab.virtual).toBe(true);
+    expect(list.scrollTop).toBe(102 * 20);
+    await tearDown();
+  });
+
   it('scrolls to a far row selected from another tab', async () => {
     jest.useFakeTimers();
     const { appHost, tab, tearDown } = await longList(5000, 200);

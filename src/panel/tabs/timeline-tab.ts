@@ -653,11 +653,11 @@ export class TimelineTab {
   private keepPlace(added: TimelineItem[]): void {
     const matcher = this.matcher;
     const shown = added.filter((item) => this.layerOn[item.row.layer] && matcher.test(item.search)).length;
-    if (!shown || this.visibleItems.length + shown <= VIRTUAL_MIN_ROWS) return;
+    if (!shown) return;
     const shift = shown * this.rowHeight;
-    // after the spacer has grown, or the browser would clamp the new position
+    // after the spacer has grown, or the browser would clamp the new position; a list still plain is anchored by the browser
     queueTask(() => {
-      if (!this.list) return;
+      if (!this.list || !this.virtual) return;
       this.list.scrollTop += shift;
       this.updateView();
     });
