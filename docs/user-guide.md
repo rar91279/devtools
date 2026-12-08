@@ -79,8 +79,11 @@ any page you open. On every page it adds a small script that waits for Aurelia
 to start. If no Aurelia app starts within 3 seconds after the page has loaded,
 the script removes everything it added and only listens for Aurelia's start
 events. The inspector code runs only while DevTools is open on an Aurelia
-page. Nothing is sent to any server; settings stay in Chrome's extension
-storage. To turn the extension off for one app, see [Opting out](#opting-out).
+page. The extension collects no data and has no analytics. It only asks your
+own IDE on your computer when you press Open in editor, and reads source maps
+from the server of the page you inspect to find source files. Settings stay
+in the extension's local storage. To turn the extension off for one app, see
+[Opting out](#opting-out).
 
 ## Open the inspector
 

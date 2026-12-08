@@ -220,6 +220,8 @@ Ensure compliance with:
 - [Manifest V3 requirements](https://developer.chrome.com/docs/extensions/mv3/intro/)
 - Privacy policy requirements for developer tools
 
+The listing texts, the permission justifications and the data-use answers are in [`docs/store/listing.md`](store/listing.md); the privacy policy is [`PRIVACY_POLICY.md`](../PRIVACY_POLICY.md). The store images are written by `STORE=1 bun x playwright test --config=e2e/docs/playwright.config.ts` (after `bun run build`) into `docs/store/`. Nothing in the repo uploads them.
+
 ### Common Review Issues
 
 - ❌ **Overly broad permissions**: Only request necessary permissions
