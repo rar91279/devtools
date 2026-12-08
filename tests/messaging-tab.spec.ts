@@ -1233,3 +1233,88 @@ describe('MessagingTab cached lists', () => {
     await stop(true);
   });
 });
+
+describe('MessagingTab long message log', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => mock.restore());
+
+  const keydown = (el: Element, key: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+  async function longLog(count: number, height = 400) {
+    const log = Array.from({ length: count }, (_, i) => entry(i + 1, `m${i + 1}`));
+    const fixture = await render(withLog(log));
+    const scroller = fixture.root.querySelector<HTMLElement>('#panel-messages .messaging-tree')!;
+    const scroll = { top: 0 };
+    Object.defineProperty(scroller, 'scrollTop', { get: () => scroll.top, set: (v: number) => { scroll.top = Math.max(0, v); }, configurable: true });
+    Object.defineProperty(scroller, 'clientHeight', { value: height, configurable: true });
+    const scrollTo = async (top: number) => {
+      scroller.scrollTop = top;
+      scroller.dispatchEvent(new Event('scroll'));
+      await settle();
+    };
+    await scrollTo(0);
+    return Object.assign(fixture, { log, scroller, scrollTo });
+  }
+
+  it('renders all of a 300-message log', async () => {
+    const { messages, stop } = await longLog(300);
+    expect(messages()).toHaveLength(300);
+    await stop(true);
+  });
+
+  it('renders only the rows in view plus 20 above and below for 500 messages', async () => {
+    const { root, messages, scrollTo, stop } = await longLog(500);
+    expect(messages().length).toBeLessThanOrEqual(400 / 20 + 40);
+    expect(nameOf(messages()[0])).toBe('m500');
+    const spacer = root.querySelector<HTMLElement>('.messaging-spacer')!;
+    expect([spacer.getAttribute('aria-hidden'), spacer.style.height]).toEqual(['true', `${500 * 20}px`]);
+    await scrollTo(200 * 20);
+    expect(nameOf(messages()[0])).toBe('m320');
+    expect([messages()[0].getAttribute('aria-posinset'), messages()[0].getAttribute('aria-setsize')]).toEqual(['181', '500']);
+    await stop(true);
+  });
+
+  it('renders, selects and focuses an unrendered message selected by its sequence number', async () => {
+    const { vm, scroller, stop } = await longLog(500);
+    vm.selectMessage(10);
+    await settle();
+    await settle();
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+    const row = document.getElementById('messaging-message-10')!;
+    expect(row.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.id).toBe('messaging-message-10');
+    await stop(true);
+  });
+
+  it('reaches the oldest and newest messages with End and Home', async () => {
+    const { root, messages, scroller, click, stop } = await longLog(500);
+    await click(messages()[0]);
+    const listbox = root.querySelector('.messaging-log')!;
+    keydown(listbox, 'End');
+    await settle();
+    await settle();
+    expect(document.activeElement?.id).toBe('messaging-message-1');
+    expect(document.getElementById('messaging-message-1')!.getAttribute('aria-selected')).toBe('true');
+    keydown(listbox, 'Home');
+    await settle();
+    await settle();
+    expect(scroller.scrollTop).toBe(0);
+    expect(document.activeElement?.id).toBe('messaging-message-500');
+    await stop(true);
+  });
+
+  it('keeps the rows in view in place when newer messages arrive', async () => {
+    const { vm, log, messages, scroller, scrollTo, stop } = await longLog(400);
+    await scrollTo(100 * 20);
+    const before = nameOf(messages()[25]);
+    log.push(entry(401, 'm401'), entry(402, 'm402'));
+    await vm.pollMessages();
+    await settle();
+    await settle();
+    expect(scroller.scrollTop).toBe(102 * 20);
+    scroller.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(nameOf(messages()[25])).toBe(before);
+    await stop(true);
+  });
+});

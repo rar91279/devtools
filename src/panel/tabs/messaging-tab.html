@@ -39,26 +39,34 @@
             </label>
             <span class="messaging-message-count">${messageCountText}</span>
           </div>
-          <div class="messaging-tree">
+          <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
             <p if.bind="noMessages" class="empty">No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.</p>
             <p if.bind="noMessageMatches" class="empty">No messages match "${messageFilter}".</p>
             <div role="listbox"
                  class="messaging-log"
+                 virtual.class="messagesVirtual"
                  aria-label="Messages, newest first"
                  ref="messageList"
+                 tabindex.attr="messageListTabIndex"
+                 focus.trigger="onMessageListFocus($event)"
                  keydown.trigger="onMessageKeydown($event)">
-              <div repeat.for="row of messageRows; key: seq"
-                   role="option"
-                   id.bind="row.domId"
-                   class="timeline-row messaging-message ${row.seq === selectedSeq ? 'selected' : ''}"
-                   aria-selected="${row.seq === selectedSeq}"
-                   aria-label.bind="row.ariaLabel"
-                   tabindex="${row.seq === messageTabStop ? 0 : -1}"
-                   click.trigger="selectMessage(row.seq)">
-                <span class="timeline-time">${row.time}</span>
-                <span class="messaging-message-name" title.bind="row.title">${row.label}</span>
-                <span class="messaging-preview">${row.preview}</span>
-                <span class="messaging-delivered ${row.none ? 'none' : ''}" title.bind="row.countTitle">${row.countText}</span>
+              <div if.bind="messagesVirtual" class="messaging-spacer" role="none" aria-hidden="true" style="height: ${messagesHeight}px"></div>
+              <div class="messaging-window" role="none" style="top: ${messageWindowTop}px">
+                <div repeat.for="row of renderedMessages.items; key: seq"
+                     role="option"
+                     id.bind="row.domId"
+                     aria-setsize.bind="messageRows.length"
+                     aria-posinset.bind="row.position"
+                     class="timeline-row messaging-message ${row.seq === selectedSeq ? 'selected' : ''}"
+                     aria-selected="${row.seq === selectedSeq}"
+                     aria-label.bind="row.ariaLabel"
+                     tabindex="${row.seq === messageTabStop ? 0 : -1}"
+                     click.trigger="selectMessage(row.seq)">
+                  <span class="timeline-time">${row.time}</span>
+                  <span class="messaging-message-name" title.bind="row.title">${row.label}</span>
+                  <span class="messaging-preview">${row.preview}</span>
+                  <span class="messaging-delivered ${row.none ? 'none' : ''}" title.bind="row.countTitle">${row.countText}</span>
+                </div>
               </div>
             </div>
           </div>

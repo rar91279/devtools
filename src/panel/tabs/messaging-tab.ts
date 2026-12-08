@@ -11,6 +11,7 @@ import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
+import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import {
   ConsoleLogTarget,
   HookEvent,
@@ -41,6 +42,7 @@ const TYPE_TITLE = 'Class name in this build (may be minified)';
 const MINIFIED_TITLE = 'Class names are minified in production builds';
 const NO_SUBSCRIBERS = 'Published with no subscribers';
 export const MESSAGE_CAP = 500;
+const MESSAGE_ROW_PX = 20;
 const UNAVAILABLE = 'Not available in this Aurelia version.';
 
 export interface MessagingShell {
@@ -90,6 +92,7 @@ export type MessagingSubTab = 'messages' | 'subscribers';
 
 export interface MessageRow {
   seq: number;
+  position: number;
   domId: string;
   time: string;
   label: string;
@@ -134,6 +137,10 @@ export class MessagingTab {
   publishOpen = false;
   publishText = '{}';
   publishError: string | null = null;
+  /** The message scroller's position above the log, its height and the row height: the inputs of the rendered window */
+  messageViewTop = 0;
+  messageViewHeight = 0;
+  messageRowHeight = MESSAGE_ROW_PX;
 
   root: HTMLElement | null = null;
   publishInput: HTMLTextAreaElement | null = null;
@@ -142,6 +149,8 @@ export class MessagingTab {
   messageFilterInput: HTMLInputElement | null = null;
   list: HTMLElement | null = null;
   messageList: HTMLElement | null = null;
+  messageScroller: HTMLElement | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -208,7 +217,17 @@ export class MessagingTab {
     this.syncVisibility();
   }
 
+  attached(): void {
+    if (this.messageScroller && typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.updateMessageView());
+      this.resizeObserver.observe(this.messageScroller);
+    }
+    this.updateMessageView();
+  }
+
   detaching(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.live = false;
     this.unsubscribers.forEach((stop) => stop());
     this.unsubscribers = [];
@@ -313,7 +332,9 @@ export class MessagingTab {
         const fresh = result.entries.filter((entry) => entry.seq > this.sinceSeq);
         if (fresh.length) {
           this.sinceSeq = fresh[fresh.length - 1].seq;
+          const firstSeq = this.messagesVirtual ? this.messageRows[0]?.seq : undefined;
           this.messages = [...fresh.reverse(), ...this.messages].slice(0, MESSAGE_CAP);
+          this.keepMessagePlace(firstSeq);
           if (this.subTab === 'subscribers' && !this.busy && !this.navigationTimer) void this.refresh();
         }
       }
@@ -352,12 +373,13 @@ export class MessagingTab {
     const matcher = this.messageMatcher;
     return this.messages
       .filter((m) => (this.showFramework || !m.framework) && (matcher.test(m.name) || matcher.test(m.preview)))
-      .map((m) => {
+      .map((m, i) => {
         const count = m.delivered.length;
         const label = displayName(m.name, m.group);
         const time = formatTimestamp(m.t);
         return {
           seq: m.seq,
+          position: i + 1,
           domId: `messaging-message-${m.seq}`,
           time,
           label,
@@ -369,6 +391,70 @@ export class MessagingTab {
           ariaLabel: `${time}, ${label}, ${m.preview}, ${count ? plural(count, 'subscriber') : 'no subscribers'}`,
         };
       });
+  }
+
+  get messagesVirtual(): boolean {
+    return this.messageRows.length > VIRTUAL_MIN_ROWS;
+  }
+
+  /** Above VIRTUAL_MIN_ROWS only the rows in view plus an overscan are rendered */
+  @computed({ deps: ['messageRows', 'messageViewTop', 'messageViewHeight', 'messageRowHeight'] })
+  get renderedMessages(): RowWindow<MessageRow> {
+    return sliceWindow(this.messageRows, this.messageViewTop, this.messageViewHeight, this.messageRowHeight);
+  }
+
+  get messageWindowTop(): number {
+    return this.renderedMessages.start * this.messageRowHeight;
+  }
+
+  get messagesHeight(): number {
+    return this.messageRows.length * this.messageRowHeight;
+  }
+
+  /** The log holds the tab stop while the tab stop row is scrolled out of the window */
+  get messageListTabIndex(): number | null {
+    const seq = this.messageTabStop;
+    return this.messagesVirtual && !this.renderedMessages.items.some((row) => row.seq === seq) ? 0 : null;
+  }
+
+  updateMessageView(): void {
+    const { messageScroller: scroller, messageList: list } = this;
+    if (!scroller || !list) return;
+    const measured = list.querySelector<HTMLElement>('[role="option"]')?.offsetHeight;
+    if (measured) this.messageRowHeight = measured;
+    this.messageViewTop = scroller.scrollTop - list.offsetTop;
+    this.messageViewHeight = scroller.clientHeight;
+  }
+
+  // A long log has no rows for the browser's scroll anchoring to hold on to, so the scroller moves down by the rows added above
+  private keepMessagePlace(firstSeq: number | undefined): void {
+    const scroller = this.messageScroller;
+    if (firstSeq === undefined || !scroller || scroller.scrollTop <= 0) return;
+    // in a task: the spacer has grown by then, or the browser would clamp the new position
+    queueTask(() => {
+      const added = this.messageRows.findIndex((row) => row.seq === firstSeq);
+      if (added <= 0) return;
+      scroller.scrollTop += added * this.messageRowHeight;
+      this.updateMessageView();
+    });
+  }
+
+  /** Scrolls the selected message of a long log into the rendered window, then focuses it */
+  private focusMessage(): void {
+    const { messageScroller: scroller, messageList: list } = this;
+    const at = this.messageRows.findIndex((row) => row.seq === this.selectedSeq);
+    if (this.messagesVirtual && scroller && list && at >= 0) {
+      scrollRowIntoView(scroller, at, this.messageRowHeight, list.offsetTop, 'nearest');
+      this.updateMessageView();
+    }
+    const options = { preventScroll: this.messagesVirtual };
+    queueTask(() => this.messageList?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus(options));
+  }
+
+  onMessageListFocus(event: FocusEvent): void {
+    if (event.target !== event.currentTarget) return;
+    this.selectedSeq ??= this.messageTabStop;
+    this.focusMessage();
   }
 
   get messageCountText(): string {
@@ -440,6 +526,7 @@ export class MessagingTab {
 
   selectMessage(seq: number): void {
     this.selectedSeq = seq;
+    this.focusMessage();
   }
 
   onMessageKeydown(event: KeyboardEvent): boolean {
@@ -447,8 +534,7 @@ export class MessagingTab {
     const at = Math.max(0, rows.findIndex((row) => row.seq === this.selectedSeq));
     const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 };
     if (!(event.key in moves) || !rows.length) return true;
-    this.selectedSeq = rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))].seq;
-    queueTask(() => this.messageList?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
+    this.selectMessage(rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))].seq);
     event.preventDefault();
     return false;
   }
@@ -504,8 +590,7 @@ export class MessagingTab {
   onMessageFilterKeydown(event: KeyboardEvent): boolean {
     if (event.key === 'Escape' && this.messageFilterText) this.messageFilterText = '';
     else if (event.key === 'ArrowDown' && this.messageRows.length) {
-      this.selectedSeq ??= this.messageRows[0].seq;
-      queueTask(() => this.messageList?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
+      this.selectMessage(this.selectedSeq ?? this.messageRows[0].seq);
     } else return true;
     event.preventDefault();
     return false;
