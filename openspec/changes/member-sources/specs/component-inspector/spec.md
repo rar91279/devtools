@@ -22,6 +22,10 @@ Each Computed row SHALL have Open in Sources and Open in editor at the right end
 - **WHEN** the hook reads the member source of an accessor with only a setter
 - **THEN** it returns the setter's original function
 
+#### Scenario: Observed getter [unit]
+- **WHEN** Aurelia 2 has replaced the getter `doubled` with the instance accessor of its computed observer
+- **THEN** the hook returns the class's getter, not the observer's accessor
+
 #### Scenario: Both fixtures [e2e]
 - **WHEN** Open in Sources is used on Computed `doubled` of `counter` on the v2 and the Aurelia 1 fixture
 - **THEN** Sources opens at the getter

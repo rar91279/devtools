@@ -28,6 +28,13 @@ HEAD `b44a013` (names binding, lines not).
 
 Not a recording path: pulls on click only; the watch list adds one array of strings to the Definition read.
 
+## As built
+
+- D2: `WatchInfo` also carries `callbackIsMember`, because a method decorated with `@watch` stores the function itself as its callback, whose name matches a member; the panel needs to know which hook call to make. The fixture's `logValue` is such a function callback and opens through `getWatchSource`.
+- D1: once Aurelia 2 observes a getter, `ComputedObserver` defines an instance accessor that calls the observer, so `memberSource` found that accessor first and Sources opened `@aurelia/runtime`. `memberSource` now reads the observer's `$get` (or `$set`). This also fixes the Reactivity "get doubled" link, which used the same lookup.
+- Buttons: the row icons of the Lifecycle hooks rows, inside `open-actions`. The Watches count becomes a disclosure button only when there is at least one watch; a failure shows in the section that holds the button.
+- Task 3.1 "three times": the new e2e passed with `--repeat-each=3` on both fixtures.
+
 ## Risks
 
 - Changing `DefinitionInfo.watches` from a number to a list touches the Definition row and its tests; the count shown stays the same.
