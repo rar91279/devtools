@@ -9,24 +9,38 @@ const MESSAGING = `${VM}.messagingTab`;
 const RUNS = 7;
 
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
-// time from a change in the panel to the first frame after Aurelia has rendered it
+// time from a change in the panel to the frame after Aurelia has rendered it
 const timed = (change: string) => `new Promise((done) => {
   const start = performance.now();
   ${change};
-  setTimeout(() => requestAnimationFrame(() => done(performance.now() - start)));
+  // two rounds: work Aurelia queues as a task after the first frame is counted too
+  setTimeout(() => requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => done(performance.now() - start)))));
 })`;
 
+// script time the panel spends on a change, from a CPU profile: idle and (program), which holds the DevTools frontend's own work, are not counted
+async function busy(panel: Cdp, change: string): Promise<number> {
+  await panel.send('Profiler.start');
+  await panel.eval(timed(change));
+  const { profile } = (await panel.send('Profiler.stop')).result;
+  const idle = new Set(profile.nodes.filter((n: any) => ['(idle)', '(program)'].includes(n.callFrame.functionName)).map((n: any) => n.id));
+  let us = 0;
+  profile.samples.forEach((id: number, i: number) => (us += idle.has(id) ? 0 : profile.timeDeltas[i]));
+  return Math.round(us / 100) / 10;
+}
+
 async function cost(panel: Cdp, tab: string, filter: string, append: string) {
+  await panel.send('Profiler.enable');
+  await panel.send('Profiler.setSamplingInterval', { interval: 100 });
   const switches: number[] = [];
   const keys: number[] = [];
   const appends: number[] = [];
   for (let i = 0; i < RUNS; i++) {
     await panel.eval(`(${VM}.activeTab = 'components', true)`);
     await panel.eval(`new Promise((r) => setTimeout(r, 50))`);
-    switches.push(await panel.eval<number>(timed(`${VM}.activeTab = '${tab}'`)));
-    keys.push(await panel.eval<number>(timed(`${filter} = 'e'`)));
+    switches.push(await busy(panel, `${VM}.activeTab = '${tab}'`));
+    keys.push(await busy(panel, `${filter} = 'e'`));
     await panel.eval<number>(timed(`${filter} = ''`));
-    appends.push(await panel.eval<number>(timed(append)));
+    appends.push(await busy(panel, append));
   }
   await panel.send('HeapProfiler.collectGarbage');
   const heap = (await panel.send('Runtime.getHeapUsage'))?.result?.usedSize ?? null;
