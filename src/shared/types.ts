@@ -211,6 +211,7 @@ export interface LifecycleHookInfo {
   name: string;
   implemented: boolean;
   isAsync: boolean;
+  router?: boolean;
 }
 
 export interface LifecycleHooksSnapshot {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import { lifecycleHookSource } from '@/hook/lifecycle';
 import { createPatches } from '@/hook/vm-hooks';
+import { createComponentExtras } from '@/hook/component-extras';
 
 const v2 = (viewModel: object) => ({ definition: { key: 'au:ce:x' }, viewModel });
 
@@ -62,5 +63,34 @@ describe('lifecycleHookSource', () => {
     expect(lifecycleHookSource(controller, 'attached')).toBe(MessageLog.prototype.attached);
     expect(lifecycleHookSource(controller, 'bind')).toBe(MessageLog.prototype.bind);
     expect(lifecycleHookSource(controller, 'binding')).toEqual({ error: 'Unknown lifecycle hook binding' });
+  });
+
+  it('accepts the Aurelia 1 router hook names', () => {
+    class UserDetail { activate() {} }
+    const controller = { behavior: { elementName: 'user-detail' }, viewModel: new UserDetail() };
+    expect(lifecycleHookSource(controller, 'activate')).toBe(UserDetail.prototype.activate);
+    expect(lifecycleHookSource(controller, 'loading')).toEqual({ error: 'Unknown lifecycle hook loading' });
+  });
+});
+
+describe('extractLifecycleHooks router hooks', () => {
+  const extras = (version: number) => createComponentExtras({ detectControllerVersion: () => version, formatPreview: (v) => v, getInstanceId: () => 'aui-1', pre: { version, apps: [] }, routerDeps: {} as any });
+
+  it('lists the implemented Aurelia 2 router hooks after the lifecycle hooks', () => {
+    class UserDetail { attached() {} async loading() {} }
+    const hooks = extras(2).extractLifecycleHooks({ viewModel: new UserDetail() })!.hooks;
+    expect(hooks.filter((hook) => hook.implemented).map((hook) => [hook.name, hook.router ?? false, hook.isAsync])).toEqual([['attached', false, false], ['loading', true, true]]);
+    expect(hooks.filter((hook) => hook.router).map((hook) => hook.name)).toEqual(['loading']);
+  });
+
+  it('lists the implemented Aurelia 1 router hooks', () => {
+    class UserDetail { bind() {} activate() {} }
+    const hooks = extras(1).extractLifecycleHooks({ viewModel: new UserDetail() })!.hooks;
+    expect(hooks.filter((hook) => hook.implemented).map((hook) => [hook.name, hook.router ?? false])).toEqual([['bind', false], ['activate', true]]);
+  });
+
+  it('lists no router hook when none is implemented', () => {
+    class Widget { attached() {} }
+    expect(extras(2).extractLifecycleHooks({ viewModel: new Widget() })!.hooks.some((hook) => hook.router)).toBe(false);
   });
 });

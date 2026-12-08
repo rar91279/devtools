@@ -1,6 +1,8 @@
+import type { LifecycleHookInfo } from '../shared/types';
 import { getAppRecords } from './apps';
 import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
+import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
 
 interface ComponentExtrasDeps {
   detectControllerVersion: (controller: any) => number;
@@ -21,7 +23,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
 
       if (!viewModel) return null;
 
-      const hooks = hookNames.map(name => {
+      const hookInfo = (name: string) => {
         const fn = viewModel[name];
         const implemented = typeof fn === 'function';
         let isAsync = false;
@@ -34,7 +36,12 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
         }
 
         return { name, implemented, isAsync };
-      });
+      };
+      const hooks: LifecycleHookInfo[] = hookNames.map(hookInfo);
+      for (const name of version === 1 ? V1_ROUTER_HOOKS : ROUTER_HOOKS) {
+        const hook = hookInfo(name);
+        if (hook.implemented) hooks.push({ ...hook, router: true });
+      }
 
       return { version, hooks };
     } catch {
