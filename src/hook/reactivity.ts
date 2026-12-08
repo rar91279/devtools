@@ -1,6 +1,7 @@
 import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, TemplateBinding } from '../shared/types';
 import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
+import { viewsOf } from './tree';
 
 type Obj = Record<string, any>;
 
@@ -346,39 +347,151 @@ function elementName(target: Obj): string {
   return element?.localName ?? 'element';
 }
 
-type Reads = (binding: Obj) => boolean;
+/** `frames`: inside template-controller views, the scope frames the followed controllers added; null at the component's own level */
+type Reads = (binding: Obj, frames: Set<unknown> | null) => boolean;
 
-function downstream(controller: Obj, reads: Reads, deps: DataFlowDeps): DataFlowHop[] {
+const VIEW_CAP = 200;
+const CARRIES = new Set(['repeat', 'with']);
+
+interface Flow {
+  reads: Reads;
+  deps: DataFlowDeps;
+  owner: Obj;
+  /** Views read so far, against VIEW_CAP */
+  views: number;
+  /** Aurelia 1: children listed inside views, which the DOM walk of v1Children skips */
+  listed: Set<Obj>;
+}
+
+interface FlowNode {
+  hop: DataFlowHop;
+  count: number;
+  children: Map<string, FlowNode> | null;
+  more: number;
+}
+
+const isTemplateController = (c: Obj | undefined): c is Obj => !!c && (versionOf(c) === 1 ? !!c.behavior?.liftsContent : c.vmKind === 'customAttribute' && !!c.definition?.isTemplateController);
+
+/** Does a view binding read a name from a frame a followed controller added, or the owner's `property` itself */
+function readsThrough(binding: Obj, frames: Set<unknown>, vm: unknown, property: string | null): boolean {
+  const scope = scopeOf(binding);
+  if (!scope) return false;
+  const chain = framesOf(scope);
+  for (const root of rootsOf(readAst(binding))) {
+    const hit = whereIs(scope, root);
+    if (hit && (frames.has(chain[hit.frame]) || (root === property && hit.context === vm))) return true;
+  }
+  return false;
+}
+
+function renderedViews(tc: Obj): Obj[] {
+  if (versionOf(tc) === 2) return [...new Set(viewsOf(tc))].filter((view) => view.isActive !== false);
+  const vm = tc.viewModel ?? {};
+  if (nameOf(tc) === 'repeat') return vm.viewSlot?.children ?? [];
+  return vm.view && vm.showing !== false ? [vm.view] : [];
+}
+
+const leaf = (hop: DataFlowHop): FlowNode => ({ hop, count: 1, children: null, more: 0 });
+
+function childHop(child: Obj, binding: Obj, expression: string, mode: BindingModeName, deps: DataFlowDeps): DataFlowHop {
+  return { componentId: deps.idOf(child), componentName: nameOf(child), property: binding.targetProperty, expression, mode, listeners: reactsOf(child, binding.targetProperty).map((l) => l.label) };
+}
+
+/** The hops of one binding list (a component's own template or one view), in binding order */
+function hopsIn(controller: Obj, bindings: Obj[], v1Controllers: Obj[] | null, frames: Set<unknown> | null, flow: Flow): FlowNode[] {
   const version = versionOf(controller);
-  const to: DataFlowHop[] = [];
-  for (const binding of bindingsOf(controller)) {
+  const out: FlowNode[] = [];
+  for (const binding of bindings) {
     const ast = binding && readAst(binding);
     if (!ast) continue;
     const type = classifyBinding(binding, ast as Obj);
-    if (type === 'listener' || type === 'ref' || type === 'let' || !reads(binding)) continue;
+    if (type === 'listener' || type === 'ref' || type === 'let' || !flow.reads(binding, frames)) continue;
     const child = binding.target?.$controller;
     const mode = modeName(binding.mode, version) ?? 'toView';
-    const expression = deps.unparse(ast) ?? '';
-    if (child && child !== controller) {
-      to.push({ componentId: deps.idOf(child), componentName: nameOf(child), property: binding.targetProperty, expression, mode, listeners: reactsOf(child, binding.targetProperty).map((l) => l.label) });
-    } else {
-      to.push({ componentId: null, componentName: elementName(binding.target), property: binding.target?.nodeType === 3 ? 'text' : bindingTarget(binding, type), expression, mode, listeners: [] });
+    const expression = flow.deps.unparse(ast) ?? '';
+    if (isTemplateController(child)) out.push(controllerNode(child, binding, expression, mode, frames, flow));
+    else if (child && child !== controller) out.push(leaf(childHop(child, binding, expression, mode, flow.deps)));
+    else out.push(leaf({ componentId: null, componentName: elementName(binding.target), property: binding.target?.nodeType === 3 ? 'text' : bindingTarget(binding, type), expression, mode, listeners: [] }));
+  }
+  // Aurelia 1 keeps the bindings into template controllers and children on their controllers (boundProperties)
+  for (const child of v1Controllers ?? []) {
+    for (const { binding } of (child.boundProperties ?? []) as Obj[]) {
+      if (!binding || !flow.reads(binding, frames) || (!frames && binding.source?.bindingContext !== flow.owner.viewModel)) continue;
+      const mode = modeName(binding.mode, 1) ?? 'toView';
+      const expression = flow.deps.unparse(bindingAst(binding)) ?? '';
+      if (isTemplateController(child)) out.push(controllerNode(child, binding, nameOf(child) === 'repeat' ? `${v1Declaration(child.viewModel)} of ${expression}` : expression, mode, frames, flow));
+      else if (frames) {
+        flow.listed.add(child);
+        out.push(leaf(childHop(child, binding, expression, mode, flow.deps)));
+      }
     }
   }
-  if (version === 1) to.push(...v1Children(controller, reads, deps));
+  return out;
+}
+
+const groupKey = ({ hop }: FlowNode) => [hop.controller ? 'tc' : '', hop.componentName, hop.property, hop.expression, hop.mode].join('\u0000');
+
+/** Adds `node` to `into`; `counted` holds the keys already counted for the view being merged */
+function merge(into: Map<string, FlowNode>, node: FlowNode, counted?: Set<string>) {
+  const key = groupKey(node);
+  const found = into.get(key);
+  if (!found) {
+    into.set(key, node);
+    counted?.add(key);
+    return;
+  }
+  if (!counted?.has(key)) found.count += node.count;
+  counted?.add(key);
+  found.more += node.more;
+  if (node.children) for (const child of node.children.values()) merge((found.children ??= new Map()), child);
+}
+
+/** A template controller's hop, with the hops of its rendered views grouped under it */
+function controllerNode(tc: Obj, binding: Obj, expression: string, mode: BindingModeName, frames: Set<unknown> | null, flow: Flow): FlowNode {
+  const node: FlowNode = { hop: { componentId: null, componentName: nameOf(tc), property: '', expression, mode, listeners: [], controller: true }, count: 1, children: new Map(), more: 0 };
+  const v1 = versionOf(tc) === 1;
+  for (const view of renderedViews(tc)) {
+    if (flow.views >= VIEW_CAP) {
+      node.more++;
+      continue;
+    }
+    flow.views++;
+    const frame = CARRIES.has(nameOf(tc)) ? (v1 ? view.overrideContext : view.scope) : null;
+    const inner = new Set(frames);
+    if (frame) inner.add(frame);
+    const counted = new Set<string>();
+    for (const hop of hopsIn(tc, view.bindings ?? [], v1 ? (view.controllers ?? []) : null, inner, flow)) merge(node.children!, hop, counted);
+  }
+  return node;
+}
+
+function flatten(nodes: Iterable<FlowNode>, depth: number, out: DataFlowHop[]): DataFlowHop[] {
+  for (const { hop, count, children, more } of nodes) {
+    out.push({ ...hop, ...(depth ? { depth } : {}), ...(count > 1 ? { note: `in each of ${count} items` } : {}) });
+    if (children) flatten(children.values(), depth + 1, out);
+    if (more) out.push({ componentId: null, componentName: '', property: '', expression: '', mode: hop.mode, listeners: [], depth: depth + 1, more });
+  }
+  return out;
+}
+
+function downstream(controller: Obj, reads: Reads, deps: DataFlowDeps): DataFlowHop[] {
+  const v1 = versionOf(controller) === 1;
+  const flow: Flow = { reads, deps, owner: controller, views: 0, listed: new Set() };
+  const to = flatten(hopsIn(controller, bindingsOf(controller), v1 ? (controller.view?.controllers ?? []).filter(isTemplateController) : null, null, flow), 0, []);
+  if (v1) to.push(...v1Children(controller, reads, deps, flow.listed));
   return to;
 }
 
 // Aurelia 1 keeps the bindings into a child on the child's controller (boundProperties)
-function v1Children(controller: Obj, reads: Reads, deps: DataFlowDeps): DataFlowHop[] {
+function v1Children(controller: Obj, reads: Reads, deps: DataFlowDeps, listed: Set<Obj>): DataFlowHop[] {
   const hops: DataFlowHop[] = [];
   const seen = new Set<Obj>();
   const visit = (element: Element) => {
     const child = deps.refs(element)?.controller;
-    if (!child || child === controller || seen.has(child)) return;
+    if (!child || child === controller || seen.has(child) || listed.has(child)) return;
     seen.add(child);
     for (const { binding } of (child.boundProperties ?? []) as Obj[]) {
-      if (binding?.source?.bindingContext !== controller.viewModel || !reads(binding)) continue;
+      if (binding?.source?.bindingContext !== controller.viewModel || !reads(binding, null)) continue;
       const mode = modeName(binding.mode, 1) ?? 'toView';
       hops.push({ componentId: deps.idOf(child), componentName: nameOf(child), property: binding.targetProperty, expression: deps.unparse(bindingAst(binding)) ?? '', mode, listeners: reactsOf(child, binding.targetProperty).map((l) => l.label) });
     }
@@ -433,6 +546,11 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
       const ast = binding && readAst(binding);
       if (ast && classifyBinding(binding, ast as Obj) !== 'listener') rootsOf(ast, own);
     }
+    if (version === 1) {
+      for (const child of (controller.view?.controllers ?? []) as Obj[]) {
+        for (const { binding } of (child.boundProperties ?? []) as Obj[]) if (binding?.source?.bindingContext === vm) rootsOf(readAst(binding), own);
+      }
+    }
     for (const watch of (controller.definition?.watches ?? []) as Obj[]) {
       const root = typeof watch.expression === 'string' ? watch.expression.match(/^\s*([\w$]+)/)?.[1] : null;
       if (root) own.add(root);
@@ -445,7 +563,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
 
     const chains: DataFlowChain[] = [...bindables, ...ownKeys].map((property) => {
       const { from, more } = upstream(controller, property, deps);
-      const reads: Reads = (binding) => rootsOf(readAst(binding)).has(property);
+      const reads: Reads = (binding, frames) => (frames ? readsThrough(binding, frames, vm, property) : rootsOf(readAst(binding)).has(property));
       const chain: DataFlowChain = {
         property,
         bindable: bindables.includes(property),
@@ -460,7 +578,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
     });
     if (version === 2) {
       for (const { obj, key, label } of foreignKeys(controller, deps)) {
-        const reads: Reads = (binding) => observes(bindingReads(binding), obj, key);
+        const reads: Reads = (binding, frames) => observes(bindingReads(binding), obj, key) || (!!frames && readsThrough(binding, frames, vm, null));
         chains.push({ property: label, bindable: false, mode: null, expression: null, from: [], reacts: reactsOf(controller, key, obj), to: downstream(controller, reads, deps) });
       }
     }

@@ -346,6 +346,12 @@ export interface DataFlowHop {
   note?: string;
   /** Downstream components only: what reacts to the property there */
   listeners: string[];
+  /** Downstream: a template controller; the hops after it with a greater depth sit in its views */
+  controller?: boolean;
+  /** Downstream: how many template-controller views this hop sits in */
+  depth?: number;
+  /** Downstream: views past the read cap, shown as "and <n> more" instead of a hop */
+  more?: number;
 }
 
 export interface DataFlowListener {
