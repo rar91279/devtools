@@ -441,6 +441,7 @@ export type HookEventKind =
   | 'timeline'
   | 'navigation'
   | 'store-action'
+  | 'message-logged'
   | 'picked'
   | 'picker-cancelled'
   | 'picker-hover'

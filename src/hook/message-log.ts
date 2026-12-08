@@ -21,6 +21,8 @@ export interface MessageLogDeps {
   origins?: OriginCapture;
   capacity?: number;
   weakRef?: (value: object) => { deref(): object | undefined };
+  /** One notice per read: a burst of publishes costs one stream event and one panel pull. */
+  emit?: (kind: 'message-logged', payload: { seq: number }) => void;
 }
 
 export type MessageLog = ReturnType<typeof createMessageLog>;
@@ -74,6 +76,7 @@ export function createMessageLog(deps: MessageLogDeps) {
   let recording = false;
   let seq = 0;
   let dropped = 0;
+  let noticePending = false;
 
   const describe = (fn: unknown): MessagingListener => {
     const info = typeof fn === 'function' ? subscriptions.get(fn) : undefined;
@@ -154,6 +157,10 @@ export function createMessageLog(deps: MessageLogDeps) {
       payloads.delete(entries.shift()!.seq);
       dropped++;
     }
+    if (!noticePending) {
+      noticePending = true;
+      deps.emit?.('message-logged', { seq: entry.seq });
+    }
   };
 
   function ensurePatched(): void {
@@ -191,6 +198,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     },
     get(sinceSeq?: number): MessageLogSnapshot | HookCallError {
       const since = Number(sinceSeq) || 0;
+      noticePending = false;
       return { entries: entries.filter((entry) => entry.seq > since), recording, dropped };
     },
     clear(): true {

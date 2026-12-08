@@ -271,6 +271,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     tapPublish: (listener) => timeline.tapPublish(listener),
     subscriptions: pre?.subscriptions,
     origins,
+    emit: stream.emit,
   });
   const messagingDeps: messaging.MessagingDeps = {
     log: messageLog,

@@ -191,6 +191,20 @@ describe('message log', () => {
     expect(deps.tapPublish).toHaveBeenLastCalledWith(null);
   });
 
+  it('sends one message-logged notice per read, and none while recording is off', () => {
+    const { ea, log, deps } = setup();
+    const emit = mock();
+    deps.emit = emit;
+    ea.publish('a', 0);
+    expect(emit).not.toHaveBeenCalled();
+    log.configure({ recording: true });
+    for (let i = 1; i <= 100; i++) ea.publish('a', i);
+    expect(emit.mock.calls).toEqual([['message-logged', { seq: 1 }]]);
+    log.get(0);
+    ea.publish('a', 101);
+    expect(emit.mock.calls).toEqual([['message-logged', { seq: 1 }], ['message-logged', { seq: 101 }]]);
+  });
+
   it('logs channel, payload preview and the subscribers it was delivered to', () => {
     const { ea, log, entries } = setup();
     ea.subscribe('counter:changed', onCounterChanged);
