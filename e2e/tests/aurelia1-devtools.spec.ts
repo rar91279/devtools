@@ -789,6 +789,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port);
     await showTab(panel, 'Messaging');
     await expect.poll(() => visiblePanelText(panel, 'panel-messaging')).not.toContain('Not supported in this version');
+    // The tab turns the message log on with its own eval; a click before that is never logged
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog(0).recording)).toBe(true);
     await app.locator('counter button.increment').first().click();
     const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
     await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
