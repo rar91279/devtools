@@ -2229,7 +2229,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
   };
   const slots = { slots: [{ name: 'default', hasContent: true, nodeCount: 1 }, { name: 'footer', hasContent: false, nodeCount: 0 }], hasDefaultSlot: true };
 
-  async function render(options: { selectComponent?: (id: string) => void; showInRouter?: (id: string) => void; overrides?: Record<string, any> } = {}) {
+  async function render(options: { selectComponent?: (id: string) => void; showInRouter?: (id: string) => void; overrides?: Record<string, any>; component?: Partial<IControllerInfo> } = {}) {
     localStorage.clear();
     localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, dependencies: true, route: true, slots: true }));
     const announcer = new Announcer();
@@ -2242,7 +2242,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
       ...options.overrides,
     });
     const App = class {
-      component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4' };
+      component: IControllerInfo | null = { ...ci('user-card', 'aui-4'), instanceId: 'aui-4', ...options.component };
       selectComponent = options.selectComponent ?? null;
       showInRouter = options.showInRouter ?? null;
     };
@@ -2293,6 +2293,33 @@ describe('InspectorView links to other tabs (rendered)', () => {
       await settle();
       expect(announcer.message).toBe('user-card finished activating after 2.3 s');
       expect(appHost.querySelector('.activation-pending')).toBeNull();
+      await tearDown();
+    });
+  });
+
+  describe('declared in line', () => {
+    const declaredText = (root: Element) => root.querySelector('.declared-in')?.textContent?.replace(/s+/g, ' ').trim() ?? null;
+
+    it('names the declaring component and selects it in Components', async () => {
+      const selectComponent = mock((_id: string) => true);
+      const { appHost, button, tearDown } = await render({ selectComponent, component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
+      expect(declaredText(appHost)).toBe('Declared in app');
+      button('Select app in Components')!.click();
+      expect(selectComponent.mock.calls).toEqual([['aui-1']]);
+      await tearDown();
+    });
+
+    it('opens the Aurelia panel with it from the Elements pane', async () => {
+      const { button, host, tearDown } = await render({ component: { declaredIn: { componentId: 'aui-1', name: 'app' } } });
+      button('Select app in Components')!.click();
+      await settle();
+      expect(host.openPanel.mock.calls).toEqual([['aui-1']]);
+      await tearDown();
+    });
+
+    it('shows no line without declaredIn', async () => {
+      const { appHost, tearDown } = await render();
+      expect(declaredText(appHost)).toBeNull();
       await tearDown();
     });
   });

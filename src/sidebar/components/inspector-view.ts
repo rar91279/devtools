@@ -773,6 +773,11 @@ export class InspectorView {
     if (pendingIds.includes(key) || this.pendingActivation) void this.loadPendingActivation();
   }
 
+  async selectDeclaredIn(): Promise<void> {
+    const declaring = this.component?.declaredIn;
+    if (declaring) await this.selectById(declaring.componentId);
+  }
+
   async selectWaitingFor(): Promise<void> {
     const child = this.pendingActivation?.waitingFor;
     if (child) await this.selectById(child.componentId);

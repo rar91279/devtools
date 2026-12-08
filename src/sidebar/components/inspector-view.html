@@ -11,6 +11,13 @@
         <div if.bind="contextTag" class="context-note">
           Showing ${component.name}, the component that contains <span class="context-tag">${contextTag}</span>.
         </div>
+        <div if.bind="component.declaredIn" class="context-note declared-in">
+          Declared in <button type="button"
+                              class="text-btn"
+                              aria-label="Select ${component.declaredIn.name} in Components"
+                              title="Select ${component.declaredIn.name} in Components"
+                              click.trigger="selectDeclaredIn()">${component.declaredIn.name}</button>
+        </div>
         <div if.bind="consoleRef" class="console-ref" title="Type ${consoleRef} in the Console to use this component">In the Console: ${consoleRef}</div>
       </div>
       <div class="header-actions">
