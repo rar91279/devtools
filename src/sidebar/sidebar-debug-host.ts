@@ -44,6 +44,7 @@ import {
   RecordOnStart,
   RouterSnapshot,
   ServiceContainerInfo,
+  ResourceList,
   ServiceRegistration,
   ContainerLookup,
   StoreCommandResult,
@@ -147,7 +148,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
@@ -1154,6 +1155,10 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getServiceSource', containerId, name));
   }
 
+  openResourceSource(key: string): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getResourceSource', key));
+  }
+
   /** Original file first (DevTools shows a bound workspace file in its place), then the bundle position. */
   async openSourceSite(site: SourceSite): Promise<SiteOpenResult> {
     const located = await this.locator.locate(site.url, site.line - 1, site.column - 1);
@@ -1430,6 +1435,10 @@ export class SidebarDebugHost {
 
   testRoute(path: string): Promise<RouteTestResult | HookCallError> {
     return this.evalHook<RouteTestResult>('testRoute', path).then(orUnavailable);
+  }
+
+  listResources(): Promise<ResourceList | HookCallError> {
+    return this.evalHook<ResourceList>('listResources').then(orUnavailable);
   }
 
   listContainers(): Promise<ServiceContainerInfo[] | HookCallError> {

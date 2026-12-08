@@ -131,6 +131,8 @@ export interface AureliaHooks {
   getServiceState?(containerId: string, name: string): Property[] | HookCallError;
   setServiceProperty?(containerId: string, name: string, property: string, value: unknown): SetPropertyResult;
   findContainerId?(componentId: string): ContainerLookup | HookCallError;
+  listResources?(): ResourceList | HookCallError;
+  getResourceSource?(key: string): Function | HookCallError;
   getStoreSnapshot?(name?: string): StoreSnapshot | HookCallError;
   getStoreState?(name: string, index: number): unknown;
   storeJumpTo?(name: string, index: number): StoreCommandResult;
@@ -686,6 +688,18 @@ export interface ServiceRegistration {
   minified?: true;
 }
 export interface ContainerLookup { containerId: string; own: boolean }
+
+// resources-tab
+export type ResourceKind = 'element' | 'attribute' | 'value-converter' | 'binding-behavior';
+/** containerId is the Services container id (Aurelia 2 only); rendered is set for elements and attributes */
+export interface ResourceRow {
+  key: string; kind: ResourceKind; name: string; aliases: string[];
+  templateController?: true; framework: boolean; className: string | null;
+  containerId?: string; containerLabel: string;
+  localTo?: { componentId: string; name: string };
+  rendered?: number;
+}
+export interface ResourceList { rows: ResourceRow[]; version: 1 | 2 }
 
 // state-store-tab
 export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux-shim' }

@@ -22,6 +22,7 @@ import { definitionInfo } from './definition';
 import { lifecycleHookSource } from './lifecycle';
 import * as router from './router';
 import { createServices } from './services';
+import { createResources } from './resources';
 import { createStoreInspector, timelineBufferSize } from './store';
 import { createPageLog } from './page-console';
 import { createConsoleRefs, isCspBlock } from './console-refs';
@@ -255,6 +256,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     toProperties: (value) => convertObjectToDebugInfo(value).properties,
     di: { listRegistrations, resolverInstance },
   });
+  const resources = createResources({ getAppRecords: () => appRecords(), getInstanceId });
   const origins = createOriginCapture({});
   const stores = createStoreInspector({
     getAppRecords: () => appRecords(),
@@ -572,6 +574,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getServiceSource: services.getServiceSource,
     setServiceProperty: services.setServiceProperty,
     findContainerId: services.findContainerId,
+    listResources: resources.listResources,
+    getResourceSource: resources.getResourceSource,
     getStoreSnapshot: stores.getStoreSnapshot,
     getStoreState: stores.getStoreState,
     storeJumpTo: stores.storeJumpTo,

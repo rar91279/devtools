@@ -1593,6 +1593,13 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('hook.listContainers()');
     });
 
+    it('listResources calls the hook', async () => {
+      const list = { rows: [], version: 2 };
+      ChromeTest.setEvalToReturn([{ result: list }]);
+      expect(await host.listResources()).toEqual(list);
+      expect(lastCode()).toContain('hook.listResources()');
+    });
+
     it('embeds every argument only as a JSON literal', async () => {
       ChromeTest.setEvalToReturn([{ result: [] }]);
       await host.listRegistrations(tricky);
@@ -1830,6 +1837,18 @@ describe('SidebarDebugHost', () => {
       expect(await host.openServiceSource('root:0', 'ScopedCounter')).toBe(true);
       expect(inspected[0] === ScopedCounter).toBe(true);
       expect(await host.openServiceSource('root:0', 'AppConfig')).toEqual({ error: 'no-class' });
+      delete w.inspect;
+    });
+
+    it('openResourceSource inspects the class and passes no-class through', async () => {
+      class UserCard {}
+      const inspected: unknown[] = [];
+      w.inspect = (value: unknown) => inspected.push(value);
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getResourceSource: (key: string) => (key === 'element:user-card@root:0' ? UserCard : { error: 'no-class' }) };
+      evaluateInPage();
+      expect(await host.openResourceSource('element:user-card@root:0')).toBe(true);
+      expect(inspected[0] === UserCard).toBe(true);
+      expect(await host.openResourceSource('element:nope@root:0')).toEqual({ error: 'no-class' });
       delete w.inspect;
     });
 
