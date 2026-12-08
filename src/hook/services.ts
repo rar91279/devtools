@@ -183,9 +183,8 @@ export function createServices(deps: ServicesDeps) {
     return count;
   }
 
-  // Every element container holds its own resource key, which says nothing about what the component registered
-  const ownsRegistrations = (described: DescribedRegistration[], ownKey: unknown): boolean =>
-    described.some(({ row, key }) => row.origin === 'app' || (row.origin === 'resource' && key !== ownKey));
+  // Services hides resource rows, so a container holding only resources (its own key, local dependencies) is not listed: Resources shows those
+  const ownsRegistrations = (described: DescribedRegistration[]): boolean => described.some(({ row }) => row.origin === 'app');
 
   // Aurelia 1 controllers have no parent link: the component tree walk reaches routed and containerless ones, which have no host element
   function collectV1(record: AppRecord, rootId: string, listed: ListedContainer[], nearest: Map<Controller, string>): void {
@@ -195,7 +194,7 @@ export function createServices(deps: ServicesDeps) {
       const own = controller.container;
       if (!controller.behavior.elementName || !own || own === record.container) continue;
       const described = api.describeContainer(own);
-      if (!described.some(({ row }) => row.origin === 'app')) continue;
+      if (!ownsRegistrations(described)) continue;
       const id = deps.getInstanceId(controller);
       nearest.set(controller, id);
       listed.push({ info: { containerId: id, label: controller.behavior.elementName, componentId: id, parentId, ownCount: countOf(described) }, controller });
@@ -223,7 +222,7 @@ export function createServices(deps: ServicesDeps) {
         const own = controller.container;
         if (controller.vmKind === 'customElement' && own && own !== (parent ? parent.container : record.container)) {
           const described = api.describeContainer(own);
-          if (ownsRegistrations(described, controller.definition?.key)) {
+          if (ownsRegistrations(described)) {
             const id = deps.getInstanceId(controller);
             listed.push({ info: { containerId: id, label: controller.definition?.name ?? id, componentId: id, parentId: owner, ownCount: countOf(described) }, controller });
             owner = id;

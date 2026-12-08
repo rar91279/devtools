@@ -26,7 +26,7 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - [x] 4.2 E2E: `services-panel`, `services-devtools`, `panel-tabs` specs green after the chip removal and the tenth tab.
 - [x] 4.3 User guide and Antora page (new Resources section; Services filter text); docs screenshot of the Resources tab.
 - [x] 4.4 Sync specs `resources-tab`, `services-tab`, `devtools-panel`; `openspec validate resources-view --strict`.
-- [ ] 4.5 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.5 Senior Engineer code-quality review; fix should-fix findings.
 - [x] 4.6 `bun run build` so `dist/` is current.
 
 ## Results
@@ -38,3 +38,4 @@ TDD: write the failing test first in each group. Every group ends with `bun test
 - 4.1 budget, `listResources` on `?stress` (prod fixture, 200 stress rows), 7 runs sorted: 1.30, 1.70, 1.80, 2.10, 2.30, 2.60, 9.30 ms; median 2.10 ms (limit 50 ms).
 - 4.2: there are no `services-panel`, `services-devtools` or `panel-tabs` specs; `services.spec` and `panel.spec` cover them (Resources chip test rewritten to "no resource rows"; tab lists and tab-stop counts include Resources).
 - Screenshots: new `resources.png`; `services.png` (two chips) and the other panel screenshots regenerated for the tenth tab in the bar.
+- 4.5 review fix: Services no longer lists a component container that holds only resource registrations (it showed "0 services"); v2 uses the same app-only rule as v1, and Show in Services on a "local to X" resource opens X's nearest listed container. Unit `hook-services` 42 (new test seen failing first).

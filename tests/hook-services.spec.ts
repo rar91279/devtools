@@ -343,12 +343,12 @@ describe('services: containers', () => {
     expect((services.listContainers() as any[])[0].ownCount).toEqual({ app: 2, framework: 5, resource: 1 });
   });
 
-  it('lists component containers with app or resource registrations, nested by ancestry', () => {
+  it('lists component containers with app registrations, nested by ancestry', () => {
     const root = appRegs();
     const fwOnly = () => container([[INode, new InstanceProvider()], [IController, new InstanceProvider()]]);
     const b = element('inner-scope', container([[ScopedCounter, resolver(1, ScopedCounter)]]));
     const between = element('plain', fwOnly(), [b]);
-    const a = element('outer-scope', container([['au:resource:custom-element:x', resolver(2, {})]]), [between]);
+    const a = element('outer-scope', container([[AuthService, resolver(1, AuthService)]]), [between]);
     const app = element('app', fwOnly(), [a]);
     const { services, getInstanceId } = setup(() => [record(root, app)]);
     const list = services.listContainers() as any[];
@@ -366,6 +366,13 @@ describe('services: containers', () => {
     counter.definition.key = 'au:resource:custom-element:counter';
     const { services } = setup(() => [record(appRegs(), element('app', container([]), [counter]))]);
     expect((services.listContainers() as any[]).map((c) => c.label)).toEqual(['Root container']);
+  });
+
+  it('does not list a component that registers only local resources and points it at the nearest listed container', () => {
+    const local = element('local-deps', container([[INode, new InstanceProvider()], ['au:resource:custom-element:x', resolver(2, {})]]));
+    const { services, getInstanceId } = setup(() => [record(appRegs(), element('app', container([]), [local]))]);
+    expect((services.listContainers() as any[]).map((c) => c.label)).toEqual(['Root container']);
+    expect(services.findContainerId(getInstanceId(local))).toEqual({ containerId: 'root:0', own: false });
   });
 
   it('finds the own container or the nearest listed ancestor', () => {

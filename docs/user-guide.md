@@ -1304,7 +1304,8 @@ converters** and **Binding behaviors**, each with its count.
   "No resources match."
 - Select a resource to see its **Class**, where it is **Registered in** (the
   root container or a component) and its **Aliases**. **Show in Services**
-  opens that container in the Services tab (Aurelia 2 only). **Open in
+  opens that container in the Services tab (Aurelia 2 only); for a component
+  that registers only resources, it opens the nearest container with services. **Open in
   Sources** opens the class.
 - The tab reads the page when you open it and on **Refresh resources**. While
   it is hidden, a change in the component tree only marks it out of date; it
