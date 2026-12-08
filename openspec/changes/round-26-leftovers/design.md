@@ -32,6 +32,8 @@ Not a recording path. Missing rows in the D1 loop before and after; Alt+C one-pr
 
 **D4:** v1 fixture, panel open on the Store tab, Add Todo clicked 1, 10 and 100 times (a throwaway spec, not kept): records `@init` + 1, + 11, + 111, each `addTodo`, equal to the fixture's `todos` length every time. One record per dispatch; the 500 records were the buffer cap filled by the run's dispatches. No change.
 
+**Close (4.1):** `aurelia1-devtools` three runs: 37/38, 38/38, 38/38; the one failure ("v1 fixture plugins: i18n, Dialogs and Validation") then passed 5 of 5 alone and is not on the tree path. `panel-components-live`, `panel-components`, `panel` and `failed-activation-row-devtools` passed (the two `setTree` helpers zero the retry budget so an empty tree shows at once). Review (4.4): the retry left "Looking for components…" next to the error after the last read; fixed in `8a4a3da` with a unit test.
+
 ## Risks
 
 - A page that never answers now shows "Looking for Aurelia…" for up to 10 s on open instead of an error at once; the same as after a navigation today.

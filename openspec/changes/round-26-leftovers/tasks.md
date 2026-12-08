@@ -19,8 +19,8 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 4. Close
 
-- [ ] 4.1 E2E: `aurelia1-devtools` three times, `panel-components-live` and `failed-activation-row-devtools` once.
+- [x] 4.1 E2E: `aurelia1-devtools` three times, `panel-components-live` and `failed-activation-row-devtools` once.
 - [x] 4.2 User guide: no change unless 2.1 or 3.1 changes behaviour (the retry is invisible beyond "Looking for Aurelia…").
-- [ ] 4.3 `openspec validate round-26-leftovers --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.5 `bun run build` so `dist/` is current.
+- [x] 4.3 `openspec validate round-26-leftovers --strict`.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.5 `bun run build` so `dist/` is current.
