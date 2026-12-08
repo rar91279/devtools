@@ -1,10 +1,12 @@
-import { resolve } from 'aurelia';
+import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../di';
 import type { SearchResult } from '../sidebar-debug-host';
 import { IHighlightService } from '../highlight-service';
 
+const SEARCH_PAUSE_MS = 150;
+
 export class ComponentSearch {
-  searchQuery = '';
+  @observable searchQuery = '';
   searchResults: SearchResult[] = [];
   isSearchOpen = false;
   activeSearchIndex = -1;
@@ -12,10 +14,16 @@ export class ComponentSearch {
   private readonly debugHost = resolve(IDebugHost);
   private readonly highlighter = resolve(IHighlightService);
   private searchSequence = 0;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  onSearchInput(event: Event): void {
-    this.searchQuery = (event.target as HTMLInputElement).value;
-    this.runSearch();
+  searchQueryChanged(): void {
+    clearTimeout(this.searchTimer);
+    if (this.searchQuery.trim()) this.searchTimer = setTimeout(() => void this.runSearch(), SEARCH_PAUSE_MS);
+    else void this.runSearch();
+  }
+
+  detaching(): void {
+    clearTimeout(this.searchTimer);
   }
 
   async runSearch(): Promise<void> {

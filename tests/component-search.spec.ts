@@ -5,6 +5,8 @@ import { ComponentSearch } from '@/sidebar/components/component-search';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const SEARCH_PAUSE_MS = 200;
 
 describe('ComponentSearch', () => {
   let app: any;
@@ -15,11 +17,13 @@ describe('ComponentSearch', () => {
     app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(ComponentSearch);
   });
 
+  const type = (value: string) => (app.searchQuery = value);
+
   it('runs a search from input and opens the dropdown', async () => {
     debugHost.searchComponents.mockResolvedValue([{ key: 'comp-1', name: 'my-component', type: 'custom-element' }]);
 
-    app.onSearchInput({ target: { value: 'My' } } as any);
-    await flush();
+    type('My');
+    await sleep(SEARCH_PAUSE_MS);
 
     expect(debugHost.searchComponents).toHaveBeenCalledWith('my');
     expect(app.isSearchOpen).toBe(true);
@@ -33,19 +37,23 @@ describe('ComponentSearch', () => {
       .mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
       .mockResolvedValueOnce([{ key: 'b', name: 'b', type: 'custom-element' }]);
 
-    app.onSearchInput({ target: { value: 'a' } } as any);
-    app.onSearchInput({ target: { value: 'b' } } as any);
-    await flush();
+    type('a');
+    await sleep(SEARCH_PAUSE_MS);
+    type('b');
+    await sleep(SEARCH_PAUSE_MS);
     resolveFirst([{ key: 'a', name: 'a', type: 'custom-element' }]);
     await flush();
 
     expect(app.searchResults.map((r: any) => r.key)).toEqual(['b']);
   });
 
-  it('clears results when the query is emptied', () => {
+  it('clears results at once and without a search when the query is emptied', async () => {
+    type('t');
     app.searchResults = [{ key: '1', name: 'test', type: 'custom-element' }];
     app.isSearchOpen = true;
-    app.onSearchInput({ target: { value: '' } } as any);
+    type('');
+    await sleep(SEARCH_PAUSE_MS);
+    expect(debugHost.searchComponents).not.toHaveBeenCalled();
     expect(app.searchResults).toEqual([]);
     expect(app.isSearchOpen).toBe(false);
     expect(app.activeSearchIndex).toBe(-1);
@@ -139,7 +147,7 @@ describe('ComponentSearch combobox (rendered)', () => {
     input.focus();
     input.value = 'user';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    await flush();
+    await sleep(SEARCH_PAUSE_MS);
     await tasksSettled();
     const listbox = appHost.querySelector('[role="listbox"]')!;
     expect(input.getAttribute('aria-controls')).toBe(listbox.id);
@@ -154,6 +162,50 @@ describe('ComponentSearch combobox (rendered)', () => {
 
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     expect(host.selectComponentByKey.mock.calls).toEqual([['aui-2']]);
+    await tearDown();
+  });
+});
+
+describe('ComponentSearch typing (rendered)', () => {
+  async function render() {
+    const { createFixture } = await import('@aurelia/testing');
+    const { IPlatform, PLATFORM } = await import('aurelia');
+    const { defineElement } = await import('./helpers');
+    const element = await defineElement('component-search', ComponentSearch, 'src/sidebar/components/component-search.html');
+    const host = { searchComponents: mock().mockResolvedValue([]), selectComponentByKey: mock(), highlight: mock().mockResolvedValue(true) };
+    const fixture = createFixture('<component-search></component-search>', class {}, [
+      element,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await fixture.startPromise;
+    const input = fixture.appHost.querySelector('input')!;
+    const typeKeys = async (text: string) => {
+      for (let k = 1; k <= text.length; k++) {
+        input.value = text.slice(0, k);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await sleep(20);
+      }
+    };
+    return { host, input, typeKeys, tearDown: fixture.tearDown };
+  }
+
+  it('searches once, after typing pauses', async () => {
+    const { host, typeKeys, tearDown } = await render();
+    await typeKeys('user');
+    expect(host.searchComponents).not.toHaveBeenCalled();
+    await sleep(SEARCH_PAUSE_MS);
+    expect(host.searchComponents.mock.calls).toEqual([['user']]);
+    await tearDown();
+  });
+
+  it('makes no search when the typed text is cleared before the pause', async () => {
+    const { host, input, typeKeys, tearDown } = await render();
+    await typeKeys('us');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await sleep(SEARCH_PAUSE_MS);
+    expect(host.searchComponents).not.toHaveBeenCalled();
+    expect(input.value).toBe('');
     await tearDown();
   });
 });
@@ -182,7 +234,7 @@ describe('ComponentSearch option badges (rendered)', () => {
     const input = appHost.querySelector('input')!;
     input.value = 'n';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    await flush();
+    await sleep(SEARCH_PAUSE_MS);
     await tasksSettled();
     const badges = [...appHost.querySelectorAll('[role="option"]')].map((o) => [...o.querySelectorAll('.node-kind')].map((b) => b.textContent));
     expect(badges).toEqual([['no host element'], ['shadow DOM']]);
