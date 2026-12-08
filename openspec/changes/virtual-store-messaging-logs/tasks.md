@@ -4,7 +4,10 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Baseline
 
-- [ ] 1.1 Measure on the starting commit (design "Measurement"): Store and Messaging tab switch, filter keystroke, appended action, DOM node count and panel heap with 5000 Store records (Timeline buffer 5000, v2 fixture without `?bigstate`) and 500 messages. Check that Store notes rows have the option row height and whether the Timeline sets `aria-setsize`/`aria-posinset`. Record both here.
+- [x] 1.1 Measure on the starting commit (design "Measurement"): Store and Messaging tab switch, filter keystroke, appended action, DOM node count and panel heap with 5000 Store records (Timeline buffer 5000, v2 fixture without `?bigstate`) and 500 messages. Check that Store notes rows have the option row height and whether the Timeline sets `aria-setsize`/`aria-posinset`. Record both here.
+  - Before (HEAD 98b3a63; `LOG_COST=1` `e2e/tests/log-cost-devtools.spec.ts`, medians of 7, filter "e" keeps every row): Store 5000 rows: tab switch 14.2 ms, filter keystroke 26.9 ms, appended action 28.4 ms; Messages 500 rows: tab switch 35.9 ms, filter keystroke 39.1 ms, appended message 51.9 ms; panel DOM 25 716 elements with the Store log, 28 246 with both logs; panel heap 118.3 MB after a full collection.
+  - Store notes rows are `.empty.small` (padding `--space-3`, wrapping text), not the option row height: in a windowed log they get the row height, one line with an ellipsis and the full text as title. The Timeline already sets `aria-setsize`/`aria-posinset`.
+  - The Timeline has no "Show in Store"; Store reaches the Timeline (Show in Timeline), not the other way, so 5.1 checks Show in Timeline from a far Store row instead.
 
 ## 2. Shared window
 
