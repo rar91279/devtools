@@ -1705,6 +1705,7 @@ Design: (a) Permission audit: for each manifest entry, the code that needs it (g
 Copy: short description `Inspect Aurelia 1 and 2 apps in Chrome DevTools: components, bindings, timeline, profiler, memory, router, DI, store and messaging.` (125 characters).
 Files: `manifest.json` (only if `activeTab` goes), `PRIVACY_POLICY.md`, new `docs/store/listing.md` and images, `e2e/docs/screenshots.spec.ts`; spec `release-packaging`.
 Acceptance (binding: `openspec/changes/store-listing-and-privacy`): every manifest permission has one justification line and one code reference in `listing.md`; `PRIVACY_POLICY.md` names no permission the manifest lacks; `STORE=1` writes exactly six images at the stated sizes; the default screenshot run is unchanged; full Playwright suite green after a permission removal.
+Status 2026-12-08 (built): `activeTab` removed (every `chrome.*` call in `src` read; none needs it), the manifest now declares only its three host permissions; `docs/store/listing.md` with the texts and one justification row per host permission; `PRIVACY_POLICY.md` rewritten (it also names the source-map reads from the inspected page's server, which the plan's "nothing else is sent" sentence missed); `STORE=1` writes the six store images to `docs/store/`. Nothing uploaded. Build notes in `openspec/changes/store-listing-and-privacy/design.md`.
 
 ### 8. `readme-and-guide` (M) - RC1 docs accuracy
 

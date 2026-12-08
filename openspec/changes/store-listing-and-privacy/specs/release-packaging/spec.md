@@ -15,7 +15,7 @@ Every entry of `manifest.json` `permissions` and `host_permissions` SHALL have o
 - **THEN** every named permission is declared in the manifest
 
 ### Requirement: Store images
-With `STORE=1`, the docs screenshot spec SHALL write five 1280x800 screenshots and one 440x280 small promo tile to `docs/store/`. Without it, the spec SHALL write only the guide screenshots.
+With `STORE=1`, the docs screenshot spec SHALL write only five 1280x800 screenshots and one 440x280 small promo tile to `docs/store/`. Without it, the spec SHALL write only the guide screenshots.
 
 #### Scenario: Store pass [e2e]
 - **WHEN** `STORE=1` runs `e2e/docs/screenshots.spec.ts`

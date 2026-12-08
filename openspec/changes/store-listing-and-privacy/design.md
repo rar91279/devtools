@@ -22,3 +22,10 @@ Short description: `Inspect Aurelia 1 and 2 apps in Chrome DevTools: components,
 
 - Removing `activeTab` after an RC is installed is harmless (a removed permission never prompts).
 - Screenshots go stale with UI changes; item 11 reruns `STORE=1` on the RC1 build.
+
+## Build notes
+
+- D1: every `chrome.*` call in `src` was read (runtime, devtools, action, `tabs.sendMessage`, `tabs.update` on the inspected tab); none needs a permission, so `activeTab` is gone and `manifest.json` has no `permissions` key. `e2e/tests/background.spec.ts` now expects no `permissions` and the three host permissions. Narrowing `host_permissions` is a Post-RC1 note in `docs/team/backlog.md`.
+- D4: the planned "Nothing else is sent anywhere." was not true on its own: Open in Sources and Open in editor read source maps and `/.well-known/appspecific/com.chrome.devtools.json` from the inspected page's server (`src/sidebar/source-locator.ts`, `src/shared/workspace-root.ts`). The policy says so in the Network line, and the guide's "What the extension does on other pages" (and Antora `index.adoc`) now says the same instead of "Nothing is sent to any server". Files go out as a normal Chrome download, so the policy says that instead of "a place you choose".
+- D3: with `STORE=1` the spec skips the guide shots and writes only the six store images; each test checks its PNG header size. The Elements pane image comes from real DevTools, switched to the light theme and undocked (a docked DevTools leaves the page area empty), then sized with `Emulation.setDeviceMetricsOverride`; the language infobar is turned off through the profile preferences. The panel scenes are shared functions, so the guide and store shots show the same states.
+- The default screenshot run was rerun: 18 passed, the 17 changed guide images differ only by the known noise and the fixture's component count (40 to 41, from `e2e-gaps`); they were reverted.
