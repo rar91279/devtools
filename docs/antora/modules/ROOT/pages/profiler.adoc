@@ -110,6 +110,17 @@ The actions come in this order: *Select in Components*, *Open in Sources*, *Open
 The Timeline must have been recording at that time.
 Its rows link back with *Show in Profiler*.
 
+== Long frames
+
+Under the selected row, *Long frames* lists the long animation frames (Chrome's frames of 50 ms or more) that overlap the selected activity: up to five, longest first.
+
+image::profiler-long-frames.png[Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of 302 ms with its longest script busyScript, and Open in Sources and Open in editor at the right end]
+
+Each line, for example `frame 302 ms (blocking 252 ms) · longest script busyScript 300 ms`, gives the frame's length, how long it blocked input, and the script that ran longest in it, with *Open in Sources* and *Open in editor* at the right end.
+A frame Chrome names no script for says "no script attribution"; a script without a file, such as a handler Aurelia binds with `click.trigger`, has no Open buttons.
+The recording keeps the 200 longest frames, and saved profiles keep them too.
+Long frames need Chrome's Long Animation Frames (Chrome 123 or later).
+
 == Ranked
 
 *Ranked* lists the activity's components by own time plus update time, with *Own time*, *Waiting* and *Requests* columns.

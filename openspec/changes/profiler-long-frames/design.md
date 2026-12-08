@@ -22,6 +22,23 @@ HEAD `d4e7f20` (names binding, lines not). `createInteractions` observes `event`
 
 The recording-cost run with the Profiler recording (500 counter clicks), before and after, within run noise: the observer already runs while recording; the new work is a push per frame and one pass at Stop.
 
+Result (`MEASURE=1` in `e2e/tests/profiler-own-update-time.spec.ts`, median of 7, two runs each, same hour):
+
+| Fixture | Before (149ff78) | After |
+|---|---|---|
+| Aurelia 2 | 3.6 ms, 3.3 ms | 3.4 ms, 3.4 ms |
+| Aurelia 1 | 2.6 ms, 2.8 ms | 2.8 ms, 3.0 ms |
+
+Within run noise: these clicks make no long frame, so the new code does not run while they are measured.
+
+## Notes from the build
+
+- `stop()` still returns the interactions, so its callers and tests are unchanged; the frames come from a new `frames()` read after `stop()`, which also drops the raw frame list and the event map so nothing stays alive between recordings.
+- Frames are attached with one filter per activity over at most 200 frames, which is cheaper to read than a sorted sweep and costs nothing measurable at Stop.
+- A plain click listener opens no Profiler activity, so on both fixtures Slow script click also adds 1 to the counter in a second listener; the update opens an Updates activity that the frame overlaps. busyScript stays the frame's longest script.
+- The Aurelia 2 e2e fixture is minified, so its function name is matched loosely; the Aurelia 1 build keeps names and the docs build is not minified, so both read `busyScript`.
+- Open in editor turns the script's character position into a line and column with the new `scriptSiteAt`, which `openScriptAt` now uses too.
+
 ## Risks
 
 - LoAF attribution differs between Chrome versions; the e2e skips with a reason when `long-animation-frame` is unsupported.

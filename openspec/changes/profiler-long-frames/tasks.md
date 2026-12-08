@@ -4,26 +4,26 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Baseline
 
-- [ ] 1.1 Recording-cost run with the Profiler recording (500 counter clicks, median of 7, two runs) on the starting commit, both fixtures.
+- [x] 1.1 Recording-cost run with the Profiler recording (500 counter clicks, median of 7, two runs) on the starting commit, both fixtures.
 
 ## 2. Hook
 
-- [ ] 2.1 Failing unit tests: "Overlapping frames attach longest first", "Frame outside every activity", "Cap", a frame with no scripts kept without a script.
-- [ ] 2.2 D1, D2 in `interactions.ts`, `profiler.ts`, `types.ts`.
+- [x] 2.1 Failing unit tests: "Overlapping frames attach longest first", "Frame outside every activity", "Cap", a frame with no scripts kept without a script.
+- [x] 2.2 D1, D2 in `interactions.ts`, `profiler.ts`, `types.ts`.
 
 ## 3. Panel
 
-- [ ] 3.1 Failing tests: "Saved profile with frames" (`profile-file.ts`), "No script attribution" (rendered).
-- [ ] 3.2 D3, D4 in `profile-file.ts` and `profiler-tab.ts|html`.
+- [x] 3.1 Failing tests: "Saved profile with frames" (`profile-file.ts`), "No script attribution" (rendered).
+- [x] 3.2 D3, D4 in `profile-file.ts` and `profiler-tab.ts|html`.
 
 ## 4. Fixture, e2e and docs
 
-- [ ] 4.1 D5 `?slowscript` on the v1 fixture; rebuild it.
-- [ ] 4.2 E2E "Slow script in real DevTools" on v2 once and v1 three times (skips with a reason without `long-animation-frame`).
-- [ ] 4.3 Guide Profiler and Antora `profiler.adoc`; the recording-cost run after, into `design.md`.
+- [x] 4.1 D5 `?slowscript` on the v1 fixture; rebuild it.
+- [x] 4.2 E2E "Slow script in real DevTools" on v2 once and v1 three times (skips with a reason without `long-animation-frame`).
+- [x] 4.3 Guide Profiler and Antora `profiler.adoc`; the recording-cost run after, into `design.md`.
 
 ## 5. Close
 
-- [ ] 5.1 `openspec validate profiler-long-frames --strict`.
+- [x] 5.1 `openspec validate profiler-long-frames --strict`.
 - [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build` so `dist/` is current.
+- [x] 5.3 `bun run build` so `dist/` is current.

@@ -992,6 +992,15 @@ named after it ("click → increment()"), one a binding update started
   its body. For a component that is no longer
   on the page the buttons are disabled. Below 480 px its lines wrap instead
   of being cut.
+- **Long frames**, under the selected row, lists up to five long animation
+  frames (Chrome's frames of 50 ms or more) that overlap the selected
+  activity, longest first, as `frame 302 ms (blocking 252 ms) · longest
+  script busyScript 300 ms`, with **Open in Sources** and **Open in editor**
+  at the right end. A frame Chrome names no script for says "no script
+  attribution"; a script without a file (a handler Aurelia binds, such as
+  `click.trigger`) has no Open buttons. The recording keeps the 200 longest
+  frames, and saved profiles keep them too. It needs Long Animation Frames
+  (Chrome 123 or later).
 - **Show in Timeline** in the detail opens the Timeline at the row nearest to
   the selected navigation row, or else to the start of the selected
   activity. The Timeline must have been recording at that time.

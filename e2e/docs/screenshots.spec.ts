@@ -228,6 +228,28 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'profiler-interactions');
   });
 
+  extensionTest('profiler long frames', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'profiler', '/?slowscript');
+    const profiler = tab(panel, 'profiler');
+    const record = profiler.locator('button.record-btn');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await app.bringToFront();
+    await app.locator('.slow-script-btn').scrollIntoViewIfNeeded();
+    await app.locator('.slow-script-btn').click();
+    await app.waitForTimeout(500);
+    await panel.bringToFront();
+    await record.click();
+    await expect.poll(() => panel.evaluate(() => (document.querySelector('#panel-profiler profiler-tab') as any).$au['au:resource:custom-element'].viewModel.profile?.activities.some((a: any) => a.frames?.some((f: any) => f.script?.url)) ?? false)).toBe(true);
+    await panel.evaluate(() => {
+      const vm = (document.querySelector('#panel-profiler profiler-tab') as any).$au['au:resource:custom-element'].viewModel;
+      vm.selectActivity(vm.profile.activities.findIndex((a: any) => a.frames?.some((f: any) => f.script?.url)));
+    });
+    await expect(profiler.locator('.profiler-frame-text').first()).toContainText('longest script busyScript');
+    await panel.waitForTimeout(500);
+    await shot(panel, 'profiler-long-frames');
+  });
+
   extensionTest('profiler compare', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'profiler');
     const profiler = tab(panel, 'profiler');
