@@ -28,6 +28,8 @@ import {
 export const LOADING_DELAY_MS = 300;
 export const FIND_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
+// Same as the hook's SNAPSHOT_TAIL: older rows read their state from the page when selected
+const STATE_TAIL = 50;
 const TIME_TRAVEL_OFF = 'Time travel is off: this store does not keep past states.';
 const ROW_HEIGHT = 20;
 const BRANCH_TEXT = 'Earlier branch: you jumped back and dispatched again, so these actions are no longer on the current path.';
@@ -490,6 +492,18 @@ export class StoreTab {
       this.trim();
       if (followHead) this.select(payload.index);
       dropped = 0;
+    }
+    this.dropOldStates();
+  }
+
+  private dropOldStates(): void {
+    const keep = new Set([this.selectedIndex, this.selected?.prev, this.currentIndex]);
+    for (let i = 1; i < this.records.length - STATE_TAIL; i++) {
+      const record = this.records[i];
+      if (!hasState(record) || keep.has(record.index)) continue;
+      delete record.state;
+      record.stateOmitted = true;
+      this.fetched.delete(record.index);
     }
   }
 

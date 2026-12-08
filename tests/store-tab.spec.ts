@@ -174,6 +174,23 @@ describe('StoreTab view model', () => {
       expect(tab.rows.filter((row) => !row.isOption).map((row) => row.label)).toEqual(['4 actions not recorded', '2 actions not recorded']);
     });
 
+    it('keeps the state of the newest 50 actions and reads an older one once when selected', async () => {
+      await start();
+      host.getStoreState.mockImplementation(async (_name: string, index: number) => ({ count: index }));
+      shell.push(Array.from({ length: 500 }, (_, i) => rec(i + 3, 'add', { count: i + 3 }, { prev: i + 2, changes: 1 })));
+      expect(tab.records.filter((r) => 'state' in r).map((r) => r.index)).toEqual([0, ...Array.from({ length: 50 }, (_, i) => i + 453)]);
+      tab.select(103);
+      await flush();
+      expect(host.getStoreState.mock.calls).toEqual([['default', 103], ['default', 102]]);
+      expect(tab.stateProperties.map((p) => `${p.name}=${p.value}`)).toEqual(['count=103']);
+      expect(tab.changeRows.map((row) => `${row.path} ${row.text}`)).toEqual(['count 102 → 103']);
+      shell.push([rec(503, 'add', { count: 503 }, { prev: 502 })]);
+      tab.select(103);
+      await flush();
+      expect(host.getStoreState).toHaveBeenCalledTimes(2);
+      expect(tab.stateProperties.map((p) => `${p.name}=${p.value}`)).toEqual(['count=103']);
+    });
+
     it('shows a branch divider when a new action arrives after a jump back', async () => {
       await start();
       tab.select(1);

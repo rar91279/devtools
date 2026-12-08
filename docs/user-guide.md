@@ -1355,6 +1355,8 @@ Notes:
   tab says "The extension was not active when this page loaded, so new
   actions are not shown and time travel is off." with **Reload page**.
 - The log keeps as many actions as the Timeline buffer size.
+- The tab holds the state of the newest 50 actions; an older action reads its
+  state from the page when you select it.
 - Each store keeps at most 8 MB of states. Past that, the oldest states (never
   the initial one) are dropped; their rows stay, the state pane says "State not
   kept: the Store tab keeps at most 8 MB of states and drops the oldest first."
