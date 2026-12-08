@@ -1,5 +1,11 @@
 <template>
   <section class="collections-page">
+    <ul class="roles">
+      <li repeat.for="[role, count] of roles" class="role">${role}: ${count}</li>
+    </ul>
+    <ul class="tags">
+      <li repeat.for="tag of tags" class="tag">${tag}</li>
+    </ul>
     <button type="button" class="add-role" click.delegate="addRole()">Add role</button>
     <button type="button" class="add-tag" click.delegate="addTag()">Add tag</button>
   </section>
