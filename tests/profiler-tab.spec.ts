@@ -549,6 +549,19 @@ describe('profiler-tab detail', () => {
     await f.tearDown();
   });
 
+  it('repeats the longest wait in the activation when the router hook sits under the navigation', async () => {
+    const spans = [
+      span(1, 'navigation', 0, 300, null, { label: '/users/1' }),
+      span(2, 'router-hook', 0, 200, 1, { ...UD, label: 'loading', waiting: 190 }),
+      span(3, 'request', 5, 200, 2, { label: 'GET /users/1.json', request: request({ by: { spanId: 2, how: 'in' } }) }),
+      span(4, 'activate', 210, 300, 1, UD),
+    ];
+    const f = await shown(snapshot([activity(0, 0, 300, 'Navigation to /users/1', spans)]));
+    await click(row(f.appHost, 'user-detail activate'));
+    expect(detail(f.appHost)[1]).toBe('loading() waits for GET /users/1.json');
+    await f.tearDown();
+  });
+
   it('says probably, not started by a hook, failed, headers only and hidden timing', async () => {
     const probably = span(9, 'request', 120, 130, 4, { label: 'GET /p', request: request({ url: 'http://localhost/p', by: { spanId: 4, how: 'probably' } }) });
     const f = await shown(snapshot([activity(0, 100, 512, 'Navigation to /users/1', [...NAV_SPANS, probably])], OTHER));

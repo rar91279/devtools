@@ -718,8 +718,9 @@ export class ProfilerTab {
         while (parent && !isActivation(parent)) parent = byId.get(parent.parent!);
         const line = [span.name, span.kind, time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
         let longest: { hook: string; request: WaterfallSpan; overlap: number } | undefined;
-        for (const hook of children.get(span.id) ?? []) {
-          const wait = isHookRow(hook) ? waitedFor(hook, spans)[0] : undefined;
+        // router hooks sit under the navigation, not the activation, so match the component
+        for (const hook of spans) {
+          const wait = isHookRow(hook) && hook.componentId === span.componentId ? waitedFor(hook, spans)[0] : undefined;
           if (wait && wait.overlap > (longest?.overlap ?? 0)) longest = { hook: hook.label, ...wait };
         }
         return { lines: [line.join(' · '), ...(longest ? [`${longest.hook}() waits for ${longest.request.label}`] : [])], ...component, code: true };

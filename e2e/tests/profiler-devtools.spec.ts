@@ -130,6 +130,30 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
+  for (const [name, base, hook, path] of [['Aurelia 2', 'http://localhost:4173/', 'loading', '/users/1.json'], ['Aurelia 1', 'http://localhost:4175/', 'activate', '/api/users/1']]) {
+    test(`says user-detail ${hook}() waits for the user request on ${name}`, async () => {
+      const { panel } = await record(base, async (app) => {
+        const link = app.locator('a.nav-user');
+        await link.scrollIntoViewIfNeeded();
+        await link.click();
+        await expect(app.locator('p.user-detail')).toHaveText('User 1');
+        await app.waitForTimeout(250);
+      });
+      const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
+      const activity = `${tab}.profile?.activities.findIndex((a) => a.spans.some((s) => s.kind === 'request' && s.label === 'GET ${path}')) ?? -1`;
+      await expect.poll(() => panel.eval<number>(activity), { timeout: 10000 }).toBeGreaterThanOrEqual(0);
+      await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
+      const row = (prefix: string) => `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('${prefix}'))`;
+      const detail = `document.querySelector('#panel-profiler .profiler-detail').innerText`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row(`${hook}(), `)}`)).toBe(true);
+      await panel.eval(`(${row(`${hook}(), `)}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(detail)).toMatch(new RegExp(`^waits for GET ${path} \\(\\d+(\\.\\d)? ms\\)$`, 'm'));
+      await panel.eval(`(${row('user-detail activate, ')}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(detail)).toMatch(new RegExp(`^${hook}\\(\\) waits for GET ${path}$`, 'm'));
+      panel.close();
+    });
+  }
+
   test('Ctrl+wheel over the waterfall zooms the waterfall, not DevTools', async ({ baseURL }) => {
     const { panel } = await record(`${baseURL}/`, async (app) => {
       await app.locator('counter button.increment').first().click();
