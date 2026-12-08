@@ -150,6 +150,7 @@ export interface AureliaHooks {
   getDataFlow?(componentId: string): DataFlowSnapshot | HookCallError;
   getScopeChain?(target: ScopeChainTarget): ScopeChain | HookCallError;
   getMemberSource?(componentId: string, member: string): Function | HookCallError;
+  getWatchSource?(componentId: string, index: number): Function | HookCallError;
   getMessagingSnapshot?(): MessagingSnapshot | HookCallError;
   getMessagingListeners?(appIndex: number, group: MessagingGroup, name: string): MessagingListeners | HookCallError;
   dispatchSignal?(appIndex: number, name: string): DispatchSignalResult;
@@ -305,6 +306,14 @@ export interface SlotInfo {
   nodeCount: number;
 }
 
+/** One Aurelia 2 `@watch`; `expression` is "function" for a getter function, `callback` the member name or the function's name */
+export interface WatchInfo {
+  expression: string;
+  callback: string | null;
+  /** The callback is a member name, opened by name; else by its index in the watch list */
+  callbackIsMember: boolean;
+}
+
 /** null: the field does not exist for this kind or Aurelia version */
 export interface DefinitionInfo {
   name: string;
@@ -314,7 +323,7 @@ export interface DefinitionInfo {
   hasSlots: boolean | null;
   capture: boolean | null;
   dependencies: string[] | null;
-  watches: number | null;
+  watches: WatchInfo[] | null;
   /** False when the hook cannot reach the component class, so Open in Sources has nothing to open; always false on Aurelia 1 */
   hasType: boolean;
 }
@@ -337,6 +346,8 @@ export interface TemplateBinding {
   mode?: BindingModeName;
   /** The target is a component's property, not an element */
   toComponent?: true;
+  /** A listener that calls a view-model method: its name, for Open in Sources */
+  member?: string;
   isBound: boolean;
 }
 

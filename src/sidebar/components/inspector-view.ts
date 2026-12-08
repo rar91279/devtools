@@ -1101,7 +1101,7 @@ export class InspectorView {
       row('Native <slot>', yesNo(d.hasSlots), 'Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.'),
       row('Capture', yesNo(d.capture)),
       row('Dependencies', d.dependencies ? String(d.dependencies.length) : MISSING, d.dependencies?.length ? d.dependencies.join(', ') : null),
-      row('Watches', d.watches === null ? MISSING : String(d.watches)),
+      row('Watches', d.watches === null ? MISSING : String(d.watches.length)),
     ];
   }
 

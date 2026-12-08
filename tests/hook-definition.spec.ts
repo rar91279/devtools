@@ -15,7 +15,7 @@ describe('definitionInfo', () => {
         hasSlots: true,
         capture: () => true,
         dependencies: [UserAvatar, class Helper {}],
-        watches: [{}, {}],
+        watches: [{ expression: 'value', callback: function logValue() {} }, { expression: () => 1, callback: 'onTotal' }, { expression: Symbol('key'), callback: Object.defineProperty(() => {}, 'name', { value: '' }) }],
       },
     };
     expect(definitionInfo(controller)).toEqual({
@@ -26,7 +26,11 @@ describe('definitionInfo', () => {
       hasSlots: true,
       capture: true,
       dependencies: ['user-avatar', 'Helper'],
-      watches: 2,
+      watches: [
+        { expression: 'value', callback: 'logValue', callbackIsMember: false },
+        { expression: 'function', callback: 'onTotal', callbackIsMember: true },
+        { expression: 'Symbol(key)', callback: null, callbackIsMember: false },
+      ],
       hasType: false,
     });
   });
@@ -39,7 +43,7 @@ describe('definitionInfo', () => {
 
   it('reports no shadow root as none and leaves element-only fields out for attributes', () => {
     expect(definitionInfo({ vmKind: 'customElement', definition: { name: 'plain-note', aliases: [], containerless: true, shadowOptions: null, hasSlots: false, capture: false, dependencies: [], watches: [] } }))
-      .toMatchObject({ containerless: true, shadow: 'none', capture: false, dependencies: [], watches: 0 });
+      .toMatchObject({ containerless: true, shadow: 'none', capture: false, dependencies: [], watches: [] });
     expect(definitionInfo({ vmKind: 'customAttribute', definition: { name: 'highlight', aliases: ['hl'], dependencies: [], watches: [] } })).toEqual({
       name: 'highlight',
       aliases: ['hl'],
@@ -48,7 +52,7 @@ describe('definitionInfo', () => {
       hasSlots: null,
       capture: null,
       dependencies: [],
-      watches: 0,
+      watches: [],
       hasType: false,
     });
   });

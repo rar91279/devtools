@@ -10,7 +10,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, viewsOf, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, type DataFlowDeps } from './reactivity';
+import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
 import { trapFirstController, trapV1Aurelia } from './startup';
@@ -985,6 +985,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
     getMemberSource: (componentId: string, member: string) => memberSource(getControllerByInstanceId(componentId), String(member)),
+    getWatchSource: (componentId: string, index: number) => watchSource(getControllerByInstanceId(componentId), Number(index)),
 
     getTemplateSnapshot: (componentKey) => {
       const controller = findControllerByKey(componentKey);

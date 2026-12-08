@@ -1,4 +1,4 @@
-import type { DefinitionInfo } from '../shared/types';
+import type { DefinitionInfo, WatchInfo } from '../shared/types';
 import { v1ComponentType } from './v1';
 
 type Controller = any;
@@ -26,6 +26,12 @@ function v1Dependencies(controller: Controller): string[] | null {
 
 const shadowMode = (uses: boolean, options: { mode?: string } | null | undefined): DefinitionInfo['shadow'] =>
   uses ? (options?.mode === 'closed' ? 'closed' : 'open') : 'none';
+
+const watchInfo = ({ expression, callback }: { expression: unknown; callback: unknown }): WatchInfo => ({
+  expression: typeof expression === 'function' ? 'function' : String(expression),
+  callback: typeof callback === 'function' ? callback.name || null : String(callback),
+  callbackIsMember: typeof callback !== 'function',
+});
 
 // Public definition fields only: Aurelia 2 CustomElementDefinition/CustomAttributeDefinition, Aurelia 1 HtmlBehaviorResource
 export function definitionInfo(controller: Controller): DefinitionInfo | null {
@@ -56,7 +62,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
     hasSlots: isElement ? !!definition.hasSlots : null,
     capture: isElement ? !!definition.capture : null,
     dependencies: Array.isArray(definition.dependencies) ? definition.dependencies.map(resourceName) : null,
-    watches: Array.isArray(definition.watches) ? definition.watches.length : null,
+    watches: Array.isArray(definition.watches) ? definition.watches.map(watchInfo) : null,
     hasType: typeof definition.Type === 'function',
   };
 }

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import { BindingContext, Scope } from '@aurelia/runtime';
 import { unparseExpression } from '@/hook/expression';
 import { install } from '@/hook/install';
-import { bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, parentBinding, templateBindingIds, type DataFlowDeps } from '@/hook/reactivity';
+import { bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, watchSource, parentBinding, templateBindingIds, type DataFlowDeps } from '@/hook/reactivity';
 import type { DataFlowSnapshot } from '@/shared/types';
 
 const scope = (name: string) => ({ $kind: 'AccessScope', name, ancestor: 0 });
@@ -633,6 +633,26 @@ describe('memberSource', () => {
     expect(memberSource(controller, 'nothing')).toEqual({ error: 'nothing is not a method or getter of this component' });
     expect(memberSource(null, 'x')).toEqual({ error: 'Component not found' });
   });
+
+  it('returns the setter of a setter-only accessor', () => {
+    class Only { set total(_: number) {} }
+    expect(memberSource({ viewModel: new Only() }, 'total')).toBe(Object.getOwnPropertyDescriptor(Only.prototype, 'total')!.set!);
+  });
+});
+
+describe('watchSource', () => {
+  class Vm {
+    onTotal() {}
+  }
+  const callback = function logValue() {};
+  const controller = { viewModel: new Vm(), definition: { watches: [{ expression: 'value', callback }, { expression: 'total', callback: 'onTotal' }] } };
+
+  it('returns the function callback, the member callback or an error', () => {
+    expect(watchSource(controller, 0)).toBe(callback);
+    expect(watchSource(controller, 1)).toBe(Vm.prototype.onTotal);
+    expect(watchSource(controller, 2)).toEqual({ error: 'Watch not found' });
+    expect(watchSource(null, 0)).toEqual({ error: 'Component not found' });
+  });
 });
 
 describe('hook getDataFlow', () => {
@@ -654,6 +674,7 @@ describe('hook getDataFlow', () => {
     const id = hooks.getCustomElementInfo(el, false).customElementInfo.instanceId;
     expect(hooks.getDataFlow(id).chains.map((c: any) => c.property)).toEqual(['name']);
     expect(hooks.getMemberSource(id, 'nope')).toEqual({ error: expect.any(String) });
+    expect(hooks.getWatchSource(id, 0)).toEqual({ error: 'Watch not found' });
   });
 
   it('names Template modes and bound bindables by the enum', () => {

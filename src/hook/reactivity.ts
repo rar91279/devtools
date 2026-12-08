@@ -561,10 +561,24 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
   }
 }
 
-/** A method or getter of the component, for Open in Sources */
+/** A method, getter or (without a getter) setter of the component, for Open in Sources */
 export function memberSource(controller: Obj | null, member: string): Function | { error: string } {
   if (!controller) return { error: 'Component not found' };
   const descriptor = descriptorOf(controller.viewModel, member);
-  const fn = typeof descriptor?.value === 'function' ? descriptor.value : descriptor?.get;
+  const fn = typeof descriptor?.value === 'function' ? descriptor.value : descriptor?.get ?? descriptor?.set;
   return fn ? originalOf(fn) : { error: `${member} is not a method or getter of this component` };
+}
+
+/** The callback of an Aurelia 2 `@watch`, for Open in Sources */
+export function watchSource(controller: Obj | null, index: number): Function | { error: string } {
+  if (!controller) return { error: 'Component not found' };
+  const watch = controller.definition?.watches?.[index];
+  if (!watch) return { error: 'Watch not found' };
+  return typeof watch.callback === 'function' ? originalOf(watch.callback) : memberSource(controller, String(watch.callback));
+}
+
+/** The view-model method a listener expression calls, e.g. `save` for `save()` */
+export function calledMember(ast: Obj | undefined, vm: Obj | undefined): string | null {
+  const call = unwrap(ast);
+  return call && kindOf(call) === 'CallScope' && !call.ancestor && typeof vm?.[call.name] === 'function' ? call.name : null;
 }

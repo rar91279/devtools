@@ -1,4 +1,4 @@
-import { bindingAst, bindingTarget, classifyBinding, modeName, templateBindingIds } from './reactivity';
+import { bindingAst, bindingTarget, calledMember, classifyBinding, modeName, templateBindingIds } from './reactivity';
 import { extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
 import { definitionInfo } from './definition';
@@ -86,6 +86,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
         } catch {}
 
         const target = bindingTarget(binding, type);
+        const member = type === 'listener' ? calledMember(ast, controller.viewModel) : null;
 
         bindings.push({
           id,
@@ -96,6 +97,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
           valueType,
           mode,
           ...(binding.target?.$controller ? { toComponent: true } : {}),
+          ...(member ? { member } : {}),
           isBound: binding.isBound !== false
         });
       }
