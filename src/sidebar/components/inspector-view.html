@@ -119,7 +119,7 @@
         <button type="button" class="section-header" aria-expanded="${expandedSections.errors}" click.trigger="toggleSection('errors')">
           <span class="disclosure ${expandedSections.errors ? 'open' : ''}"></span>
           <span class="section-title">Errors</span>
-          <span class="section-count">${errors.length}</span>
+          <span class="section-count">${errorItems.length}</span>
         </button>
         <div if.bind="expandedSections.errors" class="section-body">
           <div repeat.for="item of errorItems" class="error-entry">

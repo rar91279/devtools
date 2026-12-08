@@ -95,6 +95,14 @@ export const DETACHED_NOTICE = 'Component is no longer attached. Select it again
 const isEditable = (element: Element | null): boolean =>
   !!element && (element.matches('input, textarea, select') || (element as HTMLElement).isContentEditable || element.closest('[contenteditable="true"], [contenteditable=""]') !== null);
 const EXPRESSION_HISTORY_LIMIT = 10;
+// The hook's error log keeps 200 as well
+const ERROR_CAP = 200;
+
+interface ErrorItem {
+  entry: ErrorEntry;
+  time: string;
+  siteName: string;
+}
 
 const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   bindables: true,
@@ -359,7 +367,8 @@ export class InspectorView {
   scopeChain: ScopeChain | null = null;
   scopeExpanded: Record<number, boolean> = {};
   flowExpanded: Record<string, boolean> = {};
-  errors: ErrorEntry[] = [];
+  /** Newest first, built once per error so a push adds rows without rebuilding the shown ones */
+  errorItems: ErrorItem[] = [];
   recentUpdates: RecentUpdate[] = [];
   pendingActivation: PendingActivation | null = null;
   pendingNow = Date.now();
@@ -621,24 +630,26 @@ export class InspectorView {
 
   private async loadErrors(): Promise<void> {
     const componentKey = this.componentKey;
-    this.errors = [];
+    this.errorItems = [];
     if (!componentKey) return;
     const result = await this.debugHost.getErrors(componentKey);
-    if (componentKey === this.componentKey && Array.isArray(result)) this.errors = result;
+    if (componentKey === this.componentKey && Array.isArray(result)) this.addErrors(result);
   }
 
   notifyErrors(entries: ErrorEntry[]): void {
     const key = this.componentKey;
     const own = entries.filter((entry) => key && entry.componentId === key);
-    if (own.length) this.errors = [...this.errors, ...own];
+    if (own.length) this.addErrors(own);
+  }
+
+  /** Entries come oldest first, like the hook's log */
+  private addErrors(entries: ErrorEntry[]): void {
+    const added = entries.map((entry) => ({ entry, time: formatTimestamp(entry.t), siteName: entry.site ? siteLabel(entry.site) : '' })).reverse();
+    this.errorItems = [...added, ...this.errorItems].slice(0, ERROR_CAP);
   }
 
   get hasErrors(): boolean {
-    return this.errors.length > 0;
-  }
-
-  get errorItems(): Array<{ entry: ErrorEntry; time: string; siteName: string }> {
-    return [...this.errors].reverse().map((entry) => ({ entry, time: formatTimestamp(entry.t), siteName: entry.site ? siteLabel(entry.site) : '' }));
+    return this.errorItems.length > 0;
   }
 
   async openErrorSite(entry: ErrorEntry): Promise<void> {
@@ -650,7 +661,7 @@ export class InspectorView {
     const key = this.componentKey;
     if (!key) return;
     await this.debugHost.clearErrors(key);
-    this.errors = [];
+    this.errorItems = [];
     this.host.dispatchEvent(new CustomEvent('errors-cleared', { bubbles: true, detail: key }));
     this.announcer.announce('Errors cleared');
   }

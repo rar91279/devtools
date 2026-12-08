@@ -508,7 +508,7 @@ describe('InspectorView (rendered)', () => {
       expect(host.clearErrors).toHaveBeenCalledWith('key');
       expect(cleared).toHaveBeenCalledWith('key');
       expect(headers(appHost)).not.toContain('Errors');
-      expect(vm.errors).toEqual([]);
+      expect(vm.errorItems).toEqual([]);
       await tearDown();
     });
 
@@ -518,6 +518,20 @@ describe('InspectorView (rendered)', () => {
       vm.notifyErrors([entry(3, 'pushed'), entry(4, 'other', { componentId: 'x' })]);
       await settle();
       expect([...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent)).toEqual(['pushed']);
+      await tearDown();
+    });
+
+    it('keeps the newest 200 errors, newest first, and adds pushed ones without rebuilding the shown rows', async () => {
+      const host = stubDebugHost({ getErrors: mock().mockResolvedValue(Array.from({ length: 150 }, (_, i) => entry(i + 1, `e${i + 1}`))) });
+      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      const messages = () => [...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent);
+      expect(messages()[0]).toBe('e150');
+      appHost.querySelectorAll('.error-entry').forEach((el) => el.setAttribute('data-mark', ''));
+      vm.notifyErrors(Array.from({ length: 150 }, (_, i) => entry(i + 151, `e${i + 151}`)));
+      await settle();
+      expect(messages()).toEqual(Array.from({ length: 200 }, (_, i) => `e${300 - i}`));
+      expect(appHost.querySelectorAll('.error-entry[data-mark]')).toHaveLength(50);
+      expect(appHost.querySelector('.error-entry:nth-child(151)')?.hasAttribute('data-mark')).toBe(true);
       await tearDown();
     });
   });
