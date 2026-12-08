@@ -12,7 +12,7 @@ import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
-import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
+import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
 import { trapFirstController } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
@@ -47,7 +47,7 @@ import { createTemplateSnapshots } from './template-snapshot';
 import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
-import { createPropertyWatchers } from './property-watchers';
+import { createPropertyWatchers, serializePropertyValue } from './property-watchers';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -790,29 +790,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           serializedValue = '[Function: ' + (result.name || 'anonymous') + ']';
           resultType = 'function';
         } else if (typeof result === 'object') {
-          try {
-            // Check for circular references and complex objects
-            const seen = new WeakSet();
-            serializedValue = JSON.parse(JSON.stringify(result, (key, value) => {
-              if (typeof value === 'object' && value !== null) {
-                if (seen.has(value)) {
-                  return '[Circular]';
-                }
-                seen.add(value);
-              }
-              if (typeof value === 'function') {
-                return '[Function]';
-              }
-              if (value instanceof Element) {
-                return '[Element: ' + value.tagName + ']';
-              }
-              return value;
-            }));
-            resultType = Array.isArray(result) ? 'array' : 'object';
-          } catch {
-            serializedValue = String(result);
-            resultType = 'object (non-serializable)';
-          }
+          serializedValue = sanitizeForTransport(result);
+          resultType = Array.isArray(result) ? 'array' : 'object';
         } else {
           serializedValue = result;
         }
@@ -999,6 +978,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const controller = findControllerByKey(componentKey);
       if (!controller) return null;
       return extractControllerInfo(controller);
+    },
+
+    getPropertySnapshot: (componentKey: string): PropertySnapshot | null => {
+      const controller = findControllerByKey(componentKey);
+      if (!controller) return null;
+      const info = extractControllerInfo(controller);
+      if (!info) return null;
+      const rows = (list) => (list || []).map((p) => ({ name: p.name, ...serializePropertyValue(p.value) }));
+      return { componentKey, bindables: rows(info.bindables), properties: rows(info.properties), timestamp: Date.now() };
     },
   };
 

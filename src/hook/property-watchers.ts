@@ -1,27 +1,22 @@
 import { detectControllerVersion } from './component-info';
+import { sanitizeForTransport } from './sanitize';
 
 interface PropertyWatcherDeps {
   emitDevtoolsEvent: (eventName: string, payload: any) => boolean;
   findControllerByKey: (componentKey: any) => any;
 }
 
+export function serializePropertyValue(value: unknown): { value: unknown; type: string } {
+  if (value === null) return { value: null, type: 'null' };
+  if (value === undefined) return { value: undefined, type: 'undefined' };
+  const t = typeof value;
+  if (t === 'function') return { value: '[Function]', type: 'function' };
+  if (t === 'object') return { value: sanitizeForTransport(value), type: Array.isArray(value) ? 'array' : 'object' };
+  return { value, type: t };
+}
+
 export function createPropertyWatchers({ emitDevtoolsEvent, findControllerByKey }: PropertyWatcherDeps) {
   const activePropertyWatchers = new Map();
-
-  function serializePropertyValue(value) {
-    if (value === null) return { value: null, type: 'null' };
-    if (value === undefined) return { value: undefined, type: 'undefined' };
-    const t = typeof value;
-    if (t === 'function') return { value: '[Function]', type: 'function' };
-    if (t === 'object') {
-      try {
-        return { value: JSON.parse(JSON.stringify(value)), type: Array.isArray(value) ? 'array' : 'object' };
-      } catch {
-        return { value: '[Object]', type: 'object' };
-      }
-    }
-    return { value, type: t };
-  }
 
   function attachPropertyWatchers(componentKey) {
     if (!componentKey) return false;

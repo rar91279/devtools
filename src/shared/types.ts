@@ -91,6 +91,7 @@ export interface AureliaHooks {
   emitDevtoolsEvent?: (eventName: string, payload?: unknown) => boolean;
   setStreaming?: (on: boolean) => void;
   getComponentTreeV2?: () => ComponentTreeSnapshot | HookCallError;
+  getPropertySnapshot?: (componentKey: string) => PropertySnapshot | null;
   watchComponent?: (componentId: string) => boolean;
   unwatchComponent?: (componentId: string) => boolean;
   setPropertyById?: (componentId: string, name: string, value: unknown) => SetPropertyResult;
