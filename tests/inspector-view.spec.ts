@@ -377,6 +377,15 @@ describe('InspectorView', () => {
       expect(view.announcer.message).toBe('Copied component as JSON');
     });
 
+    it('hides secret keys in the copied component', async () => {
+      const writeText = mock().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      view.component = { ...ci('comp', 'key'), properties: [{ name: 'password', value: 'pw', type: 'string' }, { name: 'user', value: 'ann', type: 'string' }] };
+      await view.exportComponentAsJson();
+      const payload = JSON.parse(writeText.mock.calls[0][0]);
+      expect(payload.properties).toEqual({ password: '[hidden]', user: { value: 'ann', type: 'string' } });
+    });
+
     it('does nothing without a selection or when the clipboard fails', async () => {
       await view.exportComponentAsJson();
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('x')) }, configurable: true });

@@ -23,7 +23,7 @@ describe('profile file', () => {
   });
 
   it('round-trips a profile with the page it came from', () => {
-    const text = saveProfileFile(PROFILE, PAGE, AT);
+    const text = saveProfileFile(PROFILE, PAGE, AT, null);
     const saved = JSON.parse(text);
     expect(saved.format).toBe('aurelia-devtools-profile');
     expect(saved.version).toBe(1);
@@ -37,10 +37,16 @@ describe('profile file', () => {
     expect(savedAtText(parsed.savedAt)).toBe('2026-12-06 14:12');
   });
 
+  it('hides secret keys when given a pattern', () => {
+    const page = { url: 'http://x/?token=1', aureliaVersion: 2 as const, token: 't' } as typeof PAGE;
+    expect(JSON.parse(saveProfileFile(PROFILE, page, AT, /token/i)).page.token).toBe('[hidden]');
+    expect(JSON.parse(saveProfileFile(PROFILE, page, AT, null)).page.token).toBe('t');
+  });
+
   it('round-trips slow interactions and refuses broken ones', () => {
     const interaction = { type: 'click', target: 'button "Slow click"', start: 100, duration: 312, inputDelay: 4, processing: 300, presentation: 8, script: { name: 'slowClick', url: 'http://x/app.js', charPosition: 3, duration: 298 } };
     const withInteractions = { ...PROFILE, interactions: [interaction] };
-    const parsed = parseProfileFile(saveProfileFile(withInteractions, PAGE, AT));
+    const parsed = parseProfileFile(saveProfileFile(withInteractions, PAGE, AT, null));
     expect('error' in parsed ? parsed.error : parsed.profile.interactions).toEqual([interaction]);
     for (const broken of [{}, [{ ...interaction, type: 1 }], [{ ...interaction, duration: '312' }], [{ ...interaction, start: null }], [{ ...interaction, processing: undefined }], [null]]) {
       expect(parseProfileFile(file({ profile: { ...PROFILE, interactions: broken } }))).toEqual({ error: NOT_A_PROFILE });

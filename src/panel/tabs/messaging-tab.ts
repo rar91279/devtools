@@ -1,9 +1,10 @@
+import { hideInJson } from '../../shared/hide-secrets';
 import { isClearShortcut } from '../../shared/shortcuts';
 import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { parseBoolean, readHidePattern, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { originView, type OriginView } from './origin-note';
@@ -492,7 +493,7 @@ export class MessagingTab {
       this.announcer.announce(`Could not copy the payload: ${json.error}`);
       return;
     }
-    await navigator.clipboard?.writeText(json);
+    await navigator.clipboard?.writeText(hideInJson(json, readHidePattern()));
     this.announcer.announce(`Copied the ${m.name} payload as JSON`);
   }
 

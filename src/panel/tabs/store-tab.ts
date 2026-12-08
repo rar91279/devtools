@@ -5,11 +5,12 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
+import { stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
 import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, toProperties } from '../../sidebar/store-format';
 import { downloadJson } from '../download';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
-import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { parseBoolean, readHidePattern, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import {
   ConsoleLogTarget,
@@ -716,7 +717,7 @@ export class StoreTab {
 
   exportState(): void {
     if (this.exportDisabled || !this.storeName) return;
-    downloadJson(`${this.storeName}-state.json`, JSON.stringify(this.shownState, null, 2));
+    downloadJson(`${this.storeName}-state.json`, stringifyHidden(this.shownState, readHidePattern()));
   }
 
   openImport(): void {

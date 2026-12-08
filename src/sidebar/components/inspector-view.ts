@@ -7,9 +7,10 @@ import { IEditorOpener } from '../editor-opener';
 import { isLogShortcut } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
+import { stringifyHidden } from '../../shared/hide-secrets';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, serializeProperties, siteLabel } from '../format';
-import { PREF_SECTIONS, readPref, writePref } from '../preferences';
+import { PREF_SECTIONS, readHidePattern, readPref, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
   ConsoleLogTarget,
@@ -1306,7 +1307,7 @@ export class InspectorView {
     };
 
     try {
-      await navigator.clipboard.writeText(JSON.stringify(exportData, null, 2));
+      await navigator.clipboard.writeText(stringifyHidden(exportData, readHidePattern()));
     } catch {
       return;
     }

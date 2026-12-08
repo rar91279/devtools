@@ -715,6 +715,25 @@ describe('StoreTab view model', () => {
       [click, create, revoke].forEach((s) => s.mockRestore());
     });
 
+    const SECRET_STATE = { auth: { token: 'fixture-token' }, count: 1 };
+
+    it('hides secret keys in the exported file, and keeps them with the field empty', async () => {
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ state: SECRET_STATE, actions: [rec(0, '@init', SECRET_STATE)], currentIndex: 0 }));
+      await start();
+      const click = spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+      const blobs: Blob[] = [];
+      const create = spyOn(URL, 'createObjectURL').mockImplementation((blob) => (blobs.push(blob as Blob), 'blob:x'));
+      const revoke = spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      tab.exportState();
+      localStorage.setItem('au-devtools.hideKeys', '');
+      tab.exportState();
+      localStorage.removeItem('au-devtools.hideKeys');
+      expect(JSON.parse(await blobs[0].text())).toEqual({ auth: { token: '[hidden]' }, count: 1 });
+      expect(JSON.parse(await blobs[1].text())).toEqual({ auth: { token: 'fixture-token' }, count: 1 });
+      jest.runAllTimers();
+      [click, create, revoke].forEach((s) => s.mockRestore());
+    });
+
     it('opens Import prefilled with the shown state and applies parsed JSON', async () => {
       await start();
       tab.openImport();

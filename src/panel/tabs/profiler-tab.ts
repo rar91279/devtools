@@ -7,7 +7,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
-import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { PREF_PROFILER_GROUP, parseBoolean, readHidePattern, readPref, writePref } from '../../sidebar/preferences';
 import { RankedComponent, activityAt, aureliaTime, childrenOf, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, waterfallRows } from '../../shared/profile';
 
 export const STATUS_POLL_MS = 1000;
@@ -454,7 +454,7 @@ export class ProfilerTab {
     if (!this.profile) return;
     const at = new Date();
     const name = profileFileName(this.page.url, at);
-    downloadJson(name, saveProfileFile(this.profile, this.page, at));
+    downloadJson(name, saveProfileFile(this.profile, this.page, at, readHidePattern()));
     this.fileError = null;
     this.announcer.announce(`Saved ${name}`);
   }

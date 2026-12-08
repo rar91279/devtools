@@ -1,4 +1,5 @@
 import { ConsolePathSegment, Property, SourceSite } from '../shared/types';
+import { HIDDEN, hideInJson, stringifyHidden } from '../shared/hide-secrets';
 import { previewValue } from '../shared/value-preview';
 
 export const TYPE_CLASSES: Record<string, string> = {
@@ -35,17 +36,23 @@ export function formatExpandedValue(value: unknown): string {
   return String(value);
 }
 
-export function formatForClipboard(value: unknown): string {
+export function formatForClipboard(value: unknown, hide: RegExp | null = null): string {
   if (value === null) return 'null';
   if (value === undefined) return 'undefined';
   if (typeof value === 'object') {
     try {
-      return JSON.stringify(value, null, 2);
+      return stringifyHidden(value, hide);
     } catch {
       return String(value);
     }
   }
   return String(value);
+}
+
+/** Copy as JSON text: the page's JSON when it built one, else the preview; secret-named keys and rows hidden. */
+export function copyText(property: Property, json: string | null | undefined, hide: RegExp | null): string {
+  if (hide?.test(property.name)) return `"${HIDDEN}"`;
+  return json ? hideInJson(json, hide) : formatForClipboard(property.value, hide);
 }
 
 export function typeClass(type: string | undefined): string {

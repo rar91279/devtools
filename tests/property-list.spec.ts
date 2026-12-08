@@ -331,6 +331,22 @@ describe('PropertyList view model', () => {
     expect(list.copiedTitle).toBe('Copied preview (value cannot be serialised)');
   });
 
+  it('copyValue hides secret keys in page JSON, in object values and for a row named like a secret', async () => {
+    const writeText = mock().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    (debugHost as any).copyValue = mock().mockResolvedValue('{\n  "user": "ann",\n  "password": "x"\n}');
+    await list.copyValue(prop({ name: 'login', value: '{…}', type: 'object', canExpand: true, debugId: 7 }));
+    expect(JSON.parse(writeText.mock.calls[0][0])).toEqual({ user: 'ann', password: '[hidden]' });
+    await list.copyValue(prop({ name: 'auth', value: { token: 't' }, type: 'object' }));
+    expect(writeText.mock.calls[1][0]).toBe('{\n  "token": "[hidden]"\n}');
+    await list.copyValue(prop({ name: 'apiKey', value: 'k', type: 'string' }));
+    expect(writeText.mock.calls[2][0]).toBe('"[hidden]"');
+    localStorage.setItem('au-devtools.hideKeys', '');
+    await list.copyValue(prop({ name: 'apiKey', value: 'k', type: 'string' }));
+    expect(writeText.mock.calls[3][0]).toBe('k');
+    localStorage.removeItem('au-devtools.hideKeys');
+  });
+
   it('copyValue swallows clipboard failures', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('denied')) }, configurable: true });
     const property = prop({ value: 'x', type: 'string' });

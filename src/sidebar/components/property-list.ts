@@ -4,7 +4,8 @@ import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
-import { flattenProperties, type PropertyRow, formatForClipboard, formatPath, formatValue, modeTitle, typeClass } from '../format';
+import { copyText, flattenProperties, type PropertyRow, formatPath, formatValue, modeTitle, typeClass } from '../format';
+import { readHidePattern } from '../preferences';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const isEditableType = (property: Property): boolean =>
@@ -555,7 +556,7 @@ ${this.readOnlyTitle}` : value;
     event?.stopPropagation();
     const json = property.canExpand && property.debugId !== undefined ? await this.debugHost.copyValue(property.debugId) : undefined;
     try {
-      await navigator.clipboard.writeText(json ?? formatForClipboard(property.value));
+      await navigator.clipboard.writeText(copyText(property, json, readHidePattern()));
     } catch {
       return;
     }

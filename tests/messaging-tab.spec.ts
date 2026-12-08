@@ -1026,6 +1026,18 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('copies the payload with secret keys hidden', async () => {
+    const writeText = mock(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const host = withLog([entry(1, 'user:login')]);
+    host.getMessageJson.mockResolvedValue('{\n  "user": "ann",\n  "token": "t"\n}');
+    const { vm, messages, click, stop } = await render(host);
+    await click(messages()[0]);
+    await vm.copyPayload();
+    expect(writeText.mock.calls[0]).toEqual(['{\n  "user": "ann",\n  "token": "[hidden]"\n}']);
+    await stop(true);
+  });
+
   it('clears the log on a page load and reads the new page from the start', async () => {
     const host = withLog([entry(1, 'a')]);
     const { vm, shell, messages, stop } = await render(host);
