@@ -4,10 +4,10 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. First tree read
 
-- [ ] 1.1 Baseline: extend the `ROW_LOOP=1` loop (`e2e/tests/v1-row-flake-devtools.spec.ts`) with 25 panels opened as the page navigates; run 75 + 25 on the starting commit; record misses and the Components tab state of each in `design.md` (D1).
-- [ ] 1.2 Failing unit tests in the Components tab spec for the three unit scenarios of "First tree read on open retries" (null then tree; no app 21 times; answer at once).
-- [ ] 1.3 D2: arm `navigationRetries` in `attaching` before the first `loadComponentTree()`; make 1.2 pass.
-- [ ] 1.4 After: rerun 1.1 on the item's last commit; numbers next to the before ones (target 0).
+- [x] 1.1 Baseline: extend the `ROW_LOOP=1` loop (`e2e/tests/v1-row-flake-devtools.spec.ts`) with 25 panels opened as the page navigates; run 75 + 25 on the starting commit; record misses and the Components tab state of each in `design.md` (D1).
+- [x] 1.2 Failing unit tests in the Components tab spec for the three unit scenarios of "First tree read on open retries" (null then tree; no app 21 times; answer at once).
+- [x] 1.3 D2: arm `navigationRetries` in `attaching` before the first `loadComponentTree()`; make 1.2 pass.
+- [x] 1.4 After: rerun 1.1 on the item's last commit; numbers next to the before ones (target 0).
 
 ## 2. Alt+C once
 

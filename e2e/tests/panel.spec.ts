@@ -41,6 +41,8 @@ async function setTree(page: Page, apps: unknown[]) {
   await page.evaluate(async (roots) => {
     const tab = (document.querySelector('components-tab') as any).$au['au:resource:custom-element'].viewModel;
     tab.debugHost.getComponentTreeV2 = async () => ({ version: 2, apps: roots, generatedAt: 0 });
+    // An empty tree would otherwise be read again for 10 s before the empty state shows
+    tab.navigationRetries = 0;
     await tab.loadComponentTree();
   }, apps);
   await page.waitForTimeout(100);

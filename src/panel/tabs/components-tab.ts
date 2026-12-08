@@ -233,6 +233,8 @@ export class ComponentsTab {
     void this.pullUpdateCounts();
     void this.pullErrorCounts();
     this.lookingTimer = setTimeout(() => (this.looking = !this.snapshot && !this.error), LOOKING_DELAY_MS);
+    // The hook's first collect emits no tree-changed, so a first read that came too early is never followed up otherwise
+    this.navigationRetries = NAVIGATION_RETRIES;
     void this.loadComponentTree();
   }
 

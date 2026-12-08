@@ -50,6 +50,8 @@ async function setTree(page: Page, apps: unknown[], load = true) {
   await page.evaluate(async ({ roots, reload }) => {
     const tab = (window as any).__vm.componentsTab;
     tab.debugHost.getComponentTreeV2 = async () => ({ version: 2, apps: roots, generatedAt: 0 });
+    // An empty tree would otherwise be read again for 10 s before the empty state shows
+    tab.navigationRetries = 0;
     if (reload) await tab.loadComponentTree();
   }, { roots: apps, reload: load });
 }

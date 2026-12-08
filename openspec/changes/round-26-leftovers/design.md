@@ -22,6 +22,12 @@ HEAD `6eca505` (names binding, lines not).
 
 Not a recording path. Missing rows in the D1 loop before and after; Alt+C one-press passes in 20 runs; Store records per dispatch.
 
+## Results
+
+**D1 before (`d63e693` build, loop from `f0974ab`):** 0 missing in 100 panels (25 each: opened on `/about`, about link clicked as the panel opens, opened after the about link, opened as the page navigates), and 0 in 25 more of the new case at CPU throttle 4. Not reproduced; the fix ships on the source path and its unit tests, as D1 allows.
+
+**D1 after (fix build):** 0 missing in 125 panels: 25 each for three cases in one run; in that run the "opened after the about link" case stopped on an error before its count printed (output not kept), then ran alone twice, 0 in 50.
+
 ## Risks
 
 - A page that never answers now shows "Looking for Aurelia…" for up to 10 s on open instead of an error at once; the same as after a navigation today.
