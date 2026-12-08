@@ -116,6 +116,41 @@ test.describe('Reload and record in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 1: Reload and profile records the app start in the first activity', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(V1_URL);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    await showTab(panel, 'Profiler');
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    const record = `document.querySelector('#panel-profiler .record-btn')`;
+    await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Stop');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
+    await app.waitForTimeout(300);
+    await panel.eval(`(${record}.click(), true)`);
+    const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
+    await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBeTruthy();
+    // the router composes the start page before the root binds, so the activity takes the start page's name
+    const label = await panel.eval<string>(`${first}.getAttribute('aria-label')`);
+    test.info().annotations.push({ type: 'app start activity', description: label });
+    expect(label).toMatch(/^home-page activate, [\d.]+ ms/);
+    await panel.eval(`(${first}.click(), true)`);
+    const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
+    await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app activate, /m);
+    const compiles = (await rows()).filter((row) => row.startsWith('template compiled, ')).length;
+    const detail = `document.querySelector('#panel-profiler .profiler-detail-text')?.textContent.trim() ?? ''`;
+    const details: string[] = [];
+    for (let i = 0; i < compiles; i++) {
+      await panel.eval(`([...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].filter((el) => el.getAttribute('aria-label').startsWith('template compiled, '))[${i}].click(), true)`);
+      await expect.poll(() => panel.eval<string>(detail)).toContain('template compiled');
+      details.push(await panel.eval<string>(detail));
+    }
+    test.info().annotations.push({ type: 'compile rows', description: details.join(' | ') });
+    expect(details.some((detail) => detail.startsWith('app template compiled · '))).toBe(true);
+    expect(await app.evaluate(() => Object.getOwnPropertyDescriptor(Node.prototype, 'aurelia'))).toBeUndefined();
+    panel.close();
+  });
+
   test('Aurelia 1: records the initial route without pressing Record', async () => {
     const panel = await openTimeline(V1_URL);
     await reloadButton(panel);
