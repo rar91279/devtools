@@ -8,7 +8,7 @@ HEAD `44e6b4e` (names binding, lines not). `store.ts`: `Kept extends StoreAction
 
 **D1 Hook keeps the string.** `Kept` keeps `json` and no `state`. `push` parses only the new value it already has: the entry keeps `lastValue` (the parsed state of its newest record) for `diffStates(entry.lastValue, value)`, then replaces it. A helper `keptState(record)` parses `record.json` (empty → `not-kept`); `getStoreState` and `storeRoot` use it. One parsed record is cached (`{ index, value }`) so expanding several paths of the same old row parses once. Snapshot records are built with `keptState` for the tail only, as today. `copy` keeps its `{ json, value }` shape for the push path; `value` is no longer stored.
 
-**D2 Panel keeps 50 states.** A module const `STATE_TAIL = 50` in `store-tab.ts` (same number as the hook's `SNAPSHOT_TAIL`). After each `onActions` batch, records older than the newest 50 (row 0 excepted) that have `state` lose it and get `stateOmitted = true` and their `fetched` entry is deleted. Selecting such a row runs `fetchState` (existing path, loading state shown). The selected row and its `prev` keep their state while selected. Time travel uses the hook's `json`, unchanged.
+**D2 Panel keeps 50 states.** A module const `STATE_TAIL = 50` in `store-tab.ts` (same number as the hook's `SNAPSHOT_TAIL`). After each `onActions` batch, records older than the newest 50 (row 0 excepted) that have `state` lose it and get `stateOmitted = true` and their `fetched` entry is deleted. Selecting such a row runs `fetchState` (existing path, loading state shown). The selected row, its `prev` and the current row keep their state (the current one because Clear builds its row 0 from it). Time travel uses the hook's `json`, unchanged.
 
 **D3 Soak baseline.** `check(r, lowest)` where `lowest` holds the smallest page and panel heap seen so far (updated before the check).
 
@@ -19,4 +19,4 @@ Before and after (RC1 QA method where timed): (M1) page `performance.memory.used
 ## Risks
 
 - One more eval when an old row is opened: the existing loading path covers it.
-- After time travel `lastValue` still holds the newest record's state, which is right: the change count of the next push compares with the previous record, the newest one.
+- Built differently (2026-12-08): there is no separate `lastValue`. After a jump the next push compares with the jumped-to record, not the newest one, so `push` reads `keptState(from)`; `push` stores its new value in the one-record cache, so the common case (from is the newest record) still parses nothing. `keptState(entry, record)` takes the entry because the cache lives there; callers check `stateDropped` first.

@@ -9,4 +9,4 @@ The Store tab SHALL keep the state of the newest 50 actions (and row 0). An olde
 
 #### Scenario: Selecting an old row [unit]
 - **WHEN** the user selects the 400th newest action
-- **THEN** one state read is made and its state and Changes are shown
+- **THEN** its state and the previous row's state are each read from the page once, and its state and Changes are shown
