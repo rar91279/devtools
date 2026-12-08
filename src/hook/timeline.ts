@@ -1,14 +1,12 @@
-import { listen } from './listen';
 import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
 import { bindingHosts, viewsOf, type WalkedController } from './tree';
 import { methodOwner, wrapOnce } from './patch';
 import { pageLoadNavigation, redirectOf, rootedPath, routedComponents } from './router';
-import { V1_NAVIGATION_PREFIX, v1NavigationEvent, v1RoutedComponents } from './router-v1';
-import { componentName, eventAggregatorOf, handlerType, v1Roots } from './v1';
-import { createV1BindingOwners } from './v1-bindings';
-import { V1_CONTROLLER_HOOKS } from './vm-hooks';
+import { V1_NAVIGATION_PREFIX } from './router-v1';
+import { componentName, eventAggregatorOf, handlerType } from './v1';
+import { createV1Timeline } from './v1-timeline';
 import type { Profiler } from './profiler';
 import type { PendingActivations } from './pending';
 import { siteFromStack } from './message-log';
@@ -101,13 +99,6 @@ function describeTarget(el: any): string | undefined {
 
 // ListenerBinding, and @aurelia/state's StateDispatchBinding (click.dispatch), which has no targetEvent
 const isEventBinding = (b: any): boolean => typeof b?.handleEvent === 'function' && 'ast' in b;
-const hasOwn = (obj: object, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
-// aurelia-binding Listener (trigger, delegate, capture); a .call binding has callSource but no targetEvent
-const isV1Listener = (b: any): boolean => {
-  const proto = Object.getPrototypeOf(b);
-  return hasOwn(b, 'targetEvent') && hasOwn(b, 'delegationStrategy') && !!proto && hasOwn(proto, 'handleEvent') && hasOwn(proto, 'callSource');
-};
-
 function subscribersOf(ea: any, channel: any): number {
   if (typeof channel === 'string') return ea.eventLookup?.[channel]?.length ?? 0;
   const handlers: any[] = Array.isArray(ea.messageHandlers) ? ea.messageHandlers : [];
@@ -140,16 +131,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   // One precomputed boolean per wrapper, so a call costs one check while Timeline and track are both off
   const gate: Gate = gateFor(rec, false);
   const patched = { bus: false, lifecycle: false, v1Lifecycle: false, v1Events: false, nav: false };
-  const v1Owners = createV1BindingOwners();
-  const indexV1 = () => v1Owners.index(v1Roots(deps.getAppRecords()));
-  // Listeners outside every walked view, so each costs one walk per tree change or v1 attached instead of one per event
-  let v1Misses = new WeakSet<object>();
-  let v1Missed = false;
   let misses = new WeakSet<object>();
-  const forgetV1Misses = () => {
-    v1Misses = new WeakSet();
-    v1Missed = false;
-  };
   const navStarts = new Map<unknown, { start: number; instructions: string; trigger: string }>();
   let rows: TimelineRow[] = [];
   // Weak, and pruned with the buffer, so a recorded row never keeps a removed node alive
@@ -159,9 +141,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let owners = new WeakMap<object, Controller>();
   let pageLoadPushed = false;
   let publishTap: PublishTap | null = null;
-  let v1Navigating = false;
-  let v1Navigation = 0;
-  let historyRows: Array<Omit<TimelineRow, 'id' | 'seq'>> = [];
   let warnings = new Map<string, TimelineRow>();
 
   const v2Records = () => deps.getAppRecords().filter((r) => r.version === 2 && r.aurelia?.root?.controller);
@@ -212,16 +191,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return owners.get(binding);
   };
 
-  const v1OwnerOf = (binding: object): Controller | undefined => {
-    if (!v1Owners.holderOf(binding) && !v1Misses.has(binding)) indexV1();
-    const holder = v1Owners.holderOf(binding);
-    if (!holder) {
-      v1Misses.add(binding);
-      v1Missed = true;
-    }
-    return holder?.owner;
-  };
-
   const componentOf = (controller: Controller) =>
     controller ? { componentId: deps.getInstanceId(controller), componentName: componentName(controller) } : {};
 
@@ -259,11 +228,11 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return row;
   }
 
-  function spanEvent(binding: any, event: any, start: number, v1: boolean): void {
+  function spanEvent(binding: any, event: any, start: number, owner: (binding: object) => Controller | undefined): void {
     const type = eventType(binding, event);
     const target = describeTarget(binding.target ?? event?.currentTarget);
     const handler = handlerOf(binding);
-    const component = componentName(v1 ? v1OwnerOf(binding) : ownerOf(binding));
+    const component = componentName(owner(binding));
     const properties: Record<string, string> = {};
     if (target) properties.target = target;
     if (handler) properties.handler = handler;
@@ -314,34 +283,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     push({ layer: 'navigation', t: deps.now(), title: navigationTitle(kind, path, detail), ...component, payload, detail });
   }
 
-  function recordV1Navigation(v1Kind: string, args: any): void {
-    if (v1Kind === 'processing') {
-      v1Navigating = true;
-      v1Navigation++;
-      historyRows = [];
-    } else if (v1Kind === 'complete') {
-      // Until the next task: Back's popstate can reach the hook after the router finished handling it
-      const navigation = v1Navigation;
-      deps.setTimeout(() => {
-        if (navigation === v1Navigation) v1Navigating = false;
-      }, 0);
-    }
-    const event = v1NavigationEvent(v1Kind, args);
-    if (!event) return;
-    const kind = event.channel.slice(ROUTER_PREFIX.length);
-    if (profiler?.on) profiler.navigation(kind, event.id, routerLabel(event.instructions, false), event.error);
-    if (track.on) spanNavigation(kind, event);
-    if (!rec.nav) return;
-    pageLoadPushed = true;
-    const detail: Record<string, string | number | null> = { instructions: event.instructions };
-    if (event.id != null) detail.id = event.id;
-    if (event.error != null) detail.error = event.error;
-    if (event.redirectedFrom) detail.redirectedFrom = event.redirectedFrom;
-    const root = deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root;
-    const routed = kind === 'navigation-end' ? v1RoutedComponents(root, args?.instruction?.router?.currentInstruction ?? args?.instruction) : [];
-    pushNavigation(kind, rootedPath(event.instructions), detail, routed, deps.sanitize(event));
-  }
-
   function spanMessage(ea: any, channel: any): void {
     const label = messageLabel(channel);
     const t = track.now();
@@ -355,7 +296,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   function recordPublish(ea: any, channel: any, message: unknown): void {
     const isString = typeof channel === 'string';
     if (isString && channel.startsWith(V1_NAVIGATION_PREFIX)) {
-      recordV1Navigation(channel.slice(V1_NAVIGATION_PREFIX.length), message);
+      v1.recordNavigation(channel.slice(V1_NAVIGATION_PREFIX.length), message);
       return;
     }
     if (isString && channel.startsWith(ROUTER_PREFIX)) {
@@ -388,12 +329,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     push({ layer: 'event-bus', t: deps.now(), title: String(detail.channel), payload: deps.sanitize(isString ? message : channel), detail });
   }
 
-  const eventWrapper = (v1: boolean) => (orig: (...args: any[]) => any) =>
+  const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
     function (this: any, event: any) {
       if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
       if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
       // Pushed before the handler runs, so rows it causes (a publish) come after it
-      const row = rec.events ? recordEvent(this, event, v1 ? v1OwnerOf(this) : ownerOf(this)) : undefined;
+      const row = rec.events ? recordEvent(this, event, owner(this)) : undefined;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
       try {
@@ -402,7 +343,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (row) row.detail!.error = errorOf(error);
         throw error;
       } finally {
-        if (tracking) spanEvent(this, event, start, v1);
+        if (tracking) spanEvent(this, event, start, owner);
       }
     };
 
@@ -410,17 +351,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     for (const c of added ? bindingHosts(added) : bindingControllers()) {
       for (const b of c.bindings ?? []) {
         const proto = deps.protoOf(b, 'ListenerBinding') ?? (isEventBinding(b) ? methodOwner(b, 'handleEvent') : undefined);
-        if (proto) wrapOnce(proto, 'handleEvent', eventWrapper(false));
+        if (proto) wrapOnce(proto, 'handleEvent', eventWrapper(ownerOf));
       }
     }
-  };
-
-  // Found by shape: the Listener class name is mangled in app bundles; callSource stays unwrapped, so one dispatch gives one row
-  const patchV1Events = (): boolean => {
-    const listener = indexV1().find(isV1Listener);
-    if (!listener) return false;
-    wrapOnce(Object.getPrototypeOf(listener), 'handleEvent', eventWrapper(true));
-    return true;
   };
 
   const patchBusOf = (record: Pick<AppRecord, 'container' | 'version'>): boolean => {
@@ -505,79 +438,19 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const patchLifecycle = () => v2Records().some((record) => patchLifecycleOf(record.aurelia.root.controller));
 
-  // A view bound and never attached (cached) keeps its start until its next bind or until it is collected
-  const v1Starts = { activate: new WeakMap<object, number>(), deactivate: new WeakMap<object, number>() };
-  const patchV1Lifecycle = (): boolean => {
-    const proto = methodOwner(deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root, 'bind');
-    if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return false;
-    // A throw unwinds through every ancestor controller's wrapper; only the innermost one decides
-    let depth = 0;
-    let seenThrow: unknown;
-    for (const key of V1_CONTROLLER_HOOKS) {
-      const hook = key === 'bind' || key === 'attached' ? 'activate' : 'deactivate';
-      const opens = key === 'bind' || key === 'detached';
-      wrapOnce(proto, key, (orig) => function (this: any) {
-        if (v1Missed && key === 'attached') forgetV1Misses();
-        const tracking = track.on && !!this?.behavior?.elementName;
-        if (tracking && opens) v1Starts[hook].set(this, track.now());
-        depth++;
-        try {
-          const result = orig.apply(this, arguments as any);
-          const start = tracking && !opens ? v1Starts[hook].get(this) : undefined;
-          if (start !== undefined) {
-            v1Starts[hook].delete(this);
-            spanLifecycle(this, hook, start);
-          }
-          return result;
-        } catch (error) {
-          if (error !== seenThrow) {
-            seenThrow = error;
-            if (this?.behavior?.elementName) {
-              try {
-                deps.onError?.(error, this);
-              } catch {}
-            }
-          }
-          throw error;
-        } finally {
-          if (--depth === 0) seenThrow = undefined;
-        }
-      });
-    }
-    return true;
-  };
-
-  const flushHistory = () => {
-    const queued = historyRows;
-    historyRows = [];
-    if (rec.nav) queued.forEach(push);
-  };
-
-  const patchHistory = () => {
-    const win = deps.win ?? globalThis.window;
-    if (!win?.history) return false;
-    let lastHref = win.location.href;
-    const record = (source: string) => {
-      const to = win.location.href;
-      if (to === lastHref) return;
-      const from = lastHref;
-      lastHref = to;
-      // Held for one task: a router link pushes before the router publishes processing, which drops it
-      if (rec.nav && !v1Navigating) {
-        if (!historyRows.length) deps.setTimeout(flushHistory, 0);
-        historyRows.push({ layer: 'navigation', t: deps.now(), title: source, detail: { from, to } });
-      }
-    };
-    for (const method of ['pushState', 'replaceState']) {
-      wrapOnce(win.history, method, (orig) => function (this: any) {
-        const result = orig.apply(this, arguments as any);
-        record(method);
-        return result;
-      });
-    }
-    listen(win, 'popstate', () => record('popstate'), true);
-    return true;
-  };
+  const v1 = createV1Timeline({
+    deps,
+    rec,
+    track,
+    push,
+    pushNavigation,
+    spanNavigation,
+    spanLifecycle,
+    eventWrapper,
+    onNavigationRow: () => {
+      pageLoadPushed = true;
+    },
+  });
 
   const ensurePatches = (flags: Gate, version: 1 | 2 | null, added?: Controller[]) => {
     if (version === 2) {
@@ -586,9 +459,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
       if ((flags.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
-      if (flags.nav && !patched.nav) patched.nav = patchHistory();
-      if ((flags.events || profiler?.on) && !patched.v1Events) patched.v1Events = patchV1Events();
-      if ((deps.onError || flags.lifecycle) && !patched.v1Lifecycle) patched.v1Lifecycle = patchV1Lifecycle();
+      if (flags.nav && !patched.nav) patched.nav = v1.patchHistory();
+      if ((flags.events || profiler?.on) && !patched.v1Events) patched.v1Events = v1.patchEvents();
+      if ((deps.onError || flags.lifecycle) && !patched.v1Lifecycle) patched.v1Lifecycle = v1.patchLifecycle();
       if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
     }
   };
@@ -615,7 +488,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const version = versionOf();
         const next: TimelineConfig = { ...config };
         if (cfg && typeof cfg.recording === 'boolean') next.recording = cfg.recording;
-        if (next.recording && !config.recording) v1Navigating = false;
+        if (next.recording && !config.recording) v1.startRecording();
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
         if (Array.isArray(cfg?.layers)) next.layers = ALL_LAYERS.filter((layer) => cfg.layers!.includes(layer));
         const flags = flagsFor(next);
@@ -646,7 +519,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       return true;
     },
     onTreeChanged(added) {
-      forgetV1Misses();
+      v1.forgetMisses();
       misses = new WeakSet();
       try {
         pushPageLoad();
