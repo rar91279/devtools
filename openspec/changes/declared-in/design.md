@@ -43,3 +43,7 @@ Not a recording path: one scope walk per selection.
 | plain `user-card` child of app | app | app |
 
 The walk reaches `app` in every case, so no inner `au-slot` scope needs skipping (the risk below did not happen). Composed content resolves to the same component as its tree parent once `au-compose` is skipped, so it shows no line without a special case.
+
+**Built.** `declaringComponent` in `src/hook/component-info.ts` runs inside `extractControllerInfo` for Aurelia 2 custom elements only (one scope walk and one parent walk, no tree-walk cost; the legacy flat `getComponentTree` and `getAllInfo` already read full info per element). `FRAMEWORK_ELEMENTS` lives in `src/shared/framework-elements.ts`. The header link uses the container owner style (`link-btn container-owner`) rather than the boxed text button. Headless DevTools has no `ExtensionPanel.show`, so the Elements pane e2e shows the panel itself and checks that the pending open selected `app`.
+
+Tests: `tests/hook-declared-in.spec.ts` (5, on the real Aurelia 2 runtime through `createFixture`; the two projection tests failed before D2), 3 rendered tests in `tests/inspector-view.spec.ts` (two failed before D4), `e2e/tests/declared-in-devtools.spec.ts` 3 of 3. Docs screenshot `declared-in.png`.

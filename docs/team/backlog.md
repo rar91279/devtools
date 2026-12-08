@@ -93,7 +93,7 @@ Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 26"); each row names 
 Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 27"; user: "plan 50, 71, 121, 135 78, 94,83  96,97 in round 27"); each row names its item. Item 0 `round-26-leftovers` (the open points of the round 26 QA report) has no backlog row. #96 and #97 are one change.
 
 - #50 Setters in the Computed section (deeper editing slice C). Round 27 `computed-setters`. Done (2026-12-08); getter-only rows still show no value.
-- #71 Declared in (owner view) for projected, composed and routed content. Round 27 `declared-in`.
+- #71 Declared in (owner view) for projected, composed and routed content. Round 27 `declared-in`. Done (2026-12-08) for projected content on Aurelia 2; composed and routed content already sit under their declaring component, and Aurelia 1 shows no line.
 - #78 Child-container event aggregators. Round 27 `child-event-aggregators`.
 - #83 Separate update time inside a component's own activate from its own time. Round 27 `profiler-own-update-time`.
 - #94 Dependency rows link by name to Services. Round 27 `dependency-name-links`. Done (2026-12-08).
