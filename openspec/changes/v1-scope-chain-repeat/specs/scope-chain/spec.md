@@ -42,3 +42,7 @@ On Aurelia 1, `getScopeChain({ nodeId })` for a node inside a repeat or `with` v
 #### Scenario: Elements selection [e2e]
 - **WHEN** the user selects a plain element inside a repeat item of the Aurelia 1 fixture in the Elements panel
 - **THEN** the Elements pane's Scope chain shows that item's repeat frame first
+
+#### Scenario: Elements selection inside a component [unit]
+- **WHEN** a plain element inside a component is selected in Elements (the pane shows the component with the "binding context" note)
+- **THEN** the inspector asks for `getScopeChain({ nodeId })` with the selection's dom path, and the hook resolves the path even though it starts `html > html:nth-of-type(1)`

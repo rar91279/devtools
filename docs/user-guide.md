@@ -356,9 +356,10 @@ lists one row per scope:
 
 - `user-card view-model` with the tag **this component**: its values are under
   Properties, so it does not open.
-- A repeat item, for example `repeat.for="user of users" · item 2 of 4`
-  (Aurelia 1: `repeat item 2`), with the item and `$index`, `$first` and the
-  other repeat values. It starts closed; Repeat context shows the same values.
+- A repeat item, for example `repeat.for="user of users" · item 2 of 4`, with
+  the item and `$index`, `$first` and the other repeat values. It starts
+  closed; Repeat context shows the same values. On Aurelia 1 a repeat whose
+  place in the page cannot be found reads `repeat item 2`.
 - A `with` context, for example `with.bind="address"`.
 - Another component, for example `app view-model`, with the tag **boundary**
   and **Select**, which selects it.
@@ -368,7 +369,8 @@ A value that a nearer scope also has carries the tag **hidden**: bindings read
 the nearer one. Scopes past the first boundary follow the line "Reached only
 with $parent" and are dimmed. All values are read-only. For an element in the
 Elements panel that is not a component, the list starts at the element's own
-scope ("Bindings on <li> …"). The section is hidden when the component's own
+scope ("Bindings on <li> …"): inside a repeat or `with`, that item comes
+first. The section is hidden when the component's own
 view-model is the only scope.
 
 ### Reactivity
