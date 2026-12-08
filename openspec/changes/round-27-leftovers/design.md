@@ -12,7 +12,7 @@ HEAD `d4e7f20` (names binding, lines not). Round 27 status line in `docs/team/ro
 
 **D3 Aurelia 1 with (b).** `<div with.bind="users[0]" class="first-user">${name}</div>` in the v1 `app.html` beside the repeat, with a hint sentence. The e2e selects `div.first-user` in the Elements panel; the pane's item section shows `name` and Scope chain's first frame reads `with.bind="users[0]"`. A defect found is fixed here with a failing unit test first.
 
-**D4 Open in Aurelia panel (c).** Real DevTools, both fixtures: `inspectInElements` on the second `user-card`, click the pane's link, then the panel target shows `user-card` in the inspector header. If the devtools page answers `shown: false` in headless Chrome, the test asserts "Switch to the Aurelia tab" and that the panel, once shown through `showPanel`, has that `user-card` selected; this file records which path ran.
+**D4 Open in Aurelia panel (c).** Real DevTools, both fixtures: `inspectInElements` on the second `user-card`, click the pane's link, then the panel target shows `user-card` in the inspector header. If the devtools page answers `shown: false` in headless Chrome, the test asserts "Switch to the Aurelia tab" and that the panel, once shown through `showPanel`, has that `user-card` selected; this file records which path ran. Ran: Chrome for Testing headless answers `shown: true` and ignores `show()`, so the test shows the panel itself and checks the selection (see `tasks.md` 3.1).
 
 **D5 Object-valued setter (d).** `get contact()` returns a cached `{ email, role }` object (the same object each read, so the row does not churn), `set contact(value)` assigns `email` and `role` from it. Geometry e2e: the expanded row's first child name box starts 12 px (±1) right of the setter row's name box. If not, the fix is in `inspector-internals.css` only.
 
@@ -20,7 +20,14 @@ HEAD `d4e7f20` (names binding, lines not). Round 27 status line in `docs/team/ro
 
 ## Measurement
 
-(a) is the measurement; numbers before and after (if a fix lands) in `tasks.md`. (b)-(e) are not recording paths.
+(a) is the measurement. Measured 2026-12-08, the same hour, HEAD (`54ae87c`, product code as `d4e7f20`) against `6eca505`, both built outside the working tree, alternated A-B per pair, each run a fresh headless Chrome with real DevTools and the panel open, Profiler recording from the panel, Performance track on (asserted on before every batch), 500 counter clicks, median of 14 batches per run (HEAD / base, ms):
+
+- v1: 10.1/10.3, 10.5/10.4, 11.4/10.2, 10.1/9.8, 10.1/11.0, 10.0/10.9. Median of run medians 10.1 against 10.4 (ratio 0.97), HEAD higher in 3 of 6 pairs: not real.
+- v2 control: 12.7/11.4, 11.6/11.0, 11.3/11.0, 11.4/10.9, 11.9/11.1, 11.4/11.5. Median 11.6 against 11.1 (ratio 1.05), HEAD higher in 5 of 6: under the 15% bar, not real.
+
+A first set without the track asserted was bimodal (about 4.5 or 10 ms per run on both builds): the panel's stored track setting raced the test's own switch. That set is discarded; the numbers above are from the corrected run. Verdict: noise, watch closed, no code change.
+
+(b)-(e) are not recording paths.
 
 ## Risks
 

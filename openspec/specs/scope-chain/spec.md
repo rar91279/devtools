@@ -80,3 +80,10 @@ On Aurelia 1, `getScopeChain({ nodeId })` for a node inside a repeat or `with` v
 #### Scenario: Elements selection inside a component [unit]
 - **WHEN** a plain element inside a component is selected in Elements (the pane shows the component with the "binding context" note)
 - **THEN** the inspector asks for `getScopeChain({ nodeId })` with the selection's dom path, and the hook resolves the path even though it starts `html > html:nth-of-type(1)`
+
+### Requirement: Aurelia 1 with item from an Elements selection
+On Aurelia 1, selecting an element inside a `with` view in the Elements panel SHALL show the `with` item's properties in the Elements pane, and Scope chain for that node SHALL start at the `with` frame.
+
+#### Scenario: Element inside a with on the v1 fixture [e2e]
+- **WHEN** the user selects `div.first-user` (`with.bind="users[0]"`) in the Elements panel on the Aurelia 1 fixture
+- **THEN** the pane shows `name` with the first user's name and the first Scope chain frame reads `with.bind="users[0]"`
