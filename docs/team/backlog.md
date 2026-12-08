@@ -7,7 +7,8 @@ the open review nits) has one decision in
 [closeout-round-22.md](closeout-round-22.md): built in round 22 (`R22-n`),
 Post-RC1, won't do with its reason, or waiting. The full earlier lists are in
 git history (`724a858:docs/team/backlog.md`). This file now holds only what is
-still open: the inbox below, "Waiting", "Post-RC1" and "Deferred long-term".
+still open: the inbox below, "Waiting", the rows picked for round 23,
+"Post-RC1" and "Deferred long-term".
 
 ## round-22 candidates
 
@@ -33,86 +34,93 @@ Needs the user or an outside event. RC1 can ship without each one.
 9. **"Could not read" instead of "not found"** (round-18 candidate 1, critique P7). Waits for 8, which shows the cause. RC1 can ship: yes.
 10. **Attribution across `await`** (round-12 candidate 7). Adopt `AsyncContext` when Chrome ships it. RC1 can ship: yes.
 
+## Round 23
+
+Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 23"); each row
+names its item. The RC1 QA report added nothing here (roadmap round 23 item 0).
+
+- #43 Data flow Goes to into `repeat`, `with` and `if` views (round 22 draft item 1). Round 23 `data-flow-into-views`.
+- #76 Re-measure rows on font change; virtualise the Timeline, Store log and Messaging log (Timeline part and font re-measure). Round 23 `timeline-virtual-list`.
+- #130 Soak heap check against the lowest reading instead of the first minute. Round 23 `store-state-budget`.
+- #139 Audit F4: store records keep state once in the hook; panel drops old states and fetches on select. Round 23 `store-state-budget`.
+- #142 Audit F7: one ids-only walk per mutation burst; patches skip visited controllers. Round 23 `tree-change-cost`.
+- #143 Audit F8: watchComponent first, legacy watcher only as fallback; bounded value copies (with #156). Round 23 `selection-and-search-evals`.
+- #145 Audit F10: debounced component search; Aurelia 1 search from the v1 tree. Round 23 `selection-and-search-evals`.
+- #146 Audit F11: hidden tabs pause tree reloads, the pending ticker and Timeline rendering. Round 23 `tree-change-cost`.
+- #147 Audit F12: `@computed` list getters in Messaging, Timeline and Store. Round 23 `list-render-cost`.
+- #148 Audit F13: virtualised Timeline list (with #76). Round 23 `timeline-virtual-list`.
+- #149 Audit F14: keyed property list rows. Round 23 `list-render-cost`.
+- #153 Audit F18: Messages view pulls only after a message-logged event. Round 23 `messages-pull-on-event`.
+- #156 One value serializer (`sanitizeForTransport`) for watchers, snapshots and evaluation. Round 23 `selection-and-search-evals`.
+- #158 Cap the inspector's error list and stop copying it per change. Round 23 `list-render-cost`.
+
 ## Post-RC1
 
 Feature ideas, valuable but not needed for RC1. Not built in round 22; a
-later round picks from here. Numbers are the rows of `closeout-round-22.md`.
+later round picks from here. Each row says why round 23 did not pick it. Numbers are the rows of `closeout-round-22.md`.
 
-- #43 Data flow Goes to into `repeat`, `with` and `if` views (round 22 draft item 1).
-- #44 Resources view, slice A: a tab of registered elements, attributes, converters and behaviours (`explore-round-21.md` §5).
-- #45 Resources view, slice B: "Used in" per resource.
-- #46 Remove the Services "Resources" chip, only with #44.
-- #47 v1 Timeline branch into `src/hook/v1-timeline.ts` (refactor).
-- #49 Map and Set entry editing (deeper editing slice B).
-- #50 Setters in the Computed section (deeper editing slice C).
-- #54 Aurelia 2 Check match descent into child route contexts.
-- #55 Watched changes as Timeline rows.
-- #56 Hover an element-valued property to draw the overlay; Reveal in Elements on the row.
-- #57 Force template-controller branches (`promise`, `if`, `switch`) with Restore.
-- #58 Open in Sources for getters, methods and `@watch` callbacks.
-- #59 Watch nested paths and getters.
-- #60 Which container answers a key and why.
-- #61 Live Map and Set updates; re-read expanded Map and Set rows on the poll.
-- #63 Show inactive controllers as muted rows.
-- #65 Keep the Store log across reloads.
-- #66 Pin a Store path or property names.
-- #68 Timeline duration threshold.
-- #69 `/` focuses the current Find or Filter field.
-- #71 Declared in (owner view) for projected, composed and routed content.
-- #72 `@lifecycleHooks` classes per component.
-- #73 Copy a Store action as a test.
-- #74 Name-regex rules for the tree.
-- #76 Re-measure rows on font change; virtualise the Timeline, Store log and Messaging log.
-- #77 iframe gaps (changed URL, same-URL frames, `about:blank`/`srcdoc`, Open in panel across frames, merged tree).
-- #78 Child-container event aggregators.
-- #79 `SourceMap:` header, index maps and inline scripts for Open in editor.
-- #80 Open template (HTML view) in the editor.
-- #81 Per-binding Profiler detail; recording dot on the Profiler tab label.
-- #82 Profiler drag-to-zoom and re-layout on panel resize.
-- #83 Separate update time inside a component's own activate from its own time.
-- #84 Reactivity graph zoom and pan, a graph across components, fewer crossings.
-- #85 Plugin API extras: row hints, Timeline layers, npm helper, editing plugin values, i18n missing keys, closing dialogs.
-- #87 Refresh an expanded plugin section on property pushes.
-- #88 Aurelia 1 Route section without `routeConfig`; v1 Show in Router to the component's route.
-- #89 Aurelia pane in the Sources panel (spike first: `inspectedWindow.eval` while paused).
-- #93 One visible action for each remaining double-click gesture.
-- #94 Dependency rows link by name to Services.
-- #96 Request, hook and router-hook spans on the Performance track.
-- #97 Fetch body time in Profiler requests.
-- #98 Long Animation Frames inside a Profiler activity.
-- #100 Router hooks in the inspector's Lifecycle hooks list.
-- #101 JetBrains Toolbox (`jetbrains://`) preset.
-- #104 Aurelia 1 app start in Reload and profile, with app-start compile rows.
-- #105 Names for Aurelia 1 router hooks that run before their component exists.
-- #106 Aurelia 1 leak reasons from router hooks.
-- #107 Update outline coloured by rate; "Most updated" sort.
-- #109 What an activating component waits for (request attribution).
-- #110 Starred components and search qualifiers (`is:starred`, `-term`, `is:activating`, `has:errors`, `is:updated`).
-- #111 Hide secrets in values, Export and saved profiles.
-- #114 Edge check and "What the extension does" in Install.
-- #117 Find in the inspector's values.
-- #118 Console custom formatters for view-models.
-- #121 More built-in values (Temporal, typed arrays, WeakMap/WeakSet notes).
-- #125 Aurelia 1 Scope chain: `repeat.for` text on repeat frames (the data-flow anchor) and `{ nodeId }` starting at the repeat item view.
-- #130 Soak heap check against the lowest reading instead of the first minute.
-- #135 Elements binding-context item for a node in a repeat with no custom element between (Aurelia 2).
-- #139 Audit F4: store records keep state once in the hook; panel drops old states and fetches on select.
-- #142 Audit F7: one ids-only walk per mutation burst; patches skip visited controllers.
-- #143 Audit F8: watchComponent first, legacy watcher only as fallback; bounded value copies (with #156).
-- #145 Audit F10: debounced component search; Aurelia 1 search from the v1 tree.
-- #146 Audit F11: hidden tabs pause tree reloads, the pending ticker and Timeline rendering.
-- #147 Audit F12: `@computed` list getters in Messaging, Timeline and Store.
-- #148 Audit F13: virtualised Timeline list (with #76).
-- #149 Audit F14: keyed property list rows.
-- #151 Audit F16: a long-lived port from the content script to the tab's DevTools.
-- #153 Audit F18: Messages view pulls only after a message-logged event.
-- #156 One value serializer (`sanitizeForTransport`) for watchers, snapshots and evaluation.
-- #158 Cap the inspector's error list and stop copying it per change.
-- (round-21-leftovers build, 2026-12-07) The inspected-value lookup keeps the last 16 roots; the whole-page fallbacks of audit F9 read every component and push the selected one out. F9 (round 22 item 3) removes them; check expansion after a fallback miss there.
-- (round-21-leftovers build, 2026-12-07) Any hook code that reads a removed controller through its `WeakRef` right before Check for leaks collects keeps it alive for that collection (the e2e showed it). Keep new leak-check paths on the check's own ids (`removedIds`); a lint or test guard is Post-RC1.
-- (round-21-leftovers build, 2026-12-07) @aurelia/fetch-client keeps the container of the first component that resolved `IHttpClient` (fixture `user-detail`), so that instance is always "still in memory". Framework behaviour; the leak e2e creates it before Start. A user-guide note is Post-RC1.
-- (leak-check-recheck build, 2026-12-07) Under parallel load (4 workers) the Aurelia 1 route round trip of Check for leaks still reports 2-5 in 100 removed components with no reason; they stay through 25 rounds and 15 s of waits and go only in a memory-reducing collection (heap snapshot). Documented in the guide as a limit; the suite runs on one worker. If a later Chrome offers a memory-reducing collection without `chrome.debugger`, use it in `LEAK_FINISH`.
-- (store-listing-and-privacy build, 2026-12-08) `host_permissions` stay `file:///*`, `http://*/*`, `https://*/*`. The content scripts already match `<all_urls>`; the explicit hosts serve the source-map and workspace-file reads from the inspected page and the IDE request on localhost. Narrowing them (for example to localhost plus optional host permissions asked per site) needs an ASK USER and a check that Open in Sources still finds sources on other hosts.
+- #44 Resources view, slice A: a tab of registered elements, attributes, converters and behaviours (`explore-round-21.md` §5). Round 23: not picked, later round; a tenth tab of low-medium value, after the performance work.
+- #45 Resources view, slice B: "Used in" per resource. Round 23: not picked, later round, with #44.
+- #46 Remove the Services "Resources" chip, only with #44. Round 23: not picked, only with #44.
+- #47 v1 Timeline branch into `src/hook/v1-timeline.ts` (refactor). Round 23: not picked, behaviour-neutral refactor with no user value; do it when a v1 Timeline change needs it.
+- #49 Map and Set entry editing (deeper editing slice B). Round 23: not picked, later round (M); pairs with #61.
+- #50 Setters in the Computed section (deeper editing slice C). Round 23: not picked, low value.
+- #54 Aurelia 2 Check match descent into child route contexts. Round 23: not picked, needs a spike: which router API exposes child contexts before navigation is not verified.
+- #55 Watched changes as Timeline rows. Round 23: not picked, later round; S, a good next feature candidate.
+- #56 Hover an element-valued property to draw the overlay; Reveal in Elements on the row. Round 23: not picked, later round; S, a good next feature candidate.
+- #57 Force template-controller branches (`promise`, `if`, `switch`) with Restore. Round 23: not picked, writes into app state; needs a design for Restore.
+- #58 Open in Sources for getters, methods and `@watch` callbacks. Round 23: not picked, later round; S.
+- #59 Watch nested paths and getters. Round 23: not picked, later round (M).
+- #60 Which container answers a key and why. Round 23: not picked, later round.
+- #61 Live Map and Set updates; re-read expanded Map and Set rows on the poll. Round 23: not picked, later round, with #49.
+- #63 Show inactive controllers as muted rows. Round 23: not picked, needs the cached-view fields checked against rc.2.
+- #65 Keep the Store log across reloads. Round 23: not picked, later round (M); storage and privacy questions (#111).
+- #66 Pin a Store path or property names. Round 23: not picked, later round.
+- #68 Timeline duration threshold. Round 23: not picked, low value.
+- #69 `/` focuses the current Find or Filter field. Round 23: not picked, S, low value.
+- #71 Declared in (owner view) for projected, composed and routed content. Round 23: not picked, later round (M).
+- #72 `@lifecycleHooks` classes per component. Round 23: not picked, low-medium value.
+- #73 Copy a Store action as a test. Round 23: not picked, low-medium value.
+- #74 Name-regex rules for the tree. Round 23: not picked, low value.
+- #76 rest: virtualise the Store log and the Messaging log. Round 23: not picked, low value, both capped at 500.
+- #77 iframe gaps (changed URL, same-URL frames, `about:blank`/`srcdoc`, Open in panel across frames, merged tree). Round 23: not picked, later round (M); the guide states the gaps.
+- #78 Child-container event aggregators. Round 23: not picked, low-medium value.
+- #79 `SourceMap:` header, index maps and inline scripts for Open in editor. Round 23: not picked, low value.
+- #80 Open template (HTML view) in the editor. Round 23: not picked, later round.
+- #81 Per-binding Profiler detail; recording dot on the Profiler tab label. Round 23: not picked, low value.
+- #82 Profiler drag-to-zoom and re-layout on panel resize. Round 23: not picked, later round.
+- #83 Separate update time inside a component's own activate from its own time. Round 23: not picked, low value; the guide states it.
+- #84 Reactivity graph zoom and pan, a graph across components, fewer crossings. Round 23: not picked, low value; after round 23 data-flow-into-views.
+- #85 Plugin API extras: row hints, Timeline layers, npm helper, editing plugin values, i18n missing keys, closing dialogs. Round 23: not picked, no plugin author asked.
+- #87 Refresh an expanded plugin section on property pushes. Round 23: not picked, low value.
+- #88 Aurelia 1 Route section without `routeConfig`; v1 Show in Router to the component's route. Round 23: not picked, low value.
+- #89 Aurelia pane in the Sources panel (spike first: `inspectedWindow.eval` while paused). Round 23: not picked, needs a spike (`inspectedWindow.eval` while paused); user deferral.
+- #93 One visible action for each remaining double-click gesture. Round 23: not picked, low-medium value.
+- #94 Dependency rows link by name to Services. Round 23: not picked, S, low value.
+- #96 Request, hook and router-hook spans on the Performance track. Round 23: not picked, later round (M); recording cost must be measured first.
+- #97 Fetch body time in Profiler requests. Round 23: not picked, later round.
+- #98 Long Animation Frames inside a Profiler activity. Round 23: not picked, later round (M).
+- #100 Router hooks in the inspector's Lifecycle hooks list. Round 23: not picked, later round; S.
+- #101 JetBrains Toolbox (`jetbrains://`) preset. Round 23: not picked, waits on the JetBrains check (Waiting 1).
+- #104 Aurelia 1 app start in Reload and profile, with app-start compile rows. Round 23: not picked, v1 parity, low-medium value.
+- #105 Names for Aurelia 1 router hooks that run before their component exists. Round 23: not picked, low value.
+- #106 Aurelia 1 leak reasons from router hooks. Round 23: not picked, low value.
+- #107 Update outline coloured by rate; "Most updated" sort. Round 23: not picked, low-medium value.
+- #109 What an activating component waits for (request attribution). Round 23: not picked, later round (M).
+- #110 Starred components and search qualifiers (`is:starred`, `-term`, `is:activating`, `has:errors`, `is:updated`). Round 23: not picked, later round; builds on round 23 selection-and-search-evals.
+- #111 Hide secrets in values, Export and saved profiles. Round 23: not picked, later round; S, a good next candidate (privacy for shared profiles).
+- #114 Edge check and "What the extension does" in Install. Round 23: not picked, needs Edge installed for the check.
+- #117 Find in the inspector's values. Round 23: not picked, later round; S.
+- #118 Console custom formatters for view-models. Round 23: not picked, later round (M); needs a check of Chrome's "custom formatters" setting.
+- #121 More built-in values (Temporal, typed arrays, WeakMap/WeakSet notes). Round 23: not picked, low-medium value.
+- #125 Aurelia 1 Scope chain: `repeat.for` text on repeat frames (the data-flow anchor) and `{ nodeId }` starting at the repeat item view. Round 23: not picked, documented limit, no wrong value.
+- #135 Elements binding-context item for a node in a repeat with no custom element between (Aurelia 2). Round 23: not picked, low value; Scope chain already finds the item.
+- #151 Audit F16: a long-lived port from the content script to the tab's DevTools. Round 23: not picked, low measured gain (the RC1 recording cost shows no stream cost to remove) against a medium-risk change to the path every event takes; revisit only if the round 23 QA shows stream cost on a real app.
+- (round-21-leftovers build, 2026-12-07) The inspected-value lookup keeps the last 16 roots; the whole-page fallbacks of audit F9 read every component and push the selected one out. F9 (round 22 item 3) removes them; check expansion after a fallback miss there. Round 23: closed, round 22 `review-nits` removed the whole-page fallbacks (F9), so no fallback miss is left to check.
+- (round-21-leftovers build, 2026-12-07) Any hook code that reads a removed controller through its `WeakRef` right before Check for leaks collects keeps it alive for that collection (the e2e showed it). Keep new leak-check paths on the check's own ids (`removedIds`); a lint or test guard is Post-RC1. Round 23: not picked, the guard is low value while no new leak-check path is planned.
+- (round-21-leftovers build, 2026-12-07) @aurelia/fetch-client keeps the container of the first component that resolved `IHttpClient` (fixture `user-detail`), so that instance is always "still in memory". Framework behaviour; the leak e2e creates it before Start. A user-guide note is Post-RC1. Round 23: not picked, framework behaviour; a guide sentence fits the next docs pass.
+- (leak-check-recheck build, 2026-12-07) Under parallel load (4 workers) the Aurelia 1 route round trip of Check for leaks still reports 2-5 in 100 removed components with no reason; they stay through 25 rounds and 15 s of waits and go only in a memory-reducing collection (heap snapshot). Documented in the guide as a limit; the suite runs on one worker. If a later Chrome offers a memory-reducing collection without `chrome.debugger`, use it in `LEAK_FINISH`. Round 23: not picked, waits on Chrome (no memory-reducing collection without `chrome.debugger`).
+- (store-listing-and-privacy build, 2026-12-08) `host_permissions` stay `file:///*`, `http://*/*`, `https://*/*`. The content scripts already match `<all_urls>`; the explicit hosts serve the source-map and workspace-file reads from the inspected page and the IDE request on localhost. Narrowing them (for example to localhost plus optional host permissions asked per site) needs an ASK USER and a check that Open in Sources still finds sources on other hosts. Round 23: not picked, needs an ASK USER first.
 
 ## Deferred long-term
 
