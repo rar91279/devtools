@@ -1122,8 +1122,10 @@ round trips to confirm.
 On Aurelia 1 a component counts as removed once it is unbound, and reasons
 name the hooks `bind`, `attached`, `detached` and `unbind` ("added in
 bind()"). Kept for reuse are the components of a view that a bound `if` or
-`else` caches (`cache` on, the default). A listener or subscription added
-in a router hook such as `activate` gives no reason.
+`else` caches (`cache` on, the default). Something added in a router hook
+(`canActivate`, `activate`, `canDeactivate`, `deactivate`) is named after
+that hook ("added in activate()"), also when the hook ran before the
+component was created.
 
 Where the extension cannot collect garbage, step 3 asks you to press
 **Collect garbage** in Chrome's Memory panel first, and rows read "still in
@@ -2015,8 +2017,9 @@ They differ from Aurelia 2 only here:
 - **Profiler**: most templates compile when the app starts, so a "template
   compiled" row appears only for a view used for the first time during the
   recording (a lazy route). A router hook that runs before its component is
-  created (the first `canActivate` and `activate` of a routed view model) has
-  no component name. **Reload and profile** records components only once the
+  created (the first `canActivate` and `activate` of a routed view model) is
+  named after the component's element, else its class (`UserDetail` gives
+  `user-detail`). **Reload and profile** records components only once the
   app has started.
 - **Performance panel track**: Components entries are for custom elements
   only; activate spans `bind` to the end of `attached`, deactivate `detached`
