@@ -131,12 +131,12 @@ const LOADED_SECTIONS: LoadedSection[] = ['lifecycle', 'computed', 'scope', 'dep
 const BINDING_CONTEXT_KEY = '__binding_context__';
 const domPathOf = (info: IControllerInfo | null): string | undefined => (info as { __auDevtoolsDomPath?: string } | null)?.__auDevtoolsDomPath;
 // An Elements selection that is not a component reads the chain from the selected node
-const scopeTarget = (key: string, info: IControllerInfo | null, nodeSelected: boolean): ScopeChainTarget => {
+const scopeTarget = (key: string, info: IControllerInfo | null, nodeSelected = false): ScopeChainTarget => {
   const nodeId = key === BINDING_CONTEXT_KEY || nodeSelected ? domPathOf(info) : undefined;
   return nodeId ? { nodeId } : { componentId: key };
 };
 
-const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string, info: IControllerInfo | null, nodeSelected: boolean) => Promise<unknown>> = {
+const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string, info: IControllerInfo | null, nodeSelected?: boolean) => Promise<unknown>> = {
   lifecycle: (host, key) => host.getLifecycleHooks(key),
   computed: (host, key) => host.getComputedProperties(key),
   reactivity: (host, key) => host.getDataFlow(key),
