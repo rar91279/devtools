@@ -2,6 +2,8 @@ import type { AppRecord } from './apps';
 import { methodOwner } from './patch';
 import type { Patches } from './vm-hooks';
 
+type Obj = Record<string, any>;
+
 export const v1Records = (records: AppRecord[]): AppRecord[] => records.filter((record) => record.version === 1 && record.aurelia?.root?.behavior);
 export const v1Roots = (records: AppRecord[]): any[] => v1Records(records).map((record) => record.aurelia.root);
 
@@ -131,4 +133,32 @@ export function wrapV1RouteViewModels(patches: Patches, container: unknown, onVi
     else report(args[0]);
     return result;
   });
+}
+
+export interface V1Item {
+  tc: Obj;
+  views: Obj[];
+  index: number;
+}
+
+/** Aurelia 1: the repeat or `with` whose view holds `context`, found through the comment anchors after `from` and its ancestors */
+export function v1TemplateController(context: unknown, from: Node | null, refs: (node: Element) => any): V1Item | null {
+  for (let node = from; node; node = node.parentNode) {
+    for (let sibling = node.nextSibling; sibling; sibling = sibling.nextSibling) {
+      const au = sibling.nodeType === 8 ? refs(sibling as unknown as Element) : undefined;
+      if (au?.repeat) {
+        const views: Obj[] = au.repeat.viewModel?.viewSlot?.children ?? [];
+        const index = views.findIndex((view) => view.bindingContext === context || view.overrideContext === context);
+        if (index !== -1) return { tc: au.repeat, views, index };
+      }
+      if (au?.with && au.with.viewModel?.value === context) return { tc: au.with, views: [], index: -1 };
+    }
+  }
+  return null;
+}
+
+/** Aurelia 1 keeps only the parts of `repeat.for`: the local, or the key and value of `[key, value] of` */
+export function v1Declaration(vm: Obj): string {
+  const first = vm.viewSlot?.children?.[0]?.bindingContext;
+  return first && !Object.prototype.hasOwnProperty.call(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
 }

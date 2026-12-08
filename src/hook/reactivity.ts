@@ -2,6 +2,7 @@ import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, Dat
 import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { viewsOf } from './tree';
+import { v1Declaration, v1TemplateController } from './v1';
 
 type Obj = Record<string, any>;
 
@@ -157,34 +158,12 @@ export function v1ControllerOf(vm: unknown, from: Node | null, deps: DataFlowDep
   return null;
 }
 
-interface V1Item {
-  tc: Obj;
-  views: Obj[];
-  index: number;
-}
-
-/** Aurelia 1: the repeat or `with` whose view holds `context`, found through the comment anchors after `from` and its ancestors */
-function v1TemplateController(context: unknown, from: Node | null, deps: DataFlowDeps): V1Item | null {
-  for (let node = from; node; node = node.parentNode) {
-    for (let sibling = node.nextSibling; sibling; sibling = sibling.nextSibling) {
-      const refs = sibling.nodeType === 8 ? deps.refs(sibling as unknown as Element) : undefined;
-      if (refs?.repeat) {
-        const views: Obj[] = refs.repeat.viewModel?.viewSlot?.children ?? [];
-        const index = views.findIndex((view) => view.bindingContext === context || view.overrideContext === context);
-        if (index !== -1) return { tc: refs.repeat, views, index };
-      }
-      if (refs?.with && refs.with.viewModel?.value === context) return { tc: refs.with, views: [], index: -1 };
-    }
-  }
-  return null;
-}
-
 /** Aurelia 1: the component whose view-model is `context`, or that owns the repeat or `with` holding it */
 function v1OwnerOf(context: unknown, from: Node | null, deps: DataFlowDeps): Obj | null {
   for (let depth = 0; context && depth < 20; depth++) {
     const controller = v1ControllerOf(context, from, deps);
     if (controller) return controller;
-    const vm = v1TemplateController(context, from, deps)?.tc.viewModel;
+    const vm = v1TemplateController(context, from, deps.refs)?.tc.viewModel;
     context = vm?.scope?.bindingContext ?? vm?.parentOverrideContext?.bindingContext;
   }
   return null;
@@ -277,18 +256,12 @@ function throughV1(binding: Obj, root: string, path: string, owner: Obj, from: N
   if (!scope) return 'owner';
   const hit = whereIs(scope, root)!;
   if (hit.context === owner.viewModel) return 'owner';
-  const found = v1TemplateController(hit.context, from, deps);
+  const found = v1TemplateController(hit.context, from, deps.refs);
   if (!found) return null;
   if (found.index === -1) return { tc: found.tc, note: '', withPath: path };
   const vm = found.tc.viewModel;
   const local = { isKey: vm.items instanceof Map ? root === vm.key : null, item: found.views[found.index].bindingContext?.[vm.local] };
   return { tc: found.tc, ...repeatNote({ items: vm.items }, found.index, found.views.length, root, local) };
-}
-
-/** Aurelia 1 keeps only the parts of `repeat.for`: the local, or the key and value of `[key, value] of` */
-function v1Declaration(vm: Obj): string {
-  const first = vm.viewSlot?.children?.[0]?.bindingContext;
-  return first && !Object.prototype.hasOwnProperty.call(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
 }
 
 function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: DataFlowHop[]; more: number } {
