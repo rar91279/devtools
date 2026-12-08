@@ -140,7 +140,7 @@
           <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="filtered.bindables.rows" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
@@ -152,7 +152,7 @@
           <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="expandedSections.properties" class="section-body">
-          <property-list properties.bind="filtered.properties.rows" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
         </div>
       </section>
 
@@ -166,7 +166,7 @@
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of filtered.attributes.rows" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" owner.bind="attr" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
+            <property-list properties.bind="attr.bindables" filter.bind="filtered.query" owner.bind="attr" editable.bind="!readonly" loggable.bind="true" watchable.bind="true" detached.bind="readonly"></property-list>
           </div>
         </div>
       </section>
@@ -178,7 +178,7 @@
           <span class="section-count">${filtered.context.count}</span>
         </button>
         <div if.bind="expandedSections.context" class="section-body">
-          <property-list properties.bind="filtered.context.rows" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
+          <property-list properties.bind="filtered.context.rows" filter.bind="filtered.query" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
         </div>
       </section>
 
@@ -267,7 +267,7 @@
             <span class="section-count">${filtered.controller.count}</span>
           </button>
           <div if.bind="expandedSections.controller" class="section-body">
-            <property-list properties.bind="filtered.controller.rows" copyable.bind="false"></property-list>
+            <property-list properties.bind="filtered.controller.rows" filter.bind="filtered.query" copyable.bind="false"></property-list>
           </div>
         </section>
 

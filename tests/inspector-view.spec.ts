@@ -896,6 +896,57 @@ describe('InspectorView (rendered)', () => {
       await tearDown();
     });
 
+    it('keeps a row whose shown value matches and marks the match', async () => {
+      const host = stubDebugHost();
+      const { appHost, tearDown } = await render(host, {
+        ...ci('profile', 'aui-1'),
+        properties: [{ name: 'name', value: 'Alice', type: 'string' }, { name: 'count', value: 3, type: 'number' }],
+      } as IControllerInfo);
+      expect(appHost.querySelectorAll('.property-row mark').length).toBe(0);
+      const calls = () => Object.values(host).reduce((total, fn: any) => total + fn.mock.calls.length, 0);
+      const before = calls();
+      await type(appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!, 'alic');
+      expect(rows(appHost)).toEqual(['name']);
+      expect([...appHost.querySelectorAll('.property-value mark')].map((el) => el.textContent)).toEqual(['Alic']);
+      expect(calls()).toBe(before);
+      await tearDown();
+    });
+
+    it('keeps an expanded row with only its loaded children that match', async () => {
+      const user = {
+        name: 'user', value: 'Object', type: 'object', canExpand: true, isExpanded: true,
+        expandedValue: { properties: [{ name: 'email', value: 'a@b.c', type: 'string' }, { name: 'age', value: 4, type: 'number' }] },
+      };
+      const { appHost, tearDown } = await render(stubDebugHost(), {
+        ...ci('profile', 'aui-1'),
+        properties: [user, { name: 'other', value: 1, type: 'number' }],
+      } as IControllerInfo);
+      expect(rows(appHost)).toEqual(['user', 'email', 'age', 'other']);
+      await type(appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!, 'a@b');
+      expect(rows(appHost)).toEqual(['user', 'email']);
+      expect(counts(appHost)).toContain('Properties:1 of 2');
+      await tearDown();
+    });
+
+    it('recomputes one keystroke on 2 000 rows in under 16 ms', () => {
+      const properties = Array.from({ length: 2000 }, (_, i) => i % 4 === 0
+        ? { name: `obj${i}`, value: `Object {id: ${i}}`, type: 'object', canExpand: true, isExpanded: true,
+          expandedValue: { properties: Array.from({ length: 5 }, (_, j) => ({ name: `child${j}`, value: `text ${i}-${j}`, type: 'string' })) } }
+        : { name: `prop${i}`, value: i % 2 ? `value ${i}` : i, type: i % 2 ? 'string' : 'number' });
+      const view = createView(stubDebugHost());
+      view.component = { ...ci('big', 'aui-1'), properties };
+      const times: number[] = [];
+      for (let run = 0; run < 7; run++) {
+        view.propertyFilter = `zz${run}`.slice(0, 2 + (run % 2));
+        const start = performance.now();
+        void view.filtered.properties.rows.length;
+        times.push(performance.now() - start);
+      }
+      const median = times.sort((a, b) => a - b)[3];
+      console.info(`filter keystroke on 2000 rows: median ${median.toFixed(2)} ms`);
+      expect(median).toBeLessThan(16);
+    });
+
     it('says when nothing matches and Clear filter brings the rows back', async () => {
       const { appHost, tearDown } = await render(stubDebugHost(), counter());
       const input = appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!;

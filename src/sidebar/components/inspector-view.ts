@@ -9,7 +9,7 @@ import type { EditorFileChoice } from '../editor-open';
 import type { SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, serializeProperties, siteLabel } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, modeTitle, propertyMatches, serializeProperties, siteLabel } from '../format';
 import { PREF_SECTIONS, readHidePattern, readPref, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -207,7 +207,7 @@ interface FilteredSection<T> {
   shown: boolean;
 }
 
-type Named = { name: string };
+type Named = Parameters<typeof propertyMatches>[0];
 
 export interface FilteredSections {
   query: string;
@@ -221,7 +221,7 @@ export interface FilteredSections {
 }
 
 function matching<T extends Named>(rows: T[] | undefined, query: string): T[] {
-  return (rows ?? []).filter((row) => row.name.toLowerCase().includes(query));
+  return (rows ?? []).filter((row) => propertyMatches(row, query));
 }
 
 function section<T extends Named>(rows: T[] | undefined, query: string): FilteredSection<T> {

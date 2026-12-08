@@ -4,7 +4,7 @@ import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
-import { copyText, flattenProperties, type PropertyRow, formatPath, formatValue, modeTitle, typeClass } from '../format';
+import { copyText, flattenProperties, type PropertyRow, formatPath, modeTitle, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
@@ -95,6 +95,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable watchable = false;
   @bindable detached = false;
   @bindable mark = '';
+  /** Lower-cased filter text: hides loaded children that do not match and marks matches */
+  @bindable filter = '';
 
   readonly descriptionPrefix = `watch-desc-${++listSeq}`;
   private readonly retryPairs = new WeakMap<Property, PropertyWatchState>();
@@ -127,7 +129,7 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   get rows(): PropertyListRow[] {
-    const rows = flattenProperties(this.properties).map((row) => this.buildRow(row));
+    const rows = flattenProperties(this.properties, 0, undefined, [], this.filter).map((row) => this.buildRow(row));
     const last = this.lastRows;
     const kept = rows.map((row) => {
       const previous = last.get(row.property);
@@ -161,9 +163,10 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   private marked(text: string, markable = true): MarkedText {
-    const at = markable && this.mark ? text.toLowerCase().indexOf(this.mark.toLowerCase()) : -1;
+    const mark = this.mark || this.filter;
+    const at = markable && mark ? text.toLowerCase().indexOf(mark.toLowerCase()) : -1;
     if (at < 0) return { before: text, match: '', after: '' };
-    return { before: text.slice(0, at), match: text.slice(at, at + this.mark.length), after: text.slice(at + this.mark.length) };
+    return { before: text.slice(0, at), match: text.slice(at, at + mark.length), after: text.slice(at + mark.length) };
   }
 
   detaching(): void {
@@ -177,10 +180,7 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   displayValue(value: unknown, type: string): string {
-    if (typeof value === 'string' && type && !type.endsWith('string')) {
-      return value;
-    }
-    return formatValue(value);
+    return shownValue(value, type);
   }
 
   typeClass(type: string | undefined): string {

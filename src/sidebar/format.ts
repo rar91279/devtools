@@ -89,15 +89,32 @@ export interface PropertyRow {
   parent?: Property;
 }
 
-export function flattenProperties(properties: Property[] | undefined, depth = 0, parent?: Property, parentPath: ConsolePathSegment[] = []): PropertyRow[] {
+/** The one-line value text a property row shows. */
+export function shownValue(value: unknown, type: string | undefined): string {
+  return typeof value === 'string' && type && !type.endsWith('string') ? value : formatValue(value);
+}
+
+type Filterable = { name: string; value?: unknown; type?: string; isExpanded?: boolean; expandedValue?: { properties: Property[] } };
+
+const ownMatch = (row: Filterable, query: string): boolean =>
+  row.name.toLowerCase().includes(query) || shownValue(row.value, row.type).toLowerCase().includes(query);
+
+/** Name or shown value contains the lower-cased query, or a loaded child of the expanded row does; never fetches. */
+export function propertyMatches(row: Filterable, query: string): boolean {
+  return ownMatch(row, query) || (!!row.isExpanded && !!row.expandedValue?.properties?.some((child) => child && propertyMatches(child, query)));
+}
+
+/** With a lower-cased query, rows kept only for a matching child show just their matching children. */
+export function flattenProperties(properties: Property[] | undefined, depth = 0, parent?: Property, parentPath: ConsolePathSegment[] = [], query = ''): PropertyRow[] {
   const rows: PropertyRow[] = [];
   for (const property of properties ?? []) {
-    if (!property) continue;
+    if (!property || (query && !propertyMatches(property, query))) continue;
     const inArray = parent?.type === 'array' || parent?.groupOf === 'array';
     const path = property.type === 'group' ? parentPath : [...parentPath, inArray ? Number(property.name) : property.name];
     rows.push({ property, depth, path, parent });
     if (property.isExpanded && property.expandedValue?.properties?.length) {
-      rows.push(...flattenProperties(property.expandedValue.properties, depth + 1, property, path));
+      const childQuery = query && !ownMatch(property, query) ? query : '';
+      rows.push(...flattenProperties(property.expandedValue.properties, depth + 1, property, path, childQuery));
     }
   }
   return rows;

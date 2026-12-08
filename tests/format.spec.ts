@@ -98,6 +98,18 @@ describe('format helpers', () => {
   });
 
   describe('flattenProperties', () => {
+    it('with a query keeps matching rows, prunes children only under a parent kept for a child', () => {
+      const user = (name: string) => ({
+        name, value: 'Object', type: 'object', isExpanded: true,
+        expandedValue: { properties: [{ name: 'email', value: 'a@b.c', type: 'string' }, { name: 'age', value: 4, type: 'number' }] },
+      });
+      const names = (query: string) => flattenProperties([user('user'), { name: 'other', value: 1, type: 'number' }], 0, undefined, [], query).map((row) => row.property.name);
+      expect(names('a@b')).toEqual(['user', 'email']);
+      expect(names('user')).toEqual(['user', 'email', 'age']);
+      expect(names('')).toEqual(['user', 'email', 'age', 'other']);
+      expect(flattenProperties([{ ...user('u'), isExpanded: false }], 0, undefined, [], 'a@b')).toEqual([]);
+    });
+
     it('returns an empty list for missing input', () => {
       expect(flattenProperties(undefined)).toEqual([]);
       expect(flattenProperties([])).toEqual([]);
