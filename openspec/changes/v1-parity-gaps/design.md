@@ -34,3 +34,12 @@ Not a recording path (pull on selection only). The owner index on the v1 fixture
 
 - The v1 interpolation part and value-converter node shapes are verified against the fixture's aurelia-binding in task 1.1 before D2 is written.
 - `plain-note`'s Definition changes from "–" to "No" (Native <slot>) and "0" (Dependencies); the MODIFIED requirement says so.
+
+## Result (implementation)
+
+- Baseline (1.1, read from the fixture's aurelia-templating-binding 1.x and aurelia-binding): a one-part interpolation such as `${tick() & signal:'refresh'}` or `title="t ${msg & signal:'refresh'}"` is a `ChildInterpolationBinding` on its own target with `left`, `right` and `targetProperty` (`textContent` for text, else the attribute); a longer interpolation is an `InterpolationBinding` whose parts are `ChildInterpolationBinding`s with `parent` set to it. The signal behaviour puts the part (or the one-part binding) into `signals[name]`. A value converter is a `ValueConverter` node with `expression`, `name`, `args` and `allArgs`, wrapped in the `BindingBehavior` node of `& signal`.
+- D2 as built: kind `vc` when `forEachResourceUse` (the Resources walk, minification-safe) finds a value converter in the expression; `interp` for a part with `parent` or a one-part binding whose target property is not `textContent`; else `text`. The owner lookup uses `binding.parent ?? binding`, so the index holds only the view's own bindings.
+- D1 as built: `walkV1Owned(roots)` in `v1.ts` yields each controller with the element around it and its `[binding, owner]` pairs; `scanV1` and `v1BindingOwners` both consume it.
+- D4 changed: aurelia-templating gives every view its own `ViewResources` whose `parent` is the global one, so `definitionInfo` tells them apart by `resources.parent` and `install.ts` passes nothing. The component itself (in a routed or root view's resources) is left out.
+- D3 addition: `shadow-card` has no bindings on Aurelia 1, so the Template section was hidden; it now also shows when the snapshot has a tag (`showTemplate` includes `hasTemplateMeta`), on both versions.
+- Measurement: the Aurelia 1 fixture has no stress list, so the e2e times `getMessagingListeners(0, 'signal', 'refresh')` on the normal page: median 0.1 ms (budget 50 ms).

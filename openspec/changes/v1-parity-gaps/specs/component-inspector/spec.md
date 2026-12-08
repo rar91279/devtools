@@ -18,11 +18,11 @@ Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resour
 ## ADDED Requirements
 
 ### Requirement: Aurelia 1 Template section tags
-The Template section SHALL show the "containerless" and shadow DOM tags of an Aurelia 1 element as it does on Aurelia 2, from the same definition reading the Definition section uses.
+The Template section SHALL show the "containerless" and shadow DOM tags of an Aurelia 1 element as it does on Aurelia 2, from the same definition reading the Definition section uses. A template with such tags and no bindings SHALL still show the section.
 
 #### Scenario: Containerless and shadow DOM on Aurelia 1 [e2e]
 - **WHEN** `plain-note` and then `shadow-card` are selected on the Aurelia 1 fixture
-- **THEN** `plain-note`'s Template shows "containerless" and `shadow-card`'s shows "open shadow DOM"
+- **THEN** `plain-note`'s Template shows "containerless" and `shadow-card`'s shows "open shadow DOM", although `shadow-card`'s template has no bindings
 
 #### Scenario: Template snapshot [unit]
 - **WHEN** the template snapshot is read for a v1 containerless element and a v1 shadow-DOM element

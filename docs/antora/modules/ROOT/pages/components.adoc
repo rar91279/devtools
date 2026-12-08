@@ -183,13 +183,13 @@ On Aurelia 1 the dependencies come from the class's `inject` (an array or a stat
 The container hierarchy follows the page structure.
 
 |Internals › Definition
-|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count). Aurelia 1 shows Name, Containerless and Shadow DOM; anything the definition does not have shows "–".
+|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count). On Aurelia 1, Native <slot> comes from the element's view and Dependencies are the resources its template `<require>`s (0 when it uses only global ones); Aliases, Capture and Watches show "–". Anything the definition does not have shows "–".
 
 |Internals › Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).
 The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`.
 The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`, and `event` for a listener; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target).
-Tags show slots, shadow DOM mode and containerless.
+Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section.
 
 |Evaluate
 |Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).

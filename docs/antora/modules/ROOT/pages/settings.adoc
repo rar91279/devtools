@@ -222,8 +222,6 @@ If the code is in no script, a component is matched by file name (`user-card.ts`
 ** "Your editor answered 500 and did not open the file. The path is copied." (another http editor)
 ** "Your editor did not answer. The path is copied." (VS Code, Zed or a custom scheme that Chrome could not hand over)
 * Other messages: "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.", "No source map for <file>. Turn on source maps in your build to open the original file.", "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.", "Several files are named <name>. Pick one:" (with a button per file, see xref:components.adoc#_inspector[Inspector]) and "Unsupported source map (index map)".
-* Aurelia 1: Messaging subscribers and the Timeline.
-The inspector action is not available, like Open in Sources.
 
 [#devtools-links]
 === Open DevTools links in your editor
