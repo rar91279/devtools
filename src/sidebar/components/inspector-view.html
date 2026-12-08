@@ -445,9 +445,11 @@
                 <div repeat.for="dep of enhancedDI.dependencies" class="dep-row">
                   <div class="dep-main">
                     <span class="dep-glyph ${dep.type}" aria-hidden="true"></span>
-                    <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
-                    <span else class="dep-key">${dep.name}</span>
-                    <button if.bind="canShowRegistration" type="button" class="link-btn dep-show" aria-label="Show ${dep.name} in Services" title="Show ${dep.name} in Services" click.trigger="showDependency(dep)">Show in Services</button>
+                    <button if.bind="canShowRegistration" type="button" class="link-btn dep-link ${dep.instanceName ? 'dep-name' : 'dep-key'}" aria-label="Show ${dep.instanceName || dep.name} in Services" title="Show ${dep.instanceName || dep.name} in Services" click.trigger="showDependency(dep)">${dep.instanceName || dep.name}</button>
+                    <template else>
+                      <span if.bind="dep.instanceName" class="dep-name">${dep.instanceName}</span>
+                      <span else class="dep-key">${dep.name}</span>
+                    </template>
                   </div>
                   <div if.bind="dep.instancePreview" class="dep-preview">
                     <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">

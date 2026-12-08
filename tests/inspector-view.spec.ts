@@ -1602,15 +1602,34 @@ describe('InspectorView services links (rendered)', () => {
     await tearDown();
   });
 
-  it('offers Show in Services per injected dependency only in the panel', async () => {
-    const pane = await render(null);
-    expect(pane.appHost.querySelector('button[aria-label="Show AuthService in Services"]')).toBeNull();
-    await pane.tearDown();
+  it('Name link calls Show in Services', async () => {
+    const snapshot = { ...di, dependencies: [{ name: 'NewInstance.of(ScopedCounter)', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null }] };
+    const showRegistration = mock();
+    const { appHost, tearDown } = await render(mock(), showRegistration, 2, snapshot);
+    const row = appHost.querySelector('.dep-row')!;
+    const controls = [...row.querySelectorAll('button, a, [tabindex]')];
+    expect(controls.map((el) => [el.textContent!.trim(), el.getAttribute('aria-label'), el.getAttribute('title')])).toEqual([['NewInstance.of(ScopedCounter)', 'Show NewInstance.of(ScopedCounter) in Services', 'Show NewInstance.of(ScopedCounter) in Services']]);
+    expect(appHost.querySelectorAll('.dep-show')).toHaveLength(0);
+    (controls[0] as HTMLButtonElement).click();
+    expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'ScopedCounter']]);
+    await tearDown();
+  });
+
+  it('Pane has no button', async () => {
+    const { appHost, tearDown } = await render(null);
+    const row = appHost.querySelector('.dep-row')!;
+    expect(row.querySelector('.dep-name')!.tagName).toBe('SPAN');
+    expect(row.querySelectorAll('button')).toHaveLength(0);
+    expect(appHost.querySelector('[aria-label="Show AuthService in Services"]')).toBeNull();
+    await tearDown();
+  });
+
+  it('shows the instance name as the link when there is one', async () => {
     const showRegistration = mock();
     const { appHost, tearDown } = await render(mock(), showRegistration);
-    const button = appHost.querySelector<HTMLButtonElement>('.dep-row button[aria-label="Show AuthService in Services"]')!;
-    expect(button.textContent!.trim()).toBe('Show in Services');
-    button.click();
+    const link = appHost.querySelector<HTMLButtonElement>('.dep-row button[aria-label="Show AuthService in Services"]')!;
+    expect([link.textContent!.trim(), link.classList.contains('dep-name')]).toEqual(['AuthService', true]);
+    link.click();
     expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'AuthService']]);
     await tearDown();
   });

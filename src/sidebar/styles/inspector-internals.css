@@ -101,14 +101,13 @@
   color: var(--text-muted);
 }
 
-.dep-show {
-  flex: 0 0 auto;
-  margin-left: auto;
+button.dep-link {
+  min-width: 0;
   color: var(--accent-text);
-  font-size: var(--size-small);
+  text-align: left;
 }
 
-.dep-show:hover {
+button.dep-link:hover {
   text-decoration: underline;
 }
 
