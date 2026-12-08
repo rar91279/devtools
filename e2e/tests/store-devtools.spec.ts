@@ -196,11 +196,11 @@ test.describe('Store tab in real DevTools', () => {
     const ROWS = `[...document.querySelectorAll('#panel-store .store-find ~ property-list .property-row')]`;
     const names = () => panel.eval<string[]>(`${ROWS}.map((row) => row.querySelector('.property-name').textContent.trim())`);
     const open = (name: string) => panel.eval(`(${ROWS}.find((row) => row.querySelector('.property-name').textContent.trim() === ${JSON.stringify(name)}).querySelector('.disclosure').click(), true)`);
-    await expect.poll(names).toEqual(['count', 'items', 'rows']);
+    await expect.poll(names).toEqual(['count', 'items', 'auth', 'rows']);
     await open('rows');
-    await expect.poll(names).toEqual(['count', 'items', 'rows', '[0 … 9999]', '[10000 … 19999]', '[20000 … 29999]', '[30000 … 39999]', '[40000 … 49999]']);
+    await expect.poll(names).toEqual(['count', 'items', 'auth', 'rows', '[0 … 9999]', '[10000 … 19999]', '[20000 … 29999]', '[30000 … 39999]', '[40000 … 49999]']);
     await open('[40000 … 49999]');
-    await expect.poll(async () => (await names()).length).toBe(108);
+    await expect.poll(async () => (await names()).length).toBe(109);
     await open('[49900 … 49999]');
     await expect.poll(async () => (await names()).slice(-2)).toEqual(['49998', '49999']);
     await open('49999');

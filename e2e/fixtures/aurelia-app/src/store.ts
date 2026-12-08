@@ -3,13 +3,14 @@ import { StateDefaultConfiguration } from '@aurelia/state';
 export interface FixtureState {
   count: number;
   items: string[];
+  auth: { token: string };
   blobs?: string[];
   rows?: { id: number; name: string }[];
 }
 
 type FixtureAction = { type: 'increment' } | { type: 'addItem'; text: string } | { type: 'addBlob'; text: string } | { type: 'addRows'; rows: { id: number; name: string }[] };
 
-export const initialState: FixtureState = { count: 0, items: [] };
+export const initialState: FixtureState = { count: 0, items: [], auth: { token: 'fixture-token' } };
 
 export function fixtureHandler(state: FixtureState, action: unknown): FixtureState {
   const act = action as FixtureAction;

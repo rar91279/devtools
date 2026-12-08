@@ -64,8 +64,8 @@ test.describe('Store hook contract', () => {
     expect(types(snap)).toEqual(['@init', 'increment', 'addItem']);
     expect(snap.actions.map((a) => a.index)).toEqual([0, 1, 2]);
     expect(snap.actions[1].t).toBeLessThanOrEqual(snap.actions[2].t);
-    expect(snap.actions[1].state).toEqual({ count: 1, items: [] });
-    expect(snap.actions[2].state).toEqual({ count: 1, items: ['item'] });
+    expect(snap.actions[1].state).toEqual({ count: 1, items: [], auth: { token: 'fixture-token' } });
+    expect(snap.actions[2].state).toEqual({ count: 1, items: ['item'], auth: { token: 'fixture-token' } });
     await page.close();
   });
 
@@ -275,17 +275,36 @@ test.describe('Store acceptance on the production fixture', () => {
     const stream = await download.createReadStream();
     let text = '';
     for await (const chunk of stream) text += chunk;
-    expect(JSON.parse(text)).toEqual({ count: 1, items: [] });
+    expect(JSON.parse(text)).toEqual({ count: 1, items: [], auth: { token: '[hidden]' } });
 
     await storeTab(panel).getByRole('button', { name: 'Import…' }).click();
     const field = storeTab(panel).getByLabel('State (JSON)');
     await expect(field).toBeFocused();
-    expect(JSON.parse(await field.inputValue())).toEqual({ count: 1, items: [] });
+    expect(JSON.parse(await field.inputValue())).toEqual({ count: 1, items: [], auth: { token: 'fixture-token' } });
     await field.fill('{ "count": 5, "items": [] }');
     await storeTab(panel).getByRole('button', { name: 'Apply' }).click();
     await expect(app.locator('.store-count')).toHaveText('5');
     await expect(log(panel).locator('.store-label')).toHaveText(['@import', 'addItem', 'increment', '@init']);
     await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
+    await app.close();
+    await panel.close();
+  });
+  test('with the Hide values field empty, Export keeps the token', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
+    await expect(options(panel)).toHaveCount(1);
+    await panel.getByRole('button', { name: 'Settings' }).click();
+    const field = panel.getByLabel('Hide values of keys matching');
+    await expect(field).toHaveValue('password|passwd|secret|token|authorization|api[-_]?key|cookie|session');
+    await field.fill('token(');
+    await field.blur();
+    await expect(panel.getByRole('alert')).toHaveText('Not a valid pattern; still using the last one.');
+    await field.fill('');
+    await field.blur();
+    await panel.getByRole('button', { name: 'Back to Store' }).click();
+    const [download] = await Promise.all([panel.waitForEvent('download'), storeTab(panel).getByRole('button', { name: 'Export' }).click()]);
+    let text = '';
+    for await (const chunk of await download.createReadStream()) text += chunk;
+    expect(JSON.parse(text)).toEqual({ count: 0, items: [], auth: { token: 'fixture-token' } });
     await app.close();
     await panel.close();
   });
@@ -427,7 +446,7 @@ test.describe('Store spec scenarios on the production fixture', () => {
     await page.goto('/?reduxApp');
     await waitForAureliaDetection(page);
     await expect.poll(() => page.evaluate(() => (window as any).__fakeRedux.connects.length)).toBe(1);
-    expect(await page.evaluate(() => (window as any).__fakeRedux.inits)).toEqual([{ count: 0, items: [] }]);
+    expect(await page.evaluate(() => (window as any).__fakeRedux.inits)).toEqual([{ count: 0, items: [], auth: { token: 'fixture-token' } }]);
     await injectHook(page);
     const snap = await snapshot(page);
     expect(snap.status).toBe('ok');
