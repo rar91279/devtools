@@ -6,12 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to deploy (e.g., 1.0.0)'
+        description: 'Version to deploy (e.g., 1.0.0); pre-releases are refused'
         required: true
         type: string
 
 jobs:
   deploy:
+    if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     
     steps:
@@ -42,6 +43,10 @@ jobs:
           else
             VERSION="${{ inputs.version }}"
           fi
+          if [[ $VERSION == *-* ]]; then
+            echo "Error: $VERSION is a pre-release. Pre-releases are never uploaded to the Chrome Web Store; build and zip them locally."
+            exit 1
+          fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "Deploying version: $VERSION"
 
@@ -49,17 +54,7 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           
-          # Update package.json
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
-          
-          # Update manifest.json
-          node -e "
-            const fs = require('fs');
-            const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-            manifest.version = '$VERSION';
-            fs.writeFileSync('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-          "
-          
+          node scripts/set-version.mjs "$VERSION"
           echo "Updated to version: $VERSION"
 
       - name: Run linting

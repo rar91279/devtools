@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g., 1.0.0)'
+        description: 'Release version (e.g., 1.0.0 or 2.0.0-rc.1)'
         required: true
         type: string
       prerelease:
@@ -40,25 +40,14 @@ jobs:
       - name: Validate version format
         run: |
           VERSION="${{ inputs.version }}"
-          if ! [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Error: Version must be in format X.Y.Z (e.g., 1.0.0)"
+          if ! [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+            echo "Error: Version must be in format X.Y.Z or X.Y.Z-rc.N (e.g., 1.0.0 or 2.0.0-rc.1)"
             exit 1
           fi
 
       - name: Update versions
         run: |
-          VERSION="${{ inputs.version }}"
-          
-          # Update package.json
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
-          
-          # Update manifest.json
-          node -e "
-            const fs = require('fs');
-            const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-            manifest.version = '$VERSION';
-            fs.writeFileSync('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-          "
+          node scripts/set-version.mjs "${{ inputs.version }}"
 
       - name: Run full test suite
         run: |

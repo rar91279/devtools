@@ -40,7 +40,7 @@ fi
 
 # Parse current version
 CURRENT_VERSION=$(node -p "require('./package.json').version")
-MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+MANIFEST_VERSION=$(node -p "const m = require('./manifest.json'); m.version_name || m.version")
 
 echo "📦 Current Versions:"
 echo "   package.json: $CURRENT_VERSION"
@@ -55,12 +55,7 @@ if [ "$CURRENT_VERSION" != "$MANIFEST_VERSION" ]; then
     echo ""
     read -p "Do you want to sync manifest.json to package.json version? (y/n): " sync_versions
     if [ "$sync_versions" = "y" ] || [ "$sync_versions" = "Y" ]; then
-        node -e "
-            const fs = require('fs');
-            const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-            manifest.version = require('./package.json').version;
-            fs.writeFileSync('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-        "
+        node scripts/set-version.mjs "$CURRENT_VERSION"
         print_status "Manifest version updated to $CURRENT_VERSION"
     fi
 fi
@@ -70,7 +65,8 @@ echo "🔢 Version Selection:"
 echo "   Current version: $CURRENT_VERSION"
 echo ""
 echo "   Suggested versions:"
-PARTS=(${CURRENT_VERSION//./ })
+BASE_VERSION=${CURRENT_VERSION%%-*}
+PARTS=(${BASE_VERSION//./ })
 MAJOR=${PARTS[0]}
 MINOR=${PARTS[1]}
 PATCH=${PARTS[2]}
@@ -78,6 +74,7 @@ PATCH=${PARTS[2]}
 echo "   Patch:  $MAJOR.$MINOR.$((PATCH + 1))"
 echo "   Minor:  $MAJOR.$((MINOR + 1)).0"
 echo "   Major:  $((MAJOR + 1)).0.0"
+echo "   Release candidate:  $MAJOR.$MINOR.$PATCH-rc.1"
 echo ""
 
 read -p "Enter new version (or press Enter to keep current): " NEW_VERSION
@@ -87,19 +84,12 @@ if [ -z "$NEW_VERSION" ]; then
     print_info "Keeping current version: $NEW_VERSION"
 else
     # Validate version format
-    if ! [[ $NEW_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        print_error "Invalid version format. Use semantic versioning (e.g., 1.2.3)"
+    if ! [[ $NEW_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+        print_error "Invalid version format. Use X.Y.Z or X.Y.Z-rc.N (e.g., 1.2.3 or 2.0.0-rc.1)"
         exit 1
     fi
-    
-    # Update versions
-    npm version "$NEW_VERSION" --no-git-tag-version --allow-same-version
-    node -e "
-        const fs = require('fs');
-        const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-        manifest.version = '$NEW_VERSION';
-        fs.writeFileSync('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-    "
+
+    node scripts/set-version.mjs "$NEW_VERSION"
     print_status "Updated versions to $NEW_VERSION"
 fi
 
@@ -169,7 +159,7 @@ for file in "${REQUIRED_FILES[@]}"; do
 done
 
 # Check manifest version in dist
-DIST_VERSION=$(node -p "require('./dist/manifest.json').version")
+DIST_VERSION=$(node -p "const m = require('./dist/manifest.json'); m.version_name || m.version")
 if [ "$DIST_VERSION" = "$NEW_VERSION" ]; then
     print_status "Dist manifest version matches: $DIST_VERSION"
 else
@@ -282,6 +272,10 @@ echo "1. Review the changes above"
 echo "2. Commit version updates: git add . && git commit -m 'chore: prepare release v$NEW_VERSION'"
 echo "3. Create and push a tag: git tag v$NEW_VERSION && git push origin v$NEW_VERSION"
 echo "4. Create a GitHub release at: https://github.com/aurelia/devtools/releases/new"
-echo "5. The Chrome Web Store deployment will run automatically"
+if [[ $NEW_VERSION == *-rc.* ]]; then
+    echo "5. Mark the release as pre-release; the store workflow skips it. Zip dist/ locally to share the build"
+else
+    echo "5. The Chrome Web Store deployment will run automatically"
+fi
 echo ""
 echo "💡 Tip: You can also use the GitHub 'Prepare Release' workflow for automation"
