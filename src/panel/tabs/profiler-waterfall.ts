@@ -17,6 +17,7 @@ export interface WaterfallItem extends WaterfallRow {
   width: string;
   ownShare: string;
   waitShare: string;
+  readShare: string;
 }
 
 const pct = (n: number): string => `${n.toFixed(3)}%`;
@@ -73,6 +74,10 @@ export class ProfilerWaterfall {
     return this.spans.some((span) => !!span.waiting);
   }
 
+  get hasRead(): boolean {
+    return this.spans.some((span) => !!span.request?.read);
+  }
+
   get range(): number {
     return Math.max(0, this.end - this.start);
   }
@@ -100,19 +105,21 @@ export class ProfilerWaterfall {
       const span = row.span;
       const ms = duration(span);
       const waiting = Math.min(span.waiting ?? 0, ms);
+      const read = span.request?.read ? Math.min(span.request.read.end - span.request.read.start, ms - waiting) : 0;
       const name = rowName(span);
       return {
         ...row,
         domId: `wf-row-${span.id}`,
         name,
-        label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}`,
+        label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}${read ? `, read ${formatMs(read)} ms` : ''}`,
         type: rowType(span.kind),
         indent: `${(row.level - 1) * 12 + 4}px`,
         expanded: row.children ? !this.collapsed[span.id] : null,
         left: pct(((span.start - this.start) / range) * 100),
         width: pct((ms / range) * 100),
-        ownShare: pct(ms ? ((ms - waiting) / ms) * 100 : 100),
+        ownShare: pct(ms ? ((ms - waiting - read) / ms) * 100 : 100),
         waitShare: pct(ms ? (waiting / ms) * 100 : 0),
+        readShare: pct(ms ? (read / ms) * 100 : 0),
       };
     });
   }

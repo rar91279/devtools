@@ -743,7 +743,7 @@ export class ProfilerTab {
     const owner = request.by ? byId.get(request.by.spanId) : undefined;
     const ownerText = owner && (isHookRow(owner) ? `${owner.name} ${owner.label}()` : isActivation(owner) ? `${owner.name} ${owner.kind}` : rowName(owner));
     const by = !ownerText ? 'not started by a component hook' : request.by!.how === 'in' ? `started in ${ownerText}` : `probably started by ${ownerText} (it was waiting at the time)`;
-    const first = [span.label, ...(request.failed ? ['failed'] : request.status ? [String(request.status)] : []), ms(duration(span)), by, ...(request.endsAt === 'headers' ? ['time until the response headers arrived'] : [])];
+    const first = [span.label, ...(request.failed ? ['failed'] : request.status ? [String(request.status)] : []), ms(duration(span)), by, ...(request.endsAt === 'headers' ? ['time until the response headers arrived'] : []), ...part(request.read && request.read.end - request.read.start, (n) => `read ${ms(n)}`)];
     const lines = [first.join(' · '), request.url];
     const timing = request.timing;
     if (timing === 'hidden') lines.push(HIDDEN_TIMING);

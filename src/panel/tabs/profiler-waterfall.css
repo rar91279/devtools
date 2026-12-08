@@ -109,6 +109,11 @@ profiler-waterfall {
   background: var(--wf-color);
 }
 
+.wf-read, .wf-swatch.wf-swatch-read {
+  background: var(--wf-color);
+  opacity: 0.4;
+}
+
 .wf-wait, .wf-swatch.wf-swatch-wait {
   box-sizing: border-box;
   border: 1px solid var(--wf-color);
@@ -175,6 +180,7 @@ profiler-waterfall {
 
 @media (forced-colors: active) {
   .wf-own, .wf-swatch { background: CanvasText; }
+  .wf-read, .wf-swatch-read { opacity: 1; background: Canvas; border: 1px solid CanvasText; box-sizing: border-box; }
   .wf-wait, .wf-swatch-wait { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
   .wf-row.selected .wf-name { outline: 1px solid Highlight; }
 }

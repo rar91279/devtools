@@ -8,6 +8,7 @@
                 aria-pressed="${entry.pressed}"
                 click.trigger="toggleType(entry.type)"><span class="wf-swatch" aria-hidden="true"></span><span if.bind="entry.pressed" class="chip-check" aria-hidden="true">✓ </span><span class="btn-text">${entry.word}</span></button>
         <span if.bind="hasWaiting" class="wf-key"><span class="wf-swatch wf-swatch-wait" aria-hidden="true"></span>Waiting</span>
+        <span if.bind="hasRead" class="wf-key"><span class="wf-swatch wf-swatch-read" aria-hidden="true"></span>Reading the body</span>
       </div>
       <div class="wf-zoom" role="group" aria-label="Zoom">
         <button type="button" class="text-btn" title="Zoom in (+, or ${wheelKey}+wheel)" aria-keyshortcuts="+" disabled.bind="zoom >= 64" click.trigger="zoomIn()">Zoom in</button>
@@ -34,7 +35,7 @@
                focus.trigger="focusId = item.span.id"
                click.trigger="select(item.span.id)">
             <span class="wf-name" css="padding-left: ${item.indent}" title.bind="item.name"><span class="wf-toggle" aria-hidden="true" click.trigger="toggleRow(item.span.id)">${item.expanded === null ? '' : item.expanded ? '▾' : '▸'}</span>${item.name}</span>
-            <span class="wf-track"><span class="wf-bar" css="left: ${item.left}; width: ${item.width}"><span class="wf-own" css="width: ${item.ownShare}"></span><span if.bind="item.span.waiting" class="wf-wait" css="width: ${item.waitShare}"></span></span></span>
+            <span class="wf-track"><span class="wf-bar" css="left: ${item.left}; width: ${item.width}"><span class="wf-own" css="width: ${item.ownShare}"></span><span if.bind="item.span.waiting" class="wf-wait" css="width: ${item.waitShare}"></span><span if.bind="item.span.request.read" class="wf-read" title="Reading the body" css="width: ${item.readShare}"></span></span></span>
           </div>
         </div>
         <button if.bind="moreCount > 0" type="button" class="text-btn wf-more" click.trigger="showMore()">Show ${moreCount} more</button>

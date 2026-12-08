@@ -511,6 +511,20 @@ describe('profiler-tab detail', () => {
     await f.tearDown();
   });
 
+  it('draws a read segment ending at the read end and says how long the body read took', async () => {
+    const loading = span(1, 'router-hook', 0, 40, null, { componentId: 'aui-1', name: 'user-detail', label: 'loading' });
+    const read = span(2, 'request', 0, 40, 1, { label: 'GET /big.json', request: request({ url: 'http://localhost/big.json', by: { spanId: 1, how: 'in' }, read: { start: 30, end: 40 } }) });
+    const f = await shown(snapshot([activity(0, 0, 40, 'Navigation to /big', [loading, read])]));
+    const bar = row(f.appHost, 'GET /big.json').querySelector('.wf-read') as HTMLElement | null;
+    expect(bar?.style.width).toBe('25.000%');
+    expect(row(f.appHost, 'GET /big.json').getAttribute('aria-label')).toBe('GET /big.json, 40 ms, read 10 ms');
+    expect(row(f.appHost, 'loading()').querySelectorAll('.wf-read')).toHaveLength(0);
+    expect(text(f.appHost.querySelector('.wf-legend')!)).toContain('Reading the body');
+    await click(row(f.appHost, 'GET /big.json'));
+    expect(detail(f.appHost)[0]).toBe('GET /big.json · 200 · 40 ms · started in user-detail loading() · read 10 ms');
+    await f.tearDown();
+  });
+
   it('describes binding updates and a cancelled or failed navigation', async () => {
     const nav = (error?: string) => activity(0, 0, 5, 'Navigation to /x', [span(1, 'navigation', 0, 5, null, { label: '/x', ...(error ? { error } : {}) })]);
     let f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 3, null, { componentId: 'aui-4', name: 'counter', count: 1 })])]));
