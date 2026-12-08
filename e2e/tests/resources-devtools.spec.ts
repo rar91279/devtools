@@ -9,6 +9,9 @@ const js = JSON.stringify;
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const LABELS = `[...document.querySelectorAll('#panel-resources [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`;
 const ITEM = (start: string) => `[...document.querySelectorAll('#panel-resources [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(start)}))`;
+const USED_IN = `[...document.querySelectorAll('#panel-resources .resources-used-list li')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim())`;
+const USED_LINK = (name: string) => `[...document.querySelectorAll('#panel-resources .resources-used-link')].find((b) => b.textContent.trim() === ${js(name)})`;
+const SELECTED_COMPONENT = `document.querySelector('#panel-components [role=treeitem][aria-selected="true"] .node-name')?.textContent.trim()`;
 const TABS = `[...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((t) => t.id.replace('tab-', ''))`;
 
 async function openApp(context: BrowserContext, url: string, ready: string): Promise<Page> {
@@ -16,6 +19,16 @@ async function openApp(context: BrowserContext, url: string, ready: string): Pro
   await app.goto(url);
   await expect(app.locator(ready).first()).toBeVisible();
   return app;
+}
+
+// A value converter's Used in names the routed page that uses it; its link selects that page in Components
+async function expectConverterUsedIn(panel: Cdp): Promise<void> {
+  await panel.eval(`(${ITEM('probeLocale,')}.click(), true)`);
+  await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['home-page · 1']);
+  expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-used-note').textContent.trim()`)).toBe('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
+  await panel.eval(`(${USED_LINK('home-page')}.click(), true)`);
+  await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+  await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 10000 }).toBe('home-page');
 }
 
 async function openResources(port: string, waitFor: string): Promise<Cdp> {
@@ -46,7 +59,7 @@ test.describe('Resources tab in real DevTools', () => {
     const labels = await panel.eval<string[]>(LABELS);
     expect(labels).toContain('user-card, 2 rendered');
     expect(labels.some((l) => /^Value converters \(\d+\)/.test(l))).toBe(true);
-    expect(labels.some((l) => l === 'probeLocale')).toBe(true);
+    expect(labels).toContain('probeLocale, used 1 time');
     expect(labels.some((l) => l.startsWith('if,'))).toBe(false);
     panel.close();
   });
@@ -65,6 +78,28 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2: Used in on a value converter selects its component, and local-tag is local to service-scope', async () => {
+    await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'probeLocale,');
+    const labels = await panel.eval<string[]>(LABELS);
+    expect(labels).toContain('probeLocale, used 1 time');
+    expect(labels).toContain('local-tag, local to service-scope, 1 rendered');
+    await panel.eval(`(${ITEM('local-tag,')}.click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['service-scope · 1']);
+    await expectConverterUsedIn(panel);
+    panel.close();
+  });
+
+  test('Aurelia 1: Used in on a value converter selects its component, and local-tag is local to service-scope', async () => {
+    await openApp(context, V1_URL, 'counter');
+    const panel = await openResources(port, 'probeLocale,');
+    const labels = await panel.eval<string[]>(LABELS);
+    expect(labels).toContain('probeLocale, used 1 time');
+    expect(labels).toContain('local-tag, local to service-scope, 1 rendered');
+    await expectConverterUsedIn(panel);
+    panel.close();
+  });
+
   test('Aurelia 1: Resources lists the fixture elements', async () => {
     await openApp(context, V1_URL, 'counter');
     const panel = await openResources(port, 'counter,');
@@ -74,18 +109,22 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
-  test('listResources stays under 50 ms with the stress rows on (median of 7)', async () => {
+  test('listResources and getResourceUsage stay under 50 ms with the stress rows on (median of 7)', async () => {
     const app = await openApp(context, `${PROD_URL}?stress`, 'p.home-page');
     await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.listResources)).toBe('function');
-    const times = await app.evaluate(() => {
+    const [list, usage] = await app.evaluate(() => {
       const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      return Array.from({ length: 7 }, () => {
+      const key = hook.listResources().rows.find((r: { name: string }) => r.name === 'probeLocale').key;
+      const time = (run: () => void) => Array.from({ length: 7 }, () => {
         const start = performance.now();
-        hook.listResources();
+        run();
         return performance.now() - start;
       }).sort((a, b) => a - b);
+      return [time(() => hook.listResources()), time(() => hook.getResourceUsage(key))];
     });
-    console.log(`listResources ms (sorted): ${times.map((t) => t.toFixed(2)).join(', ')}`);
-    expect(times[3]).toBeLessThan(50);
+    console.log(`listResources ms (sorted): ${list.map((t) => t.toFixed(2)).join(', ')}`);
+    console.log(`getResourceUsage ms (sorted): ${usage.map((t) => t.toFixed(2)).join(', ')}`);
+    expect(list[3]).toBeLessThan(50);
+    expect(usage[3]).toBeLessThan(50);
   });
 });
