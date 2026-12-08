@@ -12,6 +12,11 @@ HEAD `44e6b4e` (names binding, lines not). `message-log.ts` `createMessageLog(de
 
 **D3 Recording after a new page.** A new page has recording off and emits nothing; the navigation pull finds `recording` off and turns it on (existing rule), so later publishes notify.
 
+**Built differently or in addition (round 23 build).**
+- Pause does not read; Resume reads once. A notice while paused still reads in the Messages view (a message recorded just before the pause took effect).
+- D3 assumed the navigation read reaches the new page. When it runs before the hook is injected it gets no answer, so the tab remembers the miss and reads once more when the new page first answers the messaging snapshot (the existing navigation retry loop); that read turns recording on.
+- `DevtoolsShell` also tells message listeners when a batch reports dropped stream events, since a dropped event may have been the notice and the pending flag would otherwise stay set until the tab is shown again.
+
 ## Measurement
 
 Before and after, panel open in real DevTools: (M1) `getMessageLog` evals during one idle minute with Messages visible (before about 120, after 0); (M2) time from a counter click to its row in Messages (median of 7; must stay under 1 s).

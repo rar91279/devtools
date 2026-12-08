@@ -1382,7 +1382,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - A live log of `ea.publish` calls while the panel is open, newest on top.
   Each row shows the time, the channel (or `Name (class)` for a message
   class), a one-line payload preview, and how many subscribers received it.
-  `0⚠` means nobody was listening.
+  `0⚠` means nobody was listening. The panel reads the log only when the
+  page reports a new message, so an idle Messages view makes no calls into
+  the page.
 - Recording starts when the panel opens, so messages published while another
   tab is shown are there when you switch. Closing DevTools stops it; it starts
   again when you open the tab. The log keeps the last 500

@@ -23,6 +23,10 @@ The tab SHALL turn the hook's message recording on when the panel opens, and SHA
 - **WHEN** a message-logged notice arrives while a read is in flight
 - **THEN** exactly one more read follows when it ends
 
+#### Scenario: Read after a new page answers [unit, e2e]
+- **WHEN** the read after a full page load finds no hook yet
+- **THEN** the log is read again once the new page answers the messaging snapshot, and later publishes appear within a second
+
 ### Requirement: Live subscriber counts
 While the Subscribers view is visible and recording is on, the tab SHALL read the message log on each message-logged notice (one read in flight) and, when a read returns new messages, read the messaging snapshot once, so published counts and last times follow publishes without Refresh. While hidden or paused it SHALL NOT read the log.
 
