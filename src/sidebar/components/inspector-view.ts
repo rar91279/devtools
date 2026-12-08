@@ -1022,7 +1022,15 @@ export class InspectorView {
     return [...ancestors].reverse();
   }
 
-  async selectOwner(owner: ContainerInfo): Promise<void> {
+  answeredByOwner(dep: EnhancedDependencyInfo): string {
+    return dep.answeredBy?.ownerName ?? 'a parent container';
+  }
+
+  shadowedText(dep: EnhancedDependencyInfo): string {
+    return `also registered in ${dep.shadowed!.map((owner) => owner.ownerName ?? 'a parent container').join(', ')} (not used)`;
+  }
+
+  async selectOwner(owner: Pick<ContainerInfo, 'ownerId'>): Promise<void> {
     if (owner.ownerId) await this.selectById(owner.ownerId);
   }
 

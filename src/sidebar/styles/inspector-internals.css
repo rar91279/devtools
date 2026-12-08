@@ -119,6 +119,13 @@ button.dep-link:hover {
   padding-left: var(--space-4);
 }
 
+.dep-from {
+  margin-top: var(--space-1);
+  padding-left: var(--space-4);
+  color: var(--text-faint);
+  font-size: var(--size-ui);
+}
+
 .preview-pair {
   font-size: var(--size-ui);
   white-space: nowrap;

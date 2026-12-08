@@ -2341,6 +2341,41 @@ describe('InspectorView links to other tabs (rendered)', () => {
     await tearDown();
   });
 
+  describe('answered-by line on injected rows', () => {
+    const answered = {
+      ...di,
+      dependencies: [
+        { name: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, answeredBy: { ownerName: 'service-scope', ownerId: 'aui-5', isRoot: false, lifetime: 'singleton' }, shadowed: [{ ownerName: 'Root', ownerId: 'aui-1', isRoot: true }] },
+        { name: 'Lonely', key: 'Lonely', type: 'service', containerDepth: -1, containerInfo: null, resolverText: 'not registered: Aurelia registers a class in the root container on first use' },
+        { name: 'Cache', key: 'Cache', type: 'service', containerDepth: 2, containerInfo: null, answeredBy: { isRoot: false, lifetime: 'unknown' }, shadowed: [] },
+      ],
+    };
+    const lines = (root: Element) => [...root.querySelectorAll('.dep-row')].map((row) => [...row.querySelectorAll('.dep-from')].map((el) => el.textContent!.replace(/\s+/g, ' ').trim()));
+
+    it('reads from <owner> · <lifetime>, the shadowing line, and the not-registered text; the owner selects in the panel', async () => {
+      const selectComponent = mock((_id: string) => true);
+      const { appHost, button, tearDown } = await render({ selectComponent, overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
+      expect(lines(appHost)).toEqual([
+        ['from service-scope · singleton', 'also registered in Root (not used)'],
+        ['not registered: Aurelia registers a class in the root container on first use'],
+        ['from a parent container'],
+      ]);
+      const owner = button('Select service-scope in Components')!;
+      expect([owner.textContent!.trim(), owner.classList.contains('container-owner')]).toEqual(['service-scope', true]);
+      owner.click();
+      expect(selectComponent.mock.calls).toEqual([['aui-5']]);
+      await tearDown();
+    });
+
+    it('opens the Aurelia panel at the owner in the Elements pane', async () => {
+      const { host, button, tearDown } = await render({ overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
+      button('Select service-scope in Components')!.click();
+      await settle();
+      expect(host.openPanel.mock.calls).toEqual([['aui-5']]);
+      await tearDown();
+    });
+  });
+
   it('opens the Aurelia panel with the owner in the Elements pane', async () => {
     const { host, announcer, button, tearDown } = await render({ overrides: { openPanel: mock().mockResolvedValue(false) } });
     button('Select user-list in Components')!.click();

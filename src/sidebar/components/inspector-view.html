@@ -458,6 +458,12 @@
                       <span else class="dep-key">${dep.name}</span>
                     </template>
                   </div>
+                  <div if.bind="dep.answeredBy" class="dep-from">from
+                    <button if.bind="dep.answeredBy.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${dep.answeredBy.ownerName} in Components" title="Select ${dep.answeredBy.ownerName} in Components" click.trigger="selectOwner(dep.answeredBy)">${dep.answeredBy.ownerName}</button>
+                    <span else>${answeredByOwner(dep)}</span><template if.bind="dep.answeredBy.lifetime !== 'unknown'"> · ${dep.answeredBy.lifetime}</template>
+                  </div>
+                  <div if.bind="dep.shadowed.length" class="dep-from">${shadowedText(dep)}</div>
+                  <div if.bind="dep.resolverText" class="dep-from">${dep.resolverText}</div>
                   <div if.bind="dep.instancePreview" class="dep-preview">
                     <span repeat.for="pair of previewRows(dep.instancePreview)" class="preview-pair">
                       <span class="preview-key">${pair.key}:</span>
