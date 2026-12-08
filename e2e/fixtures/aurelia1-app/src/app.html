@@ -57,6 +57,11 @@
       <button class="warn-btn" click.trigger="warnTwice()">Warn twice</button>
     </section>
 
+    <section if.bind="values" class="values card">
+      <h2>Built-in values</h2>
+      <p class="hint"><code>?values</code>: <code>value-zoo</code> holds a <code>Uint8Array(1024)</code>, a <code>Float64Array(1000000)</code>, an <code>ArrayBuffer</code>, a <code>WeakMap</code>, a <code>Promise</code> and a <code>Temporal.PlainDate</code>. Typed array writes are not observed, so <b>Read bytes</b> shows <code>bytes[0]</code> again.</p>
+      <value-zoo></value-zoo>
+    </section>
     <section class="store card">
       <h2>Store</h2>
       <p class="hint"><code>aurelia-store</code> with the registered actions <code>addTodo</code> and <code>toggleFilter</code>. The Store tab shows store <b>default</b> with the current state (<code>todos</code>, <code>filter</code>) and the actions newest first, <code>@init</code> at the bottom. Click <b>Add Todo</b>: an <code>addTodo</code> row appears and <code>todos</code> grows. Select an older row and press <b>Jump to state</b>: the count here follows.</p>

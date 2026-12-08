@@ -22,6 +22,7 @@ export function configure(aurelia) {
       PLATFORM.moduleName('components/nav-bar'),
       PLATFORM.moduleName('components/message-log'),
       PLATFORM.moduleName('components/di-modes'),
+      PLATFORM.moduleName('components/value-zoo'),
       PLATFORM.moduleName('attributes/highlight'),
       PLATFORM.moduleName('pages/probe-locale'),
     ]);

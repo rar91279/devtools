@@ -34,6 +34,8 @@ export class App {
     this.pluginOn = pluginOn;
     this.pluginOnHref = pluginHref(true);
     this.pluginOffHref = pluginHref(false);
+    // ?values shows value-zoo with typed arrays, a buffer, a WeakMap, a Promise and a Temporal date when the browser has one
+    this.values = new URLSearchParams(location.search).has('values');
     this.message = 'Aurelia 1 E2E Test App';
     this.counter = 0;
     this.showPanel = true;

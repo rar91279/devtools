@@ -56,6 +56,8 @@ export class App {
   stressOn = true;
   // ?scopes shows role-chip in a Map repeat inside a teams repeat, and one in a with, for Comes from through repeat and with
   readonly scopes = new URLSearchParams(location.search).has('scopes');
+  // ?values shows value-zoo with typed arrays, a buffer, a WeakMap, a Promise and a Temporal date when the browser has one
+  readonly values = new URLSearchParams(location.search).has('values');
   teams = [
     { name: 'Core', roleCounts: new Map([['admin', 1], ['user', 3]]) },
     { name: 'Docs', roleCounts: new Map([['editor', 2], ['admin', 1], ['guest', 4]]) },

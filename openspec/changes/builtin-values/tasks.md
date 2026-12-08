@@ -4,7 +4,12 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Baseline
 
-- [ ] 1.1 Fixture `?values` (D6) on both fixtures, then measure on the starting commit: page time of selecting `value-zoo` and of expanding `samples` (median of 7), panel heap after collection with `samples` expanded; record in this file.
+- [x] 1.1 Fixture `?values` (D6) on both fixtures, then measure on the starting commit: page time of selecting `value-zoo` and of expanding `samples` (median of 7), panel heap after collection with `samples` expanded; record in this file.
+
+  Before (fb18198, headless test Chromium, which has `Temporal`):
+  - Selecting `value-zoo` (hook `getCustomElementInfo`, median of 7): 38.2 ms on Aurelia 2, 35.2 ms on Aurelia 1. Previews read `Uint8Array {0: 0, 1: 0, …}`, `ArrayBuffer {}`, `WeakMap {}`, `Promise {}`, `PlainDate {}`.
+  - Expanding `samples` never finishes: the `indexOf` de-dup is quadratic. Measured in bun on the same code: 10 000 items 162 ms, 20 000 581 ms, 40 000 2617 ms, so 1 000 000 items would take about 27 minutes of frozen page.
+  - Panel heap with `samples` expanded: not measurable before, as the expansion never returns.
 
 ## 2. Previews and payloads
 
