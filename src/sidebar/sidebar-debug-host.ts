@@ -1011,47 +1011,7 @@ export class SidebarDebugHost {
   }
 
   getPropertySnapshot(componentKey: string): Promise<PropertySnapshot | null> {
-    return new Promise(resolve => {
-      if (!chrome?.devtools) {
-        resolve(null);
-        return;
-      }
-
-      const expr = `
-        (function() {
-          try {
-            const hook = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (!hook || !hook.getComponentByKey) return null;
-            const info = hook.getComponentByKey(${JSON.stringify(componentKey)});
-            if (!info) return null;
-
-            const serialize = val => {
-              if (val === null) return { value: null, type: 'null' };
-              if (val === undefined) return { value: undefined, type: 'undefined' };
-              const t = typeof val;
-              if (t === 'function') return { value: '[Function]', type: 'function' };
-              if (t === 'object') {
-                try {
-                  return { value: JSON.parse(JSON.stringify(val)), type: Array.isArray(val) ? 'array' : 'object' };
-                } catch { return { value: '[Object]', type: 'object' }; }
-              }
-              return { value: val, type: t };
-            };
-
-            return {
-              componentKey: ${JSON.stringify(componentKey)},
-              bindables: (info.bindables || []).map(b => ({ name: b.name, ...serialize(b.value) })),
-              properties: (info.properties || []).map(p => ({ name: p.name, ...serialize(p.value) })),
-              timestamp: Date.now()
-            };
-          } catch { return null; }
-        })();
-      `;
-
-      this.evalIn(expr, (result: PropertySnapshot | null) => {
-        resolve(result);
-      });
-    });
+    return this.evalHook<PropertySnapshot>('getPropertySnapshot', componentKey).then((r) => (r && !isHookCallError(r) ? r : null));
   }
 
   // Search
@@ -1071,36 +1031,8 @@ export class SidebarDebugHost {
             const results = [];
             const query = ${JSON.stringify(query.toLowerCase())};
 
-            const processTree = (nodes) => {
-              if (!nodes) return;
-              for (const node of nodes) {
-                if (node.customElementInfo) {
-                  const name = node.customElementInfo.name || '';
-                  if (name.toLowerCase().includes(query)) {
-                    results.push({
-                      key: node.customElementInfo.instanceId || node.customElementInfo.key || name,
-                      name: name,
-                      type: 'custom-element'
-                    });
-                  }
-                }
-                if (node.customAttributesInfo) {
-                  for (const attr of node.customAttributesInfo) {
-                    if (attr && attr.name && attr.name.toLowerCase().includes(query)) {
-                      results.push({
-                        key: attr.instanceId || attr.key || attr.name,
-                        name: attr.name,
-                        type: 'custom-attribute'
-                      });
-                    }
-                  }
-                }
-                if (node.children) processTree(node.children);
-              }
-            };
-
-            const v2 = hook.getComponentTreeV2 && hook.getComponentTreeV2();
-            const walkV2 = (nodes) => {
+            const tree = hook.getComponentTreeV2 && hook.getComponentTreeV2();
+            const walk = (nodes) => {
               for (const node of nodes) {
                 if (node.kind !== 'synthetic' && node.name.toLowerCase().includes(query)) {
                   results.push({
@@ -1111,15 +1043,11 @@ export class SidebarDebugHost {
                     inShadowRoot: node.inShadowRoot
                   });
                 }
-                walkV2(node.children);
+                if (node.children) walk(node.children);
               }
             };
 
-            if (v2 && v2.version === 2) {
-              walkV2(v2.apps);
-            } else if (hook.getComponentTree) {
-              processTree(hook.getComponentTree() || []);
-            }
+            if (tree && Array.isArray(tree.apps)) walk(tree.apps);
 
             return results.slice(0, 20);
           } catch { return []; }

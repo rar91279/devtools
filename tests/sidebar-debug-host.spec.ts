@@ -467,6 +467,12 @@ describe('SidebarDebugHost', () => {
       expect(host.propertyWatchInterval).toBeNull();
     });
 
+    it('stopPropertyWatching makes no eval when no legacy watchers were attached', () => {
+      (global as any).chrome.devtools.inspectedWindow.eval.mockClear();
+      host.stopPropertyWatching();
+      expect((global as any).chrome.devtools.inspectedWindow.eval).not.toHaveBeenCalled();
+    });
+
     it('stopPropertyWatching detaches event-driven watchers', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       host.startPropertyWatching({ componentKey: 'test-key' });
@@ -547,14 +553,18 @@ describe('SidebarDebugHost', () => {
         expect((await host.searchComponents('if'))[0].type).toBe('custom-attribute');
       });
 
-      it('keeps the DOM scan when the tree is an Aurelia 1 one', async () => {
+      it('searches an Aurelia 1 page from the same tree read, without a full extraction', async () => {
+        const getComponentTree = mock(() => []);
         w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {
-          getComponentTreeV2: () => ({ version: 1, generatedAt: 0, apps: [node('aui-9', 'v1-tree-row')] }),
-          getComponentTree: () => [{ customElementInfo: { name: 'v1-scan', key: 'v1-scan' }, children: [] }],
+          getComponentTreeV2: () => ({ version: 1, generatedAt: 0, apps: [node('aui-1', 'app', {}, [node('aui-9', 'user-card')])] }),
+          getComponentTree,
         };
-        ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+        const expressions: string[] = [];
+        ChromeTest.setEvalImplementation((expression, callback) => (expressions.push(expression), callback((0, eval)(expression))));
 
-        expect((await host.searchComponents('v1')).map((r) => r.name)).toEqual(['v1-scan']);
+        expect((await host.searchComponents('user')).map((r) => [r.key, r.name])).toEqual([['aui-9', 'user-card']]);
+        expect(getComponentTree).not.toHaveBeenCalled();
+        expect(expressions.some((e) => e.includes('getComponentTree('))).toBe(false);
       });
     });
   });
@@ -1045,6 +1055,21 @@ describe('SidebarDebugHost', () => {
       const result = await host.getPropertySnapshot('test-key');
 
       expect(result).toEqual(snapshot);
+    });
+
+    it('asks the hook for the snapshot instead of carrying its own serializer', async () => {
+      const w = window as any;
+      const getPropertySnapshot = mock((key: string) => ({ componentKey: key, bindables: [], properties: [], timestamp: 1 }));
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getPropertySnapshot };
+      const expressions: string[] = [];
+      ChromeTest.setEvalImplementation((expression, callback) => (expressions.push(expression), callback((0, eval)(expression))));
+      try {
+        expect((await host.getPropertySnapshot('aui-3'))?.componentKey).toBe('aui-3');
+        expect(getPropertySnapshot.mock.calls).toEqual([['aui-3']]);
+        expect(expressions.some((e) => e.includes('JSON.stringify'))).toBe(false);
+      } finally {
+        delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      }
     });
   });
 
@@ -1846,10 +1871,10 @@ describe('SidebarDebugHost', () => {
       expect(host.watchingComponentKey).toBe('k');
 
       const picks = evalCount('getPickedComponentId');
-      const snapshots = evalCount('getComponentByKey("k")');
+      const snapshots = evalCount('getPropertySnapshot("k")');
       jest.advanceTimersByTime(500);
       expect(evalCount('getPickedComponentId')).toBeGreaterThan(picks);
-      expect(evalCount('getComponentByKey("k")')).toBe(snapshots + 1);
+      expect(evalCount('getPropertySnapshot("k")')).toBe(snapshots + 1);
     });
 
     it('starts no property poll while paused and exactly one after resume', async () => {
@@ -1864,14 +1889,14 @@ describe('SidebarDebugHost', () => {
       await Promise.resolve();
       expect(host.propertyWatchInterval).toBeNull();
 
-      const paused = evalCount('getComponentByKey("k")');
+      const paused = evalCount('getPropertySnapshot("k")');
       jest.advanceTimersByTime(5000);
-      expect(evalCount('getComponentByKey("k")')).toBe(paused);
+      expect(evalCount('getPropertySnapshot("k")')).toBe(paused);
 
       host.setActive(true);
-      const resumed = evalCount('getComponentByKey("k")');
+      const resumed = evalCount('getPropertySnapshot("k")');
       jest.advanceTimersByTime(500);
-      expect(evalCount('getComponentByKey("k")')).toBe(resumed + 1);
+      expect(evalCount('getPropertySnapshot("k")')).toBe(resumed + 1);
     });
 
     it('starts no picker pull while paused', async () => {
