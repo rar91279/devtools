@@ -25,7 +25,9 @@ export async function rowDiagnostics(panel: Cdp): Promise<string> {
   return panel.eval<string>(`(async () => {
     const hook = await new Promise((resolve) => chrome.devtools.inspectedWindow.eval(${JSON.stringify(HOOK_STATE)}, (result, error) => resolve(error ? 'hook unreadable: ' + JSON.stringify(error) : result)));
     const rows = [...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].map((r) => r.id.slice(5) + ' ' + r.querySelector('.node-name').textContent.trim());
-    return hook + '; panel rows ' + rows.join(', ') + '; tree-changed ' + (window.__treeChanges ?? 'not counted');
+    const tab = ${VM}.componentsTab;
+    const state = tab ? JSON.stringify({ error: tab.error, looking: tab.looking, busy: tab.busy, apps: tab.snapshot ? tab.snapshot.apps.length : null }) : 'no components tab';
+    return hook + '; panel rows ' + rows.join(', ') + '; tree-changed ' + (window.__treeChanges ?? 'not counted') + '; components tab ' + state;
   })()`);
 }
 
