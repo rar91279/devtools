@@ -246,7 +246,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
   const propertyPaths = createPropertyPaths({ getController: getControllerByInstanceId, setPropertyById: watcher.setPropertyById, resolveEntry });
   const pageLog = createPageLog();
-  const propertyWatch = createPropertyWatch({ getController: getControllerByInstanceId, isSelfWrite: watcher.isSelfWrite, pageLog, onChange: timeline.recordChange });
+  const propertyWatch = createPropertyWatch({
+    getController: getControllerByInstanceId,
+    isSelfWrite: watcher.isSelfWrite,
+    pageLog,
+    onChange: timeline.recordChange,
+    onStop: (componentId, path, segment) => stream.emit('watch-stopped', { componentId, path, segment }),
+  });
   const valueNode = (id: number): Node | null => {
     const value = debugValueLookup[id]?.expandableValue;
     return value instanceof Node && value.isConnected ? value : null;
@@ -778,7 +784,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getExpandedDebugValueForId(id) {
       const value = debugValueLookup[id]?.expandableValue;
       const expanded: ExpandedValue | null = expandId(id);
-      if (expanded && value && typeof value === 'object' && !(value instanceof Node) && !(value instanceof ValueRange)) expanded.preview = previewValue(value);
+      if (expanded && value && typeof value === 'object' && !(value instanceof Node) && !(value instanceof ValueRange)) {
+        expanded.preview = previewValue(value);
+        propertyWatch.annotateNested(value, expanded.properties);
+      }
       return expanded;
     },
 
@@ -956,7 +965,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     getComputedProperties: (componentKey) => {
       const controller = findControllerByKey(componentKey);
-      return extractComputedProperties(controller);
+      const rows = extractComputedProperties(controller);
+      if (controller) propertyWatch.annotate(getInstanceId(controller), controller, rows);
+      return rows;
     },
 
     getDependencies: (componentKey) => {

@@ -149,7 +149,8 @@ export interface AureliaHooks {
   getConsoleReferences?(): ConsoleSlots;
   logToConsole?(target: ConsoleLogTarget, path: ConsolePathSegment[], label: string): ConsoleLogResult;
   logExpression?(componentKey: string, expression: string): { ok: true } | HookCallError;
-  setPropertyWatch?(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult;
+  /** `prop` is a name or a path of names from the view-model */
+  setPropertyWatch?(instanceId: string, prop: string | string[], state: PropertyWatchState): SetPropertyWatchResult;
   getDataFlow?(componentId: string): DataFlowSnapshot | HookCallError;
   getScopeChain?(target: ScopeChainTarget): ScopeChain | HookCallError;
   getMemberSource?(componentId: string, member: string): Function | HookCallError;
@@ -229,6 +230,11 @@ export interface ComputedPropertyInfo {
   type: string;
   hasGetter: boolean;
   hasSetter: boolean;
+  watchable?: boolean;
+  watchReason?: string;
+  watch?: PropertyWatchState | null;
+  watchPending?: boolean;
+  watchError?: string | null;
 }
 
 export interface DependencyInfo {
@@ -478,6 +484,7 @@ export type HookEventKind =
   | 'plugins-changed'
   | 'activations-pending'
   | 'activation-settled'
+  | 'watch-stopped'
   | 'inspect-request';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
@@ -749,6 +756,8 @@ export interface UpdateCountsPayload { counts: Record<string, number>; last?: Re
 // pending-activations
 export interface ActivationsPendingPayload { items: { componentId: string; since: number }[] }
 export interface ActivationSettledPayload { componentId: string; after: number }
+/** A nested watch stopped because `segment`, a parent on its path, was replaced */
+export interface WatchStoppedPayload { componentId: string; path: string[]; segment: string }
 /** since is null when the activation began before tracking */
 export interface PendingActivation { since: number | null; waitingFor?: { componentId: string; name: string } }
 export interface UpdateHighlightStatus { enabled: boolean; status: 'ok' | 'pending' | 'unsupported' }

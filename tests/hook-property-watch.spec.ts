@@ -270,3 +270,105 @@ describe('hook property watch: onChange', () => {
     expect(s.order).toEqual(['change', 'log', 'pause']);
   });
 });
+
+describe('hook property watch: nested paths', () => {
+  function nested() {
+    const user = { name: 'Ada', age: 3, $observers: { name: observer() } } as Record<string, any>;
+    const selectedUser = observer();
+    const vm = { selectedUser: user, $observers: { selectedUser } };
+    const controller = { isActive: true, definition: { name: 'toggled-panel' }, viewModel: vm };
+    const pageLog = mock();
+    const onChange = mock();
+    const onStop = mock();
+    const pw = createPropertyWatch({ getController: () => controller, isSelfWrite: () => false, pageLog, pause: mock(), onChange, onStop });
+    return { pw, user, name: user.$observers.name as ReturnType<typeof observer>, selectedUser, vm, controller, pageLog, onChange, onStop };
+  }
+
+  it('subscribes once to the observer of the object holding the last key', () => {
+    const s = nested();
+    expect(s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false })).toEqual({ log: true, break: false });
+    s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false });
+    expect(s.name.subs.count).toBe(1);
+    expect(s.pw.getWatchState('aui-5', ['selectedUser', 'name'])).toEqual({ log: true, break: false });
+  });
+
+  it('answers not observed for a nested key without an observer and creates nothing', () => {
+    const s = nested();
+    expect(s.pw.setPropertyWatch('aui-5', ['selectedUser', 'age'], { log: true, break: false })).toEqual({ error: 'selectedUser.age is not observed yet' });
+    expect(Object.keys(s.user.$observers)).toEqual(['name']);
+    expect(s.selectedUser.subs.count).toBe(0);
+  });
+
+  it('logs one line labelled with the path and reports the change with the path', () => {
+    const s = nested();
+    s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false });
+    s.name.change('Bo', 'Ada');
+    expect(s.pageLog.mock.calls).toEqual([['toggled-panel.selectedUser.name:', 'Ada', '→', 'Bo']]);
+    expect(s.onChange.mock.calls[0].slice(1)).toEqual(['selectedUser.name', 'Ada', 'Bo']);
+  });
+
+  it('stops when a parent is replaced, releases both listeners and reports why', () => {
+    const s = nested();
+    s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false });
+    expect(s.selectedUser.subs.count).toBe(1);
+    s.selectedUser.change({ name: 'Bo' }, s.user);
+    expect(s.name.subs.count).toBe(0);
+    expect(s.selectedUser.subs.count).toBe(0);
+    expect(s.onStop.mock.calls).toEqual([['aui-5', ['selectedUser', 'name'], 'selectedUser']]);
+    expect(s.pw.getWatchState('aui-5', ['selectedUser', 'name'])).toBeNull();
+  });
+
+  it('keeps the watch when the parent observer reports the same object', () => {
+    const s = nested();
+    s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false });
+    s.selectedUser.change(s.user, s.user);
+    expect(s.onStop).not.toHaveBeenCalled();
+    expect(s.name.subs.count).toBe(1);
+  });
+
+  it('dropComponent releases nested listeners', () => {
+    const s = nested();
+    s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false });
+    s.pw.dropComponent('aui-5');
+    expect(s.name.subs.count).toBe(0);
+    expect(s.selectedUser.subs.count).toBe(0);
+  });
+
+  it('marks nested rows watchable by the observers of their holder, with the watch state', () => {
+    const s = nested();
+    s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: false, break: true });
+    const rows: Property[] = [{ name: 'name', type: 'string', value: 'Ada' }, { name: 'age', type: 'number', value: 3 }];
+    s.pw.annotateNested(s.user, rows);
+    expect(rows[0]).toMatchObject({ watchable: true, watch: { log: false, break: true } });
+    expect(rows[1]).toMatchObject({ watchable: false, watch: null, watchReason: 'age is not observed yet. Watch works once a binding reads it or it is @observable.' });
+  });
+
+  it('marks Aurelia 1 nested rows by __observers__', () => {
+    const s = nested();
+    const rows: Property[] = [{ name: 'name', type: 'string', value: 'Ada' }];
+    s.pw.annotateNested({ name: 'Ada', __observers__: { name: v1Observer() } }, rows);
+    expect(rows[0].watchable).toBe(true);
+  });
+
+  it('leaves rows of arrays and rows that are not keys of the holder alone', () => {
+    const s = nested();
+    const rows: Property[] = [{ name: '0', type: 'string', value: 'a' }];
+    s.pw.annotateNested(['a'], rows);
+    expect(rows[0].watchable).toBeUndefined();
+    const other: Property[] = [{ name: 'missing', type: 'string', value: '' }];
+    s.pw.annotateNested(s.user, other);
+    expect(other[0].watchable).toBeUndefined();
+  });
+
+  it('marks a Computed getter watchable when the view-model has its observer, on both versions', () => {
+    const s = nested();
+    const v2vm = { get doubled() { return 2; }, $observers: { doubled: observer() } };
+    const rows = [{ name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false } as any];
+    s.pw.annotate('aui-5', { isActive: true, definition: {}, viewModel: v2vm }, rows);
+    expect(rows[0].watchable).toBe(true);
+    const v1vm = { get doubled() { return 2; }, __observers__: { doubled: v1Observer() } };
+    const v1rows = [{ name: 'doubled', value: 2, type: 'number' } as any];
+    s.pw.annotate('aui-6', { isActive: true, behavior: {}, viewModel: v1vm }, v1rows);
+    expect(v1rows[0].watchable).toBe(true);
+  });
+});

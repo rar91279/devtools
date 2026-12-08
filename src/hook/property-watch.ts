@@ -1,6 +1,6 @@
 import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../shared/types';
 import type { PageLog } from './page-console';
-import { componentName, listen, observersOf } from './v1';
+import { componentName, listen, observersOn } from './v1';
 
 export interface PropertyWatchOptions {
   getController: (instanceId: string) => any;
@@ -8,32 +8,40 @@ export interface PropertyWatchOptions {
   pageLog: PageLog;
   pause?: () => void;
   onChange?: (controller: any, prop: string, oldValue: unknown, newValue: unknown) => void;
+  /** A parent on a nested path was replaced, so its watch stopped */
+  onStop?: (instanceId: string, path: string[], segment: string) => void;
 }
 
 interface WatchEntry extends PropertyWatchState {
   unsubscribe: () => void;
 }
 
+type WatchRow = Pick<Property, 'name' | 'watchable' | 'watchReason' | 'watch'>;
+
 const BREAK_HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)';
+const SEP = '\u0000';
 
 const debuggerPause = () => {
   // eslint-disable-next-line no-debugger
   debugger;
 };
 
-const observerOf = (controller: any, prop: string) => {
-  const observer = observersOf(controller)?.[prop];
-  return typeof observer?.subscribe === 'function' ? observer : null;
-};
+const subscribable = (observer: any) => (typeof observer?.subscribe === 'function' ? observer : null);
 
-export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause, onChange }: PropertyWatchOptions) {
+const notObserved = (name: string) => `${name} is not observed yet. Watch works once a binding reads it or it is @observable.`;
+
+const isPlainHolder = (value: unknown): value is Record<string, any> =>
+  !!value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Map) && !(value instanceof Set);
+
+export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause, onChange, onStop }: PropertyWatchOptions) {
   const components = new Map<string, Map<string, WatchEntry>>();
+  const byHolder = new WeakMap<object, Map<string, WatchEntry>>();
 
-  function release(instanceId: string, prop: string) {
+  function release(instanceId: string, key: string) {
     const entries = components.get(instanceId);
-    const entry = entries?.get(prop);
+    const entry = entries?.get(key);
     if (!entries || !entry) return;
-    entries.delete(prop);
+    entries.delete(key);
     if (!entries.size) components.delete(instanceId);
     try {
       entry.unsubscribe();
@@ -42,36 +50,75 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     }
   }
 
-  function subscribe(instanceId: string, prop: string, controller: any, observer: any): WatchEntry {
+  /** The objects along the path, from the view-model to the holder of the last key; null when a step is not an object */
+  function resolve(controller: any, path: string[]): object[] | null {
+    const holders: object[] = [controller.viewModel];
+    for (const key of path.slice(0, -1)) {
+      const next = (holders.at(-1) as any)[key];
+      if (!isPlainHolder(next)) return null;
+      holders.push(next);
+    }
+    return holders;
+  }
+
+  function subscribe(instanceId: string, path: string[], controller: any, holders: object[], observer: any): WatchEntry {
+    const key = path.join(SEP);
+    const label = path.join('.');
+    const holder = holders.at(-1)!;
+    const last = path.at(-1)!;
     const entry: WatchEntry = { log: false, break: false, unsubscribe: () => undefined };
-    entry.unsubscribe = listen(controller, observer, (newValue, oldValue) => {
-      if (controller.isActive === false) return release(instanceId, prop);
-      if (entry.log || entry.break) onChange?.(controller, prop, oldValue, newValue);
-      const label = `${componentName(controller)}.${prop}:`;
-      if (entry.break && !isSelfWrite()) {
-        pageLog(label, oldValue, '→', newValue, BREAK_HINT);
-        pause();
-      } else if (entry.log || entry.break) {
-        pageLog(label, oldValue, '→', newValue);
-      }
+    const releases = [
+      listen(controller, observer, (newValue, oldValue) => {
+        if (controller.isActive === false) return release(instanceId, key);
+        if (entry.log || entry.break) onChange?.(controller, label, oldValue, newValue);
+        const text = `${componentName(controller)}.${label}:`;
+        if (entry.break && !isSelfWrite()) {
+          pageLog(text, oldValue, '→', newValue, BREAK_HINT);
+          pause();
+        } else if (entry.log || entry.break) {
+          pageLog(text, oldValue, '→', newValue);
+        }
+      }),
+    ];
+    path.slice(0, -1).forEach((segment, i) => {
+      const parent = subscribable(observersOn(controller, holders[i])?.[segment]);
+      if (!parent) return;
+      releases.push(
+        listen(controller, parent, (newValue) => {
+          if (newValue === holders[i + 1]) return;
+          release(instanceId, key);
+          onStop?.(instanceId, path, segment);
+        }),
+      );
     });
+    entry.unsubscribe = () => {
+      if (byHolder.get(holder)?.get(last) === entry) byHolder.get(holder)!.delete(last);
+      releases.forEach((stop) => stop());
+    };
     if (!components.has(instanceId)) components.set(instanceId, new Map());
-    components.get(instanceId)!.set(prop, entry);
+    components.get(instanceId)!.set(key, entry);
+    if (path.length > 1) {
+      if (!byHolder.has(holder)) byHolder.set(holder, new Map());
+      byHolder.get(holder)!.set(last, entry);
+    }
     return entry;
   }
 
-  function setPropertyWatch(instanceId: string, prop: string, state: PropertyWatchState): SetPropertyWatchResult {
+  function setPropertyWatch(instanceId: string, prop: string | string[], state: PropertyWatchState): SetPropertyWatchResult {
     try {
+      const path = typeof prop === 'string' ? [prop] : prop;
       const controller = getController(instanceId);
       if (!controller?.viewModel) return { error: 'Component is detached' };
       const next = { log: !!state?.log, break: !!state?.break };
+      const key = path.join(SEP);
       if (!next.log && !next.break) {
-        release(instanceId, prop);
+        release(instanceId, key);
         return next;
       }
-      const observer = observerOf(controller, prop);
-      if (!observer) return { error: `${prop} is not observed yet` };
-      const entry = components.get(instanceId)?.get(prop) ?? subscribe(instanceId, prop, controller, observer);
+      const holders = resolve(controller, path);
+      const observer = holders && subscribable(observersOn(controller, holders.at(-1))?.[path.at(-1)!]);
+      if (!observer) return { error: `${path.join('.')} is not observed yet` };
+      const entry = components.get(instanceId)?.get(key) ?? subscribe(instanceId, path, controller, holders, observer);
       entry.log = next.log;
       entry.break = next.break;
       return next;
@@ -80,29 +127,42 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     }
   }
 
-  function getWatchState(instanceId: string, prop: string): PropertyWatchState | null {
-    const entry = components.get(instanceId)?.get(prop);
+  function getWatchState(instanceId: string, prop: string | string[]): PropertyWatchState | null {
+    const entry = components.get(instanceId)?.get(typeof prop === 'string' ? prop : prop.join(SEP));
     return entry ? { log: entry.log, break: entry.break } : null;
   }
 
   function dropComponent(instanceId: string) {
-    for (const prop of [...(components.get(instanceId)?.keys() ?? [])]) release(instanceId, prop);
+    for (const key of [...(components.get(instanceId)?.keys() ?? [])]) release(instanceId, key);
   }
 
-  function annotate(instanceId: string, controller: any, rows: Property[] | undefined) {
+  function mark(row: WatchRow, observed: boolean, watch: PropertyWatchState | null) {
+    row.watch = watch;
+    row.watchable = observed;
+    if (!observed) row.watchReason = notObserved(row.name);
+  }
+
+  /** Depth-0 rows and Computed getters of one component */
+  function annotate(instanceId: string, controller: any, rows: WatchRow[] | undefined) {
     const viewModel = controller?.viewModel;
     if (!viewModel || !rows) return;
+    const observers = observersOn(controller, viewModel);
     for (const row of rows) {
-      if (!(row.name in viewModel)) continue;
-      row.watch = getWatchState(instanceId, row.name);
-      if (observerOf(controller, row.name)) {
-        row.watchable = true;
-      } else {
-        row.watchable = false;
-        row.watchReason = `${row.name} is not observed yet. Watch works once a binding reads it or it is @observable.`;
-      }
+      if (row.name in viewModel) mark(row, !!subscribable(observers?.[row.name]), getWatchState(instanceId, row.name));
     }
   }
 
-  return { setPropertyWatch, getWatchState, dropComponent, annotate };
+  /** The children of an expanded plain object, by the observers stored on that object */
+  function annotateNested(holder: unknown, rows: WatchRow[] | undefined) {
+    if (!isPlainHolder(holder) || !rows) return;
+    const observers = holder.$observers ?? holder.__observers__;
+    const watches = byHolder.get(holder);
+    for (const row of rows) {
+      if (!(row.name in holder)) continue;
+      const entry = watches?.get(row.name);
+      mark(row, !!subscribable(observers?.[row.name]), entry ? { log: entry.log, break: entry.break } : null);
+    }
+  }
+
+  return { setPropertyWatch, getWatchState, dropComponent, annotate, annotateNested };
 }

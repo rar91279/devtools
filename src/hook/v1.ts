@@ -50,12 +50,13 @@ export const V1_FRAMEWORK_NAMES: ReadonlySet<string> = new Set([
 ]);
 export const isV1ResourceName = (name: string): boolean => /(?:BindingBehavior|ValueConverter)$/.test(name);
 
-// Observers the framework already created: v2 keeps them in vm.$observers, aurelia-binding in vm.__observers__
-export const observersOf = (controller: any): Record<string, any> | null => {
-  const vm = controller?.viewModel;
-  if (controller?.definition) return vm?.$observers ?? null;
-  return controller?.behavior ? (vm?.__observers__ ?? null) : null;
+/** Observers the framework already created on an object: `$observers` on Aurelia 2, `__observers__` on Aurelia 1 */
+export const observersOn = (controller: any, obj: any): Record<string, any> | null => {
+  if (controller?.definition) return obj?.$observers ?? null;
+  return controller?.behavior ? (obj?.__observers__ ?? null) : null;
 };
+
+export const observersOf = (controller: any): Record<string, any> | null => observersOn(controller, controller?.viewModel);
 
 const CONTEXT = 'aurelia-devtools';
 
