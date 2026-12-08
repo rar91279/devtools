@@ -1,16 +1,17 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { connectSidebar, inspectInElements, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Repeat context and Internals > Scope chain for the second user-card, in real DevTools on both fixtures
 
 const js = JSON.stringify;
 const INSPECTOR = '#panel-components inspector-view';
 const ROWS = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].filter((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})`;
-const sectionHeader = (title: string) =>
-  `[...document.querySelectorAll(${js(`${INSPECTOR} .section-header`)})].find((h) => h.querySelector('.section-title')?.textContent.trim() === ${js(title)})`;
+const sectionHeader = (title: string, scope = INSPECTOR) =>
+  `[...document.querySelectorAll(${js(`${scope} .section-header`)})].find((h) => h.querySelector('.section-title')?.textContent.trim() === ${js(title)})`;
 const rowValue = (section: string, name: string) =>
   `[...(${sectionHeader(section)}?.closest('section')?.querySelectorAll('.property-row') ?? [])].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})?.querySelector('.property-value')?.textContent.trim()`;
-const FRAME_LABELS = `[...document.querySelectorAll(${js(`${INSPECTOR} .scope-chain .scope-label`)})].map((l) => l.textContent.trim())`;
+const frameLabels = (scope: string) => `[...document.querySelectorAll(${js(`${scope} .scope-chain .scope-label`)})].map((l) => l.textContent.trim())`;
+const FRAME_LABELS = frameLabels(INSPECTOR);
 
 async function selectSecond(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<number>(`${ROWS(name)}.length`), { timeout: 15000 }).toBeGreaterThan(1);
@@ -19,10 +20,10 @@ async function selectSecond(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
 }
 
-async function expandScopeChain(panel: Cdp) {
-  await panel.eval(openInternals(INSPECTOR));
-  await expect.poll(() => panel.eval<boolean>(`!!${sectionHeader('Scope chain')}`)).toBe(true);
-  await panel.eval(`(() => { const h = ${sectionHeader('Scope chain')}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
+async function expandScopeChain(panel: Cdp, scope = INSPECTOR) {
+  await panel.eval(openInternals(scope));
+  await expect.poll(() => panel.eval<boolean>(`!!${sectionHeader('Scope chain', scope)}`)).toBe(true);
+  await panel.eval(`(() => { const h = ${sectionHeader('Scope chain', scope)}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
 }
 
 test.describe('Scope chain in real DevTools', () => {
@@ -89,7 +90,21 @@ test.describe('Scope chain in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1 user-card #2: Repeat context has the item', async () => {
+  test('Aurelia 2 Elements selection of the second team div: Scope chain starts at its repeat item', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/?scopes');
+    await expect(app.locator('.team').nth(1)).toBeVisible();
+    const devtools = await inspectInElements(port, '.team ~ .team');
+    const sidebar = await connectSidebar(port);
+    const pane = 'sidebar-app inspector-view';
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('${pane} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('app');
+    await expandScopeChain(sidebar, pane);
+    await expect.poll(async () => (await sidebar.eval<string[]>(frameLabels(pane)))[0]).toBe('repeat.for="team of teams" · item 2 of 2');
+    devtools.close();
+    sidebar.close();
+  });
+
+  test('Aurelia 1 user-card #2: Repeat context has the item and Scope chain names the repeat', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
     await expect(app.locator('user-card').nth(1)).toBeVisible();
@@ -100,7 +115,28 @@ test.describe('Scope chain in real DevTools', () => {
     expect(await panel.eval<string>(rowValue('Repeat context', 'user'))).toBeTruthy();
 
     await expandScopeChain(panel);
-    await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat item 2', 'app view-model']);
+    await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);
     panel.close();
+  });
+
+  test('Aurelia 1 Elements selection of a message-log li: Scope chain starts at its repeat item', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4175/about');
+    await expect(app.locator('message-log')).toBeVisible();
+    await app.evaluate(() => {
+      const w = window as any;
+      w.__fixtureEa.publish('counter:changed', { value: 1 });
+      w.__fixtureEa.publish('counter:changed', { value: 2 });
+    });
+    await expect(app.locator('message-log li')).toHaveCount(2);
+    const devtools = await inspectInElements(port, 'message-log li:nth-child(2)');
+    const sidebar = await connectSidebar(port);
+    const pane = 'sidebar-app inspector-view';
+    await expect.poll(() => sidebar.eval<string>(`document.querySelector('${pane} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('message-log');
+    await expandScopeChain(sidebar, pane);
+    await expect.poll(async () => (await sidebar.eval<string[]>(frameLabels(pane))).slice(0, 2)).toEqual(['repeat.for="message of messages" · item 2 of 2', 'message-log view-model']);
+    expect(await sidebar.eval<string>(`document.querySelector('${pane} .scope-intro')?.textContent.trim()`)).toBe('Bindings on <li> look up names in these scopes, nearest first.');
+    devtools.close();
+    sidebar.close();
   });
 });
