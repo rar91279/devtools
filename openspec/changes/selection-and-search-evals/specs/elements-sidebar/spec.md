@@ -11,6 +11,14 @@ The Elements pane search SHALL search the page once, 150 ms after the last keyst
 - **WHEN** the user searches `user` on an Aurelia 1 page
 - **THEN** `user-card` is found from the component tree read, without a full extraction
 
+#### Scenario: Closing during the pause [unit]
+- **WHEN** the user types, then presses Escape or leaves the box before the pause ends
+- **THEN** the drop-down stays closed, and focusing the box again searches the text in it
+
+#### Scenario: Enter during the pause [unit]
+- **WHEN** results for `user` are shown and the user types `-c` and presses Enter before the pause ends
+- **THEN** `user-c` is searched at once and its first result is selected, not a result for `user`
+
 ## MODIFIED Requirements
 
 ### Requirement: Find component reads the controller tree on Aurelia 2

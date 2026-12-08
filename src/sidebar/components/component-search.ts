@@ -15,6 +15,7 @@ export class ComponentSearch {
   private readonly highlighter = resolve(IHighlightService);
   private searchSequence = 0;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private resultsQuery = '';
 
   searchQueryChanged(): void {
     clearTimeout(this.searchTimer);
@@ -32,6 +33,7 @@ export class ComponentSearch {
 
     if (!query) {
       this.searchResults = [];
+      this.resultsQuery = '';
       this.isSearchOpen = false;
       this.activeSearchIndex = -1;
       return;
@@ -41,17 +43,19 @@ export class ComponentSearch {
     if (sequence !== this.searchSequence) return;
 
     this.searchResults = results;
+    this.resultsQuery = query;
     this.isSearchOpen = true;
     this.activeSearchIndex = results.length ? 0 : -1;
   }
 
   openSearch(): void {
-    if (this.searchQuery.trim() && this.searchResults.length) {
-      this.isSearchOpen = true;
-    }
+    clearTimeout(this.searchTimer);
+    if (this.searchQuery.trim()) void this.runSearch();
   }
 
   closeSearch(): void {
+    clearTimeout(this.searchTimer);
+    this.searchSequence++;
     this.releaseActive();
     this.isSearchOpen = false;
   }
@@ -60,27 +64,35 @@ export class ComponentSearch {
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        this.openSearch();
-        this.moveSearchSelection(1);
+        if (this.isSearchOpen) this.moveSearchSelection(1);
+        else this.openSearch();
         break;
       case 'ArrowUp':
         event.preventDefault();
         this.moveSearchSelection(-1);
         break;
-      case 'Enter': {
-        const result = this.searchResults[this.activeSearchIndex] ?? this.searchResults[0];
-        if (result) {
-          event.preventDefault();
-          this.selectSearchResult(result);
-        }
+      case 'Enter':
+        if (!this.searchQuery.trim()) break;
+        event.preventDefault();
+        void this.selectActiveResult();
         break;
-      }
       case 'Escape':
         event.preventDefault();
         if (this.isSearchOpen) this.closeSearch();
         else this.clearSearch();
         break;
     }
+  }
+
+  private async selectActiveResult(): Promise<void> {
+    const query = this.searchQuery.trim().toLowerCase();
+    if (query !== this.resultsQuery) {
+      clearTimeout(this.searchTimer);
+      await this.runSearch();
+      if (query !== this.resultsQuery || query !== this.searchQuery.trim().toLowerCase()) return;
+    }
+    const result = this.searchResults[this.activeSearchIndex] ?? this.searchResults[0];
+    if (result) this.selectSearchResult(result);
   }
 
   private moveSearchSelection(delta: number): void {
@@ -127,6 +139,7 @@ export class ComponentSearch {
     this.searchSequence++;
     this.searchQuery = '';
     this.searchResults = [];
+    this.resultsQuery = '';
     this.isSearchOpen = false;
     this.activeSearchIndex = -1;
   }
