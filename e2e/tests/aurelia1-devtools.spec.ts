@@ -720,6 +720,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     for (const name of ['user-detail activate', 'activate()', 'rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Templates');
     expect(await profilerRowDetail(panel, 'rendered')).toMatch(/^user-detail rendered · [\d.]+ ms$/);
+    expect(await profilerRowDetail(panel, 'activate()')).toMatch(/^user-detail · activate\(\) · /);
 
     const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail activate, '))`;
     await panel.eval(`(${row}.click(), true)`);

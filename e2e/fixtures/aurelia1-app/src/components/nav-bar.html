@@ -3,6 +3,7 @@
     <a class="nav-home" route-href="route: home">Home</a>
     <a class="nav-about" route-href="route: about">About</a>
     <a class="nav-user" route-href="route: user; params.bind: { id: 1 }">User 1</a>
+    <a if.bind="leak" class="nav-leaky" route-href="route: leaky-page">Leaky page</a>
     <span class="current-path">${router.currentInstruction.fragment}</span>
   </nav>
 </template>

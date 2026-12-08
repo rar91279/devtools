@@ -5,5 +5,6 @@ export class NavBar {
 
   constructor(router) {
     this.router = router;
+    this.leak = new URLSearchParams(location.search).has('leak');
   }
 }

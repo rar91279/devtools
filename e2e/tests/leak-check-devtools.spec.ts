@@ -91,6 +91,21 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
+  test('names the Aurelia 1 route whose activate subscribed before its component existed', async () => {
+    const { app, panel } = await openMemory('http://localhost:4175/?leak');
+    await expect(app.locator('.nav-leaky')).toBeVisible();
+    await runCheck(panel, async () => {
+      await app.click('.nav-leaky');
+      await expect(app.locator('.leaky-page')).toBeVisible();
+      await app.click('.nav-home');
+      await expect(app.locator('.home-page')).toBeVisible();
+    });
+    expect(await text(panel, '.leak-result-heading')).toBe('1 removed component is still in memory');
+    expect(await text(panel, '.leak-row-line')).toMatch(/^leaky-page ×1 · removed \d+ s ago · still in memory after garbage collection$/);
+    expect(await texts(panel, '.leak-reasons li')).toEqual(['Message subscription to "leaky:ping" was not disposed (added in activate())']);
+    panel.close();
+  });
+
   test('reports no leak for the Aurelia 1 toggled panel', async () => {
     const { app, panel } = await openMemory('http://localhost:4175/');
     await expect(app.locator('toggled-panel')).toBeVisible();
