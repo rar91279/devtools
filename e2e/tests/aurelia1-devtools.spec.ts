@@ -583,6 +583,25 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('the Route section of user-detail reads the router on /users/1 and Show in Router selects users/:id', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}users/1`);
+    await expect(app.locator('p.user-detail')).toHaveText('User 1');
+    const panel = await openPanel(port);
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('user-detail')}`), { timeout: 10000 }).toBe(true);
+    await selectRow(panel, 'user-detail');
+    await expand(panel, PANEL_INSPECTOR, 'Route');
+    await expect.poll(() => sectionText(panel, PANEL_INSPECTOR, 'Route'), { timeout: 10000 }).toContain('/users/1');
+    expect(await sectionText(panel, PANEL_INSPECTOR, 'Route')).toContain('id: 1');
+
+    const show = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Show /users/1 in Router"]`)})`;
+    await panel.eval(`(${show}.click(), true)`);
+    const selected = `document.querySelector('#panel-router [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
+    await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toMatch(/^users\/:id,/);
+    expect(await panel.eval<string>(`[...document.querySelectorAll('[role=status]')].map((s) => s.textContent).join(' ')`)).not.toContain('no route of its own');
+    panel.close();
+  });
+
   test('Router keeps reports active under /reports/q1 with its child route, and Check match names the nested match', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
