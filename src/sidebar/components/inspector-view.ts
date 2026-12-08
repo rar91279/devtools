@@ -1361,11 +1361,12 @@ export class InspectorView {
     return this.editor.unavailableReason ?? 'Open the component class in your editor (Alt+Shift+O)';
   }
 
-  get hookRows(): Array<{ name: string; implemented: boolean; isAsync: boolean; sourcesTitle: string; editorTitle: string }> {
+  get hookRows(): Array<{ name: string; implemented: boolean; isAsync: boolean; router?: boolean; label: string; sourcesTitle: string; editorTitle: string }> {
     const owner = this.component?.name ?? 'component';
     const reason = this.editor.unavailableReason;
     return (this.lifecycleHooks?.hooks ?? []).filter((hook) => hook.implemented).map((hook) => ({
       ...hook,
+      label: hook.router ? `router hook ${hook.name}` : hook.name,
       sourcesTitle: `Open ${owner}.${hook.name}() in Sources`,
       editorTitle: reason ?? `Open ${owner}.${hook.name}() in your editor`,
     }));

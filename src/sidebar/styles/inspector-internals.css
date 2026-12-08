@@ -8,7 +8,8 @@
   padding: 0 var(--space-3);
 }
 
-.hook-async {
+.hook-async,
+.hook-router {
   color: var(--text-faint);
   font-size: var(--size-small);
 }

@@ -1379,6 +1379,19 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     await tearDown();
   });
 
+  it('lists router hooks after the lifecycle hooks, marked (router)', async () => {
+    const routed = { version: 2, hooks: [{ name: 'binding', implemented: true, isAsync: false }, { name: 'loading', implemented: true, isAsync: true, router: true }] };
+    const { appHost, row, button, host, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue(routed) });
+    expect([...appHost.querySelectorAll('.hook-row')].map((el) => el.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['binding', 'loading (router) async']);
+    expect(row('binding').querySelector('.hook-router')).toBeNull();
+    expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('2');
+    expect(button('Open router hook loading in Sources')!.title).toBe('Open broken-widget.loading() in Sources');
+    button('Open router hook loading in Sources')!.click();
+    await settle();
+    expect(host.openLifecycleHook).toHaveBeenCalledWith('aui-4', 'loading');
+    await tearDown();
+  });
+
   it('says when the component implements no hooks', async () => {
     const { appHost, tearDown } = await render({ getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: false, isAsync: false }] }) });
     expect(appHost.querySelector('[data-section="lifecycle"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Lifecycle hooks 0');
