@@ -26,5 +26,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 - [x] 5.1 After: repeat 1.1 with the Map row expanded on the item's last commit; numbers here next to the before ones. In design.md "Measurements": within run noise.
 - [x] 5.2 User guide and Antora: remove "Map and Set changes inside a property are not pushed live"; one sentence on the 1 s compare of expanded Map and Set rows.
 - [x] 5.3 Sync spec `component-live-state`; `openspec validate live-map-set --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. (Approved, no actionable finding.)
 - [x] 5.5 `bun run build` so `dist/` is current.

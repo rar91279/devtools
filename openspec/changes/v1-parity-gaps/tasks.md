@@ -23,5 +23,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 - [x] 4.1 User guide and Antora (D5).
 - [x] 4.2 Sync specs `message-bus-inspection`, `component-inspector`; `openspec validate v1-parity-gaps --strict`.
-- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings. (Own pass over the diff: no should-fix finding; the v1 owner map lives for one read, the v1↔tree import cycle is call-time only.)
+- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings. (Own pass over the diff: no should-fix finding; the v1 owner map lives for one read, the v1↔tree import cycle is call-time only. The separate Senior Engineer review then found one should-fix: Native <slot> read the emulated `view.slots`; fixed in `fbb8770` to `98b3a63`.)
 - [x] 4.4 `bun run build` so `dist/` is current.

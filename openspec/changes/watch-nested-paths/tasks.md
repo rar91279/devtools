@@ -27,5 +27,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 - [x] 5.1 After: repeat 1.1 with one nested watch on; numbers here next to the before ones.
 - [x] 5.2 User guide and Antora `components.adoc`: nested and getter watches, the stop message.
 - [x] 5.3 Sync specs `property-watch-and-break`, `timeline-recording`; `openspec validate watch-nested-paths --strict`.
-- [ ] 5.4 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 5.4 Senior Engineer code-quality review; fix should-fix findings. (Approved, no actionable finding.)
 - [x] 5.5 `bun run build` so `dist/` is current.

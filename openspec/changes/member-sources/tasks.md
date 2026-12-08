@@ -21,5 +21,5 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 - [x] 4.1 User guide and Antora `components.adoc`: Computed actions, the Watches list, event binding actions.
 - [x] 4.2 Sync spec `component-inspector`; `openspec validate member-sources --strict`.
-- [ ] 4.3 Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.3 Senior Engineer code-quality review; fix should-fix findings. (One must-fix: the editor tooltips showed raw template text; fixed in `630edde`.)
 - [x] 4.4 `bun run build` so `dist/` is current.
