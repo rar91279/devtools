@@ -1,66 +1,47 @@
-# Privacy Policy for AureliaDevTools
+# Privacy Policy for Aurelia DevTools
 
-**Last Updated:** August 14, 2025
+**Last Updated:** December 8, 2026
 
 ## Overview
 
-AureliaDevTools is a Chrome DevTools extension designed to help developers debug and inspect Aurelia v1 and v2 applications. This privacy policy explains how the extension handles data when you use it.
+Aurelia DevTools is a Chrome DevTools extension for inspecting and debugging Aurelia 1 and Aurelia 2 applications. This policy explains what the extension does with data when you use it.
 
 ## What Data We Collect
 
-**We do not collect, store, or transmit any personal data or user information.**
-
-The AureliaDevTools extension:
-- **Does not collect personal information** - No names, emails, or identifying information
-- **Does not track user behavior** - No analytics, usage statistics, or telemetry
-- **Does not store data remotely** - All inspection data remains local to your browser session
-- **Does not transmit data** - No information is sent to external servers or third parties
+**The extension collects no user data.** It has no analytics, no usage statistics and no telemetry, and it sends nothing to the extension's authors or to third parties.
 
 ## How the Extension Works
 
-The extension operates entirely within your local browser environment:
-
-1. **Page Detection**: Detects when Aurelia applications are present on web pages you're debugging
-2. **Local Inspection**: Analyzes component structures and properties within the current browser tab
-3. **DevTools Integration**: Displays debugging information in the Chrome DevTools panel
-4. **Temporary Data**: Component and property data is temporarily held in memory only during active debugging sessions
+1. **Detection**: on the pages you open, small content scripts check whether the page runs Aurelia.
+2. **Inspection**: while DevTools is open on an Aurelia page, the extension reads the app's components, bindings and state and shows them in DevTools. This data stays in memory and is gone when you close DevTools.
 
 ## Data Handling
 
-- **Inspection Data**: Component properties, bindings, and application state are analyzed locally and displayed only in the DevTools panel
-- **Session Storage**: Data is stored temporarily in browser memory and is automatically cleared when you close DevTools or navigate away from the page
-- **No Persistence**: No data is saved to disk, sent to servers, or shared with third parties
+- **Settings**: Settings and remembered filters are kept in the extension's local storage on your computer.
+- **Files**: Profiles, Store exports and other files are written only when you save them, as a normal Chrome download.
+- **Network**: When you press Open in editor, the extension asks your own IDE on your computer (localhost) to open the file. To find a component's source file for Open in Sources and Open in editor, it reads the source maps and the DevTools workspace file from the server of the page you are inspecting. Nothing else is sent anywhere.
 
-## Permissions Usage
+## Permissions
 
-The extension requires certain Chrome permissions for core functionality:
+The extension declares no API permissions. It declares these host permissions:
 
-- **activeTab**: Allows inspection of the currently active tab when DevTools is open
-- **scripting**: Enables injection of debugging scripts to analyze Aurelia applications
-- **host_permissions**: Allows the extension to work on all websites where developers might be running Aurelia applications
+- **`file:///*`**: to find Aurelia in apps you open from a local file.
+- **`http://*/*`**: to find Aurelia on the pages you open, to read the inspected page's source maps, and to reach your own IDE on localhost for Open in editor.
+- **`https://*/*`**: to find Aurelia on the pages you open and to read the inspected page's source maps.
 
-These permissions are used solely for debugging purposes and do not enable data collection or tracking.
+These permissions are used only for debugging and enable no data collection or tracking.
 
 ## Third-Party Services
 
-The AureliaDevTools extension does not integrate with or send data to any third-party services, analytics platforms, or external APIs.
-
-## Data Security
-
-Since no data is collected or transmitted, there are no data security risks associated with using this extension. All debugging information remains within your local browser environment.
+The extension does not use or send data to any third-party service, analytics platform or external API.
 
 ## Changes to This Policy
 
-We may update this privacy policy from time to time. Any changes will be reflected in the "Last Updated" date above. Continued use of the extension after policy changes constitutes acceptance of the updated policy.
+We may update this policy. Changes are shown by the "Last Updated" date above.
 
 ## Contact Information
 
-For questions about this privacy policy or the AureliaDevTools extension, please:
+For questions about this policy or the extension:
 
 - Visit the [Aurelia website](https://aurelia.io)
 - Open an issue on the [Aurelia DevTools GitHub repository](https://github.com/aurelia/devtools)
-- Contact the Aurelia team through official channels
-
-## Summary
-
-**The AureliaDevTools extension is designed with privacy in mind - it operates entirely locally within your browser and does not collect, store, or transmit any personal information or usage data.**

@@ -17,7 +17,8 @@ test.describe('Background Script', () => {
     const manifest = JSON.parse(manifestText || '{}');
 
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.permissions).toContain('activeTab');
+    expect(manifest.permissions).toBeUndefined();
+    expect(manifest.host_permissions).toEqual(['file:///*', 'http://*/*', 'https://*/*']);
     expect(manifest.content_scripts).toHaveLength(3);
 
     await manifestPage.close();
