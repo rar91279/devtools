@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // Open in editor in real DevTools: the panel finds the page code through getResources and the fixture's
 // source maps, then requests the Custom URL; a local server stands in for the editor.
@@ -89,6 +90,7 @@ async function openPanel(context: BrowserContext, port: string, url: string, rea
   await ready(app);
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  await countTreeChanges(panel);
   return panel;
 }
 
@@ -107,7 +109,7 @@ async function expectOpened(file: string) {
 }
 
 async function selectComponent(panel: Cdp, name: string) {
-  await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 10000 }).toBeTruthy();
+  await waitForRow(panel, name, 10000);
   const id = await panel.eval<string>(COMPONENT_ID(name));
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);

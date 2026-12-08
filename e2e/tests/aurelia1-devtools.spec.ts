@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { stable } from '../helpers/stable';
+import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
@@ -60,7 +61,9 @@ async function openV1(context: BrowserContext): Promise<Page> {
 
 async function openPanel(port: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await expect.poll(() => panel.eval<boolean>(`!!${ROW('counter')}`), { timeout: 15000 }).toBe(true);
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  await countTreeChanges(panel);
+  await waitForRow(panel, 'counter');
   return panel;
 }
 
