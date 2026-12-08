@@ -16,7 +16,7 @@ Template controllers such as `if` and `repeat` need no badge: their name says it
 Hover a badge for its explanation.
 A red `!2` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
 
-The tree updates by itself when components are added or removed.
+The tree updates by itself when components are added or removed. While another tab is shown, the tree is read once when you come back to Components.
 The count next to the search box reads, for example, `32 components`.
 *Refresh components* re-reads the tree by hand.
 

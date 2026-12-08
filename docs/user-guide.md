@@ -170,7 +170,8 @@ it. Hover a badge for its explanation. A red `!2` after a name means the
 component has two recorded errors (see [Errors](#errors)); it shows even when
 the Timeline is not recording.
 
-The tree updates by itself when components are added or removed. The count
+The tree updates by itself when components are added or removed. While another
+tab is shown, the tree is read once when you come back to Components. The count
 next to the search box reads, for example, `32 components`. **Refresh components**
 re-reads the tree by hand.
 
@@ -737,7 +738,9 @@ Each row's **Type** column uses the chip's name in the singular:
   that setting.
 - When you scroll down, the rows you see stay put and a "Show 3 new" button at
   the top of the list jumps
-  back to the newest row on top (Home does the same).
+  back to the newest row on top (Home does the same). Rows that arrive while
+  another tab is shown are kept; coming back shows the newest row on top, or,
+  when you had scrolled down, keeps your place and offers "Show N new".
 - **Record**/**Stop** and **Clear** keep their words at every width; a narrow
   toolbar wraps onto a second line. The same holds in the Profiler.
 
