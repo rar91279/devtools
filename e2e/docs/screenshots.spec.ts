@@ -4,11 +4,14 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { test as extensionTest, expect } from '../helpers/extension-fixture';
 import { test as plainTest } from '@playwright/test';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
-import { type Cdp, frontend, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { type Cdp, connectSidebar, frontend, inspectInElements, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
 // Writes the screenshots of the Antora user docs (docs/antora/modules/ROOT/images); see e2e/docs/playwright.config.ts.
 
 const IMAGES = path.join(__dirname, '..', '..', 'docs', 'antora', 'modules', 'ROOT', 'images');
+// STORE=1 writes only the Chrome Web Store images (docs/store) instead of the guide images
+const STORE = !!process.env.STORE;
+const STORE_DIR = path.join(__dirname, '..', '..', 'docs', 'store');
 const shot = (panel: Page, name: string) => panel.screenshot({ path: path.join(IMAGES, `${name}.png`) });
 const tab = (panel: Page, id: string) => panel.locator(`#panel-${id}`);
 
@@ -43,10 +46,88 @@ async function devtoolsShot(devtools: Cdp, name: string) {
   fs.writeFileSync(path.join(IMAGES, `${name}.png`), Buffer.from(data, 'base64'));
 }
 
+async function componentsScene(context: BrowserContext, extensionId: string) {
+  const { panel } = await open(context, extensionId, 'components');
+  await selectComponent(panel, 'user-card');
+  return panel;
+}
+
+async function timelineScene(context: BrowserContext, extensionId: string) {
+  const { app, panel } = await open(context, extensionId, 'timeline');
+  await tab(panel, 'timeline').locator('.record-btn').click();
+  await clickInPage(app, 'counter .increment');
+  await clickInPage(app, '.nav-about');
+  await app.waitForTimeout(300);
+  await clickInPage(app, 'counter .increment');
+  await clickInPage(app, '.add-user-btn');
+  const rows = tab(panel, 'timeline').getByRole('option');
+  await expect.poll(() => rows.count()).toBeGreaterThan(4);
+  await rows.filter({ hasText: 'counter:changed' }).first().click();
+  return panel;
+}
+
+async function profilerScene(context: BrowserContext, extensionId: string) {
+  const { app, panel } = await open(context, extensionId, 'profiler');
+  const profiler = tab(panel, 'profiler');
+  const record = profiler.locator('button.record-btn');
+  await record.click();
+  await expect(record).toHaveAttribute('aria-pressed', 'true');
+  await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
+  await expect(app.locator('p.user-name')).not.toBeEmpty();
+  await app.waitForTimeout(300);
+  await record.click();
+  await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^loading\(\)/ }).click();
+  await expect(profiler.locator('.profiler-detail-text').first()).toContainText('started 1 request');
+  return panel;
+}
+
+async function leakCheckScene(context: BrowserContext, extensionId: string) {
+  const { app, panel } = await open(context, extensionId, 'memory', '/?leak');
+  // The bridged panel has no queryObjects; a CDP evaluate with the Command Line API runs the same garbage collection as real DevTools
+  const cdp = await context.newCDPSession(app);
+  const call = (method: string, gc: string) =>
+    `(() => { ${gc} return window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.${method}({ window: getEventListeners(window), document: getEventListeners(document) }); })()`;
+  await panel.exposeFunction('__leakCall', async (method: string) => {
+    const expression = method === 'next' ? call('nextLeakCheck', '') : call('finishLeakCheck.bind(null, true)', 'queryObjects(function AureliaDevtoolsGc() {});');
+    return (await cdp.send('Runtime.evaluate', { expression, includeCommandLineAPI: true, returnByValue: true })).result.value;
+  });
+  await panel.evaluate(() => {
+    const w = window as any;
+    w.__vm.debugHost.startLeakCheck = () => w.__hookCall('startLeakCheck', []);
+    w.__vm.debugHost.nextLeakCheck = () => w.__leakCall('next');
+    w.__vm.debugHost.finishLeakCheck = () => w.__leakCall('finish');
+  });
+  const memory = tab(panel, 'memory');
+  const toggleTwice = async () => {
+    await clickInPage(app, '.toggle-leaky');
+    await expect(app.locator('.leaky-panel')).toHaveCount(0);
+    await clickInPage(app, '.toggle-leaky');
+    await expect(app.locator('.leaky-panel')).toBeVisible();
+  };
+  await memory.getByRole('button', { name: 'Check for leaks' }).click();
+  await memory.getByRole('button', { name: 'Start' }).click();
+  await expect(memory.locator('.leak-step-heading')).toHaveText('Step 2 of 3');
+  await toggleTwice();
+  await memory.getByRole('button', { name: 'Next' }).click();
+  await expect(memory.locator('.leak-step-heading')).toHaveText('Step 3 of 3');
+  await toggleTwice();
+  await memory.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(memory.locator('.leak-result-heading')).toHaveText('1 removed component is still in memory');
+  return panel;
+}
+
+/** Real DevTools on the v2 fixture, user-card selected in Elements, the Aurelia pane shown in its sidebar. */
+async function elementsPaneScene(port: string) {
+  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+  panel.close();
+  return inspectInElements(port, 'user-card');
+}
+
 extensionTest.describe('docs screenshots (Aurelia panel)', () => {
+  extensionTest.skip(STORE, 'STORE=1 writes only the store images');
+
   extensionTest('components, light and dark', async ({ context, extensionId }) => {
-    const { panel } = await open(context, extensionId, 'components');
-    await selectComponent(panel, 'user-card');
+    const panel = await componentsScene(context, extensionId);
     await panel.waitForTimeout(500);
     await shot(panel, 'components');
     await panel.emulateMedia({ colorScheme: 'dark' });
@@ -73,32 +154,13 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
   });
 
   extensionTest('timeline', async ({ context, extensionId }) => {
-    const { app, panel } = await open(context, extensionId, 'timeline');
-    await tab(panel, 'timeline').locator('.record-btn').click();
-    await clickInPage(app, 'counter .increment');
-    await clickInPage(app, '.nav-about');
-    await app.waitForTimeout(300);
-    await clickInPage(app, 'counter .increment');
-    await clickInPage(app, '.add-user-btn');
-    const rows = tab(panel, 'timeline').getByRole('option');
-    await expect.poll(() => rows.count()).toBeGreaterThan(4);
-    await rows.filter({ hasText: 'counter:changed' }).first().click();
+    const panel = await timelineScene(context, extensionId);
     await panel.waitForTimeout(500);
     await shot(panel, 'timeline');
   });
 
   extensionTest('profiler, light, dark and narrow', async ({ context, extensionId }) => {
-    const { app, panel } = await open(context, extensionId, 'profiler');
-    const profiler = tab(panel, 'profiler');
-    const record = profiler.locator('button.record-btn');
-    await record.click();
-    await expect(record).toHaveAttribute('aria-pressed', 'true');
-    await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
-    await expect(app.locator('p.user-name')).not.toBeEmpty();
-    await app.waitForTimeout(300);
-    await record.click();
-    await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^loading\(\)/ }).click();
-    await expect(profiler.locator('.profiler-detail-text').first()).toContainText('started 1 request');
+    const panel = await profilerScene(context, extensionId);
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler');
     await panel.emulateMedia({ colorScheme: 'dark' });
@@ -186,37 +248,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
   });
 
   extensionTest('memory leak check', async ({ context, extensionId }) => {
-    const { app, panel } = await open(context, extensionId, 'memory', '/?leak');
-    // The bridged panel has no queryObjects; a CDP evaluate with the Command Line API runs the same garbage collection as real DevTools
-    const cdp = await context.newCDPSession(app);
-    const call = (method: string, gc: string) =>
-      `(() => { ${gc} return window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.${method}({ window: getEventListeners(window), document: getEventListeners(document) }); })()`;
-    await panel.exposeFunction('__leakCall', async (method: string) => {
-      const expression = method === 'next' ? call('nextLeakCheck', '') : call('finishLeakCheck.bind(null, true)', 'queryObjects(function AureliaDevtoolsGc() {});');
-      return (await cdp.send('Runtime.evaluate', { expression, includeCommandLineAPI: true, returnByValue: true })).result.value;
-    });
-    await panel.evaluate(() => {
-      const w = window as any;
-      w.__vm.debugHost.startLeakCheck = () => w.__hookCall('startLeakCheck', []);
-      w.__vm.debugHost.nextLeakCheck = () => w.__leakCall('next');
-      w.__vm.debugHost.finishLeakCheck = () => w.__leakCall('finish');
-    });
-    const memory = tab(panel, 'memory');
-    const toggleTwice = async () => {
-      await clickInPage(app, '.toggle-leaky');
-      await expect(app.locator('.leaky-panel')).toHaveCount(0);
-      await clickInPage(app, '.toggle-leaky');
-      await expect(app.locator('.leaky-panel')).toBeVisible();
-    };
-    await memory.getByRole('button', { name: 'Check for leaks' }).click();
-    await memory.getByRole('button', { name: 'Start' }).click();
-    await expect(memory.locator('.leak-step-heading')).toHaveText('Step 2 of 3');
-    await toggleTwice();
-    await memory.getByRole('button', { name: 'Next' }).click();
-    await expect(memory.locator('.leak-step-heading')).toHaveText('Step 3 of 3');
-    await toggleTwice();
-    await memory.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(memory.locator('.leak-result-heading')).toHaveText('1 removed component is still in memory');
+    const panel = await leakCheckScene(context, extensionId);
     await panel.waitForTimeout(300);
     await shot(panel, 'memory-leak-check');
   });
@@ -332,6 +364,8 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
 });
 
 plainTest.describe('docs screenshots (real DevTools)', () => {
+  plainTest.skip(STORE, 'STORE=1 writes only the store images');
+
   plainTest('aurelia 1 components', async () => {
     const { context, port } = await launchWithDevTools();
     try {
@@ -355,31 +389,102 @@ plainTest.describe('docs screenshots (real DevTools)', () => {
     try {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(`${baseURL}/`);
-      const panel = await showPanel(port, 'Aurelia', '/panel.html');
-      panel.close();
-      const devtools = await frontend(port);
-      await expect.poll(() => devtools.eval<boolean>(`(async () => {
-        const SDK = await import('./core/sdk/sdk.js');
-        const Common = await import('./core/common/common.js');
-        const model = SDK.TargetManager.TargetManager.instance().models(SDK.DOMModel.DOMModel)[0];
-        const doc = await model.requestDocument();
-        const id = await model.querySelector(doc.id, 'user-card');
-        if (!id) return false;
-        await Common.Revealer.reveal(model.nodeForId(id));
-        return true;
-      })()`)).toBe(true);
-      await expect.poll(() => devtools.eval<number>(`(async () => {
-        const Elements = await import('./panels/elements/elements.js');
-        const pane = Elements.ElementsPanel.ElementsPanel.instance().sidebarPaneView.tabbedPane();
-        const builtIn = ['styles', 'computed', 'elements.layout', 'elements.event-listeners', 'elements.dom-breakpoints', 'elements.dom-properties', 'accessibility.view'];
-        const ids = pane.tabIds().filter((id) => !builtIn.includes(id));
-        if (ids.length) pane.selectTab(ids[0]);
-        return ids.length;
-      })()`), { timeout: 10000 }).toBe(1);
+      const devtools = await elementsPaneScene(port);
       await devtoolsShot(devtools, 'elements-pane');
       devtools.close();
     } finally {
       await context.close();
     }
+  });
+});
+
+const STORE_SIZE = { width: 1280, height: 800 };
+const pngSize = (file: string) => {
+  const header = fs.readFileSync(file);
+  return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) };
+};
+
+async function storeShot(panel: Page, name: string) {
+  await panel.setViewportSize(STORE_SIZE);
+  await panel.waitForTimeout(500);
+  const file = path.join(STORE_DIR, `${name}.png`);
+  await panel.screenshot({ path: file });
+  expect(pngSize(file)).toEqual(STORE_SIZE);
+}
+
+extensionTest.describe('store images (Aurelia panel)', () => {
+  extensionTest.skip(!STORE, 'only with STORE=1');
+
+  extensionTest('1 components', async ({ context, extensionId }) => {
+    await storeShot(await componentsScene(context, extensionId), '1-components');
+  });
+
+  extensionTest('2 timeline', async ({ context, extensionId }) => {
+    await storeShot(await timelineScene(context, extensionId), '2-timeline');
+  });
+
+  extensionTest('3 profiler', async ({ context, extensionId }) => {
+    await storeShot(await profilerScene(context, extensionId), '3-profiler');
+  });
+
+  extensionTest('4 memory', async ({ context, extensionId }) => {
+    await storeShot(await leakCheckScene(context, extensionId), '4-memory');
+  });
+});
+
+plainTest.describe('store images (real DevTools and promo tile)', () => {
+  plainTest.skip(!STORE, 'only with STORE=1');
+
+  plainTest('5 elements pane', async ({ baseURL }) => {
+    // No language infobar; light theme and undocked below, so the whole DevTools window is the screenshot
+    const preferences = { devtools: { preferences: { 'disable-locale-info-bar': 'true' } } };
+    const { context, port } = await launchWithDevTools({ preferences });
+    try {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${baseURL}/`);
+      const devtools = await elementsPaneScene(port);
+      await devtools.eval(`(async () => {
+        const UI = await import('./ui/legacy/legacy.js');
+        const Common = await import('./core/common/common.js');
+        Common.Settings.Settings.instance().moduleSetting('ui-theme').set('light');
+        UI.DockController.DockController.instance().setDockSide('undocked');
+        return true;
+      })()`);
+      await devtools.send('Emulation.setDeviceMetricsOverride', { ...STORE_SIZE, deviceScaleFactor: 1, mobile: false });
+      // Undocking reloads the pane, which then looks for Aurelia again
+      const paneShows = async () => {
+        const sidebar = await connectSidebar(port);
+        try {
+          return await sidebar.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim() ?? ''`);
+        } finally {
+          sidebar.close();
+        }
+      };
+      await expect.poll(paneShows, { timeout: 20000 }).toBe('user-card');
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const { data } = (await devtools.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, ...STORE_SIZE, scale: 1 } })).result;
+      const file = path.join(STORE_DIR, '5-elements-pane.png');
+      fs.writeFileSync(file, Buffer.from(data, 'base64'));
+      expect(pngSize(file)).toEqual(STORE_SIZE);
+      devtools.close();
+    } finally {
+      await context.close();
+    }
+  });
+
+  plainTest('small promo tile', async ({ page }) => {
+    const icon = fs.readFileSync(path.join(__dirname, '..', '..', 'images', '128.png')).toString('base64');
+    await page.setViewportSize({ width: 440, height: 280 });
+    await page.setContent(`<!DOCTYPE html>
+      <body style="margin:0;width:440px;height:280px;display:flex;align-items:center;gap:20px;padding:0 28px;box-sizing:border-box;background:#f3f3f3;border-top:6px solid #b6307f;font-family:'Segoe UI',system-ui,sans-serif;color:#1f1f1f">
+        <img src="data:image/png;base64,${icon}" width="96" height="96" alt="">
+        <div>
+          <div style="font-size:30px;font-weight:600">Aurelia DevTools</div>
+          <div style="font-size:15px;margin-top:8px;color:#474747">Inspect Aurelia 1 and 2 apps in Chrome DevTools</div>
+        </div>
+      </body>`);
+    const file = path.join(STORE_DIR, 'promo-small.png');
+    await page.screenshot({ path: file });
+    expect(pngSize(file)).toEqual({ width: 440, height: 280 });
   });
 });
