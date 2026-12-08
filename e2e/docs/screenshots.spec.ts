@@ -380,6 +380,18 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'messaging-subscribers');
   });
 
+  extensionTest('messaging child aggregator', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'messaging');
+    await clickInPage(app, 'service-scope .scope-ping');
+    await panel.evaluate(() => ((window as any).__vm.messagingTab.subTab = 'subscribers'));
+    const messaging = tab(panel, 'messaging');
+    const tree = messaging.getByRole('tree', { name: 'Channels and signals' });
+    await tree.locator('[role="treeitem"][aria-label^="scope:ping"]').click();
+    await expect(messaging.locator('.messaging-listeners [role="option"]').first()).toBeVisible();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'messaging-child-aggregator');
+  });
+
   extensionTest('settings', async ({ context, extensionId }) => {
     const { panel } = await open(context, extensionId, 'components');
     await selectComponent(panel, 'counter');

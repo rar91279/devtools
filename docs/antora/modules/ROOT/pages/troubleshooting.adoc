@@ -110,7 +110,7 @@ Right-click inside the panel or pane, choose *Inspect*, and check the console of
 A plain attribute value (`label="Main Counter"`) creates no binding, so it reads "not bound".
 * The Performance panel track misses the first app activation of a "Reload and record".
 * In the Router tab, hooks of a lazy route are listed only after the route has loaded, and Open in Sources is unavailable until then.
-* The Messaging tab reads only the root container's event aggregator and shows router channels as a count only.
+* The Messaging tab reads the root event aggregator and the ones component containers already hold, never creating one, and shows router channels as a count only.
 Subscribe sites, and the callback inside a `subscribeOnce`, are known only for subscriptions made after DevTools attached, which is after the app started; reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
 * Profiler waiting time runs from a hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.

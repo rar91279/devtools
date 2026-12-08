@@ -1519,6 +1519,9 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
 - A live log of `ea.publish` calls while the panel is open, newest on top.
   Each row shows the time, the channel (or `Name (class)` for a message
   class), a one-line payload preview, and how many subscribers received it.
+  A message published on a component's own event aggregator reads
+  "scope:ping on service-scope"; one published on an aggregator outside every
+  app and component container reads "… on an unregistered event aggregator".
   `0⚠` means nobody was listening. The panel reads the log only when the
   page reports a new message, so an idle Messages view makes no calls into
   the page.
@@ -1563,9 +1566,16 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   often it was published since the panel opened ("14 published"; the tooltip
   has the last time). A channel published while nobody listens is listed too,
   with a ⚠. With several apps on the page each app gets its own top level.
-- Only the root container's event aggregator is read; child-container event
-  aggregators are not listed (the Channels group's tooltip says "Root
-  container only").
+- The Channels and Message types groups are the app's root event aggregator
+  (the Channels group's tooltip says "Root container only"). An event
+  aggregator registered in a component's own container, such as a feature
+  that gives itself its own aggregator, gets its own group after them,
+  "<component> event aggregator", with its channels and message types. Its
+  subscribers have the same actions as the root's. Only aggregators that
+  already exist are listed: the extension never creates one. On Aurelia 2,
+  register it in the component's container before resolving it (a
+  registration in `static dependencies` is added after the constructor ran,
+  so constructor injection still gets the root aggregator).
 - An empty group explains why, for example "No event aggregator yet. Aurelia
   creates it the first time the app injects IEventAggregator." or "No signals yet. They appear
   after the first binding that uses & signal."
@@ -1607,7 +1617,11 @@ listens on it and on binding signals (Aurelia 1 and 2). It has two views:
   sends nothing; Esc or **Cancel** closes the field. Message types have no
   Publish… button, because the extension cannot build an instance of an app
   class. Aurelia's own `au:` channels show the note "This channel belongs to
-  Aurelia. Publishing can change app state."
+  Aurelia. Publishing can change app state." When the app has event
+  aggregators in component containers, a **Publish on** select lists the
+  root event aggregator first (selected) and then each "<component> event
+  aggregator"; the message goes through the one you choose, and the status
+  reads "Published on scope:ping (service-scope event aggregator)".
 - Router channels (`au:router:*`) only show a count: their subscribers are the
   router's event wrapper and cannot be named or opened.
 - The view reads a new snapshot when it is shown, on Refresh, after the page
@@ -2126,8 +2140,9 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
   and record".
 - In the Router tab, hooks of a lazy route are listed only after the route
   has loaded, and Open in Sources is unavailable until then.
-- The Messaging tab reads only the root container's event aggregator and
-  shows router channels as a count only. Subscribe sites, and the callback
+- The Messaging tab reads the root event aggregator and the ones component
+  containers already hold, never creating one, and shows router channels as
+  a count only. Subscribe sites, and the callback
   inside a `subscribeOnce`, are known only for subscriptions made after
   DevTools attached, which is after the app started; reload the page or use
   **Reload and record** in the Timeline.
