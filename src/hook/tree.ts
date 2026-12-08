@@ -27,6 +27,22 @@ export function viewsOf(controller: Controller): Controller[] {
   return views;
 }
 
+/** Aurelia 2: the innermost synthetic view below `component` whose nodes hold `node`, not entering child custom elements */
+export function innermostViewHolding(node: Node, component: Controller): Controller | null {
+  const holds = (view: Controller) => (view.nodes?.childNodes ?? []).some((n: Node) => n === node || n.contains?.(node));
+  let innermost: Controller | null = null;
+  const visit = (controller: Controller) => {
+    for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) {
+      if (child.vmKind === 'customElement') continue;
+      if (child.vmKind === 'synthetic' && !holds(child)) continue;
+      if (child.vmKind === 'synthetic') innermost = child;
+      visit(child);
+    }
+  };
+  visit(component);
+  return innermost;
+}
+
 function* walk(controller: Controller, parent: Controller | null, appIndex: number, seen: Set<Controller>): Generator<WalkedController> {
   if (!controller || seen.has(controller) || !isActive(controller)) return;
   seen.add(controller);

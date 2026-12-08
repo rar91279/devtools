@@ -7,7 +7,7 @@ import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
 import { componentName, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, viewsOf, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, innermostViewHolding, walkControllers } from './tree';
 import { createTimeline, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
@@ -319,17 +319,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       // { host } lets the Aurelia 1 lookups walk up from the selected node
       return view ? scopeChain.chainFrom(view.overrideContext, { host: node }, null) : scopeChain.getScopeChain(v1Refs(element).controller, null);
     }
-    const holds = (view) => (view.nodes?.childNodes ?? []).some((n) => n === node || n.contains?.(node));
-    let innermost = null;
-    const visit = (controller) => {
-      for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) {
-        if (child.vmKind === 'customElement') continue;
-        if (child.vmKind === 'synthetic' && !holds(child)) continue;
-        if (child.vmKind === 'synthetic') innermost = child;
-        visit(child);
-      }
-    };
-    visit(component);
+    const innermost = innermostViewHolding(node, component);
     return innermost ? scopeChain.chainFrom(innermost.scope, innermost, null) : scopeChain.getScopeChain(component, null);
   }
   const { getDomPath, createNodeId, findControllerByKey, resolveOverrideContextFromNode, extractControllerInfo: readControllerInfo } = createComponentInfo({
