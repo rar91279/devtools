@@ -405,7 +405,12 @@ An open row has three groups:
 - **Goes to**: the bindings in this component's template that read the value:
   a child component as "<child> · <property>" with its mode and what reacts
   there ("reacts: countChanged()" or "reacts: none"), or an element as
-  "<element> · <target>" (for example `span · text`), or "none".
+  "<element> · <target>" (for example `span · text`), or "none". A binding
+  into `repeat`, `with` or `if` shows as plain text (`repeat · user
+  of users`) and continues into its rendered views, one step in: for app's
+  `users`, `user-card · name` with "in each of 2 items". Identical bindings are
+  grouped ("in each of 4 items"), and at most 200 views are read; the rest show
+  as "and 37 more".
 
 A "<component> · <property>" hop is a button: it selects that component and
 opens and focuses its row for the property ("Showing <property> of
@@ -422,9 +427,9 @@ logValue()` and `get doubled`, and goes to `counter-badge · count` (`toView`,
 The section shows the state as of the last change and reloads shortly after a
 property of the selected component changes. A component with nothing bound or
 observed says "This component has no bound or observed properties." Limits:
-only the component's own template bindings are followed downstream, not those
-inside its `repeat` and `if` views; getters that nothing has observed yet are
-not listed (Computed still shows them). On Aurelia 1 the section shows modes,
+a `repeat`, `with` or `if` view is followed only when the controller's own
+binding reads the value, and `au-slot` projections and `au-compose` end the
+chain; getters that nothing has observed yet are not listed (Computed still shows them). On Aurelia 1 the section shows modes,
 Comes from, Goes to, `xxxChanged()` and `propertyChanged()`, and getters only
 through `@computedFrom`, with the note "@watch and getter dependencies need
 Aurelia 2."
@@ -1969,9 +1974,9 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
 - Map and Set changes inside a property are not pushed live.
 - Log changes to console and Pause when it changes work only on properties that already have an observer; the
   extension never creates one.
-- The Reactivity section follows only the component's own template bindings
-  downstream (not those inside its `repeat` and `if` views), and a getter's
-  reads as of its last run. A plain attribute value (`label="Main Counter"`)
+- The Reactivity section follows a `repeat`, `with` or `if` view downstream
+  only when the controller's own binding reads the value, and a getter's reads
+  as of its last run. A plain attribute value (`label="Main Counter"`)
   creates no binding, so it reads "not bound".
 - The Performance panel track misses the first app activation of a "Reload
   and record".

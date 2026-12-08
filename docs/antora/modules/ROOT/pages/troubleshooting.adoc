@@ -107,7 +107,7 @@ Right-click inside the panel or pane, choose *Inspect*, and check the console of
 * The Store tab does not remember the selected store between sessions.
 * Map and Set changes inside a property are not pushed live.
 * Log changes to console and Pause when it changes work only on properties that already have an observer; the extension never creates one.
-* The Reactivity section follows only the component's own template bindings downstream (not those inside its `repeat` and `if` views), and a getter's reads as of its last run.
+* The Reactivity section follows a `repeat`, `with` or `if` view downstream only when the controller's own binding reads the value, and a getter's reads as of its last run.
 A plain attribute value (`label="Main Counter"`) creates no binding, so it reads "not bound".
 * The Performance panel track misses the first app activation of a "Reload and record".
 * In the Router tab, hooks of a lazy route are listed only after the route has loaded, and Open in Sources is unavailable until then.

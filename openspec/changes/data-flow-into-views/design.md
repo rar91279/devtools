@@ -28,3 +28,12 @@ Before and after: (M1) slowest `getDataFlow` over every fixture component with `
 
 - Medium: the 50 ms budget on large lists; the cap and grouping guard it, and M1 checks it.
 - "n items" can be stale after a reorder until the next refresh (as slice A, accepted).
+
+## Build notes
+
+- The fixture renders 2 users, not 4, so the e2e checks "in each of 2 items".
+- `DataFlowHop` gained three optional fields, not one: `depth`, `controller` (the plain controller hop, so the summary can count leaves) and `more` (the "and <n> more" line).
+- A view binding counts when its root resolves (`whereIs`) to a frame a followed `repeat` or `with` added, or to the owner's property. `if` views add no frame. Grouping counts each hop once per view (two identical bindings in one view are one item).
+- `switch` and `promise` are followed into their view, but the `case` and `then` controllers inside do not read the value, so the chain ends there. The guide names only `repeat`, `with` and `if`.
+- Aurelia 1 owners keep template-controller bindings on the controllers of their view (`view.controllers[].boundProperties`), not in `view.bindings`, so before this change the v1 app had no `users`, `counter` or `showPanel` chain at all. These bound properties now add chains, and a child listed inside an `if` view is skipped by the DOM walk of `v1Children`.
+- Only template controllers whose own binding reads the value are followed. A view under `if.bind="stress"` that reads `stressItems` is not part of the `stressItems` chain (accepted; listed in the guide's Limits).
