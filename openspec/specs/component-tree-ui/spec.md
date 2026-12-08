@@ -440,3 +440,10 @@ While the Components tab is still looking for the selected component after a pag
 #### Scenario: Restore gives up [unit]
 - **WHEN** the restore time passes without `user-card` or an ancestor
 - **THEN** the finding note is gone and today's notices apply
+
+### Requirement: Rows re-measured when their size changes
+A virtual list (the component tree and the Timeline) SHALL re-measure its row height when a rendered row changes size, such as after a font size or zoom change, and SHALL recompute its window and spacer with the new height.
+
+#### Scenario: Font size change [unit]
+- **WHEN** a rendered row's height changes from 20 px to 24 px
+- **THEN** the spacer height becomes the visible row count times 24

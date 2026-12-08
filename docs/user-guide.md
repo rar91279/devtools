@@ -703,6 +703,8 @@ Each row's **Type** column uses the chip's name in the singular:
   is remembered per tab and is also in the Messaging and Services filters, but
   not in Find component or Find route, which step through matches.
 - The newest row is on top; older rows move down as new ones arrive.
+- A long list (more than 300 rows) puts only the rows in view on the page, so
+  DevTools' own Find (Ctrl+F) finds only those; use **Filter** to find any row.
 - Select a row to see its **Event**, **Payload** and **Component** sections.
   The Event section starts with **Type** (the row's type word, such as
   Message) and, on Message rows, **Subscribers** with how many subscribers
