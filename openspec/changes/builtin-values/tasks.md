@@ -1,0 +1,29 @@
+# Tasks
+
+TDD: write the failing test first in each group. Run the touched spec files with `bun test <files>` and `bun run lint` (zero warnings) at the end of each group; QA runs the full suite. E2E headless, never `HEADED`, never ports 4180/4181; rebuild a changed fixture (`dist` and `dist-prod` for v2) before e2e. Never assert DOM elements with `toBe`/`toEqual`. The pre-hook stays byte-identical (3753 bytes).
+
+## 1. Baseline
+
+- [ ] 1.1 Fixture `?values` (D6) on both fixtures, then measure on the starting commit: page time of selecting `value-zoo` and of expanding `samples` (median of 7), panel heap after collection with `samples` expanded; record in this file.
+
+## 2. Previews and payloads
+
+- [ ] 2.1 Failing unit tests: "Preview texts", "Large typed array preview stays cheap" (spy on `Object.keys`), "Payload and Copy".
+- [ ] 2.2 D1, D2, D5 in `value-preview.ts` and `sanitize.ts`; `typeClass` if a row colour needs it.
+
+## 3. Rows
+
+- [ ] 3.1 Failing unit tests: "Million items", "Item edit", "BigInt items", "WeakMap row is a leaf", "Fifty thousand keys".
+- [ ] 3.2 D3 and D4 in `debug-values.ts` (through `rangeRows` and the existing path edit).
+
+## 4. E2E and docs
+
+- [ ] 4.1 E2E "Value zoo in Chrome" on v2; Aurelia 1 once (shared code); selecting `value-zoo` stays under 50 ms page time.
+- [ ] 4.2 User guide and Antora Inspector page: "Built-in values" list.
+- [ ] 4.3 After: rerun 1.1 on the item's last commit; numbers next to the before ones.
+
+## 5. Close
+
+- [ ] 5.1 `openspec validate builtin-values --strict`.
+- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+- [ ] 5.3 `bun run build` so `dist/` is current.
