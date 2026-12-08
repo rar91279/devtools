@@ -2,15 +2,18 @@ import { DI, resolve } from 'aurelia';
 import { IDebugHost } from './di';
 import { PREF_HOVER_HIGHLIGHT, parseBoolean, readPref } from './preferences';
 
+/** A component id (string) or the debug id of an element value (number). */
+export type HighlightTarget = string | number;
+
 export const IHighlightService = DI.createInterface<HighlightService>('IHighlightService', (x) => x.singleton(HighlightService));
 
 /** The one path from DevTools rows to the page overlay: pointer wins over focus, at most one eval per frame (last wins). */
 export class HighlightService {
   private readonly debugHost = resolve(IDebugHost);
   private readonly sources = new WeakSet<EventTarget>();
-  private pointerId: string | null = null;
-  private focusId: string | null = null;
-  private pending: string | null = null;
+  private pointerId: HighlightTarget | null = null;
+  private focusId: HighlightTarget | null = null;
+  private pending: HighlightTarget | null = null;
   private frame = 0;
 
   register(el: EventTarget): void {
@@ -21,12 +24,12 @@ export class HighlightService {
     this.sources.delete(el);
   }
 
-  enter(id: string): void {
+  enter(id: HighlightTarget): void {
     this.pointerId = id;
     this.request(id);
   }
 
-  leave(id: string): void {
+  leave(id: HighlightTarget): void {
     if (this.pointerId === id) this.pointerId = null;
     this.request(this.pointerId ?? this.focusId);
   }
@@ -42,7 +45,7 @@ export class HighlightService {
     if (!this.pointerId) this.request(null);
   }
 
-  release(id: string): void {
+  release(id: HighlightTarget): void {
     if (this.pointerId !== id && this.focusId !== id) return;
     if (this.pointerId === id) this.pointerId = null;
     if (this.focusId === id) this.focusId = null;
@@ -57,12 +60,13 @@ export class HighlightService {
     void this.debugHost.highlight(null);
   }
 
-  private request(id: string | null): void {
+  private request(id: HighlightTarget | null): void {
     if (!readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true)) return;
     this.pending = id;
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
-      void this.debugHost.highlight(this.pending);
+      const id = this.pending;
+      void (typeof id === 'number' ? this.debugHost.highlightValue(id) : this.debugHost.highlight(id));
     });
   }
 }

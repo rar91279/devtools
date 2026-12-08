@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, mock, jest, type Mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock, jest, spyOn, type Mock } from 'bun:test';
 import './setup';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -8,6 +8,7 @@ import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PropertyList, convertEditedValue, applyPushedValue, parseNewValue, CHANGED_MARK_MS } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { IHighlightService } from '@/sidebar/highlight-service';
 import { toProperties as stateProperties } from '@/sidebar/store-format';
 import type { Property } from '@/shared/types';
 
@@ -953,10 +954,22 @@ describe('PropertyList log to console', () => {
 
   describe('element values', () => {
     const element = () => prop({ name: 'panelEl', value: 'HTMLDivElement', type: 'node', canExpand: true, debugId: 12 });
-    const valueHost = (revealValue = mock().mockResolvedValue(true)) => stubDebugHost({ highlightValue: mock().mockResolvedValue(true), revealValue });
+    const valueHost = (revealValue = mock().mockResolvedValue(true)) => stubDebugHost({ highlightValue: mock().mockResolvedValue(true), highlight: mock().mockResolvedValue(true), revealValue });
     const hover = (row: HTMLElement, type: 'mouseenter' | 'mouseleave') => row.dispatchEvent(new MouseEvent(type));
+    let frames: FrameRequestCallback[];
+    const runFrame = () => frames.splice(0).forEach((cb) => cb(0));
+    const evals = (host: any) => [...host.highlightValue.mock.calls.map(([id]: [number]) => ['value', id]), ...host.highlight.mock.calls.map(([id]: [string | null]) => ['component', id])];
 
-    afterEach(() => localStorage.removeItem('au-devtools.hoverHighlight'));
+    beforeEach(() => {
+      frames = [];
+      spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => (frames.push(cb), frames.length));
+      spyOn(window, 'cancelAnimationFrame').mockImplementation((id: number) => void (frames[id - 1] = () => {}));
+    });
+
+    afterEach(() => {
+      localStorage.removeItem('au-devtools.hoverHighlight');
+      mock.restore();
+    });
 
     it('highlights the element while the pointer is over its row', async () => {
       const host = valueHost();
@@ -964,12 +977,42 @@ describe('PropertyList log to console', () => {
       await startPromise;
       const [row, other] = rowsOf(appHost);
       hover(row, 'mouseenter');
-      expect((host as any).highlightValue.mock.calls).toEqual([[12]]);
+      runFrame();
+      expect(evals(host)).toEqual([['value', 12]]);
       hover(row, 'mouseleave');
-      expect((host as any).highlightValue.mock.calls).toEqual([[12], [null]]);
+      runFrame();
+      expect(evals(host)).toEqual([['value', 12], ['component', null]]);
       hover(other, 'mouseenter');
       hover(other, 'mouseleave');
-      expect((host as any).highlightValue).toHaveBeenCalledTimes(2);
+      runFrame();
+      expect(evals(host)).toHaveLength(2);
+      await tearDown();
+    });
+
+    it('sends at most one highlight per frame while the pointer crosses element rows', async () => {
+      const host = valueHost();
+      const { appHost, startPromise, tearDown } = render(host, [element(), prop({ name: 'otherEl', value: 'HTMLSpanElement', type: 'node', debugId: 13 })], '');
+      await startPromise;
+      const [a, b] = rowsOf(appHost);
+      hover(a, 'mouseenter');
+      hover(a, 'mouseleave');
+      hover(b, 'mouseenter');
+      runFrame();
+      expect(evals(host)).toEqual([['value', 13]]);
+      await tearDown();
+    });
+
+    it('restores the focused component box when the pointer leaves an element row', async () => {
+      const host = valueHost();
+      const { appHost, startPromise, tearDown, container } = render(host, [element()], '');
+      await startPromise;
+      container.get(IHighlightService).focus('aui-7');
+      runFrame();
+      hover(rowsOf(appHost)[0], 'mouseenter');
+      runFrame();
+      hover(rowsOf(appHost)[0], 'mouseleave');
+      runFrame();
+      expect(evals(host)).toEqual([['value', 12], ['component', 'aui-7'], ['component', 'aui-7']]);
       await tearDown();
     });
 
@@ -980,7 +1023,22 @@ describe('PropertyList log to console', () => {
       await startPromise;
       hover(rowsOf(appHost)[0], 'mouseenter');
       hover(rowsOf(appHost)[0], 'mouseleave');
-      expect((host as any).highlightValue).not.toHaveBeenCalled();
+      runFrame();
+      expect(evals(host)).toEqual([]);
+      await tearDown();
+    });
+
+    it('clears the hover box before revealing the element', async () => {
+      const revealValue = mock().mockResolvedValue(true);
+      const host = valueHost(revealValue);
+      const { appHost, startPromise, tearDown } = render(host, [element()]);
+      await startPromise;
+      hover(rowsOf(appHost)[0], 'mouseenter');
+      runFrame();
+      await chooseFromMenu(appHost, 'Reveal in Elements', 0);
+      runFrame();
+      expect(evals(host)).toEqual([['value', 12], ['component', null]]);
+      expect(revealValue).toHaveBeenCalledTimes(1);
       await tearDown();
     });
 

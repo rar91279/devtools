@@ -7,7 +7,7 @@
        aria-describedby.bind="watchBadge(row.property.watch, detached) ? descriptionPrefix + '-' + $index : null"
        focus.trigger="onRowFocus($index)"
        mouseenter.trigger="onRowEnter(row)"
-       mouseleave.trigger="onRowLeave()"
+       mouseleave.trigger="onRowLeave(row)"
        keydown.trigger="onRowKeydown($event, row)">
     <button if.bind="row.property.canExpand"
             type="button"

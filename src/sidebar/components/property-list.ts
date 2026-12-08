@@ -3,7 +3,7 @@ import { nowrap } from '@aurelia/runtime';
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
-import { PREF_HOVER_HIGHLIGHT, parseBoolean, readPref } from '../preferences';
+import { IHighlightService } from '../highlight-service';
 import { flattenProperties, type PropertyRow, formatForClipboard, formatPath, formatValue, modeTitle, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
@@ -105,11 +105,12 @@ export class PropertyList implements ICustomElementViewModel {
   focusIndex = 0;
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
-  private highlighting = false;
+  private hoveredValue: number | null = null;
   // The repeat keeps the view of an item it has seen, so an unchanged row is handed back as the same object; nowrap keeps the getter from watching this cache
   @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  private readonly highlighter = resolve(IHighlightService);
   private readonly host = resolve(INode) as HTMLElement;
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (!this.loggable || !isLogShortcut(event)) return;
@@ -166,8 +167,8 @@ export class PropertyList implements ICustomElementViewModel {
 
   detaching(): void {
     window.removeEventListener('keydown', this.onWindowKeydown);
-    if (this.highlighting) void this.debugHost.highlightValue(null);
-    this.highlighting = false;
+    if (this.hoveredValue !== null) this.highlighter.release(this.hoveredValue);
+    this.hoveredValue = null;
     if (this.copiedTimer) {
       clearTimeout(this.copiedTimer);
       this.copiedTimer = null;
@@ -350,18 +351,20 @@ ${this.readOnlyTitle}` : value;
   }
 
   onRowEnter(row: PropertyListRow): void {
-    if (!row.canReveal || !readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true)) return;
-    this.highlighting = true;
-    void this.debugHost.highlightValue(row.property.debugId!);
+    if (!row.canReveal) return;
+    this.hoveredValue = row.property.debugId!;
+    this.highlighter.enter(this.hoveredValue);
   }
 
-  onRowLeave(): void {
-    if (!this.highlighting) return;
-    this.highlighting = false;
-    void this.debugHost.highlightValue(null);
+  onRowLeave(row: PropertyListRow): void {
+    if (!row.canReveal) return;
+    this.hoveredValue = null;
+    this.highlighter.leave(row.property.debugId!);
   }
 
   async revealFromMenu(row: PropertyListRow): Promise<void> {
+    this.highlighter.clear();
+    this.hoveredValue = null;
     this.closeMenu();
     this.focusRowOf(row.property);
     const name = row.property.name;
