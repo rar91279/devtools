@@ -183,7 +183,7 @@ On Aurelia 1 the dependencies come from the class's `inject` (an array or a stat
 The container hierarchy follows the page structure.
 
 |Internals › Definition
-|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count). On Aurelia 1, Native <slot> comes from the element's view and Dependencies are the resources its template `<require>`s (0 when it uses only global ones); Aliases, Capture and Watches show "–". Anything the definition does not have shows "–".
+|Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), Native <slot> (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Dependencies (the count; hover for the names) and Watches (the count). On Aurelia 1, Native <slot> is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Dependencies are the resources its template `<require>`s (0 when it uses only global ones); Aliases, Capture and Watches show "–". Anything the definition does not have shows "–".
 
 |Internals › Template
 |The template's bindings (kind, target, mode and expression; click a row for its value) and template controllers (condition, cached views, repeat items).

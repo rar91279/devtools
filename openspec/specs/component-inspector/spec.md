@@ -83,7 +83,7 @@ The inspector SHALL show a "Definition" section, collapsed by default, between S
 - **THEN** it shows "Name: shadow-card", "Containerless: No" and "Shadow DOM: open"
 
 ### Requirement: Definition section on Aurelia 1 and missing fields
-Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resource, Native <slot> of an element from its view's slots, and Dependencies of an element from its own view resources (the elements, attributes, value converters and binding behaviours it `<require>`s; none when it uses only the global resources). Missing or empty fields, and element-only fields of attributes, SHALL show "–".
+Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resource, Native <slot> of an element from the native `<slot>` elements left in its compiled template (its view factory's template; the emulated light DOM slots are replaced by anchors and do not count), and Dependencies of an element from its own view resources (the elements, attributes, value converters and binding behaviours it `<require>`s; none when it uses only the global resources). Missing or empty fields, and element-only fields of attributes, SHALL show "–".
 
 #### Scenario: Aurelia 1 element [e2e]
 - **WHEN** `plain-note` is selected on the Aurelia 1 fixture
