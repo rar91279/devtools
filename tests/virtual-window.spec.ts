@@ -7,7 +7,7 @@ const items = (n: number) => Array.from({ length: n }, (_, i) => i);
 function scroller(height: number) {
   const el = document.createElement('div');
   const scroll = { top: 0 };
-  Object.defineProperty(el, 'scrollTop', { get: () => scroll.top, set: (v: number) => (scroll.top = Math.max(0, v)), configurable: true });
+  Object.defineProperty(el, 'scrollTop', { get: () => scroll.top, set: (v: number) => { scroll.top = Math.max(0, v); }, configurable: true });
   Object.defineProperty(el, 'clientHeight', { value: height, configurable: true });
   return el;
 }

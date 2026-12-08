@@ -8,7 +8,7 @@
     </div>
 
     <split-pane if.bind="isReady" storage-key="store" label="Resize action log">
-      <div au-slot="start" class="store-pane ${dimClass}">
+      <div au-slot="start" class="store-pane ${dimClass}" ref="pane" scroll.trigger="updateView()">
         <div if.bind="pending || busy" class="store-progress" aria-hidden="true"></div>
         <div class="pane-toolbar toolbar-wrap store-toolbar">
           <label if.bind="multipleStores" class="store-picker">
@@ -83,28 +83,36 @@
         </p>
         <p if.bind="showTimeTravelNote" class="empty small">Time travel is off: this store does not keep past states.</p>
         <div class="store-log"
+             virtual.class="virtual"
              role="listbox"
              aria-label.bind="logLabel"
              ref="log"
+             tabindex.attr="listTabIndex"
+             focus.trigger="onLogFocus($event)"
              keydown.trigger="onLogKeydown($event)">
-          <template repeat.for="row of rows; key: key">
-            <div if.bind="row.isOption"
-                 role="option"
-                 class="store-row ${marks[row.index].className}"
-                 aria-selected="${marks[row.index].selected}"
-                 aria-current.bind="marks[row.index].current ? 'true' : null"
-                 aria-label.bind="marks[row.index].name"
-                 tabindex="${marks[row.index].selected ? 0 : -1}"
-                 click.trigger="select(row.index)"
-                 dblclick.trigger="jump(row.index)">
-              <span class="store-index">${row.index}</span>
-              <span class="store-label" title.bind="row.label">${row.label}</span>
-              <span if.bind="row.changes" class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
-              <span if.bind="marks[row.index].current" class="store-marker" aria-hidden="true">current</span>
-              <span class="store-time">${row.time}</span>
-            </div>
-            <div else role="none" class="empty small store-note">${row.label}</div>
-          </template>
+          <div if.bind="virtual" class="store-spacer-rows" role="none" aria-hidden="true" style="height: ${totalHeight}px"></div>
+          <div class="store-window" role="none" style="top: ${windowTop}px">
+            <template repeat.for="row of rendered.items; key: key">
+              <div if.bind="row.isOption"
+                   role="option"
+                   aria-setsize.bind="optionCount"
+                   aria-posinset.bind="row.position"
+                   class="store-row ${marks[row.index].className}"
+                   aria-selected="${marks[row.index].selected}"
+                   aria-current.bind="marks[row.index].current ? 'true' : null"
+                   aria-label.bind="marks[row.index].name"
+                   tabindex="${marks[row.index].selected ? 0 : -1}"
+                   click.trigger="select(row.index)"
+                   dblclick.trigger="jump(row.index)">
+                <span class="store-index">${row.index}</span>
+                <span class="store-label" title.bind="row.label">${row.label}</span>
+                <span if.bind="row.changes" class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
+                <span if.bind="marks[row.index].current" class="store-marker" aria-hidden="true">current</span>
+                <span class="store-time">${row.time}</span>
+              </div>
+              <div else role="none" class="empty small store-note" title.bind="row.label">${row.label}</div>
+            </template>
+          </div>
         </div>
         <p if.bind="noActions" class="empty small">Only the initial state so far. Actions the app dispatches appear here.</p>
       </div>

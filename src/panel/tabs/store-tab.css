@@ -24,6 +24,7 @@ store-tab {
   height: 100%;
   min-width: 0;
   overflow: auto;
+  position: relative;
 }
 
 .store-dim > :not(.store-progress):not(.pane-toolbar) {
@@ -166,6 +167,29 @@ store-tab {
 
 .store-note {
   border-bottom: 1px solid var(--divider-soft);
+}
+
+.store-log.virtual {
+  position: relative;
+  /* keepPlace moves the pane itself when rows arrive above the view */
+  overflow-anchor: none;
+}
+
+.store-log.virtual > .store-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+/* a windowed log counts every row at the option height */
+.store-log.virtual .store-note {
+  height: var(--row);
+  max-width: none;
+  padding-block: 0;
+  line-height: calc(var(--row) - 1px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @container (max-width: 479.98px) {

@@ -9,6 +9,7 @@ import { stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
 import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSizeText, toProperties } from '../../sidebar/store-format';
 import { downloadJson } from '../download';
+import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { parseBoolean, readHidePattern, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
@@ -55,6 +56,8 @@ export interface LogRow {
   key: string;
   isOption: boolean;
   index: number;
+  /** 1-based place among the option rows, 0 for a note */
+  position: number;
   label: string;
   time: string;
   changes: string;
@@ -136,8 +139,13 @@ export class StoreTab {
   findQuery = '';
   sizeText = '';
   regex = readPref(regexPrefKey('store'), parseBoolean, false);
+  /** The pane's scroll position above the log, its height and the row height: the inputs of the rendered window */
+  viewTop = 0;
+  viewHeight = 0;
+  rowHeight = ROW_HEIGHT;
 
   log: HTMLElement | null = null;
+  @observable pane: HTMLElement | null = null;
   dispatchInput: HTMLTextAreaElement | null = null;
   importInput: HTMLTextAreaElement | null = null;
 
@@ -156,6 +164,7 @@ export class StoreTab {
   private retriesLeft = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private findTimer: ReturnType<typeof setTimeout> | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
@@ -179,6 +188,25 @@ export class StoreTab {
     if (this.findTimer) clearTimeout(this.findTimer);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     this.clearLoadingTimer();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+  }
+
+  // The scrolling pane exists only while a store is shown
+  paneChanged(pane: HTMLElement | null): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = pane && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.updateView()) : null;
+    if (pane) this.resizeObserver?.observe(pane);
+    this.updateView();
+  }
+
+  updateView(): void {
+    const { pane, log } = this;
+    if (!pane || !log) return;
+    const measured = log.querySelector<HTMLElement>('.store-row')?.offsetHeight;
+    if (measured) this.rowHeight = measured;
+    this.viewTop = pane.scrollTop - log.offsetTop;
+    this.viewHeight = pane.clientHeight;
   }
 
   // Derived view state
@@ -256,26 +284,61 @@ export class StoreTab {
     for (const record of this.records) {
       if (filtering && record !== this.records[0] && !matcher.test(actionLabel(record.action))) continue;
       for (const note of filtering ? [] : this.notes) {
-        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, label: note.text, time: '', changes: '', changesTitle: '' });
+        if (note.before === record.index) rows.push({ key: `note-${note.before}-${note.text}`, isOption: false, index: -1, position: 0, label: note.text, time: '', changes: '', changesTitle: '' });
       }
       rows.push({
         key: `row-${record.store}-${record.index}-${record.t}`,
         isOption: true,
         index: record.index,
+        position: 0,
         label: actionLabel(record.action),
         time: formatTimestamp(record.t).slice(0, 10),
         changes: record.changes ? plural(record.changes, 'change', 'changes') : '',
         changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
       });
     }
-    return rows.reverse();
+    rows.reverse();
+    let position = 0;
+    for (const row of rows) if (row.isOption) row.position = ++position;
+    return rows;
+  }
+
+  @computed({ deps: ['rows'] })
+  get optionCount(): number {
+    let count = 0;
+    for (const row of this.rows) if (row.isOption) count++;
+    return count;
+  }
+
+  get virtual(): boolean {
+    return this.rows.length > VIRTUAL_MIN_ROWS;
+  }
+
+  /** Above VIRTUAL_MIN_ROWS only the rows in view plus an overscan are rendered */
+  @computed({ deps: ['rows', 'viewTop', 'viewHeight', 'rowHeight'] })
+  get rendered(): RowWindow<LogRow> {
+    return sliceWindow(this.rows, this.viewTop, this.viewHeight, this.rowHeight);
+  }
+
+  get windowTop(): number {
+    return this.rendered.start * this.rowHeight;
+  }
+
+  get totalHeight(): number {
+    return this.rows.length * this.rowHeight;
+  }
+
+  /** The list holds the tab stop while the selected row is scrolled out of the window */
+  get listTabIndex(): number | null {
+    const selected = this.selectedIndex;
+    return this.virtual && !this.rendered.items.some((row) => row.isOption && row.index === selected) ? 0 : null;
   }
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
-  @computed({ deps: ['rows', 'currentIndex', 'selectedIndex'] })
+  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex'] })
   get marks(): Record<number, RowMark> {
     const marks: Record<number, RowMark> = {};
-    for (const row of this.rows) {
+    for (const row of this.rendered.items) {
       if (!row.isOption) continue;
       const current = row.index === this.currentIndex;
       const after = row.index > this.currentIndex;
@@ -487,6 +550,7 @@ export class StoreTab {
   // Live rows
 
   private onActions(events: HookEvent<StoreActionRecord>[], dropped: number): void {
+    const firstKey = this.virtual ? this.rows[0]?.key : undefined;
     for (const { payload } of events) {
       if (payload.store !== this.storeName || !this.records.length) continue;
       const last = this.records[this.records.length - 1];
@@ -501,7 +565,22 @@ export class StoreTab {
       dropped = 0;
     }
     this.dropOldStates();
+    this.keepPlace(firstKey);
   }
+
+  // A long log has no rows for the browser's scroll anchoring to hold on to, so the pane moves down by the rows added above
+  private keepPlace(firstKey: string | undefined): void {
+    const pane = this.pane;
+    if (!firstKey || !pane || pane.scrollTop <= 0) return;
+    // in a task: the rows are rebuilt and the spacer has grown, or the browser would clamp the new position
+    queueTask(() => {
+      const added = this.rows.findIndex((row) => row.key === firstKey);
+      if (added <= 0) return;
+      pane.scrollTop += added * this.rowHeight;
+      this.updateView();
+    });
+  }
+
 
   private dropOldStates(): void {
     const keep = new Set([this.selectedIndex, this.selected?.prev, this.currentIndex]);
@@ -789,7 +868,7 @@ export class StoreTab {
   onLogKeydown(event: KeyboardEvent): boolean {
     const indices = this.rows.filter((row) => row.isOption).map((row) => row.index);
     const at = indices.indexOf(this.selectedIndex);
-    const step = Math.floor((this.log?.clientHeight ?? 0) / ROW_HEIGHT) || PAGE_ROWS;
+    const step = Math.floor((this.pane?.clientHeight ?? 0) / this.rowHeight) || PAGE_ROWS;
     const moves: Record<string, number> = {
       ArrowDown: at + 1,
       ArrowUp: at - 1,
@@ -800,12 +879,28 @@ export class StoreTab {
     };
     if (event.key in moves && indices.length) {
       this.select(indices[Math.max(0, Math.min(indices.length - 1, moves[event.key]))]);
-      queueMicrotask(() => this.log?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
+      this.focusSelected();
     } else if (event.key === 'Enter') {
       void this.jump();
     } else return true;
     event.preventDefault();
     return false;
+  }
+
+  onLogFocus(event: FocusEvent): void {
+    if (event.target === event.currentTarget) this.focusSelected();
+  }
+
+  /** Scrolls the selected row of a long log into the rendered window, then focuses it */
+  private focusSelected(): void {
+    const { pane, log } = this;
+    const at = this.rows.findIndex((row) => row.isOption && row.index === this.selectedIndex);
+    if (this.virtual && pane && log && at >= 0) {
+      scrollRowIntoView(pane, at, this.rowHeight, log.offsetTop, 'nearest');
+      this.updateView();
+    }
+    const options = { preventScroll: this.virtual };
+    queueTask(() => this.log?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus(options));
   }
 
   onKeydown(event: KeyboardEvent): boolean {

@@ -1417,3 +1417,106 @@ describe('StoreTab cached lists', () => {
     await stop(true);
   });
 });
+
+describe('StoreTab long action log', () => {
+  const many = (count: number) => [rec(0, '@init', { count: 0 }), ...Array.from({ length: count - 1 }, (_, i) => rec(i + 1, i % 2 ? 'add' : 'increment', { count: i + 1 }))];
+  const optionIndexes = (root: Element) => [...root.querySelectorAll('[role="option"]')].map((o) => Number(o.querySelector('.store-index')!.textContent));
+
+  async function longLog(count: number, height = 400) {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: many(count), currentIndex: count - 1 }));
+    const shell = Object.assign(makeShell(), { timelineBufferSize: 5000 });
+    const fixture = await render(host, shell);
+    const pane = fixture.root.querySelector<HTMLElement>('.store-pane')!;
+    const scroll = { top: 0 };
+    Object.defineProperty(pane, 'scrollTop', { get: () => scroll.top, set: (v: number) => { scroll.top = Math.max(0, v); }, configurable: true });
+    Object.defineProperty(pane, 'clientHeight', { value: height, configurable: true });
+    const scrollTo = async (top: number) => {
+      pane.scrollTop = top;
+      pane.dispatchEvent(new Event('scroll'));
+      await settle();
+    };
+    await scrollTo(0);
+    return Object.assign(fixture, { pane, scrollTo });
+  }
+
+  it('renders all 299 rows of a short log without a spacer', async () => {
+    const { root, stop } = await longLog(299);
+    expect(root.querySelectorAll('[role="option"]')).toHaveLength(299);
+    expect(root.querySelector('.store-spacer-rows')).toBeNull();
+    await stop(true);
+  });
+
+  it('renders only the rows in view plus 20 above and below over a full-height spacer', async () => {
+    const { root, scrollTo, stop } = await longLog(5000);
+    expect(root.querySelectorAll('[role="option"]').length).toBeLessThanOrEqual(400 / 20 + 40);
+    expect(optionIndexes(root)[0]).toBe(4999);
+    const spacer = root.querySelector<HTMLElement>('.store-spacer-rows')!;
+    expect([spacer.getAttribute('aria-hidden'), spacer.style.height]).toEqual(['true', `${5000 * 20}px`]);
+    await scrollTo(1000 * 20);
+    expect(optionIndexes(root)[0]).toBe(4999 - 980);
+    expect(root.querySelector<HTMLElement>('.store-window')!.style.top).toBe(`${980 * 20}px`);
+    const first = root.querySelector('[role="option"]')!;
+    expect([first.getAttribute('aria-posinset'), first.getAttribute('aria-setsize')]).toEqual(['981', '5000']);
+    await stop(true);
+  });
+
+  it('reaches unrendered rows with End and Home, selected and focused', async () => {
+    const { root, pane, host, stop } = await longLog(5000);
+    const listbox = root.querySelector('[role="listbox"]')!;
+    root.querySelector<HTMLElement>('[role="option"]')!.focus();
+    listbox.dispatchEvent(key('End'));
+    await settle();
+    await settle();
+    expect(pane.scrollTop).toBeGreaterThan(4000 * 20);
+    const last = root.querySelector('[role="option"][aria-selected="true"]')!;
+    expect(last.querySelector('.store-index')!.textContent).toBe('0');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(last.getAttribute('aria-label'));
+    listbox.dispatchEvent(key('Enter'));
+    await settle();
+    expect(host.storeJumpTo.mock.calls).toEqual([['default', 0]]);
+    listbox.dispatchEvent(key('Home'));
+    await settle();
+    await settle();
+    expect(pane.scrollTop).toBe(0);
+    expect(document.activeElement?.querySelector('.store-index')?.textContent).toBe('4999');
+    await stop(true);
+  });
+
+  it('pages by the rows the pane shows', async () => {
+    const { root, stop } = await longLog(5000, 300);
+    const listbox = root.querySelector('[role="listbox"]')!;
+    listbox.dispatchEvent(key('PageDown'));
+    await settle();
+    await settle();
+    expect(root.querySelector('[role="option"][aria-selected="true"] .store-index')!.textContent).toBe(String(4999 - 15));
+    await stop(true);
+  });
+
+  it('keeps the rows in view in place when actions arrive above them', async () => {
+    const { root, pane, shell, scrollTo, stop } = await longLog(5000);
+    await scrollTo(2000 * 20);
+    const before = optionIndexes(root)[25];
+    shell.push([rec(5000, 'late', { count: 5000 }), rec(5001, 'later', { count: 5001 })]);
+    await settle();
+    await settle();
+    expect(pane.scrollTop).toBe(2002 * 20);
+    pane.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(optionIndexes(root)[25]).toBe(before);
+    await stop(true);
+  });
+
+  it('windows a filtered list the same way and gives notes the row height', async () => {
+    const { root, scrollTo, stop } = await longLog(5000);
+    const filter = root.querySelector<HTMLInputElement>('input[aria-label="Filter actions"]')!;
+    filter.value = 'increment';
+    filter.dispatchEvent(new Event('input'));
+    await settle();
+    expect(root.querySelector<HTMLElement>('.store-spacer-rows')!.style.height).toBe(`${2501 * 20}px`);
+    await scrollTo(1000 * 20);
+    expect(root.querySelectorAll('[role="option"]').length).toBeLessThanOrEqual(400 / 20 + 40);
+    expect(root.querySelector('.store-log')!.classList.contains('virtual')).toBe(true);
+    await stop(true);
+  });
+});
