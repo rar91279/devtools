@@ -9,23 +9,25 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 2. Body read (#97)
 
-- [ ] 2.1 Failing unit tests: "Read recorded", "Activity waits for the read", "Not recorded", "Never settles", "Restored" with `Response.prototype.json`.
-- [ ] 2.2 D1 and D2 in `requests.ts` and `profiler.ts`; D4 types and `profile-file.ts` (a profile with and without `read` loads).
+- [x] 2.1 Failing unit tests: "Read recorded", "Activity waits for the read", "Not recorded", "Never settles", "Restored" with `Response.prototype.json`.
+- [x] 2.2 D1 and D2 in `requests.ts` and `profiler.ts`; D4 types and `profile-file.ts` (a profile with and without `read` loads).
 
 ## 3. Track mirror (#96)
 
-- [ ] 3.1 Failing unit tests: "Mirrored spans", "Setting off".
-- [ ] 3.2 D3 in `profiler.ts`, `performance-track.ts` and `install.ts`.
+- [x] 3.1 Failing unit tests: "Mirrored spans", "Setting off".
+- [x] 3.2 D3 in `profiler.ts`, `performance-track.ts` and `install.ts`.
 
 ## 4. Waterfall, e2e and docs
 
-- [ ] 4.1 Failing rendered test "Read segment"; D5 in the waterfall and detail.
-- [ ] 4.2 E2E: Profiler "User detail in Chrome" and `performance-track-devtools` "User detail in Chrome" on v2; Aurelia 1 three times.
-- [ ] 4.3 User guide and Antora: request read time, the Performance track rows and "Hook, router-hook and request entries appear while the Profiler records."; docs screenshot of a request with a read segment.
-- [ ] 4.4 After: rerun 1.1 on the item's last commit; within run noise.
+- [x] 4.1 Failing rendered test "Read segment"; D5 in the waterfall and detail.
+- [x] 4.2 E2E: Profiler "User detail in Chrome" and `performance-track-devtools` "User detail in Chrome" on v2; Aurelia 1 three times.
+- [x] 4.3 User guide and Antora: request read time, the Performance track rows and "Hook, router-hook and request entries appear while the Profiler records."; docs screenshot of a request with a read segment.
+- [x] 4.4 After: rerun 1.1 on the item's last commit; within run noise.
+  After on d589a5b (same spec, median of 7): Aurelia 2 recording 3.5 / 3.5 ms, recording plus track 7.7 / 7.7 ms; Aurelia 1 recording 2.6 / 3.8 / 3.1 / 2.8 ms, recording plus track 7.4 / 9.7 / 7.3 / 7.6 ms (four runs, the second noisy). Within run noise: counter clicks run outside any hook or request, so they take no new path.
 
 ## 5. Close
 
-- [ ] 5.1 `openspec validate profiler-requests-on-track --strict`.
-- [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build` so `dist/` is current.
+- [x] 5.1 `openspec validate profiler-requests-on-track --strict`.
+- [x] 5.2 Senior Engineer code-quality review; fix should-fix findings.
+  Own review of the diff: a hook span that settled after Stop was still written to the track; fixed with a test. Left as is: a read started in one recording and settling during the next writes into the old span and may add one late Requests entry.
+- [x] 5.3 `bun run build` so `dist/` is current.

@@ -29,3 +29,12 @@ Recording cost (500 counter clicks, median of 7, two runs) with the Profiler rec
 
 - Activities get longer when an app reads late; capped by the 30 s cut.
 - A `json()` promise that never settles must not hold the activity past `MAX_ACTIVITY_MS` (unit-tested).
+
+## Results
+
+- **D1** as designed: `requests.ts` wraps the five body reads on `page.Response.prototype` through `patches.wrap`; `track` stores each recorded fetch or `HttpClient` response in a `WeakMap<Response, span>` (replaced at uninstall), and the first read on it calls the new sink method `read(span)`, which returns the settle callback. The page gets the original promise back.
+- **D2**: the activity hold and the "closed activity" check live in `profiler.ts` `readBody`. Only an owned request (not a free one) holds its activity, the same rule as the request itself. The span end is extended at snapshot time (`max(end, read.end)`), because the Resource Timing join can still move `end` after the read.
+- **D3**: `finish` writes hook and router-hook spans at once. A request entry waits one `setTimeout(0)`: a body read starts in the microtasks after the response settles, so if one started, the entry is written when it settles (with the read time), otherwise at the timeout. "Started by" is the owner's `<component> <hook>`, taken at the request start only while the track is on. Colours: hooks primary-light, router hooks secondary-light, requests tertiary-light, failed ones error.
+- **D5 deviation**: the segment is as long as the read (call to settle) and ends at the bar end, not "from the download end": the download end is not kept once the span is extended, and the read call usually comes at the headers, before the download ends. The waterfall shows a "Reading the body" key while a row has one, and the row label also says "read X ms". The detail says "read 0.0 ms" too, rather than hiding a fast read.
+- **Spec deviation**: the e2e scenario "User detail in Chrome" named `user-detail` `binding`/`attaching` on Components, but neither fixture's `user-detail` has those hooks (no fixture change was planned). The scenario now checks the router hook and the request on both fixtures and that nothing is written after Stop; Components entries for hooks are covered by the unit test.
+- Measurements are in tasks.md 1.1 and 4.4: within run noise.

@@ -21,5 +21,5 @@ While the setting is on and the Profiler records, each hook span SHALL also prod
 - **THEN** no measure is written
 
 #### Scenario: User detail in Chrome [e2e]
-- **WHEN** the setting is on and the Profiler records navigation to `/users/1` on the v2 fixture (`/api/users/1` route on Aurelia 1)
-- **THEN** the observer sees `user-detail` `binding`/`attaching` on Components, `loading` (v1 `activate`) on Router, and the user request on Requests
+- **WHEN** the setting is on and the Profiler records the User 1 link on each fixture (`GET /users/1.json` on Aurelia 2, `GET /api/users/1` on Aurelia 1)
+- **THEN** the observer sees `user-detail loading` (v1 `user-detail activate`) on Router and the user request on Requests with method, status 200, started by that hook and read time; after Stop the same navigation writes neither

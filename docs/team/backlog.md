@@ -97,8 +97,8 @@ Picked from "Post-RC1" on 2026-12-08 (roadmap "Next: round 27"; user: "plan 50, 
 - #78 Child-container event aggregators. Round 27 `child-event-aggregators`. Done (2026-12-08); Publish on can target them. On Aurelia 2 an aggregator registered only in `static dependencies` is added after the constructor, so constructor injection still gets the root one: that is Aurelia's order, not a gap.
 - #83 Separate update time inside a component's own activate from its own time. Round 27 `profiler-own-update-time`. Done (2026-12-08): update time inside a component's own activation or hooks counts once, in Updates, and the row's details say "updates inside".
 - #94 Dependency rows link by name to Services. Round 27 `dependency-name-links`. Done (2026-12-08).
-- #96 Request, hook and router-hook spans on the Performance track. Round 27 `profiler-requests-on-track`.
-- #97 Fetch body time in Profiler requests. Round 27 `profiler-requests-on-track`.
+- #96 Request, hook and router-hook spans on the Performance track. Round 27 `profiler-requests-on-track`. Done (2026-12-08): while the Profiler records and the track is on, hooks go to Components, router hooks to Router and requests to a new Requests track.
+- #97 Fetch body time in Profiler requests. Round 27 `profiler-requests-on-track`. Done (2026-12-08): a recorded response's `json`, `text`, `arrayBuffer`, `blob` or `formData` read adds a Reading the body segment and "read" to the request, and the activity waits for it.
 - #121 More built-in values (Temporal, typed arrays, WeakMap/WeakSet notes). Round 27 `builtin-values`. Done (2026-12-08); typed arrays also offer no Add item or Delete.
 - #135 Elements binding-context item for a node in a repeat with no custom element between (Aurelia 2). Round 27 `elements-repeat-item`. Done (2026-12-08); the Aurelia 1 `<li>` also gained its `message` row (it showed only `$index` and the other repeat values before).
 

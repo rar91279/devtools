@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Body read segment
-A request bar with `read` SHALL draw a lighter "reading the body" segment from the download end to the read end, and the request detail SHALL add "read <ms> ms".
+A request bar with `read` SHALL end in a lighter "Reading the body" segment as long as the read (call to settle), ending at the read end, the waterfall SHALL show a "Reading the body" key while a row has one, and the request row label and detail SHALL add "read <ms> ms".
 
 #### Scenario: Read segment [unit]
 - **WHEN** a request span with `read` is rendered
