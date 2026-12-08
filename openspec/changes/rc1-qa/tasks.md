@@ -21,4 +21,4 @@ QA item. E2E headless, never `HEADED`, never ports 4180/4181. Local only: the zi
 - [x] 3.1 `docs/team/qa-rc1.md`: every result, the D5 manual list, defects.
 - [x] 3.2 Defects fixed here (TDD, each with its test) or listed as round 22 item 12.
 - [x] 3.3 D6: roadmap status line; sync spec `release-packaging`; `openspec validate rc1-qa --strict`; archive `rc1-qa`. Archive left for after the 3.4 review, as `openspec-closeout` did.
-- [ ] 3.4 Senior Engineer review of any fix.
+- [x] 3.4 Senior Engineer review of any fix.
