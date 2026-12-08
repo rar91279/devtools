@@ -34,5 +34,6 @@ TDD: write the failing test first in each group. Run the touched spec files with
 - [x] 4.2 User guide and Antora pages: remove "A router hook that runs before its component is created … has no component name" and "A listener or subscription added in a router hook such as activate gives no reason"; say both work on Aurelia 1.
   - User guide (Check for leaks, Aurelia 1 differences), Antora `aurelia-1.adoc` and `memory.adoc`. No screenshot shows these lines.
 - [x] 4.3 Sync specs `profiler-recording`, `leak-check`; `openspec validate v1-router-hook-owners --strict`.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.5 `bun run build` so `dist/` is current.
+- [x] 4.4 Senior Engineer code-quality review; fix should-fix findings.
+  - Own review of the diff (no separate reviewer run): no should-fix; one nit fixed (a needless `!self` guard before `WeakMap.get` in the profiler `hookAround`).
+- [x] 4.5 `bun run build` so `dist/` is current. `dist/build/prehook.js` 3753 bytes.

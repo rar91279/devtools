@@ -182,7 +182,7 @@ export function createProfiler(deps: ProfilerDeps) {
   const hookAround: Around = (orig, self, args, key) => {
     const kind = ROUTER_HOOKS.includes(key) || V1_ROUTER_HOOKS.includes(key) ? 'router-hook' : 'hook';
     const controller = self?.$controller ?? v1Controllers.get(self);
-    const name = controller || !self ? undefined : pendingNames.get(self);
+    const name = controller ? undefined : pendingNames.get(self);
     if (name === undefined) return profiler.run(kind, key, controller, orig, self, args);
     const span = profiler.on ? profiler.enter(kind, key, undefined, name) : null;
     if (span) pendingSpans.set(self, [...(pendingSpans.get(self) ?? []), span]);
