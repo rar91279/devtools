@@ -47,6 +47,14 @@ const CASES: Case[] = [
       return panel();
     },
   },
+  {
+    name: 'panel opened as the page navigates',
+    rows: ['counter'],
+    open: async (app, panel) => {
+      await app.goto(`${V1}/`, { waitUntil: 'commit' });
+      return panel();
+    },
+  },
 ];
 
 async function throttle(app: Page) {
@@ -73,8 +81,9 @@ for (const { name, open, rows } of CASES) {
           await countTreeChanges(p);
           return p;
         });
-        await expect.poll(() => panel.eval<number>(TREE_ROWS), { timeout: 15000 }).toBeGreaterThan(0);
-        for (const row of rows) {
+        const anyRow = await expect.poll(() => panel.eval<number>(TREE_ROWS), { timeout: 15000 }).toBeGreaterThan(0).then(() => true, () => false);
+        if (!anyRow) missing.push(`panel ${i + 1} no rows: apps at open ${appsAtOpen}; ${await rowDiagnostics(panel)}`);
+        for (const row of anyRow ? rows : []) {
           const shown = await expect.poll(() => panel.eval<boolean>(`!!${TREE_ROW(row)}`), { timeout: 3000 }).toBe(true).then(() => true, () => false);
           if (!shown) missing.push(`panel ${i + 1} ${row}: apps at open ${appsAtOpen}; ${await rowDiagnostics(panel)}`);
         }
