@@ -742,10 +742,13 @@ Each row's **Type** column uses the chip's name in the singular:
   [Settings](#settings) as "Keep the last [500] Timeline events"). Only after
   older rows were dropped, the end of the list says "Showing the last 500
   events. Older ones were dropped." with a **Change limit** button that opens
-  that setting.
+  that setting. A fast burst (thousands of clicks in a loop) can outrun the
+  live updates; the Timeline then reads the missed rows from the page, so it
+  ends with every row the page kept.
 - When you scroll down, the rows you see stay put and a "Show 3 new" button at
   the top of the list jumps
-  back to the newest row on top (Home does the same). Rows that arrive while
+  back to the newest row on top (Home does the same). A repeated warning that
+  moves to the top from above your view does not move the rows you see. Rows that arrive while
   another tab is shown are kept; coming back shows the newest row on top, or,
   when you had scrolled down, keeps your place and offers "Show N new".
 - **Record**/**Stop** and **Clear** keep their words at every width; a narrow
