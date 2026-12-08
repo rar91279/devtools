@@ -3,7 +3,8 @@ import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
 // 51 quick structural changes (200 repeat rows and an if): the odd count ends with the rows gone, so a dropped push shows.
 
-const TAB = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.componentsTab`;
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const TAB = `${VM}.componentsTab`;
 const COUNT = `${TAB}?.componentTreeCount ?? 0`;
 
 test.describe('Component tree under churn in real DevTools', () => {
@@ -60,6 +61,36 @@ test.describe('Component tree under churn in real DevTools', () => {
     await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBe(before);
     expect(pageErrors).toEqual([]);
     expect(panelErrors).toEqual([]);
+    panel.close();
+  });
+
+  test('Components added while the Timeline is shown are read once Components is shown again', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('.add-user-btn')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBeGreaterThan(0);
+    const before = await panel.eval<number>(COUNT);
+    await panel.eval(`(() => {
+      window.__treeReads = 0;
+      const host = chrome.devtools.inspectedWindow;
+      const evaluate = host.eval.bind(host);
+      host.eval = (expression, ...rest) => (String(expression).includes('getComponentTreeV2') && window.__treeReads++, evaluate(expression, ...rest));
+      ${VM}.activeTab = 'timeline';
+      return true;
+    })()`);
+
+    await app.evaluate(() => {
+      const button = document.querySelector('.add-user-btn') as HTMLButtonElement;
+      for (let i = 0; i < 20; i++) button.click();
+    });
+    await app.waitForTimeout(1000);
+    expect(await panel.eval<number>('window.__treeReads')).toBe(0);
+    expect(await panel.eval<number>(COUNT)).toBe(before);
+
+    await panel.eval(`(${VM}.activeTab = 'components', true)`);
+    await expect.poll(() => panel.eval<number>(COUNT), { timeout: 15000 }).toBe(before + 20);
+    expect(await panel.eval<number>('window.__treeReads')).toBe(1);
     panel.close();
   });
 });
