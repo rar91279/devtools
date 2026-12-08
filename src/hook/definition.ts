@@ -14,6 +14,16 @@ function resourceName(dependency: any): string {
   return typeof dependency === 'function' && dependency.name ? dependency.name : typeof dependency;
 }
 
+const V1_RESOURCE_MAPS = ['elements', 'attributes', 'valueConverters', 'bindingBehaviors'] as const;
+
+// aurelia-templating gives each view its own ViewResources under the global ones; its own entries are the <require>s, plus the component itself for a routed or root view
+function v1Dependencies(controller: Controller): string[] | null {
+  const resources = controller.view?.resources;
+  if (!resources) return null;
+  if (!resources.parent) return [];
+  return V1_RESOURCE_MAPS.flatMap((field) => Object.keys(resources[field] ?? {}).filter((name) => resources[field][name] !== controller.behavior));
+}
+
 const shadowMode = (uses: boolean, options: { mode?: string } | null | undefined): DefinitionInfo['shadow'] =>
   uses ? (options?.mode === 'closed' ? 'closed' : 'open') : 'none';
 
@@ -27,9 +37,9 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
       aliases: null,
       containerless: isElement ? !!behavior.containerless : null,
       shadow: isElement ? shadowMode(!!behavior.usesShadowDOM, behavior.shadowDOMOptions) : null,
-      hasSlots: null,
+      hasSlots: isElement && controller.view ? Object.keys(controller.view.slots ?? {}).length > 0 : null,
       capture: null,
-      dependencies: null,
+      dependencies: isElement ? v1Dependencies(controller) : null,
       watches: null,
       hasType: v1ComponentType(controller) !== null,
     };

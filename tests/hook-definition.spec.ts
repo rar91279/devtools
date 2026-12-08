@@ -69,6 +69,17 @@ describe('definitionInfo', () => {
     expect(definitionInfo({ behavior: { attributeName: 'highlight' } })).toMatchObject({ name: 'highlight', containerless: null, shadow: null });
   });
 
+  it('reads Aurelia 1 dependencies from the view own resources and native slots from the view', () => {
+    const global = { parent: null, elements: { 'plain-note': {} }, attributes: {}, valueConverters: { date: {} }, bindingBehaviors: {} };
+    const behavior = { elementName: 'service-scope' };
+    const own = { parent: global, elements: { 'service-scope': behavior, 'local-tag': {} }, attributes: {}, valueConverters: { upper: {} }, bindingBehaviors: {} };
+    expect(definitionInfo({ behavior, view: { resources: own, slots: {} } })).toMatchObject({ dependencies: ['local-tag', 'upper'], hasSlots: false });
+    expect(definitionInfo({ behavior, view: { resources: { ...own, elements: {}, valueConverters: {} }, slots: { '__au-default-slot-key__': {} } } }))
+      .toMatchObject({ dependencies: [], hasSlots: true });
+    expect(definitionInfo({ behavior, view: { resources: global } })).toMatchObject({ dependencies: [] });
+    expect(definitionInfo({ behavior: { attributeName: 'highlight' }, view: { resources: own, slots: { a: {} } } })).toMatchObject({ dependencies: null, hasSlots: null });
+  });
+
   it('reports the Aurelia 1 class from behavior.target or the view-model', () => {
     class Counter {}
     expect(definitionInfo({ behavior: { elementName: 'counter', target: Counter } })?.hasType).toBe(true);

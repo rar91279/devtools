@@ -1,6 +1,7 @@
 import { bindingAst, bindingTarget, classifyBinding, modeName, templateBindingIds } from './reactivity';
 import { extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
+import { definitionInfo } from './definition';
 
 interface TemplateSnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -21,16 +22,10 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
       const bindings = extractTemplateBindings(controller, version);
       const controllers = extractTemplateControllers(controller, version);
 
-      let hasSlots = false;
-      let shadowMode = 'none';
-      let isContainerless = false;
-
-      if (version === 2) {
-        const def = controller.definition || controller._compiledDef;
-        hasSlots = def?.hasSlots || false;
-        shadowMode = def?.shadowOptions?.mode || 'none';
-        isContainerless = def?.containerless || false;
-      }
+      const def = definitionInfo(controller);
+      const hasSlots = !!def?.hasSlots;
+      const shadowMode = def?.shadow ?? 'none';
+      const isContainerless = !!def?.containerless;
 
       return {
         componentKey,
