@@ -316,8 +316,23 @@ export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'bi
     return;
   }
   const kind = ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
-  if (kind === 'ValueConverter') add('value-converter', ast.name);
-  else if (kind === 'BindingBehavior') add('binding-behavior', ast.name);
   const fields = AST_CHILDREN[kind];
-  if (fields) for (const field of fields) forEachResourceUse(ast[field], add);
+  if (fields) {
+    if (kind === 'ValueConverter') add('value-converter', ast.name);
+    else if (kind === 'BindingBehavior') add('binding-behavior', ast.name);
+    for (const field of fields) forEachResourceUse(ast[field], add);
+    return;
+  }
+  // Minified Aurelia 1 bundles rename the node classes: aurelia-binding's ValueConverter and BindingBehavior are the only nodes with expression, name and args, and only BindingBehavior has bind
+  if ('expression' in ast && typeof ast.name === 'string' && Array.isArray(ast.args)) {
+    add(typeof ast.bind === 'function' ? 'binding-behavior' : 'value-converter', ast.name);
+    forEachResourceUse(ast.expression, add);
+    forEachResourceUse(ast.args, add);
+    return;
+  }
+  if (ast.$kind !== undefined) return;
+  for (const key of Object.keys(ast)) {
+    const value = ast[key];
+    if (value && typeof value === 'object') forEachResourceUse(value, add);
+  }
 }

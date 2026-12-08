@@ -284,4 +284,33 @@ describe('resource usage on Aurelia 1', () => {
     if ('error' in cards) throw new Error(cards.error);
     expect(cards.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 1']);
   });
+
+  it('counts uses when a production bundle renames the expression classes', () => {
+    class s { constructor(public name: string, public ancestor = 0) {} }
+    class t { constructor(public expression: unknown, public name: string, public args: unknown[], public allArgs: unknown[] = [expression, ...args]) {} }
+    class u {
+      constructor(public expression: unknown, public name: string, public args: unknown[]) {}
+      bind() {}
+    }
+    class v { constructor(public condition: unknown, public yes: unknown, public no: unknown) {} }
+    const upper = new UpperValueConverter();
+    const global = { elements: {}, attributes: {}, valueConverters: { upper }, bindingBehaviors: { signal: {} } };
+    const app = {
+      behavior: { target: class App {}, elementName: 'app' },
+      view: {
+        resources: global,
+        controllers: [],
+        bindings: [
+          { sourceExpression: new u(new t(new s('a'), 'upper', [new s('b')]), 'signal', []) },
+          { sourceExpression: new v(new s('c'), new t(new s('d'), 'upper', []), new s('e')) },
+          { parts: ['', new t(new s('f'), 'upper', []), ''] },
+        ],
+      },
+    };
+    const record = { aurelia: { root: app, resources: global }, container: {}, host: null, version: 1 } as AppRecord;
+    const list = setup([record]).listResources();
+    if ('error' in list) throw new Error(list.error);
+    expect(list.rows.find((r) => r.name === 'upper')!.rendered).toBe(3);
+    expect(list.rows.find((r) => r.name === 'signal')!.rendered).toBe(1);
+  });
 });
