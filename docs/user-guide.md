@@ -861,8 +861,8 @@ named after it ("click → increment()"), one a binding update started
   `aurelia-profile-localhost-2026-12-06-1412.json` (the page's host and the
   local time). The file holds the profile and the page where recording started,
   even if the app navigates while recording, so it contains the page URL,
-  component names and request URLs with their query strings. Values of keys matching
-  [Hide values of keys matching](#settings) are written as `"[hidden]"`. The panel then says "Saved <file name>".
+  component names and request URLs with their query strings. It holds no page
+  values, so [Hide values of keys matching](#settings) does not apply. The panel then says "Saved <file name>".
 - **Load** opens a file saved with Save and shows it like a recorded profile,
   with "Loaded from <file name> (saved 2026-12-06 14:12 from
   http://localhost:4173/users/1)." above the Activities and a **Close**
@@ -1657,7 +1657,7 @@ panel the groups sit in two columns.
 | Record where actions and messages come from | Off | Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See below. |
 | Components tree: Hide template controllers, Hide custom attributes, Hide framework elements | Off | Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's **Components only** switches all three at once. See [Component tree](#component-tree). |
 | Keep the last [500] Timeline events | 500 | In General. Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Panel only. |
-| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export, Profiler Save, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
+| Hide values of keys matching | `password\|passwd\|secret\|token\|authorization\|api[-_]?key\|cookie\|session` | In General. A case-insensitive pattern of key names. Store Export, Copy as JSON (inspector), Messaging Copy JSON and a row's Copy write `"[hidden]"` in place of the value of every matching key, at any depth. Values on screen stay visible. Empty keeps every value. A pattern that is not valid shows "Not a valid pattern; still using the last one." and is not saved. See below. |
 | Editor: Project root, Open with, URL template | empty, JetBrains IDEs | Where Open in editor finds your files and which editor opens them. See [Open in editor](#open-in-editor). |
 
 Hide values matches key names only: a secret under a neutral name such as
