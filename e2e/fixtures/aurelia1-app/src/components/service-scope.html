@@ -1,4 +1,4 @@
 <template>
   <require from="./local-tag"></require>
-  <span class="service-scope">Scoped count: ${counter.count}</span> <local-tag></local-tag>
+  <span class="service-scope">Scoped count: ${counter.count}</span> <local-tag></local-tag> <button type="button" class="scope-ping" click.trigger="ping()">Ping scope</button> <span class="scope-pings">Pings: ${pings}</span>
 </template>

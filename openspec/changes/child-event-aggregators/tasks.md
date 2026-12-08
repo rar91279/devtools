@@ -4,7 +4,7 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Baseline
 
-- [ ] 1.1 D5 fixtures, then measure on the starting commit: the Messaging snapshot read on the v2 fixture with `?stress` (median of 7) and the recording cost with the Messaging log recording (500 counter clicks, median of 7); record in this file.
+- [x] 1.1 D5 fixtures, then measure on the starting commit: the Messaging snapshot read on the v2 fixture with `?stress` (median of 7) and the recording cost with the Messaging log recording (500 counter clicks, median of 7); record in this file. Before (on cebf185 with the D5 fixtures, Chromium headless): snapshot read median 0.10 ms [0.5, 0.1, 0.1, 0, 0.1, 0, 0]; 500 recorded counter clicks median 4.0 ms [8.1, 4.8, 3.8, 4, 4.4, 3.8, 3.5]. Run with `MEASURE=1` on e2e/tests/child-event-aggregators.spec.ts.
 
 ## 2. Hook
 
