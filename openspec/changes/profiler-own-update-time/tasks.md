@@ -9,8 +9,8 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 2. Recording
 
-- [ ] 2.1 Failing unit tests: "Own updates in binding", "Child updates stay with the child" (v2 and a v1-style update path).
-- [ ] 2.2 D1 and D2 in `profiler.ts`.
+- [x] 2.1 Failing unit tests: "Own updates in binding", "Child updates stay with the child" (v2 and a v1-style update path).
+- [x] 2.2 D1 and D2 in `profiler.ts`.
 
 ## 3. Accounting and file
 

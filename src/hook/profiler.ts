@@ -58,6 +58,8 @@ export interface Span extends WaterfallSpan {
   controller?: Controller;
   returned?: number;
   done?: true;
+  /** Update time per binding while this span was on top of the stack. */
+  updated?: Map<object, number>;
 }
 
 const UPDATES: Trigger = { kind: 'updates', text: 'Updates' };
@@ -83,6 +85,7 @@ export function createProfiler(deps: ProfilerDeps) {
   let open = new Map<number, Span>();
   let waitingSpans = new Set<Span>();
   let otherRequests: Span[] = [];
+  let components = new Map<object, Controller | null>();
   let interactions: SlowInteraction[] | undefined;
   // aurelia-templating's view models have no $controller; bind records it for the hook spans
   const v1Controllers = new WeakMap<object, Controller>();
@@ -371,10 +374,27 @@ export function createProfiler(deps: ProfilerDeps) {
     open = new Map();
     waitingSpans = new Set();
     otherRequests = [];
+    components = new Map();
     interactions = undefined;
   };
 
-  const snapshotSpan = ({ act: _act, controller: _controller, free: _free, returned, done, ...span }: Span): WaterfallSpan => {
+  const componentOf = (binding: object): Controller | null => {
+    let component = components.get(binding);
+    if (component === undefined) components.set(binding, (component = deps.componentOf(binding)));
+    return component;
+  };
+
+  const ownUpdates = (span: WaterfallSpan, updated: Map<object, number>): void => {
+    let time = 0;
+    for (const [binding, ms] of updated) {
+      const component = componentOf(binding);
+      if (component && deps.getInstanceId(component) === span.componentId) time += ms;
+    }
+    if (time > 0) span.ownUpdates = time;
+  };
+
+  const snapshotSpan = ({ act: _act, controller: _controller, free: _free, returned, done, updated, ...span }: Span): WaterfallSpan => {
+    if (updated && span.componentId) ownUpdates(span, updated);
     if (done || span.request?.endsAt === 'response-end') return span;
     const open = { ...span, end: stoppedAt };
     if (returned !== undefined) open.waiting = stoppedAt - returned;
@@ -384,7 +404,7 @@ export function createProfiler(deps: ProfilerDeps) {
   const updateSpans = (act: OpenActivity): WaterfallSpan[] => {
     const byComponent = new Map<string, WaterfallSpan>();
     for (const [binding, stat] of act.updates) {
-      const component = deps.componentOf(binding);
+      const component = componentOf(binding);
       if (!component) continue;
       const componentId = deps.getInstanceId(component);
       const span = byComponent.get(componentId);
@@ -426,6 +446,11 @@ export function createProfiler(deps: ProfilerDeps) {
         stat.count++;
         stat.time += time;
       } else current.updates.set(binding, { count: 1, time, start });
+      const span = stack.length ? open.get(stack[stack.length - 1]) : undefined;
+      if (span) {
+        const updated = (span.updated ??= new Map());
+        updated.set(binding, (updated.get(binding) ?? 0) + time);
+      }
       current.last = Math.max(current.last, start + time);
     },
 

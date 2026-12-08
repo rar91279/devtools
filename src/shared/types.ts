@@ -836,7 +836,7 @@ export type WaterfallKind = 'navigation' | 'activate' | 'deactivate' | 'hook' | 
 export interface RequestInfo { method: string; url: string; status?: number; failed?: true; by?: { spanId: number; how: 'in' | 'probably' }; via: 'fetch' | 'xhr' | 'http-client'; timing?: RequestTiming | 'hidden'; endsAt: 'response-end' | 'headers' }
 export interface RequestTiming { connect: number; waitingForServer: number; download: number }
 // waiting: ms between the call returning a promise and the promise settling, the tail of start..end
-export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string }
+export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string; /** Update time of the component's own bindings that ran inside this span */ ownUpdates?: number }
 export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true }
 export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[]; interactions?: SlowInteraction[] }
 /** The longest script of the animation frame that handled a slow interaction; `charPosition` is an offset into the script at `url`. */

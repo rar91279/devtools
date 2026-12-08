@@ -42,6 +42,7 @@ function setup(opts: { v1?: boolean } = {}) {
   const ids = new Map<unknown, string>([[app, 'aui-1'], [counter, 'aui-2']]);
   let nextId = 3;
   const binding = {};
+  const appBinding = {};
   const onChange = mock((_on: boolean) => {});
   const now = mock(() => t);
   const setTimeoutMock = mock((fn: () => void, ms: number) => timers.push({ at: t + ms, fn }));
@@ -51,7 +52,7 @@ function setup(opts: { v1?: boolean } = {}) {
     setTimeout: setTimeoutMock,
     isV1: () => !!opts.v1,
     getInstanceId: (c) => ids.get(c) ?? (ids.set(c, `aui-${nextId++}`), ids.get(c)!),
-    componentOf: (b) => (b === binding ? counter : null),
+    componentOf: (b) => (b === binding ? counter : b === appBinding ? app : null),
     roots: () => [app],
     onChange,
   });
@@ -80,7 +81,7 @@ function setup(opts: { v1?: boolean } = {}) {
   const stop = () => profiler.stop() as ProfileSnapshotV3;
   const spans = (snap: ProfileSnapshotV3, index = 0) => snap.activities[index].spans;
   return {
-    profiler, app, counter, binding, advance, activate, stop, spans, now, onChange, Controller, TemplateCompiler, Rendering, compiler, rendering,
+    profiler, app, counter, binding, appBinding, advance, activate, stop, spans, now, onChange, Controller, TemplateCompiler, Rendering, compiler, rendering,
     tick: (ms: number) => (t += ms),
     timers: () => timers.length,
   };
@@ -327,6 +328,53 @@ describe('profiler spans', () => {
     s.profiler.update(s.binding, start);
     s.profiler.update({}, s.profiler.begin());
     expect(s.spans(s.stop())).toEqual([{ id: 1, parent: null, kind: 'update', label: 'updates', componentId: 'aui-2', name: 'counter', start: 100, end: 103, count: 2 }]);
+  });
+});
+
+describe('profiler own update time', () => {
+  const updateFor = (s: ReturnType<typeof setup>, binding: object, ms: number) => {
+    const start = s.profiler.begin();
+    s.tick(ms);
+    s.profiler.update(binding, start);
+  };
+
+  it('gives an activation span the update time of its own bindings that ran inside it', () => {
+    const s = setup();
+    s.profiler.start();
+    s.activate(s.counter, () => {
+      s.tick(1);
+      updateFor(s, s.binding, 5);
+    });
+    const spans = s.spans(s.stop());
+    expect(spans.find((span) => span.kind === 'activate')).toMatchObject({ ownUpdates: 5, start: 100, end: 106 });
+    expect(spans.find((span) => span.kind === 'update')).toMatchObject({ componentId: 'aui-2', start: 101, end: 106 });
+  });
+
+  it('gives a hook span the update time of its own bindings, as an Aurelia 1 bind does', () => {
+    const s = setup({ v1: true });
+    s.profiler.start();
+    s.profiler.run('hook', 'bind', s.counter, () => updateFor(s, s.binding, 4), null, []);
+    expect(s.spans(s.stop()).find((span) => span.kind === 'hook')).toMatchObject({ label: 'bind', ownUpdates: 4 });
+  });
+
+  it('leaves the updates of a child component inside the parent activation with the child', () => {
+    const s = setup();
+    s.profiler.start();
+    s.activate(s.app, () => {
+      updateFor(s, s.binding, 3);
+      updateFor(s, s.appBinding, 2);
+    });
+    const spans = s.spans(s.stop());
+    expect(spans.find((span) => span.kind === 'activate')).toMatchObject({ componentId: 'aui-1', ownUpdates: 2 });
+    expect(spans.find((span) => span.kind === 'update' && span.componentId === 'aui-2')).toMatchObject({ start: 100, end: 103 });
+  });
+
+  it('adds no ownUpdates to a span without own updates or to updates outside every span', () => {
+    const s = setup();
+    s.profiler.start();
+    s.activate(s.counter);
+    updateFor(s, s.binding, 2);
+    for (const span of s.spans(s.stop())) expect(span).not.toHaveProperty('ownUpdates');
   });
 });
 
