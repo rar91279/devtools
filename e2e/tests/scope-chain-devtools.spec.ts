@@ -121,6 +121,21 @@ test.describe('Scope chain in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 1 Elements selection inside a with: the pane shows the with item and Scope chain starts at the with', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4175/');
+    await expect(app.locator('div.first-user')).toHaveText('John Doe');
+    const devtools = await inspectInElements(port, 'div.first-user');
+    const sidebar = await connectSidebar(port);
+    const pane = 'sidebar-app inspector-view';
+    // Aurelia 1 keeps no controller on the app's host (body), so the pane names the binding context rather than app
+    await expect.poll(() => sidebar.eval<string>(rowValue('Repeat context', 'name', pane)), { timeout: 10000 }).toBe('"John Doe"');
+    await expandScopeChain(sidebar, pane);
+    await expect.poll(async () => (await sidebar.eval<string[]>(frameLabels(pane)))[0]).toBe('with.bind="users[0]"');
+    devtools.close();
+    sidebar.close();
+  });
+
   test('Aurelia 1 Elements selection of a message-log li: Repeat context has its message and Scope chain starts at its repeat item', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/about');

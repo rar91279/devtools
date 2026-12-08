@@ -23,6 +23,8 @@
       <h2>User Cards</h2>
       <p class="hint">A <code>repeat</code> of <code>user-card</code> with the getters <code>initials</code> and <code>isAdmin</code> (<code>@computedFrom</code>). Inspect a user name in the Elements panel: the sidebar resolves the nearest component, <code>user-card</code>. <b>Add User</b> below adds a tree row.</p>
       <user-card repeat.for="user of users" name.bind="user.name" email.bind="user.email" role.bind="user.role"></user-card>
+      <p class="hint">A <code>with.bind="users[0]"</code> below: select its text in the Elements panel, and the Aurelia pane shows the first user's <code>name</code> under Repeat context; Scope chain starts at the <code>with</code>.</p>
+      <div with.bind="users[0]" class="first-user">${name}</div>
     </section>
 
     <section class="extras card">
