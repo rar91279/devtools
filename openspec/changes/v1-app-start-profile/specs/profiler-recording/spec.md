@@ -10,7 +10,7 @@ When the record-on-start flag holds `profile: true` at install, the hook SHALL c
 
 #### Scenario: Reload and profile on Aurelia 1 [e2e]
 - **WHEN** the user presses "Reload and profile" on the Aurelia 1 fixture in real DevTools and then Stop
-- **THEN** the first activity is "app activate" and contains the `app` activate row and at least one "template compiled" row
+- **THEN** the first activity contains the `app` activate row and the "app template compiled" row; on the routed fixture it is named after the start page ("home-page activate"), because the router composes the start page before the root binds
 
 ### Requirement: Aurelia 1 start-up trap is narrow
 The Aurelia 1 start-up trap SHALL define the written property unchanged, SHALL be removed after the first write, SHALL NOT be installed without the `profile: true` flag, and SHALL NOT be installed when `Node.prototype` already defines `aurelia`.

@@ -2014,13 +2014,16 @@ They differ from Aurelia 2 only here:
 - **Dialogs**: the "Open dialogs" table has Component, Lock and Order (Aurelia 1
   dialogs have no modal setting). The panel appears once the app has created
   its `DialogService`, usually when the first component injects it.
-- **Profiler**: most templates compile when the app starts, so a "template
-  compiled" row appears only for a view used for the first time during the
-  recording (a lazy route). A router hook that runs before its component is
-  created (the first `canActivate` and `activate` of a routed view model) is
-  named after the component's element, else its class (`UserDetail` gives
-  `user-detail`). **Reload and profile** records components only once the
-  app has started.
+- **Profiler**: the templates of global resources compile while the app is
+  configured, before anything can be recorded, so a "template compiled" row
+  appears only for the root, the start page (with **Reload and profile**) or
+  a view used for the first time during the recording (a lazy route). A
+  router hook that runs before its component is created (the first
+  `canActivate` and `activate` of a routed view model) is named after the
+  component's element, else its class (`UserDetail` gives `user-detail`).
+  With **Reload and profile** the router composes the start page before the
+  root binds, so the first activity is named after the start page
+  ("home-page activate"); the `app` activate row is inside it.
 - **Performance panel track**: Components entries are for custom elements
   only; activate spans `bind` to the end of `attached`, deactivate `detached`
   to the end of `unbind`.
