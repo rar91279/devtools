@@ -1,5 +1,6 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
+import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
 export function detectControllerVersion(controller) {
   if (!controller) return 2;
@@ -245,8 +246,26 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
       info.instanceId = getInstanceId(controller);
       if (controller.definition || controller.behavior) [info.bindables, info.properties].forEach((rows) => propertyWatch.annotate(info.instanceId, controller, rows));
       annotateBindingModes(controller, info.bindables);
+      const declaring = declaringComponent(controller);
+      if (declaring) info.declaredIn = { componentId: getInstanceId(declaring), name: declaring.definition.name };
     }
     return info;
+  }
+
+  // Projected content is rendered in the outer scope (au-slot), so the scope chain, not the controller tree, leads to the template that declared it
+  function declaringComponent(controller) {
+    if (controller.vmKind !== 'customElement') return null;
+    try {
+      const isComponent = (c) => c?.vmKind === 'customElement' && !FRAMEWORK_ELEMENTS.has(c.definition?.name);
+      let scope = controller.parent?.scope;
+      while (scope && !isComponent(scope.bindingContext?.$controller)) scope = scope.parent;
+      let ancestor = controller.parent;
+      while (ancestor && !isComponent(ancestor)) ancestor = ancestor.parent;
+      const declaring = scope?.bindingContext.$controller;
+      return declaring && declaring !== ancestor ? declaring : null;
+    } catch {
+      return null;
+    }
   }
 
   function annotateBindingModes(controller, rows) {

@@ -52,6 +52,8 @@ export interface IControllerInfo {
   properties: Property[];
   overrideContext?: Property[];
   controller?: { properties: Property[] };
+  /** Aurelia 2 projected content: the component whose template declared it, when that is not its tree parent */
+  declaredIn?: { componentId: string; name: string };
 }
 
 export type AureliaInfo = {
