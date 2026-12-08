@@ -69,13 +69,15 @@ describe('definitionInfo', () => {
     expect(definitionInfo({ behavior: { attributeName: 'highlight' } })).toMatchObject({ name: 'highlight', containerless: null, shadow: null });
   });
 
-  it('reads Aurelia 1 dependencies from the view own resources and native slots from the view', () => {
+  it('reads Aurelia 1 dependencies from the view own resources and native slots from the compiled template', () => {
     const global = { parent: null, elements: { 'plain-note': {} }, attributes: {}, valueConverters: { date: {} }, bindingBehaviors: {} };
     const behavior = { elementName: 'service-scope' };
     const own = { parent: global, elements: { 'service-scope': behavior, 'local-tag': {} }, attributes: {}, valueConverters: { upper: {} }, bindingBehaviors: {} };
-    expect(definitionInfo({ behavior, view: { resources: own, slots: {} } })).toMatchObject({ dependencies: ['local-tag', 'upper'], hasSlots: false });
-    expect(definitionInfo({ behavior, view: { resources: { ...own, elements: {}, valueConverters: {} }, slots: { '__au-default-slot-key__': {} } } }))
+    const template = (html: string) => { const t = document.createElement('template'); t.innerHTML = html; return { viewFactory: { template: t.content } }; };
+    expect(definitionInfo({ behavior, view: { resources: own, ...template('<div></div>') } })).toMatchObject({ dependencies: ['local-tag', 'upper'], hasSlots: false });
+    expect(definitionInfo({ behavior, view: { resources: { ...own, elements: {}, valueConverters: {} }, ...template('<div><slot></slot></div>') } }))
       .toMatchObject({ dependencies: [], hasSlots: true });
+    expect(definitionInfo({ behavior, view: { resources: own, slots: { '__au-default-slot-key__': {} }, ...template('<au-shadow-slot></au-shadow-slot>') } })).toMatchObject({ hasSlots: false });
     expect(definitionInfo({ behavior, view: { resources: global } })).toMatchObject({ dependencies: [] });
     expect(definitionInfo({ behavior: { attributeName: 'highlight' }, view: { resources: own, slots: { a: {} } } })).toMatchObject({ dependencies: null, hasSlots: null });
   });

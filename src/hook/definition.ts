@@ -37,7 +37,8 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
       aliases: null,
       containerless: isElement ? !!behavior.containerless : null,
       shadow: isElement ? shadowMode(!!behavior.usesShadowDOM, behavior.shadowDOMOptions) : null,
-      hasSlots: isElement && controller.view ? Object.keys(controller.view.slots ?? {}).length > 0 : null,
+      // view.slots holds the emulated light-DOM slots; the compiler swaps those for anchors, so only native <slot>s remain in the template
+      hasSlots: isElement && controller.view ? !!controller.view.viewFactory?.template?.querySelector?.('slot') : null,
       capture: null,
       dependencies: isElement ? v1Dependencies(controller) : null,
       watches: null,
