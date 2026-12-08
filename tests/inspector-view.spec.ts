@@ -2298,7 +2298,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
   });
 
   describe('declared in line', () => {
-    const declaredText = (root: Element) => root.querySelector('.declared-in')?.textContent?.replace(/s+/g, ' ').trim() ?? null;
+    const declaredText = (root: Element) => root.querySelector('.declared-in')?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
 
     it('names the declaring component and selects it in Components', async () => {
       const selectComponent = mock((_id: string) => true);
