@@ -20,6 +20,12 @@ HEAD `bff9546` (names binding, lines not). Architecture §4 contracts unchanged:
 
 **D4 Size once.** `stateSizeText` keeps its text. It stringifies each top-level key once and sums the lengths plus braces, commas, quotes and key names for the total (equal to `JSON.stringify(state).length`; a unit test checks equality on the existing cases). The Store tab caches the text per record object in a `WeakMap`, so reselecting a record costs nothing.
 
+## As built
+
+- D2 differs: instead of an `expand-row` bindable and a Store tab `buildChildren` that reads the value at the row's key path, a closed row's `expandedValue` carries `build: () => Property[]` (a closure over the value, the open-path set and the key). `property-list` `toggleExpand` calls it once and replaces the expanded value with the built rows. Reasons: key paths join names with dots, so a key holding a dot could not be read back; the payload list, which also uses `toProperties`, works without wiring; no lookup on open. `ExpandedValue` gains the optional `build` field (panel-side only, never sent across the page boundary).
+- D3: `findInState(state, text, expanded)`; the open-path set is passed so a closed row under a match opens with the paths that were open before, as the prebuilt copies did.
+- D4: the per-record cache is a `WeakMap<StoreActionRecord, string>` in the Store tab.
+
 ## Measurement
 
 Before and after, v2 fixture `?bigstate`, one "Add big state" (1.5 MB), Store tab open in real DevTools: (M1) time from clicking a record to its state rows rendered (median of 7); (M2) one find keystroke to rendered result on the same state (median of 7); (M3) panel heap after 50 record selections, read after a full collection (the soak method, `00c7a28`).
