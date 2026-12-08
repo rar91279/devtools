@@ -3,7 +3,8 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { RECORD_ORIGINS_FIELD_ID, SettingsPage } from '@/sidebar/components/settings-page';
+import { HIDE_KEYS_FIELD_ID, RECORD_ORIGINS_FIELD_ID, SettingsPage } from '@/sidebar/components/settings-page';
+import { DEFAULT_HIDE_KEYS } from '@/shared/hide-secrets';
 import { SidebarApp } from '@/sidebar/sidebar-app';
 import { PanelApp } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -302,6 +303,79 @@ describe('shell settings', () => {
     expect(panel.followChromeSelection).toBe(false);
     sidebar.detaching();
     panel.detaching();
+  });
+  it('starts with the default hide pattern, saves a new one and syncs it to the other surface', () => {
+    const sidebar = create(SidebarApp);
+    const panel = create(PanelApp);
+    sidebar.attaching();
+    panel.attaching();
+    expect(panel.hideKeys).toBe(DEFAULT_HIDE_KEYS);
+    sidebar.applySetting('hideKeys', 'secret');
+    expect([localStorage.getItem('au-devtools.hideKeys'), sidebar.announcer.message]).toEqual(['secret', 'Hiding values of keys matching secret']);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.hideKeys', newValue: 'secret' }));
+    expect(panel.hideKeys).toBe('secret');
+    panel.applySetting('hideKeys', '');
+    expect([localStorage.getItem('au-devtools.hideKeys'), panel.announcer.message]).toEqual(['', 'Exports keep every value']);
+    sidebar.detaching();
+    panel.detaching();
+  });
+});
+
+describe('settings-page hide values field', () => {
+  async function renderHide(onChange = mock()) {
+    const App = class {
+      hideKeys = DEFAULT_HIDE_KEYS;
+      onChange = onChange;
+    };
+    const fixture = createFixture(
+      '<settings-page hide-keys.bind="hideKeys" on-change.bind="onChange"></settings-page>',
+      App,
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await fixture.startPromise;
+    return Object.assign(fixture, { onChange });
+  }
+
+  const field = (root: Element) => root.querySelector<HTMLInputElement>('#' + HIDE_KEYS_FIELD_ID);
+  const type = (input: HTMLInputElement, value: string) => {
+    input.value = value;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  it('is absent unless bound', async () => {
+    const { appHost, tearDown } = await render();
+    expect(field(appHost)).toBeNull();
+    await tearDown();
+  });
+
+  it('shows the pattern in General with its hint and emits a valid new pattern', async () => {
+    const { appHost, onChange, tearDown } = await renderHide();
+    const input = field(appHost)!;
+    expect(input.closest('label')!.textContent!.trim()).toBe('Hide values of keys matching');
+    expect(input.closest('fieldset')!.querySelector('legend')!.textContent).toBe('General');
+    expect(input.value).toBe(DEFAULT_HIDE_KEYS);
+    const hint = appHost.querySelector('#' + input.getAttribute('aria-describedby'))!;
+    expect(hint.textContent!.trim()).toBe('Values of these keys are replaced with [hidden] in exported files and copied JSON. Leave empty to keep every value.');
+    type(input, ' secret ');
+    expect(onChange.mock.calls).toEqual([['hideKeys', 'secret']]);
+    type(input, '');
+    expect(onChange.mock.calls.at(-1)).toEqual(['hideKeys', '']);
+    await tearDown();
+  });
+
+  it('shows a message for an invalid pattern and does not emit it', async () => {
+    const { appHost, onChange, tearDown } = await renderHide();
+    const input = field(appHost)!;
+    type(input, 'token(');
+    await tasksSettled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('Not a valid pattern; still using the last one.');
+    type(input, 'token');
+    await tasksSettled();
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    expect(appHost.querySelector('[role="alert"]')).toBeNull();
+    await tearDown();
   });
 });
 

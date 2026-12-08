@@ -16,12 +16,15 @@ import {
   parseBoolean,
   readPref,
   writePref,
+  PREF_HIDE_KEYS,
+  readHideKeys,
 } from './preferences';
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue, type SettingsPage } from './components/settings-page';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { IAnnouncer } from './announcer';
 import { IEditorOpener } from './editor-opener';
 import type { EditorPrefs } from '../shared/editor-link';
+import { DEFAULT_HIDE_KEYS } from '../shared/hide-secrets';
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
@@ -86,6 +89,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   readonly performanceTrackSupported = isPerformanceTrackSupported(chromeMajorVersion(typeof navigator === 'undefined' ? undefined : navigator as NavigatorLike));
   extensionVersion = '';
   treeHide: TreeHide = SHOW_ALL_ROWS;
+  hideKeys = DEFAULT_HIDE_KEYS;
   /** componentId -> N of the page global $auN */
   consoleSlots: Record<string, number> = {};
 
@@ -645,6 +649,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         writePref(PREF_TREE_HIDE, JSON.stringify(this.treeHide));
         this.announcer.announce(treeHideAnnouncement(this.treeHide));
         break;
+      case 'hideKeys':
+        this.hideKeys = value as string;
+        writePref(PREF_HIDE_KEYS, this.hideKeys);
+        this.announcer.announce(this.hideKeys ? `Hiding values of keys matching ${this.hideKeys}` : 'Exports keep every value');
+        break;
       case 'editor': {
         const root = (value as EditorPrefs).root.trim();
         const rootChanged = root !== this.editor.prefs.root.trim();
@@ -690,11 +699,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
     this.recordOrigins = readPref(PREF_RECORD_ORIGINS, parseBoolean, false);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
+    this.hideKeys = readHideKeys();
     this.editor.load();
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_EDITOR].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_EDITOR, PREF_HIDE_KEYS].includes(key ?? '')) return;
     const updateHighlight = this.updateHighlight;
     this.restoreSettings();
     this.applyTheme();

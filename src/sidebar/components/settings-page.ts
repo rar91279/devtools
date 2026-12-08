@@ -1,13 +1,17 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { EDITOR_PRESETS, findJetBrainsIdes, isValidTemplate, JETBRAINS_PORTS, type EditorPrefs } from '../../shared/editor-link';
 import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
+import { secretPattern } from '../../shared/hide-secrets';
 import type { TreeHide } from '../preferences';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'editor';
-export type SettingValue = boolean | number | TreeHide | EditorPrefs;
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'editor' | 'hideKeys';
+export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const RECORD_ORIGINS_FIELD_ID = 'record-origins';
+export const HIDE_KEYS_FIELD_ID = 'hide-keys';
+export const HIDE_KEYS_HINT = 'Values of these keys are replaced with [hidden] in exported files and copied JSON. Leave empty to keep every value.';
+export const INVALID_HIDE_KEYS = 'Not a valid pattern; still using the last one.';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 export const PERFORMANCE_TRACK_UNSUPPORTED = 'Needs Chrome 128 or later.';
 export const UPDATE_HIGHLIGHT_HELP = 'Outlines a component on the page when it re-renders, counts updates in the tree and lists them under Updates. (Alt+U)';
@@ -33,6 +37,8 @@ export class SettingsPage {
   @bindable follow = true;
   @bindable highlight = true;
   @bindable bufferSize: number | null = null;
+  /** The Hide values pattern; the field shows only where bound */
+  @bindable hideKeys: string | null = null;
   @bindable updateHighlight = false;
   @bindable updateHighlightError: string | null = null;
   @bindable onUpdateHighlightRetry: (() => void) | null = null;
@@ -57,6 +63,10 @@ export class SettingsPage {
 
   readonly bufferFieldId = BUFFER_FIELD_ID;
   readonly recordOriginsFieldId = RECORD_ORIGINS_FIELD_ID;
+  readonly hideKeysFieldId = HIDE_KEYS_FIELD_ID;
+  readonly hideKeysHint = HIDE_KEYS_HINT;
+  readonly invalidHideKeys = INVALID_HIDE_KEYS;
+  hideKeysInvalid = false;
 
   readonly presets = EDITOR_PRESETS;
   readonly templateFieldId = TEMPLATE_FIELD_ID;
@@ -267,6 +277,16 @@ export class SettingsPage {
     const template = (event.target as HTMLInputElement).value.trim();
     this.templateInvalid = !isValidTemplate(template);
     if (!this.templateInvalid) this.emit('editor', { ...this.editor!, template });
+  }
+
+  get hasHideKeys(): boolean {
+    return this.hideKeys !== null;
+  }
+
+  emitHideKeys(event: Event): void {
+    const text = (event.target as HTMLInputElement).value.trim();
+    this.hideKeysInvalid = secretPattern(text) === 'invalid';
+    if (!this.hideKeysInvalid) this.emit('hideKeys', text);
   }
 
   emitBufferSize(event: Event): void {
