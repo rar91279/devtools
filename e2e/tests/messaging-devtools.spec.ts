@@ -36,6 +36,9 @@ const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.tri
 const FILTER = `document.querySelector('#panel-messaging input[aria-label="Filter channels and signals"]')`;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
 
+const COUNTER_MESSAGES = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].filter((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed').length`;
+const clickIncrement = (app: Page) => app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+
 const countOf = (panel: Cdp, name: string) => panel.eval<string>(`${ROW(name)}?.getAttribute('aria-label') ?? ''`);
 
 test.describe('Messaging tab in real DevTools', () => {
@@ -216,12 +219,30 @@ test.describe('Messaging tab in real DevTools', () => {
     const app = await openApp(context, '/about');
     const panel = await openMessaging(port);
     await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
-    await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+    await clickIncrement(app);
     const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
-    await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);
+    await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 1000, intervals: [50] }).toBe(true);
     expect(await panel.eval<string>(`${message}.querySelector('.messaging-preview').textContent`)).toContain('value: ');
     await panel.eval(`(${message}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .messaging-delivered-row')?.textContent ?? ''`)).toContain('onCounterChanged');
+    panel.close();
+  });
+
+  test('Messages keeps listing counter publishes after a full page reload, each within a second', async () => {
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port);
+    await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
+    await clickIncrement(app);
+    await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 1000, intervals: [50] }).toBe(1);
+    await app.reload();
+    await expect(app.locator('p.about-page')).toBeVisible();
+    await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 10000 }).toBe(0);
+    await expect.poll(() => panel.eval<boolean>(`${VM}.messagingTab.snapshot?.apps.length > 0`), { timeout: 10000 }).toBe(true);
+    await app.waitForTimeout(500);
+    await clickIncrement(app);
+    await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 1000, intervals: [50] }).toBe(1);
+    await clickIncrement(app);
+    await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 1000, intervals: [50] }).toBe(2);
     panel.close();
   });
 
