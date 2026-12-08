@@ -170,6 +170,16 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await section.screenshot({ path: path.join(IMAGES, 'computed.png') });
   });
 
+  extensionTest('declared in', async ({ context, extensionId }) => {
+    const { panel } = await open(context, extensionId, 'components', '/?slots');
+    const frameBox = panel.locator('#panel-components [role="treeitem"][aria-label^="frame-box"]');
+    await frameBox.click();
+    await panel.locator('#panel-components [role="treeitem"][aria-label^="frame-box"] ~ [role="treeitem"][aria-label^="user-card"]').first().click();
+    await expect(panel.locator('#panel-components inspector-view .declared-in')).toContainText('Declared in app');
+    await panel.waitForTimeout(300);
+    await panel.locator('#panel-components inspector-view .component-header').screenshot({ path: path.join(IMAGES, 'declared-in.png') });
+  });
+
   extensionTest('timeline', async ({ context, extensionId }) => {
     const panel = await timelineScene(context, extensionId);
     await panel.waitForTimeout(500);

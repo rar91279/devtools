@@ -267,6 +267,15 @@ three buttons, the same in the panel and the Elements pane:
 - **Editor** (Alt+Shift+O) opens the component class in your editor. See
   [Open in editor](#open-in-editor).
 
+On Aurelia 2, a component projected into another component's `<au-slot>`
+sits under that component in the tree, but its bindings read the component whose
+template declared it. The header then says "Declared in app", and the name
+selects that component in Components (in the Elements pane it opens the
+Aurelia panel there). Composed and routed components show no such line, because
+with framework elements hidden their tree parent already is the component that
+declared them. Aurelia 1 shows none either: its tree already follows the
+template that declared each component.
+
 Sources and Editor work on Aurelia 1 and 2. They are not shown when the page's
 Aurelia version does not report the component class, because there is nothing
 to open.
