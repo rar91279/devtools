@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { stable } from '../helpers/stable';
-import { chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -438,7 +438,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#settings-page .settings-about')`)).toBe(true);
-    expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 1 on this page']);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([`Aurelia DevTools ${builtVersion()}`, 'Aurelia 1 on this page']);
     expect(errors).toEqual([]);
     panel.close();
   });

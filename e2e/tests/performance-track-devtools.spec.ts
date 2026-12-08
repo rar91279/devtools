@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { blockIdePorts, connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { blockIdePorts, builtVersion, connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path: only devtools.ts re-installs the hook after a reload and applies the stored setting to it,
 // and only the real DevTools page holds the lifetime port whose close turns the track off.
@@ -105,7 +105,7 @@ test.describe('Performance track in real DevTools (production build)', () => {
 
     const panel = await openSettings(port);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`))
-      .toEqual([expect.stringMatching(/^Aurelia DevTools \d+\.\d+\.\d+$/), 'Aurelia 2 on this page']);
+      .toEqual([`Aurelia DevTools ${builtVersion()}`, 'Aurelia 2 on this page']);
     await toggle(panel);
     await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 2 });
     await expect.poll(() => announced(panel)).toBe('Aurelia performance track on');

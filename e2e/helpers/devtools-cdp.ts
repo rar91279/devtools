@@ -51,6 +51,12 @@ export async function targets(port: string): Promise<Array<{ type: string; url: 
   return (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
 }
 
+/** The version the Settings footer shows for the built extension: version_name when the build has one. */
+export function builtVersion(): string {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'dist', 'manifest.json'), 'utf8'));
+  return manifest.version_name ?? manifest.version;
+}
+
 /** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths). */
 export async function launchWithDevTools(options: { preferences?: Record<string, unknown> } = {}) {
   const extensionPath = path.join(__dirname, '..', '..', 'dist');
