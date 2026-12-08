@@ -25,3 +25,19 @@ Filter time on the tree-stress page (1 000 rows) typing `is:starred user`: panel
 ## Risks
 
 - Two components with the same name share a star (by design: instance ids change on reload).
+
+## Build notes
+
+- **Measured** (panel in real DevTools, `?many=1000`, `performance.now` from setting the tab's `filter` to the next frame, median of 7 after two warm-up runs, three runs each, same hour):
+
+  | Search | Before (`52de1fa`) | After |
+  |---|---|---|
+  | `user` | 376, 322, 401 ms | 349, 333, 342 ms |
+  | `is:starred user` | — | 368, 359, 336 ms |
+
+  Within noise. The qualifiers run in the tree's existing row loop (`rowFilter` beside the matcher); `matchIds` now reads a `matched` flag set in that loop instead of testing the rows again.
+- **Observation, not changed here:** on both builds the seven repeated filter runs grow from about 250 ms to about 550 ms within one panel. It is already there on `52de1fa`; worth a look in a later round.
+- **Star button:** the shell passes `starToggle`, which is null while the page origin is unknown, so no Star button shows that could not store anything. The visible text is ☆/★; the accessible name stays "Star <name>" with `aria-pressed`, and the title switches to "Unstar <name>".
+- **Unknown qualifier** text: "Unknown filter is:foo. Use is:starred, is:activating, has:errors, is:updated or -word." (`role="status"`, in the no-match line's place, with Clear search). The rest of the search still applies.
+- **Cross-surface:** the shell rereads the stars on a `storage` event for its origin's key, so a star set in the Elements pane shows in an open panel.
+- **Docs harness:** the screenshot spec stubs `getPageUrl` with the fixture url (the bridged panel has no inspected window), and the components scene stars `user-card`.

@@ -27,6 +27,11 @@ async function open(context: BrowserContext, extensionId: string, tabId: string,
       w.__vm.onElementPicked({ customElementInfo: info, customAttributesInfo: [] });
     };
   });
+  await opened.panel.evaluate(async (href) => {
+    const w = window as any;
+    w.__vm.debugHost.getPageUrl = async () => href;
+    await w.__vm.refreshStars();
+  }, opened.app.url());
   return opened;
 }
 
@@ -49,6 +54,9 @@ async function devtoolsShot(devtools: Cdp, name: string) {
 async function componentsScene(context: BrowserContext, extensionId: string) {
   const { panel } = await open(context, extensionId, 'components');
   await selectComponent(panel, 'user-card');
+  const star = panel.locator('#panel-components inspector-view .star-btn');
+  if ((await star.getAttribute('aria-pressed')) !== 'true') await star.click();
+  await expect(panel.locator('#panel-components .node-kind.starred').first()).toBeVisible();
   return panel;
 }
 

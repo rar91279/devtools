@@ -26,6 +26,10 @@ You can also search by badge words such as `no host element`, `shadow DOM` or `a
 kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
 kbd:[↓] moves focus into the tree at the current match, and kbd:[Esc] clears the search.
 Clearing restores the expanded rows you had.
+Search words:: `is:starred` (starred components), `is:activating` (still activating), `has:errors` (a red error count), `is:updated` (an update count, with Track updates on) and `-word` (leave out rows whose name or badge matches the word) narrow the search.
+Words combine, so `is:starred -compose user` finds starred rows named like "user" that are not "compose".
+A left-out row stays visible when a match is inside it.
+An unknown word such as `is:foo` is named under the search box.
 Keyboard:: kbd:[↑] and kbd:[↓] move between rows, kbd:[→] expands or moves to the first child, kbd:[←] collapses or moves to the parent, kbd:[Home] and kbd:[End] go to the first and last row, kbd:[*] expands all siblings, and kbd:[Enter] or kbd:[Space] selects.
 kbd:[Alt+Enter] on the focused row does the same as a double click.
 Typing letters jumps to the next row whose name starts with them.
@@ -75,7 +79,12 @@ A tree with more than 300 visible rows renders only the rows in view, so large a
 
 == Inspector
 
-The inspector header shows the component name and kind, the line "In the Console: $au0" (see xref:console.adoc[]) and three buttons, the same in the panel and the Elements pane:
+The inspector header shows the component name and kind, the line "In the Console: $au0" (see xref:console.adoc[]), a *Star* button and three buttons, the same in the panel and the Elements pane:
+
+* *Star* (☆, ★ when on) marks every component with this name on this site (the page's origin).
+Starred rows get a ★ in the tree, and `is:starred` finds them.
+Stars stay when you close DevTools; the extension keeps at most 200 per site, dropping the oldest.
+Two components with the same name share a star.
 
 * *Elements* (kbd:[Alt+E]) selects the component's host element in the Elements panel.
 For containerless components and template controllers it selects the first element they render.

@@ -4,25 +4,25 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Baseline
 
-- [ ] 1.1 Filter time on the tree-stress page (1 000 rows) for `user`, median of 7, on the starting commit.
+- [x] 1.1 Filter time on the tree-stress page (1 000 rows) for `user`, median of 7, on the starting commit.
 
 ## 2. Qualifiers
 
-- [ ] 2.1 Failing unit tests: "Parser", "Errors and updates", "Exclusion keeps matching children", "Unknown qualifier".
-- [ ] 2.2 D1-D3, D5 in `components-tab.ts|html` and `tree-view.ts`.
+- [x] 2.1 Failing unit tests: "Parser", "Errors and updates", "Exclusion keeps matching children", "Unknown qualifier".
+- [x] 2.2 D1-D3, D5 in `components-tab.ts|html` and `tree-view.ts`.
 
 ## 3. Stars
 
-- [ ] 3.1 Failing unit tests: "Toggle and badge" (rendered), "Cap".
-- [ ] 3.2 D4 in `preferences.ts`, `components-tab.ts` (`badgesOf`) and `inspector-view.html|ts`.
+- [x] 3.1 Failing unit tests: "Toggle and badge" (rendered), "Cap".
+- [x] 3.2 D4 in `preferences.ts`, `components-tab.ts` (`badgesOf`) and `inspector-view.html|ts`.
 
 ## 4. E2E and docs
 
-- [ ] 4.1 E2E "Stars survive reopening DevTools" on v2 once and v1 three times; "Errors in real DevTools" on v2.
-- [ ] 4.2 Guide Components search (qualifier list, stars), Antora `components.adoc`; filter time after (`is:starred user`), into `design.md`.
+- [x] 4.1 E2E "Stars survive reopening DevTools" on v2 once and v1 three times; "Errors in real DevTools" on v2.
+- [x] 4.2 Guide Components search (qualifier list, stars), Antora `components.adoc`; filter time after (`is:starred user`), into `design.md`.
 
 ## 5. Close
 
-- [ ] 5.1 `openspec validate tree-stars-and-qualifiers --strict`.
+- [x] 5.1 `openspec validate tree-stars-and-qualifiers --strict`.
 - [ ] 5.2 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 5.3 `bun run build` so `dist/` is current.
+- [x] 5.3 `bun run build` so `dist/` is current.

@@ -184,6 +184,13 @@ re-reads the tree by hand.
   match and wraps around, Shift+Enter (or ↑) the previous one; focus stays in
   the search box. Down moves focus into the tree at the current match, and
   Escape clears the search. Clearing restores the expanded rows you had.
+- **Search words**: `is:starred` (starred components), `is:activating`
+  (still activating), `has:errors` (a red error count), `is:updated` (an
+  update count, with Track updates on) and `-word` (leave out rows whose name
+  or badge matches the word) narrow the search. Words combine, so
+  `is:starred -compose user` finds starred rows named like "user" that are not
+  "compose". A left-out row stays visible when a match is inside it. An unknown
+  word such as `is:foo` is named under the search box.
 - **Keyboard**: Up and Down move between rows, Right expands or moves to the
   first child, Left collapses or moves to the parent, Home and End go to the
   first and last row, `*` expands all siblings, and Enter or Space selects.
@@ -257,8 +264,13 @@ reach every row.
 ### Inspector
 
 The inspector header shows the component name and kind, the line
-"In the Console: $au0" (see [Console references](#console-references)) and
-three buttons, the same in the panel and the Elements pane:
+"In the Console: $au0" (see [Console references](#console-references)), a
+**Star** button and three buttons, the same in the panel and the Elements pane:
+
+- **Star** (☆, ★ when on) marks every component with this name on this site
+  (the page's origin). Starred rows get a ★ in the tree, and `is:starred` finds
+  them. Stars stay when you close DevTools; the extension keeps at most 200 per
+  site, dropping the oldest. Two components with the same name share a star.
 
 - **Elements** (Alt+E) selects the component's host element in the
   Elements panel. For containerless components and template controllers it
