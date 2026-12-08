@@ -214,6 +214,24 @@ profiler-tab {
   gap: var(--space-2);
 }
 
+.profiler-frames {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.profiler-frame {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.profiler-frame-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .profiler-detail .text-btn[aria-disabled="true"] {
   color: var(--text-muted);
   cursor: not-allowed;
@@ -226,6 +244,7 @@ profiler-tab {
   .ranked-row { grid-template-columns: minmax(60px, 1fr) 8ch 8ch 4ch; gap: var(--space-2); }
   .ranked-row.ranked-grouped { grid-template-columns: minmax(60px, 1fr) 4ch 8ch 8ch 4ch; }
   .profiler-detail-text { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+  .profiler-frame { flex-wrap: wrap; }
 }
 
 @media (forced-colors: active) {

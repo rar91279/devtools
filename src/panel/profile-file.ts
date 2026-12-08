@@ -63,17 +63,19 @@ function isSpanList(spans: unknown): spans is WaterfallSpan[] {
   });
 }
 
+const isScript = (script: unknown): boolean => script === undefined || (isRecord(script) && typeof script.name === 'string' && typeof script.url === 'string' && isTime(script.duration));
+
+const isFrame = (frame: unknown): boolean => isRecord(frame) && [frame.start, frame.duration, frame.blocking].every(isTime) && isScript(frame.script);
+
 function isActivity(activity: unknown): activity is Activity {
   if (!isRecord(activity) || !isTime(activity.index) || !isTime(activity.start) || !isTime(activity.end)) return false;
   const trigger = activity.trigger;
-  return isRecord(trigger) && TRIGGER_KINDS.has(trigger.kind as string) && typeof trigger.text === 'string' && isSpanList(activity.spans);
+  return isRecord(trigger) && TRIGGER_KINDS.has(trigger.kind as string) && typeof trigger.text === 'string' && isSpanList(activity.spans) && (activity.frames === undefined || (Array.isArray(activity.frames) && activity.frames.every(isFrame)));
 }
 
 function isInteraction(item: unknown): boolean {
   if (!isRecord(item) || typeof item.type !== 'string' || typeof item.target !== 'string') return false;
-  if (![item.start, item.duration, item.inputDelay, item.processing, item.presentation].every(isTime)) return false;
-  const script = item.script;
-  return script === undefined || (isRecord(script) && typeof script.name === 'string' && typeof script.url === 'string' && isTime(script.duration));
+  return [item.start, item.duration, item.inputDelay, item.processing, item.presentation].every(isTime) && isScript(item.script);
 }
 
 export const readProfileFile = async (file: File): Promise<SavedProfile | { error: string }> =>

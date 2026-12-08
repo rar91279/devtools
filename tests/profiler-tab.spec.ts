@@ -1203,6 +1203,57 @@ describe('profiler-tab slow interactions', () => {
   });
 });
 
+describe('profiler-tab long frames', () => {
+  const FRAMES = [
+    { start: 2, duration: 180, blocking: 130, script: { name: 'renderChart', url: 'http://localhost:4173/src/app.ts', charPosition: 40, duration: 150.4 } },
+    { start: 3, duration: 90, blocking: 40, script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 80 } },
+    { start: 5, duration: 60.2, blocking: 10 },
+  ];
+  const WITH = snapshot([{ ...PROFILE.activities[0], frames: FRAMES }, ...PROFILE.activities.slice(1)], OTHER);
+  const lines = (root: Element) => [...root.querySelectorAll('.profiler-frame-text')].map((l) => l.textContent);
+  const frameRows = (root: Element) => [...root.querySelectorAll('.profiler-frame')] as HTMLElement[];
+
+  it('lists the long frames of the selected activity', async () => {
+    const f = await shown(WITH);
+    await click(activities(f.appHost)[0]);
+    expect(f.appHost.querySelector('[role="group"][aria-label="Long frames"]')).not.toBeNull();
+    expect(lines(f.appHost)).toEqual(['frame 180 ms (blocking 130 ms) · longest script renderChart 150 ms', 'frame 90 ms (blocking 40 ms) · longest script BUTTON.onclick 80 ms', 'frame 60 ms (blocking 10 ms) · no script attribution']);
+    expect(frameRows(f.appHost).map((r) => [...r.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))).toEqual([['Open renderChart in Sources', 'Open renderChart in editor'], [], []]);
+    await click(activities(f.appHost)[1]);
+    expect(f.appHost.querySelector('[aria-label="Long frames"]')).toBeNull();
+    await f.tearDown();
+  });
+
+  it('opens the frame script in Sources and in the editor', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const f = await shown(WITH);
+    await click(activities(f.appHost)[0]);
+    Object.assign(f.host, {
+      openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })),
+      scriptSiteAt: mock(async () => ({ url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 })),
+    });
+    const [sources, editor] = [...frameRows(f.appHost)[0].querySelectorAll('button')];
+    await click(sources);
+    expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts', 40]);
+    expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
+    await click(editor);
+    await settle();
+    expect((f.host as any).scriptSiteAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts', 40]);
+    expect(f.host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'site', site: { url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 } });
+    await f.tearDown();
+  });
+
+  it('disables the frame actions for a loaded profile', async () => {
+    const f = await render();
+    await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '', page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, profile: WITH })], 'p.json'));
+    await settle();
+    await click(activities(f.appHost)[0]);
+    const buttons = [...frameRows(f.appHost)[0].querySelectorAll('button')];
+    expect(buttons.map((b) => [b.getAttribute('aria-disabled'), b.title])).toEqual([['true', 'Not available for a loaded profile'], ['true', 'Not available for a loaded profile']]);
+    await f.tearDown();
+  });
+});
+
 describe('profiler-tab compare', () => {
   const AT = new Date(2026, 11, 6, 14, 12);
   const NAME = 'aurelia-profile-localhost-2026-12-06-1412.json';

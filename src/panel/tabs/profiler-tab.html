@@ -245,6 +245,26 @@
                 </span>
               </span>
             </template>
+            <div if.bind="longFrameItems.length" class="profiler-frames" role="group" aria-label="Long frames">
+              <h4 class="profiler-detail-title">Long frames</h4>
+              <div repeat.for="frame of longFrameItems" class="profiler-frame">
+                <span class="profiler-detail-text profiler-frame-text" title.bind="frame.text">${frame.text}</span>
+                <span if.bind="frame.script" class="open-actions">
+                  <button type="button"
+                          class="text-btn"
+                          aria-label="Open ${frame.script.name} in Sources"
+                          aria-disabled="${!!loaded}"
+                          title.bind="frame.sourcesTitle"
+                          click.trigger="openFrameScript(frame.script)">Open in Sources</button>
+                  <button type="button"
+                          class="text-btn"
+                          aria-label="Open ${frame.script.name} in editor"
+                          aria-disabled="${!!loaded}"
+                          title.bind="frame.editorTitle"
+                          click.trigger="openFrameInEditor(frame.script)">Open in editor</button>
+                </span>
+              </div>
+            </div>
           </section>
         </div>
       </div>

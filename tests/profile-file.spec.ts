@@ -47,6 +47,16 @@ describe('profile file', () => {
     }
   });
 
+  it('round-trips long frames and refuses broken ones', () => {
+    const frames = [{ start: 2, duration: 180, blocking: 130, script: { name: 'renderChart', url: 'http://x/app.js', charPosition: 3, duration: 150 } }, { start: 5, duration: 60, blocking: 10 }];
+    const withFrames = { ...PROFILE, activities: [{ ...PROFILE.activities[0], frames }] };
+    const parsed = parseProfileFile(saveProfileFile(withFrames, PAGE, AT));
+    expect('error' in parsed ? parsed.error : parsed.profile.activities[0].frames).toEqual(frames);
+    for (const broken of [{}, [{ ...frames[1], duration: '60' }], [{ ...frames[1], blocking: null }], [{ ...frames[0], script: { name: 1 } }], [null]]) {
+      expect(parseProfileFile(file({ profile: { ...PROFILE, activities: [{ ...PROFILE.activities[0], frames: broken }] } }))).toEqual({ error: NOT_A_PROFILE });
+    }
+  });
+
   it('refuses files that are not profiles with the exact texts', () => {
     expect(NOT_A_PROFILE).toBe('This file is not an Aurelia DevTools profile.');
     expect(NEWER_FILE).toBe('This profile was saved by a newer version of the extension.');

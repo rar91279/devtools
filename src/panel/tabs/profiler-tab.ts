@@ -67,6 +67,13 @@ export interface Detail {
   script?: InteractionScript;
 }
 
+export interface LongFrameItem {
+  text: string;
+  script?: InteractionScript;
+  sourcesTitle: string;
+  editorTitle: string;
+}
+
 export interface InteractionItem {
   index: number;
   domId: string;
@@ -220,6 +227,18 @@ export class ProfilerTab {
 
   get showingInteractions(): boolean {
     return !!this.profile && this.interactions.length > 0 && this.selectedActivity === this.profile.activities.length + 1;
+  }
+
+  get longFrameItems(): LongFrameItem[] {
+    const loaded = this.loaded;
+    const editorUnavailable = this.editor.unavailableReason;
+    const frames = this.showingInteractions ? undefined : this.currentActivity?.frames;
+    return (frames ?? []).map(({ duration, blocking, script }) => ({
+      text: `frame ${wholeMs(duration)} (blocking ${wholeMs(blocking)}) · ${script ? `longest script ${script.name} ${wholeMs(script.duration)}` : 'no script attribution'}`,
+      script: script?.url ? script : undefined,
+      sourcesTitle: loaded ? LOADED_TITLE : `Open ${script?.name} in Sources`,
+      editorTitle: loaded ? LOADED_TITLE : (editorUnavailable ?? `Open ${script?.name} in your editor`),
+    }));
   }
 
   get showComparison(): boolean {
@@ -553,6 +572,16 @@ export class ProfilerTab {
     const script = this.detail?.script;
     if (!script?.url || this.loaded) return;
     this.announcer.announce((await this.debugHost.openScriptAt(script.url, script.charPosition)).message);
+  }
+
+  async openFrameScript(script: InteractionScript): Promise<void> {
+    if (this.loaded) return;
+    this.announcer.announce((await this.debugHost.openScriptAt(script.url, script.charPosition)).message);
+  }
+
+  async openFrameInEditor(script: InteractionScript): Promise<void> {
+    if (this.loaded) return;
+    await this.editor.open({ kind: 'site', site: await this.debugHost.scriptSiteAt(script.url, script.charPosition) });
   }
 
   selectRanked(key: string): void {
