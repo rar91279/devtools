@@ -899,7 +899,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           // Capture the scope/overrideContext associated with this binding (repeat item)
           if (!firstScopeContext) {
             const scope = scopeOf(binding);
-            if (scope) firstScopeContext = scopeChain.itemContextOfScope(scope);
+            if (scope) firstScopeContext = scopeChain.itemContextOfScope(scope, controller);
           }
 
           const ast = binding.ast || binding.sourceExpression || binding.expression;

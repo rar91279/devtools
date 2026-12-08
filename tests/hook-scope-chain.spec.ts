@@ -230,6 +230,18 @@ describe('getScopeChain', () => {
       ['context', 'Context object'],
     ]);
     expect(scopeChain.itemContextOf(card)).toEqual({ street: 'Main' });
+    expect(scopeChain.itemContextOfScope({ bindingContext: address, overrideContext: withCtx }, card)).toEqual({ street: 'Main' });
+  });
+
+  it('gives no Aurelia 1 item context for a component that inherits its parent context, as compose view-model does', () => {
+    const appCtx = { bindingContext: { router: {} }, parentOverrideContext: null };
+    const pageVm = { message: 'hi' };
+    const own = { bindingContext: pageVm, parentOverrideContext: appCtx };
+    const page = { behavior: { elementName: 'composed-panel' }, viewModel: pageVm, view: { overrideContext: own } };
+    const scopeChain = createScopeChain(deps);
+    expect(scopeChain.itemContextOf(page)).toBeNull();
+    expect(scopeChain.itemContextOfScope({ bindingContext: pageVm, overrideContext: own }, page)).toBeNull();
+    expect(scopeChain.itemContextOfScope({ bindingContext: pageVm, overrideContext: own })).toBeNull();
   });
 
   it('calls a frame without a known owner a Context object', () => {

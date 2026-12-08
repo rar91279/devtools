@@ -171,8 +171,8 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     const v2 = isV2(start);
     const owners = ownersOf(controller);
     for (const frame of framesOf(start)) {
-      // Aurelia 1 component contexts have no parentOverrideContext, so a frame with one and no $index is a with view
-      const kind = v2 ? describeV2(frame, owners).kind : hasOwn(frame, '$index') ? 'repeat' : frame.parentOverrideContext ? 'with' : null;
+      // A with view always has a parentOverrideContext, but so does a component that inherits its parent's context (compose view-model)
+      const kind = v2 ? describeV2(frame, owners).kind : hasOwn(frame, '$index') ? 'repeat' : frame.parentOverrideContext ? describeV1(frame, controller).kind : null;
       if (kind === 'repeat' || kind === 'with') return { frame, kind, v2 };
     }
     return null;
@@ -216,9 +216,9 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     return item ? valuesOf(item.frame, item.kind, item.v2) : null;
   }
 
-  /** The same for a binding's scope (an Elements selection that is not a component) */
-  function itemContextOfScope(scope: Frame): Record<string, unknown> | null {
-    const found = itemFrameOf(scope, null);
+  /** The same for a binding's scope (an Elements selection that is not a component); Aurelia 1 needs the nearest controller to tell a with view from a component */
+  function itemContextOfScope(scope: Frame, controller: any = null): Record<string, unknown> | null {
+    const found = itemFrameOf(scope, isV2(scope) ? null : controller);
     if (found) return valuesOf(found.frame, found.kind, found.v2);
     // Without controllers a v2 item scope reads as Context object; the nearest non-boundary frame is the item
     const item = isV2(scope) ? framesOf(scope).find((frame) => !frame.isBoundary) : undefined;
