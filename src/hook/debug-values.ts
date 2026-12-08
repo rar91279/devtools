@@ -85,6 +85,45 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return inRoot(entry.root, false, () => expandDebugValue(entry.expandableValue));
   }
 
+  const stamps = new Map<number, string[]>();
+
+  /** Size and, for a range of at most 100 entries, the one-line preview of each entry of a Map, a Set or one of their groups */
+  function stampOf(value: unknown): string[] | null {
+    const range = value instanceof ValueRange ? value : null;
+    const source: any = range ? range.source : value;
+    const groupOf = range ? range.groupOf : isMapLike(value) ? 'map' : isSetLike(value) ? 'set' : null;
+    if (groupOf !== 'map' && groupOf !== 'set') return null;
+    const start = range?.start ?? 0;
+    const end = Math.min(range?.end ?? source.size, source.size);
+    const stamp = [String(source.size)];
+    if (end - start > 100) return stamp;
+    let index = 0;
+    for (const [key, item] of source.entries()) {
+      if (index >= end) break;
+      if (index++ >= start) stamp.push(groupOf === 'map' ? `${formatPreview(key)} => ${formatPreview(item)}` : formatPreview(item));
+    }
+    return stamp;
+  }
+
+  /** The asked collections whose stamp differs from the previous ask; ids left out of the ask are forgotten */
+  function changedCollections(ids: number[]): Array<{ id: number; error?: string }> {
+    const asked = new Set(ids);
+    for (const id of stamps.keys()) if (!asked.has(id)) stamps.delete(id);
+    const changed: Array<{ id: number; error?: string }> = [];
+    for (const id of ids) {
+      try {
+        const stamp = stampOf(debugValueLookup[id]?.expandableValue);
+        if (!stamp) continue;
+        const previous = stamps.get(id);
+        stamps.set(id, stamp);
+        if (previous && (previous.length !== stamp.length || previous.some((text, i) => text !== stamp[i]))) changed.push({ id });
+      } catch (e) {
+        changed.push({ id, error: e instanceof Error ? e.message : String(e) });
+      }
+    }
+    return changed;
+  }
+
   /** Deletes the entries of every root whose component is gone */
   function dropDeadRoots(isLive: (root: string) => boolean) {
     for (const root of [...roots.keys()]) if (!isLive(root)) dropRoot(root);
@@ -464,5 +503,5 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return props;
   }
 
-  return { readRoot, expandId, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview };
+  return { readRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview };
 }

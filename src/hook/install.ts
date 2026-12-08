@@ -134,7 +134,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms),
     clearTimeout: (handle: number) => window.clearTimeout(handle),
   };
-  const { readRoot, expandId, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
+  const { readRoot, expandId, changedCollections, dropDeadRoots, setValueOnDebugInfo, convertObjectToDebugInfo, getNextDebugId, formatPreview } = createDebugValues({ debugValueLookup, denyListProps });
   // Reading a removed controller through its WeakRef would keep it alive for the garbage collection that follows, so the check's own ids are used
   // shortcut: a removed component that is shown again (cached view) loses its stored values and live watch until it is read again; fine for one check
   const dropRemovedValues = () => {
@@ -776,6 +776,18 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const expanded: ExpandedValue | null = expandId(id);
       if (expanded && value && typeof value === 'object' && !(value instanceof Node) && !(value instanceof ValueRange)) expanded.preview = previewValue(value);
       return expanded;
+    },
+
+    /** The expanded Maps and Sets among `ids` that changed since the previous ask, with their rows as on expand */
+    collectionStamps(ids: number[]) {
+      return changedCollections(ids).map((change) => {
+        if (change.error !== undefined) return change;
+        try {
+          return { id: change.id, ...this.getExpandedDebugValueForId(change.id) };
+        } catch (e) {
+          return { id: change.id, error: e instanceof Error ? e.message : String(e) };
+        }
+      });
     },
 
     evaluateInComponentContext(componentKey, expression) {
