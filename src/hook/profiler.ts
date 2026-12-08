@@ -579,11 +579,11 @@ export function createProfiler(deps: ProfilerDeps) {
       if (profiler.on) (root?.behavior ? wrapV1(root) : wrapTemplates(root));
     },
 
-    /** An Aurelia 1 Aurelia instance caught before its root is composed: its global elements lead to HtmlBehaviorResource and ViewFactory, the first controller created to Controller. */
+    /** An Aurelia 1 Aurelia instance caught before its root is composed: its global elements lead to HtmlBehaviorResource and ViewFactory, the first controller created to Controller and to the CompositionEngine, which does not exist yet when the trap fires. */
     adoptV1App(aurelia: { container: unknown; resources: { elements?: Record<string, any> } }): void {
       if (!profiler.on) return;
       const elements = Object.values(aurelia.resources?.elements ?? {});
-      wrapV1App(aurelia.container, elements[0], elements.find((element) => element?.viewFactory)?.viewFactory, wrapV1Controller);
+      wrapV1App(aurelia.container, elements[0], elements.find((element) => element?.viewFactory)?.viewFactory, wrapV1);
     },
 
     drop(): void {

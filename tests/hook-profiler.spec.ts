@@ -486,6 +486,7 @@ function setupV1() {
     constructor(public elementName: string | null = null, public target: new () => unknown = class {}, public viewFactory: ViewFactory | null = null) {}
     create(container: unknown, instruction?: unknown, element?: unknown) {
       const controller = new V1Controller(this as never, new this.target());
+      controller.container = container;
       if (this.elementName && !this.liftsContent && this.viewFactory) controller.view = this.viewFactory.create(container, instruction, element);
       return controller;
     }
@@ -851,6 +852,25 @@ describe('profiler on Aurelia 1 from the start-up trap', () => {
     expect(spans.find((span) => span.kind === 'render')).toMatchObject({ label: 'app rendered', name: 'app', componentId: 'aui-1' });
     expect(spans.find((span) => span.kind === 'activate')).toMatchObject({ name: 'app', componentId: 'aui-1' });
     expect(snap.activities.some((act) => act.trigger.text === 'app activate')).toBe(true);
+  });
+
+  it('records the start page router hooks when the composition engine is created after the trap', async () => {
+    const { s, profiler } = startV1App();
+    const resolvers = new Map<unknown, unknown>([[s.ViewCompiler, { strategy: 0, state: s.compiler }]]);
+    const container = { parent: null, _resolvers: resolvers };
+    const aurelia = { container, resources: { elements: { compose: new s.HtmlBehaviorResource('compose'), app: new s.HtmlBehaviorResource('app', class {}, new s.ViewFactory()) } } };
+    profiler.start();
+    profiler.adoptV1App(aurelia);
+    resolvers.set(s.CompositionEngine, { strategy: 0, state: s.engine });
+    new s.HtmlBehaviorResource('app', class { bind() {} }, new s.ViewFactory()).create(container).bind({});
+    class HomePage {
+      activate() {}
+    }
+    const vm = new HomePage();
+    await s.engine.ensureViewModel({ viewModel: vm });
+    vm.activate();
+    const spans = (profiler.stop() as ProfileSnapshotV3).activities.flatMap((act) => act.spans);
+    expect(spans.some((span) => span.kind === 'router-hook' && span.label === 'activate')).toBe(true);
   });
 
   it('restores every patch it made on Stop', () => {
