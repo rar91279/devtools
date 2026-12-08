@@ -149,7 +149,7 @@ describe('createConsoleRefs', () => {
 
     it('walks Map entries and Set items by their entry position', () => {
       const deep = { v: 1 };
-      registry.get('aui-3').viewModel.data = { roles: new Map([['user', 0], ['admin', deep]]), picked: new Set(['a', deep]) };
+      registry.get('aui-3').viewModel.data = { roles: new Map<string, unknown>([['user', 0], ['admin', deep]]), picked: new Set<unknown>(['a', deep]) };
 
       refs.log(component('aui-3'), ['data', 'roles', { entry: 1, id: 9 }, 'value'], 'l');
       refs.log(component('aui-3'), ['data', 'roles', { entry: 1, id: 9 }, 'key'], 'l');
