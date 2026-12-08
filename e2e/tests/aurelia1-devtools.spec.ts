@@ -943,12 +943,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await panel.eval(`(${rows}[0].click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging button[aria-keyshortcuts="Alt+C"]')?.getAttribute('aria-disabled')`)).toBe('false');
-    // a real key can land before the panel frame has focus in headless DevTools, so it is pressed again until the tab switches
-    await expect(async () => {
-      await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
-      await realKey(panel, 'KeyC', 'c', 1);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`), { timeout: 1500 }).toBe('true');
-    }).toPass({ timeout: 10000 });
+    // a real key lands nowhere until the panel frame has focus in headless DevTools, so it is pressed once focus is held
+    await expect.poll(() => panel.eval<boolean>(`(() => { const tab = document.querySelector('#tab-messaging'); tab.focus(); return document.hasFocus() && document.activeElement === tab; })()`), { timeout: 5000 }).toBe(true);
+    await realKey(panel, 'KeyC', 'c', 1);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^home-page/);
 
     const times = await app.evaluate(() => {

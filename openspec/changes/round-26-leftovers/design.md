@@ -28,6 +28,10 @@ Not a recording path. Missing rows in the D1 loop before and after; Alt+C one-pr
 
 **D1 after (fix build):** 0 missing in 125 panels: 25 each for three cases in one run; in that run the "opened after the about link" case stopped on an error before its count printed (output not kept), then ran alone twice, 0 in 50.
 
+**D3:** focusing `#tab-messaging` once and then polling `document.hasFocus()` failed in 4 of 5 repeats (the panel frame did not get focus); focusing inside the poll, as the Services Alt+L test does, held focus every time. Then one Alt+C press switched the tab in 20 of 20 runs (`--repeat-each 20`). No product defect.
+
+**D4:** v1 fixture, panel open on the Store tab, Add Todo clicked 1, 10 and 100 times (a throwaway spec, not kept): records `@init` + 1, + 11, + 111, each `addTodo`, equal to the fixture's `todos` length every time. One record per dispatch; the 500 records were the buffer cap filled by the run's dispatches. No change.
+
 ## Risks
 
 - A page that never answers now shows "Looking for Aurelia…" for up to 10 s on open instead of an error at once; the same as after a navigation today.
