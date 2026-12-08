@@ -1,5 +1,7 @@
 import type { AppRecord } from './apps';
+import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
+import { v1Views, walkV1Controllers } from './tree';
 import type { Patches } from './vm-hooks';
 
 type Obj = Record<string, any>;
@@ -182,4 +184,39 @@ export function v1ViewHolding(node: Node, stop: Node, refs: (node: Element) => a
     }
   }
   return null;
+}
+
+export interface V1Owned { controller: any; outer: any | null; owned: Array<[binding: any, owner: any | null]> }
+
+/** Aurelia 1: each rendered controller with the element around it, and the bindings it renders with the element whose template holds them */
+export function* walkV1Owned(roots: any[]): Generator<V1Owned> {
+  const inner = new Map<any, any>();
+  const views = new Set<unknown>();
+  for (const { controller, parent } of walkV1Controllers(roots)) {
+    const outer = parent ? (inner.get(parent) ?? null) : null;
+    inner.set(controller, controller.behavior.elementName ? controller : outer);
+    // the bindings into a child's bindables sit on the child (boundProperties) but belong to the template around it
+    const owned: V1Owned['owned'] = (controller.boundProperties ?? []).map((property: any) => [property?.binding, outer]);
+    for (const view of v1Views(controller)) {
+      if (views.has(view)) continue;
+      views.add(view);
+      const owner = view.controller?.behavior?.elementName ? view.controller : inner.get(controller);
+      for (const binding of view.bindings ?? []) owned.push([binding, owner]);
+    }
+    yield { controller, outer, owned };
+  }
+}
+
+export function v1BindingOwners(roots: any[]): Map<object, any> {
+  const owners = new Map<object, any>();
+  for (const { owned } of walkV1Owned(roots)) for (const [binding, owner] of owned) if (binding && owner) owners.set(binding, owner);
+  return owners;
+}
+
+/** aurelia-templating-binding: a part of a longer interpolation points to it as parent; a one-part interpolation keeps left and right on its own target */
+export function v1SignalKind(binding: any): 'vc' | 'interp' | 'text' {
+  let vc = false;
+  forEachResourceUse(binding.sourceExpression, (kind) => (vc ||= kind === 'value-converter'));
+  if (vc) return 'vc';
+  return binding.parent || ('left' in binding && binding.targetProperty !== 'textContent') ? 'interp' : 'text';
 }

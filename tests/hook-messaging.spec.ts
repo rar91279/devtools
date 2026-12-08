@@ -255,6 +255,36 @@ describe('readMessagingListeners', () => {
     expect(readMessagingListeners(records, deps(), 0, 'signal', 'refresh')).toEqual({ opaque: false, rows: [{ label: 'now', kind: 'text' }, { label: 'debounce/throttle flush', kind: 'flush' }] });
   });
 
+  // aurelia-templating-binding: a one-part interpolation is a ChildInterpolationBinding on its target, a longer one an InterpolationBinding whose parts point to it as parent
+  it('gives Aurelia 1 signal rows their kind and the component whose template holds them', () => {
+    const expr = (text: string, extra: object = {}) => ({ toString: () => text, ...extra });
+    const vcNode = { expression: expr('msg'), name: 'probeLocale', args: [], allArgs: [] };
+    const text = { sourceExpression: expr("tick() & signal:'refresh'"), targetProperty: 'textContent', left: '', right: '' };
+    const title = { sourceExpression: expr("msg & signal:'refresh'"), targetProperty: 'title', left: 't ', right: '' };
+    const multi: any = { parts: ['a', null, 'b', null, ''] };
+    const part = { sourceExpression: expr("n & signal:'refresh'"), parent: multi, left: undefined, right: undefined };
+    multi.childBinding1 = part;
+    const vc = { sourceExpression: expr("msg | probeLocale & signal:'locale'", { expression: vcNode, name: 'signal', args: [], bind() {} }), targetProperty: 'textContent', left: '', right: '' };
+    const orphan = { sourceExpression: expr('gone'), targetProperty: 'textContent', left: '', right: '' };
+    const home: any = { behavior: { elementName: 'home-page' }, view: { controllers: [], bindings: [text, title, multi, vc] } };
+    home.view.controller = home;
+    const app = { behavior: { elementName: 'app' }, view: { controllers: [home], bindings: [] } };
+    const signaler = { signals: { refresh: [text, title, part], locale: [vc], orphan: [orphan] }, signal() {} };
+    const c = { _resolvers: new Map<unknown, any>([[class BindingSignaler {}, { strategy: 0, state: signaler }]]), parent: null };
+    const records: AppRecord[] = [{ aurelia: { root: app }, container: c, host: null, version: 1 } as AppRecord];
+    const d = deps();
+    const homeId = d.getInstanceId(home);
+    const owner = { ownerId: homeId, ownerName: 'home-page' };
+
+    expect(readMessagingListeners(records, d, 0, 'signal', 'refresh')).toEqual({ opaque: false, rows: [
+      { label: "tick() & signal:'refresh'", kind: 'text', ...owner },
+      { label: "msg & signal:'refresh'", kind: 'interp', ...owner },
+      { label: "n & signal:'refresh'", kind: 'interp', ...owner },
+    ] });
+    expect(readMessagingListeners(records, d, 0, 'signal', 'locale')).toEqual({ opaque: false, rows: [{ label: "msg | probeLocale & signal:'locale'", kind: 'vc', ...owner }] });
+    expect(readMessagingListeners(records, d, 0, 'signal', 'orphan')).toEqual({ opaque: false, rows: [{ label: 'gone', kind: 'text' }] });
+  });
+
   it('dispatches an Aurelia 1 signal through signal()', () => {
     const { records, signaler } = v1Fixture();
     expect(dispatchSignal(records, deps(), 0, 'refresh')).toEqual({ ok: true });

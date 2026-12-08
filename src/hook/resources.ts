@@ -3,8 +3,8 @@ import type { AppRecord } from './apps';
 import { resolverMap, strategyOf } from './di';
 import { forEachResourceUse } from './expression';
 import { FRAMEWORK_NAMES } from './framework-names';
-import { v1Views, viewsOf, walkRendered, walkV1Controllers } from './tree';
-import { componentName } from './v1';
+import { viewsOf, walkRendered } from './tree';
+import { componentName, walkV1Owned } from './v1';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -106,21 +106,10 @@ function scanV2(record: AppRecord): Scan<any> {
 function scanV1(record: AppRecord): Scan<any> {
   const global = record.aurelia?.resources;
   const scan: Scan<any> = { rendered: new Map(), uses: new Map(), visits: [{ at: global, owner: null }] };
-  const inner = new Map<Controller, Controller | null>();
-  const views = new Set<unknown>();
-  for (const { controller, parent } of walkV1Controllers([record.aurelia?.root])) {
-    const outer = parent ? (inner.get(parent) ?? null) : null;
-    inner.set(controller, controller.behavior.elementName ? controller : outer);
+  for (const { controller, outer, owned } of walkV1Owned([record.aurelia?.root])) {
     scan.rendered.set(controller.behavior, (scan.rendered.get(controller.behavior) ?? 0) + 1);
     if (outer) bump(scan.uses, controller.behavior, outer);
-    // the bindings into a child's bindables sit on the child (boundProperties) but belong to the template around it
-    for (const property of controller.boundProperties ?? []) addBindingUses(property?.binding, outer, scan.uses);
-    for (const view of v1Views(controller)) {
-      if (views.has(view)) continue;
-      views.add(view);
-      const owner = view.controller?.behavior?.elementName ? view.controller : inner.get(controller);
-      for (const binding of view.bindings ?? []) addBindingUses(binding, owner, scan.uses);
-    }
+    for (const [binding, owner] of owned) addBindingUses(binding, owner, scan.uses);
     const own = controller.view?.resources;
     if (own && own !== global) scan.visits.push({ at: own, owner: controller });
   }

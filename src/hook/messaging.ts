@@ -3,7 +3,7 @@ import type { AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
 import type { MessageLog } from './message-log';
 import type { OriginCapture } from './origins';
-import { eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler } from './v1';
+import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
@@ -130,9 +130,19 @@ function functionRow(fn: unknown, deps: MessagingDeps): MessagingListener {
   return { label: name || 'anonymous' };
 }
 
-function signalRow(binding: Obj, rootCtor: unknown, deps: MessagingDeps): MessagingListener {
+function v1SignalRow(binding: Obj, owners: Map<object, any> | null, deps: MessagingDeps): MessagingListener {
   // aurelia-binding expressions unparse themselves through toString()
-  if (binding?.sourceExpression) return { label: String(binding.sourceExpression), kind: 'text' };
+  const row: MessagingListener = { label: String(binding.sourceExpression), kind: v1SignalKind(binding) };
+  const owner = owners?.get(binding.parent ?? binding);
+  if (owner) {
+    row.ownerId = deps.getInstanceId(owner);
+    row.ownerName = componentName(owner);
+  }
+  return row;
+}
+
+function signalRow(binding: Obj, rootCtor: unknown, deps: MessagingDeps, v1Owners: Map<object, any> | null): MessagingListener {
+  if (binding?.sourceExpression) return v1SignalRow(binding, v1Owners, deps);
   const ast = binding?.ast;
   if (!ast) return { label: 'debounce/throttle flush', kind: 'flush' };
   const kind = ast.$kind === 'ValueConverter' ? 'vc' : binding.owner?.partBindings ? 'interp' : 'text';
@@ -153,7 +163,10 @@ export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps
     if (group !== 'signal') return { opaque: list.opaque, rows: list.root.map((fn) => functionRow(fn, deps)) };
     const roots = records.filter((record) => record.version === 2).map((record) => record.aurelia?.root?.controller).filter(Boolean);
     deps.owners.index(roots);
-    return { opaque: false, rows: list.root.map((binding) => signalRow(binding as Obj, roots[0]?.constructor, deps)) };
+    const record = records[appIndex];
+    // built for this read only, so nothing keeps the page's bindings
+    const v1Owners = record.version === 1 ? v1BindingOwners([record.aurelia?.root]) : null;
+    return { opaque: false, rows: list.root.map((binding) => signalRow(binding as Obj, roots[0]?.constructor, deps, v1Owners)) };
   } catch (error) {
     return errorOf(error);
   }
