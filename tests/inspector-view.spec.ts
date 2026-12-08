@@ -535,6 +535,18 @@ describe('InspectorView (rendered)', () => {
       await tearDown();
     });
 
+    it('keeps an error pushed during a load that the answer does not hold, on top, and caps the merge at 200', async () => {
+      const resolvers: ((value: unknown) => void)[] = [];
+      const host = stubDebugHost({ getErrors: mock(() => new Promise((resolve) => resolvers.push(resolve))) });
+      const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
+      const messages = () => [...appHost.querySelectorAll('.error-entry .error-message')].map((el) => el.textContent);
+      vm.notifyErrors([entry(300, 'e300')]);
+      resolvers[0](Array.from({ length: 299 }, (_, i) => entry(i + 1, `e${i + 1}`)));
+      await settle();
+      expect(messages()).toEqual(Array.from({ length: 200 }, (_, i) => `e${300 - i}`));
+      await tearDown();
+    });
+
     it('keeps the newest 200 errors, newest first, and adds pushed ones without rebuilding the shown rows', async () => {
       const host = stubDebugHost({ getErrors: mock().mockResolvedValue(Array.from({ length: 150 }, (_, i) => entry(i + 1, `e${i + 1}`))) });
       const { appHost, vm, tearDown } = await render(host, ci('my-comp', 'key'));
