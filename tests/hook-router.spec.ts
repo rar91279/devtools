@@ -1,6 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { componentRoute, findRouter, getRouteSource, getRouterSnapshot, installRouterTap, installRouterTaps, load, pageLoadNavigation, routerLoad, testRoute, type SnapshotDeps } from '@/hook/router';
 import { getAppRecords } from '@/hook/apps';
+import { createComponentExtras } from '@/hook/component-extras';
 import { createPatches } from '@/hook/vm-hooks';
 import type { RouteNodeInfo, RouterSnapshot } from '@/shared/types';
 
@@ -736,6 +737,53 @@ describe('Aurelia 1 router', () => {
     router.currentInstruction.viewPortInstructions.default.childRouter = child;
     const user = (getRouterSnapshot([record], deps) as RouterSnapshot).tree!.children[3];
     expect([user.active, user.params, user.children.map((n) => [n.id, n.active])]).toEqual([true, { id: '1' }, [['//users/:id/profile', true]]]);
+  });
+
+  it('gives active routes the id of their viewport controller, on the app router and on a child router', () => {
+    const { record, deps, router } = v1RouterFixture();
+    const userController = { viewModel: {} };
+    const profileController = { viewModel: {} };
+    const ids = new Map<unknown, string>([[userController, 'aui-7'], [profileController, 'aui-8']]);
+    const child: any = { routes: [{ route: 'profile', moduleId: 'pages/profile' }, { route: 'posts', moduleId: 'pages/posts' }], viewPorts: { default: {} }, navigate() {}, currentInstruction: { fragment: 'profile', params: {}, queryParams: {}, viewPortInstructions: { default: { controller: profileController } } } };
+    child.currentInstruction.config = child.routes[0];
+    Object.assign(router.currentInstruction.viewPortInstructions.default, { controller: userController, childRouter: child });
+    const tree = (getRouterSnapshot([record], { ...deps, getInstanceId: (c) => ids.get(c)! }) as RouterSnapshot).tree!;
+    const user = tree.children[3];
+    expect(user.componentId).toBe('aui-7');
+    expect(user.children.map((n) => n.componentId)).toEqual(['aui-8', undefined]);
+    expect(tree.children.filter((n) => !n.active).map((n) => 'componentId' in n)).toEqual([false, false, false, false]);
+  });
+
+  it('leaves an active route without an id while its controller does not exist yet', () => {
+    const { record, deps } = v1RouterFixture();
+    expect('componentId' in (getRouterSnapshot([record], deps) as RouterSnapshot).tree!.children[3]).toBe(false);
+  });
+
+  describe('route of a component (extractRouteInfo)', () => {
+    function routed(viewModel: Record<string, unknown>) {
+      const f = v1RouterFixture();
+      const controller = { viewModel };
+      f.router.currentInstruction.queryString = '';
+      f.router.currentInstruction.fragment = 'users/1';
+      f.router.currentInstruction.viewPortInstructions.default.controller = controller;
+      const host: any = document.createElement('div');
+      host.aurelia = { root: {}, container: f.record.container };
+      document.body.appendChild(host);
+      const deps = { ...f.deps, getInstanceId: (c: unknown) => (c === controller ? 'aui-7' : 'aui-1') };
+      const extras = createComponentExtras({ detectControllerVersion: () => 1, formatPreview: (v) => v, getInstanceId: deps.getInstanceId, pre: { version: 1, apps: [] }, routerDeps: deps });
+      const info = extras.extractRouteInfo(controller);
+      host.remove();
+      return info;
+    }
+
+    it('takes the path and params from the router tree when the view-model has no routeConfig', () => {
+      const info = routed({});
+      expect([info?.currentRoute, info?.params]).toEqual(['/users/1', [{ name: 'id', value: '1' }]]);
+    });
+
+    it('keeps a routeConfig the app set', () => {
+      expect(routed({ routeConfig: { route: 'users/:id' } })?.currentRoute).toBe('users/:id');
+    });
   });
 
   it('marks only the matching route of an array config active', () => {

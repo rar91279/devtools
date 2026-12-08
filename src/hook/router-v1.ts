@@ -3,7 +3,7 @@ import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, Rout
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
 type Router = any;
-type Deps = { sanitize: (value: unknown) => unknown; win?: any };
+type Deps = { sanitize: (value: unknown) => unknown; getInstanceId?: (controller: any) => string; win?: any };
 type HookSlot = { info: RouteHookInfo; holder: any };
 // The same entry shape as router.ts's Sources, so getRouteSource answers v1 and v2 alike
 export type V1Sources = Map<string, { loaded: boolean; redirect: boolean; Type: Function | null; slots: HookSlot[] | null; fallback: unknown }>;
@@ -72,11 +72,12 @@ function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1So
     const path = String(cfg.route ?? '');
     const id = `${parentId}/${path}`;
     const active = isActiveConfig(instruction, cfg);
-    const viewModel = active ? (Object.values(instruction.viewPortInstructions ?? {})[0] as any)?.component?.viewModel : undefined;
+    const vpi: any = active ? Object.values(instruction.viewPortInstructions ?? {})[0] : undefined;
+    const viewModel = vpi?.component?.viewModel;
     const Type = viewModel ? v1ComponentType({ viewModel }) : null;
     const slots = viewModel ? viewModelSlots(viewModel, Type?.name || '?') : null;
     sources?.set(id, { loaded: !!viewModel, redirect: cfg.redirect != null, Type, slots, fallback: null });
-    return {
+    const node: RouteNodeInfo = {
       id,
       path,
       finalPath: active ? trimSlash(instruction.fragment) : '',
@@ -92,6 +93,9 @@ function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1So
       lazy: false,
       hooks: slots && slots.map((slot) => slot.info),
     };
+    // aurelia-router sets the viewport controller once the routed component exists
+    if (vpi?.controller && deps.getInstanceId) node.componentId = deps.getInstanceId(vpi.controller);
+    return node;
   });
 }
 

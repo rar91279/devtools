@@ -110,8 +110,8 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
         }
       }
 
-      // Aurelia 2 view-models carry no route; the router's tree knows which component each route renders
-      if (!info.currentRoute && detectControllerVersion(controller) === 2) {
+      // View-models carry no route; the router's tree knows which component each route renders
+      if (!info.currentRoute) {
         const routed = router.componentRoute(router.getRouterSnapshot(getAppRecords(window, pre), routerDeps), getInstanceId(controller));
         if (routed) {
           info.currentRoute = routed.path;
