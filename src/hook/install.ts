@@ -13,7 +13,7 @@ import { createErrorLog } from './errors';
 import { buildDataFlow, hostOf, memberSource, modeName, v1ControllerOf, type DataFlowDeps } from './reactivity';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
-import { trapFirstController } from './startup';
+import { trapFirstController, trapV1Aurelia } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createPropertyPaths } from './property-path';
@@ -421,11 +421,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       timeline.onController(controller);
       profiler.adopt(controller);
     });
+    const untrapV1 = armed.profile ? trapV1Aurelia(window, (aurelia) => profiler.adoptV1App(aurelia)) : () => {};
     onAppEvent(() => {
       untrap();
+      untrapV1();
       stores.attachAll();
     });
-    // Aurelia 1 has no first-controller trap: its components are recorded from the composed root on
+    // an enhance() app, or a page that defines Node.prototype.aurelia, is recorded from the composed root on
     const adoptV1Roots = () => appRecords().forEach((record) => record.version === 1 && profiler.adopt(record.aurelia?.root));
     onAppEvent(adoptV1Roots, ['aurelia-composed']);
   }

@@ -813,3 +813,64 @@ describe('profiler on Aurelia 1 from a reload', () => {
     expect(s.V1Controller.prototype.bind).toBe(original);
   });
 });
+
+describe('profiler on Aurelia 1 from the start-up trap', () => {
+  function startV1App() {
+    const s = setupV1();
+    let t = 0;
+    const ids = new Map<unknown, string>();
+    const profiler = createProfiler({
+      now: () => t,
+      setTimeout: () => 0,
+      isV1: () => true,
+      getInstanceId: (c) => ids.get(c) ?? (ids.set(c, `aui-${ids.size + 1}`), ids.get(c)!),
+      componentOf: () => null,
+      v1Roots: () => [],
+    });
+    const compose = new s.HtmlBehaviorResource('compose');
+    const counter = new s.HtmlBehaviorResource('counter', class {}, new s.ViewFactory());
+    const aurelia = { container: s.app.container, resources: { elements: { compose, counter } } };
+    return { s, profiler, aurelia, tick: (ms: number) => (t += ms) };
+  }
+
+  it('records the app template compile, the root render and the root activation once the Aurelia instance is adopted', () => {
+    const { s, profiler, aurelia, tick } = startV1App();
+    profiler.start();
+    profiler.adoptV1App(aurelia);
+    const factory = s.compiler.compile({}, { viewUrl: 'src/app.html' });
+    tick(1);
+    class App {
+      bind() {}
+    }
+    const root = new s.HtmlBehaviorResource('app', App, factory).create(aurelia.container);
+    root.bind({});
+    root.attached();
+    const snap = profiler.stop() as ProfileSnapshotV3;
+    const spans = snap.activities.flatMap((act) => act.spans);
+    expect(spans.find((span) => span.kind === 'compile')).toMatchObject({ label: 'app template compiled', name: 'app' });
+    expect(spans.find((span) => span.kind === 'render')).toMatchObject({ label: 'app rendered', name: 'app', componentId: 'aui-1' });
+    expect(spans.find((span) => span.kind === 'activate')).toMatchObject({ name: 'app', componentId: 'aui-1' });
+    expect(snap.activities.some((act) => act.trigger.text === 'app activate')).toBe(true);
+  });
+
+  it('restores every patch it made on Stop', () => {
+    const { s, profiler, aurelia } = startV1App();
+    const original = { bind: s.V1Controller.prototype.bind, compile: s.ViewCompiler.prototype.compile, create: s.HtmlBehaviorResource.prototype.create, factory: s.ViewFactory.prototype.create };
+    profiler.start();
+    profiler.adoptV1App(aurelia);
+    new s.HtmlBehaviorResource('app', class {}, new s.ViewFactory()).create(aurelia.container).bind({});
+    expect(s.V1Controller.prototype.bind).not.toBe(original.bind);
+    profiler.stop();
+    expect(s.V1Controller.prototype.bind).toBe(original.bind);
+    expect(s.ViewCompiler.prototype.compile).toBe(original.compile);
+    expect(s.HtmlBehaviorResource.prototype.create).toBe(original.create);
+    expect(s.ViewFactory.prototype.create).toBe(original.factory);
+  });
+
+  it('does nothing when not recording', () => {
+    const { s, profiler, aurelia } = startV1App();
+    const create = s.HtmlBehaviorResource.prototype.create;
+    profiler.adoptV1App(aurelia);
+    expect(s.HtmlBehaviorResource.prototype.create).toBe(create);
+  });
+});

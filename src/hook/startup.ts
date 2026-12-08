@@ -28,3 +28,25 @@ export function trapFirstController(win: any, found: (controller: any) => void):
   }
   return untrap;
 }
+
+// aurelia-framework's setRoot sets host.aurelia before it composes the root
+export function trapV1Aurelia(win: any, found: (aurelia: any) => void): () => void {
+  const proto = win.Node.prototype;
+  if (Object.getOwnPropertyDescriptor(proto, 'aurelia')) return () => {};
+  let trapped = true;
+  const untrap = () => {
+    if (!trapped) return;
+    trapped = false;
+    delete proto.aurelia;
+  };
+  Object.defineProperty(proto, 'aurelia', {
+    configurable: true,
+    get: () => undefined,
+    set(this: any, value: any) {
+      Object.defineProperty(this, 'aurelia', { value, writable: true, enumerable: true, configurable: true });
+      untrap();
+      if (value?.container && value?.resources) found(value);
+    },
+  });
+  return untrap;
+}

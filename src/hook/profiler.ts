@@ -233,8 +233,8 @@ export function createProfiler(deps: ProfilerDeps) {
   };
 
   /** ViewCompiler.compile gives a compile span (outermost call only); HtmlBehaviorResource.create marks the custom element whose view ViewFactory.create renders next. */
-  const wrapV1Templates = (root: Controller): void => {
-    const compiler = v1Instance(root.container, (value) => typeof value.compile === 'function' && !!value.bindingLanguage);
+  const wrapV1Templates = (container: unknown, behavior: unknown, viewFactory: unknown, onFirstController?: (controller: Controller) => void): void => {
+    const compiler = v1Instance(container, (value) => typeof value.compile === 'function' && !!value.bindingLanguage);
     const compilerProto = compiler && methodOwner(compiler, 'compile');
     let depth = 0;
     if (compilerProto) {
@@ -250,13 +250,17 @@ export function createProfiler(deps: ProfilerDeps) {
       });
     }
     let mark: { name: string; span?: Span | null } | null = null;
-    const behaviorProto = methodOwner(root.behavior, 'create');
+    const behaviorProto = methodOwner(behavior, 'create');
     if (behaviorProto) {
       patches.wrap(behaviorProto, 'create', (orig, self, args) => {
         if (!self?.elementName || self.liftsContent) return orig.apply(self, args);
         const own: NonNullable<typeof mark> = (mark = { name: String(self.elementName) });
         try {
           const controller = orig.apply(self, args);
+          if (onFirstController && controller) {
+            onFirstController(controller);
+            onFirstController = undefined;
+          }
           if (own.span && controller) own.span.componentId = deps.getInstanceId(controller);
           return controller;
         } finally {
@@ -264,7 +268,7 @@ export function createProfiler(deps: ProfilerDeps) {
         }
       });
     }
-    const factoryProto = methodOwner(root.view?.viewFactory, 'create');
+    const factoryProto = methodOwner(viewFactory, 'create');
     if (factoryProto) {
       patches.wrap(factoryProto, 'create', (orig, self, args) => {
         const own = mark;
@@ -284,19 +288,27 @@ export function createProfiler(deps: ProfilerDeps) {
     }
   };
 
-  const wrapV1 = (root: Controller): void => {
-    const proto = methodOwner(root, 'bind');
-    if (!proto || !root.viewModel || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return;
+  const wrapV1Controller = (controller: Controller): boolean => {
+    const proto = methodOwner(controller, 'bind');
+    if (!proto || !controller.viewModel || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return false;
     patches.wrap(proto, 'bind', v1Start('activate'));
     patches.wrap(proto, 'attached', v1End('activate'));
     patches.wrap(proto, 'detached', v1Start('deactivate'));
     patches.wrap(proto, 'unbind', v1End('deactivate'));
-    wrapV1Templates(root);
-    wrapV1RouteViewModels(patches, root.container, (viewModel, name) => {
+    return true;
+  };
+
+  const wrapV1App = (container: unknown, behavior: unknown, viewFactory: unknown, onFirstController?: (controller: Controller) => void): void => {
+    wrapV1Templates(container, behavior, viewFactory, onFirstController);
+    wrapV1RouteViewModels(patches, container, (viewModel, name) => {
       if (!profiler.on) return;
       patches.wrapHooks(viewModel, hookAround, V1_HOOKS);
       pendingNames.set(viewModel, name);
     });
+  };
+
+  const wrapV1 = (root: Controller): void => {
+    if (wrapV1Controller(root)) wrapV1App(root.container, root.behavior, root.view?.viewFactory);
   };
 
   const wrapTemplates = (root: Controller): void => {
@@ -565,6 +577,13 @@ export function createProfiler(deps: ProfilerDeps) {
     /** The first controller of an app that starts while profiling from a reload (an Aurelia 1 root once composed); its container gives the wrappers. */
     adopt(root: Controller): void {
       if (profiler.on) (root?.behavior ? wrapV1(root) : wrapTemplates(root));
+    },
+
+    /** An Aurelia 1 Aurelia instance caught before its root is composed: its global elements lead to HtmlBehaviorResource and ViewFactory, the first controller created to Controller. */
+    adoptV1App(aurelia: { container: unknown; resources: { elements?: Record<string, any> } }): void {
+      if (!profiler.on) return;
+      const elements = Object.values(aurelia.resources?.elements ?? {});
+      wrapV1App(aurelia.container, elements[0], elements.find((element) => element?.viewFactory)?.viewFactory, wrapV1Controller);
     },
 
     drop(): void {
