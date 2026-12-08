@@ -204,6 +204,10 @@ export class RouterTab {
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
   readonly onSelect = (id: string) => this.select(id);
+  readonly onOpen = (id: string) => {
+    this.select(id);
+    this.prefill();
+  };
 
   // Window-level so the keys work with focus anywhere in the visible tab, including the panel's tab bar
   private readonly onShortcut = (event: KeyboardEvent) => {
@@ -304,6 +308,7 @@ export class RouterTab {
       children: node.children.map((child) => toItem(child, false, isRoot ? '' : [parentPath, node.path].filter(Boolean).join('/'))),
       current: node.id === deepest ? 'location' : undefined,
       describedBy: node.active ? ACTIVE_DESC_ID : undefined,
+      keyshortcuts: 'Alt+Enter',
       highlightId: node.componentId ?? null,
     });
     return tree ? [toItem(tree, true, '')] : [];

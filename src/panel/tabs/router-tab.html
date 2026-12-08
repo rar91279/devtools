@@ -88,9 +88,7 @@
               ${noMatchText}
               <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
             </div>
-            <div dblclick.trigger="prefill()">
-              <tree-view component.ref="treeView" nodes.bind="items" selected-id.bind="selectedId" filter.bind="filter" label="Routes" busy.bind="busy" on-select.bind="onSelect"></tree-view>
-            </div>
+            <tree-view component.ref="treeView" nodes.bind="items" selected-id.bind="selectedId" filter.bind="filter" label="Routes" busy.bind="busy" on-select.bind="onSelect" on-open.bind="onOpen"></tree-view>
           </div>
           <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" class="router-panel" hidden.bind="!historyShown">
             <p if.bind="historyEmpty" class="empty">No navigations yet. Navigate in the page or use the Navigate field.</p>
@@ -128,7 +126,7 @@
                     click.trigger="selectInComponents()">
               <span class="select-icon" aria-hidden="true">⌖</span><span class="btn-text">Select in Components</span>
             </button>
-            <button if.bind="selected" type="button" class="text-btn use-in-navigate" title="Put this route's path into Navigate to path" click.trigger="prefill()">Use in Navigate</button>
+            <button if.bind="selected" type="button" class="text-btn use-in-navigate" title="Put this route's path into Navigate to path (Alt+Enter or double-click on a route)" click.trigger="prefill()">Use in Navigate</button>
             <span if.bind="selected" class="open-actions">
               <button type="button"
                       class="text-btn open-source"

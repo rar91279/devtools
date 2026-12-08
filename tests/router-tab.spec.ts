@@ -575,13 +575,39 @@ describe('RouterTab rendered', () => {
     expect(input().value).toBe('');
     const use = root.querySelector('.select-in-components')!.nextElementSibling as HTMLButtonElement;
     expect(use.textContent!.trim()).toBe('Use in Navigate');
-    expect(use.getAttribute('title')).toBe("Put this route's path into Navigate to path");
+    expect(use.getAttribute('title')).toBe("Put this route's path into Navigate to path (Alt+Enter or double-click on a route)");
     use.click();
     await settle();
     expect(input().value).toBe('/users/2');
     expect(document.activeElement).toBe(input());
     key(current, 'c', { altKey: true });
     expect(shell.selectComponent.mock.calls).toEqual([['aui-17']]);
+    await stop(true);
+  });
+
+  it('Alt+Enter and a double-click on a route select it and run Use in Navigate; a double-click beside the rows does nothing', async () => {
+    const { root, stop } = await render();
+    document.body.appendChild(root);
+    const row = (id: string) => root.querySelector(`[id="tree-${id}"]`) as HTMLElement;
+    const input = () => root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
+    row('//about').focus();
+    key(row('//about'), 'Enter', { altKey: true });
+    await settle();
+    expect(row('//about').getAttribute('aria-selected')).toBe('true');
+    expect(input().value).toBe('/about');
+    expect(row('//about').getAttribute('aria-keyshortcuts')).toBe('Alt+Enter');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Navigate to path');
+    input().value = '';
+    input().dispatchEvent(new Event('input'));
+    row('//').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    row('//').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle();
+    expect(input().value).toBe('/');
+    input().value = '';
+    input().dispatchEvent(new Event('input'));
+    root.querySelector('.tree-body')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle();
+    expect(input().value).toBe('');
     await stop(true);
   });
 
