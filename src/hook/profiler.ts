@@ -173,7 +173,7 @@ export function createProfiler(deps: ProfilerDeps) {
       if (current === span.act) span.act.last = Math.max(span.act.last, t);
     }
     if (span.controller && lifecycleSpans.get(span.controller) === span) lifecycleSpans.delete(span.controller);
-    if (!deps.track?.on) return;
+    if (!deps.track?.on || !profiler.on) return;
     // a body read, if any, starts in the microtasks after the response settles
     if (span.kind === 'request') deps.setTimeout(() => span.reading || mirrorRequest(span), 0);
     else if (span.kind === 'hook' || span.kind === 'router-hook') mirrorHook(span, deps.track);

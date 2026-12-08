@@ -509,3 +509,18 @@ describe('profiler spans on the performance track', () => {
     expect(measures).toEqual([]);
   });
 });
+
+describe('profiler spans on the performance track after stop', () => {
+  it('writes no entry for a hook that settles after stop', async () => {
+    const measures: string[] = [];
+    const s = setup(undefined, { on: true, now: () => 0, span: (_track, name) => measures.push(name) });
+    s.profiler.start();
+    const gate = deferred();
+    const loading = s.hook('loading', () => gate.promise);
+    s.stop();
+    gate.resolve(undefined);
+    await loading;
+    await flush();
+    expect(measures).toEqual([]);
+  });
+});
