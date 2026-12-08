@@ -30,6 +30,15 @@
   white-space: nowrap;
 }
 
+.star-btn {
+  align-self: center;
+  font-size: var(--size-ui);
+}
+
+.star-btn[aria-pressed="true"] {
+  color: var(--accent-text);
+}
+
 .component-kind {
   flex: 0 0 auto;
   color: var(--text-faint);

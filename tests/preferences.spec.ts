@@ -6,6 +6,10 @@ import {
   parseBoolean,
   readPref,
   splitPrefKey,
+  starsKey,
+  parseStars,
+  toggledStars,
+  MAX_STARS,
   writePref,
 } from '@/sidebar/preferences';
 
@@ -64,5 +68,19 @@ describe('update highlight preference', () => {
     expect(readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false)).toBe(false);
     localStorage.setItem(PREF_UPDATE_HIGHLIGHT, 'maybe');
     expect(readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false)).toBe(false);
+  });
+
+  it('keys stars by origin and drops the oldest name past the cap', () => {
+    expect(starsKey('http://localhost:4173')).toBe('au-devtools.stars.http://localhost:4173');
+    const full = Array.from({ length: MAX_STARS }, (_, i) => `c${i}`);
+    expect(MAX_STARS).toBe(200);
+    const next = toggledStars(full, 'c200');
+    expect(next.length).toBe(200);
+    expect(next[0]).toBe('c1');
+    expect(next[199]).toBe('c200');
+    expect(toggledStars(['a', 'b'], 'a')).toEqual(['b']);
+    expect(parseStars('["a",1,"b"]')).toEqual(['a', 'b']);
+    expect(parseStars('{}')).toBeUndefined();
+    expect(parseStars('nope')).toBeUndefined();
   });
 });

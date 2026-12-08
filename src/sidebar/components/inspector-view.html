@@ -7,6 +7,13 @@
         <div class="component-title">
           <span class="component-name" title="${component.name}">${component.name}</span>
           <span class="component-kind">${kindLabel}</span>
+          <button if.bind="toggleStar"
+                  type="button"
+                  class="icon-btn star-btn"
+                  aria-pressed="${!!starred}"
+                  aria-label="Star ${component.name}"
+                  title.bind="starTitle"
+                  click.trigger="toggleStar()"><span aria-hidden="true">${starText}</span></button>
         </div>
         <div if.bind="contextTag" class="context-note">
           Showing ${component.name}, the component that contains <span class="context-tag">${contextTag}</span>.

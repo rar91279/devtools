@@ -363,6 +363,9 @@ export class InspectorView {
   @bindable updateHighlight = false;
   /** Turns Track updates on, like Alt+U */
   @bindable turnOnUpdates: (() => void) | null = null;
+  @bindable starred = false;
+  /** Stars or unstars the component's name; no Star button without it */
+  @bindable toggleStar: (() => void) | null = null;
 
   expandedSections: Record<SectionId, boolean> = restoreSections();
   expandedPlugins: Record<string, boolean> = restorePluginSections();
@@ -488,6 +491,14 @@ export class InspectorView {
 
   get componentKey(): string | null {
     return componentKeyOf(this.component);
+  }
+
+  get starText(): string {
+    return this.starred ? '★' : '☆';
+  }
+
+  get starTitle(): string {
+    return `${this.starred ? 'Unstar' : 'Star'} ${this.component?.name ?? ''}`;
   }
 
   get kindLabel(): string {

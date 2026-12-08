@@ -76,3 +76,20 @@ export const readHideKeys = (): string => readPref(PREF_HIDE_KEYS, (raw) => (sec
 
 /** Read at each export, so a change on either surface applies to the next file or copy. */
 export const readHidePattern = (): RegExp | null => secretPattern(readHideKeys()) as RegExp | null;
+
+export const MAX_STARS = 200;
+
+/** Starred component names per inspected origin, oldest first */
+export const starsKey = (origin: string): string => `au-devtools.stars.${origin}`;
+
+export const parseStars: PrefParser<string[]> = (raw) => {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const toggledStars = (stars: string[], name: string): string[] =>
+  stars.includes(name) ? stars.filter((star) => star !== name) : [...stars, name].slice(-MAX_STARS);

@@ -13,7 +13,7 @@ export interface TreeBadge {
   title?: string;
 }
 
-const searchable = (badges: TreeBadge[], matcher: TextMatcher) => badges.some((b) => !b.count && (matcher.test(b.word) || matcher.test(b.text) || (!!b.alias && matcher.test(b.alias))));
+export const searchable = (badges: TreeBadge[], matcher: TextMatcher) => badges.some((b) => !b.count && (matcher.test(b.word) || matcher.test(b.text) || (!!b.alias && matcher.test(b.alias))));
 
 export interface TreeItem {
   id: string;
@@ -41,6 +41,7 @@ export interface TreeRow {
   hasChildren: boolean;
   expanded: boolean | undefined;
   hidden: boolean;
+  matched: boolean;
   matchBefore: string;
   match: string;
   matchAfter: string;
@@ -86,6 +87,8 @@ export class TreeView {
   @bindable selectedId: string | null = null;
   @bindable filter = '';
   @bindable regex = false;
+  /** Further test a row must pass to match, besides the text filter */
+  @bindable rowFilter: ((item: TreeItem) => boolean) | null = null;
   @bindable label = 'Components';
   @bindable busy = false;
   /** row id -> `$auN`; kept out of badges so it is neither searchable nor stale between snapshots */
@@ -165,6 +168,10 @@ export class TreeView {
     this.refresh();
   }
 
+  rowFilterChanged(): void {
+    this.refresh();
+  }
+
   setCollapsed(id: string, collapsed: boolean): void {
     this.collapsed[id] = collapsed;
     this.refresh();
@@ -201,6 +208,10 @@ export class TreeView {
     return (this.filter ?? '').trim() && !matcher.invalid ? matcher : null;
   }
 
+  get filtering(): boolean {
+    return !!this.matcher || !!this.rowFilter;
+  }
+
   private refresh(): void {
     this.rows = this.flatten();
     this.visibleRows = this.rows.filter((row) => !row.hidden);
@@ -210,6 +221,8 @@ export class TreeView {
 
   private flatten(): TreeRow[] {
     const matcher = this.matcher;
+    const rowFilter = this.rowFilter;
+    const filtering = !!matcher || !!rowFilter;
     const rows: TreeRow[] = [];
     const visit = (items: TreeItem[], level: number, parentId: string | null): boolean => {
       let anyVisible = false;
@@ -217,8 +230,8 @@ export class TreeView {
         const badges = item.badges ?? [];
         const hasChildren = item.children.length > 0;
         const hit = matcher?.find(item.label) ?? null;
-        const matches = !!matcher && (!!hit || searchable(badges, matcher));
-        const open = matcher ? true : !this.collapsed[item.id];
+        const matches = filtering && (!matcher || !!hit || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
+        const open = filtering || !this.collapsed[item.id];
         const row: TreeRow = {
           id: item.id,
           label: item.label,
@@ -230,6 +243,7 @@ export class TreeView {
           hasChildren,
           expanded: hasChildren ? open : undefined,
           hidden: false,
+          matched: matches,
           matchBefore: hit ? item.label.slice(0, hit.at) : item.label,
           match: hit ? item.label.slice(hit.at, hit.at + hit.length) : '',
           matchAfter: hit ? item.label.slice(hit.at + hit.length) : '',
@@ -243,7 +257,7 @@ export class TreeView {
         };
         rows.push(row);
         const childVisible = hasChildren && open ? visit(item.children, level + 1, item.id) : false;
-        row.hidden = !!matcher && !matches && !childVisible;
+        row.hidden = filtering && !matches && !childVisible;
         anyVisible ||= !row.hidden;
       });
       return anyVisible;
@@ -328,8 +342,7 @@ export class TreeView {
   }
 
   get matchIds(): string[] {
-    const matcher = this.matcher;
-    return matcher ? this.rows.filter((row) => !row.hidden && (row.match || searchable(row.badges, matcher))).map((row) => row.id) : [];
+    return this.rows.filter((row) => row.matched).map((row) => row.id);
   }
 
   get matchCount(): number {
@@ -436,7 +449,7 @@ export class TreeView {
         else if (row.hasChildren) target = visible[at + 1]?.id;
         break;
       case 'ArrowLeft':
-        if (row.hasChildren && row.expanded && !this.matcher) this.setCollapsed(row.id, true);
+        if (row.hasChildren && row.expanded && !this.filtering) this.setCollapsed(row.id, true);
         else target = row.parentId;
         break;
       case 'Home':

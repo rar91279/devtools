@@ -463,6 +463,43 @@ describe('InspectorView (rendered)', () => {
     await tearDown();
   });
 
+  it('Toggle and badge: the Star button in the header says its state and calls the toggle', async () => {
+    const host = stubDebugHost();
+    localStorage.clear();
+    const App = class {
+      component = ci('user-card');
+      starred = false;
+      toggle = mock(() => {
+        this.starred = !this.starred;
+      });
+    };
+    const fixture = createFixture(
+      '<inspector-view component.bind="component" node-type="custom-element" starred.bind="starred" toggle-star.bind="toggle"></inspector-view>',
+      App,
+      [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
+    );
+    await fixture.startPromise;
+    await settle();
+    const star = () => fixture.appHost.querySelector<HTMLButtonElement>('.component-header .star-btn')!;
+    expect(star().getAttribute('aria-pressed')).toBe('false');
+    expect(star().getAttribute('aria-label')).toBe('Star user-card');
+    expect(star().title).toBe('Star user-card');
+    expect(star().textContent!.trim()).toBe('☆');
+    star().click();
+    await settle();
+    expect((fixture.component as InstanceType<typeof App>).toggle).toHaveBeenCalledTimes(1);
+    expect(star().getAttribute('aria-pressed')).toBe('true');
+    expect(star().title).toBe('Unstar user-card');
+    expect(star().textContent!.trim()).toBe('★');
+    await fixture.tearDown();
+  });
+
+  it('shows no Star button without a toggle', async () => {
+    const { appHost, tearDown } = await render(stubDebugHost(), ci('my-comp'));
+    expect(appHost.querySelector('.star-btn')).toBeNull();
+    await tearDown();
+  });
+
   it('has no Timeline section', async () => {
     const { appHost, tearDown } = await render(stubDebugHost(), ci('my-comp'));
     expect(headers(appHost)).not.toContain('Timeline');

@@ -11,6 +11,7 @@
                class="search-input filter-input tree-search"
                placeholder="Find component"
                aria-label="Find component"
+               title="Find by name or badge. Also: is:starred, is:activating, has:errors, is:updated, and -word to leave rows out"
                aria-controls="component-tree"
                ref="searchInput"
                value.bind="searchText"
@@ -50,6 +51,10 @@
         No components found in this app.
         <button type="button" class="text-btn" click.trigger="loadComponentTree()">Refresh</button>
       </div>
+      <div if.bind="unknownFilterText" class="empty" role="status">
+        ${unknownFilterText}
+        <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
+      </div>
       <div if.bind="noMatches" class="empty">
         ${noMatchText}
         <button type="button" class="text-btn" click.trigger="clearSearch()">Clear search</button>
@@ -61,7 +66,8 @@
                  component.ref="treeView"
                  nodes.bind="shownItems"
                  selected-id.bind="selectedKey"
-                 filter.bind="filter"
+                 filter.bind="query.text"
+                 row-filter.bind="rowFilter"
                  busy.bind="busy"
                  hints.bind="consoleHints"
                  hint-descriptions.bind="consoleHintDescriptions"
@@ -96,6 +102,8 @@
                       update-highlight.bind="shell.updateHighlight"
                       turn-on-updates.bind="() => shell.turnOnUpdateHighlight()"
                       select-parent.bind="selectParent"
+                      starred.bind="shell.selectedStarred"
+                      toggle-star.bind="shell.starToggle"
                       component.ref="shell.inspector"></inspector-view>
     </div>
   </split-pane>

@@ -2,7 +2,8 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
-import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import { searchable, type TreeBadge, type TreeItem, type TreeView } from '../../sidebar/components/tree-view';
+import { textMatcher } from '../../sidebar/text-match';
 import { SHOW_ALL_ROWS, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type UpdateCountsPayload } from '../../shared/types';
@@ -70,8 +71,11 @@ function errorBadge(count: number): TreeBadge {
   return { text: `!${count}`, word, count: true, className: 'count errors', title: `${word}. Select to see ${count === 1 ? 'it' : 'them'}` };
 }
 
-export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null): TreeBadge[] {
+const STAR_BADGE: TreeBadge = { text: '★', word: 'starred', className: 'starred', title: 'Starred' };
+
+export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeBadge[] {
   const badges: TreeBadge[] = [];
+  if (starred?.has(node.name)) badges.push(STAR_BADGE);
   if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
@@ -85,8 +89,52 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   return badges;
 }
 
-export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null): TreeItem[] {
-  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors, pending), children: toTreeItems(node.children, updates, errors, pending) }));
+export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>): TreeItem[] {
+  return nodes.map((node) => ({ id: node.componentId, label: node.name, badges: badgesOf(node, updates, errors, pending, starred), children: toTreeItems(node.children, updates, errors, pending, starred) }));
+}
+
+const QUALIFIERS = {
+  'is:starred': (b: TreeBadge) => b === STAR_BADGE,
+  'is:activating': (b: TreeBadge) => b.className === 'pending',
+  'has:errors': (b: TreeBadge) => b.className === 'count errors',
+  'is:updated': (b: TreeBadge) => !!b.count && b.word.startsWith('updated'),
+};
+
+export type TreeQualifier = keyof typeof QUALIFIERS;
+
+export interface TreeQuery {
+  text: string;
+  include: TreeQualifier[];
+  exclude: string[];
+  unknown: string[];
+}
+
+const isQualifier = (word: string): word is TreeQualifier => word in QUALIFIERS;
+
+/** Splits the Components search into qualifiers, exclusions (plain mode only) and the remaining text */
+export function parseTreeQuery(search: string, regex = false): TreeQuery {
+  const query: TreeQuery = { text: '', include: [], exclude: [], unknown: [] };
+  const text: string[] = [];
+  for (const word of search.split(/\s+/)) {
+    const lower = word.toLowerCase();
+    if (isQualifier(lower)) query.include.push(lower);
+    else if (/^(is|has):/.test(lower)) query.unknown.push(word);
+    else if (!regex && word.length > 1 && word.startsWith('-')) query.exclude.push(word.slice(1));
+    else if (word) text.push(word);
+  }
+  query.text = text.join(' ');
+  return query;
+}
+
+/** One test per row for the qualifiers and exclusions, run inside the tree's own filter pass; null when there are none */
+export function rowFilterOf(query: TreeQuery): ((item: TreeItem) => boolean) | null {
+  if (!query.include.length && !query.exclude.length) return null;
+  const tests = query.include.map((q) => QUALIFIERS[q]);
+  const excluded = query.exclude.map((word) => textMatcher(word, false));
+  return (item) => {
+    const badges = item.badges ?? [];
+    return tests.every((test) => badges.some(test)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m));
+  };
 }
 
 /** Pending rows and their ancestors */
@@ -154,7 +202,9 @@ export class ComponentsTab {
   looking = false;
   selectedId: string | null = null;
   @observable searchText = '';
-  filter = '';
+  query: TreeQuery = parseTreeQuery('');
+  rowFilter: ((item: TreeItem) => boolean) | null = null;
+  @observable filter = '';
   matchId: string | null = null;
   treeView: TreeView | null = null;
   searchInput: HTMLInputElement | null = null;
@@ -360,7 +410,12 @@ export class ComponentsTab {
 
   private rebuildItems(): void {
     const updates = this.tracking ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null;
-    this.items = toTreeItems(this.snapshot?.apps ?? [], updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() });
+    const stars = this.shell?.stars;
+    this.items = toTreeItems(this.snapshot?.apps ?? [], updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() }, stars?.length ? new Set(stars) : undefined);
+  }
+
+  onStarsChanged(): void {
+    this.rebuildItems();
   }
 
   private onActivations(pending: ActivationsPendingPayload['items'], settled: ActivationSettledPayload[]): void {
@@ -636,7 +691,12 @@ export class ComponentsTab {
   }
 
   get noMatches(): boolean {
-    return !!this.filter && (this.treeView?.matchCount ?? 0) === 0;
+    return !!this.filter && !this.query.unknown.length && (this.treeView?.matchCount ?? 0) === 0;
+  }
+
+  get unknownFilterText(): string | null {
+    const { unknown } = this.query;
+    return unknown.length ? `Unknown filter ${unknown.join(', ')}. Use is:starred, is:activating, has:errors, is:updated or -word.` : null;
   }
 
   get noMatchText(): string {
@@ -692,6 +752,11 @@ export class ComponentsTab {
     if (parent) this.selectComponent(parent);
     return !!parent;
   };
+
+  filterChanged(): void {
+    this.query = parseTreeQuery(this.filter);
+    this.rowFilter = rowFilterOf(this.query);
+  }
 
   searchTextChanged(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);

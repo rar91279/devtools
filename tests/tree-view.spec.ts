@@ -5,6 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { TreeView, type TreeItem } from '@/sidebar/components/tree-view';
 import { nextMatch } from '@/sidebar/components/tree-search';
+import { parseTreeQuery, rowFilterOf } from '@/panel/tabs/components-tab';
 import { defineElement } from './helpers';
 
 const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
@@ -31,6 +32,7 @@ async function render(nodes = fixtureTree()) {
     nodes = nodes;
     selectedId: string | null = null;
     filter = '';
+    rowFilter: ((item: TreeItem) => boolean) | null = null;
     hints: Record<string, string> = {};
     hintDescriptions: Record<string, string> = {};
     hoverId: string | null = null;
@@ -42,7 +44,7 @@ async function render(nodes = fixtureTree()) {
     };
   };
   const fixture = createFixture(
-    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" hover-id.bind="hoverId" on-select.bind="select" on-open.bind="open"></tree-view>',
+    '<tree-view component.ref="tree" nodes.bind="nodes" selected-id.bind="selectedId" filter.bind="filter" row-filter.bind="rowFilter" hints.bind="hints" hint-descriptions.bind="hintDescriptions" hover-id.bind="hoverId" on-select.bind="select" on-open.bind="open"></tree-view>',
     App,
     [TreeViewElement, Registration.instance(IPlatform, PLATFORM)],
   );
@@ -321,6 +323,41 @@ describe('tree-view', () => {
     await tasksSettled();
     expect(row(appHost, 'repeat').getAttribute('aria-expanded')).toBe('false');
     expect(row(appHost, 'u1')).toBeNull();
+    await tearDown();
+  });
+
+  it('Exclusion keeps matching children: -repeat user leaves repeat visible as an ancestor, not as a match', async () => {
+    const { appHost, app, tearDown } = await render();
+    const query = parseTreeQuery('-repeat user');
+    app.filter = query.text;
+    app.rowFilter = rowFilterOf(query);
+    await tasksSettled();
+    const tree = app.tree as TreeView;
+    expect(tree.matchIds).toEqual(['u1', 'u2']);
+    expect(row(appHost, 'repeat').hidden).toBe(false);
+    expect(row(appHost, 'c1').hidden).toBe(true);
+    await tearDown();
+  });
+
+  it('Errors and updates: has:errors and is:updated match only rows with those badges, in place', async () => {
+    const errors = { text: '!1', word: '1 error', count: true, className: 'count errors' };
+    const updated = { text: '×3', word: 'updated 3 times', count: true, className: 'count' };
+    const nodes = fixtureTree([leaf('u3', 'user-card', [errors])]);
+    nodes[0].children[0] = leaf('c1', 'counter', [updated]);
+    const { appHost, app, tearDown } = await render(nodes);
+    const tree = app.tree as TreeView;
+    app.rowFilter = rowFilterOf(parseTreeQuery('has:errors'));
+    await tasksSettled();
+    expect(tree.matchIds).toEqual(['u3']);
+    expect(row(appHost, 'repeat').hidden).toBe(false);
+    expect(row(appHost, 'c1').hidden).toBe(true);
+    app.rowFilter = rowFilterOf(parseTreeQuery('is:updated'));
+    await tasksSettled();
+    expect(tree.matchIds).toEqual(['c1']);
+    app.rowFilter = null;
+    await tasksSettled();
+    expect(tree.matchIds).toEqual([]);
+    expect(row(appHost, 'c1').hidden).toBe(false);
     await tearDown();
   });
 

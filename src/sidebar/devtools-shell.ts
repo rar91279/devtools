@@ -18,6 +18,9 @@ import {
   writePref,
   PREF_HIDE_KEYS,
   readHideKeys,
+  parseStars,
+  starsKey,
+  toggledStars,
 } from './preferences';
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue, type SettingsPage } from './components/settings-page';
 import { DetectionState, DetectionStatus } from './detection-status';
@@ -93,6 +96,9 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   hideKeys = DEFAULT_HIDE_KEYS;
   /** componentId -> N of the page global $auN */
   consoleSlots: Record<string, number> = {};
+  /** Starred component names of the inspected origin, oldest first */
+  stars: string[] = [];
+  starsOrigin: string | null = null;
 
   private watchedId: string | null = null;
   private announcePick = false;
@@ -121,7 +127,10 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly onDocumentVisibility = () => {
     if (document.visibilityState !== 'hidden') this.applyTheme();
   };
-  private readonly onStorage = (event: StorageEvent) => this.syncSetting(event.key);
+  private readonly onStorage = (event: StorageEvent) => {
+    if (this.starsOrigin && event.key === starsKey(this.starsOrigin)) this.readStars();
+    else this.syncSetting(event.key);
+  };
   private readonly onSurfaceVisibility = (event: Event) => {
     const visible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
     this.debugHost.setActive(visible);
@@ -180,6 +189,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
     this.debugHost.attach(this);
     void this.refreshWorkspaceRoot();
+    void this.refreshStars();
     this.status.start();
     this.refreshDetectionState();
     this.startDetectionPolling();
@@ -540,7 +550,47 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   onFrameChanged(): void {
     void this.refreshDetectionState();
     void this.refreshWorkspaceRoot();
+    void this.refreshStars();
   }
+
+  /** Reads the stars of the inspected page's origin; none while the page url cannot be read */
+  async refreshStars(): Promise<void> {
+    let origin: string | null = null;
+    try {
+      origin = new URL(await this.debugHost.getPageUrl()).origin;
+    } catch {
+      origin = null;
+    }
+    if (origin === this.starsOrigin) return;
+    this.starsOrigin = origin;
+    this.readStars();
+  }
+
+  private readStars(): void {
+    this.stars = this.starsOrigin ? readPref(starsKey(this.starsOrigin), parseStars, []) : [];
+    this.onStarsChanged();
+  }
+
+  protected onStarsChanged(): void {}
+
+  /** No Star button while the page's origin is unknown */
+  get starToggle(): (() => void) | null {
+    return this.starsOrigin ? this.toggleStar : null;
+  }
+
+  get selectedStarred(): boolean {
+    const name = this.selectedElement?.name;
+    return !!name && this.stars.includes(name);
+  }
+
+  readonly toggleStar = (): void => {
+    const name = this.selectedElement?.name;
+    if (!name || !this.starsOrigin) return;
+    this.stars = toggledStars(this.stars, name);
+    writePref(starsKey(this.starsOrigin), JSON.stringify(this.stars));
+    this.announcer.announce(`${this.stars.includes(name) ? 'Starred' : 'Unstarred'} ${name}`);
+    this.onStarsChanged();
+  };
 
   /** The project folder the dev server publishes, used by Open in editor while no root is saved */
   protected async refreshWorkspaceRoot(): Promise<void> {
@@ -549,6 +599,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   onInspectedPageNavigated(): void {
     void this.refreshWorkspaceRoot();
+    void this.refreshStars();
     this.pickerHoverId = null;
     this.pageListeners.forEach((listener) => listener());
   }

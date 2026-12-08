@@ -174,6 +174,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.clearSelection();
     await this.debugHost.selectFrame(url, 'panel');
     void this.refreshWorkspaceRoot();
+    void this.refreshStars();
     await this.refreshDetectionState();
     this.tabsShown = true;
   }
@@ -182,6 +183,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     super.onInspectedPageNavigated();
     this.selectedFrame = null;
     void this.refreshFrames();
+  }
+
+  protected override onStarsChanged(): void {
+    this.componentsTab?.onStarsChanged();
   }
 
   protected override onDetected(): void {

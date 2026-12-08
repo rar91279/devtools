@@ -520,6 +520,47 @@ describe('SidebarApp', () => {
     });
   });
 
+  describe('stars', () => {
+    it('Toggle and badge: stars the selected name for the page origin and reads the store back after a reload', async () => {
+      debugHost.getPageUrl = mock().mockResolvedValue('http://localhost:4173/users?x=1');
+      await app.refreshStars();
+      app.selectedElement = ci('user-card');
+      expect(app.selectedStarred).toBe(false);
+      expect(app.starToggle).toBe(app.toggleStar);
+      app.toggleStar();
+      expect(app.selectedStarred).toBe(true);
+      expect(JSON.parse(localStorage.getItem('au-devtools.stars.http://localhost:4173')!)).toEqual(['user-card']);
+      expect(app.announcer.message).toBe('Starred user-card');
+
+      const fresh = DI.createContainer().get(SidebarApp) as any;
+      fresh.debugHost = debugHost;
+      await fresh.refreshStars();
+      expect(fresh.stars).toEqual(['user-card']);
+
+      app.toggleStar();
+      expect(app.selectedStarred).toBe(false);
+      expect(localStorage.getItem('au-devtools.stars.http://localhost:4173')).toBe('[]');
+    });
+
+    it('picks up stars another surface wrote for the same origin', async () => {
+      debugHost.getPageUrl = mock().mockResolvedValue('http://localhost:4173/');
+      app.attaching();
+      await app.refreshStars();
+      localStorage.setItem('au-devtools.stars.http://localhost:4173', '["user-card"]');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.stars.http://localhost:4173' }));
+      expect(app.stars).toEqual(['user-card']);
+      app.detaching();
+    });
+
+    it('keeps no stars and offers no Star button when the page url cannot be read', async () => {
+      await app.refreshStars();
+      expect(app.starToggle).toBeNull();
+      app.selectedElement = ci('user-card');
+      app.toggleStar();
+      expect(app.stars).toEqual([]);
+    });
+  });
+
   describe('clearSelection', () => {
     it('resets everything derived from the selection', () => {
       app.selectedElement = ci('test');

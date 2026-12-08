@@ -134,6 +134,11 @@
   white-space: nowrap;
 }
 
+.node-kind.starred,
+.tree-node.selected .node-kind.starred {
+  color: var(--accent-text);
+}
+
 .node-kind.errors,
 .tree-node.selected .node-kind.errors {
   color: var(--danger);

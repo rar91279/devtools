@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:tes
 import './setup';
 import { DI, Registration } from 'aurelia';
 import { tasksSettled } from '@aurelia/runtime';
-import { ComponentsTab, badgesOf, hiddenRowIds, toTreeItems, withoutRows } from '@/panel/tabs/components-tab';
+import { ComponentsTab, badgesOf, hiddenRowIds, parseTreeQuery, rowFilterOf, toTreeItems, withoutRows } from '@/panel/tabs/components-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { ComponentNode, TreeChangedPayload } from '@/shared/types';
@@ -51,6 +51,38 @@ describe('toTreeItems', () => {
     const [activating] = badgesOf(node('s', 'slow-panel'), null, {}, { starts: { s: null }, now: 0 });
     expect(containerless.alias).toBe('containerless');
     expect(activating.alias).toBe('pending');
+  });
+});
+
+describe('search qualifiers', () => {
+  it('Parser: reads qualifiers, exclusions and text as separate words', () => {
+    expect(parseTreeQuery('is:starred -compose user')).toEqual({ text: 'user', include: ['is:starred'], exclude: ['compose'], unknown: [] });
+    expect(parseTreeQuery('HAS:Errors is:activating is:updated user card')).toEqual({ text: 'user card', include: ['has:errors', 'is:activating', 'is:updated'], exclude: [], unknown: [] });
+    expect(parseTreeQuery('is:foo has:bar -')).toEqual({ text: '-', include: [], exclude: [], unknown: ['is:foo', 'has:bar'] });
+    expect(parseTreeQuery('-user', true)).toEqual({ text: '-user', include: [], exclude: [], unknown: [] });
+  });
+
+  it('builds no row filter for a plain text search', () => {
+    expect(rowFilterOf(parseTreeQuery('user'))).toBeNull();
+  });
+
+  it('tests the badges each qualifier names and leaves out excluded words', () => {
+    const row = (label: string, badges: ReturnType<typeof badgesOf>) => ({ id: label, label, badges, children: [] });
+    const starred = row('user-card', badgesOf(node('u', 'user-card'), null, {}, null, new Set(['user-card'])));
+    const pending = row('slow-panel', badgesOf(node('s', 'slow-panel'), null, {}, { starts: { s: null }, now: 0 }));
+    const plain = row('au-compose', badgesOf(node('c', 'au-compose')));
+    expect(rowFilterOf(parseTreeQuery('is:starred'))!(starred)).toBe(true);
+    expect(rowFilterOf(parseTreeQuery('is:starred'))!(plain)).toBe(false);
+    expect(rowFilterOf(parseTreeQuery('is:activating'))!(pending)).toBe(true);
+    expect(rowFilterOf(parseTreeQuery('-compose'))!(plain)).toBe(false);
+    expect(rowFilterOf(parseTreeQuery('-compose'))!(starred)).toBe(true);
+    expect(rowFilterOf(parseTreeQuery('-starred'))!(starred)).toBe(false);
+  });
+
+  it('Toggle and badge: a starred name carries the star badge first', () => {
+    const [star] = badgesOf(node('u', 'user-card', [], { containerless: true }), null, {}, null, new Set(['user-card']));
+    expect(star).toMatchObject({ text: '★', word: 'starred', className: 'starred', title: 'Starred' });
+    expect(badgesOf(node('u', 'user-list'), null, {}, null, new Set(['user-card']))).toEqual([]);
   });
 });
 
@@ -339,6 +371,26 @@ describe('ComponentsTab', () => {
       expect(event.defaultPrevented).toBe(true);
     }
     expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(2);
+  });
+
+  it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
+    tab.filter = 'is:foo user';
+    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, has:errors, is:updated or -word.');
+    expect(tab.query.text).toBe('user');
+    tab.treeView = { matchIds: [], matchCount: 0 } as any;
+    expect(tab.noMatches).toBe(false);
+    tab.filter = 'user';
+    expect(tab.unknownFilterText).toBeNull();
+    expect(tab.noMatches).toBe(true);
+  });
+
+  it('rebuilds the rows with the shell stars when they change', async () => {
+    tab.attaching();
+    await flush();
+    shell.stars = ['user-card'];
+    tab.onStarsChanged();
+    const repeat = tab.items[0].children[1];
+    expect(repeat.children.map((c) => c.badges!.map((b) => b.word))).toEqual([['starred'], ['starred']]);
   });
 
   describe('stepping through matches', () => {
