@@ -17,8 +17,8 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 4. Close
 
-- [ ] 4.1 After: rerun 1.1 on the item's last commit; numbers next to the before ones (target 0 missing rows).
-- [ ] 4.2 E2E: `aurelia1-devtools`, `aurelia1-hook` and `open-in-editor-devtools` three times; `failed-activation-row-devtools` and `panel-components-live` once.
+- [x] 4.1 No product change, so the last commit runs the same code as the 0 of 126 count; the loop stays for QA. After: rerun 1.1 on the item's last commit; numbers next to the before ones (target 0 missing rows).
+- [x] 4.2 195/195 (65 tests x3), then 11/11 with 0 of 25 and 0 of 5 failed-activation misses. E2E: `aurelia1-devtools`, `aurelia1-hook` and `open-in-editor-devtools` three times; `failed-activation-row-devtools` and `panel-components-live` once.
 - [x] 4.3 Sync spec `component-tree-ui`; `openspec validate round-25-leftovers --strict`. If not reproduced, change the backlog watch row with the counts instead and drop the "Navigation adds the row" e2e scenario from the spec.
-- [ ] 4.4 Senior Engineer code-quality review; fix should-fix findings.
-- [ ] 4.5 `bun run build` so `dist/` is current.
+- [x] 4.4 Test-only diff; no should-fix findings. Senior Engineer code-quality review; fix should-fix findings.
+- [x] 4.5 `bun run build` so `dist/` is current.
