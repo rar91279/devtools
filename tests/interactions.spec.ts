@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import './setup';
-import { createInteractions, MAX_INTERACTIONS } from '@/hook/interactions';
+import { createInteractions, MAX_INTERACTIONS, MAX_FRAMES } from '@/hook/interactions';
 import { createProfiler } from '@/hook/profiler';
 import type { ProfileSnapshotV3 } from '@/shared/types';
 
@@ -198,5 +198,120 @@ describe('slow interactions ties', () => {
     interactions.start();
     FakeObserver.of('event').emit([event({ name: 'pointerup' }), event()]);
     expect(interactions.stop()!.map((i) => i.type)).toEqual(['click']);
+  });
+});
+
+describe('long animation frames', () => {
+  beforeEach(() => {
+    FakeObserver.all = [];
+    FakeObserver.supportedEntryTypes = ['event', 'long-animation-frame'];
+  });
+
+  const frame = (startTime: number, duration: number, scripts: any[] = []) => ({ startTime, duration, blockingDuration: duration - 50, scripts });
+
+  it('keeps a frame with no scripts without a script', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('long-animation-frame').emit([frame(10, 120)]);
+    interactions.stop();
+    expect(interactions.frames()).toEqual([{ start: 10, duration: 120, blocking: 70 }]);
+  });
+
+  it('keeps the longest script of each frame', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('long-animation-frame').emit([frame(10, 180, [{ duration: 20, sourceFunctionName: 'a', sourceURL: 'http://x/a.js', sourceCharPosition: 1 }, { duration: 150, sourceFunctionName: 'renderChart', sourceURL: 'http://x/app.js', sourceCharPosition: 9 }])]);
+    interactions.stop();
+    expect(interactions.frames()[0].script).toEqual({ name: 'renderChart', url: 'http://x/app.js', charPosition: 9, duration: 150 });
+  });
+
+  it('keeps the 200 longest of 250 frames', () => {
+    const interactions = setup();
+    interactions.start();
+    const observer = FakeObserver.of('long-animation-frame');
+    for (let n = 0; n < 250; n++) observer.emit([frame(n * 1000, 60 + n)]);
+    interactions.stop();
+    const kept = interactions.frames();
+    expect(MAX_FRAMES).toBe(200);
+    expect(kept.length).toBe(200);
+    expect(Math.min(...kept.map((f) => f.duration))).toBe(110);
+  });
+
+  it('keeps the 200 longest when more than twice as many arrive', () => {
+    const interactions = setup();
+    interactions.start();
+    const observer = FakeObserver.of('long-animation-frame');
+    for (let n = 0; n < 1000; n++) observer.emit([frame(n * 1000, 60 + ((n * 7919) % 1000))]);
+    interactions.stop();
+    expect(Math.min(...interactions.frames().map((f) => f.duration))).toBe(860);
+  });
+
+  it('starts empty on the next recording', () => {
+    const interactions = setup();
+    interactions.start();
+    FakeObserver.of('long-animation-frame').emit([frame(10, 120)]);
+    interactions.stop();
+    interactions.start();
+    interactions.stop();
+    expect(interactions.frames()).toEqual([]);
+  });
+});
+
+describe('profiler with long animation frames', () => {
+  beforeEach(() => {
+    FakeObserver.all = [];
+    FakeObserver.supportedEntryTypes = ['event', 'long-animation-frame'];
+  });
+
+  it('attaches the overlapping frames longest first and leaves frames outside every activity out', () => {
+    let t = 0;
+    const p = createProfiler({
+      now: () => t,
+      setTimeout: () => 0,
+      isV1: () => false,
+      getInstanceId: () => 'aui-1',
+      componentOf: () => null,
+      page: { PerformanceObserver: FakeObserver as any, location: { href: 'http://x/' } },
+      ownerOf: () => null,
+    });
+    p.start();
+    t = 100;
+    p.navigation('navigation-start', 1, '/a');
+    t = 300;
+    p.navigation('navigation-end', 1, '/a');
+    FakeObserver.of('long-animation-frame').emit([
+      { startTime: 0, duration: 60, blockingDuration: 10, scripts: [] },
+      { startTime: 150, duration: 80, blockingDuration: 30, scripts: [] },
+      { startTime: 120, duration: 150, blockingDuration: 100, scripts: [{ duration: 140, sourceFunctionName: 'slow', sourceURL: 'http://x/app.js', sourceCharPosition: 3 }] },
+    ]);
+    const [activity] = (p.stop() as ProfileSnapshotV3).activities;
+    expect(activity.frames?.map((f) => f.duration)).toEqual([150, 80]);
+    expect(activity.frames?.[0].script?.name).toBe('slow');
+  });
+
+  it('gives an activity with no frames no field', () => {
+    let t = 0;
+    const p = createProfiler({ now: () => t, setTimeout: () => 0, isV1: () => false, getInstanceId: () => 'aui-1', componentOf: () => null, page: { PerformanceObserver: FakeObserver as any, location: { href: 'http://x/' } }, ownerOf: () => null });
+    p.start();
+    t = 100;
+    p.navigation('navigation-start', 1, '/a');
+    t = 300;
+    p.navigation('navigation-end', 1, '/a');
+    FakeObserver.of('long-animation-frame').emit([{ startTime: 400, duration: 60, scripts: [] }]);
+    const [activity] = (p.stop() as ProfileSnapshotV3).activities;
+    expect('frames' in activity).toBe(false);
+  });
+
+  it('attaches at most five frames to one activity', () => {
+    let t = 0;
+    const p = createProfiler({ now: () => t, setTimeout: () => 0, isV1: () => false, getInstanceId: () => 'aui-1', componentOf: () => null, page: { PerformanceObserver: FakeObserver as any, location: { href: 'http://x/' } }, ownerOf: () => null });
+    p.start();
+    t = 100;
+    p.navigation('navigation-start', 1, '/a');
+    t = 900;
+    p.navigation('navigation-end', 1, '/a');
+    FakeObserver.of('long-animation-frame').emit(Array.from({ length: 7 }, (_, n) => ({ startTime: 100 + n * 100, duration: 51 + n, scripts: [] })));
+    const [activity] = (p.stop() as ProfileSnapshotV3).activities;
+    expect(activity.frames?.map((f) => f.duration)).toEqual([57, 56, 55, 54, 53]);
   });
 });

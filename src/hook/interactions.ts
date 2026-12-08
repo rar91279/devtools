@@ -1,4 +1,4 @@
-import type { InteractionScript, SlowInteraction } from '../shared/types';
+import type { InteractionScript, LongFrame, SlowInteraction } from '../shared/types';
 
 interface Observer {
   observe(options: object): void;
@@ -15,11 +15,13 @@ export type OwnerOf = (node: Node) => { componentId: string; componentName: stri
 /** Chrome's "needs improvement" line for Interaction to Next Paint. */
 export const SLOW_MS = 200;
 export const MAX_INTERACTIONS = 100;
+export const MAX_FRAMES = 200;
 const MAX_TEXT = 40;
 
 interface Frame {
   start: number;
   end: number;
+  blocking: number;
   scripts: any[];
 }
 
@@ -29,8 +31,7 @@ function describeTarget(target: Element | null | undefined): string {
   return text ? `${target.localName} "${text}"` : target.localName;
 }
 
-function longestScript(frames: Frame[], at: number): InteractionScript | undefined {
-  const frame = frames.find((f) => f.start <= at && at <= f.end);
+function scriptOf(frame: Frame | undefined): InteractionScript | undefined {
   const script = frame?.scripts.reduce((a, b) => (b.duration > a.duration ? b : a), frame.scripts[0]);
   if (!script) return undefined;
   return { name: script.sourceFunctionName || script.invoker || '(anonymous)', url: script.sourceURL ?? '', charPosition: script.sourceCharPosition, duration: script.duration };
@@ -47,7 +48,12 @@ export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
   let observers: Array<{ observer: Observer; take: (entries: any[]) => void }> = [];
   let byId = new Map<number, { entry: any; interaction: SlowInteraction }>();
   let frames: Frame[] = [];
+  let kept: LongFrame[] = [];
   let on = false;
+
+  const longest = (count: number): void => {
+    frames = frames.sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, count);
+  };
 
   const onEvents = (entries: any[]): void => {
     for (const entry of entries) {
@@ -73,7 +79,9 @@ export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
   };
 
   const onFrames = (entries: any[]): void => {
-    for (const entry of entries) if (entry.scripts?.length) frames.push({ start: entry.startTime, end: entry.startTime + entry.duration, scripts: entry.scripts });
+    for (const entry of entries) frames.push({ start: entry.startTime, end: entry.startTime + entry.duration, blocking: entry.blockingDuration ?? 0, scripts: entry.scripts ?? [] });
+    // dropping the shorter half only when the list doubles keeps the cost per frame constant
+    if (frames.length > 2 * MAX_FRAMES) longest(MAX_FRAMES);
   };
 
   const observe = (type: string, options: object, take: (entries: any[]) => void): void => {
@@ -87,6 +95,7 @@ export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
     start(): void {
       byId = new Map();
       frames = [];
+      kept = [];
       const types = page.PerformanceObserver?.supportedEntryTypes ?? [];
       on = types.includes('event');
       if (!on) return;
@@ -107,14 +116,29 @@ export function createInteractions(page: InteractionPage, ownerOf: OwnerOf) {
       observers = [];
       if (!on) return undefined;
       on = false;
-      return [...byId.values()]
+      const interactions = [...byId.values()]
         .map(({ entry, interaction }) => {
-          const script = longestScript(frames, entry.processingStart);
+          const at = entry.processingStart;
+          const script = scriptOf(frames.find((f) => f.start <= at && at <= f.end && f.scripts.length));
           return script ? { ...interaction, script } : interaction;
         })
         .sort((a, b) => b.duration - a.duration)
         .slice(0, MAX_INTERACTIONS)
         .sort((a, b) => a.start - b.start);
+      longest(MAX_FRAMES);
+      kept = frames.map((frame) => {
+        const script = scriptOf(frame);
+        const long: LongFrame = { start: frame.start, duration: frame.end - frame.start, blocking: frame.blocking };
+        return script ? { ...long, script } : long;
+      });
+      frames = [];
+      byId = new Map();
+      return interactions;
+    },
+
+    /** The longest animation frames of the last recording, longest first. */
+    frames(): LongFrame[] {
+      return kept;
     },
   };
 }

@@ -1,4 +1,4 @@
-import type { Activity, HookCallError, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, WaterfallKind, WaterfallSpan } from '../shared/types';
+import type { Activity, HookCallError, LongFrame, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, WaterfallKind, WaterfallSpan } from '../shared/types';
 import { registeredInstance } from './di';
 import { methodOwner } from './patch';
 import { componentLabel, eventLabel, type PerformanceTrack } from './performance-track';
@@ -34,6 +34,7 @@ export interface ProfilerDeps {
 export type Profiler = ReturnType<typeof createProfiler>;
 
 export const MAX_ACTIVITIES = 500;
+const MAX_FRAMES_PER_ACTIVITY = 5;
 export const MAX_SPANS = 20000;
 export const QUIET_MS = 100;
 export const MAX_ACTIVITY_MS = 30000;
@@ -95,6 +96,7 @@ export function createProfiler(deps: ProfilerDeps) {
   let otherRequests: Span[] = [];
   let components = new Map<object, Controller | null>();
   let interactions: SlowInteraction[] | undefined;
+  let frames: LongFrame[] = [];
   // aurelia-templating's view models have no $controller; bind records it for the hook spans
   const v1Controllers = new WeakMap<object, Controller>();
   // A routed view model's canActivate and activate run before its controller: their spans are named here and get the component id at bind
@@ -112,6 +114,7 @@ export function createProfiler(deps: ProfilerDeps) {
     if (reason) truncated = reason;
     requests?.uninstall();
     interactions = slow?.stop();
+    frames = slow?.frames() ?? [];
     patches.restore();
     deps.onChange?.(false);
   };
@@ -435,6 +438,7 @@ export function createProfiler(deps: ProfilerDeps) {
     otherRequests = [];
     components = new Map();
     interactions = undefined;
+    frames = [];
   };
 
   const componentOf = (binding: object): Controller | null => {
@@ -486,6 +490,8 @@ export function createProfiler(deps: ProfilerDeps) {
     for (const span of all) if (span.kind === 'update') span.id = ++ids;
     const activity: Activity = { index, start: act.start, end: act.end ?? act.last, trigger: act.trigger, spans: all };
     if (act.cut) activity.cut = true;
+    const overlapping = frames.filter((f) => f.start <= activity.end && f.start + f.duration >= activity.start).slice(0, MAX_FRAMES_PER_ACTIVITY);
+    if (overlapping.length) activity.frames = overlapping;
     return activity;
   };
 
