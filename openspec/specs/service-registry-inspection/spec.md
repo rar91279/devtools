@@ -7,7 +7,7 @@ Lets the page-side hook describe Aurelia 2 DI containers and their registrations
 ## Requirements
 
 ### Requirement: Container list
-The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root entry with id `root:<appIndex>` and one entry per custom-element component whose own container holds at least one `app` registration, with id equal to the component's `aui-N` id. A container holding only framework or resource registrations (its own definition key, local `dependencies` resources) SHALL NOT be listed, because the Services tab hides resource rows; `findContainerId` for such a component returns its nearest listed ancestor with `own: false`.
+The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root entry with id `root:<appIndex>` and one entry per custom-element component whose own container holds at least one `app` registration, with id equal to the component's `aui-N` id. A container holding only framework or resource registrations SHALL NOT be listed (Services hides resource rows); `findContainerId` for such a component returns its nearest listed ancestor with `own: false`.
 
 #### Scenario: Root and component container
 - **WHEN** an app's root container holds app registrations and one custom element registers a dependency on its own container
