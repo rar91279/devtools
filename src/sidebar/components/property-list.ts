@@ -3,6 +3,7 @@ import { nowrap } from '@aurelia/runtime';
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
 import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
+import { PREF_HOVER_HIGHLIGHT, parseBoolean, readPref } from '../preferences';
 import { flattenProperties, type PropertyRow, formatForClipboard, formatPath, formatValue, modeTitle, typeClass } from '../format';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
@@ -36,6 +37,7 @@ export interface PropertyListRow {
   placeholder: string | null;
   showWatch: boolean;
   canWatch: boolean;
+  canReveal: boolean;
   title: string;
   isGroup: boolean;
   nameTitle: string;
@@ -103,6 +105,7 @@ export class PropertyList implements ICustomElementViewModel {
   focusIndex = 0;
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
+  private highlighting = false;
   // The repeat keeps the view of an item it has seen, so an unchanged row is handed back as the same object; nowrap keeps the getter from watching this cache
   @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
   private readonly debugHost: SidebarDebugHost = resolve(SidebarDebugHost);
@@ -141,17 +144,18 @@ export class PropertyList implements ICustomElementViewModel {
     const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
     const canDelete = byPath && row.depth > 0;
     const canWatch = showWatch && row.property.watchable === true && !this.detached;
+    const canReveal = row.property.type === 'node' && row.property.debugId !== undefined;
     const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
     const value = row.property.value;
     const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
-    return { ...row, editable, addKind, canDelete, showWatch, canWatch, title, placeholder, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || !!addKind || canDelete };
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, isGroup: false, nameTitle: row.property.name, markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete };
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {
     const [first, last] = row.property.name.slice(1, -1).split(' … ');
     const title = `Items ${first} to ${last}`;
-    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
+    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, hasMenu: false, isGroup: true, title, nameTitle: title, markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
   }
 
   private marked(text: string, markable = true): MarkedText {
@@ -162,6 +166,8 @@ export class PropertyList implements ICustomElementViewModel {
 
   detaching(): void {
     window.removeEventListener('keydown', this.onWindowKeydown);
+    if (this.highlighting) void this.debugHost.highlightValue(null);
+    this.highlighting = false;
     if (this.copiedTimer) {
       clearTimeout(this.copiedTimer);
       this.copiedTimer = null;
@@ -341,6 +347,28 @@ ${this.readOnlyTitle}` : value;
     this.closeMenu();
     this.focusRowOf(row.property);
     return this.logRow(row);
+  }
+
+  onRowEnter(row: PropertyListRow): void {
+    if (!row.canReveal || !readPref(PREF_HOVER_HIGHLIGHT, parseBoolean, true)) return;
+    this.highlighting = true;
+    void this.debugHost.highlightValue(row.property.debugId!);
+  }
+
+  onRowLeave(): void {
+    if (!this.highlighting) return;
+    this.highlighting = false;
+    void this.debugHost.highlightValue(null);
+  }
+
+  async revealFromMenu(row: PropertyListRow): Promise<void> {
+    this.closeMenu();
+    this.focusRowOf(row.property);
+    const name = row.property.name;
+    const result = await this.debugHost.revealValue(row.property.debugId!);
+    if (result === true) this.announcer.announce(`Revealed ${name} in Elements`);
+    else if (isHookCallError(result)) this.announcer.announce(`Couldn't reveal ${name}: ${result.error}`);
+    else this.announcer.announce(`${name} is no longer on the page`);
   }
 
   watchFromMenu(property: Property, kind: WatchKind): Promise<void> {

@@ -147,7 +147,7 @@ const inspectVia = (lookup: 'getComponentHost' | 'getComponentType', id: string)
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${JSON.stringify(id)}); if (!n) return false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // The page resolves the function; the eval only carries the arguments as JSON
-const inspectSource = (lookup: 'getConnectedAncestor' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource', ...args: unknown[]) =>
+const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getSlotNode' | 'getTimelineTarget' | 'getLeakSource' | 'getMemberSource', ...args: unknown[]) =>
   `(() => { try { const h = window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n !== 'function' && !n.nodeType) return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; inspect(n); return true; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
@@ -784,6 +784,11 @@ export class SidebarDebugHost {
     return this.evalHook('highlight', { componentId });
   }
 
+  /** Draws the overlay around the element a property row holds; null clears it */
+  highlightValue(debugId: number | null): Promise<unknown> {
+    return this.evalHook('highlightValue', debugId);
+  }
+
   async startPicker(): Promise<boolean> {
     this.picking = true;
     const result = await this.evalExpression<PickerStart | null>(PICKER_START, null);
@@ -1101,6 +1106,11 @@ export class SidebarDebugHost {
   // Source navigation: id-only evals (design D5)
   revealInElements(componentId: string): Promise<SourceNavResult> {
     return this.navigate(inspectVia('getComponentHost', componentId));
+  }
+
+  /** Selects in Elements the node a property row holds */
+  revealValue(debugId: number): Promise<SourceNavResult> {
+    return this.navigate(inspectSource('getValueNode', debugId));
   }
 
   /** Selects in Elements the host of the nearest ancestor component still on the page */

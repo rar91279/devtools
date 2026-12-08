@@ -950,6 +950,76 @@ describe('PropertyList log to console', () => {
       await tearDown();
     });
   });
+
+  describe('element values', () => {
+    const element = () => prop({ name: 'panelEl', value: 'HTMLDivElement', type: 'node', canExpand: true, debugId: 12 });
+    const valueHost = (revealValue = mock().mockResolvedValue(true)) => stubDebugHost({ highlightValue: mock().mockResolvedValue(true), revealValue });
+    const hover = (row: HTMLElement, type: 'mouseenter' | 'mouseleave') => row.dispatchEvent(new MouseEvent(type));
+
+    afterEach(() => localStorage.removeItem('au-devtools.hoverHighlight'));
+
+    it('highlights the element while the pointer is over its row', async () => {
+      const host = valueHost();
+      const { appHost, startPromise, tearDown } = render(host, [element(), prop({ name: 'count' })], '');
+      await startPromise;
+      const [row, other] = rowsOf(appHost);
+      hover(row, 'mouseenter');
+      expect((host as any).highlightValue.mock.calls).toEqual([[12]]);
+      hover(row, 'mouseleave');
+      expect((host as any).highlightValue.mock.calls).toEqual([[12], [null]]);
+      hover(other, 'mouseenter');
+      hover(other, 'mouseleave');
+      expect((host as any).highlightValue).toHaveBeenCalledTimes(2);
+      await tearDown();
+    });
+
+    it('does not highlight with Hover highlight off', async () => {
+      localStorage.setItem('au-devtools.hoverHighlight', 'false');
+      const host = valueHost();
+      const { appHost, startPromise, tearDown } = render(host, [element()], '');
+      await startPromise;
+      hover(rowsOf(appHost)[0], 'mouseenter');
+      hover(rowsOf(appHost)[0], 'mouseleave');
+      expect((host as any).highlightValue).not.toHaveBeenCalled();
+      await tearDown();
+    });
+
+    it('offers Reveal in Elements only on node rows with a value id, and announces the result', async () => {
+      const revealValue = mock().mockResolvedValue(true);
+      const host = valueHost(revealValue);
+      const stored = prop({ name: 'fromStore', value: 'HTMLDivElement', type: 'node' });
+      const { appHost, startPromise, tearDown, announcer } = render(host, [element(), prop({ name: 'count', type: 'string', value: 'a' }), stored]);
+      await startPromise;
+      await openMenu(appHost, 1);
+      expect(menuItem(appHost, 'Reveal in Elements')).toBeNull();
+      await openMenu(appHost, 2);
+      expect(menuItem(appHost, 'Reveal in Elements')).toBeNull();
+      await chooseFromMenu(appHost, 'Reveal in Elements', 0);
+      await settle();
+      expect(revealValue.mock.calls).toEqual([[12]]);
+      expect(appHost.querySelector('[role="menu"]')).toBeNull();
+      expect(announcer.message).toBe('Revealed panelEl in Elements');
+
+      revealValue.mockResolvedValue(false);
+      await chooseFromMenu(appHost, 'Reveal in Elements', 0);
+      await settle();
+      expect(announcer.message).toBe('panelEl is no longer on the page');
+
+      revealValue.mockResolvedValue({ error: 'boom' });
+      await chooseFromMenu(appHost, 'Reveal in Elements', 0);
+      await settle();
+      expect(announcer.message).toBe("Couldn't reveal panelEl: boom");
+      await tearDown();
+    });
+
+    it('has a menu for an element row even when nothing else applies', async () => {
+      const { appHost, startPromise, tearDown } = render(valueHost(), [element()], '');
+      await startPromise;
+      await openMenu(appHost);
+      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Reveal in Elements']);
+      await tearDown();
+    });
+  });
 });
 
 describe('PropertyList watch and break', () => {

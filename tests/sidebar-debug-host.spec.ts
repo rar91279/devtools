@@ -373,6 +373,15 @@ describe('SidebarDebugHost', () => {
       ]));
     });
 
+    it('highlightValue passes the value id, or null to clear', () => {
+      host.highlightValue(12);
+      host.highlightValue(null);
+      expect(codes()).toEqual(expect.arrayContaining([
+        expect.stringContaining('hook.highlightValue(12)'),
+        expect.stringContaining('hook.highlightValue(null)'),
+      ]));
+    });
+
     describe('pushed picked events', () => {
       const chromeMock = () => (global as any).chrome;
       const batch = { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'picked', seq: 1, t: 0, payload: { componentId: 'aui-7' } }] };
@@ -665,6 +674,15 @@ describe('SidebarDebugHost', () => {
       expect(code()).toContain('getComponentHost("aui-4")');
       expect(code()).toContain('inspect(');
       expect(code()).not.toContain('findElementByComponentInfo');
+    });
+
+    it('reveals an element value through getValueNode and inspect', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.revealValue(12)).toBe(true);
+      expect(code()).toContain('getValueNode(12)');
+      expect(code()).toContain('inspect(');
+      ChromeTest.setEvalToReturn([{ result: false }]);
+      expect(await host.revealValue(12)).toBe(false);
     });
 
     it('reveals the nearest connected ancestor through getConnectedAncestor and inspect', async () => {
