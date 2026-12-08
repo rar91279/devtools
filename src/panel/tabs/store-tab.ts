@@ -899,8 +899,11 @@ export class StoreTab {
       scrollRowIntoView(pane, at, this.rowHeight, log.offsetTop, 'nearest');
       this.updateView();
     }
+    if (at < 0) return;
     const options = { preventScroll: this.virtual };
-    queueTask(() => this.log?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus(options));
+    // by position, not by tabindex: the marks that move the tab stop are rebuilt after the rows render
+    const option = `[role="option"][aria-posinset="${this.rows[at].position}"]`;
+    queueTask(() => this.log?.querySelector<HTMLElement>(option)?.focus(options));
   }
 
   onKeydown(event: KeyboardEvent): boolean {
