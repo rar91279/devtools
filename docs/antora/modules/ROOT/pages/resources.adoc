@@ -4,7 +4,7 @@
 The Resources tab lists what the app registered for its templates (Aurelia 1 and 2), in four groups: *Custom elements*, *Custom attributes*, *Value converters* and *Binding behaviors*, each with its count.
 
 .The app's resources with `user-card` selected
-image::resources.png[Resources tab: groups Custom elements, Custom attributes, Value converters and Binding behaviors; user-card selected with its Class, Registered in and Aliases]
+image::resources.png[Resources tab: groups Custom elements, Custom attributes, Value converters and Binding behaviors; user-card selected with its Class, Registered in, Aliases and Used in app]
 
 == Rows
 
@@ -12,6 +12,7 @@ image::resources.png[Resources tab: groups Custom elements, Custom attributes, V
 A template controller (`if`, `repeat`) is marked *tc*.
 * A resource registered for one component only (Aurelia 2 `dependencies`, Aurelia 1 `<require>`) says "local to user-detail".
 * Custom elements and attributes say how many are rendered now ("2 rendered") or "not rendered".
+* Value converters and binding behaviors say how many bindings on the page use them now ("used 3 times") or "not used", uses inside a longer expression included.
 Hidden branches (`if` false, other routes) are not counted.
 
 == Filtering
@@ -25,6 +26,15 @@ When nothing matches, the list says "No resources match."
 * Select a resource to see its *Class*, where it is *Registered in* (the root container or a component) and its *Aliases*.
 * *Show in Services* opens that container in the xref:services.adoc[Services] tab (Aurelia 2 only); for a component that registers only resources, it opens the nearest container with services.
 * *Open in Sources* opens the class.
+
+== Used in
+
+*Used in* lists the rendered components whose templates use the selected resource, each with its count ("user-list · 4"), at most 200 and then "and n more".
+Picking a component selects it in the xref:components.adoc[Components] tab.
+With no use it reads "Not used in what is rendered now."
+
+The note under the list says: "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."
+The list is read again when you select a resource and when the component tree changes.
 
 == When it reads
 

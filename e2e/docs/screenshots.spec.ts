@@ -314,6 +314,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const resources = tab(panel, 'resources');
     await resources.locator('[role="treeitem"][aria-label^="user-card,"]').click();
     await expect(resources.locator('.resources-facts')).toContainText('UserCard');
+    await expect(resources.locator('.resources-used-list')).toContainText('app');
     await panel.waitForTimeout(500);
     await shot(panel, 'resources');
   });

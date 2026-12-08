@@ -29,3 +29,15 @@ New `types.ts`: `ResourceUsage { key: string; components: Array<{ componentId: s
 ## Risks
 
 - Expression node shapes differ between versions and builds; only the kind reading `expression.ts` already uses is allowed, and the v1 production build of the fixture is not mangled (the v1 specs run on it three times).
+
+## As built
+
+- `ResourceUsage` carries `more: number` (components past the 200 cap) instead of `capped: boolean`, so the panel can say "and n more".
+- One scan per app (`scanV2`/`scanV1` in `src/hook/resources.ts`) fills rendered counts, use counts and the containers to read. `listResources` keeps only each row's app index and class or `kind:name` keys; `getResourceUsage(key)` scans again, so it never holds controllers between calls (no retained detached components for the Memory tab to find).
+- The Aurelia 2 scan uses the new `walkRendered` in `tree.ts`: the controller walk plus the DOM scan for routed and composed controllers, the same reach as the component tree. Elements on routed pages (`home-page`) now count as rendered too; before they read "not rendered".
+- Owner rule: an element or attribute is used in the nearest custom element around it; a binding belongs to the element whose view holds it (a template controller's views belong to the element around the template controller). On Aurelia 1, bindings into a child's bindables sit on the child (`boundProperties`) and count for the template around it, and an interpolation's expressions are read from `parts`.
+- Expression walk: `forEachResourceUse` in `expression.ts` uses the existing kind reading and a table of child fields per node kind.
+- Converters and behaviors count by name (plus aliases), so two local ones with the same name in different components share a count (a `shortcut:` comment records it).
+- Row words: "used n times" / "used 1 time" / "not used"; never "unused".
+- The Aurelia 1 fixture has to name `components/local-tag` with `PLATFORM.moduleName` (in `service-scope.js`) so webpack bundles the module the view's `<require>` loads.
+

@@ -1296,8 +1296,10 @@ converters** and **Binding behaviors**, each with its count.
   is marked **tc**. A resource registered for one component only (Aurelia 2
   `dependencies`, Aurelia 1 `<require>`) says "local to user-detail".
 - Custom elements and attributes say how many are rendered now ("2 rendered")
-  or "not rendered". Hidden branches (`if` false, other routes) are not
-  counted.
+  or "not rendered". Value converters and binding behaviors say how many
+  bindings on the page use them now ("used 3 times") or "not used", uses
+  inside a longer expression included. Hidden branches (`if` false, other
+  routes) are not counted.
 - **Framework** (off at first, remembered) shows Aurelia's own resources
   (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`…). **Filter**
   filters by name; Ctrl/Cmd+F focuses it. When nothing matches, the list says
@@ -1307,6 +1309,13 @@ converters** and **Binding behaviors**, each with its count.
   opens that container in the Services tab (Aurelia 2 only); for a component
   that registers only resources, it opens the nearest container with services. **Open in
   Sources** opens the class.
+- **Used in** lists the rendered components whose templates use the resource,
+  each with its count ("user-list · 4"), at most 200 and then "and n more".
+  Picking a component selects it in the Components tab. With no use it reads
+  "Not used in what is rendered now." The note under it says: "Counts cover
+  what is rendered now. Hidden branches (if false, other routes) are not
+  counted." The list is read again when you select a resource and when the
+  tree changes.
 - The tab reads the page when you open it and on **Refresh resources**. While
   it is hidden, a change in the component tree only marks it out of date; it
   reads once when you come back. It never reads on a timer.
