@@ -4,7 +4,7 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 1. Inventory
 
-- [ ] 1.1 Fill the D1 table on the starting commit (each handler: action, visible control, key, decision); commit it with `design.md`.
+- [x] 1.1 Fill the D1 table on the starting commit (each handler: action, visible control, key, decision); commit it with `design.md`.
 
 ## 2. Controls and keys
 
