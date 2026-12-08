@@ -33,4 +33,4 @@ Docs only. No build or e2e beyond reading the RC1 build through the existing doc
 ## 4. Close
 
 - [x] 4.1 `openspec validate readme-and-guide --strict`.
-- [ ] 4.2 Senior Engineer review (reads README and Known limitations).
+- [x] 4.2 Senior Engineer review (reads README and Known limitations): approve, 2 findings, none actionable.

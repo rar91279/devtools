@@ -20,4 +20,4 @@ Test-only item. E2E headless, never `HEADED`, never ports 4180/4181; rebuild the
 
 - [x] 3.1 The seven cases green three times in a row; full Playwright suite once; Aurelia 1 specs three times.
 - [x] 3.2 `openspec validate e2e-gaps --strict`.
-- [ ] 3.3 Senior Engineer review.
+- [x] 3.3 Senior Engineer review: approve, 3 findings, none actionable.

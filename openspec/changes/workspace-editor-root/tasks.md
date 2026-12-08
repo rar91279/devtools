@@ -22,6 +22,6 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 ## 5. E2E, docs, build
 
 - [x] 5.1 `e2e/tests/open-in-editor-devtools.spec.ts`: no saved root on the v2 fixture opens `user-card` through the detected root; v1 subscriber the same; Settings show the fixture folder. Existing cases still pass with a saved root.
-- [ ] 5.2 Optional check in `workspace-devtools.spec.ts`: over CDP on the DevTools frontend, the automatic file system manager reports the fixture root; skip when the internal module is missing. Not done: optional, and it depends on DevTools internals; the e2e cases in 5.1 already prove the file is served and read.
+- [x] 5.2 Won't do (round 22): depends on DevTools internals; the 5.1 e2e cases prove the file is served and read.
 - [x] 5.3 Sync `openspec/specs` (`component-source-navigation`, `devtools-settings`); user guide "Open in editor" (detected root, Connect in Sources > Workspace); Antora `settings.adoc`, `troubleshooting.adoc`.
 - [x] 5.4 `bun test`, `bun run lint`, touched e2e and `bun run build` green.

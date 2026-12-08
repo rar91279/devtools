@@ -29,4 +29,4 @@ TDD. `bun test`, `bun run lint` (zero warnings), `bun run build`; e2e headless, 
 
 - [x] 4.1 Full unit suite, full Playwright suite once, docs screenshots unchanged beyond noise.
 - [x] 4.2 Sync specs `component-tree-ui`, `elements-sidebar`; `openspec validate review-nits --strict`.
-- [ ] 4.3 Senior Engineer review.
+- [x] 4.3 Senior Engineer review: changes; both should-fix findings fixed (picker hit dropped on stop in 3fc1e5d, inspector read-only during the restore in a2c4bfc).

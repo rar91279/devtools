@@ -15,4 +15,4 @@ TDD. `bun test`, `bun run lint` (zero warnings), `bun run build`; e2e headless, 
 ## 3. Close
 
 - [x] 3.1 Sync spec `leak-check`; `openspec validate leak-check-recheck --strict`.
-- [ ] 3.2 Senior Engineer review.
+- [x] 3.2 Senior Engineer review: approve; the one should-fix (Known limitations wording) fixed in ee3b2f5.

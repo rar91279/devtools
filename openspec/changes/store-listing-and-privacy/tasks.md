@@ -21,4 +21,4 @@ TDD where there is code. `bun test`, `bun run lint` (zero warnings), `bun run bu
 ## 4. Close
 
 - [x] 4.1 Sync spec `release-packaging`; `openspec validate store-listing-and-privacy --strict`.
-- [ ] 4.2 Senior Engineer review.
+- [x] 4.2 Senior Engineer review: changes; the should-fix (JetBrains search in Settings also asks localhost) fixed in 45d59af.

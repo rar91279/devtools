@@ -19,4 +19,4 @@ TDD where there is code. `bun test`, `bun run lint` (zero warnings), `bun run bu
 
 - [x] 3.1 `docs/deployment.md` "Pre-releases" (Copy); README "Release Process" is item 8.
 - [x] 3.2 Sync the new spec `release-packaging`; `openspec validate rc1-version --strict`.
-- [ ] 3.3 Senior Engineer review.
+- [x] 3.3 Senior Engineer review: approve, 2 findings, none actionable.

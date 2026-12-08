@@ -20,4 +20,4 @@ TDD. `bun test`, `bun run lint` (zero warnings), `bun run build`; e2e headless, 
 - [x] 3.1 User guide (Install, Router, Messaging) and Antora pages with the new texts. Only the Router texts changed (`router.adoc`, user guide Aurelia 1 section).
 - [x] 3.2 Docs screenshots: regenerate only images that show a changed text; the rest unchanged. None: no screenshot shows the router-direct notice.
 - [x] 3.3 Sync specs; `openspec validate plain-notices --strict`.
-- [ ] 3.4 Senior Engineer review.
+- [x] 3.4 Senior Engineer review: approve, 2 findings, none actionable.

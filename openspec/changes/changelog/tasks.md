@@ -15,4 +15,4 @@ Docs plus one unit test. `bun test`, `bun run lint` (zero warnings).
 ## 3. Close
 
 - [x] 3.1 Sync spec `release-packaging`; `openspec validate changelog --strict`.
-- [ ] 3.2 Senior Engineer review (reads every line against the guide wording).
+- [x] 3.2 Senior Engineer review (reads every line against the guide wording): changes; the should-fix (release-file test reads CRLF files) fixed in 9741878.

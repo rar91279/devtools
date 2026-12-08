@@ -44,4 +44,4 @@ TDD order: in each group, write the failing test first, then make it pass. Every
 - [x] 8.1 Main specs synced from the deltas; `openspec validate round-21-leftovers --strict`.
 - [x] 8.2 `bun test` (count = baseline + new tests), `bun run lint`, `bun run build`; `dist/build/prehook.js` byte-identical.
 - [x] 8.3 Full Playwright suite once with no rerun; Aurelia 1 specs three times; `e2e/docs/screenshots.spec.ts` with no image change beyond noise (the Definition row is not in a screenshot; regenerate it if it is).
-- [ ] 8.4 Senior Engineer review.
+- [x] 8.4 Senior Engineer review: approve, 4 findings, none actionable.
