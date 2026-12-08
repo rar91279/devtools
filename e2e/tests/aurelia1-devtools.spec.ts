@@ -938,7 +938,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${signal}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${signal}.querySelector('.node-name').click(), true)`);
     const rows = `[...document.querySelectorAll('#panel-messaging .messaging-listeners [role="option"]')]`;
-    await expect.poll(() => panel.eval<string[]>(`${rows}.map((r) => r.textContent.replace(/\s+/g, ' ').trim())`)).toHaveLength(2);
+    await expect.poll(() => panel.eval<number>(`${rows}.length`)).toBe(2);
     expect((await panel.eval<string[]>(`${rows}.map((r) => r.textContent)`)).every((text) => text.includes('<home-page>'))).toBe(true);
 
     await panel.eval(`(${rows}[0].click(), true)`);
