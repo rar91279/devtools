@@ -28,7 +28,9 @@ test.describe('Panel tab shortcuts in real DevTools', () => {
     await app.goto(`${baseURL}/`);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
-    await panel.eval(`(${VM}.activeTab = 'store', document.querySelector('#tab-store').focus(), true)`);
+    // The narrow headless panel moves later tabs into the overflow menu until Store is active, so focus once its tab shows
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => panel.eval<boolean>(`(() => { const tab = document.querySelector('#tab-store'); tab.focus(); return document.activeElement === tab; })()`)).toBe(true);
     return panel;
   }
 
