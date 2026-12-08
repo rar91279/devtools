@@ -3,7 +3,7 @@ import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, Rout
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
 type Router = any;
-type Deps = { sanitize: (value: unknown) => unknown; getInstanceId?: (controller: any) => string; win?: any };
+type Deps = { sanitize: (value: unknown) => unknown; getInstanceId: (controller: any) => string; win?: any };
 type HookSlot = { info: RouteHookInfo; holder: any };
 // The same entry shape as router.ts's Sources, so getRouteSource answers v1 and v2 alike
 export type V1Sources = Map<string, { loaded: boolean; redirect: boolean; Type: Function | null; slots: HookSlot[] | null; fallback: unknown }>;
@@ -94,7 +94,7 @@ function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1So
       hooks: slots && slots.map((slot) => slot.info),
     };
     // aurelia-router sets the viewport controller once the routed component exists
-    if (vpi?.controller && deps.getInstanceId) node.componentId = deps.getInstanceId(vpi.controller);
+    if (vpi?.controller) node.componentId = deps.getInstanceId(vpi.controller);
     return node;
   });
 }
