@@ -346,6 +346,43 @@ test.describe('Components inspector in real DevTools', () => {
       panel.close();
     });
 
+    test(`reads built-in values and edits a typed array item on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${url}?values`);
+      await expect(app.locator('value-zoo .read-bytes')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'value-zoo');
+
+      const value = (name: string) => panel.eval<string>(`${rows(name)}[0]?.querySelector('.property-value').textContent.trim()`);
+      await expect.poll(() => value('samples')).toMatch(/^Float64Array\(1000000\) \[0, 0, /);
+      expect(await value('buffer')).toBe('ArrayBuffer(16)');
+      expect(await value('cache')).toBe('WeakMap');
+      expect(await value('ready')).toBe('Promise');
+      expect(await panel.eval<string>(`${rows('cache')}[0].querySelector('.property-value').title`)).toBe('WeakMap\nEntries of a WeakMap cannot be listed.');
+      expect(await panel.eval<number>(`${rows('cache')}[0].querySelectorAll('.disclosure').length`)).toBe(0);
+      if (await app.evaluate(() => 'Temporal' in globalThis)) expect(await value('day')).toBe('Temporal.PlainDate 2026-12-08');
+
+      const selectMs = await app.evaluate(() => {
+        const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        const start = performance.now();
+        hook.getCustomElementInfo(document.querySelector('value-zoo'), false);
+        return performance.now() - start;
+      });
+      expect(selectMs).toBeLessThan(50);
+
+      await expand(panel, 'bytes');
+      await expect.poll(() => panel.eval<number>(`${rows('[0 … 99]')}.length`)).toBe(1);
+      await expand(panel, '[0 … 99]');
+      await expect.poll(() => panel.eval<number>(`${rows('0')}.length`)).toBe(1);
+      await panel.eval(`(${rows('0')}[0].querySelector('.property-value').click(), true)`);
+      await panel.eval(`(() => { const e = document.querySelector(${js(`${INSPECTOR} .property-editor`)}); e.value = '7'; e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+      await expect(async () => {
+        await app.locator('value-zoo .read-bytes').click();
+        await expect(app.locator('value-zoo .first-byte')).toHaveText('bytes[0] = 7', { timeout: 500 });
+      }).toPass({ timeout: 5000 });
+      panel.close();
+    });
+
     test(`edits users[0].name and deletes users[1] from the inspector on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
