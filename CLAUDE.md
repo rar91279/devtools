@@ -41,7 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture Overview
 
-This is a Chrome DevTools extension for inspecting Aurelia v1 and v2 applications. The extension integrates as an **Elements panel sidebar pane** that appears when inspecting Aurelia components.
+This is a Chrome DevTools extension for inspecting Aurelia v1 and v2 applications. It adds a top-level **Aurelia** panel (`src/panel/`, tabs in `src/panel/tabs/`) and an **Elements panel sidebar pane** (`src/sidebar/`) for the selected element.
 
 ### Core Components
 
@@ -58,8 +58,9 @@ This is a Chrome DevTools extension for inspecting Aurelia v1 and v2 application
 - `detector.ts` - Detects Aurelia v1 (`aurelia-composed`) and v2 (`au-started`) on web pages
 - `background.ts` - Service worker that manages extension state and icon updates
 - `contentscript.ts` - Content script that finds Aurelia instances in DOM (`$aurelia` property)
-- `devtools.ts` - Creates the Elements sidebar pane using `chrome.devtools.panels.elements.createSidebarPane()` and injects the page hook
-- `src/hook/` - Page-side devtools hook (`__AURELIA_DEVTOOLS_GLOBAL_HOOK__`), built as a self-contained IIFE (`build/hook.js`, via `vite build --mode hook`) and evaluated inside the inspected page. Components are identified by per-instance ids (`aui-N`) resolved through a WeakRef registry, with definition-key DOM scan as fallback
+- `devtools.ts` - Creates the Aurelia panel and the Elements sidebar pane (`chrome.devtools.panels.elements.createSidebarPane()`), injects the page hook and registers the DevTools link handler (`link-handler.ts`)
+- `prehook.ts` - MAIN-world `document_start` pre-hook (early app capture and Redux DevTools shim); must stay under 4096 bytes built
+- `src/hook/` - Page-side devtools hook (`__AURELIA_DEVTOOLS_GLOBAL_HOOK__`), built as a self-contained IIFE (`build/hook.js`, via `vite build --mode hook`) and evaluated inside the inspected page. `install.ts` wires the modules (one per area: `tree.ts`, `debug-values.ts`, `leaks.ts`, `profiler.ts`, `router.ts`, `store.ts`, …) into the hook. Components are identified by per-instance ids (`aui-N`) resolved through a WeakRef registry, with definition-key DOM scan as fallback
 
 ### Communication Flow
 The extension uses Chrome's message passing system:
@@ -81,8 +82,13 @@ The extension uses Chrome's message passing system:
 - `manifest.json` - Chrome extension manifest (v3) with devtools_page configuration
 - `vite.config.mjs` - Multi-entry Vite build configuration for all extension scripts
 - `sidebar.html` - Entry point HTML file for the sidebar pane
+- `panel.html` - Entry point HTML file for the Aurelia panel
+- `src/panel/panel-app.ts` - Aurelia panel shell and its tab list
+- `src/sidebar/devtools-shell.ts` - Detection, selection, theme and settings shared by both surfaces
+- `src/sidebar/styles/` - Shared component styles, one file per area, imported in order by `sidebar-app.css`
 - `src/sidebar/sidebar-debug-host.ts` - Core debugging interface and message handling
 - `src/shared/` - Types and utilities shared between extension components
+- `docs/user-guide.md`, `docs/antora/` - User guide and its illustrated Antora site; `docs/store/` - Chrome Web Store listing and images
 
 ### Testing Setup
 - `bun test` (config in `bunfig.toml`); `tests/dom.ts` preloads a happy-dom DOM and `tests/setup.ts` is preloaded for the console spies and `chrome.*` mock. Import test APIs from `bun:test` (`mock`, `spyOn`, `jest.useFakeTimers()`); use `importFresh()` from `tests/helpers.ts` instead of `jest.resetModules()`
@@ -92,11 +98,12 @@ The extension uses Chrome's message passing system:
 
 ### Build Output
 Vite outputs to `dist/` directory:
-- `build/sidebar.js` - Sidebar panel application
+- `build/sidebar.js`, `build/sidebar.css` - Sidebar pane application
 - `build/panel.js`, `build/panel.css` - Aurelia panel application
 - `build/detector.js`, `build/background.js`, `build/contentscript.js`, `build/devtools.js` - Extension scripts
+- `build/devtools-shell-*.js`, `build/preferences-*.js` - Chunks shared by the panel and the sidebar
 - `build/hook.js` - Page-side hook IIFE, fetched by the devtools page and evaluated in the inspected page
 - `build/prehook.js` - MAIN-world `document_start` pre-hook content script (early app capture and Redux DevTools shim)
 - `sidebar.html` - Sidebar pane HTML entry point
 - `panel.html` - Aurelia panel HTML entry point
-- Static assets copied from `src/popups/`, `images/`, `manifest.json`, etc.
+- `devtools/devtools.html`, `popups/`, `images/`, `manifest.json` - copied static assets
