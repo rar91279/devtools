@@ -358,10 +358,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
 
     const componentKey = this.selectedComponentKey;
-    if (componentKey) {
-      this.debugHost.startPropertyWatching({ componentKey, pollInterval: PROPERTY_POLL_MS });
-      this.watchSelected(componentKey);
-    }
+    if (componentKey) this.watchSelected(componentKey);
     if (this.announcePick) {
       this.announcePick = false;
       this.announcer.announce(`Selected ${this.selectedElement?.name ?? ''}`);
@@ -399,7 +396,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.isShowingBindingContext = false;
   }
 
-  // Live state: pushes through vm.$observers when the hook can watch, else the 500 ms poll stays on
+  // Live state: pushes through vm.$observers when the hook can watch, else the legacy watchers and the 500 ms poll
 
   private async watchSelected(id: string | null): Promise<void> {
     if (this.watchedId && this.watchedId !== id) void this.debugHost.unwatchComponent(this.watchedId);
@@ -409,6 +406,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const watching = await this.debugHost.watchComponent(id);
     if (this.watchedId !== id) return;
     if (watching) this.debugHost.stopPropertyWatching();
+    else this.debugHost.startPropertyWatching({ componentKey: id, pollInterval: PROPERTY_POLL_MS });
   }
 
   async refreshConsoleSlots(): Promise<void> {

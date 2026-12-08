@@ -315,9 +315,11 @@ describe('SidebarApp', () => {
       expect(app.isShowingBindingContext).toBe(true);
     });
 
-    it('watches the selected component', () => {
+    it('asks the hook to watch the selected component before any fallback poll', async () => {
       app.onElementPicked(ai(ci('my-component', 'component-key')));
-      expect(debugHost.startPropertyWatching).toHaveBeenCalledWith({ componentKey: 'component-key', pollInterval: 500 });
+      expect(debugHost.watchComponent.mock.calls).toEqual([['component-key']]);
+      await flush();
+      expect(debugHost.startPropertyWatching).not.toHaveBeenCalled();
     });
 
     it('prefers the instance id as the component key', () => {
@@ -380,6 +382,7 @@ describe('SidebarApp', () => {
       pick('aui-4');
       await flush();
       expect(debugHost.stopPropertyWatching).toHaveBeenCalledTimes(1);
+      expect(debugHost.startPropertyWatching).not.toHaveBeenCalled();
     });
 
     it('unwatches when the selection is cleared', async () => {
