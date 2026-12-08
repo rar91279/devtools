@@ -542,6 +542,24 @@ describe('timeline recorder: Aurelia 1 navigation rows', () => {
     expect(s.rows()[3].detail).toMatchObject({ error: 'boom' });
   });
 
+  it('carries the trigger the router read at processing to both rows: popstate for Back, api for a link', () => {
+    const s = setupV1Router();
+    s.record(['navigation']);
+    s.navigate('about');
+    const home = s.instruction('home');
+    s.router.isNavigatingBack = true;
+    s.ea.publish('router:navigation:processing', { instruction: home });
+    s.router.isNavigatingBack = false;
+    s.router.currentInstruction = home;
+    s.ea.publish('router:navigation:success', { instruction: home, result: { completed: true } });
+    expect(s.rows().map((row) => [row.title, row.detail!.trigger])).toEqual([
+      ['Navigating to /about', 'api'],
+      ['Navigated to /about', 'api'],
+      ['Navigating to /home', 'popstate'],
+      ['Navigated to /home', 'popstate'],
+    ]);
+  });
+
   it('names the routed view model on the end row, the root first', () => {
     const s = setupV1Router();
     s.record(['navigation']);
@@ -992,7 +1010,7 @@ describe('performance track: Aurelia 1', () => {
     s.timeline.configurePerformanceTrack({ enabled: true });
     v1Publish(s, 'success');
     expect(s.measures()).toEqual([
-      expect.objectContaining({ name: '/users/1', track: 'Router', color: 'secondary', start: 1000, end: 1015, properties: [['instructions', 'users/1'], ['result', 'end']] }),
+      expect.objectContaining({ name: '/users/1', track: 'Router', color: 'secondary', start: 1000, end: 1015, properties: [['trigger', 'api'], ['instructions', 'users/1'], ['result', 'end']], tooltipText: 'navigation /users/1 (api)' }),
     ]);
   });
 

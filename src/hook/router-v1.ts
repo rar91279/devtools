@@ -150,6 +150,18 @@ const idOf = (instruction: unknown): number | null => {
   return ids.get(instruction)!;
 };
 
+const triggers = new WeakMap<object, string | null>();
+// aurelia-router sets its direction flags before it publishes processing and clears them before the outcome; Back's popstate reaches the hook only after both
+const triggerAt = (router: any): string | null => {
+  if (!router || router.isNavigatingFirst || router.isNavigatingRefresh) return null;
+  return router.isNavigatingBack || router.isNavigatingForward ? 'popstate' : 'api';
+};
+const triggerOf = (kind: string, instruction: any): string | null => {
+  if (!instruction || typeof instruction !== 'object') return null;
+  if (kind === 'start' && !triggers.has(instruction)) triggers.set(instruction, triggerAt(instruction.router));
+  return triggers.get(instruction) ?? null;
+};
+
 function errorText(output: any): string {
   try {
     return typeof output?.message === 'string' ? output.message : String(output);
@@ -163,7 +175,7 @@ export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEv
   const kind = KINDS[v1Kind];
   if (!kind) return null;
   const instruction = args?.instruction;
-  const event: RouterNavigationEvent = { channel: `au:router:navigation-${kind}`, id: idOf(instruction), instructions: trimSlash(instruction?.fragment) + queryOf(instruction), trigger: null };
+  const event: RouterNavigationEvent = { channel: `au:router:navigation-${kind}`, id: idOf(instruction), instructions: trimSlash(instruction?.fragment) + queryOf(instruction), trigger: triggerOf(kind, instruction) };
   const final = instruction?.router?.currentInstruction;
   // aurelia-router reports a redirect's success on the original instruction; the router's current one is where it ended
   if (kind === 'end' && final && final !== instruction && trimSlash(final.fragment) !== trimSlash(instruction.fragment)) {

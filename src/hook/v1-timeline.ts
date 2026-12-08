@@ -91,6 +91,7 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
     if (!rec.nav) return;
     ctx.onNavigationRow();
     const detail: Record<string, string | number | null> = { instructions: event.instructions };
+    if (event.trigger != null) detail.trigger = event.trigger;
     if (event.id != null) detail.id = event.id;
     if (event.error != null) detail.error = event.error;
     if (event.redirectedFrom) detail.redirectedFrom = event.redirectedFrom;
