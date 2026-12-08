@@ -6,7 +6,8 @@ Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and
 Aurelia 1 applications. It adds two things to DevTools:
 
 - the **Aurelia panel**, a top-level DevTools tab with the Components,
-  Timeline, Router, Services and Store tabs
+  Timeline, Profiler, Memory, Router, Services, Store and Messaging tabs,
+  plus Plugins when a plugin adds a panel
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
 
@@ -105,7 +106,7 @@ The panel header holds the tab list, the detected version (for example
 Settings gear. **Highlight on hover** is in [Settings](#settings) and on Alt+H.
 
 The tab list holds only the tabs the page can use: Components, Timeline,
-Profiler, Router, Services, Store, Messaging, and Plugins
+Profiler, Memory, Router, Services, Store, Messaging, and Plugins
 once a plugin has registered a panel. When the Plugins tab is open and the last
 plugin panel goes, the panel switches to Components and says "Plugins tab
 closed: no plugin panels on this page". Tabs that do not fit the width move,
@@ -762,7 +763,7 @@ runs into, even while the Timeline is not recording:
 The app still gets the same error; the extension only looks at it.
 
 The last 200 errors are kept. While the Timeline records the **Errors** layer,
-each one is also a red ERR row. Its Event section shows the message, the
+each one is also a red Error row. Its Event section shows the message, the
 source (`error`, `promise`, `lifecycle` or `navigation`), the `AURnnnn` code
 when the message has one, **Open in Sources** and **Open in editor** for the
 first app frame of the stack, a **Docs** link only when the message itself contains one, and the
@@ -920,8 +921,9 @@ Own time is the time a row worked, before it started waiting, minus its
 child rows; a component row keeps its own hooks, compile and render in its own
 time and its details also show "Aurelia" time, its own time without
 them. Waiting time runs from the hook returning its promise to the promise
-settling, so other work the page did meanwhile counts as waiting. The
-Profiler does not record anything before you press Record or Reload and
+settling, so other work the page did meanwhile counts as waiting. Updates
+that run inside a component's own activate count in its own time and in
+Updates. The Profiler does not record anything before you press Record or Reload and
 profile.
 
 **Open a profile without an app.** A saved profile opens on any page, also
@@ -1103,8 +1105,9 @@ the table back.
 The Router tab shows `@aurelia/router` state (Aurelia 2) and `aurelia-router`
 state (Aurelia 1).
 
-- The header shows the current path, URL and title, and "navigating" while a
-  navigation runs.
+- The header shows the current path and title, and "navigating" while a
+  navigation runs. The URL appears only when it differs from the path, for
+  example with a query.
 - **Navigate**: type a path (for example `/users/2`) and press Enter or
   **Go**. A cancelled or failed navigation shows a message under the field.
   **Check match** (or Shift+Enter in the field) shows which route the path matches,
@@ -1346,8 +1349,8 @@ Notes:
   them, reload the page or use **Reload and record** in the Timeline.
 - Time travel needs the extension's early page hook. On a page where it did
   not run (for example a tab opened before the extension was installed), the
-  log still works but Jump to state is disabled and the tab says "Time travel
-  unavailable on this page". Reload the page to enable it.
+  tab says "The extension was not active when this page loaded, so new
+  actions are not shown and time travel is off." with **Reload page**.
 - The log keeps as many actions as the Timeline buffer size.
 - Each store keeps at most 8 MB of states. Past that, the oldest states (never
   the initial one) are dropped; their rows stay, the state pane says "State not
@@ -1563,7 +1566,7 @@ narrow widths (down to 200px). Its toolbar has:
   Down move through results, Enter selects. Hovering a result highlights it.
   On Aurelia 2 it searches the same tree as the panel, so containerless
   components and components inside shadow roots are found too; their results
-  carry the `containerless` and `shadow` badges.
+  carry the `no host element` and `shadow DOM` badges.
 - the detected version and the Settings gear
 
 While **Follow Elements selection** is off in Settings, a line under the
@@ -1571,7 +1574,7 @@ toolbar says "Not following the Elements selection." with **Follow again**,
 which turns it back on.
 
 Below is the same [inspector](#inspector) as in the panel, without Show
-in Services. When the selected element is inside an iframe, the pane inspects
+in Services and Show in Router. When the selected element is inside an iframe, the pane inspects
 the app of that iframe, same-origin or cross-origin.
 
 The pane always says what it shows for the selected element:
@@ -1969,12 +1972,15 @@ supported" and "The Router tab reads @aurelia/router. Components, Timeline and t
   inside a `subscribeOnce`, are known only for subscriptions made after
   DevTools attached, which is after the app started; reload the page or use
   **Reload and record** in the Timeline.
+- Chrome gives extensions no way to switch to the Console panel; Log to
+  console opens the Console drawer instead.
 - Profiler waiting time runs from a hook returning its promise to the promise
   settling, so other work the page did meanwhile counts as waiting.
+- Updates that run inside a component's own activate count in its own time
+  and in Updates.
 - Check for leaks can rarely list a removed component with "No reason the
   extension can see" that Chrome frees only in a later, deeper garbage
   collection; press **Start again** to confirm.
-
 - The panel inspects one frame at a time. Of two iframes with the same URL,
   only the first can be inspected. `about:blank` and `srcdoc` iframes are
   not listed.
@@ -2054,8 +2060,13 @@ allowed. The rest of the extension does not need eval. Use the Console with
 **Timeline is empty.** Press Record and use the page. Check that the layers
 you need are on and that the filter is empty.
 
-**Class names look like `t` or `e` in Services or Timeline.** Production
-bundles minify class names. Inspect a development build for readable names.
+**Class names look like `t` or `e` in Services, Messaging or Timeline.**
+Production bundles minify class names. Inspect a development build for
+readable names, or use `DI.createInterface` keys, which keep their name.
+
+**The Console does not open after Log to console.** The extension presses
+DevTools' "Show Console" shortcut (Ctrl+`). If you rebound it in DevTools'
+settings, press Esc to show the Console drawer.
 
 **Open in Sources shows compiled code.** Open in Sources tries, in order: the
 file on disk from Sources > Workspace (when the folder is connected), the

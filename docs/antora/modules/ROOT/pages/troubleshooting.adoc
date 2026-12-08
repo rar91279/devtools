@@ -115,6 +115,7 @@ A plain attribute value (`label="Main Counter"`) creates no binding, so it reads
 Subscribe sites, and the callback inside a `subscribeOnce`, are known only for subscriptions made after DevTools attached, which is after the app started; reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Chrome gives extensions no way to switch to the Console panel; Log to console opens the Console drawer instead.
 * Profiler waiting time runs from a hook returning its promise to the promise settling, so other work the page did meanwhile counts as waiting.
+* Updates that run inside a component's own activate count in its own time and in Updates.
 * Check for leaks can rarely list a removed component with "No reason the extension can see" that Chrome frees only in a later, deeper garbage collection; press *Start again* to confirm.
 * The panel inspects one frame at a time.
 Of two iframes with the same URL, only the first can be inspected.

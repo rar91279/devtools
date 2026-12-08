@@ -69,8 +69,7 @@ Import needs time travel, so it is off when time travel is.
 The log then starts with an `@attached` row holding the state at that moment.
 To record them, reload the page or use *Reload and record* in the xref:timeline.adoc[Timeline].
 * Time travel needs the extension's early page hook.
-On a page where it did not run (for example a tab opened before the extension was installed), the log still works but Jump to state is disabled and the tab says "Time travel is off: this store does not keep past states."
-Reload the page to enable it.
+On a page where it did not run (for example a tab opened before the extension was installed), the tab says "The extension was not active when this page loaded, so new actions are not shown and time travel is off." with *Reload page*.
 * The log keeps as many actions as the Timeline buffer size.
 * Each store keeps at most 8 MB of states.
 Past that, the oldest states (never the initial one) are dropped; their rows stay, the state pane says "State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first." and Jump to state is disabled.
