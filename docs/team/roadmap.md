@@ -1714,6 +1714,7 @@ Design: README: the WIP block becomes `Release candidate: 2.0.0-rc.1. Not yet on
 Copy: README WIP replacement above; Profiler limit: `Updates that run inside a component's own activate count in its own time and in Updates.`
 Files: `README.md`, `TODO.md` (deleted), `docs/user-guide.md`, `docs/antora/modules/ROOT/pages/*.adoc`, `CLAUDE.md`, `docs/deployment.md` links.
 Acceptance (binding: `openspec/changes/readme-and-guide`): a checklist in the change's `tasks.md` with one line per guide section, each ticked with the build it was read against; `grep -n "WIP\|six tabs" README.md` empty; every Antora page's text matches its guide section (a `bun` script diff in the task, not committed); links in README and guide resolve (checked with a `bun` link check over relative links).
+Status 2026-12-08 (built): README rewritten per D1 (its drifted Services, Store and binding sections left to the guide), `TODO.md` deleted, guide and Antora read against `45d59af` with a source-string check and a guide-Antora sentence diff; fixes in the tab lists, the Store no-early-hook notice (both had quoted notices that do not exist), the Elements pane badges and actions, the Router URL, the Error row name, Troubleshooting and Known limitations (Profiler own-time sentence added); `CLAUDE.md` matches the tree; every relative link resolves. Build notes in `openspec/changes/readme-and-guide/design.md`.
 
 ### 9. `changelog` (S) - RC1 release notes
 
