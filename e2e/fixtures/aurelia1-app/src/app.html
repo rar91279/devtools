@@ -29,7 +29,7 @@
 
     <section class="extras card">
       <h2>Tree Shapes</h2>
-      <p class="hint"><code>plain-note</code> is containerless: it has no host element, so its tree row carries the <code>containerless</code> badge and hovering the row outlines its text. <code>toggled-panel</code> sits under an <code>if</code>: <b>Toggle Panel</b> removes it. <code>service-scope</code> gets its own <code>ScopedCounter</code> through <code>NewInstance.of</code> and loads <code>local-tag</code> with <code>&lt;require&gt;</code>, so Resources shows that element "local to service-scope". It registers its own <code>EventAggregator</code> in its container: <b>Ping scope</b> publishes <code>scope:ping</code> on it, and Messaging lists it as "service-scope event aggregator". <code>static-badge</code> has no bindings. <code>shadow-card</code> renders into a shadow root, so <code>shadow-child</code> carries the <code>shadow DOM</code> badge. The box carries the <code>highlight</code> custom attribute.</p>
+      <p class="hint"><code>plain-note</code> is containerless: it has no host element, so its tree row carries the <code>containerless</code> badge and hovering the row outlines its text. <code>toggled-panel</code> sits under an <code>if</code>: <b>Toggle Panel</b> removes it. <code>service-scope</code> gets its own <code>ScopedCounter</code> through <code>NewInstance.of</code> and loads <code>local-tag</code> with <code>&lt;require&gt;</code>, so Resources shows that element "local to service-scope". It registers its own <code>EventAggregator</code> in its container: <b>Ping scope</b> publishes <code>scope:ping</code> on it, and Messaging lists it as "service-scope event aggregator". <code>static-badge</code> has no bindings. <code>shadow-card</code> renders into a shadow root, so <code>shadow-child</code> carries the <code>shadow DOM</code> badge. The box carries the <code>highlight</code> custom attribute; the line under it uses it through its alias <code>hl</code>, so Resources lists <code>highlight</code> once with Aliases <code>hl</code>.</p>
       <plain-note></plain-note>
       <toggled-panel if.bind="showPanel"></toggled-panel>
       <failing-panel if.bind="showFailing"></failing-panel>
@@ -37,6 +37,7 @@
       <static-badge></static-badge>
       <shadow-card></shadow-card>
       <div class="highlighted" highlight="color: rgba(227, 22, 106, 0.12)">Highlighted box</div>
+      <p class="highlighted-alias" hl="color: rgba(227, 22, 106, 0.06)">Highlighted through the alias</p>
     </section>
 
     <section class="services card">

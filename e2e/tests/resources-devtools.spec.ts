@@ -100,6 +100,30 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
+  test('Aurelia 2: Show in Services on a resource local to service-scope selects that container', async () => {
+    await openApp(context, PROD_URL, 'p.home-page');
+    const panel = await openResources(port, 'local-tag,');
+    await panel.eval(`(${ITEM('local-tag,')}.click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-resources .resources-services-link')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-resources .resources-services-link').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('services');
+    const selected = `document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label')`;
+    await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toMatch(/^service-scope,/);
+    panel.close();
+  });
+
+  test('Aurelia 1: highlight is listed once with its alias hl, and Used in counts the use through hl', async () => {
+    await openApp(context, V1_URL, 'counter');
+    const panel = await openResources(port, 'highlight,');
+    const labels = await panel.eval<string[]>(LABELS);
+    expect(labels.filter((l) => /^(highlight|hl),/.test(l))).toEqual(['highlight, 3 rendered']);
+    await panel.eval(`(${ITEM('highlight,')}.click(), true)`);
+    const aliases = `[...document.querySelectorAll('#panel-resources .resources-facts dt')].find((dt) => dt.textContent.trim() === 'Aliases')?.nextElementSibling.textContent.trim()`;
+    await expect.poll(() => panel.eval<string>(aliases)).toBe('hl');
+    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['app · 3']);
+    panel.close();
+  });
+
   test('Aurelia 1: Resources lists the fixture elements', async () => {
     await openApp(context, V1_URL, 'counter');
     const panel = await openResources(port, 'counter,');
