@@ -99,11 +99,16 @@ function unionLength(intervals: Array<[number, number]>): number {
   return to > -Infinity ? covered + to - from : covered;
 }
 
-/** The working part of a span (before it started waiting) minus the union of the children that count as other work. */
+/** The working part of a span (before it started waiting) minus the union of the children that count as other work, and minus the own updates of the span and of the children it keeps: they count in Updates. */
 function workTime(span: WaterfallSpan, kids: WaterfallSpan[], counts: (kid: WaterfallSpan) => boolean): number {
   const end = span.end - (span.waiting ?? 0);
-  const covered = unionLength(kids.filter(counts).map((kid) => [Math.max(kid.start, span.start), Math.min(kid.end, end)]));
-  return Math.max(0, end - span.start - covered);
+  let updates = span.ownUpdates ?? 0;
+  const other: Array<[number, number]> = [];
+  for (const kid of kids) {
+    if (counts(kid)) other.push([Math.max(kid.start, span.start), Math.min(kid.end, end)]);
+    else updates += kid.ownUpdates ?? 0;
+  }
+  return Math.max(0, end - span.start - unionLength(other) - updates);
 }
 
 const notRequest = (kid: WaterfallSpan) => kid.kind !== 'request';

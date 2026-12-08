@@ -84,6 +84,16 @@ describe('own and Aurelia time', () => {
     const act = s('activate', 0, 2, null, { waiting: 5 });
     expect(ownTime(act, childrenOf([act]))).toBe(0);
   });
+
+  it('leaves out the own updates of the row and of the hooks its own time keeps', () => {
+    const act = s('activate', 0, 10, null, { ownUpdates: 1 });
+    const hook = s('hook', 1, 5, act.id, { ownUpdates: 2 });
+    const all = [act, hook];
+    const kids = childrenOf(all);
+    expect(ownTime(act, kids)).toBe(10 - 1 - 2);
+    expect(aureliaTime(act, kids)).toBe(10 - 4 - 1);
+    expect(ownTime(hook, kids)).toBe(4 - 2);
+  });
 });
 
 describe('rankActivity', () => {
@@ -100,6 +110,20 @@ describe('rankActivity', () => {
       ['app', 10 - 5 - 1, 0, 0, 0],
     ]);
     expect(ranked[0].componentId).toBe('aui-2');
+  });
+
+  it('counts updates inside a component activation once, in its updates', () => {
+    const act = s('activate', 0, 12, null, { componentId: 'aui-2', name: 'profile-card', ownUpdates: 5 });
+    const update = s('update', 2, 7, null, { componentId: 'aui-2', name: 'profile-card', count: 3 });
+    const [row] = rankActivity([act, update]);
+    expect([row.own, row.update, row.own + row.update]).toEqual([7, 5, 12]);
+  });
+
+  it('ranks a profile saved without own updates as before', () => {
+    const act = s('activate', 0, 12, null, { componentId: 'aui-2', name: 'profile-card' });
+    const update = s('update', 2, 7, null, { componentId: 'aui-2', name: 'profile-card', count: 3 });
+    const [row] = rankActivity([act, update]);
+    expect([row.own, row.update]).toEqual([12, 5]);
   });
 });
 

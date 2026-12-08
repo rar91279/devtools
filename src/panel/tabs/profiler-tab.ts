@@ -716,13 +716,13 @@ export class ProfilerTab {
         const children = childrenOf(spans);
         let parent = byId.get(span.parent!);
         while (parent && !isActivation(parent)) parent = byId.get(parent.parent!);
-        const line = [span.name, span.kind, time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
+        const line = [span.name, span.kind, time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
         return { lines: [line.join(' · ')], ...component, code: true };
       }
       case 'hook':
       case 'router-hook': {
         const started = spans.filter((s) => s.request?.by?.spanId === span.id).length;
-        const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
+        const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
         return { lines: [line.join(' · ')], ...component, hook: span.label, code: true };
       }
       case 'request':

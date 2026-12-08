@@ -14,8 +14,8 @@ TDD: write the failing test first in each group. Run the touched spec files with
 
 ## 3. Accounting and file
 
-- [ ] 3.1 Failing unit tests: "Counted once", "Old profile", "Saved profile field".
-- [ ] 3.2 D3 and D4 in `shared/profile.ts`, `profile-compare.ts`, `profile-file.ts`; D5 detail line in `profiler-tab.ts`.
+- [x] 3.1 Failing unit tests: "Counted once", "Old profile", "Saved profile field".
+- [x] 3.2 D3 and D4 in `shared/profile.ts`, `profile-compare.ts`, `profile-file.ts`; D5 detail line in `profiler-tab.ts`.
 
 ## 4. Fixture, e2e and docs
 

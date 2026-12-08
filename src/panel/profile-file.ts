@@ -46,6 +46,7 @@ function isSpan(span: unknown): span is WaterfallSpan {
   if (!isRecord(span) || !isTime(span.id) || !isTime(span.start) || !isTime(span.end)) return false;
   if (typeof span.kind !== 'string' || typeof span.label !== 'string') return false;
   if (span.parent !== null && !isTime(span.parent)) return false;
+  if (span.ownUpdates !== undefined && !(isTime(span.ownUpdates) && (span.ownUpdates as number) >= 0)) return false;
   return span.request === undefined || isRequest(span.request);
 }
 

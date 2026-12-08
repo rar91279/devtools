@@ -77,6 +77,8 @@ describe('profile file', () => {
       ['span end is not a number', withSpans([{ ...span, end: null }])],
       ['span parent is an object', withSpans([{ ...span, parent: {} }])],
       ['span label is missing', withSpans([{ ...span, label: undefined }])],
+      ['own updates that are a string', withSpans([{ ...span, ownUpdates: '5' }])],
+      ['own updates below zero', withSpans([{ ...span, ownUpdates: -1 }])],
       ['circular parents', withSpans([{ ...span, id: 1, parent: 2 }, { ...span, id: 2, parent: 1 }])],
       ['spans nested 65 deep', withSpans(chain(65))],
       ['other request without a number start', file({ profile: { ...PROFILE, otherRequests: [{ ...span, start: 'x' }] } })],
@@ -92,6 +94,12 @@ describe('profile file', () => {
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', timing: 'hidden' } }] } }))).toBe(false);
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api', status: 200, timing: { connect: 1, waitingForServer: 2, download: 3 } } }] } }))).toBe(false);
       expect('error' in parseProfileFile(file({ profile: { ...PROFILE, otherRequests: [{ ...span, request: { url: '/api' } }] } }))).toBe(false);
+    });
+
+    it('loads spans with or without own updates', () => {
+      expect('error' in parseProfileFile(withSpans([{ ...span, ownUpdates: 5 }]))).toBe(false);
+      expect('error' in parseProfileFile(withSpans([{ ...span, ownUpdates: 0 }]))).toBe(false);
+      expect('error' in parseProfileFile(withSpans([span]))).toBe(false);
     });
 
     it('loads unknown span kinds and spans nested 64 deep', () => {

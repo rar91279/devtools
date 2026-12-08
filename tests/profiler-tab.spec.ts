@@ -500,6 +500,17 @@ describe('profiler-tab detail', () => {
     });
   }
 
+  it('says how long updates ran inside an activation or a hook', async () => {
+    const act = span(40, 'activate', 0, 12, null, { componentId: 'aui-4', name: 'profile-card', label: 'activate', ownUpdates: 5 });
+    const hook = span(41, 'hook', 1, 4, 40, { componentId: 'aui-4', name: 'profile-card', label: 'bound', ownUpdates: 2 });
+    const f = await shown(snapshot([activity(0, 0, 12, 'profile-card activate', [act, hook])]));
+    await click(row(f.appHost, 'profile-card activate'));
+    expect(detail(f.appHost)).toEqual(['profile-card · activate · 12 ms · own 5.0 ms · Aurelia 4.0 ms · updates inside 5.0 ms']);
+    await click(row(f.appHost, 'bound()'));
+    expect(detail(f.appHost)).toEqual(['profile-card · bound() · 3.0 ms · own 1.0 ms · updates inside 2.0 ms']);
+    await f.tearDown();
+  });
+
   it('describes binding updates and a cancelled or failed navigation', async () => {
     const nav = (error?: string) => activity(0, 0, 5, 'Navigation to /x', [span(1, 'navigation', 0, 5, null, { label: '/x', ...(error ? { error } : {}) })]);
     let f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 3, null, { componentId: 'aui-4', name: 'counter', count: 1 })])]));
