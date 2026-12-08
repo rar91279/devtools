@@ -9,7 +9,8 @@ PLATFORM.moduleName('components/local-tag');
 // NewInstance registers the new ScopedCounter in this component's own container; the EventAggregator is registered there too,
 // so Messaging lists it as "service-scope event aggregator" with the scope:ping channel
 export class ServiceScope {
-  static inject = [NewInstance.of(ScopedCounter), Container];
+  // EventAggregator is listed so Dependency injection shows the own registration hiding the root one; the constructor uses the own one
+  static inject = [NewInstance.of(ScopedCounter), Container, EventAggregator];
 
   pings = 0;
 

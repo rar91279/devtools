@@ -258,6 +258,27 @@ test.describe('Components inspector in real DevTools', () => {
     panel.close();
   });
 
+  test('injected rows say which container answers them on di-modes and service-scope', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4173/');
+    await expect(app.locator('.di-modes')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    const header = `document.querySelector(${js(`${INSPECTOR} [data-section="dependencies"]`)})`;
+    const fromLines = `[...document.querySelectorAll(${js(`${INSPECTOR} .dep-row`)})].map((r) => [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
+
+    await select(panel, 'di-modes');
+    await panel.eval(openInternals(INSPECTOR));
+    await expect.poll(() => panel.eval<string | null>(`${header}?.getAttribute('aria-expanded') ?? null`)).not.toBeNull();
+    if ((await panel.eval<string>(`${header}.getAttribute('aria-expanded')`)) === 'false') await panel.eval(`(${header}.click(), true)`);
+    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from Root · transient']);
+
+    await select(panel, 'service-scope');
+    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual(['from service-scope · singleton | also registered in Root (not used)', "this component's container"]);
+    const owner = `document.querySelector(${js(`${INSPECTOR} .dep-from button[aria-label="Select service-scope in Components"]`)})`;
+    expect(await panel.eval<boolean>(`!!${owner}`)).toBe(true);
+    panel.close();
+  });
+
   test('Open in Sources lands on the component class file through the source map', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4173/');

@@ -264,6 +264,23 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('service-scope EventAggregator is answered by its own container and the root one is not used', async () => {
+    await openV1(context);
+    const panel = await openPanel(port);
+    const I = PANEL_INSPECTOR;
+    const fromLines = `[...document.querySelectorAll('${I} .dep-row')].map((r) => [...r.querySelectorAll('.dep-from')].map((l) => l.textContent.replace(/\\s+/g, ' ').trim()).join(' | '))`;
+
+    await showTab(panel, 'Components');
+    await selectRow(panel, 'service-scope');
+    await expand(panel, I, 'Dependency injection');
+    await expect.poll(() => panel.eval<string[]>(fromLines)).toEqual([
+      'from service-scope · singleton | a new instance for this component',
+      "this component's container",
+      'from service-scope · singleton | also registered in Root (not used)',
+    ]);
+    panel.close();
+  });
+
   test('panel inspector lists the custom attribute on the selected element', async () => {
     await openV1(context);
     const panel = await openPanel(port);
