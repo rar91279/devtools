@@ -2,18 +2,44 @@ const MAX_LENGTH = 80;
 const MAX_ITEMS = 40;
 const MAX_JSON = 1_000_000;
 
-export type BuiltinKind = 'Date' | 'RegExp' | 'URL' | 'Error';
+export type BuiltinKind =
+  | 'Date' | 'RegExp' | 'URL' | 'Error'
+  | 'ArrayBuffer' | 'SharedArrayBuffer' | 'DataView' | 'Temporal'
+  | 'WeakMap' | 'WeakSet' | 'WeakRef' | 'Promise';
 
-const BUILTIN_KINDS = new Set(['Date', 'RegExp', 'URL', 'Error']);
+const BUILTIN_KINDS = new Set(['Date', 'RegExp', 'URL', 'Error', 'ArrayBuffer', 'SharedArrayBuffer', 'DataView', 'WeakMap', 'WeakSet', 'WeakRef', 'Promise']);
+
+const UNLISTED_NOTES: Partial<Record<BuiltinKind, string>> = {
+  WeakMap: 'Entries of a WeakMap cannot be listed.',
+  WeakSet: 'Items of a WeakSet cannot be listed.',
+  WeakRef: "A WeakRef's target is not read.",
+  Promise: "A promise's state cannot be read without waiting for it.",
+};
+
+const tagText = (value: object): string => Object.prototype.toString.call(value).slice(8, -1);
 
 function tagOf(value: unknown): BuiltinKind | null {
   if (!value || typeof value !== 'object') return null;
   try {
-    const tag = Object.prototype.toString.call(value).slice(8, -1);
+    const tag = tagText(value);
+    if (tag.startsWith('Temporal.')) return 'Temporal';
     return BUILTIN_KINDS.has(tag) ? (tag as BuiltinKind) : null;
   } catch {
     return null;
   }
+}
+
+/** The tag of a typed array (`Uint8Array`, `BigInt64Array`, …), also from another realm; null for anything else, DataView included. */
+export function typedArrayTag(value: unknown): string | null {
+  if (!ArrayBuffer.isView(value)) return null;
+  const tag = tagText(value);
+  return tag === 'DataView' ? null : tag;
+}
+
+/** Why a WeakMap, WeakSet, WeakRef or Promise row lists nothing; null for other values. */
+export function unlistedNote(value: unknown): string | null {
+  const kind = tagOf(value);
+  return (kind && UNLISTED_NOTES[kind]) ?? null;
 }
 
 function textOf(kind: BuiltinKind | null, value: unknown): string | null {
@@ -31,6 +57,25 @@ function textOf(kind: BuiltinKind | null, value: unknown): string | null {
         const { name, message } = value as Error;
         return message ? `${String(name)}: ${String(message)}` : String(name);
       }
+      case 'ArrayBuffer':
+      case 'SharedArrayBuffer':
+      case 'DataView': {
+        const size = (value as ArrayBuffer).byteLength;
+        return typeof size === 'number' ? `${kind}(${size})` : null;
+      }
+      case 'Temporal': {
+        const tag = tagText(value as object);
+        try {
+          return `${tag} ${String(Object.getPrototypeOf(value).toString.call(value))}`;
+        } catch {
+          return tag;
+        }
+      }
+      case 'WeakMap':
+      case 'WeakSet':
+      case 'WeakRef':
+      case 'Promise':
+        return kind;
       default:
         return null;
     }
@@ -45,7 +90,7 @@ export function builtinKind(value: unknown): BuiltinKind | null {
   return kind && textOf(kind, value) !== null ? kind : null;
 }
 
-/** Console-like text of a Date, RegExp, URL or Error; null for anything else. */
+/** Console-like text of a Date, RegExp, URL, Error, buffer, DataView, Temporal value, weak collection or Promise; null for anything else. */
 export function builtinText(value: unknown): string | null {
   return textOf(tagOf(value), value);
 }
@@ -56,6 +101,8 @@ function nested(value: unknown): string {
   if (typeof value === 'symbol') return value.toString();
   if (typeof value === 'function') return 'ƒ';
   if (Array.isArray(value)) return '[…]';
+  const typed = typedArrayTag(value);
+  if (typed) return `${typed}(${(value as ArrayLike<unknown>).length})`;
   if (value && typeof value === 'object') return builtinText(value) ?? '{…}';
   return String(value);
 }
@@ -80,6 +127,12 @@ function dataEntries(value: object): [string, unknown][] {
     entries.push([key, data.value]);
   }
   return entries;
+}
+
+function typedItems(value: ArrayLike<unknown>): string[] {
+  const items: string[] = [];
+  for (let i = 0; i < Math.min(value.length, MAX_ITEMS); i++) items.push(nested(value[i]));
+  return items;
 }
 
 function arrayItems(value: unknown[]): string[] {
@@ -118,6 +171,11 @@ export function previewValue(value: unknown): string {
     if (Array.isArray(value)) {
       return `Array(${value.length}) ${list('[', ']', arrayItems(value), value.length > MAX_ITEMS)}`;
     }
+    const typed = typedArrayTag(value);
+    if (typed) {
+      const items = value as ArrayLike<unknown>;
+      return `${typed}(${items.length}) ${list('[', ']', typedItems(items), items.length > MAX_ITEMS)}`;
+    }
     if (value instanceof Map) {
       const items = firstItems(value).map(([k, v]) => `${nested(k)} => ${nested(v)}`);
       return `Map(${value.size}) ${list('{', '}', items, value.size > MAX_ITEMS)}`;
@@ -136,7 +194,7 @@ export function previewValue(value: unknown): string {
   return nested(value);
 }
 
-/** Pretty JSON for the clipboard: Maps become objects, Sets arrays, functions `ƒ name`, repeats `[Circular]`; capped at 1 MB. */
+/** Pretty JSON for the clipboard: Maps become objects, Sets and typed arrays arrays, functions `ƒ name`, repeats `[Circular]`; capped at 1 MB. */
 export function toJson(value: unknown): string {
   // shortcut: a shared but non-cyclic reference is also marked [Circular]; track ancestors if that confuses users.
   const seen = new WeakSet<object>();
@@ -150,7 +208,10 @@ export function toJson(value: unknown): string {
       seen.add(v);
       if (v instanceof Map) return Object.fromEntries([...v].map(([k, e]) => [String(k), e]));
       if (v instanceof Set) return [...v];
+      if (typedArrayTag(v)) return Array.from((v as Uint8Array).subarray(0, MAX_JSON / 2));
       const kind = builtinKind(v);
+      if (kind === 'ArrayBuffer' || kind === 'SharedArrayBuffer' || kind === 'DataView') return { byteLength: (v as ArrayBuffer).byteLength };
+      if (kind && kind in UNLISTED_NOTES) return `[${kind}]`;
       if (kind === 'RegExp') return builtinText(v);
       if (kind === 'Error') return { name: (v as Error).name, message: (v as Error).message };
       return v;

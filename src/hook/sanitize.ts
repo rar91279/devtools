@@ -1,4 +1,4 @@
-import { builtinKind, builtinText } from '../shared/value-preview';
+import { builtinKind, builtinText, typedArrayTag, unlistedNote } from '../shared/value-preview';
 
 /** Plain, bounded JSON-safe copy of a page value for the stream: no functions, nodes, cycles or private keys. */
 export function sanitizeForTransport(value: any, seen?: WeakSet<object>, depth?: number) {
@@ -34,14 +34,18 @@ export function sanitizeForTransport(value: any, seen?: WeakSet<object>, depth?:
     if (kind === 'Date') return Date.prototype.toJSON.call(value) ?? 'Invalid Date';
     if (kind === 'RegExp') return builtinText(value);
     if (kind === 'URL') return String(value.href);
+    const text = kind === 'Temporal' ? builtinText(value) : null;
+    if (text) return text.slice(text.indexOf(' ') + 1);
+    if (kind === 'ArrayBuffer' || kind === 'SharedArrayBuffer' || kind === 'DataView') return { byteLength: value.byteLength };
+    if (unlistedNote(value)) return `[${kind}]`;
     if (seen.has(value)) {
       return '[Circular]';
     }
     seen.add(value);
 
-    if (Array.isArray(value)) {
+    if (Array.isArray(value) || typedArrayTag(value)) {
       const slice = value.length > MAX_ARRAY ? value.slice(0, MAX_ARRAY) : value;
-      const mapped = slice.map((item) => sanitizeForTransport(item, seen, depth + 1));
+      const mapped = Array.prototype.map.call(slice, (item) => sanitizeForTransport(item, seen, depth + 1));
       if (value.length > MAX_ARRAY) {
         mapped.push(`[...${value.length - MAX_ARRAY} more]`);
       }

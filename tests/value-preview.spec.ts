@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { describe, it, expect, mock, spyOn } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 import { builtinKind, builtinText, previewValue, toJson } from '@/shared/value-preview';
 
@@ -119,5 +119,52 @@ describe('builtinKind', () => {
     expect(builtinKind(new RangeError('x'))).toBe('Error');
     expect(builtinKind({ [Symbol.toStringTag]: 'Date' })).toBeNull();
     expect(builtinKind('Date')).toBeNull();
+  });
+});
+
+describe('more built-in values', () => {
+  const day = Temporal.PlainDate.from('2026-12-08');
+
+  it('previews typed arrays, buffers, Temporal values, weak collections and promises', () => {
+    expect(previewValue(new Uint8Array(1024))).toBe(previewValue(new Array(1024).fill(0)).replace('Array', 'Uint8Array'));
+    expect(previewValue(new Float64Array([1, 2, 3]))).toBe('Float64Array(3) [1, 2, 3]');
+    expect(previewValue(new BigInt64Array([1n]))).toBe('BigInt64Array(1) [1n]');
+    expect(previewValue(new ArrayBuffer(16))).toBe('ArrayBuffer(16)');
+    expect(previewValue(new SharedArrayBuffer(8))).toBe('SharedArrayBuffer(8)');
+    expect(previewValue(new DataView(new ArrayBuffer(16)))).toBe('DataView(16)');
+    expect(previewValue(day)).toBe('Temporal.PlainDate 2026-12-08');
+    expect(previewValue(new WeakMap())).toBe('WeakMap');
+    expect(previewValue(new WeakSet())).toBe('WeakSet');
+    expect(previewValue(new WeakRef({}))).toBe('WeakRef');
+    expect(previewValue(Promise.resolve(1))).toBe('Promise');
+  });
+
+  it('uses short texts inside an object preview', () => {
+    expect(previewValue({ bytes: new Uint8Array(2), cache: new WeakMap(), day })).toBe('{bytes: Uint8Array(2), cache: WeakMap, day: Temporal.PlainDate 2026-12-08}');
+  });
+
+  it('recognises a typed array from another realm', () => {
+    expect(previewValue(runInNewContext('new Int16Array([5])'))).toBe('Int16Array(1) [5]');
+  });
+
+  it('falls back to the tag when a Temporal value cannot be turned into text', () => {
+    const broken = Object.create({ [Symbol.toStringTag]: 'Temporal.Instant', toString() { throw new Error('x'); } });
+    expect(previewValue(broken)).toBe('Temporal.Instant');
+  });
+
+  it('previews a million-item typed array without listing its keys', () => {
+    const samples = new Float64Array(1_000_000);
+    const keys = spyOn(Object, 'keys');
+    const start = performance.now();
+    previewValue(samples);
+    const took = performance.now() - start;
+    expect(keys).not.toHaveBeenCalled();
+    keys.mockRestore();
+    expect(took).toBeLessThan(1);
+  });
+
+  it('copies typed arrays as arrays, buffers by size, Temporal as text and weak values by name', () => {
+    expect(JSON.parse(toJson({ bytes: new Uint8Array([1, 2]), big: new BigInt64Array([3n]), buffer: new ArrayBuffer(4), view: new DataView(new ArrayBuffer(2)), day, cache: new WeakMap(), ready: Promise.resolve(1) })))
+      .toEqual({ bytes: [1, 2], big: ['3n'], buffer: { byteLength: 4 }, view: { byteLength: 2 }, day: '2026-12-08', cache: '[WeakMap]', ready: '[Promise]' });
   });
 });

@@ -26,3 +26,13 @@ describe('sanitizeForTransport', () => {
     expect(sanitizeForTransport(value)).toEqual({ a: 1, self: '[Circular]' });
   });
 });
+
+describe('sanitizeForTransport built-in values', () => {
+  it('sends typed arrays as capped arrays, buffers by size, Temporal as text and weak values by name', () => {
+    expect(sanitizeForTransport({ bytes: new Uint8Array([1, 2]), buffer: new ArrayBuffer(4), view: new DataView(new ArrayBuffer(2)), day: Temporal.PlainDate.from('2026-12-08'), cache: new WeakMap(), refs: new WeakSet(), ref: new WeakRef({}), ready: Promise.resolve(1) }))
+      .toEqual({ bytes: [1, 2], buffer: { byteLength: 4 }, view: { byteLength: 2 }, day: '2026-12-08', cache: '[WeakMap]', refs: '[WeakSet]', ref: '[WeakRef]', ready: '[Promise]' });
+    const samples = sanitizeForTransport(new Float64Array(1_000_000));
+    expect(samples).toHaveLength(51);
+    expect(samples[50]).toBe('[...999950 more]');
+  });
+});
