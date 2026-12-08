@@ -44,7 +44,7 @@
   padding-right: 0;
 }
 
-.computed-row.setter .disclosure-spacer {
+.computed-row.setter .property-row:first-child > .disclosure-spacer {
   display: none;
 }
 
