@@ -267,6 +267,9 @@ export interface FlowHopView {
   mode: string;
   modeTitle: string;
   reacts: string | null;
+  depth: number;
+  /** "and <n> more" in place of a hop for views past the read cap */
+  more: string | null;
 }
 
 export interface FlowRowView {
@@ -297,13 +300,15 @@ function hopView(hop: DataFlowHop, index: number, downstream: boolean): FlowHopV
     mode: hop.mode,
     modeTitle: modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element'),
     reacts,
+    depth: hop.depth ?? 0,
+    more: hop.more ? `and ${hop.more} more` : null,
   };
 }
 
 function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
   return (snapshot?.chains ?? []).map((chain) => {
     const from = chain.from.map((hop, i) => hopView(hop, i, false));
-    const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(chain.to.length)}`];
+    const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(chain.to.filter((hop) => !hop.controller && !hop.more).length)}`];
     if (chain.bindable) parts.unshift(from.length ? `Comes from ${from[0].text}` : 'not bound');
     return {
       property: chain.property,

@@ -270,6 +270,47 @@ describe('Reactivity section (rendered)', () => {
     await tearDown();
   });
 
+  it('indents view hops one step per depth under a plain controller hop and counts only the leaves', async () => {
+    const viewsFlow = (): DataFlowSnapshot => ({
+      chains: [
+        {
+          property: 'value',
+          bindable: false,
+          mode: null,
+          expression: null,
+          from: [],
+          reacts: [],
+          to: [
+            { componentId: null, componentName: 'repeat', property: '', expression: 'team of value', mode: 'toView', listeners: [], controller: true },
+            { componentId: null, componentName: 'repeat', property: '', expression: 'u of team.members', mode: 'toView', listeners: [], controller: true, depth: 1, note: 'in each of 2 items' },
+            { componentId: 'aui-9', componentName: 'user-card', property: 'name', expression: 'u.name', mode: 'toView', listeners: [], depth: 2, note: 'in each of 4 items' },
+            { componentId: null, componentName: '', property: '', expression: '', mode: 'toView', listeners: [], depth: 1, more: 37 },
+            { componentId: null, componentName: 'span', property: 'text', expression: 'value', mode: 'toView', listeners: [] },
+          ],
+        },
+      ],
+    });
+    const host = stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : viewsFlow())) });
+    const { appHost, tearDown } = await render({ expanded: true, host });
+    const goesTo = group(appHost, 'value', 'Goes to')!;
+    expect(lines(goesTo)).toEqual([
+      'repeat · team of value toView',
+      'repeat · u of team.members toView in each of 2 items',
+      'user-card · name toView in each of 4 items reacts: none',
+      'and 37 more',
+      'span · text toView',
+    ]);
+    const hops = [...goesTo.querySelectorAll<HTMLElement>('dd')];
+    expect(hops.map((dd) => dd.style.getPropertyValue('--depth'))).toEqual(['0', '1', '2', '1', '0']);
+    expect(hops[0].querySelector('button')).toBeNull();
+    expect(hops[1].querySelector('button')).toBeNull();
+    expect(hops[2].querySelector('.flow-note-item')!.previousElementSibling!.classList.contains('binding-mode')).toBe(true);
+    head(appHost, 'value').click();
+    await settle();
+    expect(text(head(appHost, 'value').querySelector('.flow-summary'))).toBe('Reacts here: none; Goes to: 2');
+    await tearDown();
+  });
+
   it('opens the panel from the Elements pane and keeps element targets as plain text', async () => {
     const { appHost, host, tearDown } = await render({ expanded: true });
     expect(group(appHost, 'value', 'Goes to')!.querySelectorAll('button.flow-link')).toHaveLength(1);

@@ -88,6 +88,11 @@
   margin: 0;
 }
 
+/* Goes to: hops inside template-controller views sit one step in per view level */
+.flow-group dd.flow-hop {
+  margin-left: calc(var(--space-4) * var(--depth, 0));
+}
+
 .flow-none,
 .flow-reacts-note,
 .flow-note-item {

@@ -366,11 +366,15 @@
                   <div class="flow-group flow-to">
                     <dt>Goes to</dt>
                     <dd if.bind="!row.to.length" class="flow-none">none</dd>
-                    <dd repeat.for="hop of row.to" class="flow-hop">
-                      <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
-                      <span else class="flow-target">${hop.text}</span>
-                      <span class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
-                      <span if.bind="hop.reacts" class="flow-reacts-note">${hop.reacts}</span>
+                    <dd repeat.for="hop of row.to" class="flow-hop" style="--depth: ${hop.depth}">
+                      <span if.bind="hop.more" class="flow-none">${hop.more}</span>
+                      <template else>
+                        <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
+                        <span else class="flow-target">${hop.text}</span>
+                        <span class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
+                        <span if.bind="hop.note" class="flow-note-item">${hop.note}</span>
+                        <span if.bind="hop.reacts" class="flow-reacts-note">${hop.reacts}</span>
+                      </template>
                     </dd>
                   </div>
                 </dl>
