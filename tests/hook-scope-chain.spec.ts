@@ -328,3 +328,74 @@ describe('hook Repeat context and getScopeChain', () => {
     expect(labels('#outside::')).toEqual(['app view-model']);
   });
 });
+
+describe('Repeat context of an element inside an Aurelia 2 repeat view', () => {
+  const tc = (name: string, parent: any, scope: any) => ({ vmKind: 'customAttribute', definition: { name, isTemplateController: true }, parent, scope, viewModel: { forOf, views: [] as any[] } });
+  const ce = (name: string, vm: any, parent: any) => {
+    const host = document.createElement(name);
+    const c: any = { vmKind: 'customElement', definition: { name, key: `au:resource:custom-element:${name}`, bindables: {} }, viewModel: vm, scope: Scope.create(vm, null, true), parent, host, children: [], view: { bindings: [] } };
+    (host as any).$au = { 'au:resource:custom-element': c };
+    return c;
+  };
+  // A repeat of `local of items` under `owner`, each view holding one div.team
+  const repeatOf = (owner: any, local: string, items: string[]) => {
+    const repeat = tc('repeat', owner, owner.scope);
+    owner.children.push(repeat);
+    repeat.viewModel.views = items.map((value, i) => {
+      const div = owner.host.appendChild(document.createElement('div'));
+      div.className = 'team';
+      return { vmKind: 'synthetic', parent: repeat, nodes: { childNodes: [div] }, scope: Scope.fromParent(owner.scope, new BindingContext(local, value), new RepeatOverrideContext(i, items.length) as any) };
+    });
+    return repeat;
+  };
+  const setup = () => {
+    document.body.innerHTML = '';
+    const app = ce('my-app', { teams: ['red', 'blue', 'green'] }, null);
+    document.body.appendChild(app.host);
+    const repeat = repeatOf(app, 'team', app.viewModel.teams);
+    const hooks = install(undefined as any).hooks as any;
+    const context = (node: Node) => hooks.getOverrideContextForNode(node);
+    const valueOf = (node: Node, name: string) => context(node)?.properties.find((row: any) => row.name === name)?.value;
+    return { app, repeat, hooks, context, valueOf };
+  };
+
+  it('gives the item of the view holding an element with no binding of its own', () => {
+    const { repeat, valueOf } = setup();
+    const div = repeat.viewModel.views[1].nodes.childNodes[0];
+    const inner = div.appendChild(document.createElement('span'));
+    expect(valueOf(div, 'team')).toBe('blue');
+    expect(valueOf(div, '$index')).toBe(1);
+    expect(valueOf(inner, 'team')).toBe('blue');
+  });
+
+  it('lets a binding that targets the element decide first', () => {
+    const { app, repeat, valueOf } = setup();
+    const div = repeat.viewModel.views[1].nodes.childNodes[0];
+    app.view.bindings.push({ target: div, _scope: repeat.viewModel.views[2].scope, ast: { $kind: 'AccessScope', name: 'team', ancestor: 0 } });
+    expect(valueOf(div, 'team')).toBe('green');
+  });
+
+  it('gives the inner repeat item of a child element inside an outer repeat', () => {
+    const { repeat, valueOf } = setup();
+    const outer = repeat.viewModel.views[1];
+    const card = ce('team-card', { members: ['ann', 'bob'] }, outer);
+    card.scope.parent = outer.scope;
+    outer.nodes.childNodes[0].appendChild(card.host);
+    const inner = repeatOf(card, 'member', card.viewModel.members);
+    const div = inner.viewModel.views[1].nodes.childNodes[0];
+    expect(valueOf(div, 'member')).toBe('bob');
+    expect(valueOf(div, 'team')).toBeUndefined();
+  });
+
+  it('gives no item outside any repeat view', () => {
+    const { app, context } = setup();
+    const p = app.host.appendChild(document.createElement('p'));
+    expect(context(p)).toBeNull();
+  });
+
+  it('starts Scope chain for a node in the same view', () => {
+    const { repeat, hooks } = setup();
+    repeat.viewModel.views[1].nodes.childNodes[0].id = 't1';
+    expect(hooks.getScopeChain({ nodeId: '#t1::' }).frames[0].rows.map((r: any) => r.name)).toEqual(expect.arrayContaining(['team', '$index']));
+  });
+});

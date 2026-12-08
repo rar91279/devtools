@@ -1,4 +1,5 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
+import { innermostViewHolding } from './tree';
 
 export function detectControllerVersion(controller) {
   if (!controller) return 2;
@@ -20,7 +21,7 @@ interface ComponentInfoDeps {
   getNextDebugId: () => number;
   hooks: { getNodeBindingInfo?: (node: any) => any };
   propertyWatch: { annotate: (instanceId: string, controller: any, rows: any) => void };
-  scopeChain: { itemContextOf: (controller: any) => Record<string, unknown> | null };
+  scopeChain: { itemContextOf: (controller: any) => Record<string, unknown> | null; itemContextOfScope: (scope: any, controller?: any) => Record<string, unknown> | null };
   setValueOnDebugInfo: (debugInfo: any, value: any, parent: any, options?: any) => any;
   v1Refs: (element: any) => any;
 }
@@ -143,6 +144,13 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
           return bindingInfo.overrideContext;
         }
       } catch {}
+
+      // Aurelia 2 keeps repeat views on the anchor comment, so an unbound element finds its item through the view holding it
+      let host = node.nodeType === 1 ? node : node.parentElement;
+      while (host && !host['$au']?.['au:resource:custom-element']) host = host.parentElement;
+      const repeatView = host ? innermostViewHolding(node, host['$au']['au:resource:custom-element']) : null;
+      const viewItem = repeatView?.scope ? scopeChain.itemContextOfScope(repeatView.scope, repeatView) : null;
+      if (viewItem) return toDebug(viewItem);
 
       // The nearest repeat or with frame, as Repeat context reads it
       const tryControllerContext = (ctrl) => (ctrl ? scopeChain.itemContextOf(ctrl) : null);
