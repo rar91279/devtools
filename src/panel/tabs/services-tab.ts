@@ -27,14 +27,16 @@ export const FILTER_DEBOUNCE_MS = 150;
 export const PREF_SERVICES_FILTERS = 'au-devtools.services.filters';
 const TYPE_AHEAD_RESET_MS = 500;
 
-export type ServiceFilters = Record<ServiceOrigin, boolean>;
-const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false, resource: false };
-const ORIGINS: ServiceOrigin[] = ['app', 'framework', 'resource'];
-const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string; chipTitle: string }> = {
+/** Resource registrations are listed in the Resources tab, so Services has no category for them */
+type ListedOrigin = Exclude<ServiceOrigin, 'resource'>;
+export type ServiceFilters = Record<ListedOrigin, boolean>;
+const DEFAULT_FILTERS: ServiceFilters = { app: true, framework: false };
+const ORIGINS: ListedOrigin[] = ['app', 'framework'];
+const ORIGIN_WORDS: Record<ListedOrigin, { label: string; badge: string; title: string; chipTitle: string }> = {
   app: { label: 'App', badge: 'app', title: 'Registered by the app', chipTitle: 'Show registrations made by the app' },
   framework: { label: 'Framework', badge: 'fw', title: 'Registered by Aurelia', chipTitle: 'Show registrations made by Aurelia' },
-  resource: { label: 'Resources', badge: 'res', title: 'Resource: custom element, attribute, value converter or binding behavior', chipTitle: 'Show custom elements, attributes, value converters and binding behaviors' },
 };
+const listed = (rows: ServiceRegistration[]): ServiceRegistration[] => rows.filter((r) => r.origin !== 'resource');
 const servicesWord = (n: number) => (n === 1 ? '1 service' : `${n} services`);
 
 const STATE_NOTES: Partial<Record<ServiceRegistration['lifetime'], string>> = {
@@ -74,7 +76,7 @@ export interface ServiceRow {
 }
 
 export interface FilterChip {
-  origin: ServiceOrigin;
+  origin: ListedOrigin;
   label: string;
   title: string;
   pressed: boolean;
@@ -83,14 +85,14 @@ export interface FilterChip {
 export function parseFilters(raw: string): ServiceFilters | undefined {
   try {
     const value = JSON.parse(raw);
-    return ORIGINS.every((o) => typeof value?.[o] === 'boolean') ? { app: value.app, framework: value.framework, resource: value.resource } : undefined;
+    return ORIGINS.every((o) => typeof value?.[o] === 'boolean') ? { app: value.app, framework: value.framework } : undefined;
   } catch {
     return undefined;
   }
 }
 
 const byGroupThenName = (a: ServiceRegistration, b: ServiceRegistration): number =>
-  ORIGINS.indexOf(a.origin) - ORIGINS.indexOf(b.origin) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+  ORIGINS.indexOf(a.origin as ListedOrigin) - ORIGINS.indexOf(b.origin as ListedOrigin) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
 const stateWord = (r: ServiceRegistration): string | null => (r.lifetime === 'singleton' ? (r.instantiated ? 'created' : 'not created yet') : null);
 
@@ -234,7 +236,7 @@ export class ServicesTab {
   }
 
   private matches(registration: ServiceRegistration): boolean {
-    return this.filters[registration.origin] && this.matcher.test(registration.name);
+    return registration.origin !== 'resource' && this.filters[registration.origin] && this.matcher.test(registration.name);
   }
 
   private countFor(container: ServiceContainerInfo): number {
@@ -276,8 +278,8 @@ export class ServicesTab {
           ariaLabel: [name, registration.minified && 'minified', lifetime, registration.origin, state].filter(Boolean).join(', '),
           marker: state && registration.instantiated ? 'yes' : '',
           markerTitle: state ? state[0].toUpperCase() + state.slice(1) : '',
-          originBadge: ORIGIN_WORDS[registration.origin].badge,
-          originTitle: ORIGIN_WORDS[registration.origin].title,
+          originBadge: ORIGIN_WORDS[registration.origin as ListedOrigin].badge,
+          originTitle: ORIGIN_WORDS[registration.origin as ListedOrigin].title,
           matchBefore: hit ? name.slice(0, hit.at) : name,
           match: hit ? name.slice(hit.at, hit.at + hit.length) : '',
           matchAfter: hit ? name.slice(hit.at + hit.length) : '',
@@ -301,7 +303,7 @@ export class ServicesTab {
 
   get emptyMessage(): string | null {
     if (!this.selectedContainer || this.errors.registrations || this.visibleRegistrations.length) return null;
-    if (this.allCategoriesOff) return 'All categories are filtered out. Turn on App, Framework or Resources.';
+    if (this.allCategoriesOff) return 'All categories are filtered out. Turn on App or Framework.';
     if (!this.registrations.length) return 'No registrations in this container.';
     if (this.query) return `No services match "${this.filterText.trim()}".`;
     return 'No services match the filters.';
@@ -442,7 +444,7 @@ export class ServicesTab {
     }
     this.errors.registrations = null;
     const before = new Map(this.registrations.map((r) => [r.name, r]));
-    this.registrations = result;
+    this.registrations = listed(result);
     const flipped = result.filter((r) => r.lifetime === 'singleton' && r.instantiated && before.get(r.name)?.instantiated === false);
     for (const r of flipped) this.announcer.announce(`${r.name} created`);
     if (this.selectedName && !this.selected) this.selectedName = null;
@@ -517,7 +519,7 @@ export class ServicesTab {
     let rows: ServiceRegistration[] = [];
     while (id && !found) {
       const result = await this.debugHost.listRegistrations(id);
-      rows = isHookCallError(result) ? [] : result;
+      rows = isHookCallError(result) ? [] : listed(result);
       found = rows.find((r) => r.name === key);
       if (!found) id = this.containers.find((c) => c.containerId === id)?.parentId ?? null;
     }
@@ -529,7 +531,7 @@ export class ServicesTab {
     this.selectContainer(id);
     this.registrations = rows;
     this.treeView?.reveal(id);
-    if (!this.filters[found.origin]) this.toggleFilter(found.origin);
+    if (!this.filters[found.origin as ListedOrigin]) this.toggleFilter(found.origin as ListedOrigin);
     if (!this.matcher.test(key)) this.filterText = this.query = '';
     this.selectService(key);
     this.focusOption(key);
@@ -537,7 +539,7 @@ export class ServicesTab {
 
   // Filters
 
-  toggleFilter(origin: ServiceOrigin): void {
+  toggleFilter(origin: ListedOrigin): void {
     this.filters = { ...this.filters, [origin]: !this.filters[origin] };
     writePref(PREF_SERVICES_FILTERS, JSON.stringify(this.filters));
   }

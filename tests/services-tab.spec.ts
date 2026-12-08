@@ -139,11 +139,10 @@ describe('ServicesTab view model', () => {
     expect(announcer.message).toBe('Container removed, showing Root container');
   });
 
-  it('orders rows app, framework, resource and by name, with state words for singletons only', async () => {
+  it('orders rows app, framework and by name, lists no resource rows, with state words for singletons only', async () => {
     await start();
     tab.toggleFilter('framework');
-    tab.toggleFilter('resource');
-    expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig', 'IContainer', 'IEventAggregator', 'au:resource:custom-element:counter']);
+    expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig', 'IContainer', 'IEventAggregator']);
     const label = (name: string) => tab.visibleRegistrations.find((r) => r.name === name)!;
     expect(label('AuthService')).toMatchObject({ ariaLabel: 'AuthService, singleton, app, not created yet', marker: '', markerTitle: 'Not created yet' });
     expect(label('ApiClient')).toMatchObject({ ariaLabel: 'ApiClient, transient, app', marker: '' });
@@ -156,21 +155,28 @@ describe('ServicesTab view model', () => {
     expect(tab.showOrigin).toBe(false);
     tab.toggleFilter('framework');
     expect(tab.showOrigin).toBe(true);
-    tab.toggleFilter('resource');
-    expect(tab.headerSummary).toBe('Root container · 6 services');
+    expect(tab.headerSummary).toBe('Root container · 5 services');
   });
 
   it('defaults to App only, combines chips with OR and persists them', async () => {
     await start();
-    expect(tab.chips.map((c) => c.pressed)).toEqual([true, false, false]);
+    expect(tab.chips.map((c) => c.pressed)).toEqual([true, false]);
     expect(tab.chips[1].title).toBe('Show registrations made by Aurelia');
     expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['ApiClient', 'AuthService', 'IAppConfig']);
-    tab.toggleFilter('resource');
-    expect(tab.visibleRegistrations).toHaveLength(4);
-    expect(JSON.parse(localStorage.getItem(PREF_SERVICES_FILTERS)!)).toEqual({ app: true, framework: false, resource: true });
+    tab.toggleFilter('framework');
+    expect(tab.visibleRegistrations).toHaveLength(5);
+    expect(JSON.parse(localStorage.getItem(PREF_SERVICES_FILTERS)!)).toEqual({ app: true, framework: true });
     tab.toggleFilter('app');
-    tab.toggleFilter('resource');
-    expect(tab.emptyMessage).toBe('All categories are filtered out. Turn on App, Framework or Resources.');
+    tab.toggleFilter('framework');
+    expect(tab.emptyMessage).toBe('All categories are filtered out. Turn on App or Framework.');
+  });
+
+  it('loads a filter saved with the old Resources chip and lists no resource rows', async () => {
+    localStorage.setItem(PREF_SERVICES_FILTERS, JSON.stringify({ app: true, framework: true, resource: true }));
+    create();
+    await start();
+    expect(tab.chips.map((c) => [c.label, c.pressed])).toEqual([['App', true], ['Framework', true]]);
+    expect(tab.visibleRegistrations.some((r) => r.registration.origin === 'resource')).toBe(false);
   });
 
   it('falls back to default chips for an invalid stored value', () => {
@@ -178,7 +184,7 @@ describe('ServicesTab view model', () => {
     expect(parseFilters('nope')).toBeUndefined();
     localStorage.setItem(PREF_SERVICES_FILTERS, '{broken');
     create();
-    expect(tab.filters).toEqual({ app: true, framework: false, resource: false });
+    expect(tab.filters).toEqual({ app: true, framework: false });
   });
 
   it('filters by text after a debounce, ANDed with the chips, and clears on Escape', async () => {
@@ -187,7 +193,7 @@ describe('ServicesTab view model', () => {
     expect(tab.visibleRegistrations).toHaveLength(3);
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
-    expect(tab.headerSummary).toBe('Root container · 1 service shown, 5 hidden by the filters');
+    expect(tab.headerSummary).toBe('Root container · 1 service shown, 4 hidden by the filters');
     expect(tab.treeItems[0].badges[0].text).toBe('1 service');
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
@@ -226,14 +232,13 @@ describe('ServicesTab view model', () => {
     expect(host.getServiceState).not.toHaveBeenCalled();
     tab.selectService('ApiClient');
     expect(tab.stateNote).toBe('A new instance is created on every resolve.');
-    tab.toggleFilter('resource');
-    tab.selectService('au:resource:custom-element:counter');
+    tab.toggleFilter('framework');
+    tab.selectService('IContainer');
     expect(tab.registrationProperties.map((p) => [p.name, p.value])).toEqual([
-      ['key', 'au:resource:custom-element:counter (string)'],
-      ['lifetime', 'alias'],
-      ['origin', 'resource'],
+      ['key', 'IContainer (interface)'],
+      ['lifetime', 'unknown'],
+      ['origin', 'framework'],
       ['container', 'Root container'],
-      ['aliasOf', 'Counter'],
     ]);
   });
 
@@ -464,9 +469,8 @@ describe('ServicesTab rendering', () => {
     expect(chips.map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.tabIndex])).toEqual([
       ['App', 'true', 0],
       ['Framework', 'false', -1],
-      ['Resources', 'false', -1],
     ]);
-    expect(chips.map((b) => b.textContent!.trim())).toEqual(['App', 'Framework', 'Resources']);
+    expect(chips.map((b) => b.textContent!.trim())).toEqual(['App', 'Framework']);
     expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
     await tearDown();
   });
@@ -475,7 +479,7 @@ describe('ServicesTab rendering', () => {
     const { root, tearDown } = await render();
     expect(root.querySelectorAll('.services-start > .pane-toolbar')).toHaveLength(1);
     expect(controlNames(root, '.services-start > .pane-toolbar')).toEqual([
-      'Filter services', 'Use regular expression', 'App', 'Framework', 'Resources', 'Refresh services',
+      'Filter services', 'Use regular expression', 'App', 'Framework', 'Refresh services',
     ]);
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
     await tearDown();
@@ -539,7 +543,7 @@ describe('ServicesTab rendering', () => {
     const toolbar = root.querySelector('[role="toolbar"]')!;
     await key(toolbar.querySelector('button')!, 'ArrowRight');
     const chips = [...toolbar.querySelectorAll('button')];
-    expect(chips.map((b) => b.tabIndex)).toEqual([-1, 0, -1]);
+    expect(chips.map((b) => b.tabIndex)).toEqual([-1, 0]);
     chips[1].click();
     await settle();
     expect(chips[1].getAttribute('aria-pressed')).toBe('true');

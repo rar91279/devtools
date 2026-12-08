@@ -142,7 +142,7 @@ test.describe('Services tab', () => {
   test('lists the root registrations with App filter defaults and the Framework toggle', async ({ context, extensionId }) => {
     const { app, panel, names } = await openServices(context, extensionId);
     const tabs = (await panel.getByRole('tablist').first().getByRole('tab').allTextContents()).map((t) => t.trim());
-    expect(tabs.slice(4, 7)).toEqual(['Router', 'Services', 'Store']);
+    expect(tabs.slice(4, 8)).toEqual(['Router', 'Services', 'Resources', 'Store']);
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-selected', 'true');
     await expect(list(panel)).toHaveAttribute('aria-label', 'Registrations in Root container');
     await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', `${ariaName(names.AuthService)}, singleton, app, not created yet`);
@@ -241,7 +241,7 @@ test.describe('Services tab', () => {
     const sizes = await servicesTab(panel).locator('.services-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveText('Framework');
-    await expect(chips(panel).getByRole('button', { name: 'Resources' })).toBeVisible();
+    await expect(chips(panel).getByRole('button')).toHaveText(['App', 'Framework']);
     const alias = option(panel, 'ISettings');
     await expect(alias.locator('.services-lifetime')).toHaveAttribute('title', 'alias → IAppConfig');
     const heights = await alias.evaluate((row) => ({ row: row.getBoundingClientRect().height, lifetime: row.querySelector('.services-lifetime')!.getBoundingClientRect().height }));
@@ -278,21 +278,19 @@ test.describe('Services tab acceptance details', () => {
     await panel.close();
   });
 
-  test('Resources chip, text filter, no-match and all-off messages', async ({ context, extensionId }) => {
+  test('no resource rows, text filter, no-match and all-off messages', async ({ context, extensionId }) => {
     const { app, panel, names } = await openServices(context, extensionId);
-    const resourceOption = list(panel).locator('[role="option"][aria-label^="au:resource:custom-element:counter,"]');
+    const resourceOptions = list(panel).locator('[role="option"][aria-label^="au:resource:"]');
     await expect(option(panel, names.AuthService)).toHaveCount(1);
-    await expect(resourceOption).toHaveCount(0);
     const columns = servicesTab(panel).locator('.services-columns > span');
     await expect(columns).toHaveText(['Service', 'Lifetime', 'Created']);
     await expect(containerItem(panel, 'Root container')).toHaveAttribute('aria-label', /^Root container, \d+ services?$/);
-    const resources = chips(panel).getByRole('button', { name: 'Resources' });
-    await resources.click();
-    await expect(resources).toHaveAttribute('aria-pressed', 'true');
+    const framework = chips(panel).getByRole('button', { name: 'Framework' });
+    await framework.click();
     await expect(columns).toHaveText(['Service', 'Lifetime', 'Origin', 'Created']);
-    await expect(resourceOption).toHaveAttribute('aria-label', /, resource(, |$)/);
-    await expect(option(panel, names.AuthService)).toHaveCount(1);
-    await resources.click();
+    await expect(option(panel, 'IEventAggregator')).toHaveCount(1);
+    await expect(resourceOptions).toHaveCount(0);
+    await framework.click();
 
     await expect(option(panel, names.AuthService)).toHaveCount(1);
     await expect(header(panel)).toHaveText(/\d+ services? shown, \d+ hidden by the filters$/);
@@ -303,7 +301,7 @@ test.describe('Services tab acceptance details', () => {
     await expect(option(panel, names.ApiClient)).toHaveCount(1);
 
     await chips(panel).getByRole('button', { name: 'App' }).click();
-    await expect(servicesTab(panel)).toContainText('All categories are filtered out. Turn on App, Framework or Resources.');
+    await expect(servicesTab(panel)).toContainText('All categories are filtered out. Turn on App or Framework.');
     await chips(panel).getByRole('button', { name: 'App' }).click();
     await app.close();
     await panel.close();
