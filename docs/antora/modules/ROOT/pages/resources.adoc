@@ -48,4 +48,5 @@ NOTE: Production builds shorten Aurelia's class names, so a resource class with 
 
 Resources are read from `aurelia.resources` and each rendered view's resources.
 Registered in reads "Global resources" or the component whose view ``<require>``s it.
-There are no aliases and no Show in Services (resources are not DI registrations on Aurelia 1).
+A custom attribute is listed once under its own name, with its aliases (for example `hl` for `highlight`), and Used in counts the uses through an alias.
+There is no Show in Services (resources are not DI registrations on Aurelia 1).

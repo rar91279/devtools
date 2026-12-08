@@ -33,7 +33,7 @@ Names::
 Lifecycle hooks are `bind`, `attached`, `detached` and `unbind` (Memory reasons, Timeline errors, Profiler rows).
 Messaging reads `aurelia-event-aggregator` and `BindingSignaler` (signals once a `& signal` binding has created it; a signal subscriber's component is the one whose template holds the binding); the Store tab reads `aurelia-store` (the `default` store, see xref:store.adoc#_aurelia_1[Store]); the Plugins built-ins read aurelia-i18n, aurelia-dialog and aurelia-validation.
 Services lists the root container and the containers of custom elements with app registrations, see xref:services.adoc#_aurelia_1[Services].
-Resources reads `aurelia.resources` and each rendered view's resources, without aliases or Show in Services, see xref:resources.adoc#_aurelia_1[Resources].
+Resources reads `aurelia.resources` and each rendered view's resources, with custom attribute aliases and without Show in Services, see xref:resources.adoc#_aurelia_1[Resources].
 Live values::
 Pushed through the observers aurelia-binding created (`+__observers__+`); the 500 ms poll runs only for a component without any.
 Component tree::
